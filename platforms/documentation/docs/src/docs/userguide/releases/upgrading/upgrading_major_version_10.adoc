@@ -252,6 +252,15 @@ Plugins compiled against earlier Gradle versions that call the removed methods o
 
 The Tooling API keeps its own `ProblemGroup.getParent()`, which clients use to show the group hierarchy.
 
+[[removal_of_reporting_extension_methods]]
+=== Removal of `ReportingExtension.file(String)` and `ReportingExtension.getApiDocTitle()`
+
+Gradle 10.0.0 removes two methods from link:{javadocPath}/org/gradle/api/reporting/ReportingExtension.html[`ReportingExtension`].
+Both were deprecated in Gradle 9.1.0:
+
+* <<upgrading_version_9.adoc#reporting_extension_file,`file(String)`>>: use `getBaseDirectory()` with `file(String)` or `dir(String)` instead.
+* <<upgrading_version_9.adoc#reporting_extension_api_doc_title,`getApiDocTitle()`>>: there is no direct replacement for this method.
+
 [[removal_of_pmd_target_jdk]]
 === Removal of `targetJdk` on the PMD plugin
 
