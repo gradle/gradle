@@ -54,11 +54,12 @@ dependencies {
     implementation(projects.credentialsImpl)
     implementation(projects.domainObjectCollections)
     implementation(projects.fileTemp)
-    implementation(projects.logging)
     implementation(projects.modelCore)
 
     implementation(libs.guava)
     implementation(libs.slf4jApi)
+
+    runtimeOnly(projects.logging)
 
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.logging))
