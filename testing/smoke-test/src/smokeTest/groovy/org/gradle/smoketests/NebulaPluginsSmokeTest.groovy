@@ -71,7 +71,7 @@ class NebulaPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implement
         """
 
         then:
-        runner('groovydoc', '-s')
+        runner('groovydoc', '-s').build()
     }
 
     @Ignore("https://github.com/nebula-plugins/gradle-lint-plugin/issues/417")
