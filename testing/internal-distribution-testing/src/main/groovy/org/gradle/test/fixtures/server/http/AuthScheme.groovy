@@ -18,8 +18,9 @@ package org.gradle.test.fixtures.server.http
 
 import com.google.common.io.BaseEncoding
 import groovy.transform.CompileStatic
-import org.apache.http.HeaderElement
-import org.apache.http.message.BasicHeaderValueParser
+import org.apache.hc.core5.http.HeaderElement
+import org.apache.hc.core5.http.message.BasicHeaderValueParser
+import org.apache.hc.core5.http.message.ParserCursor
 import org.gradle.internal.hash.Hashing
 import org.gradle.internal.hash.PrimitiveHasher
 
@@ -215,7 +216,7 @@ enum AuthScheme {
 
         private static Map<String, String> parse(String params) {
             Map<String, String> result = [:]
-            for (HeaderElement element : BasicHeaderValueParser.parseElements(params, BasicHeaderValueParser.INSTANCE)) {
+            for (HeaderElement element : BasicHeaderValueParser.INSTANCE.parseElements(params, new ParserCursor(0, params.length()))) {
                 result.put(element.name, element.value)
             }
             return result

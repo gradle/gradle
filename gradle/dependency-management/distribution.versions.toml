@@ -5,7 +5,7 @@ awsS3 = "2.57.12!!"
 bouncycastle = "1.86!!"
 commonsCodec = "1.23.0!!"
 commonsCompress = "1.28.0!!"
-commonsHttpclient = "4.5.14!!"
+commonsHttpclient = "5.6!!"
 commonsIo = "2.20.0!!"
 commonsLang = "3.20.0!!"
 configurationCacheReport = "1.36!!"
@@ -17,7 +17,7 @@ googleOauthClient = "1.34.1!!" # our Google API Client version requires 1.34.1
 gradleFileEvents = "0.2.8!!"
 gson = "2.14.0!!"
 guava = "33.8.0-jre!!"
-httpcore = "4.4.16!!"
+httpcore = "5.4!!"
 inject = "1!!"
 ivy = "2.6.0!!"
 jansi = "2.4.2!!" # If JANSI is updated run on a Windows terminal CMD.EXE to make sure the ansi control characters are not messing up the output
@@ -84,7 +84,7 @@ bouncycastlePgp = { group = "org.bouncycastle", name = "bcpg-jdk18on", version.r
 bouncycastleProvider = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
 commonsCodec = { group = "commons-codec", name = "commons-codec", version.ref = "commonsCodec" }
 commonsCompress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
-commonsHttpclient = { group = "org.apache.httpcomponents", name = "httpclient", version.ref = "commonsHttpclient" }
+commonsHttpclient = { group = "org.apache.httpcomponents.client5", name = "httpclient5", version.ref = "commonsHttpclient" }
 commonsIo = { group = "commons-io", name = "commons-io", version.ref = "commonsIo" }
 commonsLang = { group = "org.apache.commons", name = "commons-lang3", version.ref = "commonsLang" }
 configurationCacheReport = { group = "org.gradle.buildtool.internal", name = "configuration-cache-report", version.ref = "configurationCacheReport" }
@@ -110,7 +110,7 @@ groovyTemplates = { group = "org.apache.groovy", name = "groovy-templates", vers
 groovyXml = { group = "org.apache.groovy", name = "groovy-xml", version.ref = "groovy" }
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
-httpcore = { group = "org.apache.httpcomponents", name = "httpcore", version.ref = "httpcore" }
+httpcore = { group = "org.apache.httpcomponents.core5", name = "httpcore5", version.ref = "httpcore" }
 inject = { group = "javax.inject", name = "javax.inject", version.ref = "inject" }
 ivy = { group = "org.apache.ivy", name = "ivy", version.ref = "ivy" }
 jacksonAnnotations = { group = "com.fasterxml.jackson.core", name = "jackson-annotations", version = "2.22!!" } # jackson-annotations is released without a patch digit for .0 minors (matches jackson 2.22.0)
