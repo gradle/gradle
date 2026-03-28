@@ -90,6 +90,22 @@ As a result, any dependencies declared on the reselected variant -- whether ordi
 To include such artifacts, declare a separate `Configuration` whose request attributes already select the target variant; graph resolution will then traverse the variant's dependencies as usual.
 ====
 
+=== Resolving POM files
+
+Similarly, you can use variant reselection to resolve the POM metadata files for all dependencies.
+For external Maven modules without Gradle Module Metadata, Gradle derives a `metadata` variant containing the module's POM file and its parent POM chain.
+
+NOTE: This example uses incubating APIs.
+
+====
+include::sample[dir="snippets/reference/dependency-management/controlling-dependency-resolution/performingResolution-artifactResolution/kotlin",files="build.gradle.kts[tags=pom-variant-reselection]"]
+include::sample[dir="snippets/reference/dependency-management/controlling-dependency-resolution/performingResolution-artifactResolution/groovy",files="build.gradle[tags=pom-variant-reselection]"]
+====
+
+The resolved files include both direct and transitive dependency POM files, as well as any parent POMs referenced in the POM hierarchy.
+
+NOTE: The POM variant is only available for Maven modules that do not publish Gradle Module Metadata.
+
 [[sec:performing_lenient_artifact_selection]]
 == 2. Performing lenient artifact selection and resolution
 
