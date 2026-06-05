@@ -166,6 +166,9 @@ abstract class GradleDelegate : Gradle {
     override fun includedBuild(name: String): IncludedBuild =
         delegate.includedBuild(name)
 
+    override fun getBuildLogicIncludedBuilds(): MutableCollection<IncludedBuild> =
+        delegate.buildLogicIncludedBuilds
+
     override fun getPlugins(): PluginContainer =
         delegate.plugins
 

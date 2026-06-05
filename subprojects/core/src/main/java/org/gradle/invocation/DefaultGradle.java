@@ -60,6 +60,7 @@ import org.gradle.internal.MutableActionSet;
 import org.gradle.internal.build.BuildIdentity;
 import org.gradle.internal.build.BuildState;
 import org.gradle.internal.build.BuildStateRegistry;
+import org.gradle.internal.build.IncludedBuildState;
 import org.gradle.internal.build.PublicBuildPath;
 import org.gradle.internal.build.StandAloneNestedBuild;
 import org.gradle.internal.composite.IncludedBuildInternal;
@@ -562,6 +563,22 @@ public abstract class DefaultGradle extends AbstractPluginAware implements Gradl
             }
         }
         throw new UnknownDomainObjectException("Included build '" + name + "' not found in " + this + ".");
+    }
+
+    @Override
+    public Collection<IncludedBuild> getBuildLogicIncludedBuilds() {
+        ImmutableList.Builder<IncludedBuild> builds = ImmutableList.builder();
+        for (IncludedBuildInternal reference : includedBuilds()) {
+            BuildState target = reference.getTarget();
+            if (target instanceof IncludedBuildState && ((IncludedBuildState) target).isPluginBuild()) {
+                builds.add(reference);
+            }
+        }
+        IncludedBuild buildSrc = findBuildSrcAsIncludedBuild();
+        if (buildSrc != null) {
+            builds.add(buildSrc);
+        }
+        return builds.build();
     }
 
     @Nullable
