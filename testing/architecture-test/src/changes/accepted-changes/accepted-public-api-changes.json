@@ -873,22 +873,6 @@
             ]
         },
         {
-            "type": "org.gradle.plugins.ide.eclipse.model.EclipseJdt",
-            "member": "Method org.gradle.plugins.ide.eclipse.model.EclipseJdt.getJavaRuntimeName()",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.eclipse.model.EclipseJdt",
-            "member": "Method org.gradle.plugins.ide.eclipse.model.EclipseJdt.setJavaRuntimeName(java.lang.String)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
             "type": "org.gradle.plugins.ide.idea.model.IdeaModel",
             "member": "Method org.gradle.plugins.ide.idea.model.IdeaModel.getWorkspace()",
             "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
