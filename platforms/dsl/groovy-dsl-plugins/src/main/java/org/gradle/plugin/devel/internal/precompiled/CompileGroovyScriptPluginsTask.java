@@ -47,7 +47,6 @@ import org.gradle.internal.classpath.DefaultClassPath;
 import org.gradle.internal.hash.Hasher;
 import org.gradle.internal.hash.Hashing;
 import org.gradle.internal.vfs.FileSystemAccess;
-import org.gradle.model.dsl.internal.transform.ClosureCreationInterceptingVerifier;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
@@ -134,8 +133,7 @@ abstract class CompileGroovyScriptPluginsTask extends DefaultTask {
         File scriptClassesDir = subdirectory(intermediatePluginClassesDirectory, scriptPlugin.getId());
         getScriptCompilationHandler().compileToDir(
             scriptPlugin.getBodySource(), compileClassLoader, scriptClassesDir,
-            scriptMetadataDir, scriptCompileOperation, target.getScriptClass(),
-            ClosureCreationInterceptingVerifier.INSTANCE);
+            scriptMetadataDir, scriptCompileOperation, target.getScriptClass());
     }
 
     /**
