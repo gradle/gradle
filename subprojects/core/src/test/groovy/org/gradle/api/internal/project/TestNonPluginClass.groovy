@@ -1,5 +1,5 @@
 /*
- * Copyright 2018 the original author or authors.
+ * Copyright 2014 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,15 +14,10 @@
  * limitations under the License.
  */
 
-package org.gradle.internal.model;
-
-import org.gradle.api.Project;
+package org.gradle.api.internal.project
 
 /**
- * This listener is notified when a rule based plugin is applied to a project.
- * Listeners can react to this by activating compatibility layers that are otherwise not necessary.
+ * A class that is registered as a plugin implementation but does not implement {@code Plugin}.
  */
-public interface RuleBasedPluginListener {
-
-    void prepareForRuleBasedPlugins(Project project);
+class TestNonPluginClass {
 }
