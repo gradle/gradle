@@ -18,7 +18,6 @@ dependencies {
         because("This is a transitive dependency of the core project, and should be removed when possible.")
     }
 
-    api(projects.modelCore)
     api(projects.reportRendering)
     api(projects.stdlibJavaExtensions)
 
@@ -30,6 +29,7 @@ dependencies {
     implementation(projects.functional)
     implementation(projects.logging)
     implementation(projects.loggingApi)
+    implementation(projects.modelCore)
     implementation(projects.projectFeatures)
 
     implementation(libs.commonsLang)
