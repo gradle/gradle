@@ -159,6 +159,7 @@ class KnownProblemIds {
         'Gradle:Deprecation:Querying the output of an artifact transform from a task action without declaring it as a task input': ['Querying the output of an artifact transform from a task action without declaring it as a task input'],
         'Gradle:Deprecation:Method usage': ['Method usage'],
         'Gradle:Deprecation:Subclassing ProblemGroup': ['Subclassing ProblemGroup'],
+        'Gradle:Deprecation:Depending on another project with the same module coordinates as the current project': ['Depending on another project with the same module coordinates as the current project'],
         'Gradle:Deprecation:Subclassing ProblemId': ['Subclassing ProblemId'],
         'Gradle:Deprecation:Non-required plugin version in version catalog': ['Non-required plugin version in version catalog'],
         'Gradle:Plugin Validation:test problem': ['test problem'],
@@ -248,6 +249,7 @@ class KnownProblemIds {
         'Gradle:Build Logic:Unsupported vararg type': ['Unsupported vararg type'],
 
         // dependency resolution failures
+        'Dependencies:Graph Resolution:Project coordinate collision': ['Project coordinate collision'],
         'Dependencies:Graph Resolution:Configuration selected by name is not compatible': ['Configuration selected by name is not compatible'],
         'Dependencies:Graph Resolution:Configuration selected by name is not consumable': ['Configuration selected by name is not consumable'],
         'Dependencies:Graph Resolution:Configuration selected by name does not exist': ['Configuration selected by name does not exist'],
