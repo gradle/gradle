@@ -33,4 +33,9 @@ import org.gradle.internal.service.scopes.ServiceScope;
 public interface GeneralCompileCaches {
     Cache<HashCode, ClassSetAnalysisData> getClassSetAnalysisCache();
     Cache<HashCode, ClassAnalysis> getClassAnalysisCache();
+
+    /**
+     * The hash of the ABI of a class, by the hash of its class file.
+     */
+    Cache<HashCode, HashCode> getClassAbiHashCache();
 }
