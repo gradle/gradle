@@ -16,15 +16,17 @@
 
 package org.gradle.internal.snapshot.impl
 
+import com.google.common.collect.ImmutableSet
 import org.gradle.api.attributes.Attribute
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher
 import org.gradle.internal.hash.HashCode
+import org.gradle.internal.hash.Hashing
 import org.gradle.internal.hash.TestHashCodes
 import org.gradle.internal.snapshot.ValueSnapshot
 import org.gradle.util.TestUtil
 import spock.lang.Specification
 
-class ValueSnapshotHasherTest extends Specification {
+class ValueSnapshotHashingTest extends Specification {
     def classLoaderHasher = Stub(ClassLoaderHierarchyHasher) {
         getClassLoaderHash(_) >> TestHashCodes.hashCodeFrom(123)
     }
@@ -79,16 +81,54 @@ class ValueSnapshotHasherTest extends Specification {
         [1.0f] as float[]     | [2.0f] as float[]
     }
 
-    def "hash of a set does not depend on its iteration order"() {
-        def forward = ["a", "b", "c"] as LinkedHashSet
-        def backward = ["c", "b", "a"] as LinkedHashSet
-
+    def "sets are equal and hash the same regardless of iteration order (#value vs #other)"() {
         expect:
-        snapshotter.snapshot(forward) == snapshotter.snapshot(backward)
-        hashOf(forward) == hashOf(backward)
-        hashOf([forward, 1]) == hashOf([backward, 1])
-        hashOf([key: forward]) == hashOf([key: backward])
-        hashOf(forward) != hashOf(["a", "b"] as LinkedHashSet)
+        snapshotter.snapshot(value) == snapshotter.snapshot(other)
+        hashOf(value) == hashOf(other)
+
+        where:
+        value                                       | other
+        ["a", "b", "c"] as LinkedHashSet            | ["c", "b", "a"] as LinkedHashSet
+        [1, "a", null] as LinkedHashSet             | [null, "a", 1] as LinkedHashSet
+        new TreeSet(["a", "b", "c"])                | reverseTreeSet("a", "b", "c")
+        ImmutableSet.of("a", "b", "c")              | ImmutableSet.of("c", "b", "a")
+        new HashSet(["a", "b", "c"])                | ["c", "b", "a"] as LinkedHashSet
+        new TreeSet(["a", "b", "c"])                | ImmutableSet.of("c", "b", "a")
+        [["a", "b"] as LinkedHashSet]               | [["b", "a"] as LinkedHashSet]
+        [x: ["a", "b"] as LinkedHashSet]            | [x: ["b", "a"] as LinkedHashSet]
+    }
+
+    def "sets with different elements have different hashes (#value vs #other)"() {
+        expect:
+        snapshotter.snapshot(value) != snapshotter.snapshot(other)
+        hashOf(value) != hashOf(other)
+
+        where:
+        value                                       | other
+        ["a", "b"] as LinkedHashSet                 | ["a", "c"] as LinkedHashSet
+        ["a", "b"] as LinkedHashSet                 | ["a"] as LinkedHashSet
+        ["a", "b"] as LinkedHashSet                 | ["a", "b", "c"] as LinkedHashSet
+        [] as LinkedHashSet                         | [null] as LinkedHashSet
+        [["a"] as LinkedHashSet]                    | [["b"] as LinkedHashSet]
+        ImmutableSet.of("a", "b")                   | ImmutableSet.of("a", "c")
+    }
+
+    def "a set and a list with the same elements have different hashes (#value vs #other)"() {
+        expect:
+        snapshotter.snapshot(value) != snapshotter.snapshot(other)
+        hashOf(value) != hashOf(other)
+
+        where:
+        value                                       | other
+        ["a", "b"] as LinkedHashSet                 | ["a", "b"]
+        [] as LinkedHashSet                         | []
+        [["a", "b"] as LinkedHashSet]               | [["a", "b"]]
+    }
+
+    private static TreeSet<String> reverseTreeSet(String... elements) {
+        def set = new TreeSet<String>(Comparator.reverseOrder())
+        set.addAll(elements)
+        set
     }
 
     def "hash of a map depends on the order of its entries, like equality"() {
@@ -129,20 +169,11 @@ class ValueSnapshotHasherTest extends Specification {
         hashOf(first) != hashOf(second)
     }
 
-    def "fails for unknown snapshot types"() {
-        when:
-        ValueSnapshotHasher.hash(Stub(ValueSnapshot))
-
-        then:
-        def e = thrown(IllegalArgumentException)
-        e.message.startsWith("Don't know how to hash a value snapshot of type ")
-    }
-
     private static HashCode hashOf(ValueSnapshot snapshot) {
-        ValueSnapshotHasher.hash(snapshot)
+        Hashing.hashHashable(snapshot)
     }
 
     private HashCode hashOf(Object value) {
-        ValueSnapshotHasher.hash(snapshotter.snapshot(value))
+        Hashing.hashHashable(snapshotter.snapshot(value))
     }
 }

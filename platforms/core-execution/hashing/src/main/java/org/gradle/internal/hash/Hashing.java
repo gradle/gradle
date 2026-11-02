@@ -336,8 +336,8 @@ public class Hashing {
 
         @Override
         public void putDouble(double value) {
-            long longValue = Double.doubleToRawLongBits(value);
-            putLong(longValue);
+            // Canonical NaN bits, as Double.equals() treats all NaNs as equal
+            putLong(Double.doubleToLongBits(value));
         }
 
         @Override
