@@ -76,6 +76,7 @@ public class GradleSerializedValueSnapshot implements ValueSnapshot {
 
     @Override
     public void appendToHasher(Hasher hasher) {
+        hasher.putString(getClass().getName());
         if (implementationHash == null) {
             hasher.putNull();
         } else {
