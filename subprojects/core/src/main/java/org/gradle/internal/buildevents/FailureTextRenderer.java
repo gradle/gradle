@@ -16,21 +16,25 @@
 
 package org.gradle.internal.buildevents;
 
+import com.google.common.collect.ImmutableList;
 import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.problems.internal.ProblemInternal;
 import org.gradle.internal.exceptions.CompilationFailedIndicator;
 import org.gradle.internal.exceptions.ContextAwareException;
 import org.gradle.internal.exceptions.StyledException;
 import org.gradle.internal.logging.text.LinePrefixingStyledTextOutput;
+import org.gradle.internal.logging.text.StreamingStyledTextOutput;
 import org.gradle.internal.logging.text.StyledTextOutput;
 import org.gradle.internal.problems.failure.Failure;
 import org.gradle.problems.internal.rendering.ProblemWriter;
 import org.gradle.util.internal.GUtil;
+import org.jspecify.annotations.Nullable;
 
 import java.io.StringWriter;
 import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 
@@ -40,10 +44,36 @@ import static org.gradle.internal.logging.text.StyledTextOutput.Style.Info;
 import static org.gradle.internal.logging.text.StyledTextOutput.Style.Normal;
 
 /**
- * Renders the "Where" and "What went wrong" text of build failures.
+ * Renders the "Where" and "What went wrong" text of build failures as plain text, the same as the console shows it.
  */
-class FailureTextRenderer {
+public class FailureTextRenderer {
     private static final String NO_ERROR_MESSAGE_INDICATOR = "(no error message)";
+
+    /**
+     * Renders one entry for each failure of the build, as the console shows them.
+     */
+    public List<RenderedFailure> render(Failure failure) {
+        List<Failure> causes = failure.getCauses();
+        if (causes.size() > 1) {
+            ImmutableList.Builder<RenderedFailure> entries = ImmutableList.builderWithExpectedSize(causes.size());
+            for (Failure cause : causes) {
+                entries.add(renderPlainText(cause));
+            }
+            return entries.build();
+        }
+        return ImmutableList.of(renderPlainText(failure));
+    }
+
+    private static RenderedFailure renderPlainText(Failure failure) {
+        StringBuilder where = new StringBuilder();
+        StringBuilder what = new StringBuilder();
+        renderWhereAndWhat(failure, new StreamingStyledTextOutput(where), new StreamingStyledTextOutput(what));
+        return new RenderedFailure(where.length() == 0 ? null : normalized(where), normalized(what));
+    }
+
+    private static String normalized(CharSequence text) {
+        return StringUtils.stripEnd(text.toString().replace("\r\n", "\n"), null);
+    }
 
     static void renderWhereAndWhat(Failure failure, StyledTextOutput where, StyledTextOutput what) {
         if (failure.getOriginal() instanceof ContextAwareException) {
@@ -228,6 +258,24 @@ class FailureTextRenderer {
             return String.format("%s %s", failure.getExceptionType().getName(), NO_ERROR_MESSAGE_INDICATOR);
         } catch (Throwable t) {
             return String.format("Unable to get message for failure of type %s due to %s", failure.getExceptionType().getSimpleName(), t.getMessage());
+        }
+    }
+
+    public static final class RenderedFailure {
+        private final @Nullable String where;
+        private final String what;
+
+        public RenderedFailure(@Nullable String where, String what) {
+            this.where = where;
+            this.what = what;
+        }
+
+        public @Nullable String getWhere() {
+            return where;
+        }
+
+        public String getWhat() {
+            return what;
         }
     }
 }

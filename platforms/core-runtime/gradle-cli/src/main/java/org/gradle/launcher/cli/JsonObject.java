@@ -28,7 +28,15 @@ import java.util.Set;
  */
 @NullMarked
 final class JsonObject {
-    private final Map<String, Object> fields = new LinkedHashMap<>();
+    private final Map<String, Object> fields;
+
+    JsonObject() {
+        this.fields = new LinkedHashMap<>();
+    }
+
+    private JsonObject(Map<String, Object> fields) {
+        this.fields = new LinkedHashMap<>(fields);
+    }
 
     /**
      * Sets the value of the field. The value must be a {@link JsonObject}, a list, a string, a number or a boolean.
@@ -36,6 +44,13 @@ final class JsonObject {
     JsonObject put(String name, Object value) {
         fields.put(name, value);
         return this;
+    }
+
+    /**
+     * Returns a copy that has the same fields. The values are not copied.
+     */
+    JsonObject copy() {
+        return new JsonObject(fields);
     }
 
     Set<Map.Entry<String, Object>> fields() {
