@@ -279,6 +279,8 @@ class DependencyManagementResultsAsInputsIntegrationTest extends AbstractHttpDep
         "ComponentSelector"            | "new DefaultLibraryComponentSelector(':sub', System.getProperty('n'))"
         "ComponentSelectionReason"     | "ComponentSelectionReasons.of(ComponentSelectionReasons.REQUESTED.withDescription(Describables.of('csd-' + System.getProperty('n'))))"
         "ComponentSelectionDescriptor" | "new DefaultComponentSelectionDescriptor(ComponentSelectionCause.REQUESTED, Describables.of('csd-' + System.getProperty('n')))"
+        "CapabilitySelector"           | "project.dependencyFactory.create('org:lib:1.0').tap { capabilities { requireCapability('org:' + System.getProperty('n')) } }.capabilitySelectors.first()"
+        "CapabilitySelector"           | "project.dependencyFactory.create('org:lib:1.0').tap { capabilities { requireFeature(System.getProperty('n')) } }.capabilitySelectors.first()"
     }
 
     def "can map ResolvedArtifactResult file as task input"() {
