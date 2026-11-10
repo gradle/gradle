@@ -304,7 +304,7 @@ public abstract class JavaPlugin implements Plugin<Project> {
             JvmConstants.JAVA_MAIN_FEATURE_NAME,
             JvmConstants.JAVA_MAIN_FEATURE_NAME,
             sourceSet,
-            Collections.emptySet(),
+            Collections.emptyList(),
             project,
             false
         );

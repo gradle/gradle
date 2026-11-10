@@ -16,19 +16,22 @@
 package org.gradle.api.plugins.internal;
 
 import org.gradle.api.InvalidUserCodeException;
-import org.gradle.api.Project;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.project.ProjectInternal;
+import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.plugins.FeatureSpec;
 import org.gradle.api.plugins.jvm.internal.DefaultJvmFeature;
 import org.gradle.api.plugins.jvm.internal.JvmFeatureInternal;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.internal.component.external.model.DefaultImmutableCapability;
-import org.gradle.internal.component.external.model.ProjectDerivedCapability;
 import org.gradle.internal.deprecation.DeprecationLogger;
 
+import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class DefaultJavaFeatureSpec implements FeatureSpec {
 
@@ -82,10 +85,6 @@ public class DefaultJavaFeatureSpec implements FeatureSpec {
             throw new InvalidUserCodeException("You must specify which source set to use for feature '" + name + "'");
         }
 
-        if (capabilities.isEmpty()) {
-            capabilities.add(new ProjectDerivedCapability((Project) project, name));
-        }
-
         if (SourceSet.isMain(sourceSet)) {
             DeprecationLogger.deprecateBehaviour(String.format("The '%s' feature was created using the main source set.", name))
                 .withProblemName("Feature created from the main source set")
@@ -95,7 +94,11 @@ public class DefaultJavaFeatureSpec implements FeatureSpec {
                 .nagUser();
         }
 
-        JvmFeatureInternal feature = new DefaultJvmFeature(name, dslName, sourceSet, capabilities, project, SourceSet.isMain(sourceSet));
+        List<Provider<Capability>> capabilityProviders = capabilities.isEmpty()
+            ? Collections.singletonList(JvmPluginsHelper.featureCapability(project, name))
+            : capabilities.stream().<Provider<Capability>>map(Providers::of).collect(Collectors.toList());
+
+        JvmFeatureInternal feature = new DefaultJvmFeature(name, dslName, sourceSet, capabilityProviders, project, SourceSet.isMain(sourceSet));
         feature.withApi();
         return feature;
     }

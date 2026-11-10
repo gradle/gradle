@@ -25,7 +25,7 @@ import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector;
 import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.api.internal.project.ProjectState;
-import org.gradle.internal.component.external.model.ProjectDerivedCapability;
+import org.gradle.internal.component.external.model.DefaultImmutableCapability;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -78,7 +78,9 @@ public class DefaultProjectDependency extends AbstractModuleDependency implement
                 if (c instanceof SpecificCapabilitySelector) {
                     return ((DefaultSpecificCapabilitySelector) c).getBackingCapability();
                 } else if (c instanceof FeatureCapabilitySelector) {
-                    return new ProjectDerivedCapability(unsafeGetProject(), ((FeatureCapabilitySelector) c).getFeatureName());
+                    Project project = unsafeGetProject();
+                    String name = project.getName() + "-" + ((FeatureCapabilitySelector) c).getFeatureName();
+                    return new DefaultImmutableCapability(project.getGroup().toString(), name, project.getVersion().toString());
                 } else {
                     throw new UnsupportedOperationException("Unsupported capability selector type: " + c.getClass().getName());
                 }
