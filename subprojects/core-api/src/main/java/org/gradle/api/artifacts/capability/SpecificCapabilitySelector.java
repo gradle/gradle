@@ -14,25 +14,29 @@
  * limitations under the License.
  */
 
-package org.gradle.api.internal.artifacts.capability;
+package org.gradle.api.artifacts.capability;
 
-import org.gradle.api.artifacts.capability.CapabilitySelector;
+import org.gradle.api.Incubating;
 
 /**
  * A {@link CapabilitySelector} that selects a specific capability by group and name.
  *
- * TODO: Make this public eventually. This was made private while we are
- *       still determining the best way to model these selectors.
+ * @since 9.10.0
  */
+@Incubating
 public interface SpecificCapabilitySelector extends CapabilitySelector {
 
     /**
      * The group of the capability to select.
+     *
+     * @since 9.10.0
      */
     String getGroup();
 
     /**
      * The name of the capability to select.
+     *
+     * @since 9.10.0
      */
     String getName();
 

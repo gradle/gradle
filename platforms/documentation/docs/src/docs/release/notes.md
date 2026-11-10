@@ -207,6 +207,23 @@ gradle.settingsEvaluated {
 
 See the [`settingsEvaluated`](userguide/build_lifecycle.html#settings_evaluated) section in the Gradle User Manual for more details.
 
+#### Inspect the requested capabilities of a dependency
+
+A consumer can request capabilities from a dependency using `requireFeature("my-feature")`, `requireCapability("org:my-capability")`, or through wrapper APIs like  `testFixtures(project(":lib"))`.
+`ModuleDependency.getCapabilitySelectors()` and `ComponentSelector.getCapabilitySelectors()` expose these capability requests, but previously only returned an opaque `CapabilitySelector` type.
+In this release, the new [`FeatureCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/FeatureCapabilitySelector.html) and [`SpecificCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/SpecificCapabilitySelector.html) types are available, so the type of capability request may be inspected:
+
+```kotlin
+configurations.implementation.get().dependencies.forEach { dependency ->
+    (dependency as? ModuleDependency)?.capabilitySelectors?.forEach { selector ->
+        when (selector) {
+            is FeatureCapabilitySelector -> println("feature ${selector.featureName}")
+            is SpecificCapabilitySelector -> println("capability ${selector.group}:${selector.name}")
+        }
+    }
+}
+```
+
 #### Substitute a dependency without losing its attributes and capabilities
 
 A [dependency substitution](userguide/resolution_rules.html#sec:dependency-substitution-rules) rule that redirects a dependency with `useTarget` replaces the requested dependency entirely, including its attributes and requested capabilities.

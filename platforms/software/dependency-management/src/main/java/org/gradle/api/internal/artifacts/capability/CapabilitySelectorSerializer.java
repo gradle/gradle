@@ -17,6 +17,8 @@
 package org.gradle.api.internal.artifacts.capability;
 
 import org.gradle.api.artifacts.capability.CapabilitySelector;
+import org.gradle.api.artifacts.capability.FeatureCapabilitySelector;
+import org.gradle.api.artifacts.capability.SpecificCapabilitySelector;
 import org.gradle.internal.component.external.model.DefaultImmutableCapability;
 import org.gradle.internal.serialize.Decoder;
 import org.gradle.internal.serialize.Encoder;
