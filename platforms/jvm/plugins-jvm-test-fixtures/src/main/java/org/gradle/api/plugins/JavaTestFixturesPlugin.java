@@ -24,10 +24,10 @@ import org.gradle.api.artifacts.dsl.DependencyHandler;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.plugins.internal.JavaConfigurationVariantMapping;
 import org.gradle.api.plugins.internal.JavaPluginHelper;
+import org.gradle.api.plugins.internal.JvmPluginsHelper;
 import org.gradle.api.plugins.jvm.internal.DefaultJvmFeature;
 import org.gradle.api.plugins.jvm.internal.JvmFeatureInternal;
 import org.gradle.api.tasks.SourceSet;
-import org.gradle.internal.component.external.model.ProjectDerivedCapability;
 import org.gradle.jvm.component.internal.DefaultJvmSoftwareComponent;
 
 import javax.inject.Inject;
@@ -71,7 +71,7 @@ public abstract class JavaTestFixturesPlugin implements Plugin<Project> {
             TEST_FIXTURES_FEATURE_NAME,
             TEST_FIXTURE_SOURCESET_NAME,
             testFixturesSourceSet,
-            Collections.singleton(new ProjectDerivedCapability(project, TEST_FIXTURES_FEATURE_NAME)),
+            Collections.singletonList(JvmPluginsHelper.featureCapability(project, TEST_FIXTURES_FEATURE_NAME)),
             (ProjectInternal) project,
             false
         );

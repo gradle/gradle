@@ -23,7 +23,6 @@ import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.bundling.Jar;
 import org.gradle.api.tasks.compile.JavaCompile;
-import org.gradle.internal.component.external.model.ImmutableCapabilities;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -51,12 +50,6 @@ public interface JvmFeatureInternal extends Named {
      * {@link #getName()} returns its name in the DSL, like {@code testFixtures}.
      */
     String getFeatureName();
-
-    /**
-     * Get the capabilities of this feature. All variants exposed by this feature must provide at least
-     * the same capabilities as this feature.
-     */
-    ImmutableCapabilities getCapabilities();
 
     /**
      * Configures this feature to publish a variant containing a list of this feature's source directories.
