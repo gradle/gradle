@@ -92,7 +92,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         then:
         assertOnlyAgentJsonPrinted()
         def summary = parseJson(output.readLines()[1])
-        summary.keySet() as List == ["type", "gradle_version", "outcome", "duration_ms", "base_path", "summary_file", "log_file"]
+        summary.keySet() as List == ["type", "gradle_version", "outcome", "duration_ms", "base_path", "summary_file", "log_file", "aggregates"]
         summary.type == "summary"
         summary.gradle_version == GradleVersion.current().version
         summary.outcome == "SUCCESS"
@@ -230,7 +230,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         !fileSummary().containsKey("failures")
     }
 
-    def "writes an unknown command-line option to the summary"() {
+    def "writes an unknown option of a task to the summary"() {
         when:
         fails("hello", "--agent", "--not-an-option")
 
@@ -238,6 +238,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         assertOnlyAgentJsonPrinted()
         def failures = stdoutSummary().failures
         failures.size() == 1
+        failures[0].what.startsWith("Problem configuring task :hello from command line.")
         failures[0].what.contains("--not-an-option")
         fileSummary().failures == failures
     }
@@ -292,6 +293,170 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
 
         cleanup:
         inProcess?.cleanup()
+    }
+
+    def "counts the tasks that run and the tasks that are up to date"() {
+        given:
+        buildFile << """
+            ${writesFile("first")}
+            ${writesFile("second")}
+        """
+
+        when:
+        succeeds("first", "second", "--agent")
+
+        then:
+        def logFile = assertOnlyAgentJsonPrinted()
+        taskCounts() == [executed: 2, avoided: 0, failed: 0]
+        consoleTaskCounts(logFile) == "2 actionable tasks: 2 executed"
+
+        when:
+        succeeds("first", "second", "--agent")
+
+        then:
+        def secondLogFile = assertOnlyAgentJsonPrinted()
+        taskCounts() == [executed: 0, avoided: 2, failed: 0]
+        consoleTaskCounts(secondLogFile) == "2 actionable tasks: 2 up-to-date"
+    }
+
+    def "counts a task that is taken from the build cache as avoided"() {
+        given:
+        buildFile << """
+            ${writesFile("cached")}
+            tasks.named("cached") {
+                outputs.cacheIf { true }
+            }
+        """
+
+        when:
+        succeeds("cached", "--agent", "--build-cache")
+        file("build").deleteDir()
+        succeeds("cached", "--agent", "--build-cache")
+
+        then:
+        def logFile = assertOnlyAgentJsonPrinted()
+        taskCounts() == [executed: 0, avoided: 1, failed: 0]
+        consoleTaskCounts(logFile) == "1 actionable task: 1 from cache"
+    }
+
+    def "counts a skipped task and a task without source as avoided"() {
+        given:
+        buildFile << """
+            tasks.register("disabled") {
+                onlyIf { false }
+                doLast {}
+            }
+            tasks.register("noSource", Copy) {
+                from("missing")
+                into("build/copied")
+            }
+        """
+
+        when:
+        succeeds("disabled", "noSource", "--agent")
+
+        then:
+        assertOnlyAgentJsonPrinted()
+        taskCounts() == [executed: 0, avoided: 2, failed: 0]
+    }
+
+    def "does not count a task without actions"() {
+        given:
+        buildFile << """
+            tasks.register("lifecycle") {
+                dependsOn("hello")
+            }
+        """
+
+        when:
+        succeeds("lifecycle", "--agent")
+
+        then:
+        def logFile = assertOnlyAgentJsonPrinted()
+        taskCounts() == [executed: 1, avoided: 0, failed: 0]
+        consoleTaskCounts(logFile) == "1 actionable task: 1 executed"
+    }
+
+    def "counts a failed task as executed and failed"() {
+        when:
+        fails("broken", "hello", "--agent", "--continue")
+
+        then:
+        def logFile = assertOnlyAgentJsonPrinted()
+        taskCounts() == [executed: 2, avoided: 0, failed: 1]
+        consoleTaskCounts(logFile) == "2 actionable tasks: 2 executed"
+    }
+
+    def "does not count a task that does not run because a task it depends on failed"() {
+        given:
+        buildFile << """
+            tasks.register("afterBroken") {
+                dependsOn("broken")
+                doLast {}
+            }
+        """
+
+        when:
+        fails("afterBroken", "--agent", "--continue")
+
+        then:
+        assertOnlyAgentJsonPrinted()
+        taskCounts() == [executed: 1, avoided: 0, failed: 1]
+    }
+
+    def "writes task counts of zero when the build fails before any task runs"() {
+        given:
+        buildFile << """
+            notAMethod()
+        """
+
+        when:
+        fails("hello", "--agent")
+
+        then:
+        assertOnlyAgentJsonPrinted()
+        taskCounts() == [executed: 0, avoided: 0, failed: 0]
+    }
+
+    def "writes no aggregates when the build does not run because of #description"() {
+        when:
+        // Arguments come before the task, so that an unknown option is not taken as an option of the task
+        executer.withArguments(["--agent"] + args)
+        fails("hello")
+
+        then:
+        assertOnlyAgentJsonPrinted()
+        stdoutSummary().failures[0].what.contains(failure)
+        !stdoutSummary().containsKey("aggregates")
+        !fileSummary().containsKey("aggregates")
+
+        where:
+        description             | args                                | failure
+        "an unknown option"     | ["--not-an-option"]                 | "Unknown command-line option '--not-an-option'"
+        "a missing init script" | ["--init-script", "missing.gradle"] | "does not exist"
+    }
+
+    def "counts the tasks of buildSrc and of an included build"() {
+        given:
+        file("buildSrc/src/main/java/Thing.java") << "public class Thing {}"
+        settingsFile << "\nincludeBuild('included')"
+        file("included/settings.gradle") << "rootProject.name = 'included'"
+        file("included/build.gradle") << """
+            tasks.register("fromIncluded") {
+                doLast {}
+            }
+        """
+
+        when:
+        succeeds("hello", ":included:fromIncluded", "--agent")
+
+        then:
+        def logFile = assertOnlyAgentJsonPrinted()
+        // compileJava and jar of buildSrc, fromIncluded and hello; the buildSrc tasks without source are avoided
+        def noSourceTasks = logFile.text.readLines().count { it ==~ /> Task :buildSrc:\S+ NO-SOURCE/ }
+        noSourceTasks > 0
+        taskCounts() == [executed: 4, avoided: noSourceTasks, failed: 0]
+        consoleTaskCounts(logFile) == "4 actionable tasks: 4 executed"
     }
 
     def "prints the file location and streams output to the file while the build is still running"() {
@@ -762,6 +927,37 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
         assert logFile.parentFile.name ==~ /[a-z2-7]{26}/
         assert logFile.parentFile.parentFile == file(buildsDir)
         return logFile
+    }
+
+    /**
+     * Returns the task counts from the summary line, after checking that the summary file has the same aggregates.
+     */
+    private Map<String, Object> taskCounts() {
+        def aggregates = stdoutSummary().aggregates
+        assert fileSummary().aggregates == aggregates
+        assert aggregates.keySet() == ["tasks"] as Set
+        return aggregates.tasks
+    }
+
+    /**
+     * Returns the "actionable tasks" line that the console wrote to the log file.
+     */
+    private static String consoleTaskCounts(TestFile logFile) {
+        def lines = logFile.text.readLines().findAll { it ==~ /\d+ actionable tasks?: .*/ }
+        assert lines.size() == 1
+        return lines[0]
+    }
+
+    private static String writesFile(String name) {
+        return """
+            tasks.register("${name}") {
+                def output = file("build/${name}.txt")
+                outputs.file(output)
+                doLast {
+                    output.text = "${name}"
+                }
+            }
+        """
     }
 
     private Map<String, Object> stdoutSummary() {

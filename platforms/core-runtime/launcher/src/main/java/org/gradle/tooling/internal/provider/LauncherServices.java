@@ -246,6 +246,7 @@ public class LauncherServices extends AbstractGradleModuleServices {
                         options,
                         new AgentBuildDetailsReportingBuildActionRunner(
                             eventConsumer,
+                            listenerManager,
                             new BuildOutcomeReportingBuildActionRunner(
                                 styledTextOutputFactory,
                                 listenerManager,

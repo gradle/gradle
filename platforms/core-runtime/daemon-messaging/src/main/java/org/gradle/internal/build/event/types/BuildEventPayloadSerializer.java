@@ -1044,8 +1044,26 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
     private static List<Codec<?>> agentModeCodecs() {
         return Arrays.asList(
             new Codec<>(AgentBuildDetails.class,
-                (out, v) -> out.writeList(v.getFailures()),
-                in -> new AgentBuildDetails(in.readList(AgentBuildDetails.FailureEntry.class))
+                (out, v) -> {
+                    out.writeObject(v.getTasks());
+                    out.writeList(v.getFailures());
+                },
+                in -> new AgentBuildDetails(
+                    in.readObject(AgentBuildDetails.TaskCounts.class),
+                    in.readList(AgentBuildDetails.FailureEntry.class)
+                )
+            ),
+            new Codec<>(AgentBuildDetails.TaskCounts.class,
+                (out, v) -> {
+                    out.writeInt(v.getExecuted());
+                    out.writeInt(v.getAvoided());
+                    out.writeInt(v.getFailed());
+                },
+                in -> new AgentBuildDetails.TaskCounts(
+                    in.readInt(),
+                    in.readInt(),
+                    in.readInt()
+                )
             ),
             new Codec<>(AgentBuildDetails.FailureEntry.class,
                 (out, v) -> {

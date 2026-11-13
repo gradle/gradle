@@ -22,6 +22,7 @@ import org.gradle.internal.build.event.types.AgentBuildDetails;
 import org.gradle.internal.buildevents.FailureTextRenderer;
 import org.gradle.internal.buildtree.BuildActionRunner;
 import org.gradle.internal.buildtree.BuildTreeLifecycleController;
+import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.invocation.BuildAction;
 import org.gradle.internal.problems.failure.Failure;
 import org.gradle.tooling.internal.provider.action.ExecuteBuildAction;
@@ -35,19 +36,26 @@ import java.util.List;
  */
 public class AgentBuildDetailsReportingBuildActionRunner implements BuildActionRunner {
     private final BuildEventConsumer eventConsumer;
+    private final ListenerManager listenerManager;
     private final BuildActionRunner delegate;
 
-    public AgentBuildDetailsReportingBuildActionRunner(BuildEventConsumer eventConsumer, BuildActionRunner delegate) {
+    public AgentBuildDetailsReportingBuildActionRunner(BuildEventConsumer eventConsumer, ListenerManager listenerManager, BuildActionRunner delegate) {
         this.eventConsumer = eventConsumer;
+        this.listenerManager = listenerManager;
         this.delegate = delegate;
     }
 
     @Override
     public Result run(BuildAction action, BuildTreeLifecycleController buildController) {
-        Result result = delegate.run(action, buildController);
-        if (action.getStartParameter().isAgentMode() && action instanceof ExecuteBuildAction) {
-            eventConsumer.dispatch(new AgentBuildDetails(failures(result.getRichBuildFailure())));
+        if (!action.getStartParameter().isAgentMode() || !(action instanceof ExecuteBuildAction)) {
+            return delegate.run(action, buildController);
         }
+
+        TaskOutcomeCounter taskCounter = new TaskOutcomeCounter();
+        listenerManager.addListener(taskCounter);
+        Result result = delegate.run(action, buildController);
+        AgentBuildDetails.TaskCounts tasks = new AgentBuildDetails.TaskCounts(taskCounter.getExecuted(), taskCounter.getAvoided(), taskCounter.getFailed());
+        eventConsumer.dispatch(new AgentBuildDetails(tasks, failures(result.getRichBuildFailure())));
         return result;
     }
 

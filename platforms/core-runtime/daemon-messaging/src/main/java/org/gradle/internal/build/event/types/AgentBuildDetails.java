@@ -27,14 +27,47 @@ import java.util.List;
 @NullMarked
 public final class AgentBuildDetails {
 
+    private final TaskCounts tasks;
     private final List<FailureEntry> failures;
 
-    public AgentBuildDetails(List<FailureEntry> failures) {
+    public AgentBuildDetails(TaskCounts tasks, List<FailureEntry> failures) {
+        this.tasks = tasks;
         this.failures = failures;
+    }
+
+    public TaskCounts getTasks() {
+        return tasks;
     }
 
     public List<FailureEntry> getFailures() {
         return failures;
+    }
+
+    /**
+     * The number of tasks that ran, that were avoided and that failed. A failed task also counts as one that ran.
+     */
+    public static final class TaskCounts {
+        private final int executed;
+        private final int avoided;
+        private final int failed;
+
+        public TaskCounts(int executed, int avoided, int failed) {
+            this.executed = executed;
+            this.avoided = avoided;
+            this.failed = failed;
+        }
+
+        public int getExecuted() {
+            return executed;
+        }
+
+        public int getAvoided() {
+            return avoided;
+        }
+
+        public int getFailed() {
+            return failed;
+        }
     }
 
     public static final class FailureEntry {
