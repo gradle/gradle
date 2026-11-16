@@ -962,7 +962,7 @@ Gradle only ever appends complete lines to the log file, so an agent can follow 
 The second line is printed when the build finishes, even with `--quiet`, and gives the outcome and the duration of the build:
 
 ----
-{"type":"summary","gradle_version":"10.0.0","outcome":"SUCCESS","duration_ms":1934,"base_path":"/path/to/project","summary_file":".gradle/agent/builds/abc123/build-summary.json","log_file":".gradle/agent/builds/abc123/build-output.log","aggregates":{"tasks":{"executed":10,"avoided":5,"failed":0}}}
+{"type":"summary","gradle_version":"10.0.0","outcome":"SUCCESS","duration_ms":1934,"base_path":"/path/to/project","summary_file":".gradle/agent/builds/abc123/build-summary.json","log_file":".gradle/agent/builds/abc123/build-output.log","aggregates":{"tasks":{"executed":10,"avoided":5,"failed":0},"tests":{"passed":145,"failed":0,"skipped":2}}}
 ----
 
 Gradle also writes the summary to the file given by `summary_file`.
@@ -981,11 +981,27 @@ Like the "actionable tasks" line on the console, the counts include only tasks w
 A task such as `assemble`, which only depends on other tasks, is not counted.
 A task that does not run because a task it depends on failed is not counted either.
 
+The `tests` object in `aggregates` gives the number of tests in the build:
+
+`passed`::
+The tests that passed.
+`failed`::
+The tests that failed.
+`skipped`::
+The tests that were skipped when they ran, for example because they are ignored or an assumption failed.
+
+The counts include the tests of all test tasks, also those of `buildSrc` and of included builds.
+They count tests, not test classes, as the "tests completed" line on the console does.
+When a test runs more than one time, for example because it is retried, each run is counted.
+The summary always has `tests`.
+When all counts are 0, no tests ran in this build, so a successful build did not test anything.
+A test task that did not run, because it was up-to-date or came from the build cache, adds nothing to the counts.
+
 When the build fails, the summary also has a `failures` list, with one entry for each failure.
 An entry has the same text as the "Where" and "What went wrong" sections that Gradle prints to the console:
 
 ----
-{"type":"summary","gradle_version":"10.0.0","outcome":"FAILED","duration_ms":227,"base_path":"/path/to/project","summary_file":".gradle/agent/builds/abc123/build-summary.json","log_file":".gradle/agent/builds/abc123/build-output.log","aggregates":{"tasks":{"executed":0,"avoided":0,"failed":0}},"failures":[{"where":"Build file '/path/to/project/build.gradle' line: 2","what":"A problem occurred evaluating root project 'example'.\n> Could not find method createTakk() for arguments [do-stuff] on root project 'example' of type org.gradle.api.Project."}]}
+{"type":"summary","gradle_version":"10.0.0","outcome":"FAILED","duration_ms":227,"base_path":"/path/to/project","summary_file":".gradle/agent/builds/abc123/build-summary.json","log_file":".gradle/agent/builds/abc123/build-output.log","aggregates":{"tasks":{"executed":0,"avoided":0,"failed":0},"tests":{"passed":0,"failed":0,"skipped":0}},"failures":[{"where":"Build file '/path/to/project/build.gradle' line: 2","what":"A problem occurred evaluating root project 'example'.\n> Could not find method createTakk() for arguments [do-stuff] on root project 'example' of type org.gradle.api.Project."}]}
 ----
 
 `where`::

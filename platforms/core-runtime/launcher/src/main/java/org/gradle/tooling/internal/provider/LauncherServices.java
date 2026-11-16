@@ -36,6 +36,7 @@ import org.gradle.internal.build.BuildStateRegistry;
 import org.gradle.internal.build.event.BuildEventListenerFactory;
 import org.gradle.internal.buildevents.BuildLoggerFactory;
 import org.gradle.internal.buildevents.BuildStartedTime;
+import org.gradle.internal.buildevents.TestResultCounts;
 import org.gradle.internal.buildoption.InternalOptions;
 import org.gradle.internal.buildtree.BuildActionRunner;
 import org.gradle.internal.buildtree.BuildModelParameters;
@@ -215,6 +216,7 @@ public class LauncherServices extends AbstractGradleModuleServices {
             BuildTreeLocations buildTreeLocations,
             ExceptionAnalyser exceptionAnalyser,
             List<ProblemReporter> problemReporters,
+            List<TestResultCounts> testResultCounts,
             BuildLoggerFactory buildLoggerFactory,
             InternalOptions options,
             FailureFactory failureFactory,
@@ -247,6 +249,7 @@ public class LauncherServices extends AbstractGradleModuleServices {
                         new AgentBuildDetailsReportingBuildActionRunner(
                             eventConsumer,
                             listenerManager,
+                            testResultCounts,
                             new BuildOutcomeReportingBuildActionRunner(
                                 styledTextOutputFactory,
                                 listenerManager,

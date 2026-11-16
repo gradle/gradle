@@ -23,6 +23,7 @@ import org.gradle.api.internal.tasks.TaskStateInternal
 import org.gradle.execution.MultipleBuildFailures
 import org.gradle.initialization.BuildEventConsumer
 import org.gradle.internal.build.event.types.AgentBuildDetails
+import org.gradle.internal.buildevents.TestResultCounts
 import org.gradle.internal.buildtree.BuildActionRunner
 import org.gradle.internal.buildtree.BuildTreeLifecycleController
 import org.gradle.internal.event.ListenerManager
@@ -36,8 +37,9 @@ class AgentBuildDetailsReportingBuildActionRunnerTest extends Specification {
     def delegate = Mock(BuildActionRunner)
     def eventConsumer = Mock(BuildEventConsumer)
     def listenerManager = Mock(ListenerManager)
+    def testResultCounts = Mock(TestResultCounts)
     def controller = Stub(BuildTreeLifecycleController)
-    def runner = new AgentBuildDetailsReportingBuildActionRunner(eventConsumer, listenerManager, delegate)
+    def runner = new AgentBuildDetailsReportingBuildActionRunner(eventConsumer, listenerManager, [testResultCounts], delegate)
 
     def "sends the failures of a failed build in agent mode"() {
         def action = new ExecuteBuildAction(startParameter(true))
@@ -97,6 +99,46 @@ class AgentBuildDetailsReportingBuildActionRunnerTest extends Specification {
         details.tasks.failed == 0
     }
 
+    def "sends the counts of the tests that ran in agent mode"() {
+        def action = new ExecuteBuildAction(startParameter(true))
+        AgentBuildDetails details = null
+
+        when:
+        runner.run(action, controller)
+
+        then:
+        1 * testResultCounts.start()
+
+        then:
+        1 * delegate.run(action, controller) >> BuildActionRunner.Result.of(null)
+
+        then:
+        _ * testResultCounts.passed >> 4
+        _ * testResultCounts.failed >> 2
+        _ * testResultCounts.skipped >> 1
+        1 * eventConsumer.dispatch(_ as AgentBuildDetails) >> { args -> details = args[0] }
+        0 * eventConsumer._
+        details.tests.passed == 4
+        details.tests.failed == 2
+        details.tests.skipped == 1
+    }
+
+    def "sends zero test counts when nothing counts tests"() {
+        def runner = new AgentBuildDetailsReportingBuildActionRunner(eventConsumer, listenerManager, [], delegate)
+        def action = new ExecuteBuildAction(startParameter(true))
+        AgentBuildDetails details = null
+
+        when:
+        runner.run(action, controller)
+
+        then:
+        1 * delegate.run(action, controller) >> BuildActionRunner.Result.of(null)
+        1 * eventConsumer.dispatch(_ as AgentBuildDetails) >> { args -> details = args[0] }
+        details.tests.passed == 0
+        details.tests.failed == 0
+        details.tests.skipped == 0
+    }
+
     def "sends nothing when not in agent mode"() {
         def action = new ExecuteBuildAction(startParameter(false))
 
@@ -107,6 +149,7 @@ class AgentBuildDetailsReportingBuildActionRunnerTest extends Specification {
         1 * delegate.run(action, controller) >> failed(new RuntimeException("<error>"))
         0 * eventConsumer._
         0 * listenerManager._
+        0 * testResultCounts._
     }
 
     def "sends nothing for a Tooling API build in agent mode"() {
@@ -121,6 +164,7 @@ class AgentBuildDetailsReportingBuildActionRunnerTest extends Specification {
         1 * delegate.run(action, controller) >> failed(new RuntimeException("<error>"))
         0 * eventConsumer._
         0 * listenerManager._
+        0 * testResultCounts._
     }
 
     def "returns the result of the delegate"() {

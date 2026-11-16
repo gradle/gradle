@@ -28,15 +28,21 @@ import java.util.List;
 public final class AgentBuildDetails {
 
     private final TaskCounts tasks;
+    private final TestCounts tests;
     private final List<FailureEntry> failures;
 
-    public AgentBuildDetails(TaskCounts tasks, List<FailureEntry> failures) {
+    public AgentBuildDetails(TaskCounts tasks, TestCounts tests, List<FailureEntry> failures) {
         this.tasks = tasks;
+        this.tests = tests;
         this.failures = failures;
     }
 
     public TaskCounts getTasks() {
         return tasks;
+    }
+
+    public TestCounts getTests() {
+        return tests;
     }
 
     public List<FailureEntry> getFailures() {
@@ -67,6 +73,33 @@ public final class AgentBuildDetails {
 
         public int getFailed() {
             return failed;
+        }
+    }
+
+    /**
+     * The number of tests that passed, that failed and that were skipped.
+     */
+    public static final class TestCounts {
+        private final long passed;
+        private final long failed;
+        private final long skipped;
+
+        public TestCounts(long passed, long failed, long skipped) {
+            this.passed = passed;
+            this.failed = failed;
+            this.skipped = skipped;
+        }
+
+        public long getPassed() {
+            return passed;
+        }
+
+        public long getFailed() {
+            return failed;
+        }
+
+        public long getSkipped() {
+            return skipped;
         }
     }
 

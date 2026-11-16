@@ -935,7 +935,7 @@ class AgentModeIntegrationTest extends AbstractIntegrationSpec {
     private Map<String, Object> taskCounts() {
         def aggregates = stdoutSummary().aggregates
         assert fileSummary().aggregates == aggregates
-        assert aggregates.keySet() == ["tasks"] as Set
+        assert aggregates.keySet() as List == ["tasks", "tests"]
         return aggregates.tasks
     }
 
