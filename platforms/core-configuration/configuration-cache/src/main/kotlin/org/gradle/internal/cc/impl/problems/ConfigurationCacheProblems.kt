@@ -28,6 +28,8 @@ import org.gradle.api.problems.internal.ProblemsInternal
 import org.gradle.api.problems.internal.PropertyTraceDataSpec
 import org.gradle.initialization.RootBuildLifecycleListener
 import org.gradle.internal.build.BuildStateRegistry
+import org.gradle.internal.buildevents.BuildWideReports
+import org.gradle.internal.buildevents.WrittenReport
 import org.gradle.internal.cc.base.exceptions.ConfigurationCacheError
 import org.gradle.internal.cc.base.exceptions.ConfigurationCacheThrowable
 import org.gradle.internal.cc.base.problems.AbstractProblemsListener
@@ -131,7 +133,10 @@ class ConfigurationCacheProblems(
     val buildStateRegistry: BuildStateRegistry,
 
     private
-    val degradationController: DefaultConfigurationCacheDegradationController
+    val degradationController: DefaultConfigurationCacheDegradationController,
+
+    private
+    val buildWideReports: BuildWideReports
 ) : AbstractProblemsListener(), IsolatedProjectsProblemsListener, ProblemReporter {
 
     private
@@ -415,7 +420,11 @@ class ConfigurationCacheProblems(
             return
         }
 
-        when (val failure = queryFailure(summary, htmlReportFile)) {
+        val failure = queryFailure(summary, htmlReportFile)
+        // An interrupting problem has already failed the build, so the query does not see it
+        val failedBuild = failure != null || summary.interruptingProblemCount > 0
+        buildWideReports.add(WrittenReport("Configuration Cache", null, failedBuild, summary.consoleProblemCount > 0, mapOf("html" to htmlReportFile)))
+        when (failure) {
             null -> {
                 val log: (String) -> Unit = when {
                     shouldDegradeGracefully() -> logger::warn

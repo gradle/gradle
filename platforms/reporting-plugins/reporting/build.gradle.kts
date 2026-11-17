@@ -9,9 +9,11 @@ dependencies {
     api(projects.core)
     api(projects.coreApi)
     api(projects.domainObjectCollections)
+    api(projects.messaging)
     api(projects.modelCore)
     api(projects.reportRendering)
     api(projects.serviceLookup)
+    api(projects.serviceProvider)
     api(projects.stdlibJavaExtensions)
 
     api(libs.groovy)
@@ -19,6 +21,7 @@ dependencies {
     api(libs.jspecify)
 
     implementation(projects.logging)
+    implementation(projects.loggingApi)
 
     implementation(libs.guava)
     implementation(libs.jatl)

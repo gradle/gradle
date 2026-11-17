@@ -45,6 +45,7 @@ import org.gradle.api.logging.configuration.ShowStacktrace;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.problems.internal.ProblemsInstantiator;
 import org.gradle.api.problems.internal.ProblemsInternal;
+import org.gradle.api.problems.internal.ProblemsReportListener;
 import org.gradle.api.problems.internal.RootBuildDisplayNameProvider;
 import org.gradle.api.problems.internal.TaskIdentityProvider;
 import org.gradle.api.tasks.util.internal.PatternSetFactory;
@@ -71,6 +72,8 @@ import org.gradle.initialization.properties.SystemPropertiesInstaller;
 import org.gradle.internal.build.BuildLifecycleControllerFactory;
 import org.gradle.internal.build.BuildStateRegistry;
 import org.gradle.internal.build.DefaultBuildLifecycleControllerFactory;
+import org.gradle.internal.buildevents.BuildWideReports;
+import org.gradle.internal.buildevents.DefaultBuildWideReports;
 import org.gradle.internal.buildoption.DefaultFeatureFlags;
 import org.gradle.internal.buildoption.FeatureFlagListener;
 import org.gradle.internal.buildoption.FeatureFlags;
@@ -90,6 +93,7 @@ import org.gradle.internal.instrumentation.reporting.PropertyUpgradeReportConfig
 import org.gradle.internal.nativeintegration.filesystem.FileSystem;
 import org.gradle.internal.problems.DefaultProblemDiagnosticsFactory;
 import org.gradle.internal.problems.services.DefaultProblemsInstantiator;
+import org.gradle.internal.problems.services.BuildWideProblemsReportListener;
 import org.gradle.internal.problems.services.DefaultRootBuildDisplayNameProvider;
 import org.gradle.internal.problems.services.DefaultTaskIdentityProvider;
 import org.gradle.internal.scopeids.id.BuildInvocationScopeId;
@@ -152,6 +156,8 @@ public class BuildTreeScopeServices implements ServiceRegistrationProvider {
         registration.add(NodeValidator.class, DefaultNodeValidator.class);
         registration.add(TaskIdentityProvider.class, DefaultTaskIdentityProvider.class);
         registration.add(RootBuildDisplayNameProvider.class, DefaultRootBuildDisplayNameProvider.class);
+        registration.add(BuildWideReports.class, DefaultBuildWideReports.class);
+        registration.add(ProblemsReportListener.class, BuildWideProblemsReportListener.class);
     }
 
     @Provides
