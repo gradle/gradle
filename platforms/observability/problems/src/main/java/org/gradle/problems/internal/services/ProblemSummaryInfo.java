@@ -35,13 +35,4 @@ class ProblemSummaryInfo {
     public int getCount() {
         return count;
     }
-
-    boolean shouldEmit(int hash, int threshold) {
-        if (addHash(hash)) {
-            increaseCount();
-            //if we haven't seen this exact problem before, we should emit it if the count has not exceeded the threshold
-            return getCount() <= threshold;
-        }
-        return false;
-    }
 }
