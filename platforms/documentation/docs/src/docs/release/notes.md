@@ -79,6 +79,21 @@ Gradle provides a [set of features and abstractions](userguide/java_testing.html
 ### CLI, logging, and problem reporting
 Gradle provides an intuitive [command-line interface](userguide/command_line_interface.html), detailed [logs](userguide/logging.html), and a structured [problems report](userguide/reporting_problems.html#sec:generated_html_report) that helps developers quickly identify and resolve build issues.
 
+#### Suggestions for misspelled project paths
+
+When a build script or settings script refers to a project path that does not exist, the error now lists existing project paths with a similar spelling, as Gradle already does for misspelled task names.
+This applies to `project(...)` in build and settings scripts, and to project dependencies such as `implementation(project(":app"))`.
+
+```text
+* What went wrong:
+A problem occurred evaluating root project 'example'.
+> Project not found
+    Project with path ':ap' could not be found in root project 'example'. Some candidates are: ':app'.
+```
+
+The failure also carries a problem with the requested path and the candidates as additional data.
+As the build may recover from such a failure, for example by catching the exception, this problem is only available on the build failure, such as to IDEs through the Tooling API, and not in the [problems report](userguide/reporting_problems.html#sec:generated_html_report).
+
 ### Build authoring improvements
 Gradle provides [rich APIs](userguide/getting_started_dev.html) for build engineers and plugin authors, enabling the creation of custom, reusable build logic and better maintainability.
 
