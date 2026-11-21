@@ -283,6 +283,21 @@ At the end of the build, Gradle prints one link to the <<java_testing.adoc#sec:a
 
 A `Test` task with `ignoreFailures` enabled no longer logs a warning when tests fail.
 
+[[test_event_reporter_close_throws_overload_removed]]
+==== Incubating `createTestEventReporter` overload with `closeThrowsOnTestFailures` removed
+
+The incubating link:{javadocPath}/org/gradle/api/tasks/testing/TestEventReporterFactory.html[`TestEventReporterFactory`] method `createTestEventReporter(String, Directory, Directory, boolean)` was removed.
+Options for a reporter are now configured with a link:{javadocPath}/org/gradle/api/tasks/testing/TestEventReporterSpec.html[`TestEventReporterSpec`] instead:
+
+[source,java]
+----
+// Before
+getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, false);
+
+// After
+getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, spec -> spec.getCloseThrowsOnTestFailures().set(false));
+----
+
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]
