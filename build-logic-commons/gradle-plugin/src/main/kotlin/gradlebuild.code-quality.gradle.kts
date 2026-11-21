@@ -32,6 +32,7 @@ plugins {
 
 open class ErrorProneProjectExtension(
     val disabledChecks: ListProperty<String>,
+    val extraChecks: ListProperty<String>,
     val nullawayEnabled: Property<Boolean>
 )
 
@@ -41,6 +42,7 @@ open class ErrorProneSourceSetExtension(
 
 val errorproneExtension = project.extensions.create<ErrorProneProjectExtension>(
     "errorprone",
+    objects.listProperty<String>(),
     objects.listProperty<String>(),
     objects.property<Boolean>()
 ).apply {
@@ -66,6 +68,11 @@ val errorproneExtension = project.extensions.create<ErrorProneProjectExtension>(
         "JavaxInjectOnAbstractMethod", // We use abstract injection as a pattern
         "MissingSummary", // We have another mechanism to check Javadocs on public API
         "StringSplitter", // We are fine with using String.split() as is
+    )
+
+    // These checks are disabled by default, but we find them useful.
+    extraChecks.addAll(
+        "EqualsBrokenForNull",
     )
 
     nullawayEnabled.convention(false)
@@ -139,6 +146,9 @@ project.plugins.withType<JavaBasePlugin> {
                 checks = errorproneExtension.disabledChecks.map {
                     it.associateWith { CheckSeverity.OFF }
                 }
+                checks.putAll(errorproneExtension.extraChecks.map {
+                    it.associateWith { CheckSeverity.WARN }
+                })
 
                 nullaway {
                     checkContracts = true
