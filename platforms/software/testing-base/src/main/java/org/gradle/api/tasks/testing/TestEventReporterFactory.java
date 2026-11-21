@@ -16,6 +16,7 @@
 
 package org.gradle.api.tasks.testing;
 
+import org.gradle.api.Action;
 import org.gradle.api.Incubating;
 import org.gradle.api.file.Directory;
 import org.gradle.internal.HasInternalProtocol;
@@ -49,25 +50,25 @@ public interface TestEventReporterFactory {
         Directory binaryResultsDirectory,
         Directory htmlReportDirectory
     ) {
-        return createTestEventReporter(rootName, binaryResultsDirectory, htmlReportDirectory, true);
+        return createTestEventReporter(rootName, binaryResultsDirectory, htmlReportDirectory, spec -> {});
     }
 
     /**
-     * Returns an object that can be used to report test events.
+     * Returns an object that can be used to report test events, configured by the given action.
      *
      * @param rootName the name for the root node of the test tree
      * @param binaryResultsDirectory the directory to write binary test results to
      * @param htmlReportDirectory the directory to write HTML test reports to
-     * @param closeThrowsOnTestFailures determines if this reporter should throw upon close if the root node has been failed, or do nothing
+     * @param configureAction configures the options of the reporter
      *
      * @return the test event reporter
      *
-     * @since 9.3.0
+     * @since 9.10.0
      */
     GroupTestEventReporter createTestEventReporter(
         String rootName,
         Directory binaryResultsDirectory,
         Directory htmlReportDirectory,
-        boolean closeThrowsOnTestFailures
+        Action<? super TestEventReporterSpec> configureAction
     );
 }
