@@ -17,6 +17,8 @@
 package org.gradle.internal.file.nio;
 
 import com.google.common.annotations.VisibleForTesting;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 
 import javax.annotation.Nullable;
 import java.io.File;
@@ -36,6 +38,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.nio.file.attribute.UserPrincipal;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Creates files and directories that only their owner can access, for content other local users must not read.
@@ -54,6 +57,7 @@ public final class OwnerOnlyFiles {
         PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE);
     private static final FileAttribute<Set<PosixFilePermission>> OWNER_ONLY_FILE = PosixFilePermissions.asFileAttribute(OWNER_ONLY_FILE_PERMISSIONS);
     private static final FileAttribute<Set<PosixFilePermission>> OWNER_ONLY_DIRECTORY = PosixFilePermissions.asFileAttribute(OWNER_ONLY_DIRECTORY_PERMISSIONS);
+    private static final Cache<Object, Boolean> POSIX_BY_DEVICE = CacheBuilder.newBuilder().maximumSize(16).build();
 
     private OwnerOnlyFiles() {
     }
@@ -197,12 +201,30 @@ public final class OwnerOnlyFiles {
         }
     }
 
-    private static boolean isPosix(Path existingDirectory) {
+    private static boolean isPosix(final Path existingDirectory) {
+        if (!existingDirectory.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            return false;
+        }
         try {
-            return Files.getFileStore(existingDirectory).supportsFileAttributeView("posix");
+            Object device = Files.getAttribute(existingDirectory, "unix:dev");
+            return POSIX_BY_DEVICE.asMap().computeIfAbsent(device, new Function<Object, Boolean>() {
+                @Override
+                public Boolean apply(Object d) {
+                    return isPosixFileStore(existingDirectory);
+                }
+            });
         } catch (IOException e) {
-            // Workaround for https://bugs.openjdk.org/browse/JDK-8232092
-            return existingDirectory.getFileSystem().supportedFileAttributeViews().contains("posix");
+            return isPosixFileStore(existingDirectory);
+        }
+    }
+
+    private static boolean isPosixFileStore(Path directoryOnPosixFileSystem) {
+        try {
+            return Files.getFileStore(directoryOnPosixFileSystem).supportsFileAttributeView("posix");
+        } catch (IOException e) {
+            // Workaround for https://bugs.openjdk.org/browse/JDK-8232092.
+            // Only called once the file system supports POSIX, so assume this store does too.
+            return true;
         }
     }
 
