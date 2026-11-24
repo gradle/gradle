@@ -411,19 +411,20 @@ class ConfigurationCacheProblems(
         val hasNoProblemsForConsole = summary.consoleProblemCount == 0
         val outputDirectory = outputDirectoryFor(reportDir)
         val details = detailsFor(summary)
-        val htmlReportFile = report.writeReportFileTo(outputDirectory, details.toJsSummary())
+        val reportFiles = report.writeReportFileTo(outputDirectory, details.toJsSummary())
         val areTaskDegradationReasonsPresent = degradationDecision.degradedTaskCount > 0
-        if (htmlReportFile == null) {
+        if (reportFiles == null) {
             // there was nothing to report (no problems, no build configuration inputs)
             require(summary.totalProblemCount == 0)
             require(!areTaskDegradationReasonsPresent)
             return
         }
 
+        val htmlReportFile = reportFiles.html
         val failure = queryFailure(summary, htmlReportFile)
         // An interrupting problem has already failed the build, so the query does not see it
         val failedBuild = failure != null || summary.interruptingProblemCount > 0
-        buildWideReports.add(WrittenReport("Configuration Cache", null, failedBuild, summary.consoleProblemCount > 0, mapOf("html" to htmlReportFile)))
+        buildWideReports.add(WrittenReport("Configuration Cache", null, failedBuild, summary.consoleProblemCount > 0, reportFiles.formats))
         when (failure) {
             null -> {
                 val log: (String) -> Unit = when {

@@ -2,7 +2,7 @@ plugins {
     id("gradlebuild.distribution.implementation-kotlin")
 }
 
-description = "Writes problem diagnostics to HTML reports, shared by the problems report and the configuration cache report"
+description = "Writes problem diagnostics to HTML and JSON reports, shared by the problems report and the configuration cache report"
 
 dependencies {
     api(projects.concurrent)
@@ -16,6 +16,8 @@ dependencies {
     implementation(projects.logging)
     implementation(projects.loggingApi)
     implementation(projects.stdlibKotlinExtensions)
+
+    implementation(libs.kotlinxSerializationJson)
 }
 
 gradleModule {

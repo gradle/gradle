@@ -84,15 +84,15 @@ class DefaultProblemsReportCreator(
             summaries = problemSummaries.map { it.toJsProblemIdSummary() },
             groups = groups.toJsProblemGroups(),
         )
-        val reportFile = report.writeReportFileTo(reportDir.resolve("reports/problems"), summary)
-        if (reportFile != null) {
-            reportListener.reportWritten(mapOf("html" to reportFile))
+        val reportFiles = report.writeReportFileTo(reportDir.resolve("reports/problems"), summary)
+        if (reportFiles != null) {
+            reportListener.reportWritten(reportFiles.formats)
         }
-        if (reportFile != null && warningMode != WarningMode.None) {
+        if (reportFiles != null && warningMode != WarningMode.None) {
             logger.warn(
                 "{}[Incubating] Problems report is available at: {}",
                 System.lineSeparator(),
-                ConsoleRenderer().asClickableFileUrl(reportFile)
+                ConsoleRenderer().asClickableFileUrl(reportFiles.html)
             )
         }
     }

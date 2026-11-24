@@ -159,9 +159,11 @@ class AgentModeReportsIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         stdoutSummary().reports == [
-            [name: "Problems", failed: false, formats: [html: "build/reports/problems/problems-report.html"]]
+            [name: "Problems", failed: false, formats: [json: "build/reports/problems/problems-report.json"]]
         ]
-        fileSummary().reports == stdoutSummary().reports
+        fileSummary().reports == [
+            [name: "Problems", failed: false, formats: [html: "build/reports/problems/problems-report.html", json: "build/reports/problems/problems-report.json"]]
+        ]
     }
 
     def "marks the problems report as failed when a problem failed the build"() {
@@ -174,7 +176,7 @@ class AgentModeReportsIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         stdoutSummary().reports == [
-            [name: "Problems", failed: true, formats: [html: "build/reports/problems/problems-report.html"]]
+            [name: "Problems", failed: true, formats: [json: "build/reports/problems/problems-report.json"]]
         ]
     }
 
@@ -187,9 +189,14 @@ class AgentModeReportsIntegrationTest extends AbstractIntegrationSpec {
         succeeds("useProject", "--agent", "--configuration-cache", "--configuration-cache-problems=warn", "-Dorg.gradle.configuration-cache.max-problems=10")
 
         then:
-        def report = configurationCacheReport(stdoutSummary())
+        def report = configurationCacheReport(stdoutSummary(), ["json"])
         report.failed == false
-        file(report.formats.html as String).isFile()
+        file(report.formats.json as String).isFile()
+
+        and:
+        def reportInFile = configurationCacheReport(fileSummary(), ["html", "json"])
+        file(reportInFile.formats.html as String).isFile()
+        reportInFile.formats.json == report.formats.json
     }
 
     def "marks the configuration cache report as failed when its problems failed the build"() {
@@ -200,9 +207,9 @@ class AgentModeReportsIntegrationTest extends AbstractIntegrationSpec {
         fails("useProject", "--agent", "--configuration-cache", "--configuration-cache-problems=fail")
 
         then:
-        def report = configurationCacheReport(stdoutSummary())
+        def report = configurationCacheReport(stdoutSummary(), ["json"])
         report.failed == true
-        file(report.formats.html as String).isFile()
+        file(report.formats.json as String).isFile()
     }
 
     def "does not mark the configuration cache report as failed for a problem of a task that is not compatible"() {
@@ -220,7 +227,7 @@ class AgentModeReportsIntegrationTest extends AbstractIntegrationSpec {
         succeeds("useProject", "--agent", "--configuration-cache")
 
         then:
-        configurationCacheReport(stdoutSummary()).failed == false
+        configurationCacheReport(stdoutSummary(), ["json"]).failed == false
     }
 
     def "lists the configuration cache report only in the summary file when its problems are not shown on the console"() {
@@ -239,7 +246,7 @@ class AgentModeReportsIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         stdoutSummary().reports == null || stdoutSummary().reports.every { it.name != "Configuration Cache" }
-        configurationCacheReport(fileSummary()).failed == false
+        configurationCacheReport(fileSummary(), ["html", "json"]).failed == false
     }
 
     def "does not mark the configuration cache report as failed when isolated projects problems are ignored"() {
@@ -261,7 +268,7 @@ class AgentModeReportsIntegrationTest extends AbstractIntegrationSpec {
         )
 
         then:
-        configurationCacheReport(stdoutSummary()).failed == false
+        configurationCacheReport(stdoutSummary(), ["json"]).failed == false
     }
 
     def "writes no reports when the build wrote none"() {
@@ -331,15 +338,18 @@ class AgentModeReportsIntegrationTest extends AbstractIntegrationSpec {
     }
 
     /**
-     * Returns the only configuration cache report entry. Its directory has a hash in its name and depends on the executer, so only the file name is checked.
+     * Returns the only configuration cache report entry. Its directory has a hash in its name and depends on the executer, so only the file names are checked.
      */
-    private static Map<String, Object> configurationCacheReport(Map<String, Object> summary) {
+    private static Map<String, Object> configurationCacheReport(Map<String, Object> summary, List<String> formatNames) {
         def reports = summary.reports.findAll { it.name == "Configuration Cache" }
         assert reports.size() == 1
         def report = reports[0] as Map<String, Object>
         assert report.keySet().toList() == ["name", "failed", "formats"]
-        assert (report.formats as Map).keySet().toList() == ["html"]
-        assert (report.formats.html as String).endsWith("/configuration-cache-report.html")
+        def formats = report.formats as Map<String, String>
+        assert formats.keySet().toList() == formatNames
+        formats.each { formatName, path ->
+            assert path.endsWith("/configuration-cache-report.$formatName")
+        }
         return report
     }
 
