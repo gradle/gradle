@@ -129,4 +129,10 @@ public interface GradleDocumentationExtension {
      * Surfaced as the {@code gradleVersion8} Asciidoctor attribute for upgrade-guide back-references.
      */
     Property<String> getGradleVersion8();
+
+    /**
+     * The latest Gradle 9.x patch version, derived from {@code released-versions.json}.
+     * Surfaced as the {@code gradleVersion9} Asciidoctor attribute for upgrade-guide back-references.
+     */
+    Property<String> getGradleVersion9();
 }

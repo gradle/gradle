@@ -99,7 +99,12 @@ public abstract class GradleBuildDocumentationPlugin implements Plugin<Project> 
         extension.getGradleVersion8().convention(
             getProviders().fileContents(BuildEnvironmentKt.releasedVersionsFile(project))
                 .getAsText()
-                .map(GradleBuildDocumentationPlugin::findLatestGradle8Version)
+                .map(json -> findLatestGradleVersion(json, 8))
+        );
+        extension.getGradleVersion9().convention(
+            getProviders().fileContents(BuildEnvironmentKt.releasedVersionsFile(project))
+                .getAsText()
+                .map(json -> findLatestGradleVersion(json, 9))
         );
 
         // The user manual plugin renders through this toolchain
@@ -116,15 +121,15 @@ public abstract class GradleBuildDocumentationPlugin implements Plugin<Project> 
         checkDocumentation(tasks, extension);
     }
 
-    private static String findLatestGradle8Version(String releasedVersionsJson) {
+    private static String findLatestGradleVersion(String releasedVersionsJson, int majorVersion) {
         JsonObject root = JsonParser.parseString(releasedVersionsJson).getAsJsonObject();
         for (var element : root.getAsJsonArray("finalReleases")) {
             String version = element.getAsJsonObject().get("version").getAsString();
-            if (version.startsWith("8.")) {
+            if (version.startsWith(majorVersion + ".")) {
                 return version;
             }
         }
-        throw new IllegalStateException("No 8.x release found in released-versions.json");
+        throw new IllegalStateException("No " + majorVersion + ".x release found in released-versions.json");
     }
 
     /**
