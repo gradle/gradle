@@ -81,7 +81,7 @@ Subscribe to the Gradle link:https://newsletter.gradle.org/[newsletter] to stay 
 
 === References
 
-- <<upgrading_version_9.adoc#upgrading_version_9,Upgrade Guide>>
+- <<upgrading_major_version_10.adoc#upgrading_major_version_10,Upgrade Guide>>
 
 === Tags
 
