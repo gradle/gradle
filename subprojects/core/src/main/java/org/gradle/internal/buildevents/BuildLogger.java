@@ -121,7 +121,7 @@ public class BuildLogger implements InternalBuildListener {
 
     public void logResult(@Nullable Failure buildFailure) {
         if (action == null) {
-            // This logger has been replaced (for example using `Gradle.useLogger()`), so don't log anything
+            // The build finished without notifying this logger, so there is no result to log
             return;
         }
         BuildResult buildResult = new BuildResult(action, null, buildFailure == null ? null : buildFailure.getOriginal());

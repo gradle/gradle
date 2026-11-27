@@ -150,11 +150,6 @@ abstract class GradleDelegate : Gradle {
     override fun removeListener(listener: Any) =
         delegate.removeListener(listener)
 
-    @Deprecated("Will be removed in Gradle 10. Logging customization through listeners is no longer supported.")
-    override fun useLogger(logger: Any) =
-        @Suppress("DEPRECATION")
-        delegate.useLogger(logger)
-
     override fun getGradle(): Gradle =
         delegate.gradle
 

@@ -307,11 +307,6 @@ class CrossBuildConfigurationReportingGradle(
         delegate.removeListener(listener)
     }
 
-    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
-    override fun useLogger(logger: Any) {
-        delegate.useLogger(logger)
-    }
-
     override fun getSharedServices(): BuildServiceRegistry {
         onBuildMutableStateAccess("getSharedServices")
         return delegate.getSharedServices()

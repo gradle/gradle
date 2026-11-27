@@ -23,7 +23,6 @@ import org.gradle.api.internal.BuildScopeListenerRegistrationListener
 import org.gradle.api.internal.FeaturePreviews.Feature.STABLE_CONFIGURATION_CACHE
 import org.gradle.api.internal.TaskInternal
 import org.gradle.api.internal.tasks.execution.TaskExecutionAccessListener
-import org.gradle.api.invocation.Gradle
 import org.gradle.execution.ExecutionAccessListener
 import org.gradle.internal.DeprecatedInGradleScope
 import org.gradle.internal.InternalListener
@@ -49,19 +48,9 @@ class DeprecatedFeaturesListener(
 ) : BuildScopeListenerRegistrationListener, TaskExecutionAccessListener, ExecutionAccessListener {
 
     override fun onBuildScopeListenerRegistration(listener: Any, invocationDescription: String, invocationSource: Any) {
-        when {
-            invocationDescription == "Gradle.useLogger" && listener !is InternalListener -> {
-                // Some configuration-time only listeners are allowed by CC, but Gradle.useLogger is deprecated for everything.
-                // A couple of places in Gradle continue calling useLogger until this method is removed, and we suppress the
-                // warning for their InternalListeners here.
-                DeprecationLogger.deprecateMethod(Gradle::class.java, "useLogger(Object)")
-                    .willBeRemovedInGradle10()
-                    .withUpgradeGuideSection(8, "deprecated_use_logger")
-                    .nagUser()
-            }
-            shouldNagAbout(listener) -> {
-                nagUserAbout("Listener registration using $invocationDescription()", 7, "task_execution_events")
-            } // TODO: this is now the only call site for these "shouldNag.." methods where the ignoreStable flag is not TRUE; probably we should change this too
+        if (shouldNagAbout(listener)) {
+            // TODO: this is now the only call site for these "shouldNag.." methods where the ignoreStable flag is not TRUE; probably we should change this too
+            nagUserAbout("Listener registration using $invocationDescription()", 7, "task_execution_events")
         }
     }
 

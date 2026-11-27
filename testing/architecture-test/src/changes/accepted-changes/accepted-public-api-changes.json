@@ -1,3 +1,20 @@
 {
-    "acceptedApiChanges": []
+    "acceptedApiChanges": [
+        {
+            "type": "org.gradle.api.invocation.Gradle",
+            "member": "Method org.gradle.api.invocation.Gradle.useLogger(java.lang.Object)",
+            "acceptation": "Removed deprecated Gradle.useLogger",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.kotlin.dsl.InitScriptApi",
+            "member": "Class org.gradle.kotlin.dsl.InitScriptApi",
+            "acceptation": "Removed deprecated Gradle.useLogger",
+            "changes": [
+                "org.gradle.kotlin.dsl.support.delegates.GradleDelegate.useLogger(java.lang.Object)"
+            ]
+        }
+    ]
 }

@@ -127,10 +127,6 @@ class IsolatedProjectsCrossProjectGradleAccessIntegrationTest extends AbstractIs
             ${gradleTarget.gradleAccess}.$invocation
         """)
 
-        // `useLogger` emits a deprecation warning when it runs (in DIAGNOSTICS); this test asserts IP problems,
-        // not deprecations, so don't fail on it.
-        executer.noDeprecationChecks()
-
         when:
         isolatedProjectsFailsUsing mode, accessLocation.task
 
@@ -147,7 +143,6 @@ class IsolatedProjectsCrossProjectGradleAccessIntegrationTest extends AbstractIs
         invocation                                          | expectedProblems
         "addListener(new Object())"                         | { IsolatedProjectsMode mode, String project, GradleTarget which -> expectedProblemsOnUnsupportedListener(mode, project, "addListener", which) }
         "addBuildListener(${buildListener()})"              | { IsolatedProjectsMode mode, String project, GradleTarget which -> expectedProblemsOnUnsupportedListener(mode, project, "addBuildListener", which) }
-        "useLogger(new Object())"                           | { IsolatedProjectsMode mode, String project, GradleTarget which -> expectedProblemsOnUnsupportedListener(mode, project, "useLogger", which) }
         "removeListener(new Object())"                      | { IsolatedProjectsMode mode, String project, GradleTarget which -> ["Project '$project' cannot access 'Gradle.removeListener'"] }
         "addListener(${projectEvaluationListener()})"       | { IsolatedProjectsMode mode, String project, GradleTarget which -> ["Project '$project' cannot access 'Gradle.addListener'"] }
         "removeListener(${projectEvaluationListener()})"    | { IsolatedProjectsMode mode, String project, GradleTarget which -> ["Project '$project' cannot access 'Gradle.removeListener'"] }
