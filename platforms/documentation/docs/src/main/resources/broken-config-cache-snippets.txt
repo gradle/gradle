@@ -25,8 +25,6 @@ snippet-reference-other-topics-use-external-ant-task-with-config_groovy_useExter
 snippet-reference-other-topics-use-external-ant-task-with-config_kotlin_useExternalAntTaskWithConfig
 snippet-reference-other-topics-ant-logging_groovy_antLogging
 snippet-reference-other-topics-ant-logging_kotlin_antLogging
-snippet-reference-runtime-configuration-custom-logger_groovy_customLogger.groovy
-snippet-reference-runtime-configuration-custom-logger_kotlin_customLogger.kotlin
 snippet-reference-platforms-native-cpp_groovy_nativeComponentReport
 snippet-reference-platforms-native-cunit_groovy_assembleDependentComponents
 snippet-reference-platforms-native-cunit_groovy_assembleDependentComponentsReport

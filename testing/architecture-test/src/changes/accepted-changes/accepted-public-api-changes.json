@@ -9,6 +9,14 @@
             ]
         },
         {
+            "type": "org.gradle.api.invocation.Gradle",
+            "member": "Method org.gradle.api.invocation.Gradle.useLogger(java.lang.Object)",
+            "acceptation": "Removed deprecated Gradle.useLogger",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.api.plugins.quality.Pmd",
             "member": "Method org.gradle.api.plugins.quality.Pmd.getTargetJdk()",
             "acceptation": "Removed deprecated method (deprecated in 9.6, removed in 10.0)",
@@ -150,6 +158,14 @@
             "acceptation": "Removed deprecated type (deprecated in 9.6, removed in 10.0)",
             "changes": [
                 "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.kotlin.dsl.InitScriptApi",
+            "member": "Class org.gradle.kotlin.dsl.InitScriptApi",
+            "acceptation": "Removed deprecated Gradle.useLogger",
+            "changes": [
+                "org.gradle.kotlin.dsl.support.delegates.GradleDelegate.useLogger(java.lang.Object)"
             ]
         },
         {

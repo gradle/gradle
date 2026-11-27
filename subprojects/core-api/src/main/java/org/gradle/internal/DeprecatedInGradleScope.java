@@ -23,8 +23,8 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Listener interfaces annotated with this should no longer be used as arguments for {@link org.gradle.api.invocation.Gradle#addListener(Object)} or
- * {@link org.gradle.api.invocation.Gradle#useLogger(Object)}. Such listeners do not work correctly when the configuration cache is enabled.
+ * Listener interfaces annotated with this should no longer be used as arguments for {@link org.gradle.api.invocation.Gradle#addListener(Object)}.
+ * Such listeners do not work correctly when the configuration cache is enabled.
  *
  * @since 8.1
  */

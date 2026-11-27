@@ -23,7 +23,6 @@ import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.UsesSample
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
-import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.test.fixtures.file.TestFile
 import org.junit.Rule
 
@@ -33,35 +32,6 @@ class LoggingIntegrationTest extends AbstractIntegrationSpec {
     @Rule public final Sample sampleResources = new Sample(testDirectoryProvider)
 
     final LogOutput logOutput = createLogOutput()
-
-    final LogOutput customLoggerOutput = createLogOutput().tap {
-        quiet(
-            'init callback quiet out')
-        lifecycle(
-            'LOGGER: evaluating :',
-            'LOGGER: evaluating :project1',
-            'LOGGER: evaluating :project2',
-            'LOGGER: executing :project1:logInfo',
-            'LOGGER: executing :project1:logLifecycle',
-            'LOGGER: executing :project1:nestedBuildLog',
-            'LOGGER: executing :project1:log'
-        )
-        info(
-            'LOGGER: build finished',
-            'LOGGER: evaluated project :',
-            'LOGGER: evaluated project :project1',
-            'LOGGER: evaluated project :project2',
-            'LOGGER: executed task :project1:log',
-            'LOGGER: executed task :project1:logInfo',
-            'LOGGER: executed task :project1:logLifecycle',
-            'LOGGER: task :project1:log starting work',
-            'LOGGER: task :project1:log completed work',
-        )
-        forbidden(
-            // the custom logger should override this
-            'BUILD SUCCESSFUL'
-        )
-    }
 
     private static createLogOutput() {
         new LogOutput() {{
@@ -189,57 +159,6 @@ class LoggingIntegrationTest extends AbstractIntegrationSpec {
 
         where:
         level << ['quiet', 'lifecycle', 'info', 'debug']
-    }
-
-    @UnsupportedWithConfigurationCache(because = "Gradle.useLogger")
-    def "custom logger emits #level logging"() {
-        LogLevel logLevel = customLoggerOutput."$level"
-        resources.maybeCopy('LoggingIntegrationTest/logging')
-        TestFile loggingDir = testDirectory
-        loggingDir.file("buildSrc/build/.gradle").deleteDir()
-        loggingDir.file("nestedBuild/buildSrc/.gradle").deleteDir()
-
-        String initScript = new File(loggingDir, 'init.gradle').absolutePath
-        String customLoggerInitScript = new File(loggingDir, 'custom-logger-init.gradle').absolutePath
-        List<String> allArgs = logLevel.args + ['-I', initScript] + ['-I', customLoggerInitScript]
-
-        when:
-        expectAntDeprecations(level)
-        executer.noExtraLogging().inDirectory(loggingDir).withArguments(allArgs)
-        run "log"
-        then:
-        logLevel.checkOuts(result)
-
-        where:
-        level << ['quiet', 'lifecycle', 'info', 'debug']
-    }
-
-    @UnsupportedWithConfigurationCache(because = "Gradle.useLogger")
-    def "#loggerClass as custom logger is deprecated"() {
-        given:
-        buildFile """
-            class DeprecatedListener extends BuildAdapter {}
-
-            class NonDeprecatedListener implements ProjectEvaluationListener {
-                @Override void beforeEvaluate(Project project) {}
-                @Override void afterEvaluate(Project project, ProjectState state) {}
-            }
-
-            gradle.useLogger(new $loggerClass())
-
-            tasks.register("run") {}
-        """
-
-        executer.expectDocumentedDeprecationWarning("The Gradle.useLogger(Object) method has been deprecated. " +
-            "This is scheduled to be removed in Gradle 10. " +
-            "Consult the upgrading guide for further information: " +
-            "https://docs.gradle.org/current/userguide/upgrading_version_8.html#deprecated_use_logger")
-
-        expect:
-        run("run")
-
-        where:
-        loggerClass << ["DeprecatedListener", "NonDeprecatedListener"]
     }
 
     @ToBeFixedForConfigurationCache(issue = "https://github.com/gradle/gradle/issues/30771", iterationMatchers = 'sample emits (quiet|lifecycle) logging')

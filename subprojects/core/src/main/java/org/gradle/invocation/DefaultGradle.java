@@ -495,14 +495,6 @@ public abstract class DefaultGradle extends AbstractPluginAware implements Gradl
     }
 
     @Override
-    @Deprecated
-    public void useLogger(Object logger) {
-        // org.gradle.internal.cc.impl.DeprecatedFeaturesListener emits a deprecation warning for this method.
-        notifyListenerRegistration("Gradle.useLogger", logger);
-        getListenerManager().useLogger(logger);
-    }
-
-    @Override
     public ProjectEvaluationListener getProjectEvaluationBroadcaster() {
         return projectEvaluationListenerBroadcast.getSource();
     }
