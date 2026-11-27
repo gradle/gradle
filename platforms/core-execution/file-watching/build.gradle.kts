@@ -18,14 +18,22 @@ dependencies {
 
     implementation(libs.guava)
 
+    testImplementation(projects.baseServices)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.fileCollections))
-    testImplementation(testFixtures(projects.toolingApi))
-    testImplementation(testFixtures(projects.launcher))
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("Uses application plugin.")
     }
+
+    testRuntimeOnly(testFixtures(projects.toolingApi))
+
+    integTestImplementation(projects.enterpriseOperations)
+    integTestImplementation(projects.persistentCache)
+    integTestImplementation(projects.startParameter)
+    integTestImplementation(projects.stdlibJavaExtensions)
+    integTestImplementation(libs.commonsIo)
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

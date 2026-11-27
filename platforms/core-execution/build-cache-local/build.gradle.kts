@@ -19,10 +19,19 @@ dependencies {
     implementation(libs.commonsIo)
     implementation(libs.guava)
 
-    testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.baseServices))
-
     integTestDistributionRuntimeOnly(projects.distributionsCore)
+
+    testRuntimeOnly(projects.classpath)
+    testRuntimeOnly(projects.domainObjectCollections)
+    testRuntimeOnly(projects.normalization)
+    testRuntimeOnly(projects.processServices)
+
+    testImplementation(testFixtures(projects.hashing))
+
+    integTestImplementation(projects.baseServices)
+    integTestImplementation(testFixtures(projects.core))
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

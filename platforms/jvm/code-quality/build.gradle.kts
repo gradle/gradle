@@ -46,9 +46,9 @@ dependencies {
     implementation(libs.guava)
 
     testImplementation(projects.pluginsJava)
-    testImplementation(testFixtures(projects.modelCore))
-
-    testFixturesImplementation(testFixtures(projects.core))
+    testImplementation(projects.unitTestFixtures)
+    testImplementation(testFixtures(projects.core))
+    testImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
@@ -59,7 +59,11 @@ dependencies {
     integTestImplementation(libs.jsoup) {
         because("We need to validate generated HTML reports")
     }
-    integTestImplementation(testFixtures(projects.resourcesHttp))
+    integTestImplementation(testLibs.junit5JupiterApi)
+    integTestImplementation(testLibs.spock)
+
+    testFixturesApi(projects.baseServices)
+    testFixturesApi(projects.stdlibJavaExtensions)
 }
 
 gradleModule {

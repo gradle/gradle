@@ -32,11 +32,16 @@ dependencies {
 
     testImplementation(testFixtures(projects.core))
     testImplementation(projects.war)
+    testImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsJvm) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
+
+    integTestImplementation(projects.stdlibJavaExtensions)
+    integTestImplementation(libs.groovyXml)
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

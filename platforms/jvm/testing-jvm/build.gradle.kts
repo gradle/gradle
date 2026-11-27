@@ -55,14 +55,19 @@ dependencies {
         because("The actual version is provided by the user on the testRuntimeClasspath")
     }
 
+    testImplementation(projects.fileCollections)
+    testImplementation(projects.internalDistributionTesting)
+    testImplementation(projects.stdlibJavaExtensions)
+    testImplementation(projects.unitTestFixtures)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.modelReflect))
     testImplementation(testFixtures(projects.time))
 
-    integTestImplementation(testFixtures(projects.languageGroovy))
-    integTestImplementation(testFixtures(projects.scala))
+    integTestImplementation(projects.buildOperationsTrace)
+    integTestImplementation(testFixtures(projects.modelReflect))
     integTestImplementation(testFixtures(projects.testingBase))
-    integTestImplementation(testFixtures(projects.toolingApi))
+    integTestImplementation(libs.groovyXml)
+    integTestImplementation(testLibs.hamcrest)
+    integTestImplementation(testLibs.spock)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("Tests instantiate DefaultClassLoaderRegistry which requires a 'gradle-plugins.properties' through DefaultPluginModuleRegistry")
@@ -71,7 +76,12 @@ dependencies {
         because("TestTaskCusomExecutorIntegrationTest requires the full distribution to apply the DV plugin")
     }
 
-    testFixturesImplementation(projects.internalIntegTesting)
+    testFixturesImplementation(projects.internalDistributionTesting)
+    testFixturesImplementation(projects.stdlibJavaExtensions)
+
+    testFixturesApi(projects.internalIntegTesting)
+
+    integTestRuntimeOnly(testFixtures(projects.toolingApi))
 }
 
 gradleModule {

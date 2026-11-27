@@ -33,7 +33,7 @@ dependencies {
     }
 
     testFixturesImplementation(projects.baseServices)
-    testFixturesImplementation(projects.internalIntegTesting)
+    testFixturesRuntimeOnly(projects.internalIntegTesting)
 
     testImplementation(projects.internalIntegTesting)
     testImplementation(projects.wrapperMain)

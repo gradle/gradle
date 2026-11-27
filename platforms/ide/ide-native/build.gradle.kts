@@ -39,19 +39,27 @@ dependencies {
     implementation(libs.commonsLang)
     implementation(libs.jsr305)
 
+    testImplementation(projects.unitTestFixtures)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.platformNative))
-    testImplementation(testFixtures(projects.languageNative))
-    testImplementation(testFixtures(projects.versionControl))
 
+    testFixturesApi(projects.internalDistributionTesting)
+    testFixturesApi(projects.platformNative)
+    testFixturesApi(testFixtures(projects.ide))
     testFixturesApi(testFixtures(projects.platformNative))
+    testFixturesApi(libs.jsr305)
+    testFixturesApi(libs.plist)
     testFixturesImplementation(projects.internalIntegTesting)
-    testFixturesImplementation(libs.plist)
+    testFixturesImplementation(libs.commonsIo)
+    testFixturesImplementation(libs.groovyXml)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("Tests instantiate DefaultClassLoaderRegistry which requires a 'gradle-plugins.properties' through DefaultPluginModuleRegistry")
     }
     integTestDistributionRuntimeOnly(projects.distributionsNative)
+
+    integTestImplementation(testFixtures(projects.languageNative))
+    integTestImplementation(testFixtures(projects.versionControl))
 }
 
 gradleModule {

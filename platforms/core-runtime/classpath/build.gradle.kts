@@ -19,11 +19,6 @@ sourceSets.test {
     compileClasspath += testInterceptors.output
     runtimeClasspath += testInterceptors.output
 }
-dependencyAnalysis {
-    issues {
-        ignoreSourceSet(testInterceptors.name)
-    }
-}
 jvmCompile {
     addCompilationFrom(testInterceptors)
 }
@@ -77,25 +72,29 @@ dependencies {
     annotationProcessor(projects.internalInstrumentationProcessor)
     annotationProcessor(platform(projects.distributionsDependencies))
 
+    testImplementation(projects.unitTestFixtures)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.baseServices))
-
-    testImplementation(libs.asmCommons)
 
     testFixturesCompileOnly(libs.jetbrainsAnnotations)
 
     integTestImplementation(projects.dependencyManagement)
-    integTestImplementation(testFixtures(projects.launcher))
+    integTestImplementation(projects.enterpriseOperations)
+    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("BuildScriptClasspathIntegrationSpec uses the 'java' and 'me.champeau.mrjar' plugins")
     }
 
     testInterceptorsImplementation(platform(projects.distributionsDependencies))
-    testInterceptorsImplementation(testFixtures(projects.classpath))
     testInterceptorsImplementation(testFixtures(projects.core))
     "testInterceptorsAnnotationProcessor"(projects.internalInstrumentationProcessor)
     "testInterceptorsAnnotationProcessor"(platform(projects.distributionsDependencies))
+
+    testFixturesApi(projects.classloaders)
+    testFixturesApi(projects.internalInstrumentationApi)
+    testFixturesApi(libs.jspecify)
+
+    testFixturesImplementation(libs.jsr305)
 }
 
 gradleModule {

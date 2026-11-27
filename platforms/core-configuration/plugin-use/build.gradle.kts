@@ -31,11 +31,16 @@ dependencies {
 
     implementation(libs.slf4jApi)
 
-    testImplementation(testFixtures(projects.resourcesHttp))
+    testImplementation(projects.buildInitSpecs)
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
 
     integTestImplementation(projects.groovyDsl)
+    integTestImplementation(testFixtures(projects.resourcesHttp))
+    integTestImplementation(libs.groovy)
     integTestImplementation(testLibs.groovyTest)
+    integTestImplementation(testLibs.hamcrest)
+    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsBasics) {
         because("Requires test-kit: 'java-gradle-plugin' is used in integration tests which always adds the test-kit dependency.")

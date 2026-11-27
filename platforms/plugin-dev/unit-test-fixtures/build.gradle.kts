@@ -52,15 +52,19 @@ dependencies {
     implementation(projects.startParameter)
     implementation(projects.workerShared)
 
-    testImplementation(testFixtures(projects.core))
-    testImplementation(projects.testingBase)
-
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder loads services from a Gradle distribution.")
     }
+    testRuntimeOnly(projects.testingBase)
 
+    integTestImplementation(projects.jvmServices)
+    integTestImplementation(projects.stdlibJavaExtensions)
+    integTestImplementation(projects.testingBaseInfrastructure)
     integTestImplementation(testFixtures(projects.buildProcessServices))
     integTestImplementation(testFixtures(projects.testingBase))
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.hamcrest)
+    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 }

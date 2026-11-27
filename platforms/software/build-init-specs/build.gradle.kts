@@ -25,8 +25,13 @@ dependencies {
 
     implementation(projects.loggingApi)
 
+    testImplementation(projects.baseServices)
     testImplementation(testFixtures(project))
-    testImplementation(testFixtures(projects.logging))
+
+    testFixturesApi(projects.buildInitSpecsApi)
+    testFixturesApi(projects.coreApi)
+
+    testFixturesImplementation(libs.commonsLang)
 }
 
 gradleModule {

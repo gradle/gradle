@@ -47,19 +47,28 @@ dependencies {
 
     implementation(libs.guava)
 
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.pluginsJava))
-    testImplementation(testFixtures(projects.languageJava))
+    testImplementation(libs.commonsIo)
+    testImplementation(testLibs.hamcrest)
 
+    integTestImplementation(projects.buildOperationsTrace)
+    integTestImplementation(projects.hashing)
+    integTestImplementation(projects.testingBaseInfrastructure)
+    integTestImplementation(testFixtures(projects.languageJvm))
     integTestImplementation(testFixtures(projects.testingBase))
+    integTestImplementation(testLibs.spock)
 
     testFixturesImplementation(testFixtures(projects.core))
-    testFixturesImplementation(testFixtures(projects.languageJvm))
+    testFixturesImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
+
+    testFixturesApi(projects.stdlibJavaExtensions)
+    testFixturesApi(testFixtures(projects.languageJvm))
 }
 
 gradleModule {

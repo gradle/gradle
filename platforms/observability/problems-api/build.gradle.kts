@@ -42,9 +42,7 @@ dependencies {
     implementation(libs.jsr305)
 
     testImplementation(projects.logging)
-    testImplementation(testFixtures(projects.time))
-
-    integTestImplementation(testFixtures(projects.logging))
+    testImplementation(projects.stdlibJavaExtensions)
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
 
@@ -53,6 +51,11 @@ dependencies {
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.coreApi)
     javadocReferences(projects.configurationProblemsBase)
+
+    testFixturesApi(projects.baseServices)
+
+    integTestImplementation(projects.loggingApi)
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

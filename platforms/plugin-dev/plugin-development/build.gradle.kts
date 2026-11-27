@@ -54,7 +54,10 @@ dependencies {
 
     implementation(libs.guava)
 
+    testImplementation(projects.buildOperations)
     testImplementation(projects.problemsReporting)
+    testImplementation(projects.serialization)
+    testImplementation(projects.snapshots)
 
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.logging))
@@ -63,11 +66,12 @@ dependencies {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
 
+    integTestImplementation(projects.stdlibJavaExtensions)
+    integTestImplementation(projects.unitTestFixtures)
     integTestImplementation(testFixtures(projects.modelReflect))
     integTestImplementation(testFixtures(projects.testingBase))
-    integTestImplementation(testFixtures(projects.toolingApi))
-
-    integTestImplementation(testLibs.groovyTest)
+    integTestImplementation(libs.groovyXml)
+    integTestImplementation(testLibs.spock)
 
     integTestLocalRepository(projects.toolingApi) {
         because("Required by GradleImplDepsCompatibilityIntegrationTest")
@@ -75,8 +79,9 @@ dependencies {
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
 
-    testFixturesImplementation(libs.gson)
     testFixturesImplementation(testFixtures(projects.core))
+
+    integTestRuntimeOnly(testFixtures(projects.toolingApi))
 }
 
 gradleModule {

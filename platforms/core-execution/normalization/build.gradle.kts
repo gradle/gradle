@@ -15,9 +15,10 @@ dependencies {
 
     implementation(libs.guava)
 
-    testImplementation(projects.internalTesting)
-
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
+
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

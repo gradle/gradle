@@ -41,25 +41,24 @@ dependencies {
     implementation(libs.plexusUtils)
     implementation(libs.slf4jApi)
 
-    testImplementation(testLibs.xmlunit)
-
-    testImplementation(testFixtures(projects.modelCore))
+    testImplementation(projects.stdlibJavaExtensions)
+    testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.dependencyManagement))
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
 
-    testFixturesApi(projects.baseServices) {
-        because("Test fixtures export the Action class")
-    }
-    testFixturesImplementation(projects.internalIntegTesting)
-
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
 
     crossVersionTestImplementation(projects.internalIntegTesting)
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsJvm)
+
+    testFixturesApi(projects.internalDistributionTesting)
+    testFixturesApi(projects.internalIntegTesting)
+
+    integTestImplementation(projects.enterpriseOperations)
 }
 
 gradleModule {

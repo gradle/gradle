@@ -24,7 +24,6 @@ description = """Problem SPI implementations.
     |This project contains the SPI implementations for the problem reporting infrastructure.
 """.trimMargin()
 
-
 dependencies {
     api(projects.buildOperations)
     api(projects.buildOption)
@@ -54,14 +53,16 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.slf4jApi)
 
-    testImplementation(projects.stdlibKotlinExtensions)
     testImplementation(testFixtures(projects.core))
 
-    testImplementation(testLibs.mockitoKotlin)
     testImplementation(libs.kotlinReflect)
 
-    integTestImplementation(testFixtures(projects.logging))
     integTestDistributionRuntimeOnly(projects.distributionsFull)
+
+    integTestImplementation(projects.coreApi)
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
+
 }
 
 gradleModule {

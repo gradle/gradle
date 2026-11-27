@@ -33,21 +33,35 @@ dependencies {
     implementation(projects.cli)
     implementation(projects.wrapperShared)
 
-    testImplementation(testFixtures(projects.core))
-
-    integTestImplementation(projects.launcher)
-    integTestImplementation(testLibs.littleproxy)
-    integTestImplementation(testFixtures(projects.buildProcessServices))
+    integTestImplementation(projects.baseServices)
+    integTestImplementation(projects.hashing)
+    integTestImplementation(libs.commonsIo)
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.hamcrest)
+    integTestImplementation(testLibs.spock)
 
     integTestNormalizedDistribution(projects.distributionsFull)
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 
+    crossVersionTestImplementation(projects.baseServices)
     crossVersionTestImplementation(projects.internalIntegTesting)
-    crossVersionTestImplementation(projects.launcher)
-    crossVersionTestImplementation(testFixtures(projects.buildProcessServices))
+    crossVersionTestImplementation(libs.groovy)
+    crossVersionTestImplementation(testLibs.spock)
 
     crossVersionTestNormalizedDistribution(projects.distributionsFull)
     crossVersionTestDistributionRuntimeOnly(projects.distributionsFull)
+
+    testRuntimeOnly(projects.classpath)
+    testRuntimeOnly(projects.coreApi)
+    testRuntimeOnly(projects.credentialsApi)
+    testRuntimeOnly(projects.domainObjectCollections)
+    testRuntimeOnly(projects.logging)
+    testRuntimeOnly(projects.normalization)
+    testRuntimeOnly(projects.processServices)
+
+    integTestRuntimeOnly(projects.launcher)
+
+    crossVersionTestRuntimeOnly(projects.launcher)
 }
 
 gradleModule {

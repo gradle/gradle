@@ -22,12 +22,19 @@ dependencies {
     implementation(projects.declarativeDslApi)
 
     testImplementation(projects.coreApi)
+    testImplementation(testLibs.junit5JupiterApi)
 
     testFixturesImplementation(libs.kotlinReflect)
 
+    integTestImplementation(projects.projectFeaturesApi)
     integTestImplementation(testFixtures(projects.kotlinDsl))
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.hamcrest)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
+
+    testFixturesApi(projects.declarativeDslToolingModels)
+
 }
 
 gradleModule {
@@ -37,5 +44,3 @@ gradleModule {
         daemon = true
     }
 }
-
-

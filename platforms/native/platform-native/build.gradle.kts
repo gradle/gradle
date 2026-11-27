@@ -40,15 +40,23 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.snakeyaml)
 
+    testFixturesApi(projects.baseServices)
+    testFixturesApi(projects.internalDistributionTesting)
+    testFixturesApi(projects.internalIntegTesting)
+    testFixturesApi(projects.stdlibJavaExtensions)
     testFixturesApi(testFixtures(projects.ide))
+    testFixturesApi(testFixtures(projects.testingBase))
+    testFixturesApi(libs.jsr305)
     testFixturesImplementation(testFixtures(projects.core))
-    testFixturesImplementation(testFixtures(projects.testingBase))
-    testFixturesImplementation(projects.internalIntegTesting)
+    testFixturesImplementation(projects.time)
+    testFixturesImplementation(libs.groovyXml)
+    testFixturesImplementation(testLibs.hamcrest)
 
-    testImplementation(testFixtures(projects.baseServices))
+    testImplementation(projects.startParameter)
+    testImplementation(projects.stdlibJavaExtensions)
+    testImplementation(projects.workerShared)
+    testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.enterpriseLogging))
-    testImplementation(testFixtures(projects.messaging))
-    testImplementation(testFixtures(projects.platformBase))
     testImplementation(testFixtures(projects.time))
 
     testRuntimeOnly(projects.distributionsCore) {

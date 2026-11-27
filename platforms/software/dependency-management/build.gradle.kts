@@ -84,61 +84,58 @@ dependencies {
     implementation(libs.plexusUtils)
     implementation(libs.slf4jApi)
 
-    testImplementation(projects.softwareDiagnostics)
+    testImplementation(projects.buildCacheSpi)
+    testImplementation(projects.serviceRegistryImpl)
+    testImplementation(projects.unitTestFixtures)
 
     testImplementation(testLibs.asmUtil)
     testImplementation(libs.groovyXml)
     testImplementation(libs.jsoup)
 
     testImplementation(testFixtures(projects.serialization))
-    testImplementation(testFixtures(projects.baseServices))
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.coreApi))
     testImplementation(testFixtures(projects.dependencyManagementResources))
-    testImplementation(testFixtures(projects.execution))
     testImplementation(testFixtures(projects.logging))
-    testImplementation(testFixtures(projects.messaging))
-    testImplementation(testFixtures(projects.resourcesHttp))
-    testImplementation(testFixtures(projects.toolingApi))
-    testImplementation(testFixtures(projects.versionControl))
+    testImplementation(libs.ant)
+    testImplementation(libs.asmTree)
+    testImplementation(libs.commonsHttpclient)
+    testImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
+    testRuntimeOnly(projects.softwareDiagnostics)
+    testRuntimeOnly(testFixtures(projects.toolingApi))
 
-    integTestImplementation(testLibs.ansiControlSequenceUtil)
+    integTestImplementation(projects.buildOperationsTrace)
     integTestImplementation(libs.groovyJson)
-    integTestImplementation(testLibs.socksProxy) {
-        because("SOCKS proxy not part of internal-integ-testing api, since it has limited usefulness, so must be explicitly depended upon")
-    }
     integTestImplementation(testFixtures(projects.core))
     integTestImplementation(testFixtures(projects.signing))
     integTestImplementation(testFixtures(projects.modelReflect))
 
-    testFixturesApi(projects.baseServices) {
-        because("Test fixtures export the Action class")
-    }
-    testFixturesApi(projects.persistentCache) {
-        because("Test fixtures export the CacheAccess class")
-    }
+    testFixturesApi(projects.coreApi)
+    testFixturesApi(projects.internalDistributionTesting)
+    testFixturesApi(projects.internalIntegTesting)
+    testFixturesApi(testFixtures(projects.core))
+    testFixturesApi(testFixtures(projects.resourcesHttp))
+    testFixturesApi(testLibs.testcontainers)
 
-    testFixturesImplementation(testFixtures(projects.core))
-    testFixturesImplementation(testFixtures(projects.resourcesHttp))
-    testFixturesImplementation(projects.internalIntegTesting)
+    testFixturesImplementation(projects.baseServices)
     testFixturesImplementation(libs.groovyJson)
     testFixturesImplementation(libs.guava) {
         because("Groovy compiler reflects on private field on TextUtil")
     }
-    testFixturesApi(testLibs.testcontainersSpock) {
-        because("API because of Groovy compiler bug leaking internals")
-    }
-    testFixturesImplementation(projects.jvmServices) {
+    testImplementation(projects.jvmServices) {
         because("Groovy compiler bug leaks internals")
     }
+    testImplementation(testFixtures(projects.hashing))
+    testFixturesImplementation(testLibs.dockerJavaApi)
 
-    integTestImplementation(projects.launcher) {
+    integTestRuntimeOnly(projects.launcher) {
         because("Daemon fixtures need DaemonRegistry")
     }
+    integTestImplementation(testFixtures(projects.resourcesHttp))
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("Need access to java platforms")
     }
@@ -149,6 +146,8 @@ dependencies {
 
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.coreApi)
+
+    runtimeOnly(libs.commonsHttpclient)
 }
 
 gradleModule {

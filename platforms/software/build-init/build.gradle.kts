@@ -53,14 +53,11 @@ dependencies {
     // 3 dependencies below are recommended as implementation but doing so adds them to the distribution
     // TODO Check why we reference them and if so, why they don't need to be in the distribution
 
-    testFixturesImplementation(projects.pluginsJava)
     testFixturesImplementation(testFixtures(projects.wrapperPlugin))
 
-    testImplementation(projects.internalIntegTesting)
-    testImplementation(projects.wrapperMain)
+    testRuntimeOnly(projects.internalIntegTesting)
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.platformNative))
-    testImplementation(testFixtures(projects.testingBase))
 
     testRuntimeOnly(providedLibs.maven3Compat)
 
@@ -73,6 +70,16 @@ dependencies {
     integTestRuntimeOnly(providedLibs.maven3Compat)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
+
+    integTestImplementation(projects.testingBaseInfrastructure)
+    integTestImplementation(testFixtures(projects.platformNative))
+    integTestImplementation(testFixtures(projects.testingBase))
+    integTestImplementation(testLibs.spock)
+
+    testFixturesApi(testLibs.hamcrest)
+
+    testFixturesImplementation(projects.pluginsJvmTestSuite)
+    testFixturesImplementation(projects.stdlibJavaExtensions)
 }
 
 gradleModule {

@@ -41,11 +41,18 @@ dependencies {
     implementation(libs.slf4jApi)
     implementation(libs.guava)
 
+    testImplementation(projects.persistentCache)
+    testImplementation(projects.scopedPersistentCache)
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.logging))
-    testImplementation(testFixtures(projects.testingBase))
 
+    integTestImplementation(projects.enterpriseOperations)
+    integTestImplementation(projects.jvmServices)
     integTestImplementation(projects.launcher)
+    integTestImplementation(projects.testingBaseInfrastructure)
+    integTestImplementation(testFixtures(projects.testingBase))
+    integTestImplementation(testLibs.hamcrest)
+    integTestImplementation(testLibs.spock)
 
     testFixturesImplementation(libs.groovyJson)
 

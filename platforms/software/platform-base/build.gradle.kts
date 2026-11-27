@@ -23,15 +23,17 @@ dependencies {
 
     implementation(libs.commonsLang)
 
-    testImplementation(testFixtures(projects.coreApi))
-    testImplementation(projects.softwareDiagnostics)
-
-    testFixturesApi(testFixtures(projects.modelCore))
+    testImplementation(testFixtures(projects.core))
+    testImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("RuntimeShadedJarCreatorTest requires a distribution to access the ...-relocated.txt metadata")
     }
+    testRuntimeOnly(projects.softwareDiagnostics)
     integTestDistributionRuntimeOnly(projects.distributionsCore)
+
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

@@ -61,23 +61,27 @@ dependencies {
 
     runtimeOnly(projects.javaCompilerPlugin)
 
-    testImplementation(testFixtures(projects.platformBase))
-    testImplementation(testFixtures(projects.languageGroovy))
-    testImplementation(testFixtures(projects.toolchainsJvm))
-    testImplementation(testFixtures(projects.toolchainsJvmShared))
+    testImplementation(projects.stdlibJavaExtensions)
+    testImplementation(testFixtures(projects.core))
+    testImplementation(testFixtures(projects.hashing))
 
-    testImplementation(libs.nativePlatform) {
-        because("Required for SystemInfo")
-    }
-
-    integTestImplementation(testFixtures(projects.buildProcessServices))
+    integTestImplementation(testFixtures(projects.languageGroovy))
     integTestImplementation(testFixtures(projects.processServices))
     integTestImplementation(testFixtures(projects.testingBase))
+    integTestImplementation(libs.commonsHttpclient)
+    integTestImplementation(libs.commonsIo)
+    integTestImplementation(libs.httpcore)
+    integTestImplementation(testLibs.hamcrest)
+    integTestImplementation(testLibs.spock)
 
     // TODO: Make these available for all integration tests? Maybe all tests?
 
+    testFixturesApi(projects.buildOperationsTrace)
+    testFixturesApi(projects.internalIntegTesting)
+    testFixturesApi(projects.javaCompilerWorker)
     testFixturesApi(testFixtures(projects.languageJvm))
-    testFixturesImplementation(projects.internalIntegTesting)
+    testFixturesImplementation(projects.enterpriseOperations)
+    testFixturesImplementation(projects.internalDistributionTesting)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder test (JavaLanguagePluginTest) loads services from a Gradle distribution.")
@@ -85,6 +89,8 @@ dependencies {
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
     crossVersionTestDistributionRuntimeOnly(projects.distributionsBasics)
+
+    crossVersionTestImplementation(testLibs.spock)
 }
 
 gradleModule {

@@ -24,16 +24,16 @@ dependencies {
 
     implementation(libs.commonsIo)
 
-    testFixturesImplementation(projects.internalIntegTesting)
-    testFixturesImplementation(projects.launcher)
-    testFixturesImplementation(testFixtures(projects.core))
+    testFixturesImplementation(projects.core)
+    testFixturesImplementation(projects.loggingApi)
+    testFixturesImplementation(projects.native)
+    testFixturesImplementation(libs.jsr305)
 
-    testImplementation(testFixtures(projects.core))
-
-    integTestImplementation(projects.launcher)
+    integTestImplementation(projects.clientServices)
     integTestImplementation(testFixtures(projects.buildConfiguration))
     integTestImplementation(testFixtures(projects.buildProcessServices))
     integTestImplementation(testFixtures(projects.testingBase))
+    integTestImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("Tests instantiate DefaultClassLoaderRegistry which requires a 'gradle-plugins.properties' through DefaultPluginModuleRegistry")
@@ -42,6 +42,14 @@ dependencies {
 
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.coreApi)
+
+    testFixturesApi(projects.baseServices)
+    testFixturesApi(projects.internalDistributionTesting)
+    testFixturesApi(projects.internalIntegTesting)
+
+    testFixturesRuntimeOnly(projects.launcher)
+
+    integTestRuntimeOnly(projects.launcher)
 }
 
 gradleModule {

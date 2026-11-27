@@ -41,9 +41,14 @@ dependencies {
     implementation(projects.pluginsJavaBase)
     implementation(projects.pluginsJvmTestSuite)
 
-    testFixturesImplementation(projects.internalIntegTesting)
+    testFixturesImplementation(projects.internalDistributionTesting)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
+
+    testFixturesApi(projects.internalIntegTesting)
+
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

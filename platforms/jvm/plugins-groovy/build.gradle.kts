@@ -35,18 +35,25 @@ dependencies {
 
     implementation(libs.guava)
 
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.languageGroovy))
+    testImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsJvm)
 
+    integTestImplementation(projects.javaCompilerWorker)
     integTestImplementation(testFixtures(projects.pluginsJavaBase))
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull) {
         because("The full distribution is required to run the GroovyToJavaConversionIntegrationTest")
     }
 
     crossVersionTestImplementation(projects.internalIntegTesting)
+    crossVersionTestImplementation(libs.groovy)
+    crossVersionTestImplementation(testLibs.spock)
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsCore)
 }

@@ -18,9 +18,16 @@ dependencies {
     implementation(libs.groovy)
     implementation(libs.inject)
 
+    testImplementation(projects.internalIntegTesting)
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
+    testImplementation(testFixtures(projects.persistentCache))
+    testImplementation(libs.jsr305)
 
     testFixturesApi(projects.internalIntegTesting)
+    testFixturesApi(projects.logging)
+
+    testFixturesImplementation(projects.baseAsm)
 }
 
 gradleModule {

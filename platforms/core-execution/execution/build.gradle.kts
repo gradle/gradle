@@ -36,16 +36,30 @@ dependencies {
 
     implementation(libs.commonsLang)
 
+    testImplementation(projects.internalIntegTesting)
+    testImplementation(projects.stdlibJavaExtensions)
+    testImplementation(projects.unitTestFixtures)
     testImplementation(testFixtures(projects.serialization))
-    testImplementation(testFixtures(projects.baseServices))
-    testImplementation(testFixtures(projects.fileCollections))
-    testImplementation(testFixtures(projects.messaging))
     testImplementation(testFixtures(projects.core))
+    testImplementation(testFixtures(projects.hashing))
     testImplementation(testFixtures(projects.modelReflect))
-
-    testFixturesImplementation(projects.problems)
+    testImplementation(libs.commonsIo)
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
+
+    testFixturesApi(projects.baseServices)
+    testFixturesApi(projects.buildCache)
+    testFixturesApi(projects.buildOperations)
+    testFixturesApi(projects.files)
+    testFixturesApi(projects.hashing)
+    testFixturesApi(projects.problemsApi)
+    testFixturesApi(projects.snapshots)
+
+    testFixturesRuntimeOnly(projects.problems)
+
+    integTestImplementation(testFixtures(projects.hashing))
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {
