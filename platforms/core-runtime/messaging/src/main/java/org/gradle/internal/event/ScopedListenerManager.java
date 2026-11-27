@@ -31,7 +31,6 @@ public interface ScopedListenerManager extends ListenerManager, AnnotatedService
      * All events broadcast in the child will be received by the listeners registered in the parent.
      * However, the reverse is not true:
      * events broadcast in the parent are not received by the listeners in the children.
-     * The child inherits the loggers of its parent, though these can be replaced.
      *
      * @return The child
      */
