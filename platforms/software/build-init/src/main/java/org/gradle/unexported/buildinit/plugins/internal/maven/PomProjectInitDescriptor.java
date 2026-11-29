@@ -137,7 +137,7 @@ public class PomProjectInitDescriptor implements BuildConverter {
 
     @Override
     public Set<BuildInitDsl> getDsls() {
-        return new TreeSet<>(Arrays.asList(BuildInitDsl.values()));
+        return new TreeSet<>(Arrays.asList(BuildInitDsl.KOTLIN, BuildInitDsl.GROOVY));
     }
 
     @Override

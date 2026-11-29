@@ -39,19 +39,20 @@ class BuildInitInteractiveIntegrationTest extends AbstractInteractiveInitIntegra
         }
         handle.stdinPipe.write((basicTypeOption + TextUtil.platformLineSeparator).bytes)
 
-        // Select default project name
-        ConcurrentTestUtil.poll(60) {
-            assert handle.standardOutput.contains(projectNamePrompt)
-        }
-        handle.stdinPipe.write(TextUtil.platformLineSeparator.bytes)
-
         // Select 'kotlin DSL'
         ConcurrentTestUtil.poll(60) {
             assert handle.standardOutput.contains(dslPrompt)
             assert handle.standardOutput.contains("1: Kotlin")
             assert handle.standardOutput.contains("2: Groovy")
+            assert handle.standardOutput.contains("3: XDL")
         }
         handle.stdinPipe.write(("1" + TextUtil.platformLineSeparator).bytes)
+
+        // Select default project name
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains(projectNamePrompt)
+        }
+        handle.stdinPipe.write(TextUtil.platformLineSeparator.bytes)
 
         // Select 'no' for incubating APIs
         ConcurrentTestUtil.poll(60) {
@@ -246,6 +247,12 @@ class BuildInitInteractiveIntegrationTest extends AbstractInteractiveInitIntegra
         }
         handle.stdinPipe.write((javaOption + TextUtil.platformLineSeparator).bytes)
 
+        // Select 'kotlin DSL'
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains(dslPrompt)
+        }
+        handle.stdinPipe.write(("1" + TextUtil.platformLineSeparator).bytes)
+
         // Enter a Java version
         ConcurrentTestUtil.poll(60) {
             assert handle.standardOutput.contains("Enter target Java version (min: 7, default: 21)")
@@ -263,12 +270,6 @@ class BuildInitInteractiveIntegrationTest extends AbstractInteractiveInitIntegra
             assert handle.standardOutput.contains("Select application structure:")
             assert handle.standardOutput.contains("1: Single application project")
             assert handle.standardOutput.contains("2: Application and library project")
-        }
-        handle.stdinPipe.write(("1" + TextUtil.platformLineSeparator).bytes)
-
-        // Select 'kotlin DSL'
-        ConcurrentTestUtil.poll(60) {
-            assert handle.standardOutput.contains(dslPrompt)
         }
         handle.stdinPipe.write(("1" + TextUtil.platformLineSeparator).bytes)
 
@@ -293,6 +294,51 @@ class BuildInitInteractiveIntegrationTest extends AbstractInteractiveInitIntegra
 
         then:
         dslFixtureFor(BuildInitDsl.KOTLIN).assertGradleFilesGenerated()
+    }
+
+    def "user can generate an XDL plugin build"() {
+        when:
+        def handle = startInteractiveExecutorWithTasks("init")
+
+        // Select 'Gradle plugin'
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains(buildTypePrompt)
+        }
+        handle.stdinPipe.write(("3" + TextUtil.platformLineSeparator).bytes)
+
+        // Select 'java'
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains("Select implementation language:")
+        }
+        handle.stdinPipe.write((javaOption + TextUtil.platformLineSeparator).bytes)
+
+        // Select 'XDL'
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains(dslPrompt)
+            assert handle.standardOutput.contains("3: XDL")
+        }
+        handle.stdinPipe.write(("3" + TextUtil.platformLineSeparator).bytes)
+
+        // Select default project name
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains(projectNamePrompt)
+        }
+        handle.stdinPipe.write(TextUtil.platformLineSeparator.bytes)
+
+        // Select 'no' for incubating APIs
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains(incubatingPrompt)
+        }
+        handle.stdinPipe.write(("no" + TextUtil.platformLineSeparator).bytes)
+
+        closeInteractiveExecutor(handle)
+
+        then:
+        !handle.standardOutput.contains("Enter target Java version")
+        !handle.standardOutput.contains("Select test framework:")
+        handle.standardOutput.contains("XDL is an experimental feature.")
+        targetDir.file("settings.gradle.xdl").assertIsFile()
+        targetDir.file("build.gradle.xdl").assertIsFile()
     }
 
     def "user can interrupt the build without generating files"() {
@@ -402,17 +448,17 @@ class BuildInitInteractiveIntegrationTest extends AbstractInteractiveInitIntegra
         }
         handle.stdinPipe.write((basicTypeOption + TextUtil.platformLineSeparator).bytes)
 
-        // Select default project name
-        ConcurrentTestUtil.poll(60) {
-            assert handle.standardOutput.contains(projectNamePrompt)
-        }
-        handle.stdinPipe.write(TextUtil.platformLineSeparator.bytes)
-
         // Select 'kotlin DSL'
         ConcurrentTestUtil.poll(60) {
             assert handle.standardOutput.contains(dslPrompt)
         }
         handle.stdinPipe.write(("1" + TextUtil.platformLineSeparator).bytes)
+
+        // Select default project name
+        ConcurrentTestUtil.poll(60) {
+            assert handle.standardOutput.contains(projectNamePrompt)
+        }
+        handle.stdinPipe.write(TextUtil.platformLineSeparator.bytes)
 
         // Select 'no' for incubating APIs
         ConcurrentTestUtil.poll(60) {
