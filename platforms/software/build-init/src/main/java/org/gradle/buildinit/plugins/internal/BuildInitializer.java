@@ -54,6 +54,13 @@ public interface BuildInitializer {
     BuildInitDsl getDefaultDsl();
 
     /**
+     * Returns the initializer that generates this type of project with the given DSL.
+     */
+    default BuildInitializer forDsl(BuildInitDsl dsl) {
+        return this;
+    }
+
+    /**
      * Does a project name make sense for this type of project?
      */
     boolean supportsProjectName();

@@ -378,15 +378,17 @@ public abstract class InitBuild extends DefaultTask {
 
         ProjectLayoutSetupRegistry projectLayoutRegistry = getProjectLayoutRegistry();
 
-        BuildInitializer initializer = getBuildInitializer(userQuestions, projectLayoutRegistry);
+        BuildInitializer typeInitializer = getBuildInitializer(userQuestions, projectLayoutRegistry);
+
+        BuildInitDsl dsl = getBuildInitDsl(userQuestions, typeInitializer);
+
+        BuildInitializer initializer = typeInitializer.forDsl(dsl);
 
         JavaLanguageVersion javaLanguageVersion = getJavaLanguageVersion(userQuestions, initializer);
 
         String projectName = getEffectiveProjectName(userQuestions, initializer);
 
         ModularizationOption modularizationOption = getModularizationOption(userQuestions, initializer);
-
-        BuildInitDsl dsl = getBuildInitDsl(userQuestions, initializer);
 
         BuildInitTestFramework testFramework = getBuildInitTestFramework(userQuestions, initializer, modularizationOption);
 

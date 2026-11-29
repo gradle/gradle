@@ -39,7 +39,7 @@ public abstract class AbstractBuildGenerator implements BuildGenerator {
 
     @Override
     public Set<BuildInitDsl> getDsls() {
-        return new TreeSet<>(Arrays.asList(BuildInitDsl.values()));
+        return new TreeSet<>(Arrays.asList(BuildInitDsl.KOTLIN, BuildInitDsl.GROOVY));
     }
 
     @Override
