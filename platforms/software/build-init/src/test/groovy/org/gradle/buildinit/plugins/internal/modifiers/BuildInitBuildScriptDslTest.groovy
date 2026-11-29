@@ -27,6 +27,9 @@ class BuildInitBuildScriptDslTest extends Specification {
 
         and:
         BuildInitDsl.fromName("kotlin") == BuildInitDsl.KOTLIN
+
+        and:
+        BuildInitDsl.fromName("xdl") == BuildInitDsl.XDL
     }
 
     def "should convert null build script DSL string to the default kotlin"() {
@@ -45,7 +48,8 @@ class BuildInitBuildScriptDslTest extends Specification {
         GradleException e = thrown()
         e.message == TextUtil.toPlatformLineSeparators("""The requested build script DSL 'unknown' is not supported. Supported DSLs:
   - 'kotlin'
-  - 'groovy'""")
+  - 'groovy'
+  - 'xdl'""")
     }
 
     def "should list all supported build script DSLs"() {
@@ -53,8 +57,20 @@ class BuildInitBuildScriptDslTest extends Specification {
         def result = BuildInitDsl.listSupported()
 
         then:
-        result.size() == 2
+        result.size() == 3
         result[0] == "kotlin"
         result[1] == "groovy"
+        result[2] == "xdl"
+    }
+
+    def "should display #dsl as #displayName"() {
+        expect:
+        dsl.toString() == displayName
+
+        where:
+        dsl                 | displayName
+        BuildInitDsl.KOTLIN | "Kotlin"
+        BuildInitDsl.GROOVY | "Groovy"
+        BuildInitDsl.XDL    | "XDL"
     }
 }
