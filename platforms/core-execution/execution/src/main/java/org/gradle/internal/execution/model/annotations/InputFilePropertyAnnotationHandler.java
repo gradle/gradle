@@ -48,7 +48,7 @@ public class InputFilePropertyAnnotationHandler extends AbstractInputFilePropert
         if (!isCollection) {
             validateNotOfKind(validationContext::visitPropertyWarning, getAnnotationType(), "a regular file", DIRECTORY, propertyMetadata,
                 "Annotate with @InputDirectory for directories",
-                "Change the property type to RegularFileProperty for regular files"
+                "Change the property type to hold regular files, for example RegularFileProperty or ListProperty<RegularFile>"
             );
         }
     }
