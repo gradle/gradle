@@ -177,8 +177,10 @@ The following are the features that have been promoted in this Gradle release.
 
 ### ARM64 target machine architecture
 
-The `ARM64` machine architecture is no longer incubating.
+The [`MachineArchitecture.ARM64`](javadoc/org/gradle/nativeplatform/MachineArchitecture.html#ARM64) architecture is no longer incubating.
 Native builds can now select 64-bit ARM target machines directly, for example with `machines.linux.ARM64`.
+
+See the [Selecting target machines](userguide/building_cpp_projects.html#sec:select_cpp_target_machines) section in the Gradle User Manual for more details.
 
 <!--
 ### Example promoted
