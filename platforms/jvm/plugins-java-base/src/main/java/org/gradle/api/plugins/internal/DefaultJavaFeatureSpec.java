@@ -33,6 +33,7 @@ import java.util.Set;
 public class DefaultJavaFeatureSpec implements FeatureSpec {
 
     private final String name;
+    private final String dslName;
     private final Set<Capability> capabilities = new LinkedHashSet<>(1);
     private final ProjectInternal project;
 
@@ -41,8 +42,9 @@ public class DefaultJavaFeatureSpec implements FeatureSpec {
     private boolean withSourcesJar = false;
     private boolean allowPublication = true;
 
-    public DefaultJavaFeatureSpec(String name, ProjectInternal project) {
+    public DefaultJavaFeatureSpec(String name, String dslName, ProjectInternal project) {
         this.name = name;
+        this.dslName = dslName;
         this.project = project;
     }
 
@@ -93,7 +95,7 @@ public class DefaultJavaFeatureSpec implements FeatureSpec {
                 .nagUser();
         }
 
-        JvmFeatureInternal feature = new DefaultJvmFeature(name, sourceSet, capabilities, project, SourceSet.isMain(sourceSet));
+        JvmFeatureInternal feature = new DefaultJvmFeature(name, dslName, sourceSet, capabilities, project, SourceSet.isMain(sourceSet));
         feature.withApi();
         return feature;
     }

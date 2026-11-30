@@ -145,7 +145,9 @@ public class JvmPluginsHelper {
         Object artifactSource,
         ProjectInternal project
     ) {
-        return createInternalDocumentationVariantWithArtifact(variantName, featureName, docsType, capabilities, jarTaskName, artifactSource, project).get();
+        // Callers may pass a feature name in camel case, such as "testFixtures"
+        String kebabCaseFeatureName = featureName == null ? null : camelToKebabCase(featureName);
+        return createInternalDocumentationVariantWithArtifact(variantName, kebabCaseFeatureName, docsType, capabilities, jarTaskName, artifactSource, project).get();
     }
 
     private static TaskProvider<Jar> maybeRegisterDocumentationJarTask(
@@ -164,7 +166,7 @@ public class JvmPluginsHelper {
             jar.setDescription("Assembles a jar archive containing the " + (featureName == null ? "main " + docsType + "." : (docsType + " of the '" + featureName + "' feature.")));
             jar.setGroup(BasePlugin.BUILD_GROUP);
             jar.from(artifactSource);
-            jar.getArchiveClassifier().set(camelToKebabCase(featureName == null ? docsType : (featureName + "-" + docsType)));
+            jar.getArchiveClassifier().set(featureName == null ? docsType : (featureName + "-" + docsType));
         });
 
         if (tasks.getNames().contains(LifecycleBasePlugin.ASSEMBLE_TASK_NAME)) {
