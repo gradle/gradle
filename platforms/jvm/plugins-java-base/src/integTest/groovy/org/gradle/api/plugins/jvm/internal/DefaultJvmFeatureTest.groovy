@@ -129,8 +129,8 @@ class DefaultJvmFeatureTest extends AbstractProjectBuilderSpec {
 
         when:
         // The constructor and `with` methods have side effects, like creating domain objects in project-scope containers
-        def f1 = new DefaultJvmFeature("feature1", one, Collections.emptySet(), project, false)
-        def f2 = new DefaultJvmFeature("feature2", two, Collections.emptySet(), project, false)
+        def f1 = new DefaultJvmFeature("feature1", "feature1", one, Collections.emptySet(), project, false)
+        def f2 = new DefaultJvmFeature("feature2", "feature2", two, Collections.emptySet(), project, false)
 
         f1.maybeRegisterJavadocElements()
         f1.maybeRegisterSourcesElements()
@@ -149,6 +149,7 @@ class DefaultJvmFeatureTest extends AbstractProjectBuilderSpec {
     private JvmFeatureInternal createFeature(String name, String sourceSetName = name) {
         SourceSet sourceSet = project.getExtensions().getByType(JavaPluginExtension).getSourceSets().create(sourceSetName)
         return new DefaultJvmFeature(
+            name,
             name,
             sourceSet,
             Collections.emptySet(),

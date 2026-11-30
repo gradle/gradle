@@ -47,6 +47,12 @@ import org.jspecify.annotations.Nullable;
 public interface JvmFeatureInternal extends Named {
 
     /**
+     * Returns the name of this feature as used in dependency resolution and artifact files, like {@code test-fixtures}.
+     * {@link #getName()} returns its name in the DSL, like {@code testFixtures}.
+     */
+    String getFeatureName();
+
+    /**
      * Get the capabilities of this feature. All variants exposed by this feature must provide at least
      * the same capabilities as this feature.
      */

@@ -34,6 +34,7 @@ import javax.inject.Inject;
 import java.util.Collections;
 
 import static org.gradle.internal.component.external.model.TestFixturesSupport.TEST_FIXTURES_FEATURE_NAME;
+import static org.gradle.internal.component.external.model.TestFixturesSupport.TEST_FIXTURE_SOURCESET_NAME;
 
 /**
  * Adds support for producing test fixtures. This plugin will automatically
@@ -64,10 +65,11 @@ public abstract class JavaTestFixturesPlugin implements Plugin<Project> {
         project.getPlugins().apply(JavaBasePlugin.class);
         JavaPluginExtension extension = project.getExtensions().getByType(JavaPluginExtension.class);
 
-        SourceSet testFixturesSourceSet = extension.getSourceSets().maybeCreate(TEST_FIXTURES_FEATURE_NAME);
+        SourceSet testFixturesSourceSet = extension.getSourceSets().maybeCreate(TEST_FIXTURE_SOURCESET_NAME);
 
         JvmFeatureInternal feature = new DefaultJvmFeature(
             TEST_FIXTURES_FEATURE_NAME,
+            TEST_FIXTURE_SOURCESET_NAME,
             testFixturesSourceSet,
             Collections.singleton(new ProjectDerivedCapability(project, TEST_FIXTURES_FEATURE_NAME)),
             (ProjectInternal) project,

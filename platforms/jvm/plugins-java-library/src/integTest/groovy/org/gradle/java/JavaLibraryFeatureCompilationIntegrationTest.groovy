@@ -44,7 +44,7 @@ class JavaLibraryFeatureCompilationIntegrationTest extends AbstractIntegrationSp
             }
 
             java {
-                registerFeature("myFeature") {
+                registerFeature("my-feature") {
                     usingSourceSet(sourceSets.myFeature)
                 }
             }
@@ -106,7 +106,7 @@ class JavaLibraryFeatureCompilationIntegrationTest extends AbstractIntegrationSp
             }
 
             java {
-                registerFeature("myFeature") {
+                registerFeature("my-feature") {
                     usingSourceSet(sourceSets.myFeature)
                 }
             }
@@ -219,7 +219,7 @@ class JavaLibraryFeatureCompilationIntegrationTest extends AbstractIntegrationSp
             }
 
             java {
-                registerFeature("myFeature") {
+                registerFeature("my-feature") {
                     usingSourceSet(sourceSets.myFeature)
                 }
             }
@@ -307,7 +307,7 @@ class JavaLibraryFeatureCompilationIntegrationTest extends AbstractIntegrationSp
             }
 
             java {
-                registerFeature("myFeature") {
+                registerFeature("my-feature") {
                     usingSourceSet(sourceSets.myFeature)
                 }
             }
@@ -375,7 +375,7 @@ class JavaLibraryFeatureCompilationIntegrationTest extends AbstractIntegrationSp
             }
 
             java {
-                registerFeature("myFeature") {
+                registerFeature("my-feature") {
                     usingSourceSet(sourceSets.myFeature)
                 }
             }
@@ -591,7 +591,7 @@ class JavaLibraryFeatureCompilationIntegrationTest extends AbstractIntegrationSp
         outputContains("mainApiElements")
     }
 
-    def "creates configurations when using main source set, non-main feature, java-library is not applied" () {
+    def "creates configurations when using main source set, non-main feature #name, java-library is not applied" () {
         given:
         buildFile << """
             plugins {
@@ -608,25 +608,31 @@ class JavaLibraryFeatureCompilationIntegrationTest extends AbstractIntegrationSp
             }
 
             java {
-               registerFeature('feature') {
+               registerFeature('${name}') {
                   usingSourceSet(sourceSets.main)
                }
             }
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning("The 'feature' feature was created using the main source set. This behavior has been deprecated. This will fail with an error in Gradle 10. The main source set is reserved for production code and should not be used for features. Use another source set instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_8.html#deprecate_register_feature_main_source_set")
+        executer.expectDocumentedDeprecationWarning("The '${kebabCaseName}' feature was created using the main source set. This behavior has been deprecated. This will fail with an error in Gradle 10. The main source set is reserved for production code and should not be used for features. Use another source set instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_8.html#deprecate_register_feature_main_source_set")
         executer.expectDocumentedDeprecationWarning("The `registerFeature` method was called, but the Java plugin has not yet been applied. This behavior has been deprecated. This will fail with an error in Gradle 10. `registerFeature` should only be called in projects where the Java plugin has been applied. Apply the `java`, `java-library`, `application`, `groovy`, or any other plugin that applies the Java plugin. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_8.html#deprecate_register_feature_no_java_plugin")
         succeeds 'dependencies'
 
         then:
-        outputContains("featureRuntimeOnly")
-        outputContains("featureCompileOnly")
-        outputContains("featureImplementation")
-        outputContains("featureApi")
-        outputContains("featureCompileOnlyApi")
-        outputContains("featureRuntimeElements")
-        outputContains("featureApiElements")
+        outputContains("${prefix}RuntimeOnly")
+        outputContains("${prefix}CompileOnly")
+        outputContains("${prefix}Implementation")
+        outputContains("${prefix}Api")
+        outputContains("${prefix}CompileOnlyApi")
+        outputContains("${prefix}RuntimeElements")
+        outputContains("${prefix}ApiElements")
+
+        where:
+        name         | kebabCaseName | prefix
+        "feature"    | "feature"     | "feature"
+        "myFeature"  | "my-feature"  | "myFeature"
+        "my-feature" | "my-feature"  | "myFeature"
     }
 
     def "creates configurations when using main source set and main feature name"() {
@@ -737,6 +743,180 @@ class JavaLibraryFeatureCompilationIntegrationTest extends AbstractIntegrationSp
 
         expect:
         succeeds(":resolve")
+    }
+
+    def "can register and depend on a feature named '#name'"() {
+        settingsFile << """
+            include("other")
+        """
+
+        file("other/build.gradle") << """
+            plugins {
+                id("java-library")
+            }
+
+            sourceSets {
+                create("myFeature")
+            }
+
+            java {
+                registerFeature("${name}") {
+                    usingSourceSet(sourceSets.myFeature)
+                    withJavadocJar()
+                    withSourcesJar()
+                }
+            }
+        """
+        file("other/src/myFeature/java/Foo.java") << "public class Foo {}"
+
+        buildFile << """
+            plugins {
+                id("java-library")
+            }
+
+            dependencies {
+                implementation(project(":other")) {
+                    capabilities {
+                        requireFeature("my-feature")
+                    }
+                }
+            }
+
+            task resolve {
+                def files = configurations.runtimeClasspath.incoming.files
+                doLast {
+                    println("files: \${files*.name}")
+                }
+            }
+        """
+
+        when:
+        succeeds(":resolve", ":other:myFeatureJavadocJar", ":other:myFeatureSourcesJar")
+
+        then:
+        outputContains("files: [other-my-feature.jar]")
+        file("other/build/libs/other-my-feature-javadoc.jar").exists()
+        file("other/build/libs/other-my-feature-sources.jar").exists()
+
+        where:
+        name << ["my-feature", "myFeature"]
+    }
+
+    def "cannot register a feature named '#name'"() {
+        buildFile << """
+            plugins {
+                id("java-library")
+            }
+
+            sourceSets {
+                create("foo")
+            }
+
+            java {
+                registerFeature("${name}") {
+                    usingSourceSet(sourceSets.foo)
+                }
+            }
+        """
+
+        expect:
+        fails("help")
+        failure.assertHasCause("Invalid feature name '${name}'. Must match [a-zA-Z0-9]+|[a-z0-9]+(-[a-z0-9]+)*")
+
+        where:
+        name << ["my_feature", "-my-feature", "my-feature-", "my--feature", "my-Feature"]
+    }
+
+    def "feature registered as '#name' is named '#dslName' in the DSL"() {
+        buildFile << """
+            plugins {
+                id("java-library")
+            }
+
+            sourceSets {
+                create("foo")
+            }
+
+            java {
+                registerFeature("${name}") {
+                    usingSourceSet(sourceSets.foo)
+                }
+            }
+
+            println("features: \${components.java.features.names - "main"}")
+        """
+
+        expect:
+        succeeds("help")
+        outputContains("features: [${dslName}]")
+
+        where:
+        name         | dslName
+        "my-feature" | "myFeature"
+        "myFeature"  | "myFeature"
+        "MyFeature"  | "MyFeature"
+        "JSONFormat" | "JSONFormat"
+        "foo-2"      | "foo2"
+    }
+
+    def "cannot register feature '#second' after feature '#first', which has the same name in the DSL"() {
+        buildFile << """
+            plugins {
+                id("java-library")
+            }
+
+            sourceSets {
+                create("one")
+                create("two")
+            }
+
+            java {
+                registerFeature("${first}") {
+                    usingSourceSet(sourceSets.one)
+                }
+                registerFeature("${second}") {
+                    usingSourceSet(sourceSets.two)
+                }
+            }
+        """
+
+        expect:
+        fails("help")
+        failure.assertHasCause("Cannot register feature '${second}' because feature '${firstFeatureName}' has the same name in the DSL, 'foo2'.")
+
+        where:
+        first   | second  | firstFeatureName
+        "foo2"  | "foo-2" | "foo2"
+        "foo-2" | "foo2"  | "foo-2"
+    }
+
+    def "can register feature '#name' twice"() {
+        // Tests actual behavior. Desired behavior is a failure.
+        buildFile << """
+            plugins {
+                id("java-library")
+            }
+
+            sourceSets {
+                create("one")
+                create("two")
+            }
+
+            java {
+                registerFeature("${name}") {
+                    usingSourceSet(sourceSets.one)
+                }
+                registerFeature("${name}") {
+                    usingSourceSet(sourceSets.two)
+                }
+            }
+        """
+
+        expect:
+        succeeds("help")
+
+        where:
+        name << ["myFeature", "my-feature"]
     }
 
     private void packagingTasks(boolean expectExecuted, String subproject, String feature = '') {

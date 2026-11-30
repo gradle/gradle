@@ -505,7 +505,7 @@ class ArtifactVariantReselectionIntegrationTest extends AbstractIntegrationSpec 
                 sourceSets {
                     withoutSources
                 }
-                registerFeature("withoutSources") {
+                registerFeature("without-sources") {
                     usingSourceSet(sourceSets.withoutSources)
                 }
             }
@@ -514,7 +514,7 @@ class ArtifactVariantReselectionIntegrationTest extends AbstractIntegrationSpec 
                 sourceSets {
                     withSources
                 }
-                registerFeature("withSources") {
+                registerFeature("with-sources") {
                     usingSourceSet(sourceSets.withSources)
                     withSourcesJar()
                 }
@@ -524,7 +524,7 @@ class ArtifactVariantReselectionIntegrationTest extends AbstractIntegrationSpec 
                 sourceSets {
                     withSources2
                 }
-                registerFeature("withSources2") {
+                registerFeature("with-sources2") {
                     usingSourceSet(sourceSets.withSources2)
                     withSourcesJar()
                 }

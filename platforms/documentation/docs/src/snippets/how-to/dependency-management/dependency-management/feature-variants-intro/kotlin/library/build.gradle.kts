@@ -4,7 +4,7 @@ plugins {
 }
 
 java {
-    registerFeature("jsonSupport") {
+    registerFeature("json-support") {
         usingSourceSet(sourceSets.create("jsonSupport"))
     }
 }

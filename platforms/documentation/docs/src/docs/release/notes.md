@@ -169,6 +169,33 @@ configurations.implementation.get().dependencies.forEach { dependency ->
 }
 ```
 
+#### Register a feature with the name that consumers require
+
+A consumer may request a secondary feature of a dependency via [`requireFeature`](javadoc/org/gradle/api/artifacts/ModuleDependencyCapabilitiesHandler.html#requireFeature(java.lang.String)), by specifying that feature by name, like `requireFeature("my-feature")`.
+Before, [`registerFeature`](javadoc/org/gradle/api/plugins/JavaPluginExtension.html#registerFeature(java.lang.String,org.gradle.api.Action)) only accepted names such as `myFeature`, and converted them to kebab case internally.
+
+In this release, `registerFeature` accepts names in kebab case. The producer and the consumer may now use the same name:
+
+```kotlin
+// Producer
+java {
+    registerFeature("my-feature") {
+        usingSourceSet(sourceSets["myFeature"])
+    }
+}
+
+// Consumer
+dependencies {
+    implementation(project(":lib")) {
+        capabilities {
+            requireFeature("my-feature")
+        }
+    }
+}
+```
+
+Names in camel case are still accepted by `registerFeature`, and converted to kebab case as before.
+
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.
 

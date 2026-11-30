@@ -302,6 +302,7 @@ public abstract class JavaPlugin implements Plugin<Project> {
 
         JvmFeatureInternal feature = new DefaultJvmFeature(
             JvmConstants.JAVA_MAIN_FEATURE_NAME,
+            JvmConstants.JAVA_MAIN_FEATURE_NAME,
             sourceSet,
             Collections.emptySet(),
             project,
