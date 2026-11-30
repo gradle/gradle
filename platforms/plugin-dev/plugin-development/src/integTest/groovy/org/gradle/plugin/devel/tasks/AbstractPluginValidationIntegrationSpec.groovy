@@ -1089,6 +1089,7 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
         annotation        | propertyType
         InputFile         | 'File'
         InputFile         | 'RegularFileProperty'
+        InputFile         | 'RegularFile'
         InputFile         | 'Provider<RegularFile>'
         InputFile         | 'java.nio.file.Path'
         InputDirectory    | 'File'
@@ -1101,10 +1102,18 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
         OutputFile        | 'Provider<RegularFile>'
         OutputFiles       | 'ConfigurableFileCollection'
         OutputFiles       | 'ListProperty<RegularFile>'
+        OutputFiles       | 'RegularFileProperty'
+        OutputFiles       | 'java.util.List<RegularFile>'
+        OutputFiles       | 'RegularFile[]'
         OutputDirectory   | 'File'
         OutputDirectory   | 'DirectoryProperty'
+        OutputDirectory   | 'Directory'
         OutputDirectory   | 'Provider<Directory>'
         OutputDirectories | 'SetProperty<Directory>'
+        OutputDirectories | 'ListProperty<Directory>'
+        OutputDirectories | 'DirectoryProperty'
+        OutputDirectories | 'java.util.Map<String, Directory>'
+        OutputDirectories | 'MapProperty<String, Directory>'
 
         normalization = annotation.simpleName.startsWith('Input') ? '@PathSensitive(PathSensitivity.NONE)' : ''
     }
