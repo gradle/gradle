@@ -368,10 +368,12 @@ If you really do want to track the file's absolute path as a string (not its con
 
 A property's file annotation does not match the kind of location its type represents.
 For example, link:{javadocPath}/org/gradle/api/tasks/InputFile.html[`@InputFile`] on a link:{javadocPath}/org/gradle/api/file/DirectoryProperty.html[`DirectoryProperty`], or link:{javadocPath}/org/gradle/api/tasks/OutputDirectory.html[`@OutputDirectory`] on a link:{javadocPath}/org/gradle/api/file/ConfigurableFileCollection.html[`ConfigurableFileCollection`].
-For a `Provider` property, Gradle checks its value type.
+Gradle also checks type arguments and array element types, for example the `Directory` in a `Provider<List<Directory>>`.
 
-Using `@InputFile` or `@InputDirectory` on a collection of files is an error, because it can never work.
+Using `@InputFile` or `@InputDirectory` on a collection of files that is not `@Optional` is an error, because it can never work.
+`@InputDirectory` still accepts types that can hold a `ConfigurableFileTree`, such as `FileCollection` or `FileTree`.
 Other mismatches can still work in some cases, so they are deprecated and will become errors in Gradle 10.
+This includes `@InputFile` or `@InputDirectory` on an `@Optional` collection, which works while the property has no value.
 
 Fix it by making the annotation and the property type agree: either change the annotation, for example to `@InputDirectory` for a `DirectoryProperty`, or change the property type, for example to `RegularFileProperty` for `@InputFile`.
 

@@ -16,6 +16,7 @@
 package org.gradle.internal.execution.model.annotations;
 
 import org.gradle.api.tasks.InputDirectory;
+import org.gradle.api.tasks.Optional;
 import org.gradle.internal.fingerprint.DirectorySensitivity;
 import org.gradle.internal.properties.InputFilePropertyType;
 import org.gradle.internal.properties.annotations.PropertyMetadata;
@@ -49,7 +50,9 @@ public class InputDirectoryPropertyAnnotationHandler extends AbstractInputFilePr
     @Override
     public void validatePropertyMetadata(PropertyMetadata propertyMetadata, TypeValidationContext validationContext) {
         super.validatePropertyMetadata(propertyMetadata, validationContext);
-        boolean isCollection = validateNotOfKind(validationContext::visitPropertyError, getAnnotationType(), "a directory", FILE_COLLECTION_OTHER_THAN_FILE_TREE, propertyMetadata,
+        boolean isCollection = validateNotOfKind(
+            propertyMetadata.isAnnotationPresent(Optional.class) ? validationContext::visitPropertyWarning : validationContext::visitPropertyError,
+            getAnnotationType(), "a directory", FILE_COLLECTION_OTHER_THAN_FILE_TREE, propertyMetadata,
             "Annotate with @InputFiles for collections of files",
             "Change the property type to DirectoryProperty for a single directory"
         );
