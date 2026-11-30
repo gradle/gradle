@@ -196,6 +196,16 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "gradle-xdl-tooling-models",
     ]
 
+    /**
+     * The flat raw agent skills in tools/skills, each a directory of its name: the base xdl-authoring skill and the two
+     * Gradle skills that layer on it. No marketplace or plugin manifests.
+     */
+    def toolsSkills = [
+        "xdl-authoring",
+        "xdl-gradle-authoring",
+        "xdl-gradle-plugin-authoring",
+    ]
+
     def forbiddenLibraries = [
         // Testing libraries are provided by the user during runtime
         // and should not be included as part of the distribution.
@@ -527,6 +537,34 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         // Only the sync takes the Tooling API, as its shaded jar, and binds slf4j
         assert classpaths.findAll { program, jars -> jars.any { it.startsWith("gradle-tooling-api") } }.keySet() == ["xdl-gradle-sync"] as Set
         assert classpaths.findAll { program, jars -> jars.any { it.startsWith("slf4j-nop-") } }.keySet() == ["xdl-gradle-sync"] as Set
+
+        checkToolsSkills(contentsDir, zipModes)
+    }
+
+    /**
+     * Checks tools/skills, the agent skills that use the programs of tools/: flat raw skill directories, each with a
+     * SKILL.md, no marketplace or plugin manifests, and no evals, which hold the expected answers of the skills' evals.
+     */
+    protected void checkToolsSkills(TestFile contentsDir, Map<String, Integer> zipModes) {
+        def skillsDir = contentsDir.file("tools/skills")
+
+        // Exactly the flat raw skills, one directory each — no marketplace file, no grouping directory
+        assert skillsDir.list().toList().sort() == toolsSkills.sort()
+        toolsSkills.each { skill ->
+            skillsDir.file("$skill/SKILL.md").assertIsFile()
+        }
+
+        // No marketplace/plugin manifests anywhere, and no evals (they hold the skills' expected answers)
+        def manifestPaths = skillsDir.allDescendants().findAll {
+            def last = it.tokenize("/").last()
+            last == "marketplace.json" || last == "plugin.json" || it.tokenize("/").contains(".claude-plugin")
+        }
+        assert manifestPaths.isEmpty(): "tools/skills ships marketplace/plugin manifests: $manifestPaths"
+        def evalsPaths = skillsDir.allDescendants().findAll { it.tokenize("/").contains("evals") }
+        assert evalsPaths.isEmpty()
+
+        // The base skill carries the license of the xdl-lang archive it was lifted from
+        skillsDir.file("xdl-authoring/LICENSE").assertIsFile()
     }
 
     protected static List<String> startScriptClasspath(TestFile script, String prefix, String separator, String libDirPrefix) {
