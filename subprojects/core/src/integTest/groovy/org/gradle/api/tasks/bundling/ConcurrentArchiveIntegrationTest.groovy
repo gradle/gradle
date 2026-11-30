@@ -42,7 +42,7 @@ class ConcurrentArchiveIntegrationTest extends AbstractIntegrationSpec {
                 file ('file3.txt').text =  'original text 3'
             }
         }
-        settingsFile """include 'project1', 'project2'"""
+        settingsFile "include 'project1', 'project2'"
 
         and: "where each project edits that same archive differently via a visitor"
         buildFile("project1/build.gradle", """
@@ -100,7 +100,7 @@ class ConcurrentArchiveIntegrationTest extends AbstractIntegrationSpec {
                 file ('file3.txt').text =  'original text 3'
             }
         }
-        settingsFile """include 'project1', 'project2'"""
+        settingsFile "include 'project1', 'project2'"
 
         and: "where each project edits that same archive differently via a visitor"
         buildFile("project1/build.gradle", """
@@ -159,7 +159,7 @@ class ConcurrentArchiveIntegrationTest extends AbstractIntegrationSpec {
                 file ('file3.txt').text =  'original text 3'
             }
         }
-        settingsFile """include ':lib', ':utils:lib'"""
+        settingsFile "include ':lib', ':utils:lib'"
 
         and: "where each project edits that same archive differently via a visitor"
         buildFile("lib/build.gradle", """
