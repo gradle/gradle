@@ -71,8 +71,8 @@ class BuildSrcVisibilityIntegrationTest extends AbstractIntegrationSpec {
         succeeds("help")
 
         then:
-        outputContains("NOT FOUND [settings] $localClassName")
-        outputContains("NOT FOUND [settings] $dependencyClassName")
+        outputContains("MISSING [settings] $localClassName")
+        outputContains("MISSING [settings] $dependencyClassName")
         outputContains("FOUND [project] $localClassName")
         outputContains("FOUND [project] $dependencyClassName")
     }
@@ -87,7 +87,7 @@ class BuildSrcVisibilityIntegrationTest extends AbstractIntegrationSpec {
                     classLoader.loadClass(name)
                     println "FOUND [\$from] \$name"
                 } catch (ClassNotFoundException e) {
-                    println "NOT FOUND [\$from] \$name"
+                    println "MISSING [\$from] \$name"
                 }
             }
         """
