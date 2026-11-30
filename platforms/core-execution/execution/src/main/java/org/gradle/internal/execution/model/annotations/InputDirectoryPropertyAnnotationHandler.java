@@ -49,12 +49,12 @@ public class InputDirectoryPropertyAnnotationHandler extends AbstractInputFilePr
     @Override
     public void validatePropertyMetadata(PropertyMetadata propertyMetadata, TypeValidationContext validationContext) {
         super.validatePropertyMetadata(propertyMetadata, validationContext);
-        boolean isCollection = validateNotOfKind(getAnnotationType(), "a directory", FILE_COLLECTION_OTHER_THAN_FILE_TREE, propertyMetadata, validationContext,
+        boolean isCollection = validateNotOfKind(validationContext::visitPropertyError, getAnnotationType(), "a directory", FILE_COLLECTION_OTHER_THAN_FILE_TREE, propertyMetadata,
             "Annotate with @InputFiles for collections of files",
             "Change the property type to DirectoryProperty for a single directory"
         );
         if (!isCollection) {
-            validateNotOfKind(getAnnotationType(), "a directory", REGULAR_FILE, propertyMetadata, validationContext,
+            validateNotOfKind(validationContext::visitPropertyWarning, getAnnotationType(), "a directory", REGULAR_FILE, propertyMetadata,
                 "Annotate with @InputFile for regular files",
                 "Change the property type to DirectoryProperty for directories"
             );

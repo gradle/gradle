@@ -41,12 +41,12 @@ public class InputFilePropertyAnnotationHandler extends AbstractInputFilePropert
     @Override
     public void validatePropertyMetadata(PropertyMetadata propertyMetadata, TypeValidationContext validationContext) {
         super.validatePropertyMetadata(propertyMetadata, validationContext);
-        boolean isCollection = validateNotOfKind(getAnnotationType(), "a regular file", FILE_COLLECTION, propertyMetadata, validationContext,
+        boolean isCollection = validateNotOfKind(validationContext::visitPropertyError, getAnnotationType(), "a regular file", FILE_COLLECTION, propertyMetadata,
             "Annotate with @InputFiles for collections of files",
             "Change the property type to RegularFileProperty for a single regular file"
         );
         if (!isCollection) {
-            validateNotOfKind(getAnnotationType(), "a regular file", DIRECTORY, propertyMetadata, validationContext,
+            validateNotOfKind(validationContext::visitPropertyWarning, getAnnotationType(), "a regular file", DIRECTORY, propertyMetadata,
                 "Annotate with @InputDirectory for directories",
                 "Change the property type to RegularFileProperty for regular files"
             );

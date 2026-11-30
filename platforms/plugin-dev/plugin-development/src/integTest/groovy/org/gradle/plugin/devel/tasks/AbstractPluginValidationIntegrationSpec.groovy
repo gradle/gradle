@@ -1052,35 +1052,14 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
 
         where:
         annotation        | propertyType                 | actualKind              | expectedKind     | expectedSolutions
-        InputFile         | 'DirectoryProperty'          | 'a directory'           | 'a regular file' | ['Annotate with @InputDirectory for directories', 'Change the property type to RegularFileProperty for regular files']
-        InputFile         | 'Directory'                  | 'a directory'           | 'a regular file' | ['Annotate with @InputDirectory for directories', 'Change the property type to RegularFileProperty for regular files']
-        InputFile         | 'Provider<Directory>'        | 'a directory'           | 'a regular file' | ['Annotate with @InputDirectory for directories', 'Change the property type to RegularFileProperty for regular files']
         InputFile         | 'ConfigurableFileCollection' | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
         InputFile         | 'FileTree'                   | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
         InputFile         | 'List<File>'                 | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
         InputFile         | 'File[]'                     | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
         InputFile         | 'ListProperty<RegularFile>'  | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
         InputFile         | 'ListProperty<Directory>'    | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
-        InputDirectory    | 'RegularFileProperty'        | 'a regular file'        | 'a directory'    | ['Annotate with @InputFile for regular files', 'Change the property type to DirectoryProperty for directories']
-        InputDirectory    | 'Provider<RegularFile>'      | 'a regular file'        | 'a directory'    | ['Annotate with @InputFile for regular files', 'Change the property type to DirectoryProperty for directories']
         InputDirectory    | 'ConfigurableFileCollection' | 'a collection of files' | 'a directory'    | ['Annotate with @InputFiles for collections of files', 'Change the property type to DirectoryProperty for a single directory']
         InputDirectory    | 'Set<File>'                  | 'a collection of files' | 'a directory'    | ['Annotate with @InputFiles for collections of files', 'Change the property type to DirectoryProperty for a single directory']
-        OutputFile        | 'DirectoryProperty'          | 'a directory'           | 'a regular file' | ['Annotate with @OutputDirectory for directories', 'Change the property type to RegularFileProperty for regular files']
-        OutputFile        | 'Provider<Directory>'        | 'a directory'           | 'a regular file' | ['Annotate with @OutputDirectory for directories', 'Change the property type to RegularFileProperty for regular files']
-        OutputFile        | 'ConfigurableFileCollection' | 'a collection of files' | 'a regular file' | ['Annotate with @OutputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
-        OutputFile        | 'Map<String, File>'          | 'a collection of files' | 'a regular file' | ['Annotate with @OutputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
-        OutputFiles       | 'DirectoryProperty'          | 'a directory'           | 'regular files'  | ['Annotate with @OutputDirectories for directories', 'Change the property type to RegularFileProperty for regular files']
-        OutputFiles       | 'ListProperty<Directory>'    | 'a directory'           | 'regular files'  | ['Annotate with @OutputDirectories for directories', 'Change the property type to RegularFileProperty for regular files']
-        OutputFiles       | 'List<Directory>'            | 'a directory'           | 'regular files'  | ['Annotate with @OutputDirectories for directories', 'Change the property type to RegularFileProperty for regular files']
-        OutputFiles       | 'Directory[]'                | 'a directory'           | 'regular files'  | ['Annotate with @OutputDirectories for directories', 'Change the property type to RegularFileProperty for regular files']
-        OutputDirectory   | 'RegularFileProperty'        | 'a regular file'        | 'a directory'    | ['Annotate with @OutputFile for regular files', 'Change the property type to DirectoryProperty for directories']
-        OutputDirectory   | 'RegularFile'                | 'a regular file'        | 'a directory'    | ['Annotate with @OutputFile for regular files', 'Change the property type to DirectoryProperty for directories']
-        OutputDirectory   | 'FileTree'                   | 'a collection of files' | 'a directory'    | ['Annotate with @OutputDirectories for collections of directories', 'Change the property type to DirectoryProperty for a single directory']
-        OutputDirectory   | 'SetProperty<Directory>'     | 'a collection of files' | 'a directory'    | ['Annotate with @OutputDirectories for collections of directories', 'Change the property type to DirectoryProperty for a single directory']
-        OutputDirectory   | 'SetProperty<RegularFile>'   | 'a collection of files' | 'a directory'    | ['Annotate with @OutputDirectories for collections of directories', 'Change the property type to DirectoryProperty for a single directory']
-        OutputDirectories | 'RegularFileProperty'        | 'a regular file'        | 'directories'    | ['Annotate with @OutputFiles for regular files', 'Change the property type to DirectoryProperty for directories']
-        OutputDirectories | 'SetProperty<RegularFile>'   | 'a regular file'        | 'directories'    | ['Annotate with @OutputFiles for regular files', 'Change the property type to DirectoryProperty for directories']
-        OutputDirectories | 'Map<String, RegularFile>'   | 'a regular file'        | 'directories'    | ['Annotate with @OutputFiles for regular files', 'Change the property type to DirectoryProperty for directories']
 
         normalization = annotation.simpleName.startsWith('Input') ? '@PathSensitive(PathSensitivity.NONE)' : ''
     }

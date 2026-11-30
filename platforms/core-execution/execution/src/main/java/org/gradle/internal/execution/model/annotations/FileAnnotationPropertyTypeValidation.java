@@ -16,6 +16,7 @@
 
 package org.gradle.internal.execution.model.annotations;
 
+import org.gradle.api.Action;
 import org.gradle.api.file.ConfigurableFileTree;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.DirectoryProperty;
@@ -26,6 +27,7 @@ import org.gradle.api.provider.HasMultipleValues;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.reflect.TypeOf;
 import org.gradle.internal.properties.annotations.PropertyMetadata;
+import org.gradle.internal.reflect.validation.TypeAwareProblemBuilder;
 import org.gradle.internal.reflect.validation.TypeValidationContext;
 
 import java.lang.annotation.Annotation;
@@ -33,6 +35,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import static org.gradle.internal.deprecation.Documentation.userManual;
 
@@ -84,16 +87,18 @@ public final class FileAnnotationPropertyTypeValidation {
     }
 
     /**
-     * Reports a problem if the declared type of the property, or its type argument or array component type, is of the given {@code unsupportedKind}.
+     * Reports a problem through {@code visitor} if the declared type of the property, or its type argument or array component type, is of the given {@code unsupportedKind}.
+     * Pass {@link TypeValidationContext#visitPropertyError} for combinations that can never work at execution time,
+     * and {@link TypeValidationContext#visitPropertyWarning}, which is a deprecation at execution time, for combinations that can still work.
      *
      * @return whether a problem was reported
      */
     public static boolean validateNotOfKind(
+        Consumer<Action<? super TypeAwareProblemBuilder>> visitor,
         Class<? extends Annotation> annotationType,
         String expectedKind,
         LocationKind unsupportedKind,
         PropertyMetadata propertyMetadata,
-        TypeValidationContext validationContext,
         String... solutions
     ) {
         if (declaredAndElementTypesOf(propertyMetadata).stream().noneMatch(unsupportedKind::matches)) {
@@ -101,7 +106,7 @@ public final class FileAnnotationPropertyTypeValidation {
         }
         String annotationName = annotationType.getSimpleName();
         String propertyType = TypeOf.typeOf(propertyMetadata.getDeclaredType().getType()).getSimpleName();
-        validationContext.visitPropertyError(problem -> {
+        Action<TypeAwareProblemBuilder> problemSpec = problem -> {
             ProblemSpec describedProblem = problem
                 .forProperty(propertyMetadata.getPropertyName())
                 .id(problem.getGradleGroup().getPluginValidation().problemId("Incorrect use of @" + annotationName + " annotation"))
@@ -111,7 +116,8 @@ public final class FileAnnotationPropertyTypeValidation {
             for (String solution : solutions) {
                 describedProblem.solution(solution);
             }
-        });
+        };
+        visitor.accept(problemSpec);
         return true;
     }
 
