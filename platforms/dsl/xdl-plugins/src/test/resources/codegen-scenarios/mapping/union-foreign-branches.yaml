@@ -1,0 +1,553 @@
+# See `NamedBranchCarrier` and `UnionBranches` in `JavaGenerator.kt`.
+
+- name: a cross-package record branch is wrapped; a same-package one stays direct
+  schemas:
+    a.xdls: |
+      package org.a
+      import org.b
+
+      record Local {
+        n: Int
+      }
+
+      type Choice = Local | Remote | Int
+    b.xdls: |
+      package org.b
+
+      record Remote {
+        host: String
+      }
+  java:
+    org/a/Choice.java: |
+      package org.a;
+
+      import org.b.Remote;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Choice permits Local, Choice.RemoteValue, Choice.IntValue {
+          record RemoteValue(Remote value) implements Choice {
+              public static RemoteValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new RemoteValue(Remote.from(node$, providers$));
+              }
+          }
+
+          record IntValue(int value) implements Choice {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Local" -> Local.from(node$, providers$);
+                  case "Remote" -> Choice.RemoteValue.from(node$, providers$);
+                  case "Int" -> Choice.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    # The branch of the union's package, which the union permits.
+    org/a/Local.java: |
+      package org.a;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public non-sealed interface Local extends Facade, Choice {
+          Provider<Integer> n();
+
+          static Local from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Local.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Local {
+              private final Provider<Integer> n$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer n$Value = node$.field("n").asInt();
+                  this.n$ = providers$.provider(() -> n$Value);
+              }
+
+              @Override public Provider<Integer> n() { return n$; }
+          }
+      }
+    # The branch of another package, which has no union supertype and keeps `Facade` (see `Facade` in
+    # `:xdl-api`).
+    org/b/Remote.java: |
+      package org.b;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Remote extends Facade {
+          Provider<String> host();
+
+          static Remote from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Remote.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Remote {
+              private final Provider<String> host$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String host$Value = node$.field("host").asString();
+                  this.host$ = providers$.provider(() -> host$Value);
+              }
+
+              @Override public Provider<String> host() { return host$; }
+          }
+      }
+
+- name: an imported library record branch is wrapped
+  # The facade of `Dep` is compiled in the library's build, where `Choice` does not exist.
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      type Choice = Dep | Int
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record Dep {
+        on: String
+      }
+  java:
+    org/app/Choice.java: |
+      package org.app;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.lib.Dep;
+
+      public sealed interface Choice permits Choice.DepValue, Choice.IntValue {
+          record DepValue(Dep value) implements Choice {
+              public static DepValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new DepValue(Dep.from(node$, providers$));
+              }
+          }
+
+          record IntValue(int value) implements Choice {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Dep" -> Choice.DepValue.from(node$, providers$);
+                  case "Int" -> Choice.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+
+- name: foreign refinement and enum branches wrap and keep the union's one-arg from
+  # See `Branch.Carried` in `JavaGenerator.kt`.
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      type Choice = Port | Level | Bool
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      type Port = Int where it in 1..65535
+      type Level = Symbol where it in [:quiet, :loud]
+  java:
+    org/app/Choice.java: |
+      package org.app;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.lib.Level;
+      import org.lib.Port;
+
+      public sealed interface Choice permits Choice.PortValue, Choice.LevelValue, Choice.BoolValue {
+          record PortValue(Port value) implements Choice {
+              public static PortValue from(ConfigurationNode node$) {
+                  return new PortValue(Port.from(node$));
+              }
+          }
+
+          record LevelValue(Level value) implements Choice {
+              public static LevelValue from(ConfigurationNode node$) {
+                  return new LevelValue(Level.from(node$));
+              }
+          }
+
+          record BoolValue(boolean value) implements Choice {
+              public static BoolValue from(ConfigurationNode node$) {
+                  return new BoolValue(node$.asBool());
+              }
+          }
+
+          static Choice from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Port" -> Choice.PortValue.from(node$);
+                  case "Level" -> Choice.LevelValue.from(node$);
+                  case "Bool" -> Choice.BoolValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+
+- name: a flattened library union contributes its leaves, foreign ones wrapped
+  # The carrier classifies each branch after the flattening (`leavesOf` in `JavaGenerator.kt`).
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      type B = A | Bool
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record X {
+        n: Int
+      }
+
+      type A = X | Int
+  java:
+    org/app/B.java: |
+      package org.app;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.lib.X;
+
+      public sealed interface B permits B.XValue, B.IntValue, B.BoolValue {
+          record XValue(X value) implements B {
+              public static XValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new XValue(X.from(node$, providers$));
+              }
+          }
+
+          record IntValue(int value) implements B {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          record BoolValue(boolean value) implements B {
+              public static BoolValue from(ConfigurationNode node$) {
+                  return new BoolValue(node$.asBool());
+              }
+          }
+
+          static B from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "X" -> B.XValue.from(node$, providers$);
+                  case "Int" -> B.IntValue.from(node$);
+                  case "Bool" -> B.BoolValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected B branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+
+- name: a library schema sharing the union's package is still foreign
+  # See `UnionBranches`. The payload is of the file's package, so it takes no import.
+  schemas:
+    app.xdls: |
+      package org.app
+
+      type Choice = Dep | Int
+  importedSchemas:
+    lib.xdls: |
+      package org.app
+
+      record Dep {
+        on: String
+      }
+  java:
+    org/app/Choice.java: |
+      package org.app;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Choice permits Choice.DepValue, Choice.IntValue {
+          record DepValue(Dep value) implements Choice {
+              public static DepValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new DepValue(Dep.from(node$, providers$));
+              }
+          }
+
+          record IntValue(int value) implements Choice {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Dep" -> Choice.DepValue.from(node$, providers$);
+                  case "Int" -> Choice.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+
+- name: a foreign branch named List escapes away from the list wrapper
+  # See `foreignWrapperName` in `JavaGenerator.kt`. `java.util.List` makes the payload `List` qualified (see
+  # `WELL_KNOWN_TYPES`).
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      type Choice = List | [Int]
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record List {
+        n: Int
+      }
+  java:
+    org/app/Choice.java: |
+      package org.app;
+
+      import java.util.List;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Choice permits Choice.ListValue_, Choice.ListValue {
+          record ListValue_(org.lib.List value) implements Choice {
+              public static ListValue_ from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new ListValue_(org.lib.List.from(node$, providers$));
+              }
+          }
+
+          record ListValue(List<Integer> value) implements Choice {
+              public static ListValue from(ConfigurationNode node$) {
+                  return new ListValue(node$.asList(ConfigurationNode::asInt));
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "List" -> Choice.ListValue_.from(node$, providers$);
+                  case "[]" -> Choice.ListValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+
+- name: a direct branch shadowed by a foreign branch's wrapper is spelled FQN-inline
+  # See `claimWrappers` in `JavaGenerator.kt`.
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      record RecValue {
+        n: Int
+      }
+
+      type Choice = RecValue | Rec
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record Rec {
+        on: String
+      }
+  java:
+    org/app/Choice.java: |
+      package org.app;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.lib.Rec;
+
+      public sealed interface Choice permits org.app.RecValue, Choice.RecValue {
+          record RecValue(Rec value) implements Choice {
+              public static RecValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new RecValue(Rec.from(node$, providers$));
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "RecValue" -> org.app.RecValue.from(node$, providers$);
+                  case "Rec" -> Choice.RecValue.from(node$, providers$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    # The facade inherits `Choice.RecValue` (see `JavaFileBuilder.selfRef`).
+    org/app/RecValue.java: |
+      package org.app;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public non-sealed interface RecValue extends Facade, Choice {
+          Provider<Integer> n();
+
+          static org.app.RecValue from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new org.app.RecValue.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements org.app.RecValue {
+              private final Provider<Integer> n$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer n$Value = node$.field("n").asInt();
+                  this.n$ = providers$.provider(() -> n$Value);
+              }
+
+              @Override public Provider<Integer> n() { return n$; }
+          }
+      }
+
+- name: a foreign refinement behind a local transparent alias is wrapped under the alias name
+  # See `foreignWrapperName` in `JavaGenerator.kt`.
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      type AP = Port
+
+      type Choice = AP | Bool
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      type Port = Int where it in 1..65535
+  java:
+    org/app/Choice.java: |
+      package org.app;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.lib.Port;
+
+      public sealed interface Choice permits Choice.APValue, Choice.BoolValue {
+          record APValue(Port value) implements Choice {
+              public static APValue from(ConfigurationNode node$) {
+                  return new APValue(Port.from(node$));
+              }
+          }
+
+          record BoolValue(boolean value) implements Choice {
+              public static BoolValue from(ConfigurationNode node$) {
+                  return new BoolValue(node$.asBool());
+              }
+          }
+
+          static Choice from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "AP" -> Choice.APValue.from(node$);
+                  case "Bool" -> Choice.BoolValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+
+- name: a foreign branch beside a container branch over the same type
+  # One import serves both wrappers. For the list wrapper, see `wrapperValue` in `JavaGenerator.kt`.
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      type Choice = Rec | [Rec]
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record Rec {
+        on: String
+      }
+  java:
+    org/app/Choice.java: |
+      package org.app;
+
+      import java.util.List;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.lib.Rec;
+
+      public sealed interface Choice permits Choice.RecValue, Choice.ListValue {
+          record RecValue(Rec value) implements Choice {
+              public static RecValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new RecValue(Rec.from(node$, providers$));
+              }
+          }
+
+          record ListValue(List<Rec> value) implements Choice {
+              public static ListValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new ListValue(node$.asList(n$ -> Rec.from(n$, providers$)));
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Rec" -> Choice.RecValue.from(node$, providers$);
+                  case "[]" -> Choice.ListValue.from(node$, providers$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+
+- name: a merged container branch keeps the library document's spelling and position
+  # The registry keeps the first `[]` branch, the library union's, before `Int`. Its payload is spelled as it is
+  # written in the library document, `[Dep]` (`leavesOf` in `JavaGenerator.kt`). The app's `[org.lib.Dep]` is the same
+  # type, reached a second time.
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      type B = A | [org.lib.Dep]
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record Dep {
+        on: String
+      }
+
+      type A = [Dep] | Int
+  java:
+    org/app/B.java: |
+      package org.app;
+
+      import java.util.List;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.lib.Dep;
+
+      public sealed interface B permits B.ListValue, B.IntValue {
+          record ListValue(List<Dep> value) implements B {
+              public static ListValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new ListValue(node$.asList(n$ -> Dep.from(n$, providers$)));
+              }
+          }
+
+          record IntValue(int value) implements B {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static B from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "[]" -> B.ListValue.from(node$, providers$);
+                  case "Int" -> B.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected B branch: " + node$.resolvedBranch());
+              };
+          }
+      }

@@ -1,0 +1,350 @@
+# The list and map branches of a union. See `Shape` and `structural` in `JavaGenerator.kt`.
+
+- name: list branch → nested ListValue wrapper
+  schema: |
+    package org.example
+
+    type Whatever = String | [Int]
+
+    root Lib {
+      lib {
+        version: Whatever
+      }
+    }
+  java:
+    org/example/Whatever.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Whatever permits Whatever.StringValue, Whatever.ListValue {
+          record StringValue(String value) implements Whatever {
+              public static StringValue from(ConfigurationNode node$) {
+                  return new StringValue(node$.asString());
+              }
+          }
+
+          record ListValue(List<Integer> value) implements Whatever {
+              public static ListValue from(ConfigurationNode node$) {
+                  return new ListValue(node$.asList(ConfigurationNode::asInt));
+              }
+          }
+
+          static Whatever from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "String" -> Whatever.StringValue.from(node$);
+                  case "[]" -> Whatever.ListValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Whatever branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<Whatever> version();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<Whatever> version$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Whatever version$Value = Whatever.from(node$.field("version"));
+                  this.version$ = providers$.provider(() -> version$Value);
+              }
+
+              @Override public Provider<Whatever> version() { return version$; }
+          }
+      }
+
+- name: map branch → nested MapValue wrapper beside a record branch
+  # The `from` of the map wrapper takes the node only, and the union's takes the factory for its record branch.
+  schema: |
+    package org.example
+
+    record Rec {
+      id: String
+    }
+
+    type Setting = [String: Int] | Rec
+  java:
+    org/example/Setting.java: |
+      package org.example;
+
+      import java.util.Map;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Setting permits Setting.MapValue, Rec {
+          record MapValue(Map<String, Integer> value) implements Setting {
+              public static MapValue from(ConfigurationNode node$) {
+                  return new MapValue(node$.asMap(ConfigurationNode::asString, ConfigurationNode::asInt));
+              }
+          }
+
+          static Setting from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "[:]" -> Setting.MapValue.from(node$);
+                  case "Rec" -> Rec.from(node$, providers$);
+                  default -> throw new IllegalStateException("unexpected Setting branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/Rec.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public non-sealed interface Rec extends Facade, Setting {
+          Provider<String> id();
+
+          static Rec from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Rec.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Rec {
+              private final Provider<String> id$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String id$Value = node$.field("id").asString();
+                  this.id$ = providers$.provider(() -> id$Value);
+              }
+
+              @Override public Provider<String> id() { return id$; }
+          }
+      }
+
+- name: every branch shape at once — primitive, list, map, record, refinement
+  schema: |
+    package org.example
+
+    record Dep {
+      on: String
+    }
+
+    type Port = Int where it in 1..65535
+
+    /// Anything a `spec` may be.
+    type Spec = String | [Bool] | [String: Int] | Dep | Port
+
+    root Lib {
+      lib {
+        spec: Spec
+      }
+    }
+  java:
+    org/example/Spec.java: |
+      package org.example;
+
+      import java.util.List;
+      import java.util.Map;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// Anything a `spec` may be.
+      public sealed interface Spec permits Spec.StringValue, Spec.ListValue, Spec.MapValue, Dep, Port {
+          record StringValue(String value) implements Spec {
+              public static StringValue from(ConfigurationNode node$) {
+                  return new StringValue(node$.asString());
+              }
+          }
+
+          record ListValue(List<Boolean> value) implements Spec {
+              public static ListValue from(ConfigurationNode node$) {
+                  return new ListValue(node$.asList(ConfigurationNode::asBool));
+              }
+          }
+
+          record MapValue(Map<String, Integer> value) implements Spec {
+              public static MapValue from(ConfigurationNode node$) {
+                  return new MapValue(node$.asMap(ConfigurationNode::asString, ConfigurationNode::asInt));
+              }
+          }
+
+          static Spec from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "String" -> Spec.StringValue.from(node$);
+                  case "[]" -> Spec.ListValue.from(node$);
+                  case "[:]" -> Spec.MapValue.from(node$);
+                  case "Dep" -> Dep.from(node$, providers$);
+                  case "Port" -> Port.from(node$);
+                  default -> throw new IllegalStateException("unexpected Spec branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/Port.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public record Port(int value) implements Spec {
+          public static Port from(ConfigurationNode node$) {
+              return new Port(node$.asInt());
+          }
+      }
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<Spec> spec();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<Spec> spec$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Spec spec$Value = Spec.from(node$.field("spec"), providers$);
+                  this.spec$ = providers$.provider(() -> spec$Value);
+              }
+
+              @Override public Provider<Spec> spec() { return spec$; }
+          }
+      }
+
+- name: branch docs land on the wrapper record
+  schema: |
+    package org.example
+
+    type Choice =
+      /// A single name.
+      String |
+      /// Several names, in order.
+      [String] |
+      /// Named weights.
+      [String: Int]
+  java:
+    org/example/Choice.java: |
+      package org.example;
+
+      import java.util.List;
+      import java.util.Map;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Choice permits Choice.StringValue, Choice.ListValue, Choice.MapValue {
+          /// A single name.
+          record StringValue(String value) implements Choice {
+              public static StringValue from(ConfigurationNode node$) {
+                  return new StringValue(node$.asString());
+              }
+          }
+
+          /// Several names, in order.
+          record ListValue(List<String> value) implements Choice {
+              public static ListValue from(ConfigurationNode node$) {
+                  return new ListValue(node$.asList(ConfigurationNode::asString));
+              }
+          }
+
+          /// Named weights.
+          record MapValue(Map<String, Integer> value) implements Choice {
+              public static MapValue from(ConfigurationNode node$) {
+                  return new MapValue(node$.asMap(ConfigurationNode::asString, ConfigurationNode::asInt));
+              }
+          }
+
+          static Choice from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "String" -> Choice.StringValue.from(node$);
+                  case "[]" -> Choice.ListValue.from(node$);
+                  case "[:]" -> Choice.MapValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+
+- name: container branches of records project their elements as record facades
+  # The `from` of each wrapper takes the factory, for the records of its elements.
+  schema: |
+    package org.example
+
+    record Dep {
+      on: String
+    }
+
+    type Deps = [Dep] | [String: Dep]
+  java:
+    org/example/Deps.java: |
+      package org.example;
+
+      import java.util.List;
+      import java.util.Map;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Deps permits Deps.ListValue, Deps.MapValue {
+          record ListValue(List<Dep> value) implements Deps {
+              public static ListValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new ListValue(node$.asList(n$ -> Dep.from(n$, providers$)));
+              }
+          }
+
+          record MapValue(Map<String, Dep> value) implements Deps {
+              public static MapValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new MapValue(node$.asMap(ConfigurationNode::asString, n$ -> Dep.from(n$, providers$)));
+              }
+          }
+
+          static Deps from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "[]" -> Deps.ListValue.from(node$, providers$);
+                  case "[:]" -> Deps.MapValue.from(node$, providers$);
+                  default -> throw new IllegalStateException("unexpected Deps branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+
+- name: a transparent alias to a list is a list branch
+  schema: |
+    package org.example
+
+    type Names = [String]
+
+    type NameSpec = Symbol | Names
+  java:
+    org/example/NameSpec.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface NameSpec permits NameSpec.SymbolValue, NameSpec.ListValue {
+          record SymbolValue(String value) implements NameSpec {
+              public static SymbolValue from(ConfigurationNode node$) {
+                  return new SymbolValue(node$.asString());
+              }
+          }
+
+          record ListValue(List<String> value) implements NameSpec {
+              public static ListValue from(ConfigurationNode node$) {
+                  return new ListValue(node$.asList(ConfigurationNode::asString));
+              }
+          }
+
+          static NameSpec from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Symbol" -> NameSpec.SymbolValue.from(node$);
+                  case "[]" -> NameSpec.ListValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected NameSpec branch: " + node$.resolvedBranch());
+              };
+          }
+      }

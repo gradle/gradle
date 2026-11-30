@@ -1,0 +1,13 @@
+# See `Codegen.generate`.
+
+- name: inline union is parser-rejected (unions must be declared via a `type` alias)
+  schema: |
+    package org.example
+
+    root Lib {
+      lib {
+        version: String | Int
+      }
+    }
+  errors: |
+    schema.xdls:5:21:unexpected '|'; union types must be declared via 'type' alias

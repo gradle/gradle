@@ -1,0 +1,290 @@
+# See `TypeRendering.property`, and `docs/specs/map-key-types.md` §1 for the types of a map key.
+# `errors/map-key-types.yaml` holds a key that the registry refuses.
+
+- name: list of primitives → Provider<List<E>>
+  schema: |
+    package org.example
+
+    root Lib {
+      lib {
+        deps: [String]
+      }
+    }
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<List<String>> deps();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<List<String>> deps$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  List<String> deps$Value = node$.field("deps").asList(ConfigurationNode::asString);
+                  this.deps$ = providers$.provider(() -> deps$Value);
+              }
+
+              @Override public Provider<List<String>> deps() { return deps$; }
+          }
+      }
+
+- name: list of records → Provider<List<R>>
+  schema: |
+    package org.example
+
+    record Variant {
+      name: String
+      enabled: Bool
+    }
+
+    root Lib {
+      lib {
+        variants: [Variant]
+      }
+    }
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<List<Variant>> variants();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<List<Variant>> variants$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  List<Variant> variants$Value = node$.field("variants").asList(n$ -> Variant.from(n$, providers$));
+                  this.variants$ = providers$.provider(() -> variants$Value);
+              }
+
+              @Override public Provider<List<Variant>> variants() { return variants$; }
+          }
+      }
+
+- name: map String→primitive → Provider<Map<String, V>>
+  schema: |
+    package org.example
+
+    root Lib {
+      lib {
+        envs: [String: String]
+      }
+    }
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import java.util.Map;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<Map<String, String>> envs();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<Map<String, String>> envs$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Map<String, String> envs$Value = node$.field("envs").asMap(ConfigurationNode::asString, ConfigurationNode::asString);
+                  this.envs$ = providers$.provider(() -> envs$Value);
+              }
+
+              @Override public Provider<Map<String, String>> envs() { return envs$; }
+          }
+      }
+
+- name: map String→record → Provider<Map<String, R>>
+  schema: |
+    package org.example
+
+    record Lib {
+      group: String
+      version: String
+    }
+
+    root Catalog {
+      catalog {
+        libraries: [String: Lib]
+      }
+    }
+  java:
+    org/example/Catalog.java: |
+      package org.example;
+
+      import java.util.Map;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Catalog extends RootFacade {
+          Provider<Map<String, Lib>> libraries();
+
+          static Catalog from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Catalog.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Catalog {
+              private final Provider<Map<String, Lib>> libraries$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Map<String, Lib> libraries$Value = node$.field("libraries").asMap(ConfigurationNode::asString, n$ -> Lib.from(n$, providers$));
+                  this.libraries$ = providers$.provider(() -> libraries$Value);
+              }
+
+              @Override public Provider<Map<String, Lib>> libraries() { return libraries$; }
+          }
+      }
+
+- name: non-String map key (Int) → Provider<Map<Integer, V>>
+  schema: |
+    package org.example
+
+    root Lib {
+      lib {
+        m: [Int: String]
+      }
+    }
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import java.util.Map;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<Map<Integer, String>> m();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<Map<Integer, String>> m$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Map<Integer, String> m$Value = node$.field("m").asMap(ConfigurationNode::asInt, ConfigurationNode::asString);
+                  this.m$ = providers$.provider(() -> m$Value);
+              }
+
+              @Override public Provider<Map<Integer, String>> m() { return m$; }
+          }
+      }
+
+- name: non-String map key (Symbol) lowers the key to String
+  schema: |
+    package org.example
+
+    root Lib {
+      lib {
+        m: [Symbol: String]
+      }
+    }
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import java.util.Map;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<Map<String, String>> m();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<Map<String, String>> m$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Map<String, String> m$Value = node$.field("m").asMap(ConfigurationNode::asString, ConfigurationNode::asString);
+                  this.m$ = providers$.provider(() -> m$Value);
+              }
+
+              @Override public Provider<Map<String, String>> m() { return m$; }
+          }
+      }
+
+- name: optional / nested containers of records use distinct lambda params (n$, n1$, n2$)
+  # See `MintedNames.lambda`.
+  schema: |
+    package org.example
+
+    record R {
+      p: String
+    }
+
+    root Lib {
+      lib {
+        rs: [R]?
+        deep: [[R]]?
+      }
+    }
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<List<R>> rs();
+
+          Provider<List<List<R>>> deep();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<List<R>> rs$;
+              private final Provider<List<List<R>>> deep$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  List<R> rs$Value = node$.findField("rs").map(n$ -> n$.asList(n1$ -> R.from(n1$, providers$))).orElse(null);
+                  this.rs$ = providers$.provider(() -> rs$Value);
+                  List<List<R>> deep$Value = node$.findField("deep").map(n$ -> n$.asList(n1$ -> n1$.asList(n2$ -> R.from(n2$, providers$)))).orElse(null);
+                  this.deep$ = providers$.provider(() -> deep$Value);
+              }
+
+              @Override public Provider<List<R>> rs() { return rs$; }
+              @Override public Provider<List<List<R>>> deep() { return deep$; }
+          }
+      }
