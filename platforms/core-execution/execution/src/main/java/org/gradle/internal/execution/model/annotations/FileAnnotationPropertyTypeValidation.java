@@ -87,7 +87,7 @@ public final class FileAnnotationPropertyTypeValidation {
     }
 
     /**
-     * Reports a problem through {@code visitor} if the declared type of the property, or its type argument or array component type, is of the given {@code unsupportedKind}.
+     * Reports a problem through {@code visitor} if the declared type of the property, or any of its type arguments or array component types, is of the given {@code unsupportedKind}.
      * Pass {@link TypeValidationContext#visitPropertyError} for combinations that can never work at execution time,
      * and {@link TypeValidationContext#visitPropertyWarning}, which is a deprecation at execution time, for combinations that can still work.
      *
@@ -130,18 +130,23 @@ public final class FileAnnotationPropertyTypeValidation {
     }
 
     private static List<Class<?>> declaredAndElementTypesOf(PropertyMetadata propertyMetadata) {
-        TypeOf<?> declaredType = TypeOf.typeOf(propertyMetadata.getDeclaredType().getType());
         List<Class<?>> types = new ArrayList<>();
         types.add(propertyMetadata.getDeclaredType().getRawType());
-        if (declaredType.isParameterized()) {
-            for (TypeOf<?> typeArgument : declaredType.getActualTypeArguments()) {
+        addElementTypes(TypeOf.typeOf(propertyMetadata.getDeclaredType().getType()), types);
+        return types;
+    }
+
+    private static void addElementTypes(TypeOf<?> type, List<Class<?>> types) {
+        if (type.isParameterized()) {
+            for (TypeOf<?> typeArgument : type.getActualTypeArguments()) {
                 types.add(typeArgument.getConcreteClass());
+                addElementTypes(typeArgument, types);
             }
         }
-        TypeOf<?> componentType = declaredType.getComponentType();
+        TypeOf<?> componentType = type.getComponentType();
         if (componentType != null) {
             types.add(componentType.getConcreteClass());
+            addElementTypes(componentType, types);
         }
-        return types;
     }
 }
