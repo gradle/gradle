@@ -16,6 +16,7 @@
 package org.gradle.api.specs;
 
 import com.google.common.collect.Iterators;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -109,7 +110,7 @@ public abstract class CompositeSpec<T> implements Spec<T> {
     }
 
     @Override
-    public final boolean equals(Object o) {
+    public final boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

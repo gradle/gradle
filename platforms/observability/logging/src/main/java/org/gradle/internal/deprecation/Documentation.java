@@ -122,7 +122,7 @@ public abstract class Documentation implements DocLinkInternal {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (!(o instanceof UserGuide)) {
                 return false;
             }
@@ -171,7 +171,7 @@ public abstract class Documentation implements DocLinkInternal {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (!(o instanceof DslReference)) {
                 return false;
             }
@@ -198,7 +198,7 @@ public abstract class Documentation implements DocLinkInternal {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (!(o instanceof KotlinDslExtensionReference)) {
                 return false;
             }

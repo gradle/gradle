@@ -15,6 +15,8 @@
  */
 package org.gradle.groovy.scripts.internal;
 
+import org.jspecify.annotations.Nullable;
+
 import java.lang.ref.WeakReference;
 
 public class ScriptCacheKey {
@@ -29,7 +31,7 @@ public class ScriptCacheKey {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

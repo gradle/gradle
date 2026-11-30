@@ -18,6 +18,7 @@ package org.gradle.plugins.ide.internal.tooling.idea;
 
 import com.google.common.base.Objects;
 import org.gradle.tooling.model.idea.IdeaLanguageLevel;
+import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 
@@ -60,7 +61,7 @@ public class DefaultIdeaLanguageLevel implements IdeaLanguageLevel, Serializable
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

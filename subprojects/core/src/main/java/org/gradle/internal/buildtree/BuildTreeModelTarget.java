@@ -17,6 +17,7 @@
 package org.gradle.internal.buildtree;
 
 import org.gradle.util.Path;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.Objects;
@@ -75,7 +76,7 @@ public abstract class BuildTreeModelTarget {
         }
 
         @Override
-        public final boolean equals(Object o) {
+        public final boolean equals(@Nullable Object o) {
             if (!(o instanceof Build)) {
                 return false;
             }
@@ -121,7 +122,7 @@ public abstract class BuildTreeModelTarget {
         }
 
         @Override
-        public final boolean equals(Object o) {
+        public final boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

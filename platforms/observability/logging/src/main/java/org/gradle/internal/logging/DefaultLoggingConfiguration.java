@@ -23,6 +23,7 @@ import org.gradle.api.logging.configuration.ConsoleUnicodeSupport;
 import org.gradle.api.logging.configuration.LoggingConfiguration;
 import org.gradle.api.logging.configuration.ShowStacktrace;
 import org.gradle.api.logging.configuration.WarningMode;
+import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 
@@ -35,7 +36,7 @@ public class DefaultLoggingConfiguration implements Serializable, LoggingConfigu
     private WarningMode warningMode = WarningMode.Summary;
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         return EqualsBuilder.reflectionEquals(this, obj);
     }
 

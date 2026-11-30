@@ -34,7 +34,7 @@ public class DefaultPropertyTraceData implements PropertyTraceData {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof DefaultPropertyTraceData)) {
             return false;
         }

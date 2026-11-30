@@ -18,6 +18,7 @@ package org.gradle.api.internal.artifacts;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultModuleVersionIdentifier implements ModuleVersionIdentifier {
 
@@ -66,7 +67,7 @@ public class DefaultModuleVersionIdentifier implements ModuleVersionIdentifier {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

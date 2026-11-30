@@ -18,6 +18,7 @@ package org.gradle.api.problems.internal;
 
 import com.google.common.base.Objects;
 import org.gradle.api.problems.FileLocation;
+import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 
@@ -38,7 +39,7 @@ public class DefaultFileLocation implements FileLocation, Serializable {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof DefaultFileLocation)) {
             return false;
         }

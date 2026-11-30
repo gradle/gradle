@@ -55,7 +55,7 @@ public class TrustedPgpKey implements Comparable<TrustedPgpKey> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

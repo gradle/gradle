@@ -17,6 +17,7 @@
 package org.gradle.api.internal.artifacts;
 
 import org.gradle.api.internal.project.ProjectInternal;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Exposes the dependency management identity of a project.
@@ -53,7 +54,7 @@ public class ProjectBackedModule implements Module {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

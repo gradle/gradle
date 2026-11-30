@@ -493,7 +493,7 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (!(obj instanceof ViewKey)) {
                 return false;
             }
@@ -545,7 +545,7 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (o == this) {
                 return true;
             }
@@ -660,7 +660,7 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
             }
 
             @Override
-            public boolean equals(Object o) {
+            public boolean equals(@Nullable Object o) {
                 if (this == o) {
                     return true;
                 }
@@ -1034,7 +1034,7 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             return obj instanceof NoOpDecoration;
         }
 
@@ -1082,8 +1082,8 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
         }
 
         @Override
-        public boolean equals(Object obj) {
-            if (!obj.getClass().equals(MixInMappingAction.class)) {
+        public boolean equals(@Nullable Object obj) {
+            if (obj == null || !obj.getClass().equals(MixInMappingAction.class)) {
                 return false;
             }
             MixInMappingAction other = (MixInMappingAction) obj;
@@ -1173,8 +1173,8 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
         }
 
         @Override
-        public boolean equals(Object obj) {
-            if (!obj.getClass().equals(MixInBeanMappingAction.class)) {
+        public boolean equals(@Nullable Object obj) {
+            if (obj == null || !obj.getClass().equals(MixInBeanMappingAction.class)) {
                 return false;
             }
             MixInBeanMappingAction other = (MixInBeanMappingAction) obj;
@@ -1201,8 +1201,8 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
         }
 
         @Override
-        public boolean equals(Object obj) {
-            if (!obj.getClass().equals(MixInTypeMappingAction.class)) {
+        public boolean equals(@Nullable Object obj) {
+            if (obj == null || !obj.getClass().equals(MixInTypeMappingAction.class)) {
                 return false;
             }
             MixInTypeMappingAction other = (MixInTypeMappingAction) obj;

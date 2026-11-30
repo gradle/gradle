@@ -123,7 +123,7 @@ final class PersistentMap1<K, V> implements PersistentMap<K, V> {
     }
 
     @Override
-    public boolean equals(Object other) {
+    public boolean equals(@Nullable Object other) {
         if (other == this) {
             return true;
         }

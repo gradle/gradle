@@ -19,6 +19,7 @@ import com.google.common.base.Objects;
 import org.gradle.api.Describable;
 import org.gradle.api.artifacts.result.ComponentSelectionCause;
 import org.gradle.internal.Describables;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultComponentSelectionDescriptor implements ComponentSelectionDescriptorInternal {
     private final ComponentSelectionCause cause;
@@ -68,7 +69,7 @@ public class DefaultComponentSelectionDescriptor implements ComponentSelectionDe
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

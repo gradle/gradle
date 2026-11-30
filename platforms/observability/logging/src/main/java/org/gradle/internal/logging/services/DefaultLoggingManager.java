@@ -31,6 +31,7 @@ import org.gradle.internal.logging.config.LoggingSystem;
 import org.gradle.internal.logging.events.OutputEventListener;
 import org.gradle.internal.logging.text.StreamBackedStandardOutputListener;
 import org.gradle.internal.nativeintegration.console.ConsoleMetaData;
+import org.jspecify.annotations.Nullable;
 
 import java.io.Closeable;
 import java.io.OutputStream;
@@ -407,7 +408,7 @@ public class DefaultLoggingManager implements LoggingManagerInternal, Closeable 
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -447,7 +448,7 @@ public class DefaultLoggingManager implements LoggingManagerInternal, Closeable 
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

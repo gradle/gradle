@@ -22,6 +22,7 @@ import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.ModuleVersionSelector;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultModuleVersionSelector implements ModuleVersionSelector {
 
@@ -64,7 +65,7 @@ public class DefaultModuleVersionSelector implements ModuleVersionSelector {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

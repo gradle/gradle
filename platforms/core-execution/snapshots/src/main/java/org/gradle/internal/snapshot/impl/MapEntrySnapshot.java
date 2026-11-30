@@ -16,6 +16,8 @@
 
 package org.gradle.internal.snapshot.impl;
 
+import org.jspecify.annotations.Nullable;
+
 public class MapEntrySnapshot<T> {
     private final T key;
     private final T value;
@@ -34,7 +36,7 @@ public class MapEntrySnapshot<T> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

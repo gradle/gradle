@@ -32,6 +32,7 @@ import org.gradle.model.internal.manage.schema.CollectionSchema;
 import org.gradle.model.internal.manage.schema.ScalarValueSchema;
 import org.gradle.model.internal.type.ModelType;
 import org.gradle.model.internal.type.ModelTypes;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Iterator;
@@ -207,7 +208,7 @@ public class ScalarCollectionNodeInitializerExtractionStrategy extends Collectio
         }
 
         @Override
-        public abstract boolean equals(Object o);
+        public abstract boolean equals(@Nullable Object o);
 
         @Override
         public abstract int hashCode();
@@ -342,7 +343,7 @@ public class ScalarCollectionNodeInitializerExtractionStrategy extends Collectio
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             return getDelegate(false).equals(o);
         }
 
@@ -359,7 +360,7 @@ public class ScalarCollectionNodeInitializerExtractionStrategy extends Collectio
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             return getDelegate(false).equals(o);
         }
 
