@@ -97,6 +97,9 @@ class InstallTest extends Specification {
         TestFile gradleLauncherJar = explodedZipDir.file('gradle-0.9/lib/gradle-launcher-0.9.jar')
         gradleLauncherJar.parentFile.createDir()
         gradleLauncherJar.write('something')
+        explodedZipDir.file('gradle-0.9/tools/bin/some-tool').createFile().write('something')
+        explodedZipDir.file('gradle-0.9/tools/bin/some-tool.bat').createFile().write('something')
+        explodedZipDir.file('gradle-0.9/tools/lib/some-tool.jar').createFile().write('something')
         explodedZipDir.zipTo(new TestFile(zipDestination))
         explodedZipDir.deleteDir();
     }
@@ -127,6 +130,26 @@ class InstallTest extends Specification {
 
         and:
         0 * download._
+    }
+
+    @Requires(FileSystemTestPreconditions.FilePermissions)
+    def "makes the gradle command and the start scripts of the tools executable"() {
+        given:
+        _ * pathAssembler.getDistribution(configuration) >> localDistribution
+        _ * localDistribution.distributionDir >> distributionDir
+        _ * localDistribution.zipFile >> zipDestination
+        1 * download.download(configuration.distribution, _) >> { templateZipFile.copyTo(it[1]) }
+
+        when:
+        install.createDist(configuration)
+
+        then:
+        gradleHomeDir.file("bin/gradle").permissions == "rwxr-xr-x"
+        gradleHomeDir.file("tools/bin/some-tool").permissions == "rwxr-xr-x"
+
+        and: "it changes no other file of the tools"
+        !gradleHomeDir.file("tools/bin/some-tool.bat").canExecute()
+        !gradleHomeDir.file("tools/lib/some-tool.jar").canExecute()
     }
 
     def "recovers from download failure"() {

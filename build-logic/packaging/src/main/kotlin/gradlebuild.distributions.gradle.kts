@@ -39,6 +39,8 @@ import gradlebuild.packaging.GradleDistributionSpecs.allDistributionSpec
 import gradlebuild.packaging.GradleDistributionSpecs.binDistributionSpec
 import gradlebuild.packaging.GradleDistributionSpecs.docsDistributionSpec
 import gradlebuild.packaging.GradleDistributionSpecs.srcDistributionSpec
+import gradlebuild.packaging.DistributionToolsExtension
+import gradlebuild.packaging.configureAsDistributionToolClasspath
 import gradlebuild.packaging.tasks.GenerateClasspathModuleProperties
 import gradlebuild.packaging.tasks.GenerateSingleModuleProperties
 import gradlebuild.packaging.support.PomLicenseUtils
@@ -99,11 +101,16 @@ val publicAbiOnly = bucket("publicAbiOnly")
 publicAbiOnly.description = "To define dependencies to the public API ABI jar (lib/api/*.jar)"
 val distributionRepositoryOnly = bucket("distributionRepositoryOnly")
 distributionRepositoryOnly.description = "To define modules whose per-project Maven repository slices merge into the distribution's embedded repository (repo/)"
+val toolsRuntimeOnly = bucket("toolsRuntimeOnly")
+toolsRuntimeOnly.description = "To define dependencies that the classpath of every program of the distribution's tools directory (tools/) takes"
 val distributionCompanionModulesOnly = bucket("distributionCompanionModulesOnly")
 distributionCompanionModulesOnly.description = "To define projects whose plugins' companion modules merge into the companion modules manifest of 'gradle-runtime-api-info'"
 
 // Use lazy API to not attempt to find platform project during script compilation
 coreRuntimeOnly.dependencies.addLater(provider {
+    dependencies.platform(dependencies.create(project(":distributions-dependencies")))
+})
+toolsRuntimeOnly.dependencies.addLater(provider {
     dependencies.platform(dependencies.create(project(":distributions-dependencies")))
 })
 publicAbiOnly.dependencies.addLater(provider {
@@ -146,6 +153,14 @@ val distributionCompanionModulesPath = configurations.create("distributionCompan
     extendsFrom(distributionCompanionModulesOnly)
 }
 distributionCompanionModulesPath.description = "Resolves the companion modules files merged into the companion modules manifest of 'gradle-runtime-api-info'"
+val toolsRuntimeClasspath = configurations.create("toolsRuntimeClasspath") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+    extendsFrom(toolsRuntimeOnly)
+    configureAsDistributionToolClasspath(objects)
+}
+toolsRuntimeClasspath.description = "Resolves the jars of the programs of the distribution's tools directory, each once (tools/lib)"
+extensions.create<DistributionToolsExtension>("distributionTools", toolsRuntimeOnly, toolsRuntimeClasspath)
 val gradleScriptPath = startScriptResolver("gradleScriptPath", ":gradle-cli-main")
 gradleScriptPath.description = "Resolves to the Gradle start scripts (bin/*) - automatically adds dependency to the :launcher project"
 val sourcesPath = sourcesResolver("sourcesPath", listOf(coreRuntimeOnly, pluginsRuntimeOnly))
@@ -276,6 +291,13 @@ tasks.register<GenerateClasspathModuleProperties>("generateAgentsRuntimeModulePr
     outputDir = layout.buildDirectory.dir("classpathProperties/$name")
 }
 
+// Not packaged, since the programs of tools/ are not modules of the distribution: the license file reads the external
+// components of their classpaths from these.
+tasks.register<GenerateClasspathModuleProperties>("generateToolsRuntimeModuleProperties") {
+    configureFrom(toolsRuntimeClasspath)
+    outputDir = layout.buildDirectory.dir("classpathProperties/$name")
+}
+
 // The jar's file name is read from the resolved ABI classpath; :distributions-full resolves it from
 // :public-api, the smaller distros from their own locally produced jar (see the block below).
 val generatePublicAbiModuleProperties = tasks.register<GenerateSingleModuleProperties>("generatePublicAbiModuleProperties") {
@@ -313,7 +335,7 @@ val generateLicenseFile = tasks.register<GenerateLicenseFile>("generateLicenseFi
     // The provider is evaluated at configuration-cache fingerprinting time (part of the
     // configuration phase), where project.configurations access is permitted.
     pomFiles.from(provider {
-        collectExternalPomFiles(listOf(runtimeClasspath, agentsRuntimeClasspath))
+        collectExternalPomFiles(listOf(runtimeClasspath, agentsRuntimeClasspath, toolsRuntimeClasspath))
     })
 
     // Use the module properties output to get the authoritative list of components
@@ -324,6 +346,10 @@ val generateLicenseFile = tasks.register<GenerateLicenseFile>("generateLicenseFi
     )
     modulePropertiesFiles.from(
         tasks.named("generateAgentsRuntimeModuleProperties", GenerateClasspathModuleProperties::class)
+            .map { it.outputDir.asFileTree }
+    )
+    modulePropertiesFiles.from(
+        tasks.named("generateToolsRuntimeModuleProperties", GenerateClasspathModuleProperties::class)
             .map { it.outputDir.asFileTree }
     )
 
