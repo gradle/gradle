@@ -314,6 +314,7 @@ platform("dsl") {
     subproject("kotlin-dsl-tooling-models")
     subproject("xdl-api")
     subproject("xdl-plugins")
+    subproject("xdl-provider")
     subproject("xdl-runtime")
 }
 
