@@ -493,7 +493,7 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (!(obj instanceof ViewKey)) {
                 return false;
             }
@@ -545,7 +545,7 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (o == this) {
                 return true;
             }
@@ -660,7 +660,7 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
             }
 
             @Override
-            public boolean equals(Object o) {
+            public boolean equals(@Nullable Object o) {
                 if (this == o) {
                     return true;
                 }
@@ -1034,7 +1034,7 @@ public class ProtocolToModelAdapter implements ObjectGraphAdapter {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             return obj instanceof NoOpDecoration;
         }
 
