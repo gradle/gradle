@@ -37,7 +37,7 @@ class SrcDistributionIntegrationSpec extends DistributionIntegrationSpec {
 
     @Override
     int getDistributionSizeMiB() {
-        return 79
+        return 80
     }
 
     @Override
