@@ -25,7 +25,7 @@ dispatch point at each node. Depth 4 = 122 dispatch points.
   ```
   ./gradlew :xdl-benchmark:jmhJar
   java -XX:StartFlightRecording=settings=platforms/dsl/xdl-benchmark/highres.jfc,\
-filename=/tmp/drive.jfr,dumponexit=true \
+  filename=/tmp/drive.jfr,dumponexit=true \
        --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED \
        -cp "$(ls platforms/dsl/xdl-benchmark/build/libs/gradle-xdl-benchmark-*-jmh.jar)" \
        xdl.gradle.benchmark.ProfileDriver reflective 4 20
