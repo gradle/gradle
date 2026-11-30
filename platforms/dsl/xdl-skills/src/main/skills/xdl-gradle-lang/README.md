@@ -1,7 +1,7 @@
 # xdl-gradle-lang
 
 A Claude Code plugin that layers **Gradle-specific** XDL knowledge over the base
-[`xdl-lang`](../xdl-lang/README.md) plugin. It bundles **two skills**, split by
+`xdl-lang` plugin. It bundles **two skills**, split by
 which side of the plugin/build boundary you are on:
 
 - **`xdl-gradle-authoring`** — the *consumer* side: reading and writing the XDL files a build
