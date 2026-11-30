@@ -12,6 +12,7 @@ dependencies {
     api(projects.resources)
 
     api(libs.jsch)
+    api(libs.jspecify)
 
     runtimeOnly(projects.core)
 

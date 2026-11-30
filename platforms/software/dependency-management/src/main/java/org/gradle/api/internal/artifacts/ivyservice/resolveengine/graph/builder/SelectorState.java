@@ -512,7 +512,7 @@ class SelectorState implements DependencyGraphSelector, ResolvableSelectorState 
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (o == null || getClass() != o.getClass()) {
                 return false;
             }
@@ -596,7 +596,7 @@ class SelectorState implements DependencyGraphSelector, ResolvableSelectorState 
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (o == null || getClass() != o.getClass()) {
                 return false;
             }

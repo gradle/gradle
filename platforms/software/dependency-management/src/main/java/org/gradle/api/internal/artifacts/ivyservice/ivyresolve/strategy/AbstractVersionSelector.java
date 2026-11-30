@@ -17,6 +17,7 @@
 package org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy;
 
 import org.gradle.api.artifacts.ComponentMetadata;
+import org.jspecify.annotations.Nullable;
 
 abstract class AbstractVersionSelector implements VersionSelector {
     private final String selector;
@@ -41,7 +42,7 @@ abstract class AbstractVersionSelector implements VersionSelector {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

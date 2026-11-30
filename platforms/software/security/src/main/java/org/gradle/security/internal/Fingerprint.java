@@ -16,6 +16,7 @@
 package org.gradle.security.internal;
 
 import org.bouncycastle.openpgp.PGPPublicKey;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 
@@ -76,7 +77,7 @@ public class Fingerprint {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

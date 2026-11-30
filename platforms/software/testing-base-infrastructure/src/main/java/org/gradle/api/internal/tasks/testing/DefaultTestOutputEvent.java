@@ -18,6 +18,7 @@ package org.gradle.api.internal.tasks.testing;
 
 import org.gradle.api.tasks.testing.TestOutputEvent;
 import org.gradle.internal.scan.UsedByScanPlugin;
+import org.jspecify.annotations.Nullable;
 
 @UsedByScanPlugin("test-distribution")
 public class DefaultTestOutputEvent implements TestOutputEvent {
@@ -61,7 +62,7 @@ public class DefaultTestOutputEvent implements TestOutputEvent {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
