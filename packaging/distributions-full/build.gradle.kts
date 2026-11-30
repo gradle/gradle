@@ -54,6 +54,11 @@ dependencies {
     // by no published metadata, and present in lib/ — so the repository has nothing to serve for it.)
     distributionRepositoryOnly(projects.xdlCommonEcosystem)
     distributionRepositoryOnly(projects.xdlPluginDevelopment)
+
+    // The agent skills of tools/skills: the plugins xdl-gradle-lang and xdl-lang, with the marketplace file that lists
+    // both. An agent installs them from the directory that `--print-tools-path` prints, so the skills and the programs
+    // of tools/bin are of one version.
+    distributionSkillsOnly(projects.xdlSkills)
 }
 
 // The programs of the XDL editor tooling, in tools/, where editors and agents find them with `--print-tools-path`.
