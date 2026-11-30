@@ -204,7 +204,7 @@ public abstract class ValidatePlugins extends DefaultTask {
      */
     private static void nagAboutFutureErrors(List<? extends ProblemInternal> futureErrors) {
         for (ProblemInternal problem : WorkValidationUtils.deduplicate(futureErrors)) {
-            DeprecationLogger.deprecateIndirectBehaviour(WorkValidationUtils.singleLineWarning(problem) + ".")
+            DeprecationLogger.deprecateIndirectBehaviour(WorkValidationUtils.singleLineWarning(problem))
                 .withProblemName(problem.getDefinition().getId().getName())
                 .willBecomeAnErrorInGradle10()
                 .withUpgradeGuideSection(9, "deprecated_plugin_validation_without_stricter_checks")
