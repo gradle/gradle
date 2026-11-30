@@ -14,7 +14,7 @@ binaryRepo {
 // tag::direct-task-register[]
 tasks.register<LatestArtifactVersion>("latestVersionMavenCentral") {
     coordinates = "commons-lang:commons-lang"
-    serverUrl = "http://repo1.maven.org/maven2"
+    serverUrl = "http://repo.maven.apache.org/maven2"
 }
 
 tasks.register<LatestArtifactVersion>("latestVersionInhouseRepo") {

@@ -47,7 +47,7 @@ include::sample[dir="snippets/dependencyManagement/introductionDependencies/kotl
 include::sample[dir="snippets/dependencyManagement/introductionDependencies/groovy",files="build.gradle[tags=dependency-repo]"]
 ====
 
-In this example, Gradle fetches the `guava` and `juneau-marshall` _dependencies_ from the link:https://repo1.maven.org/maven2/[Maven Central] and link:https://maven.google.com/[Google] _repositories_.
+In this example, Gradle fetches the `guava` and `juneau-marshall` _dependencies_ from the link:https://repo.maven.apache.org/maven2/[Maven Central] and link:https://maven.google.com/[Google] _repositories_.
 
 == Learning the Basics
 

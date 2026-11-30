@@ -123,7 +123,7 @@ class ArtifactAndClassifierCompatibilityIntegrationTest extends AbstractModuleDe
             'org:mylib:1.0' {
                 dependsOn(group: 'com.google.inject', artifact: 'guice', version: '4.2.2', classifier: 'no_aop')
             }
-            // inspired by: https://repo1.maven.org/maven2/com/google/inject/guice/4.2.2/
+            // inspired by: https://repo.maven.apache.org/maven2/com/google/inject/guice/4.2.2/
             'com.google.inject:guice:4.2.2' {
                 withModule {
                     undeclaredArtifact(type: 'jar', classifier: 'no_aop')
