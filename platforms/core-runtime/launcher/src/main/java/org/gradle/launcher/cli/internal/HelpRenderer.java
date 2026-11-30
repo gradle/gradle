@@ -95,10 +95,11 @@ public final class HelpRenderer {
         new BuildLayoutConverter().configure(parser);
         new StartParameterConverter().configure(parser);
         new BuildOptionBackedConverter<>(new DaemonBuildOptions()).configure(parser);
-        // Built-in options: -h/--help/-?, -v/--version, -V/--show-version
+        // Built-in options: -h/--help/-?, -v/--version, -V/--show-version, --print-tools-path
         parser.option("h", "?", "help").hasDescription("Shows this help message.").hasCategory(OptionCategory.HELP);
         parser.option("v", "version").hasDescription("Prints version information and exits.").hasCategory(OptionCategory.HELP);
         parser.option("V", "show-version").hasDescription("Prints version information and continues.").hasCategory(OptionCategory.HELP);
+        parser.option("print-tools-path").hasDescription("Prints the path of the tools directory of the Gradle installation and exits.").hasCategory(OptionCategory.HELP).incubating();
         return parser;
     }
 

@@ -314,6 +314,7 @@ platform("dsl") {
     subproject("kotlin-dsl-tooling-models")
     subproject("xdl-api")
     subproject("xdl-common-ecosystem")
+    subproject("xdl-lsp-extension")
     subproject("xdl-plugin-development")
     subproject("xdl-plugin-development-plugin")
     subproject("xdl-plugins")
