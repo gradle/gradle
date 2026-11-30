@@ -1,0 +1,60 @@
+# See `docs/specs/generated-java-names.md` §5.4 and §6.2.
+
+- name: a wrapper repeating the union's own name is refused at the branch
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      type RecValue = Rec | Int
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record Rec {
+        on: String
+      }
+  errors: |
+    app.xdls:4:17:union 'RecValue' carries its branch 'Rec' in a nested record named 'RecValue', which repeats the union's own Java name; Java forbids a member type from repeating its enclosing type's name, so rename the union or the type this branch names
+
+- name: a default-package branch shadowed by a sibling branch's wrapper is refused
+  # The shadowed type is a branch, refused in its own facade (see `JavaFileBuilder.selfRef`).
+  schemas:
+    app.xdls: |
+      import org.lib
+
+      record RecValue {
+        n: Int
+      }
+
+      type Choice = RecValue | Rec
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record Rec {
+        on: String
+      }
+  errors: |
+    app.xdls:3:8:'RecValue' is a branch of a union that generates a nested type of the same name, which shadows it throughout its own body, and a type in the default package has no qualified name to reach past it with; move 'RecValue' into a named package, or rename it
+
+- name: a default-package element type shadowed by a wrapper is refused at the branch
+  # The shadowed type is not a branch, but the element of the union's list branch.
+  schemas:
+    app.xdls: |
+      import org.lib
+
+      record RecValue {
+        n: Int
+      }
+
+      type Choice = Rec | [RecValue]
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record Rec {
+        on: String
+      }
+  errors: |
+    app.xdls:7:21:type 'RecValue' cannot be referenced from 'Choice', which generates a nested type of the same name: a nested type shadows every top-level 'RecValue' in the body declaring it, and a type in the default package has no qualified name to reach past it with; move 'RecValue' into a named package, or rename it
