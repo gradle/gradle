@@ -147,6 +147,14 @@ If your build asserts on an attribute value read from a `ResolutionResult` or fr
 Build operations and published Gradle Module Metadata already reported the name, so assertions against those are unaffected.
 Do not reintroduce the old string by overriding `getName()` to return `toString()`; see <<variant_attributes.adoc#sec:creating-attributes, Creating attributes>> for why the two must agree.
 
+[[concurrent_property_finalization]]
+==== Finalizing a property from multiple threads at once fails the build
+
+Before, when tasks running in parallel finalized the same property or file collection at the same time, each task calculated the final value and one of the results was silently kept.
+Gradle now fails the build with a "Cannot finalize the value of ... because another thread is finalizing it" error.
+
+To fix the build, see <<lazy_configuration.adoc#sharing_properties_between_parallel_tasks,Sharing properties between tasks that run in parallel>>.
+
 [[v9_upgrade_to_asm_9_11_1]]
 ==== Upgrade to ASM 9.11.1
 
