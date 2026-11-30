@@ -35,7 +35,7 @@ import static org.hamcrest.MatcherAssert.assertThat
 abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
 
     protected static final NATIVE_PLATFORM_BINARIES = 16
-    protected static final THIRD_PARTY_LIB_COUNT = 143
+    protected static final THIRD_PARTY_LIB_COUNT = 149
 
     @Shared
     String baseVersion = GradleVersion.current().baseVersion.version
@@ -171,6 +171,9 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "worker-process-services",
         "worker-shared",
         "wrapper-shared",
+        "xdl-api",
+        "xdl-provider",
+        "xdl-runtime",
     ]
 
     def forbiddenLibraries = [

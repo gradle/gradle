@@ -72,6 +72,8 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec implemen
         collectedProblems.empty
 
         where:
+        // build.gradle.xdl is intentionally absent: an xdl project script only evaluates when the
+        // build's settings script is settings.gradle.xdl and a settings plugin contributes its schema.
         buildFileName << ['build.gradle', 'build.gradle.kts', 'build.gradle.dcl']
     }
 

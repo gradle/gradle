@@ -1799,6 +1799,13 @@
     "crossVersionTests": false
   },
   {
+    "name": "xdl-provider",
+    "path": "platforms/dsl/xdl-provider",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
     "name": "xdl-runtime",
     "path": "platforms/dsl/xdl-runtime",
     "unitTests": true,
