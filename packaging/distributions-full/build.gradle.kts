@@ -35,6 +35,7 @@ dependencies {
     pluginsRuntimeOnly(projects.unitTestFixtures)
 
     pluginsRuntimeOnly(projects.xdlPlugins)
+    pluginsRuntimeOnly(projects.xdlToolingBuilders)
     pluginsRuntimeOnly(projects.xdlCommonEcosystem)
     pluginsRuntimeOnly(projects.xdlPluginDevelopment)
     pluginsRuntimeOnly(projects.xdlPluginDevelopmentPlugin)

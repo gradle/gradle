@@ -1,0 +1,38 @@
+# See `platforms/dsl/docs/xdl/xdl-gradle-sync.md` §7.
+- name: an overridden schemasDir is reflected in the source selector
+  files:
+    - path: settings.gradle.xdl
+      content: |
+        settings {
+          rootProject { name "od-root" }
+          include ["lib"]
+        }
+    - path: lib/build.gradle
+      content: |
+        plugins {
+          id 'java-library'
+          id 'xdl-gradle-plugin'
+        }
+        // Groovy dynamic dispatch sets the task's DirectoryProperty without importing the plugin's
+        // task type (a builtin-grade plugin's classes are not on a consumer build-script's classpath).
+        tasks.named('xdlCodegen') {
+          schemasDir = layout.projectDirectory.dir('schemas')
+        }
+    - path: lib/schemas/lib.xdls
+      content: |
+        package my.lib
+
+        record Widget {
+          name: String
+        }
+  expected: |
+    universe build-scripts build=: project=- rootDir=<buildDir>
+      selector config-scripts <buildDir> **/*.gradle.xdl role=config
+      selector config-scripts <buildDir> build.gradle.xdl role=defaults
+      selector config-scripts <buildDir> settings.gradle.xdl role=defaults
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe plugin-sources build=: project=:lib rootDir=<buildDir>
+      selector plugin-sources <buildDir>/lib/build/generated/xdl/resources/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/lib/build/resources/main/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/lib/schemas *.xdls,*.xdl role=source
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
