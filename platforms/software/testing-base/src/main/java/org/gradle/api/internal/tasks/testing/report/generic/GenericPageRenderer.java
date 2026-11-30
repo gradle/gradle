@@ -36,6 +36,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
     private static final URL STYLE_URL = Resources.getResource(GenericPageRenderer.class, "style.css");
@@ -65,15 +66,18 @@ final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
     private final boolean shrink;
     private final List<TestOutputReader> outputReaders;
     private final List<String> rootDisplayNames;
+    private final Predicate<TestTreeModel> hasPage;
 
     GenericPageRenderer(
         boolean shrink,
         List<TestOutputReader> outputReaders,
-        List<String> rootDisplayNames
+        List<String> rootDisplayNames,
+        Predicate<TestTreeModel> hasPage
     ) {
         this.shrink = shrink;
         this.outputReaders = outputReaders;
         this.rootDisplayNames = rootDisplayNames;
+        this.hasPage = hasPage;
     }
 
     private void renderBreadcrumbs(SimpleHtmlWriter htmlWriter) throws IOException {
@@ -150,7 +154,7 @@ final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
                 PerRootInfo info = infos.get(perRootInfoIndex);
 
                 final TabsRenderer<TestTreeModel> perRootInfoTabsRenderer = new TabsRenderer<>();
-                perRootInfoTabsRenderer.add("summary", new PerRootTabRenderer.ForSummary(shrink, rootIndex, perRootInfoIndex));
+                perRootInfoTabsRenderer.add("summary", new PerRootTabRenderer.ForSummary(shrink, hasPage, rootIndex, perRootInfoIndex));
                 TestOutputReader outputReader = outputReaders.get(rootIndex);
                 boolean hasStdout = false;
                 boolean hasStderr = false;

@@ -47,6 +47,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static org.gradle.reporting.HtmlWriterTools.addClipboardCopyButton;
@@ -87,10 +88,12 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
 
     public static final class ForSummary extends PerRootTabRenderer {
         private final boolean shrink;
+        private final Predicate<TestTreeModel> hasPage;
 
-        public ForSummary(boolean shrink, int rootIndex, int perRootInfoIndex) {
+        public ForSummary(boolean shrink, Predicate<TestTreeModel> hasPage, int rootIndex, int perRootInfoIndex) {
             super(rootIndex, perRootInfoIndex);
             this.shrink = shrink;
+            this.hasPage = hasPage;
         }
 
         @Override
@@ -131,7 +134,7 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
             ImmutableList.Builder<Pair<String, ChildTableRenderer>> childTableRenderers = ImmutableList.builder();
             addResultTabIfNeeded("Failed", TestResult.ResultType.FAILURE, children, childTableRenderers);
             addResultTabIfNeeded("Skipped", TestResult.ResultType.SKIPPED, children, childTableRenderers);
-            childTableRenderers.add(Pair.of("All", new ChildTableRenderer(shrink, children)));
+            childTableRenderers.add(Pair.of("All", new ChildTableRenderer(shrink, hasPage, children)));
             return childTableRenderers.build();
         }
 
@@ -146,7 +149,7 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
                 .filter(e -> getResultType(e.perRootInfo) == resultType)
                 .collect(Collectors.toList());
             if (!matchedChildren.isEmpty()) {
-                childListRenderers.add(Pair.of(name, new ChildTableRenderer(shrink, matchedChildren)));
+                childListRenderers.add(Pair.of(name, new ChildTableRenderer(shrink, hasPage, matchedChildren)));
             }
         }
 
@@ -284,10 +287,12 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
             private static final Comparator<ChildEntry> CHILD_PATH_COMPARATOR = Comparator.comparing(e -> e.model.getPath());
 
             private final boolean shrink;
+            private final Predicate<TestTreeModel> hasPage;
             private final List<ChildEntry> children;
 
-            public ChildTableRenderer(boolean shrink, List<ChildEntry> children) {
+            public ChildTableRenderer(boolean shrink, Predicate<TestTreeModel> hasPage, List<ChildEntry> children) {
                 this.shrink = shrink;
+                this.hasPage = hasPage;
                 this.children = children;
             }
 
@@ -336,7 +341,7 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
 
                     String displayName = SerializableTestResult.getCombinedDisplayName(perRootInfo.getResults());
                     // Don't link to leaf tests that don't have their own HTML file
-                    if (pair.model.hasUsefulDetails()) {
+                    if (hasPage.test(pair.model)) {
                         htmlWriter.startElement("a")
                             .attribute("href", GenericPageRenderer.getUrlTo(
                                 shrink,
