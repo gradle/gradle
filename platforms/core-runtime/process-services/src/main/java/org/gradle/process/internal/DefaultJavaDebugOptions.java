@@ -21,6 +21,7 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Optional;
 import org.gradle.process.JavaDebugOptions;
 import org.gradle.process.internal.JvmDebugSpec.DefaultJvmDebugSpec;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.util.Objects;
@@ -49,7 +50,7 @@ public class DefaultJavaDebugOptions implements JavaDebugOptions {
 
     @SuppressWarnings({"BoxedPrimitiveEquality", "ReferenceEquality"}) //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

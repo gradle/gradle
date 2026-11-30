@@ -22,6 +22,7 @@ import org.gradle.internal.serialize.Encoder;
 import org.gradle.jvm.toolchain.JavaLanguageVersion;
 import org.gradle.launcher.daemon.startup.DaemonPriority;
 import org.gradle.launcher.daemon.toolchain.DaemonJvmCriteria;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -143,7 +144,7 @@ public class DefaultDaemonContext implements DaemonContext {
 
     @Override
     @SuppressWarnings("UndefinedEquals") // We're fine with having weak contract of Iterable/Collection.equals.
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
