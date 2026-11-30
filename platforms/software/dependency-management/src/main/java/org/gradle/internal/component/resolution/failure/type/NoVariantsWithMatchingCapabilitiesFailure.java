@@ -21,6 +21,7 @@ import com.google.common.collect.ImmutableSet;
 import org.gradle.api.artifacts.capability.CapabilitySelector;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.internal.attributes.AttributeContainerInternal;
+import org.gradle.api.internal.capabilities.ImmutableCapability;
 import org.gradle.api.internal.catalog.problems.ResolutionFailureProblemId;
 import org.gradle.internal.component.resolution.failure.ResolutionCandidateAssessor;
 import org.gradle.internal.component.resolution.failure.ResolutionCandidateAssessor.AssessedCandidate;
@@ -33,11 +34,20 @@ import java.util.List;
  * be found in the list of candidates that have the requested capabilities.
  */
 public final class NoVariantsWithMatchingCapabilitiesFailure extends AbstractVariantSelectionByAttributesFailure {
+    private final ImmutableCapability implicitCapability;
     private final ImmutableList<AssessedCandidate> candidates;
 
-    public NoVariantsWithMatchingCapabilitiesFailure(ComponentIdentifier targetComponent, AttributeContainerInternal requestedAttributes, ImmutableSet<CapabilitySelector> capabilitySelectors, List<ResolutionCandidateAssessor.AssessedCandidate> candidates) {
+    public NoVariantsWithMatchingCapabilitiesFailure(ComponentIdentifier targetComponent, AttributeContainerInternal requestedAttributes, ImmutableSet<CapabilitySelector> capabilitySelectors, ImmutableCapability implicitCapability, List<ResolutionCandidateAssessor.AssessedCandidate> candidates) {
         super(ResolutionFailureProblemId.NO_VARIANTS_WITH_MATCHING_CAPABILITIES, targetComponent, requestedAttributes, capabilitySelectors);
+        this.implicitCapability = implicitCapability;
         this.candidates = ImmutableList.copyOf(candidates);
+    }
+
+    /**
+     * The implicit capability of the target component, which feature selectors are relative to.
+     */
+    public ImmutableCapability getImplicitCapability() {
+        return implicitCapability;
     }
 
     public List<AssessedCandidate> getCandidates() {

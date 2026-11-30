@@ -802,6 +802,56 @@ class JavaLibraryFeatureCompilationIntegrationTest extends AbstractIntegrationSp
         name << ["my-feature", "myFeature"]
     }
 
+    def "suggests the kebab case name when requiring a feature in camel case"() {
+        settingsFile << """
+            include("other")
+        """
+
+        file("other/build.gradle") << """
+            plugins {
+                id("java-library")
+            }
+
+            sourceSets {
+                create("myFeature")
+            }
+
+            java {
+                registerFeature("myFeature") {
+                    usingSourceSet(sourceSets.myFeature)
+                }
+            }
+        """
+
+        buildFile << """
+            plugins {
+                id("java-library")
+            }
+
+            dependencies {
+                implementation(project(":other")) {
+                    capabilities {
+                        requireFeature("myFeature")
+                    }
+                }
+            }
+
+            tasks.register("resolve") {
+                def files = configurations.runtimeClasspath.incoming.files
+                doLast {
+                    println(files*.name)
+                }
+            }
+        """
+
+        when:
+        fails(":resolve")
+
+        then:
+        failure.assertHasCause("Unable to find a variant of 'project ':other'' with the requested capability: feature 'myFeature'")
+        failure.assertHasResolution("Did you mean to require the feature 'my-feature'?")
+    }
+
     def "cannot register a feature named '#name'"() {
         buildFile << """
             plugins {
