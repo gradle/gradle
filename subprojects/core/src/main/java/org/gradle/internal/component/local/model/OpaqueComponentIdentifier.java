@@ -18,6 +18,7 @@ package org.gradle.internal.component.local.model;
 
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal;
+import org.jspecify.annotations.Nullable;
 
 public class OpaqueComponentIdentifier implements ComponentIdentifier {
     private final DependencyFactoryInternal.ClassPathNotation classPathNotation;
@@ -33,7 +34,7 @@ public class OpaqueComponentIdentifier implements ComponentIdentifier {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

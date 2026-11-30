@@ -31,6 +31,7 @@ import org.gradle.internal.build.IncludedBuildState;
 import org.gradle.internal.buildtree.BuildTreeServices;
 import org.gradle.internal.composite.IncludedBuildInternal;
 import org.gradle.util.Path;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 
@@ -154,7 +155,7 @@ public class DefaultIncludedBuild extends AbstractCompositeParticipantBuildState
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (o == null || getClass() != o.getClass()) {
                 return false;
             }

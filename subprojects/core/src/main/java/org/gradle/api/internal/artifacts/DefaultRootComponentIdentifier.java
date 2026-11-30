@@ -17,6 +17,7 @@
 package org.gradle.api.internal.artifacts;
 
 import org.gradle.api.artifacts.component.RootComponentIdentifier;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Default implementation of {@link RootComponentIdentifier}.
@@ -42,7 +43,7 @@ public class DefaultRootComponentIdentifier implements RootComponentIdentifier {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }

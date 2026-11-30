@@ -24,6 +24,7 @@ import org.gradle.internal.isolation.Isolatable;
 import org.gradle.internal.isolation.IsolatableFactory;
 import org.gradle.internal.reflect.JavaReflectionUtil;
 import org.gradle.internal.snapshot.impl.IsolatedArray;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 
@@ -78,7 +79,7 @@ public class DefaultConfigurableRule<DETAILS> implements ConfigurableRule<DETAIL
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

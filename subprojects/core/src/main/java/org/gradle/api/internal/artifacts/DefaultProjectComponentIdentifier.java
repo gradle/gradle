@@ -18,6 +18,7 @@ package org.gradle.api.internal.artifacts;
 import org.gradle.api.artifacts.component.BuildIdentifier;
 import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.util.Path;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultProjectComponentIdentifier implements ProjectComponentIdentifierInternal {
 
@@ -63,7 +64,7 @@ public class DefaultProjectComponentIdentifier implements ProjectComponentIdenti
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
