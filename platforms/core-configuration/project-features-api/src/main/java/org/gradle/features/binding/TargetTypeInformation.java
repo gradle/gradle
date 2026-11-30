@@ -17,6 +17,7 @@
 package org.gradle.features.binding;
 
 import org.gradle.api.Incubating;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Information about the target type of a project feature binding.
@@ -81,7 +82,7 @@ public interface TargetTypeInformation<T> {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -142,7 +143,7 @@ public interface TargetTypeInformation<T> {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
