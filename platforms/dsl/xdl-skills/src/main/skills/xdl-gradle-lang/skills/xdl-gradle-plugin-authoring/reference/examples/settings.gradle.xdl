@@ -1,0 +1,8 @@
+// The declarative plugin-project settings: apply the built-in declarative-plugins so
+// build.gradle.xdl can declare `declarativePlugins { }`. A distribution built-in — bare id, no
+// version, no repository entry. See reference/plugin-project.md.
+settings {
+  plugins [
+    { id "declarative-plugins" }
+  ]
+}

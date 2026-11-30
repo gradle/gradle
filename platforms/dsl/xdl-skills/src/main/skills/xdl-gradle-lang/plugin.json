@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "xdl-gradle-lang",
+  "version": "0.3.0",
+  "description": "Gradle XDL support in two skills: xdl-gradle-authoring (read/write settings.gradle.xdl + build.gradle.xdl, defaults/provenance) and xdl-gradle-plugin-authoring (write a plugin's .xdls schema, <plugin-id>.xdl plugin descriptor, facades, and reactions). Layers on the xdl-lang plugin.",
+  "author": { "name": "Gradle Build Tool" },
+  "keywords": ["xdl", "gradle", "settings", "build", "plugin", "defaults", "schema", "reaction", "facade", "plugin-authoring"]
+}
