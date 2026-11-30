@@ -38,6 +38,7 @@ jsr305 = "3.0.2!!"
 kotlin = "2.4.21!!"
 kotlinxSerialization = "1.11.0!!"
 kryo = "2.24.0!!"
+lsp4j = "1.0.0!!" # The version that the XDL toolkit depends on
 minlog = "1.2!!"
 nativePlatform = "0.22-milestone-31!!"
 objenesis = "2.6!!" # transitive dependency of kryo
@@ -50,6 +51,7 @@ slf4j = "2.0.17!!"
 snakeyaml = "2.6!!"
 sshd = "2.15.0!!"
 tomlj = "1.0.0!!"
+xdl = "0.1.0!!"
 
 [libraries]
 ant = { group = "org.apache.ant", name = "ant", version.ref = "ant" }
@@ -154,6 +156,8 @@ kotlinxSerializationCore = { group = "org.jetbrains.kotlinx", name = "kotlinx-se
 kotlinxSerializationJson = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kryo = { group = "com.esotericsoftware.kryo", name = "kryo", version.ref = "kryo" }
 log4jToSlf4j = { group = "org.slf4j", name = "log4j-over-slf4j", version.ref = "slf4j" }
+lsp4j = { group = "org.eclipse.lsp4j", name = "org.eclipse.lsp4j", version.ref = "lsp4j" }
+lsp4jJsonrpc = { group = "org.eclipse.lsp4j", name = "org.eclipse.lsp4j.jsonrpc", version.ref = "lsp4j" }
 maven3Model = { group = "org.apache.maven", name = "maven-model", version.ref = "maven" }
 maven3RepositoryMetadata = { group = "org.apache.maven", name = "maven-repository-metadata", version.ref = "maven" }
 maven3Settings = { group = "org.apache.maven", name = "maven-settings", version.ref = "maven" }
@@ -167,9 +171,29 @@ plexusSecDispatcher = { group = "org.codehaus.plexus", name = "plexus-sec-dispat
 plexusUtils = { group = "org.codehaus.plexus", name = "plexus-utils", version.ref = "plexusUtils" }
 plist = { group = "com.googlecode.plist", name = "dd-plist", version.ref = "plist" }
 slf4jApi = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
+slf4jNop = { group = "org.slf4j", name = "slf4j-nop", version.ref = "slf4j" }
 snakeyaml = { group = "org.yaml", name = "snakeyaml", version.ref = "snakeyaml" }
 sshdCore = { group = "org.apache.sshd", name = "sshd-core", version.ref = "sshd" }
 sshdOsgi = { group = "org.apache.sshd", name = "sshd-osgi", version.ref = "sshd" } # It contains sshd-core and sshd-common classes
 sshdScp = { group = "org.apache.sshd", name = "sshd-scp", version.ref = "sshd" }
 sshdSftp = { group = "org.apache.sshd", name = "sshd-sftp", version.ref = "sshd" }
 tomlj = { group = "org.tomlj", name = "tomlj", version.ref = "tomlj" }
+xdlConventions = { group = "org.gradle.xdl", name = "xdl-conventions", version.ref = "xdl" }
+xdlData = { group = "org.gradle.xdl", name = "xdl-data", version.ref = "xdl" }
+xdlDefaults = { group = "org.gradle.xdl", name = "xdl-defaults", version.ref = "xdl" }
+xdlEditorCore = { group = "org.gradle.xdl", name = "xdl-editor-core", version.ref = "xdl" }
+xdlEditorModel = { group = "org.gradle.xdl", name = "xdl-editor-model", version.ref = "xdl" }
+xdlEval = { group = "org.gradle.xdl", name = "xdl-eval", version.ref = "xdl" }
+xdlFmtCli = { group = "org.gradle.xdl", name = "xdl-fmt-cli", version.ref = "xdl" }
+xdlFormat = { group = "org.gradle.xdl", name = "xdl-format", version.ref = "xdl" }
+xdlJson = { group = "org.gradle.xdl", name = "xdl-json", version.ref = "xdl" }
+xdlLang = { group = "org.gradle.xdl", name = "xdl-lang", version.ref = "xdl" }
+xdlLsp = { group = "org.gradle.xdl", name = "xdl-lsp", version.ref = "xdl" }
+xdlLspClient = { group = "org.gradle.xdl", name = "xdl-lsp-client", version.ref = "xdl" }
+xdlLspCore = { group = "org.gradle.xdl", name = "xdl-lsp-core", version.ref = "xdl" }
+xdlLspEditor = { group = "org.gradle.xdl", name = "xdl-lsp-editor", version.ref = "xdl" }
+xdlLspManifest = { group = "org.gradle.xdl", name = "xdl-lsp-manifest", version.ref = "xdl" }
+xdlLspPlanner = { group = "org.gradle.xdl", name = "xdl-lsp-planner", version.ref = "xdl" }
+xdlSchema = { group = "org.gradle.xdl", name = "xdl-schema", version.ref = "xdl" }
+xdlStableContract = { group = "org.gradle.xdl", name = "xdl-stable-contract", version.ref = "xdl" }
+xdlText = { group = "org.gradle.xdl", name = "xdl-text", version.ref = "xdl" }
