@@ -28,9 +28,8 @@ class MergeReleaseIntoMaster(
 ) : BasePromotionBuildType() {
     init {
         val source = vcsBranch.branchName
-        val title = "Merge ${source.toCapitalized()} into ${target.toCapitalized()}"
-        id("Promotion_${title.replace(" ", "")}")
-        name = title
+        id("Promotion_Merge${source.toCapitalized()}Into${target.toCapitalized()}")
+        name = "Merge ${source.toCapitalized()} into ${target.toCapitalized()}"
 
         steps {
             gradleWrapper {

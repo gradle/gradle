@@ -378,21 +378,22 @@ class PromotionProjectTests {
     @CsvSource(
         delimiter = '|',
         value = [
-            "release   | master    | Merge Release into Master      | true",
-            "release9x | release   | Merge Release9x into Release   | false",
-            "release8x | release9x | Merge Release8x into Release9x | false",
+            "release   | master    | Merge Release into Master      | MergeReleaseIntoMaster      | true",
+            "release9x | release   | Merge Release9x into Release   | MergeRelease9xIntoRelease   | false",
+            "release8x | release9x | Merge Release8x into Release9x | MergeRelease8xIntoRelease9x | false",
         ],
     )
     fun `merge build type merges into the configured target`(
         branch: String,
         target: String,
         name: String,
+        id: String,
         triggered: Boolean,
     ) {
         val model = setupModelFor(branch, target)
         val merge = model.findBuildTypeByName(name)
 
-        assertTrue(merge.id.toString().endsWith("Promotion_${name.replace(" ", "")}"))
+        assertEquals("Gradle_${branch.toCapitalized()}_Promotion_$id", merge.id.toString())
         gradleStep(merge.steps.items, 0).assertTasks(
             "updateReleaseVersionsOnMaster gitMergeReleaseToMaster createPreTestCommitPullRequestMergeReleaseIntoMaster " +
                 "-PtriggeredBy=\"%teamcity.build.triggeredBy%\" -PmergeSourceBranch=$branch -PmergeTargetBranch=$target",
