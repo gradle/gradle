@@ -44,7 +44,7 @@ Each declaration's role, its interactions and the reasons for its shape are in i
 |---|---|
 | The evaluation of a settings script, its steps and what fails it | `XdlApply.applySettings`; `platforms/dsl/docs/xdl/gradle-scripting-language.md` §4.5 and §4.6 |
 | The mechanics of the settings evaluation in a routed build | `RoutedHost`, the one implementation of `XdlApply.SettingsHost` |
-| The seam, the null chain environment and the three fallbacks, left from the test harness of XDL's repository | `XdlApply` and `XdlApply.SettingsHost`; `gradle-scripting-language.md` §5 |
+| The seam, the null chain environment and the three fallbacks, and which of them a routed build reaches | `XdlApply` and `XdlApply.SettingsHost`; `gradle-scripting-language.md` §5 |
 | The routed entry, and the lock of the classloader scope of a settings script and of a project script | `XdlScriptPluginFactory` |
 | The services of the module | `XdlServices` |
 | The plugin chain and the implied plugins | `applyPluginChain` and `applyImpliedPlugins` in `XdlApply.kt`; `docs/specs/presets-spec.md` §15.1 |
@@ -71,10 +71,8 @@ offline (`FixtureRepo`). `PresetsFixture.installCodegenCarrierPlugin` writes a c
 `Codegen.generate` of `:xdl-plugins`, as the plugin's build writes it. `RoutedDistroFunctionalSpec`
 runs fixtures of the other specs.
 
-XDL's repository ran these specs over an init-script harness and a stock Gradle, which needed the
-seam and the fallbacks of `XdlApply`. No test of this build covers them, and a routed build can
-reach only the second fallback, a Gradle home with no embedded repository
-(`../docs/xdl/gradle-scripting-language.md` §5).
+Which of the seam and the fallbacks of `XdlApply` a routed build reaches, and that no test exercises
+them, is `../docs/xdl/gradle-scripting-language.md` §5.
 
 ## Build and test
 

@@ -1,6 +1,6 @@
 # XDL as a Gradle Scripting / Configuration Language — Design
 
-> **Status:** implemented. `:xdl-provider` evaluates the `.gradle.xdl` scripts of a build (§4 to §7), on the runtime of `:xdl-runtime` and the API of `:xdl-api` (§9). `:xdl-plugins` generates the facades and the carriers that the reactions of a plugin use (§9.3b, §9.3c). The branch `xdcl/dev` of this repository routes the scripts to the provider, and ships the projects of the integration in the distribution (§8). Each section states the design as it holds, with its reasons. Where the code does not meet the design today, the section says so and names the `TODO`. The open questions are in §9.7 and §11.
+> **Status:** implemented. `:xdl-provider` evaluates the `.gradle.xdl` scripts of a build (§4 to §7), on the runtime of `:xdl-runtime` and the API of `:xdl-api` (§9). `:xdl-plugins` generates the facades and the carriers that the reactions of a plugin use (§9.3b, §9.3c). Gradle 9.10 routes the scripts to the provider and ships the projects of the integration in its distribution, with the API of `:xdl-api` incubating (§8). Each section states the design as it holds, with its reasons. Where the code does not meet the design today, the section says so and names the `TODO`. The open questions are in §9.7 and §11.
 > **Marks:** ✅ verified against the source of Gradle or of the XDL repository · 🧪 verified by a test that is not kept · ⚠️ an assumption that the design depends on · ❓ an open question. Appendix A lists the sources.
 > **Constraints:** three constraints, C6 to C8, bind the generated facades and the layout of the modules. See [Constraints C6 to C8](#constraints-c6-to-c8).
 
@@ -11,12 +11,12 @@
 0. [TL;DR](#0-tldr)
 1. [Goal & scope](#1-goal--scope)
 2. [Architecture overview](#2-architecture-overview)
-3. [Monorepo module layout](#3-monorepo-module-layout)
+3. [Module layout](#3-module-layout)
 4. [Settings evaluation: the two-pass model *(the settled core)*](#4-settings-evaluation-the-two-pass-model)
 5. [The dual-target ScriptPluginFactory](#5-the-dual-target-scriptpluginfactory)
 6. [Settings-time registry assembly](#6-settings-time-registry-assembly)
 7. [`build.gradle.xdl` — project scripts](#7-buildgradlexdl--project-scripts)
-8. [The gradle/gradle patch](#8-the-gradlegradle-patch)
+8. [The wiring into Gradle](#8-the-wiring-into-gradle)
 9. [The reaction model (plugin ↔ configuration)](#9-the-reaction-model-plugin--configuration)
 10. [Phasing / milestones](#10-phasing--milestones)
 11. [Open questions](#11-open-questions)
@@ -27,11 +27,11 @@
 
 ## 0. TL;DR
 
-Register one `.gradle.xdl` entry in Gradle's hardcoded `ScriptingLanguages.ALL` and add the project `:xdl-provider` (`platforms/dsl/xdl-provider`) to the distribution, by one `runtimeOnly` dependency of `:launcher` (§8), whose `XdlScriptPluginFactory` dispatches by target type (`is Settings` / `is Project`) into XDL's existing parse + evaluate pipeline.
+Gradle's hardcoded `ScriptingLanguages.ALL` holds one `.gradle.xdl` entry, and one `runtimeOnly` dependency of `:launcher` puts the project `:xdl-provider` (`platforms/dsl/xdl-provider`) in the distribution (§8). Its `XdlScriptPluginFactory` dispatches by target type (`is SettingsInternal` / `is ProjectInternal`) into the parser and the evaluator of the XDL toolkit. §8 lists the other changes to Gradle, such as the plugins, the tools and the embedded repository of the distribution.
 
 The hard part — a `settings.gradle.xdl` whose schema is contributed *by the very plugins it applies* — is resolved by **two-pass evaluation inside one `apply(Settings)`**: pass-1 validates only `pluginManagement`/`plugins` against a built-in **bootstrap schema** and applies the plugins (exporting their `.xdls`-bearing jars onto the settings `ClassLoaderScope`); pass-2 rebuilds the **complete `SchemaRegistry`** from the augmented classpath and validates the whole file. The file stays a **single top-level `settings { … }` body** with nested records, so XDL's "multiple top-level bodies → null" rule never fires.
 
-The **only XDL-core changes** are one additive `Evaluator` overload (`evaluateSelectingNested`) plus one additive formatting helper (`EvalErrorFormatter.formatSchemaErrors`). Everything else is provider-side Gradle glue. The mechanics in gradle/gradle are verified. The open risk is the upstream acceptance of a new external runtime dependency in the `lib/` of the distribution, a question of governance and signing (§12). The integration tests of `:xdl-provider` run the provider in the distribution under test (§10).
+Pass 1 is one function of the toolkit, `Evaluator.evaluateSelectingNested` of `:xdl-eval` (§4.3). The rest of the settings evaluation is code of this build, in `:xdl-provider` and `:xdl-runtime`, over the published modules of the toolkit (§8). The mechanics in gradle/gradle are verified. The structural risk is the governance of a runtime dependency in the `lib/` of the distribution that another repository releases (§12). The integration tests of `:xdl-provider` run the provider in the distribution under test (§10).
 
 ---
 
@@ -45,9 +45,8 @@ the modules on disk.
 - **C7, `Provider<T>` accessors.** The accessors of a facade return a read-only
   `org.gradle.api.provider.Provider<T>`, and not a plain value.
 - **C8, the layout of the modules.** The modules of the Gradle integration live under
-  `platforms/dsl/`, with flat project paths: `:xdl-api`, `:xdl-runtime`,
-  `:xdl-provider`, `:xdl-plugins`, `:xdl-benchmark`, `:xdl-tooling-models`, `:xdl-tooling-builders`
-  and `:xdl-sync`.
+  `platforms/dsl/`, with flat project paths such as `:xdl-provider`. The table of `README.md` beside
+  this document lists them.
 
 ### C6: the facades are generated by `:xdl-plugins`
 
@@ -94,7 +93,7 @@ Make XDL — the two-tier configuration framework of the XDL repository — a fi
 | # | Decision |
 |---|---|
 | 1 | **Script target: both settings and project.** One provider handles `settings.gradle.xdl` *and* `build.gradle.xdl`. |
-| 2 | **External Maven artifacts.** The modules of the XDL toolkit reach this build as external modules of its version catalog, neither vendored nor in its source tree. The modules of the integration are projects of this build, and none is published (§8, §11 item 10). |
+| 2 | **External Maven artifacts.** The modules of the XDL toolkit reach this build as external modules of its version catalog, neither vendored nor in its source tree. The modules of the integration are projects of this build. The two ecosystem schema libraries, `xdl-common-ecosystem` and `xdl-plugin-development`, are published as `org.gradle:gradle-xdl-*` and served from the `repo/` of the distribution, and the other modules ship only in the distribution (§3). |
 | 3 | **Two repositories.** The language and its toolkit are modules of the XDL repository, and the Gradle integration is projects of this one (`README.md` beside this document, "The XDL repository"). |
 | 4 | **Reaction via typed JVM facades.** `:xdl-plugins` generates them (C6), and their accessors return `Provider<T>` (C7). Their shape is §9.3b, and their construction §9.4. |
 | 5 | **Schema distribution is settled.** Schemas ship as JAR resources under `META-INF/xdl/**/*.xdls`; the `SchemaRegistry` is assembled at *settings* time from the settings-level plugin classpath via `ClasspathSchemaLoader`. |
@@ -102,71 +101,68 @@ Make XDL — the two-tier configuration framework of the XDL repository — a fi
 | 7 | **Provider-based accessors.** The accessors of a facade return a read-only `org.gradle.api.provider.Provider<T>`, except the accessor of a required record property (§9.3b). |
 | 8 | **`platforms/dsl/` layout.** The modules of the Gradle integration live under `platforms/dsl/` (C8). |
 
-Out of scope: DCL's `defaults {}` step (§11 item 5), the declarative schema model of the IDE and the Tooling API (§8, §11 item 11), init scripts as a target, project-local `plugins` (§11 item 12), a publication and its signing (§11 item 10), and the parts of Gradle's settings that the bootstrap schema does not map (§11 item 3).
+Out of scope: DCL's `defaults {}` step (§11 item 5), the declarative schema model of the IDE and the Tooling API (§8, §11 item 11), init scripts as a target, project-local `plugins` (§11 item 12), the release of the toolkit, which is the XDL repository's (§8), and the parts of Gradle's settings that the bootstrap schema does not map (§11 item 3).
 
 ---
 
 ## 2. Architecture overview
 
-Two lifecycle phases: **settings-time registry assembly** (once per build tree) and **per-script evaluation** (the settings script — itself two passes — then each project script).
+Two lifecycle phases: **settings-time registry assembly** (once per build) and **per-script evaluation** (the settings script — itself two passes — then each project script).
 
 ```
-                          ┌─────────────────────────────────────────────────────────────────┐
-   SETTINGS SCRIPT        │  XdlScriptPlugin.apply(Settings)  — ONE invocation, TWO passes   │
-   (settings.gradle.xdl) │                                                                   │
-                          │  parse once (schema-independent)  ─►  ConfigFile + SourceMap      │
-                          │                                                                   │
-                          │  PASS 1  evaluateSelectingNested(bootstrap, only={pluginMgmt,     │
-                          │          plugins})  ─►  register includedBuilds + repos            │
-                          │          ─►  applyPlugins(...)                                     │
-                          │              │                                                    │
-                          │              ▼  plugin jars (with META-INF/xdl/*.xdls) EXPORTED   │
-                          │          onto the settings ClassLoaderScope, scope LOCKED          │
-                          │          (classloading fact; the registry input is the transform   │
-                          │           pipeline below, not a scope scan)                        │
-                          │              │                                                    │
-                          │  PASS 2  SchemaArtifacts.schemaRoots(resolved classpath)           │
-                          │            [@CacheableTransform jar→schema-dir]                    │
-                          │          ─► SettingsRegistryAssembler.assemble                     │
-                          │            (bootstrap + plugin schemas; bootstrap reused when none)│
-                          │          ─►  evaluate(full, whole file)                            │
-                          │              │                                                    │
-                          │              ▼  EffectiveDefinition  ─►  settings binding layer    │
-                          └───────────────────────────┬─────────────────────────────────────┘
-                                                       │  complete registry held in a
-                                                       │  Build-scoped frozen holder
-                                                       ▼
-                  ┌─────────────────────────────────────────────────────────────────┐
-   PROJECT SCRIPT │  XdlScriptPlugin.apply(Project)  — ONE pass                       │
-   (build.gradle  │  parse  ─►  evaluate(frozen registry, whole file)  ─►             │
-    .xdl)        │  EffectiveDefinition  ─►  facade binding  ─►  plugin-author react  │
-                  └─────────────────────────────────────────────────────────────────┘
+                       ┌────────────────────────────────────────────────────────────────────┐
+  SETTINGS SCRIPT      │ XdlApply.applySettings: ONE apply(Settings), TWO passes            │
+  settings.gradle.xdl  │                                                                    │
+                       │ 1   parse once (schema-independent) ─► ConfigFile + SourceMap      │
+                       │ 2   bootstrap registry                                             │
+                       │ 3   PASS 1  evaluateSelectingNested(bootstrap,                     │
+                       │                 only = {pluginManagement, plugins})                │
+                       │ 4   bind pluginManagement: repositories, included builds           │
+                       │ 5   applyPlugins ─► classpath EXPORTED to the settings             │
+                       │     ClassLoaderScope, scope LOCKED; the schema roots come from     │
+                       │     the transformed classpath [@CacheableTransform jar→schema dir] │
+                       │ 6   UniverseComposer.compose ─► SettingsRegistryAssembler.assemble │
+                       │     (bootstrap + plugin schemas; bootstrap reused when none)       │
+                       │ 6a  carriers ─► contributions of the settings and the plugins      │
+                       │ 6b  fold the defaults                                              │
+                       │ 7   PASS 2  evaluate(complete registry, whole file)                │
+                       │ 8   store the state, bind the settings, dispatch the reactions     │
+                       │ 9   at projectsLoaded: pre-evaluate every project script           │
+                       └──────────────────────────────────┬─────────────────────────────────┘
+                                                          │  state of the build, frozen in a
+                                                          │  build-scoped holder
+                                                          ▼
+                       ┌────────────────────────────────────────────────────────────────────┐
+  PROJECT SCRIPT       │ XdlApply.applyProject: apply(Project), ONE pass                    │
+  build.gradle.xdl     │ replay the outcome of step 9, else parse ─► evaluate against       │
+                       │ the frozen registry ─► EffectiveDefinition ─► reactions (§9.5)     │
+                       └────────────────────────────────────────────────────────────────────┘
 ```
 
 Routing for both files funnels through one `ScriptingLanguages.ALL` entry (§8). Settings is two passes because its schema is bootstrapped-then-completed; projects are one pass against the already-frozen registry (§7).
 
 ---
 
-## 3. Monorepo module layout
+## 3. Module layout
 
-The modules of the integration are in this repository, and the toolkit that they build on is in the XDL repository (decision 3 of §1). The editor and tooling modules of XDL (`:tree-sitter`, `:xdl-lsp`, `:xdl-format`, `:xdl-fmt-cli`) need no change for the Gradle integration, since a `.gradle.xdl` script is written in the configuration language that they cover.
+The modules of the integration are in this repository, and the toolkit that they build on is in the XDL repository (decision 3 of §1). The editor and tooling modules of XDL (`:tree-sitter`, `:xdl-lsp`, `:xdl-format`, `:xdl-fmt-cli`) read a `.gradle.xdl` script as any document of the configuration language. The language server takes the schemas of a build from the universes that `xdl-gradle-sync` writes (`xdl-gradle-sync.md`), and the server in `tools/` carries the server extension of `xdl-lsp-extension` (`README.md` beside this document).
 
 The modules of the Gradle integration are under `platforms/dsl/`, with flat project paths (C8).
 
-**Merges in**
+**The schemas of a plugin classpath**
 
 - **The schema input.** `:xdl-runtime` holds it, in the package `xdl.classpath`: `ClasspathSchemaLoader`, which reads the schemas of the directories that the transform extracts, `SchemaExtractionTransform` and `SchemaArtifacts` (§6). Through the transform, it is coupled to Gradle's API.
 
-**Small XDL-core additions** *(the only language-core changes)*
+**What the integration takes from the toolkit**
 
-- **`:xdl-eval`** gains `Evaluator.evaluateSelectingNested(registry, configFile, sourceMap, only: Set<String>)` — purely additive (§4.3) — plus the additive formatting helper `EvalErrorFormatter.formatSchemaErrors` (used by `SettingsRegistryAssembler` diagnostics). The existing `evaluate(...)` contract, the multi-body golden, LSP and codegen callers are untouched.
+- The integration takes the modules of the toolkit as published libraries (§8). Of `:xdl-eval`, the settings evaluation calls `Evaluator.evaluateSelectingNested` for pass 1 (§4.3), and `SettingsRegistryAssembler` formats the errors of a registry with `EvalErrorFormatter.formatSchemaErrors`. The declarations of the toolkit that the projects of the integration reference are the `@StableContract` set, which the coverage check holds to them (§8, "The build of gradle/gradle").
 
 **The API and the runtime** (decision 2 of §1)
 
-- **`:xdl-api`** (`platforms/dsl/xdl-api`, package `org.gradle.api.xdl`, C8) is the pure **contract** surface that generated facades, plugin authors, and the reaction SPI compile against: the reaction types (`Reaction<T,C>`, `ReactionScope`, `@BindReaction`/`@BindReactions`); the facade base types (`Facade`, `RootFacade`, `ExtensionFacade`; `Facade` marks a type that a reaction binds to, so no generated value and no union carries it, §9.3b); and the **accessor interface** `ConfigurationNode` — `field/findField/asInt/asBool/asString/asFloat/asList/asMap/resolvedBranch` as a **pure interface** (distinct from `:xdl-eval`'s `EffectiveValue`), *not* `:xdl-eval` wrappers. Each facade's `from(...)` factory takes this accessor interface + a `ProviderFactory`. **Deps: one project, `:stdlib-java-extensions`, for the `@Incubating` of the public types and the `@ServiceScope` of the `org.gradle.api.xdl.internal` seam (`UniverseComposition`/`UniverseCompositionHolder`, §6), and `jspecify` `compileOnly` (the packages are `@NullMarked`); the public packages reference no other Gradle type (`Provider<T>` appears only in generated facades, which bring their own gradleApi). NO `:xdl-eval`.** `org.gradle.api.xdl` is Gradle API, by the `org/gradle/api/**` include of `PublicApi`: its types are `@Incubating` since 9.10.0, and the package is among the default imports of a build script. Keeping the module `:xdl-eval`-free is precisely what stops the whole evaluator (and the cyclic `Resolved*` graph) from leaking into Gradle's API. It is the only module with a package under `org.gradle.api.xdl`. Generated facades stay in the packages of their authors, so no package is split across jars, which matters if Gradle adopts JPMS. The layering is §9.7 ①.
-- **`:xdl-runtime`** (`platforms/dsl/xdl-runtime`, C8) — the **internals-free** runtime: schema loading (`xdl.classpath`: `ClasspathSchemaLoader` + `SchemaExtractionTransform`/`SchemaArtifacts`), settings registry assembly (`SettingsRegistryAssembler` + `BootstrapSchemas`), the reaction **dispatch walk** (§9.5), and the **`:xdl-eval`-backed `ConfigurationNode` impl** (`EffectiveValueNode` — the adapter over `EffectiveValue`, whose accessors return plain values; C7's `Provider<T>` wrapping happens in the generated facade, via the `ProviderFactory` of the context that `ReflectiveFacadeBinder` passes to its `from`). The evaluation of the scripts and the reports of their problems are in `:xdl-provider` (`XdlApply`, `XdlProblems`). Deps: the projects `:core-api`, `:xdl-api` and `:base-services`, and the toolkit's `:xdl-conventions`, `:xdl-eval` and `:xdl-text`; the comments of the module's `build.gradle.kts` give what it takes from `:xdl-conventions` and `:xdl-text`. Gradle-API-coupled (`ProviderFactory`, the artifact transform, `Configuration`), still internals-free — must not import `org.gradle.*internal*`.
+- **`:xdl-api`** (`platforms/dsl/xdl-api`, package `org.gradle.api.xdl`, C8) is the pure **contract** surface that generated facades, plugin authors, and the reaction SPI compile against: the reaction types (`Reaction<T,C>`, `ReactionScope`, `@BindReaction`/`@BindReactions`); the annotation of a generated carrier, `@PluginDefaults` (§9.3c); the facade base types (`Facade`, `RootFacade`, `ExtensionFacade`; `Facade` marks a type that a reaction binds to, so no generated value and no union carries it, §9.3b); and the **accessor interface** `ConfigurationNode` — `field/findField/asInt/asBool/asString/asFloat/asList/asMap/resolvedBranch` as a **pure interface** (distinct from `:xdl-eval`'s `EffectiveValue`), *not* `:xdl-eval` wrappers, with `NodeMapper`, the mapper of an element that `asList` and `asMap` take. Each facade's `from(...)` factory takes this accessor interface + a `ProviderFactory`. **Deps: one project, `:stdlib-java-extensions`, for the `@Incubating` of the public types and the `@ServiceScope` of the `org.gradle.api.xdl.internal` seam (`UniverseComposition`/`UniverseCompositionHolder`, §6), and `jspecify` `compileOnly` (the packages are `@NullMarked`); the public packages reference no other Gradle type (`Provider<T>` appears only in generated facades, which bring their own gradleApi). NO `:xdl-eval`.** `org.gradle.api.xdl` is Gradle API, by the `org/gradle/api/**` include of `PublicApi`: its types are `@Incubating` since 9.10.0, and the package is among the default imports of a build script. Keeping the module `:xdl-eval`-free is precisely what stops the whole evaluator (and the cyclic `Resolved*` graph) from leaking into Gradle's API. It is the only module with a package under `org.gradle.api.xdl`. Generated facades stay in the packages of their authors, so no package is split across jars, which matters if Gradle adopts JPMS. The layering is §9.7 ①.
+- **`:xdl-runtime`** (`platforms/dsl/xdl-runtime`, C8) — the runtime: schema loading (`xdl.classpath`: `ClasspathSchemaLoader` + `SchemaExtractionTransform`/`SchemaArtifacts`), the universe composition of a build (`UniverseComposer`, §6), settings registry assembly (`SettingsRegistryAssembler` + `BootstrapSchemas`), the defaults contribution of an applied plugin (`PluginContributions`, §4.5 step 6a), the reaction **dispatch walk** (§9.5), and the **`:xdl-eval`-backed `ConfigurationNode` impl** (`EffectiveValueNode` — the adapter over `EffectiveValue`, whose accessors return plain values; C7's `Provider<T>` wrapping happens in the generated facade, via the `ProviderFactory` of the context that `ReflectiveFacadeBinder` passes to its `from`). The evaluation of the scripts and the reports of their problems are in `:xdl-provider` (`XdlApply`, `XdlProblems`). Deps: the projects `:core-api`, `:xdl-api` and `:base-services`, and the toolkit's `:xdl-conventions`, `:xdl-eval` and `:xdl-text`; the comments of the module's `build.gradle.kts` give what it takes from `:xdl-conventions` and `:xdl-text`. It is coupled to Gradle's API (`ProviderFactory`, the artifact transform, `Configuration`). Of the packages `org.gradle.*internal*`, it imports only `org.gradle.api.xdl.internal`, the seam of `:xdl-api` whose `UniverseComposition` it implements (§6).
 
-**Published to Maven:** no module of the integration. Their jars ship in the distribution: `gradle-xdl-api`, `gradle-xdl-runtime` and `gradle-xdl-provider` in `lib/`, `gradle-xdl-plugins`, `gradle-xdl-tooling-builders` and `gradle-xdl-tooling-models` in `lib/plugins/`, and `gradle-xdl-sync`, `gradle-xdl-tooling-models` and `gradle-xdl-lsp-extension` in `tools/lib/`. The toolkit modules are the XDL repository's, which publishes them with the group `org.gradle.xdl` (§8, §11 item 10).
+**Published to Maven:** the two ecosystem schema libraries, `xdl-common-ecosystem` and `xdl-plugin-development`, as `org.gradle:gradle-xdl-common-ecosystem` and `org.gradle:gradle-xdl-plugin-development`, which the `repo/` of the distribution also serves (`builtin-ecosystem-schemas.md`, "Module shape — a published lib plus a distribution-only carrier"). The other modules of the integration ship only in the distribution. The jars of the integration in the distribution are `gradle-xdl-api`, `gradle-xdl-runtime` and `gradle-xdl-provider` in `lib/`; `gradle-xdl-plugins`, `gradle-xdl-tooling-builders`, `gradle-xdl-tooling-models`, `gradle-xdl-common-ecosystem`, `gradle-xdl-plugin-development` and `gradle-xdl-plugin-development-plugin` in `lib/plugins/`; and `gradle-xdl-sync`, `gradle-xdl-tooling-models` and `gradle-xdl-lsp-extension` in `tools/lib/`. The toolkit modules are the XDL repository's, which publishes them with the group `org.gradle.xdl` (§8).
 
 **`:xdl-provider`** (`platforms/dsl/xdl-provider`, package `org.gradle.xdl.provider`, jar `gradle-xdl-provider`) is the routed `.gradle.xdl` provider: `XdlScriptPluginFactory`, `XdlServices`, the holders of §6, `XdlApply` and `XdlProblems`. It depends on projects of this build whose internal declarations it calls, such as `SettingsInternal` and `PluginRequestApplicator` (§12). Its integration tests run it in the distribution under test (§10).
 
@@ -174,11 +170,11 @@ The modules of the Gradle integration are under `platforms/dsl/`, with flat proj
 
 ```
 text → schema → data             xdl-api → {stdlib-java-extensions}      [NO eval — Gradle API, incubating]
-              ↘ eval (← data)    xdl-runtime → {core-api, xdl-api, base-services, conventions, eval, text}   [internals-free; owns xdl.classpath]
+              ↘ eval (← data)    xdl-runtime → {core-api, xdl-api, base-services, conventions, eval, text}   [Gradle API and the seam of xdl-api; owns xdl.classpath]
 generated facades (author jars) → xdl-api   [only — never :xdl-eval]
 xdl-provider → {xdl-runtime, xdl-api, eval, defaults, data, text, core, core-api, …}   [uses internal API of Gradle]
 
-platforms/dsl/ :  xdl-api · xdl-runtime · xdl-provider · xdl-plugins · xdl-benchmark · xdl-tooling-models · xdl-tooling-builders · xdl-sync   (C8)
+platforms/dsl/ :  every project of the integration, as the table of README.md beside this document lists them   (C8)
 ```
 
 ---
@@ -195,7 +191,7 @@ A `settings.gradle.xdl` declares the plugins it applies — and those plugins sh
 
 XDL's evaluator returns `definition == null` whenever there is more than one top-level body:
 
-> ✅🧪 `EvaluatorImpl.evaluate` gives no definition for a file with more than one top-level body, before it resolves any root. A file with the two sibling blocks `pluginManagement {}` and `plugins {}` then has no definition, even against a registry that declares both as roots. The golden scenario "multiple top-level bodies" of `:xdl-eval` (`eval-scenarios/defaults-and-optionals.yaml`) asserts the error.
+> ✅🧪 `EvaluatorImpl.evaluate` gives no definition for a file with more than one top-level body, before it resolves any root. A file with the two sibling blocks `pluginManagement {}` and `plugins {}` then has no definition, even against a registry that declares both as roots. The golden scenario "multiple top-level bodies" of `:xdl-eval`, in XDL's `libs/eval/src/jvmTest/resources/eval-scenarios/defaults-and-optionals.yaml`, asserts the error.
 
 So the settings file is one top-level `settings { … }` body, which nests `pluginManagement`, `plugins` and every block that a plugin contributes, as records. The file then always has one body, the guard never fires, and the two passes differ only in the registry that they evaluate the body against.
 
@@ -225,12 +221,7 @@ settings {
 
 Pass 1 evaluates the settings body against the bootstrap registry, which does not declare the blocks that the applied plugins add. `Evaluator.evaluate` would report each such block as an unknown property. XDL has no open record that accepts an unknown name, so a projection of the AST cannot avoid these errors either. Pass 1 therefore scopes what it validates, as DCL's filter of the statements of a step does (✅ `CodeAnalyzer`, `AnalysisFilterTest`).
 
-`Evaluator.evaluateSelectingNested` is the evaluation of a first pass. Its parameter `only` names the properties of the root body that the pass evaluates, and its doc comment is the contract:
-
-- the pass evaluates a property in `only` in full, its nested bodies included;
-- it skips a declared property outside `only`, and does not report it missing;
-- it does not report an unknown name outside `only`;
-- no default materializes a record, an extension or a union branch in the pass.
+`Evaluator.evaluateSelectingNested` is the evaluation of a first pass. Its parameter `only` names the properties of the root body that the pass evaluates, and its doc comment in `:xdl-eval` is the contract of what the pass evaluates, skips and reports.
 
 `XdlApply.applySettings` passes `pluginManagement` and `plugins` (§4.5 step 3). Pass 2 calls `Evaluator.evaluate`, which reports every error of the file.
 
@@ -246,7 +237,7 @@ The scan reads `only` for an unknown name and not for a duplicate. Pass 1 then s
 
 ### 4.4 The bootstrap schema
 
-> ✅ `settings.plugins` lists the plugins that the build applies, and `pluginManagement` holds only where they resolve from. Which parts of Gradle's settings the schema maps, and which it does not yet, is §11 item 3.
+> ✅ `settings.plugins` lists the plugins that the build applies, and `pluginManagement` holds only where they resolve from. Which parts of Gradle's settings the schema maps, and which it does not, is §11 item 3.
 
 The bootstrap schema is a resource of `:xdl-runtime`, `platforms/dsl/xdl-runtime/src/main/resources/xdl-bootstrap/settings-bootstrap.xdls`, which `BootstrapSchemas` loads. That file is the home of the schema, and its XDL doc comments are its documentation for the users of Gradle XDL, so this section does not copy it. Why the resource lies outside the `META-INF/xdl/` prefix that `ClasspathSchemaLoader` reads is the `Deliberate:` of `BootstrapSchemas`. What the design needs of the schema:
 
@@ -309,7 +300,7 @@ DCL's provider is a thin shell of Gradle's SPI over an engine of reflection. The
 
 - `XdlScriptPluginFactory` implements Gradle's `org.gradle.configuration.ScriptPluginFactory`. Gradle creates it by the name that `ScriptingLanguages` gives (§8), and injects the `XdlSchemaRegistryHolder` of the build and the public `Problems` service. Its `create` returns a `ScriptPlugin`, whose `apply(target)` evaluates the script.
 - ✅ The plugin dispatches on the type of its target, and not on the name of the file, as DCL's `DeclarativeKotlinScriptEvaluator` does. One provider serves both targets (decision 1 of §1). A `Settings` target runs the two passes of §4.5, and a `Project` target the single pass of §7. Any other target fails the build.
-- `XdlApply` holds both algorithms once. The distribution routes the scripts to the factory, which runs `XdlApply` with `RoutedHost`, the one implementation of the `XdlApply.SettingsHost` seam. The seam, the null chain environment of `SettingsHost.chainEnvironment` that skips the plugin chain, and the three fallbacks that the doc comment of `XdlApply` lists are left from the second environment that `XdlApply` had in XDL's repository, an init-script harness over a stock Gradle. A routed build reaches neither the null chain environment nor the first and third fallbacks. The second, a Gradle home with no embedded repository, may also serve a distribution whose image has no `repo/`. No test covers them.
+- `XdlApply` holds both algorithms once. The distribution routes the scripts to the factory, which runs `XdlApply` with `RoutedHost`, the one implementation of the `XdlApply.SettingsHost` seam. `RoutedHost` gives a chain environment for every settings script, so a routed build never takes the null chain environment of `SettingsHost.chainEnvironment`, which skips the plugin chain. Of the three fallbacks that the doc comment of `XdlApply` lists, a routed build does not reach the first, since `XdlServices` registers the `UniverseCompositionHolder` of every build. It reaches the second, a Gradle home with no embedded repository, in a distribution whose image has no `repo/`. It reaches the third for a project whose descriptor names a file other than a `.gradle.xdl` script, and the `build.gradle.xdl` that the fallback names then exists only when a settings plugin renamed the build file through `buildFileName`. No test exercises these cases.
 - `XdlProblems` reports each error as a problem of the `Problems` service, located with `lineInFileLocation`. It then throws one `GradleException`, whose message holds a `file:line:column:message` line for each error.
 
 The provider has none of DCL's machinery. It has no `InterpretationSequence` with its loop of analysis and conversion, since XDL evaluates once against a registry. It has no `EvaluationSchema` built by reflection over Kotlin classes, since an XDL schema is written in `.xdls` and `SchemaRegistry.build` checks it. It has no taxonomy of `SchemaBuildingFailure`, since an XDL error carries its `file:line:column`.
@@ -326,7 +317,7 @@ The complete registry of §4.5 step 6 is held for the project phase.
   - the extraction is cacheable, keyed by the name and the content of the jar (`SchemaExtractionTransform`);
   - the transform reads the jars as Gradle resolves them, so the instrumentation of the classpath, which rewrites bytecode and not resources, does not change what it reads.
 
-  The registry itself stays outside the configuration cache, whose serialization its resolved types do not support (§12). The transform reads the classpath that the applied plugins resolve, and declares no configuration of its own. The alternatives that lost read the live classpath: the resources of the export classloader of the scope, or `scriptHandler.getInstrumentedScriptClassPath()` after `applyPlugins`. A configuration of schemas that a build declares apart from its plugins lost too, since it would change what a build author writes. The provider still reads the instrumented classpath, for the jars of the carriers (`XdlApply.applyPluginChain`). The document name of a schema keys its source map and prefixes its diagnostics, so it is unique within a build. `ClasspathSchemaLoader` states how it tells apart the schemas of two jars of one file name.
+  The registry itself stays outside the configuration cache, whose serialization its resolved types do not support (§12). The transform reads the classpath that the applied plugins resolve, and declares no configuration of its own. The alternatives that lost read the live classpath: the resources of the export classloader of the scope, or `scriptHandler.getInstrumentedScriptClassPath()` after `applyPlugins`. A configuration of schemas that a build declares apart from its plugins lost too, since it would change what a build author writes. The provider reads the instrumented classpath for one thing, the Gradle plugin descriptors of the implied plugins (§11 item 7). The document name of a schema keys its source map and prefixes its diagnostics, so it is unique within a build. `ClasspathSchemaLoader` states how it tells apart the schemas of two jars of one file name.
 - **Holder service.** `XdlSchemaRegistryHolder` is a service of the build scope (`@ServiceScope(Scope.Build)`), which `XdlServices` registers. The build scope is the parent of the settings and of every project, so the settings evaluation and each project evaluation of a build reach one instance. It holds, in memory, the `XdlBuildState` that the settings evaluation freezes (§4.5 step 8), and is not serializable. DCL's `DefaultProjectFeatureDeclarations` has the same shape. The injected service is this holder, and not the `SchemaRegistry` of `:xdl-eval`, which cannot carry Gradle's `@ServiceScope`.
 - **Composition holder.** `XdlServices` also registers the `UniverseCompositionHolder` of the build, in the build scope. The settings evaluation freezes into it the composition of §4.5 step 6, with the defaults of the applied plugins, and the model builders of the sync read it. Its design, the moment of its freeze and why its type is in `:xdl-api` are in `platforms/dsl/docs/xdl/builtin-ecosystem-schemas.md`, "The universe composition and the sync/LSP hand-off".
 - **Concurrency.** The registry is immutable after its build, and each call of `Evaluator.evaluate` runs on state of its own. The settings evaluation freezes the state on one thread before any project configures, so the freeze happens before every read of a project evaluation. Each holder refuses a second freeze (`FrozenOnce`).
@@ -366,18 +357,23 @@ A `build.gradle.xdl` in a build whose settings script is not a `settings.gradle.
 
 ---
 
-## 8. The gradle/gradle patch
+## 8. The wiring into Gradle
 
-The patch is this repository's branch `xdcl/dev`. It routes the `.gradle.xdl` scripts to the provider, and puts the provider in the distribution. The provider is the project `:xdl-provider` of this build, beside the other projects of the integration (C8). Gradle creates the factory by its name, and its `DefaultServiceLocator` finds `XdlServices` through the `META-INF/services` entry of the provider's jar. The patch carries the projects of the integration, the wiring below, and their tests.
+Gradle routes the `.gradle.xdl` scripts to the provider, and its distribution ships the provider. The provider is the project `:xdl-provider` of this build, beside the other projects of the integration (C8). Gradle creates the factory by its name, and its `DefaultServiceLocator` finds `XdlServices` through the `META-INF/services` entry of the provider's jar. This section states the wiring of the provider and of the toolkit, and how this build takes a new version of the toolkit. The integration also changes these parts of Gradle, each with its home in another document:
+
+- core plugin resolution adds the companion modules that the descriptor of a distribution plugin declares to the dependencies of the plugin (`CorePluginResolver`; `builtin-ecosystem-schemas.md`, "Built-in schemas through ordinary dependency resolution");
+- the command-line option `--print-tools-path` prints the path of the `tools/` directory of the installation (`README.md` beside this document, "The tools of the distribution");
+- the distribution embeds a Maven repository, `repo/`, which serves the built-in ecosystem libraries (`builtin-ecosystem-schemas.md`, "Built-in schemas through ordinary dependency resolution");
+- the user manual documents the option in `platforms/documentation/docs/src/docs/userguide/reference/runtime-configuration/command_line_interface.adoc`, and the problems of the provider in the groups of `platforms/documentation/docs/src/docs/userguide/reference/plugin-development/reporting_problems.adoc`.
 
 **Registration.** `ScriptingLanguages` lists `scriptingLanguage(".gradle.xdl", "org.gradle.xdl.provider.XdlScriptPluginFactory")`, first in its list. The extension is `.gradle.xdl`, so that the scripts are `settings.gradle.xdl` and `build.gradle.xdl`. The extension `.xdl` would name the build script `build.xdl`. `DefaultScriptFileResolver` tries the extensions in the order of the list, so a `build.gradle.xdl` takes precedence over a `build.gradle` beside it.
 
-**Discovery.** ✅ The entry is enough for both targets. The discovery of the settings script (`BuildLayoutFactory`), the build file of a project (`DefaultProjectDescriptor`) and the routing of a script to its factory (`ScriptPluginFactorySelector`) all read `ScriptingLanguages.all()`. No production code lists the file names again, while tests do. The patch adds `.gradle.xdl` to `DefaultScriptFileResolverTest`, while `MultipleSettingsFilesIntegrationTest` and `MultipleBuildFilesIntegrationTest` list the other three extensions. ⚠️ `SimpleAnalysisEvaluator.scriptContextFromFileName` holds a second list of the two targets, for the IDE and the Tooling API. The patch leaves it, so these do not analyze an XDL script (§11 item 11).
+**Discovery.** ✅ The entry is enough for both targets. The discovery of the settings script (`BuildLayoutFactory`), the build file of a project (`DefaultProjectDescriptor`) and the routing of a script to its factory (`ScriptPluginFactorySelector`) all read `ScriptingLanguages.all()`. No production code of the discovery or the routing lists the file names again, while tests do. `DefaultScriptFileResolverTest` holds the four extensions in the order of the list. `MultipleSettingsFilesIntegrationTest` holds a `settings.gradle.xdl` as the only settings file of a build, and the other three extensions in its builds with several settings files. `MultipleBuildFilesIntegrationTest` holds the other three extensions, since a `build.gradle.xdl` evaluates only in a build whose settings script is a `settings.gradle.xdl`. ⚠️ `SimpleAnalysisEvaluator.scriptContextFromFileName` holds a second list of the two targets, for the IDE and the Tooling API. It names no `.gradle.xdl` script, so these do not analyze an XDL script (§11 item 11).
 
 **The distribution.**
 - `gradle/dependency-management/distribution.versions.toml` pins the version `xdl` of the toolkit strictly, and declares its libraries, such as `xdlEval` and `xdlLsp`.
 - `:launcher` takes `runtimeOnly(projects.xdlProvider)`, beside `projects.declarativeDslProvider`, which puts the provider and its dependencies in `lib/`: the jars of `:xdl-provider`, `:xdl-runtime` and `:xdl-api`, and six modules of the toolkit.
-- `distributions-full` takes `pluginsRuntimeOnly(projects.xdlPlugins)` and `pluginsRuntimeOnly(projects.xdlToolingBuilders)`, which put the plugin and the model builders of the sync in `lib/plugins/`. `PluginsManifest` derives the implementation plugins from the `gradle-<name>.jar` names of that classpath, so a build applies `xdl-gradle-plugin` by its id, with no version. The descriptor of the plugin, `META-INF/gradle-plugins/xdl-gradle-plugin.properties`, is a resource of `:xdl-plugins`.
+- `distributions-full` takes `pluginsRuntimeOnly(projects.xdlPlugins)` and `pluginsRuntimeOnly(projects.xdlToolingBuilders)`, which put the plugin and the model builders of the sync in `lib/plugins/`. It puts the three projects of the built-in ecosystem of plugin development there too, `xdl-common-ecosystem`, `xdl-plugin-development` and `xdl-plugin-development-plugin`, and its `distributionRepositoryOnly` puts the two schema libraries in `repo/` (`builtin-ecosystem-schemas.md`, "Built-in schemas through ordinary dependency resolution"). `PluginsManifest` derives the implementation plugins from the `gradle-<name>.jar` names of that classpath, so a build applies `xdl-gradle-plugin` by its id, with no version. The descriptor of the plugin, `META-INF/gradle-plugins/xdl-gradle-plugin.properties`, is a resource of `:xdl-plugins`.
 - `distributions-full` also assembles `tools/`, the programs of the editor tooling and the agent skills (`README.md` beside this document, "The tools of the distribution").
 
 **The source of the `org.gradle.xdl` modules.** The modules of the integration are projects of this build. The toolkit is external, and this build takes its modules as published artifacts from a repository, as it takes any other library. The catalog declares each `org.gradle.xdl` module that the build resolves, at the one version `xdl`, and `distributions-dependencies` makes each a strict constraint. A multiplatform module resolves to its `-jvm` module, which its Gradle Module Metadata names, so `lib/` and `tools/lib` hold jars such as `xdl-eval-jvm-<version>.jar`, with the version `xdl` of the catalog. The "Gradle public repository" of `gradlebuild.repositories` serves the releases (§11 item 10), and an exclusive-content rule makes it the only repository that a build asks for the group `org.gradle.xdl`. `build-logic` resolves no `org.gradle.xdl` module.
@@ -406,38 +402,39 @@ A distribution that the composite builds replaces the one in `packaging/distribu
 - the module properties of the toolkit in `lib/`, which are `gradle-xdl-<name>.properties` with no alias, as for a project of this build, in place of `xdl-<name>.properties` and `xdl-<name>-jvm.properties`;
 - the `LICENSE` of the distribution, which names no `org.gradle.xdl` module, since `GenerateLicenseFile` reads a license from a POM.
 
-The next build without `--include-build` builds the distribution from the published modules again. The XDL repository runs the composite each day against its head, in XDL's `.github/workflows/gradle-canary.yml`.
+The next build without `--include-build` builds the distribution from the published modules again. The XDL repository runs the composite each day against its head, in XDL's `.github/workflows/gradle-canary.yml`, which names the branch of this repository that it builds.
 
 **Taking a new XDL version.** The XDL repository releases its modules by the procedure of XDL's `contributing/releasing.md`, which plans the change of this build before the XDL change merges. This build takes the new version after its release, in the steps below. Before the release, the change of this build can be developed against the composite of "Building against an XDL checkout", with `--include-build` on each build, since Gradle substitutes the projects of the checkout whatever the version `xdl` of the catalog. The nested build of `sourceZipContents` (step 8) includes no checkout, and resolves the version from the Gradle public repository.
 
 1. Check that the Gradle public repository serves the release. A build here resolves the version that step 2 pins from it, or fails with `Could not find org.gradle.xdl:…`.
-2. Set `xdl` in `gradle/dependency-management/distribution.versions.toml` to the new version, strict as `"<version>!!"`. `gradle/verification-metadata.xml` does not change, since the trust rule of the group `org.gradle` covers the signatures of the release.
+2. Set `xdl` in `gradle/dependency-management/distribution.versions.toml` to the new version, strict as `"<version>!!"`. Set `lsp4j` in the same file to the version of LSP4J that the release depends on, since its strict constraint holds the classpaths of this build, those of `tools/` included, at the version that it names. `gradle/verification-metadata.xml` does not change for the modules of the release, since the trust rule of the group `org.gradle` covers their signatures.
 3. Compile the XDL projects with `--continue`: `compileAll` of `xdl-api`, `xdl-runtime`, `xdl-provider`, `xdl-plugins`, `xdl-tooling-models`, `xdl-tooling-builders`, `xdl-sync`, `xdl-lsp-extension`, `xdl-benchmark`, `xdl-skills`, `xdl-integ-tests`, `xdl-common-ecosystem`, `xdl-plugin-development` and `xdl-plugin-development-plugin`. A compile error at a call into the toolkit is a change of a `@StableContract` declaration, and the plan says how each call site adapts. `--continue` does not compile a project that depends on a project that failed, so compile again after each fix.
 4. Run `:xdl-integ-tests:checkXdlStableContractCoverage`. A failure is fixed in the XDL repository, as the bullet on `@StableContract` under "The build of gradle/gradle" says, and this build takes the version that releases the fix.
 5. Run the unit tests of the XDL projects: `test` of `xdl-runtime`, `xdl-provider`, `xdl-plugins`, `xdl-tooling-builders`, `xdl-sync`, `xdl-lsp-extension`, `xdl-skills` and `xdl-benchmark`.
-6. Run `:xdl-integ-tests:forkingIntegTest`, which builds the distribution first. Two kinds of test hold facts of the XDL repository on purpose, and change with the version when those facts change:
+6. Run `forkingIntegTest` of `xdl-integ-tests`, `xdl-provider`, `xdl-plugins`, `xdl-sync` and `xdl-skills`, which builds the distribution first. Three kinds of test hold facts of the XDL repository on purpose, and change with the version when those facts change:
    - `XdlToolsIntegrationTest` holds the names and the versions of the features that the `xdl-lsp` of `tools/` announces (`docs/specs/language-server.md` §7), so a new version of a feature fails it;
-   - the distribution specs of `distributions-integ-tests` hold the toolkit jars of `lib/` and `tools/lib` by their names without the version and by their count (`THIRD_PARTY_LIB_COUNT` and `toolsXdlLibJarsCount` in `DistributionIntegrationSpec`), so a new version passes them, and a module that joins or leaves a classpath of the toolkit fails them.
+   - the goldens of `SyncGoldenSpec` in `xdl-sync` hold the universe documents that the sync writes with `:xdl-lsp-manifest` (`docs/specs/multiverse-manifest.md` §4), so a change of that document can fail them;
+   - the distribution specs of `distributions-integ-tests` hold the toolkit jars of `lib/` and `tools/lib` by their count (`THIRD_PARTY_LIB_COUNT` and `toolsXdlLibJarsCount` in `DistributionIntegrationSpec`), and two jars of `tools/lib`, `xdl-lsp-planner` and `xdl-lsp-editor`, by their names without the version, so a new version passes them, and a module that joins or leaves a classpath of the toolkit fails them.
 7. Run `:distributions-full:binInstallation`, which writes the jars of the new version into `lib/` and `tools/lib` of the distribution.
-8. Run the distribution specs: `:distributions-integ-tests:forkingIntegTest` with `--tests` for `org.gradle.BinDistributionIntegrationSpec`, `org.gradle.SrcDistributionIntegrationSpec`, `org.gradle.DistributionIntegritySpec` and `org.gradle.GradleApiJarContentIntegrationSpec`. The filter does not keep out the documentation: the run builds the docs distribution and the all distribution, with their `:docs` tasks. `sourceZipContents` of `SrcDistributionIntegrationSpec` then builds the bin distribution again, from the source distribution, in a nested build that compiles this repository and resolves the new version from the Gradle public repository, with the Gradle user home of the integration tests, `intTestHomeDir/distributions-full`. A first run with that directory fills its caches, and can outlast the 10-minute timeout of the test. A later run takes the dependencies, the transforms and the task outputs of the nested build from them.
+8. Run the distribution specs: `:distributions-integ-tests:forkingIntegTest` with `--tests` for `org.gradle.BinDistributionIntegrationSpec`, `org.gradle.AllDistributionIntegrationSpec`, `org.gradle.SrcDistributionIntegrationSpec`, `org.gradle.DistributionIntegritySpec` and `org.gradle.GradleApiJarContentIntegrationSpec`. The filter does not keep out the documentation: the run builds the docs distribution and the all distribution, with their `:docs` tasks. `sourceZipContents` of `SrcDistributionIntegrationSpec` then builds the bin distribution again, from the source distribution, in a nested build that compiles this repository and resolves the new version from the Gradle public repository, with the Gradle user home of the integration tests, `intTestHomeDir/distributions-full`. A first run with that directory fills its caches, and can outlast the 10-minute timeout of the test. A later run takes the dependencies, the transforms and the task outputs of the nested build from them.
 
-The change of this build is then the pin, the call sites that the plan names, and the tests of step 6 that hold a changed fact.
+The change of this build is then the pins of step 2, the call sites that the plan names, and the tests of step 6 that hold a changed fact.
 
 **Tests of the provider.** The integration tests of `:xdl-provider` and `:xdl-plugins`, and the project `xdl-integ-tests`, run builds of the full distribution that use `.gradle.xdl` scripts, such as `XdlScriptingSmokeIntegrationTest`. `KnownProblemIds`, a fixture of the integration tests of this build, registers the problems of `XdlProblems`, each in the predefined group of its kind: `Gradle > DSL Evaluation`, `Gradle > Build Logic` or `Gradle > Build Definition`.
 
 **The build of gradle/gradle.**
 - The built-in ecosystem modules generate their facades and carriers, and pack their schemas and descriptors, with the `xdlCodegen` task of the convention `gradlebuild.xdl-codegen`, and do not apply `xdl-gradle-plugin`. `build-logic` cannot depend on the plugin, which is a project of the build that `build-logic` configures. The task (`GenerateXdlSources`) resolves the generator from the configuration `xdlCodegenGenerator` of the module, over the projects `:xdl-plugins`, `:xdl-runtime` and `:xdl-api` without the other projects of this build that they depend on, since the entry point loads no Gradle class. It calls `CodegenFiles.generate` of `:xdl-plugins` reflectively, in a worker with classloader isolation. `XdlCodegenTask` calls the same entry point, so a built-in ecosystem generates as a plugin's project does. The task passes the jars of the module's runtime classpath for the imported schemas, and the entry point extracts their schemas as the artifact transform of the plugin does. The convention adds `:core-api` to `compileOnly`, where the plugin adds `gradleApi()` on a Java project.
-- `XdlTargetJvmVersionRule`, a component metadata rule of `gradlebuild.dependency-modules` beside `GroovyTargetJvmVersionRule`, lowers the JVM version that the six toolkit modules of `lib/` publish, 17, to 8, on their root and their `-jvm` modules. `:xdl-runtime` and `:xdl-provider` target Java 8, since `:launcher` takes the provider and runs in the client too, so without the rule neither their classpaths nor that of `:launcher` resolve. The bytecode stays at Java 17. Only the build-scoped services of the provider load the toolkit, in the daemon, which runs on Java 17 or newer. The other toolkit modules are on Java 17 classpaths only, and a Java 8 module that takes one fails to resolve.
+- `XdlTargetJvmVersionRule`, a component metadata rule of `gradlebuild.dependency-modules` beside `GroovyTargetJvmVersionRule`, lowers the JVM version that the six toolkit modules of `lib/` publish, 17, to 8, on their root and their `-jvm` modules. Its doc comment states why the Java 8 modules that take the provider need it, and why it is safe.
 - `GenerateLicenseFile` reads the license of the `org.gradle.xdl` modules from their POMs, Apache-2.0, as for any library.
 - The count of the third-party libraries of the distribution, `THIRD_PARTY_LIB_COUNT` in `DistributionIntegrationSpec`, counts the six `org.gradle.xdl` modules of `lib/`.
-- ⚠️ The XDL repository compiles the toolkit with a Kotlin no newer than the version that `distribution.versions.toml` pins strictly. `kotlin` in XDL's `gradle/libs.versions.toml` sets it, and its comment states the rule and what a newer version would break. XDL's `.github/workflows/gradle-canary.yml` checks the rule each day, against the pin of the branch of this repository that it builds.
-- `@StableContract`, an annotation of the toolkit, marks each declaration of the `org.gradle.xdl` modules that the XDL projects of this build use. The XDL repository changes such a declaration only with a matching change planned here, and its `docs/specs/stable-contract.md` states what the annotation fixes. The coverage check, `:xdl-integ-tests:checkXdlStableContractCoverage`, keeps the annotated set equal to what this build references. `codeQuality` runs it, and so `sanityCheck` and `check` do. It fails on a declaration that a consumer references and no annotation covers, on an annotation that no consumer references, and on a reference to a class of a package `xdl.*` that neither a consumer nor a provider holds. Its report, `build/xdl-stable-contract/references.tsv` of `xdl-integ-tests`, holds every referenced declaration.
-  - The consumers are the projects that `xdl-integ-tests` lists in `xdlStableContractConsumers`, each of which applies `gradlebuild.xdl-stable-contract-consumer`, with every source set: `main` is main code, and every other source set test code. A new project that references a class of the toolkit, or whose classes of a package `xdl.*` a consumer references, applies the convention and is added to the list. Nothing finds a project that is missing from the list, unless a consumer references one of its classes.
-  - The providers are the jars of the `org.gradle.xdl` modules of the catalog, but for the tool and `xdl-lang`, and of the `org.gradle.xdl` modules they depend on, resolved with the platform of the distribution, with the test fixtures of each module that publishes them. An annotation in a module that the build takes in another way, such as a module that no catalog library reaches, is not read.
-  - The task runs the tool `org.gradle.xdl:xdl-stable-contract` in a class loader of its own, whose parent is the platform class loader. The tool reads the Kotlin metadata of the toolkit with the `kotlin-metadata-jvm` of its own dependencies, resolved without the platform of the distribution, and not with the version that the running Gradle embeds, which a worker with classloader isolation would give it.
+- ⚠️ The XDL repository compiles the toolkit with a Kotlin no newer than the version that `distribution.versions.toml` pins strictly. `kotlin` in XDL's `gradle/libs.versions.toml` sets it, and its comment states the rule and what a newer version would break. XDL's `.github/workflows/gradle-canary.yml` checks the rule each day, against the pin of the branch of this repository that the workflow names.
+- `@StableContract`, an annotation of the toolkit, marks each declaration of the `org.gradle.xdl` modules that the XDL projects of this build use. The XDL repository changes such a declaration only with a matching change planned here, and its `docs/specs/stable-contract.md` states what the annotation fixes. The coverage check, `:xdl-integ-tests:checkXdlStableContractCoverage`, keeps the annotated set equal to what this build references. `codeQuality` runs it, and so `sanityCheck` and `check` do. The doc comment of its task class, `CheckXdlStableContractCoverage`, states what fails it. Its report, `build/xdl-stable-contract/references.tsv` of `xdl-integ-tests`, holds every referenced declaration.
+  - The consumers are the projects that `xdl-integ-tests` lists in `xdlStableContractConsumers`, each with every source set (`gradlebuild.xdl-stable-contract-consumer`). The comment of that list, in `platforms/dsl/xdl-integ-tests/build.gradle.kts`, states which project joins it. Nothing finds a project that is missing from the list, unless a consumer references one of its classes.
+  - The providers are the jars of the `org.gradle.xdl` modules of the catalog but the tool and `xdl-lang`, and of their `org.gradle.xdl` dependencies (`gradlebuild.xdl-stable-contract-coverage`). An annotation in a module that the build takes in another way, such as a module that no catalog library reaches, is not read.
+  - The task runs the tool `org.gradle.xdl:xdl-stable-contract` in a class loader of its own, for the reason that the doc comment of `CheckXdlStableContractCoverage` gives. Why the classpath of the tool is resolved without the platform of the distribution is the `Deliberate:` at that classpath in `gradlebuild.xdl-stable-contract-coverage`.
   - A failure is fixed in the XDL repository: write or remove the annotations that the message names, by the policy of its `docs/specs/stable-contract.md` §4, run `./gradlew updateStableContract` there, and bring the version that releases the fix here ("Taking a new XDL version").
 
-**Rules a review upstream may ask for.** ArchUnit analyzes only the packages `org.gradle`, so the packages `xdl.*` trip none of its rules. A test of the modules of XDL, as `DeclarativeDslDependencyTest` is for DCL, would forbid `org.gradle.*internal*`, such as `org.gradle.api.internal.provider.Providers`, and allow `org.gradle.api.*`. `:xdl-runtime` and the generated facades use the public `Provider` API (C7), and `:xdl-api` references no `Provider`. The group of the toolkit is `org.gradle.xdl`, and the packages of the projects of the integration are `xdl.*` but for the provider's, `org.gradle.xdl.provider`, and the API's, `org.gradle.api.xdl`. The trust rule of `gradle/verification-metadata.xml` for the group `org.gradle` and its subgroups, whose trust is scoped by Gradle's signing keys, then applies to a published module that one of those keys signs (§11 item 10).
+**Architecture rules.** ArchUnit analyzes only the packages `org.gradle`, so the packages `xdl.*` trip none of its rules. The packages of the projects of the integration are `xdl.*`, but for those of the provider, `org.gradle.xdl.provider`, of the API, `org.gradle.api.xdl`, of the built-in ecosystem of plugin development, `org.gradle.xdl.ecosystem.*`, and of the hand-written facades of `xdl-benchmark`, `bench.reaction`. No architecture test restricts the dependencies of the modules of XDL, as `DeclarativeDslDependencyTest` restricts those of DCL's evaluator. A rule that forbids `org.gradle.*internal*`, such as `org.gradle.api.internal.provider.Providers`, and allows `org.gradle.api.*` holds for the generated facades, which use the public `Provider` API (C7). `:xdl-runtime` uses the public `Provider` API too, and imports the internal package `org.gradle.api.xdl.internal`, the seam of `:xdl-api` (§3). `:xdl-api` references no `Provider`. The group of the toolkit is `org.gradle.xdl`. The trust rule of `gradle/verification-metadata.xml` for the group `org.gradle` and its subgroups, whose trust is scoped by Gradle's signing keys, then applies to a published module that one of those keys signs (§11 item 10).
 
 ---
 
@@ -451,13 +448,13 @@ Build logic reacts to evaluated configuration through stateless, strongly-typed 
 
 | # | Requirement | Mechanism |
 |---|---|---|
-| 0 | Only applied-plugin logic reacts | Reactions are carried by a `Plugin` via `@BindReaction`; they activate **iff** that plugin is applied. Enforced by construction (and aligned with §11.12 — in v1 every carrier is a `Plugin<Settings>`, since project-local plugins are unsupported). |
+| 0 | Only applied-plugin logic reacts | Reactions are carried by a `Plugin` via `@BindReaction`; they activate **iff** that plugin is applied. Enforced by construction (and aligned with §11 item 12 — every carrier is a `Plugin<Settings>`, since project-local plugins are unsupported). |
 | 1 | React to roots | The root of an `EffectiveDefinition` dispatches to `Reaction<RootFacade-subtype, C>`. |
 | 2 | React to extensions | Each `EffectiveExtension` (anywhere in the tree) dispatches to `Reaction<ExtensionFacade-subtype, C>`. |
 | 3 | Via strongly-typed facades | `T` is the generated facade; values read as `Provider<T>` (C7). |
 | 4 | Stateless, instantiated on-demand, in the right context | Reaction classes hold no state — **enforced at registration** (no instance fields anywhere in the hierarchy, §9.7-②) → every instance is interchangeable and the lifecycle stays a non-contractual implementation detail (no identity/reuse/count/timing guarantees; today one cached instance per class, free to become Gradle-constructed `@Inject` instances per scope later); the *context* (Project/Settings) is passed in, not captured. |
-| 5 | Navigate up/down the tree | `on` receives a `ReactionScope` exposing enclosing facades — built from the dispatcher's ancestor stack (§9.5), so no parent back-edges in `:xdl-eval` and nothing cyclic enters config-cache. |
-| 6 | No silent misconfiguration | The dispatch walk tracks every **activated** root/extension; one with no matching `Reaction<itsFacade, C>` is logged as a warning (§9.5). Records are config data, not activations — an unmatched record is silent (§9.5). |
+| 5 | Navigate up/down the tree | `on` receives a `ReactionScope` exposing enclosing facades — built from the dispatcher's ancestor stack, so no parent back-edges in `:xdl-eval`; what the scope holds is §9.5. |
+| 6 | No silent misconfiguration | The dispatch walk tracks every **activated** root/extension; one with no matching `Reaction<itsFacade, C>` in the context of its dispatch is logged as a warning, under the conditions of §9.5. Records are config data, not activations — an unmatched record is silent (§9.5). |
 
 > **Records are dispatch points too.** Every nested record value is also dispatched (`Reaction<RecordFacade, C>`, and `Reaction<Trait, C>` for any trait the record carries via `with`), reached through the same supertype-closure match as roots/extensions. The one asymmetry is coverage (#6): a record that matches no reaction is silent, because records are pervasive config data rather than user-toggled activations. A warning on each would be noise.
 
@@ -475,7 +472,7 @@ public interface Reaction<T, C> {
 // Navigation over the evaluated configuration tree at the reaction's position.
 public interface ReactionScope {
     <A> Optional<A> ancestor(Class<A> facadeType);  // nearest enclosing facade assignable to A
-    List<?> ancestors();                            // nearest → root, lazily projected to facades
+    List<?> ancestors();                            // nearest → root, projected to facades at each call
 }
 
 // Binds a reaction class to its carrier plugin. Repeatable.
@@ -487,11 +484,11 @@ public @interface BindReaction {
 }
 ```
 
-`C` is the **context**: initially `Project` or `Settings` (existing Gradle types), the notion deliberately open to future contexts. A plugin author writes `@BindReaction(...)` annotations on a `Plugin<Settings>`, each reaction a `static class … implements Reaction<SomeFacade, Project|Settings>`.
+`C` is the **context**: `Project` or `Settings` (existing Gradle types), the notion deliberately open to future contexts. A plugin author writes `@BindReaction(...)` annotations on a `Plugin<Settings>`, each reaction a `static class … implements Reaction<SomeFacade, Project|Settings>`.
 
-### 9.3 Registration → dispatch table (once, at plugin-apply)
+### 9.3 Registration → dispatch table (once per build, at step 8 of §4.5)
 
-When the carrier plugin is applied, the runtime reads its `@BindReaction` annotations and, for each reaction class, recovers `(C, T)` via the **super-type-token** trick — `cls.getGenericInterfaces()` → `ParameterizedType.getActualTypeArguments()` yields `[JavaLibrary.class, Project.class]` (facade first, context second; type args survive erasure in the class signature; walk supertypes for reactions that extend an abstract base). The result is an **immutable** table:
+After pass 2 of the settings evaluation (§4.5 step 8), the runtime reads the `@BindReaction` annotations of the carriers of the applied plugins (§9.3c) and, for each reaction class, recovers `(C, T)` via the **super-type-token** trick — `cls.getGenericInterfaces()` → `ParameterizedType.getActualTypeArguments()` yields `[JavaLibrary.class, Project.class]` (facade first, context second; type args survive erasure in the class signature; walk supertypes for reactions that extend an abstract base). The result is an **immutable** table:
 
 ```
 Map<Class<?> /*context*/, Map<Class<?> /*facade*/, List<Reaction>>>
@@ -499,9 +496,9 @@ Map<Class<?> /*context*/, Map<Class<?> /*facade*/, List<Reaction>>>
 
 Registration is **idempotent per reaction class** (classloader-aware `Class` identity): a class reached from several `@BindReaction` sightings — multiple carriers binding one shared reaction, or a single carrier repeating it — is placed once, on first sight (first-seen order preserved); statelessness is vetted on that first sight and every later sighting is skipped, so a shared reaction fires once, not once per binding.
 
-Dispatch resolves a merged facade→reactions view per context by assignability (`reactionsByFacadeFor(context)` collects every entry whose context type `isInstance(context)`), once per dispatch. The merge does not keep the binding order across context types today (§9.7-③).
+Dispatch resolves a merged facade→reactions view per context by assignability (`reactionsByFacadeFor(context)` collects every entry whose context type `isInstance(context)`), once per dispatch. The merge does not keep the binding order across context types today (`docs/specs/reaction-dispatch-order.md` §2).
 
-The registration reflects once per build, when the settings evaluation scans the carriers. Facades are matched to evaluated nodes by QName→facade `Class`. ✅ **No manifest.** `ReflectiveFacadeBinder` resolves the facade class by name per the `FQN == javaName(QName)` invariant (facades live in the xdl package under the xdl name, its last segment escaped by `JavaNames.javaName` and its package never escaped — see §9.3a), caching `QName → Class` (hits and misses) plus the accessible `from` handle per facade class; see `platforms/dsl/xdl-benchmark/optimization.md` for the measured rationale. The caches last as long as the binder, and the provider builds a binder for each dispatch (`XdlApply.dispatch`), so each dispatch resolves the facade class of each `QName` again, once. Whether the class cache should outlive one dispatch is an open question. The benchmark that `optimization.md` reports on reuses one binder across its dispatches. The escape kept the mapping a **pure function**, so a manifest still earns its keep only as the home for the schema **version stamp** (or if package-remapping ever makes the FQN underivable).
+The registration reflects once per build, when the settings evaluation scans the carriers. Facades are matched to evaluated nodes by QName→facade `Class`. ✅ **No manifest.** `ReflectiveFacadeBinder` resolves the facade class by name per the `FQN == javaName(QName)` invariant (facades live in the xdl package under the xdl name, its last segment escaped by `JavaNames.javaName` and its package never escaped — see §9.3a), caching `QName → Class` (hits and misses) plus the accessible `from` handle per facade class; see `platforms/dsl/xdl-benchmark/optimization.md` for the measured rationale. The caches last as long as the binder, and the provider builds a binder for each dispatch (`XdlApply.dispatch`), so each dispatch resolves the facade class of each `QName` again, once. Whether the class cache should outlive one dispatch is an open question. The benchmark that `optimization.md` reports on reuses one binder across its dispatches. The escape keeps the mapping a **pure function**, so a manifest would earn its keep only as the home for the schema **version stamp** (or if package-remapping ever makes the FQN underivable).
 
 #### 9.3a Java names and the nested implementation
 
@@ -875,12 +872,8 @@ writes later, and neither reads the output of the other. `xdlCodegen` refuses a 
 declares at the path of a carrier, and does not rename the carrier (`checkCarrierPathsAreFree` in
 `Codegen.kt`).
 
-Two ids map to one carrier name in these cases:
-
-- they differ only in their separators, such as `a.b` and `a-b`;
-- they differ only in the case of the first letter of a segment, such as `a.b` and `a.B`;
-- one has a separator where the other has a capital letter, such as `a.b` and `aB`;
-- they differ in several of these ways, such as `a-b` and `AB`.
+Two ids can map to one carrier name, such as `a.b` and `a-b`, in the cases that the doc comment of
+`CarrierNaming.carrierSimpleName` lists.
 
 The build of a plugin fails on two descriptors of its project that share a carrier. The design is a
 located error, with advice that fits each of these cases. Today the build throws an unlocated
@@ -925,9 +918,10 @@ Which error to report across documents is open. Codegen reports no warning of th
 as a conflict or a reference cycle (`generateCarriers`).
 
 Of two descriptors of one plugin id on the classpath, codegen reads the first that parses
-(`parseDependencyDocs` in `Codegen.kt`). The checks of the source set come first. A root of the
-source set whose block name a bootstrap root declares is refused before any descriptor is evaluated
-(`checkBootstrapBlockNamesAreFree`).
+(`parseDependencyDocs` in `Codegen.kt`). Two checks of the source set come before the checks of the
+descriptors, the registry build and the refusal of a root of the source set whose block name a
+bootstrap root declares (`checkBootstrapBlockNamesAreFree`). The refusals of `JavaGenerator` and of
+a facade at the path of a carrier (`checkCarrierPathsAreFree`) come after them (`Codegen.generate`).
 
 ### 9.4 `from(...)`, version skew, extensions
 
@@ -990,9 +984,9 @@ key type of a map, since a key holds no record today (`docs/specs/map-key-types.
 `TODO` at `needsProviders`).
 
 A facade carries no version stamp. Its `from` does not check the node, against the facade's schema
-or in another way, since the evaluator has checked the value. A guard against version skew was
-designed, a stamp on each facade that a `checkedFrom` compares with a `schemaVersion()` of the node.
-It is not built, and `ConfigurationNode` has no `schemaVersion()` (§11).
+or in another way, since the evaluator has checked the value. The design of a guard against version
+skew is a stamp on each facade, which a `checkedFrom` compares with a `schemaVersion()` of the node.
+The code has no such guard, and `ConfigurationNode` has no `schemaVersion()` (§11 item 8).
 
 A facade has no accessor for an extension that its body activates, and `ConfigurationNode` has none
 either. The dispatcher binds a reaction to each activated extension directly (§9.5), and a reaction
@@ -1001,25 +995,21 @@ facade was the alternative, which the dispatch made unnecessary.
 
 ### 9.5 The dispatch walk (#5 navigation + #6 coverage)
 
-Reactions fire **one plugin at a time**. The plugins are visited in the order `ReactionRegistry`
-derives from their dependency graph: dependencies first, the peers of a dependency cycle in id
-order, and among the plugins ready to run, the one with the smallest id first
-(`docs/specs/reaction-dispatch-order.md` §5, D1). For each plugin, the dispatcher walks the whole
-`EffectiveDefinition` depth-first —
-visiting a node before its children, and descending into a node's activated extensions before its
-nested-record properties — and fires only the reactions attributed to that plugin. So every reaction
-of a plugin's dependencies has run, tree-wide, before any reaction of that plugin, unless the two
-are in a dependency cycle. The code does not meet this today for a dependency reached only through
-a plugin that binds no reaction (D1; the `TODO` in `ReactionRegistry.scan`).
+Reactions fire **one plugin at a time**: for each plugin, the dispatcher walks the whole
+`EffectiveDefinition` depth-first, and fires only the reactions attributed to that plugin. The order
+of the passes, of the walk and of the reactions at one dispatch point, and where the code does not
+meet it today, are `docs/specs/reaction-dispatch-order.md` §2 and §5.
 The root, every activated extension, and every nested record value are dispatch points; each
 fires the reactions bound to its facade type or any supertype (so a trait the record carries via
-`with` matches), **least-specific facade first, the concrete facade last**. The `ReactionScope` for
-a point is the enclosing-record stack at that point, lazily projected.
+`with` matches). The `ReactionScope` for a point is the enclosing-record stack at that point,
+projected when the reaction reads it.
 
-Coverage (#6) is **two-phase**, because a later plugin's pass may still handle an activation an
-earlier one did not: the dispatcher records the activations that fired across all passes, then does
-one final depth-first walk that reports (once per `(qname, context kind)`) every activation no plugin
-handled, in tree order. A record is config data, not an activation, so an unmatched record is silent.
+Coverage (#6) is decided after every pass, by a last walk that reports, in tree order, each
+activation at which no pass fired (`docs/specs/reaction-dispatch-order.md` §5, D5). A record is
+config data, not an activation, so an unmatched record is silent. Coverage is decided per dispatch,
+in the context of that dispatch, so an activation whose only reaction is bound under another context
+is reported. The provider dispatches only when at least one applied plugin binds a reaction
+(`XdlApply.dispatch`), so a build in which none does reports no activation.
 
 ```java
 // context: Project|Settings; reg: facade lookup + ProviderFactory + warner;
@@ -1074,24 +1064,24 @@ ReactionScope lazyScope(Deque<EffectiveRecord> ancestors) {
             }
             return Optional.empty();
         }
-        public List<?> ancestors() { /* map snapshot -> reg.project, lazily/memoized */ }
+        public List<?> ancestors() { /* map snapshot -> reg.project, at each call */ }
     };
 }
 ```
 
-So from a `Reaction<Checkstyle, Project>`, `scope.ancestor(JavaLibrary.class)` walks the stack to the enclosing root and projects it — no `EffectiveValue` parent pointers, nothing cyclic, projection is lazy and detached. The `handled` set makes coverage layout- and plugin-order-independent: an activation is "unhandled" only when **no plugin's** pass matched it. *(Decision: "unhandled" = an **activation** (root/extension) with no `Reaction<itsFacade, thisContext>` in any plugin; an activation handled in another context is not a warning, and a record is never an activation. Warn once per `(qname, context kind)` per build; the bootstrap `Settings` root is exempt — it is bound natively by the provider (`include`, `pluginManagement`, `dependencyResolutionManagement.repositories`, `rootProject.name`), so its activation is always "handled".)*
+So from a `Reaction<Checkstyle, Project>`, `scope.ancestor(JavaLibrary.class)` walks the stack to the enclosing root and projects it — no `EffectiveValue` parent pointers. The facade that it projects holds detached values, and no node (§9.4). The scope itself holds the `EffectiveRecord`s of the enclosing scopes, and the state of the dispatch that projects them (`snapshotScope` in `ReactionDispatcher`), and it projects an ancestor again at each call of `ancestor` or `ancestors`. A reaction may keep its scope past the dispatch, and the records with it (§12, "Config-cache leakage"). *(Decision: "unhandled" = an **activation** (root/extension) with no `Reaction<itsFacade, C>` for the context `C` of the dispatch, in any plugin; a record is never an activation. The provider logs each unhandled activation as a warning, once per `(qname, context kind)` per build (`XdlBuildState.shouldWarnUnhandled`); the bootstrap `Settings` root is exempt — it is bound natively by the provider (`pluginManagement`, `plugins`, `dependencyResolutionManagement.repositories`, `rootProject.name`, `include`), so no warning names it.)*
 
 ### 9.6 Performance & concurrency
 
-Built to be concurrent — XDL evaluates projects in parallel against the shared frozen registry, and reactions run per project. Cost: registration is `O(reactions)` reflection **once**; per dispatch it is at most `O(plugins × (activated roots + extensions + nested records))` — the definition is walked once per plugin (plus the pre-pass and one coverage walk), and each dispatch point (the root, each activated extension, **and each nested record value**) costs a facade lookup and a lookup in the pre-pass table, plus one `from(...)` projection (hash reads over detached scalars) **only when a reaction matches**. A per-dispatch pre-pass records each node's subtree facade types and each plugin's match set, so a pass prunes (skips) any subtree whose facades the plugin can't match — a plugin reacting at few places visits only the path to them rather than the whole tree, and a plugin matching nothing present skips its pass entirely. A dispatch point that matches nothing (the common case for records under a context with few reactions) costs just the memoized facade + table lookup — no projection, no `on(...)`. In a context that no reaction accepts, every pass is skipped, but the pre-pass still resolves the facade class of each dispatch point. Whether such a context should skip the pre-pass, and with it facade resolution, as the dispatch did before the pre-pass, is an open question. A build whose carriers bind no reaction does not dispatch at all (`XdlApply.dispatch`). No per-invocation reflection: reaction instances are cached at registration (#4 — stateless by enforced contract, cached per class today as a non-contractual detail, §9.7-②); facade classes and `from`-handles are cached on first sight in `ReflectiveFacadeBinder` (`QName → Class`, hits *and* misses, per the `FQN == javaName(QName)` invariant; an accessible `Method` per facade class), for the binder's lifetime, one dispatch today (§9.3), and the facade→reactions view is resolved once per dispatch, and the pre-pass groups the matched reactions of each facade by plugin, so each fire reads its reactions with two map lookups — measured reflective ≈ direct (−62% vs. the naive per-fire path), see `platforms/dsl/xdl-benchmark/optimization.md`. The dispatch table is immutable and reactions are stateless, so parallel project dispatch needs no coordination; `Provider<T>` accessors over detached scalars keep it config-cache-safe (C7). Navigation is `O(depth)` off an already-materialized stack. Net: linear in dispatch points (activations + nested records), allocation ≈ one facade per **matched** dispatch point, embarrassingly parallel.
+Built to be concurrent — XDL evaluates projects in parallel against the shared frozen registry, and reactions run per project. Cost: registration is `O(reactions)` reflection **once**; per dispatch it is at most `O(plugins × (activated roots + extensions + nested records))` — the definition is walked once per plugin (plus the pre-pass and one coverage walk), and each dispatch point (the root, each activated extension, **and each nested record value**) costs a facade lookup and a lookup in the pre-pass table, plus one `from(...)` projection (hash reads over detached scalars) **only when a reaction matches**. A per-dispatch pre-pass lets a pass skip each subtree in which its plugin matches no facade (`docs/specs/reaction-dispatch-order.md` §5, D4). A dispatch point that matches nothing (the common case for records under a context with few reactions) costs just the memoized facade + table lookup — no projection, no `on(...)`. In a context that no reaction accepts, every pass is skipped, but the pre-pass still resolves the facade class of each dispatch point. Whether such a context should skip the pre-pass, and with it facade resolution, is an open question. A build in which no applied plugin binds a reaction does not dispatch at all (§9.5). No per-invocation reflection: reaction instances are cached at registration (#4 — stateless by enforced contract, cached per class today as a non-contractual detail, §9.7-②); facade classes and `from`-handles are cached on first sight in `ReflectiveFacadeBinder` (`QName → Class`, hits *and* misses, per the `FQN == javaName(QName)` invariant; an accessible `Method` per facade class), for the binder's lifetime, one dispatch today (§9.3), and the facade→reactions view is resolved once per dispatch, and the pre-pass groups the matched reactions of each facade by plugin, so each fire reads its reactions with two map lookups — measured reflective ≈ direct (−62% vs. the naive per-fire path), see `platforms/dsl/xdl-benchmark/optimization.md`. The dispatch table is immutable and reactions are stateless, so parallel project dispatch needs no coordination; `Provider<T>` accessors over detached scalars keep it config-cache-safe (C7). Navigation is `O(depth)` off an already-materialized stack. Net: linear in dispatch points (activations + nested records), allocation ≈ one facade per **matched** dispatch point, embarrassingly parallel.
 
 ### 9.7 Open decisions
 
 - **① `T`'s bound and the API layering.** `T` is not bound today (`Reaction<T, C>`). The facade marker a bound would name (`Facade` / `RootFacade` / `ExtensionFacade`) lives in **`:xdl-api`** (`org.gradle.api.xdl`), on exactly the types a reaction binds to, so a future `T extends Facade` could catch a mis-bound reaction at compile time (§9.3b). Whether to add the bound is open. ✅ The layering is decided. That whole module is **`:xdl-eval`-free**. The accessor surface is a pure interface there, and its `:xdl-eval`-backed impl lives in `:xdl-runtime` (the accessor inversion), so `EffectiveValue`/`Resolved*` never enter the API.
-- **② On-demand semantics: a loose contract, with statelessness enforced at the scan. ✅** The SPI contract is the *minimum*: a reaction must be stateless, and the runtime makes **no identity/reuse/count/timing guarantees** — it may create one instance or many and may invoke a reaction concurrently for different projects (`Reaction` javadoc states this). Statelessness is **enforced at `ReactionRegistry.scan`**: a reaction class declaring *any* instance field, anywhere in its hierarchy (field presence, not mutability — a `final` field of mutable type is still state; synthetic capture fields like `this$0` deliberately count; enums rejected outright since the runtime constructs instances), fails registration with carrier + field attribution — a contract violation dies loudly at plugin-apply instead of as nondeterministic cross-project interference under parallel dispatch. The current one-cached-instance-per-class is thereby a **non-contractual implementation detail** behind the registry seam. The reason is gradle/gradle's precedent: Gradle never reuses a user-code instance across targets — plugins are fresh per target, `TransformAction`/`WorkAction`/`ValueSource` fresh per execution, and the *one* sanctioned singleton (`BuildService`) is an explicit opt-in with its own thread-safety contract; the direct DCL lineage registers class tokens and does `objectFactory.newInstance(transformClass)` per apply (discarded, CC-safe factory indirection, `@Inject` against a SAFE service allowlist) with *no documented statelessness requirement* — enforced structurally by never reusing. **Future `@Inject` is the designed escape**: Gradle's preferred injection idiom (`@Inject` abstract getters on an abstract class) adds *no field to the user class*, so it passes today's check unmodified — when service injection lands, swap `instantiate` for the scope's injecting instantiator (`instantiatorFactory.inject(settingsServices)` is the in-tree settings-scope pattern; which services a SAFE allowlist admits is a design question of its own then) and relax the check for `@Inject`-recognized final fields. Both changes are monotonic (rejected programs become accepted; nothing accepted changes meaning) and stay behind the seam.
-- **③ Multiple reactions for one `(context, facade)`** — allowed (composition). Across plugins, invocation order follows the plugin pass order (§9.5); within one plugin at one dispatch point, reactions bound to a less specific facade run before ones bound to a more specific facade (the concrete facade last), and reactions bound to the same facade keep their binding order. The code does not meet the last rule today for reactions of one facade bound under two context types that both accept the context. `reactionsByFacadeFor` merges the context types in an order that depends on hash codes, so such reactions run grouped by context type (the `TODO` at `ReactionRegistry.reactionsByFacadeFor`). Nor does it for a reaction that another plugin also binds, which takes the place of the binding that the carrier scan meets first (the `TODO` in `ReactionRegistry.scan`). Distinct reaction classes compose; the **same** reaction class bound more than once is idempotent (first wins, §9.3) — it composes once, not once per binding, in the pass of its earliest-ordered binding plugin.
+- **② On-demand semantics: a loose contract, with statelessness enforced at the scan. ✅** The SPI contract is the *minimum*: a reaction must be stateless, and the runtime makes **no identity/reuse/count/timing guarantees** — it may create one instance or many and may invoke a reaction concurrently for different projects (`Reaction` javadoc states this). Statelessness is **enforced at `ReactionRegistry.scan`**: a reaction class declaring *any* instance field, anywhere in its hierarchy (what the check rejects, and why, is the doc comment of `ReactionRegistry.requireStateless`), fails registration with carrier + field attribution — a contract violation fails the settings evaluation at step 8 of §4.5 instead of showing as nondeterministic cross-project interference under parallel dispatch. The current one-cached-instance-per-class is thereby a **non-contractual implementation detail** behind the registry seam. The reason is gradle/gradle's precedent: Gradle never reuses a user-code instance across targets — plugins are fresh per target, `TransformAction`/`WorkAction`/`ValueSource` fresh per execution, and the *one* sanctioned singleton (`BuildService`) is an explicit opt-in with its own thread-safety contract; the direct DCL lineage registers class tokens and does `objectFactory.newInstance(transformClass)` per apply (discarded, CC-safe factory indirection, `@Inject` against a SAFE service allowlist) with *no documented statelessness requirement* — enforced structurally by never reusing. **Future `@Inject` is the designed escape**: Gradle's preferred injection idiom (`@Inject` abstract getters on an abstract class) adds *no field to the user class*, so it passes today's check unmodified — when service injection lands, swap `instantiate` for the scope's injecting instantiator (`instantiatorFactory.inject(settingsScopeServiceRegistry)` in `SettingsScopeServices` is the in-tree settings-scope pattern; which services a SAFE allowlist admits is a design question of its own then) and relax the check for `@Inject`-recognized final fields. Both changes are monotonic (rejected programs become accepted; nothing accepted changes meaning) and stay behind the seam.
+- **③ Multiple reactions for one `(context, facade)`** — allowed (composition). Distinct reaction classes compose, in the order of `docs/specs/reaction-dispatch-order.md` §2 and §5, which also state where the code does not meet that order today. The **same** reaction class bound more than once is idempotent (first wins, §9.3) — it composes once, not once per binding, in the one pass that D6 of that spec's §5 gives it.
 - **④ Reaction throws** — fail the build with attribution (reaction class + node `file:line:column` from the `EffectiveExtension`/root range). The code does not meet this today: the exception of a reaction propagates out of the dispatch as it is (the `TODO` at `ReactionDispatcher.dispatch`).
-- **⑤ Annotation vs imperative registration** — `@BindReaction` (static manifest) is the default: statically discoverable, enables the #6 coverage check and a cacheable dispatch table. No imperative escape hatch in v1.
+- **⑤ Annotation vs imperative registration** — `@BindReaction` (static manifest) is the default: statically discoverable, enables the #6 coverage check and a cacheable dispatch table. No imperative escape hatch exists.
 
 ### 9.8 Prior art
 
@@ -1099,24 +1089,24 @@ Built to be concurrent — XDL evaluates projects in parallel against the shared
 
 ### 9.9 Milestone fit
 
-Requirements 0 to 4 of §9.1 are the essential reaction model. Requirements 5 and 6 follow from it: the navigation of 5 falls out of the dispatch walk, and the warning of 6 is a miss of a lookup. The SPI, its dispatch table and its walk are tested against facades written by hand (the tests of `:xdl-runtime`), so they do not depend on the generator of §9.3b. All seven are implemented, and the functional specs of `:xdl-provider` run them through the settings and the project dispatch (§4.5, §7). The guard of §9.4 against a skew of schema versions (§11 item 8) is not implemented.
+Requirements 0 to 4 of §9.1 are the essential reaction model. Requirements 5 and 6 follow from it: the navigation of 5 falls out of the dispatch walk, and the warning of 6 is a miss of a lookup. The SPI, its dispatch table and its walk are tested against facades written by hand (the tests of `:xdl-runtime`), so they do not depend on the generator of §9.3b. All seven are implemented, the warning of 6 under the conditions of §9.5, and the functional specs of `:xdl-provider` run them through the settings and the project dispatch (§4.5, §7). The guard of §9.4 against a skew of schema versions (§11 item 8) is not implemented.
 
 ---
 
 ## 10. Phasing / milestones
 
-The milestones validate the runtime of XDL first, and patch gradle/gradle last.
+The milestones validate the runtime of XDL first, and the wiring into Gradle (§8) last.
 
 | Milestone | Content | Independently testable when… |
 |---|---|---|
 | **M-0**, done | `Evaluator.evaluateSelectingNested` (§4.3), in `:xdl-eval`. | A single `settings` body with blocks of plugins evaluates against the bootstrap schema with a definition, its two selected records resolved, and no error of an unknown property. |
 | **M-a**, done | The schema input of a plugin classpath and the assembly of the settings registry, in `:xdl-runtime` (§6). | Fixture jars give a frozen `SchemaRegistry`, and its errors carry `file:line:column`. |
-| **M-b**, done | The settings evaluation of §4.5 and the project evaluation of §7, in `XdlApply` of `:xdl-provider`, run first by a test harness over a stock Gradle, and now by the integration tests of `:xdl-provider` in the distribution under test. | A `settings.gradle.xdl` resolves and applies its plugins from the declared repositories, builds the complete registry, includes its projects, fires the reactions of its plugins, and reports its errors at their `file:line:column`. A `build.gradle.xdl` evaluates against the frozen registry, and its `plugins` block fails with the message of §7. |
+| **M-b**, done | The settings evaluation of §4.5 and the project evaluation of §7, in `XdlApply` of `:xdl-provider`, which the integration tests of `:xdl-provider` run in the distribution under test. | A `settings.gradle.xdl` resolves and applies its plugins from the declared repositories, builds the complete registry, includes its projects, fires the reactions of its plugins, and reports its errors at their `file:line:column`. A `build.gradle.xdl` evaluates against the frozen registry, and its `plugins` block fails with the message of §7. |
 | **M-c0**, done | `:xdl-plugins` generates read-side Java facades with `Provider<T>` accessors (C6, C7). Their shape is §9.3b, and their construction §9.4. | The goldens of `:xdl-plugins` pass, and javac compiles the Java of each golden. |
 | **M-c1**, done except `schemaVersion()` (§11 item 8) | `:xdl-api`, the dispatch walk and `EffectiveValueNode` of `:xdl-runtime`, and the reaction SPI (§9). The SPI builds against facades written by hand, so it does not wait for M-c0. | An author binds a reaction with `@BindReaction`, the runtime calls `on(facade, context, scope)` for each activated root and extension, `scope.ancestor(...)` navigates, and an unhandled activation warns. A skew of schema versions would throw. |
-| **M-d**, done on `xdcl/dev`, not submitted upstream | The patch of gradle/gradle (§8). | A build of the distribution routes `settings.gradle.xdl` and `build.gradle.xdl` to the provider, and `xdl-integ-tests` passes. |
+| **M-d**, done, in Gradle 9.10 | The wiring into Gradle (§8). | A build of the distribution routes `settings.gradle.xdl` and `build.gradle.xdl` to the provider, and `xdl-integ-tests` passes. |
 
-> **The test harness.** Gradle discovers a script by its extension, through `ScriptingLanguages.all()`, a list compiled into Gradle with no SPI (§8). A stock distribution routes no `.gradle.xdl` script to the provider, so the XDL repository ran `XdlApply` from an init script over a stock Gradle before this build had the provider, which left the code of §5. Here the integration tests of `:xdl-provider`, the `…FunctionalSpec` classes of `src/integTest/kotlin/`, run their builds in the distribution under test (`distributionUnderTest` in `DistributionUnderTest.kt`), with the executer of the integration test task that runs them, such as `forkingIntegTest`, `embeddedIntegTest` or `configCacheIntegTest`. They run the plugin chain, the export to the settings `ClassLoaderScope`, the registry, the binding and the configuration cache on the distribution that this branch builds. `RoutedDistroFunctionalSpec` runs fixtures of the other specs, in the same distribution.
+> **The test harness.** Gradle discovers a script by its extension, through `ScriptingLanguages.all()`, a list compiled into Gradle with no SPI (§8), so only a distribution whose list holds `.gradle.xdl` routes a script to the provider. The integration tests of `:xdl-provider`, the `…FunctionalSpec` classes of `src/integTest/kotlin/`, run their builds in the distribution under test (`distributionUnderTest` in `DistributionUnderTest.kt`), with the executer of the integration test task that runs them, such as `forkingIntegTest`, `embeddedIntegTest` or `configCacheIntegTest`. They run the plugin chain, the export to the settings `ClassLoaderScope`, the registry, the binding and the configuration cache on the distribution that this build produces. `RoutedDistroFunctionalSpec` runs fixtures of the other specs, in the same distribution.
 
 ---
 
@@ -1134,30 +1124,32 @@ The milestones validate the runtime of XDL first, and patch gradle/gradle last.
 
 6. ✅ **The configuration cache.** The whole flow runs under the configuration cache: the two passes, the plugin application, the registry, the dispatch over facades that read `Provider`s, and the project evaluation. The first run stores an entry with no problem, and the second reuses it and configures nothing (§6).
 
-7. ✅ **The schemas of the plugin classpath.** They are the output of an artifact transform over the classpath that the applied plugins resolve (§6). `XdlApply.applyPluginChain` registers the transform before the chain, and resolves the transformed view after `applyPlugins`. It reads the instrumented classpath only for the jars of the carriers. `ClasspathSchemaLoader` loads the schemas only from the extracted directories, and gives each a document name that is unique within the build.
+7. ✅ **The schemas of the plugin classpath.** They are the output of an artifact transform over the classpath that the applied plugins resolve (§6). `XdlApply.applyPluginChain` registers the transform before the chain, and resolves the transformed view after `applyPlugins`. It reads the instrumented classpath only for the Gradle plugin descriptors of the plugins that an applied plugin implies (`XdlApply.applyImpliedPlugins`), and the carriers are the classes of the applied plugins (`RoutedHost.loadCarriers`). `ClasspathSchemaLoader` loads the schemas only from the extracted directories, and gives each a document name that is unique within the build.
 
 8. ❓ **`schemaVersion()` threading.** The guard of a facade against a skew of schema versions (§9.4) needs a small addition to `:xdl-eval` and its registry, which is not made.
 
-9. ❓ **The upstream path**, a merge into gradle/gradle or a fork or an incubation of the patch (§12).
+9. ✅ **The upstream path.** The integration is merged into gradle/gradle's `release` for Gradle 9.10, with the API of `:xdl-api` incubating (§3). What remains is a risk of governance (§12).
 
-10. ✅ **Publication.** The XDL repository releases the toolkit modules, with the group `org.gradle.xdl`, signed with a Gradle key, and the Gradle public repository serves the releases. No module of the integration is published: they are projects of this build, whose jars ship in the distribution (§3). This build takes the `org.gradle.xdl` modules from that repository, and the trust rule of the group `org.gradle` verifies their signatures (§8).
+10. ✅ **Publication.** The XDL repository releases the toolkit modules, with the group `org.gradle.xdl`, signed with a Gradle key, and the Gradle public repository serves the releases. The modules of the integration are projects of this build, and only its two ecosystem schema libraries are published, as `org.gradle:gradle-xdl-*` (§3). This build takes the `org.gradle.xdl` modules from that repository, and the trust rule of the group `org.gradle` verifies their signatures (§8).
 
-11. ✅ **The IDE and the Tooling API.** The patch does not change `SimpleAnalysisEvaluator` (§8). An editor reads an XDL script through the language server, whose universes `:xdl-sync` writes from a build over the Tooling API.
+11. ✅ **The IDE and the Tooling API.** The list of script names in `SimpleAnalysisEvaluator`, which they read, names no `.gradle.xdl` script, so they do not analyze an XDL script (§8). An editor reads an XDL script through the language server, whose universes `:xdl-sync` writes from a build over the Tooling API.
 
 12. ✅ **Project-local plugins** are not supported. A build declares every plugin in `settings.plugins`, and a project script stays single-pass (§7). A top-level `plugins` body in a project script fails with "project-local plugins are not supported in v1; declare plugins in settings.plugins", and not with the error of an unknown root (`XdlApply.evaluateProjectOutcome`).
 
 13. ✅ **License.** The XDL repository is under Apache-2.0, the `LICENSE` file at its root, as this repository is. The POMs of its published modules declare that license, and `GenerateLicenseFile` reads it from them (§8).
 
+14. ❓ **The built-in ecosystems.** Two of their limitations are open questions, a settings script that is not in XDL and the dependency verification of the artifacts of `repo/` (`builtin-ecosystem-schemas.md`, "Known limitations").
+
 ---
 
 ## 12. Risks
 
-- ⚠️ **Upstream acceptance (high, structural).** External runtime dependencies, published apart and not vendored, already reach the `lib/` of the distribution through the catalog, such as `net.rubygrapefruit:native-platform` and `org.gradle.fileevents:gradle-fileevents`. Each is common infrastructure or controlled by the Gradle organization, and signed with a Gradle key. The modules of the XDL toolkit would be the first that are controlled by a third party, newly published and not signed by Gradle. A fork, an incubation, or a publication under the group `org.gradle.xdl` with a Gradle key is more likely than a direct merge of a module signed by a third party. The agreement to take them is the risk.
-- ⚠️ **Publication before the patch builds.** The platform `distributions-dependencies` locks the version of every alias of the catalogs, so the coordinates of the `org.gradle.xdl` modules must resolve before the patch builds: a pin of a version that the Gradle public repository does not serve fails with `Could not find org.gradle.xdl:…` (§8). Before its release, a change of the XDL repository is tried here only through the composite of §8, which does not check the published form of the modules.
+- ⚠️ **Governance of the toolkit (high, structural).** Six modules of the XDL toolkit are runtime dependencies in the `lib/` of the distribution, published apart and not vendored, as `net.rubygrapefruit:native-platform` and `org.gradle.fileevents:gradle-fileevents` are. Their releases are signed with a Gradle key, and the trust rule of the group `org.gradle` verifies them (§8). Another repository, the XDL repository, releases them, so a change of the toolkit that this build needs waits for a release there, and a change there to a declaration that this build uses needs a matching change planned here (§8, the bullet on `@StableContract`). The governance of such a dependency of `lib/` is the risk.
+- ⚠️ **The order of each version bump.** The platform `distributions-dependencies` makes the pin of the toolkit strict, and a pin of a version that the Gradle public repository does not serve fails the build, so each bump of the version follows a release of the XDL repository (§8, "Taking a new XDL version").
 - ⚠️ **Settings lifecycle race (medium).** A registry built too early has an incomplete classpath, and its roots are unknown. A state frozen too late can be read by a concurrent project evaluation. The settings evaluation builds the registry after `applyPlugins`, and freezes the state before any project configures (§6).
 - ⚠️ **R-class registry fragility (high).** `SchemaRegistry.build` fails the whole registry at the first duplicate qualified name (the duplicate check of `RegistryBuilder`), and nothing enforces that two plugins declare disjoint packages. A typo or a collision in the schema of a third-party jar, which the user cannot edit, then fails every build that applies it, at settings time. The mitigations are a detection of collisions between the plugins of a classpath, and a registry per set of schemas (§11 item 4).
-- ⚠️ **Config-cache leakage (high).** `EffectiveDefinition` holds its `ResolvedRoot`, and every `EffectiveValue` holds a `ResolvedType`. `ResolvedRecord` and `ResolvedTrait` compare by identity, with recursive properties, and the `targetScopes` of a `ResolvedExtension` reach the whole graph of scopes. A facade or an `EffectiveValue` captured into the state of a task would then bring the whole registry into the serialization of the configuration cache. So a facade projects the tree to plain values, and holds no `EffectiveValue` or `Resolved*` (§9.4). The artifact transform of §6 keeps the input of the registry a resolved `FileCollection`, while the projection of the facades stays the hard constraint.
-- ⚠️ **Kotlin alignment.** `allWarningsAsErrors` turns a warning about the version of the Kotlin metadata into a failure. The XDL repository compiles the toolkit with the Kotlin that the distribution pins and ships (§8), so that the versions do not differ. The code does not meet this today (§8).
+- ⚠️ **Config-cache leakage (high).** `EffectiveDefinition` holds its `ResolvedRoot`, and every `EffectiveValue` holds a `ResolvedType`. `ResolvedRecord` and `ResolvedTrait` compare by identity, with recursive properties, and the `targetScopes` of a `ResolvedExtension` reach the whole graph of scopes. A facade or an `EffectiveValue` captured into the state of a task would then bring the whole registry into the serialization of the configuration cache. So a facade projects the tree to plain values, and holds no `EffectiveValue` or `Resolved*` (§9.4). The `ReactionScope` of a reaction holds the `EffectiveRecord`s of the enclosing scopes (§9.5), and the runtime does not keep a reaction from capturing its scope into the state of a task, which would bring the registry in too. The artifact transform of §6 keeps the input of the registry a resolved `FileCollection`, while the projection of the facades stays the hard constraint.
+- ⚠️ **Kotlin alignment.** `allWarningsAsErrors` turns a warning about the version of the Kotlin metadata into a failure. The rule of §8, a Kotlin of the toolkit no newer than the pin of the distribution, keeps that warning away. The rule holds, and XDL's `.github/workflows/gradle-canary.yml` checks it each day (§8).
 - ⚠️ **Internal-API coupling (medium).** `:xdl-provider` uses internal API of Gradle, such as `SettingsInternal` and `PluginRequestApplicator`, through project dependencies of this build. So do `:xdl-tooling-builders`, the benchmark of `:xdl-benchmark`, and the `@ServiceScope` of the `internal` package of `:xdl-api`. A change to an internal declaration that the provider calls breaks it at compilation, in the build that makes the change, and the integration tests of `:xdl-provider` run it in the distribution that has the change. `:xdl-api` is public API, `@Incubating`. It does not depend on `:xdl-eval`, so `EffectiveValue` and `EffectiveDefinition` stay behind `ConfigurationNode`, which `:xdl-runtime` implements.
 - ✅ **Facade codegen on the critical path (medium).** A typed reaction reads the generated facades. `:xdl-plugins` generates them (§9.3b), and an evaluation without reactions reads none.
 - ✅ **Provider construction plumbing (high).** A facade built without a `ProviderFactory` cannot make the `Provider`s of its properties. The `from` of every facade takes the factory and passes it to each nested construction, and `ReflectiveFacadeBinder` passes the factory of the dispatch context (§9.4).
@@ -1175,14 +1167,15 @@ The milestones validate the runtime of XDL first, and patch gradle/gradle last.
 - `libs/eval/src/commonMain/kotlin/xdl/eval/EffectiveDefinition.kt`: the model of one definition, its block name, its root and its record.
 - `libs/data/src/commonMain/kotlin/xdl/data/Parser.kt` and `ast/Nodes.kt`: the parse, which reads no schema, and the offsets `loc` and `endLoc` of each node.
 - `libs/eval/src/jvmTest/resources/eval-scenarios/defaults-and-optionals.yaml`: the scenario "multiple top-level bodies".
+
 **The integration.**
 - `platforms/dsl/xdl-plugins/src/main/kotlin/xdl/gradleplugin/`: `Codegen.kt` (the pure `Codegen.generate`, and its located `CodegenException`), `XdlGradlePlugin.kt` and `XdlCodegenTask.kt` (the plugin and its task), `CodegenFiles.kt` (the run of the task over files, which `gradlebuild.xdl-codegen` also calls), and under `internal/` `SchemaUniverse.kt` (the source set and the lookup universe), `TypeRendering.kt` (the type of an accessor and the read of a value), `JavaGenerator.kt` (the Java of each declaration, with `JavaFileBuilder`), `CarrierGenerator.kt` and `CarrierNaming.kt` (the carrier of a plugin descriptor), and `PluginDescriptor.kt` and `PluginRegistrationsSource.kt` (the reads of a descriptor).
 
-**Gradle.** The design read these classes on this repository's `master` after 9.7.0, and the line numbers are of that reading; a line can have moved since. The classes that §8 names are on the branch `xdcl/dev`.
-- `platforms/core-runtime/build-discovery/…/scripts/ScriptingLanguages.java`, `DefaultScriptFileResolver.java:29`, `ScriptFileUtil.java:49-59` — registration + discovery.
-- `platforms/core-runtime/build-discovery-impl/…/layout/BuildLayoutFactory.java:77` (settings) · `subprojects/core/…/initialization/DefaultProjectDescriptor.java:186-191` (project) · `subprojects/core/…/configuration/ScriptPluginFactorySelector.java:62-78,112-114` (routing + reflective instantiation) · `…/service/scopes/BuildScopeServices.java:564` (`@Inject` scope).
-- `platforms/core-configuration/declarative-dsl-provider/…/DeclarativeDslScriptPluginFactory.kt:46-55`, `…/interpreter/DeclarativeKotlinScriptEvaluator.kt:115-118` — provider shell + target dispatch.
-- `…/settings/SettingsDslSchema.kt:44-89`, `SettingsBlocksCheck.kt:53-78`, `PluginsInterpretationSequenceStep.kt:96-117` — DCL settings sequence, sibling-top-level shape, filter-skip, plugin apply, scope lock.
-- `…/declarative-dsl-evaluator/…/analysis/CodeAnalyzer.kt:25-29`, `AnalysisFilterTest.kt:44-59` — filter-skip is error-free (the leniency precedent).
+**Gradle.** Paths of this repository, with the lines that the design reads.
+- `platforms/core-runtime/build-discovery/…/scripts/ScriptingLanguages.java`, `…/scripts/DefaultScriptFileResolver.java:29`, `…/scripts/ScriptFileUtil.java:49-65` — registration + discovery.
+- `platforms/core-runtime/build-discovery-impl/…/layout/BuildLayoutFactory.java:77` (settings) · `subprojects/core/…/initialization/DefaultProjectDescriptor.java:187-193` (project) · `subprojects/core/…/configuration/ScriptPluginFactorySelector.java:60-77,107-115` (routing + reflective instantiation) · `subprojects/core/…/service/scopes/BuildScopeServices.java:486` (`@Inject` scope).
+- `platforms/core-configuration/declarative-dsl-provider/…/provider/DeclarativeDslScriptPluginFactory.kt:46-55`, `…/interpreter/DeclarativeKotlinScriptEvaluator.kt:115-118` — provider shell + target dispatch.
+- `platforms/core-configuration/declarative-dsl-provider/…/settings/SettingsDslSchema.kt:44-90`, `…/settings/SettingsBlocksCheck.kt:53-78`, `…/settings/PluginsInterpretationSequenceStep.kt:96-117` — DCL settings sequence, sibling-top-level shape, filter-skip, plugin apply, scope lock.
+- `platforms/core-configuration/declarative-dsl-core/src/main/…/analysis/CodeAnalyzer.kt:25-29`, `platforms/core-configuration/declarative-dsl-core/src/test/…/analysis/AnalysisFilterTest.kt:44-59` — filter-skip is error-free (the leniency precedent).
 - `subprojects/core/…/initialization/ScriptEvaluatingSettingsProcessor.java:82-85` — single `apply(settings)`.
-- `…/plugins/DefaultPluginRequestApplicator.java:84-136`, `DefaultSettings.java:358-365`, `DefaultPluginManagementSpec.java:39-62`, `PluginDependencyResolutionServices.java:43-55`, `ClassLoaderScope.java:52-116`, `DefaultClassLoaderScope.java:90-127` — plugin application, shared repo handler, scope lock + classpath read.
+- `platforms/core-configuration/plugin-use/…/use/internal/DefaultPluginRequestApplicator.java:84-136`, `subprojects/core/…/initialization/DefaultSettings.java:358-366`, `platforms/core-configuration/plugin-use/…/management/internal/DefaultPluginManagementSpec.java:39-63`, `platforms/core-configuration/plugin-use/…/use/internal/PluginDependencyResolutionServices.java:43-55`, `subprojects/core/…/api/internal/initialization/ClassLoaderScope.java:52-116`, `subprojects/core/…/api/internal/initialization/DefaultClassLoaderScope.java:89-126` — plugin application, shared repo handler, scope lock + classpath read.

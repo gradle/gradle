@@ -23,8 +23,8 @@ import org.gradle.xdl.ecosystem.plugindev.dsl.DeclarativePlugins;
 
 /**
  * Reacts to a {@code declarativePlugins { }} definition by wiring the REAL plugin-development
- * machinery onto the live {@link Project} — unlike the java ecosystem, it registers no model of its
- * own:
+ * machinery onto the live {@link Project}. It registers no model of its own, and applies these
+ * plugins:
  *
  * <ul>
  * <li>{@code java-library} — real compilation and the api/implementation/... configurations;</li>
