@@ -35,6 +35,23 @@ dependencies {
     pluginsRuntimeOnly(projects.unitTestFixtures)
 
     pluginsRuntimeOnly(projects.xdlPlugins)
+
+    // The shared schema foundation the built-in ecosystems import. Also PUBLISHED as
+    // org.gradle:gradle-xdl-common-ecosystem and served by the embedded repo (repo/); bundled so its
+    // facade classes load parent-first from the distribution.
+    pluginsRuntimeOnly(projects.xdlCommonEcosystem)
+    // The plugin-development ecosystem — the declarative face of authoring an XDL plugin; its
+    // reaction drives the real java-library/java-gradle-plugin/xdl-gradle-plugin machinery.
+    pluginsRuntimeOnly(projects.xdlPluginDevelopment)
+    pluginsRuntimeOnly(projects.xdlPluginDevelopmentPlugin)
+
+    // The embedded Maven repository (repo/ in the image): the published ecosystem libraries at the
+    // distribution version — the full offline-resolution closure a consumer build's settings
+    // classpath needs when the XDL provider injects built-in ecosystems into dependency resolution.
+    // (The XDL API the libraries' facades extend, :xdl-api, is a compileOnly dependency of theirs, named
+    // by no published metadata, and present in lib/ — so the repository has nothing to serve for it.)
+    distributionRepositoryOnly(projects.xdlCommonEcosystem)
+    distributionRepositoryOnly(projects.xdlPluginDevelopment)
 }
 
 // This is required for the separate promotion build and should be adjusted there in the future
