@@ -86,10 +86,6 @@ public interface ProblemBuilderInternal extends ProblemSpecInternal {
     @Override
     ProblemBuilderInternal writtenToConsole();
 
-    @Override
-    @Deprecated
-    ProblemBuilderInternal severity(Severity severity);
-
     ProblemBuilderInternal internalSeverity(Severity severity);
 
     ProblemsInfrastructure getInfrastructure();
