@@ -410,6 +410,7 @@ public class GradleUserManualPlugin implements Plugin<Project> {
 
         attributes.put("gradleVersion", extension.getGradleVersion().get());
         attributes.put("gradleVersion8", extension.getGradleVersion8().get());
+        attributes.put("gradleVersion9", extension.getGradleVersion9().get());
         attributes.put("snippetsPath", "snippets");
         return attributes;
     }

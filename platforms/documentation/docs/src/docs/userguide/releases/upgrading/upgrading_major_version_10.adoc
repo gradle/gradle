@@ -1,0 +1,58 @@
+// Copyright (C) 2026 Gradle, Inc.
+//
+// Licensed under the Creative Commons Attribution-Noncommercial-ShareAlike 4.0 International License.;
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      https://creativecommons.org/licenses/by-nc-sa/4.0/
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+[[upgrading_major_version_10]]
+
+= Upgrading to Gradle 10.0.0
+
+This chapter provides the information you need to migrate your Gradle {gradleVersion9} builds to Gradle 10.0.0.
+For migrating within Gradle 9.x.y, see the <<upgrading_version_9.adoc#upgrading_version_9, older migration guide>> first.
+
+NOTE: As soon as Gradle 11.0.0 ships, no security or bug fixes will be made on any release of Gradle 9.
+To receive fixes for these versions, see https://gradle.org/security-subscription/[Gradle Security Subscription].
+
+We recommend the following steps for all users:
+
+. Try running `gradle help --scan` and view the https://docs.develocity.ai/gradle/current/getting-started/#identifying-deprecated-gradle-functionality[deprecations view] of the generated Build Scan.
++
+image::deprecations.png[Deprecations View in a Build Scan]
++
+This lets you see any deprecation warnings that apply to your build.
++
+Alternatively, you can run `gradle help --warning-mode=all` to see the deprecations in the console, though it may not report as much detailed information.
+. Update your plugins.
++
+Some plugins may break with a new major version of Gradle, as these releases can remove public APIs.
+Using the latest version of a plugin increases the likelihood that it is already compatible with the new major Gradle version.
++
+. Run `gradle :wrapper --gradle-version 10.0.0` to update the project to 10.0.0.
+. Try to run the project and debug any errors using the <<troubleshooting.adoc#troubleshooting, Troubleshooting Guide>>.
+
+[[changes_major_10]]
+== Changes in Gradle 10.0.0
+
+NOTE: Gradle 10.0.0 is still in development.
+Breaking changes and removals are added to this chapter as they are made.
+
+// Group the changes under the same sections as the Gradle 9.0.0 chapter, adding a section when its first entry lands:
+//
+// == Runtime requirements and DSL changes
+// == Plugin changes
+// == Settings file changes
+// == Task changes
+// == API changes
+// == Packaging and artifact behavior changes
+// == Configuration Cache changes
+// == Updated versions
+// == Removed APIs and features
