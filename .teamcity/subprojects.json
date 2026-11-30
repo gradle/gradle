@@ -1832,5 +1832,26 @@
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
+  },
+  {
+    "name": "xdl-sync",
+    "path": "platforms/dsl/xdl-sync",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-tooling-builders",
+    "path": "platforms/dsl/xdl-tooling-builders",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-tooling-models",
+    "path": "platforms/dsl/xdl-tooling-models",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
   }
 ]

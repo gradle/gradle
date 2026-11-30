@@ -35,6 +35,8 @@ dependencies {
     pluginsRuntimeOnly(projects.unitTestFixtures)
 
     pluginsRuntimeOnly(projects.xdlPlugins)
+    // The model builders of the XDL sync, whose models the `xdl-gradle-sync` program requests over the Tooling API.
+    pluginsRuntimeOnly(projects.xdlToolingBuilders)
 
     // The shared schema foundation the built-in ecosystems import. Also PUBLISHED as
     // org.gradle:gradle-xdl-common-ecosystem and served by the embedded repo (repo/); bundled so its
