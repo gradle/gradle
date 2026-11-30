@@ -103,6 +103,8 @@ val distributionRepositoryOnly = bucket("distributionRepositoryOnly")
 distributionRepositoryOnly.description = "To define modules whose per-project Maven repository slices merge into the distribution's embedded repository (repo/)"
 val toolsRuntimeOnly = bucket("toolsRuntimeOnly")
 toolsRuntimeOnly.description = "To define dependencies that the classpath of every program of the distribution's tools directory (tools/) takes"
+val distributionSkillsOnly = bucket("distributionSkillsOnly")
+distributionSkillsOnly.description = "To define projects whose agent skills merge into the distribution's tools directory (tools/skills)"
 val distributionCompanionModulesOnly = bucket("distributionCompanionModulesOnly")
 distributionCompanionModulesOnly.description = "To define projects whose plugins' companion modules merge into the companion modules manifest of 'gradle-runtime-api-info'"
 
@@ -142,6 +144,17 @@ val distributionRepositoryPath = configurations.create("distributionRepositoryPa
     extendsFrom(distributionRepositoryOnly)
 }
 distributionRepositoryPath.description = "Resolves the per-project Maven repository slices merged into the distribution's embedded repository (repo/)"
+val distributionSkillsPath = configurations.create("distributionSkillsPath") {
+    attributes {
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named("gradle-distribution-skills"))
+    }
+    isCanBeResolved = true
+    isCanBeConsumed = false
+    // Each declared project contributes its directory of skills, and nothing it depends on.
+    isTransitive = false
+    extendsFrom(distributionSkillsOnly)
+}
+distributionSkillsPath.description = "Resolves the directories of agent skills merged into the distribution's tools directory (tools/skills)"
 val distributionCompanionModulesPath = configurations.create("distributionCompanionModulesPath") {
     attributes {
         attribute(Category.CATEGORY_ATTRIBUTE, objects.named("gradle-distribution-companion-modules"))
