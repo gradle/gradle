@@ -74,19 +74,13 @@ nothing unless someone runs the sync.
   distribution ships in `tools/`, with the launcher `tools/bin/xdl-gradle-sync` and the jar
   `gradle-xdl-sync` in `tools/lib/`. It is not published. It also holds the `BuildAction`
   `CollectMultiverse`, with `MultiverseAssembler`, which composes the universes and writes their
-  files through `:xdl-lsp-manifest` (§5.1), and the result of the action, `SyncResult`. It depends
-  on:
-  - the Tooling API, the project `:tooling-api`, the one supported way to drive a build from
-    another process. The `tools/` of the distribution gives the program the shaded jar of the
-    project, `gradle-tooling-api-shaded`;
-  - `:xdl-tooling-models`, for the models that the action reads;
-  - `:xdl-lsp-manifest`, for the writer of the manifest, the writer of the universe files and the
-    reader of the files.
-
-  What it takes from each is in the comments of
-  `platforms/dsl/xdl-sync/build.gradle.kts`. The program writes no JSON in its own process. The
-  build action writes the universe files in the daemon, through `:xdl-lsp-manifest` and the codec
-  of `:xdl-json` (§5.1).
+  files through `:xdl-lsp-manifest` (§5.1), and the result of the action, `SyncResult`. Its
+  dependencies, and what it takes from each, are in the comments of
+  `platforms/dsl/xdl-sync/build.gradle.kts`. In `tools/lib/`, the program takes the Tooling API as
+  its shaded jar, `gradle-tooling-api-shaded` (`configureAsDistributionToolClasspath` in
+  `DistributionToolsExtension.kt`). The program writes no JSON in its own process. The build
+  action writes the universe files in the daemon, through `:xdl-lsp-manifest` and the codec of
+  `:xdl-json` (§5.1).
 
 - **`:xdl-tooling-builders`** (`platforms/dsl/xdl-tooling-builders`): the part that the
   distribution runs in the daemon of the synced build, from its jar in `lib/plugins/`. It holds:
@@ -95,10 +89,9 @@ nothing unless someone runs the sync.
     `SchemaSourcesModelBuilder` for a project;
   - `UniverseBuilderServices`, which registers them (§5.2).
 
-  Its dependencies are `:xdl-tooling-models`, `:xdl-runtime`, `:xdl-api`, `:xdl-eval` and projects
-  of Gradle's core, with `:xdl-lsp-manifest` `compileOnly`, for constants of the format. What it
-  takes from each is in the comments of `platforms/dsl/xdl-tooling-builders/build.gradle.kts`. It is
-  not published.
+  It takes `:xdl-lsp-manifest` `compileOnly`, for constants of the format. Its dependencies, and
+  what it takes from each, are in the comments of
+  `platforms/dsl/xdl-tooling-builders/build.gradle.kts`. It is not published.
 
 - **`:xdl-tooling-models`** (`platforms/dsl/xdl-tooling-models`): the model interfaces that cross
   the Tooling API. Its jar is in `lib/plugins/` and in `tools/lib/`. It takes the Kotlin standard
@@ -173,10 +166,7 @@ The name, the atomic write and the content of the manifest are specified in
   addresses of its universes, with `<N>` one above the highest existing one. The manifest is the
   last write of the sync, so it lists only universe files that exist. A consumer that loads the
   highest `<N>` then never reads a partly written generation, nor one that lists a missing file.
-  The code does not meet this today when `sync` is given a directory below the root build's, such
-  as a subproject's. It writes the manifest under that directory, while the universe files are
-  under the root build's (`docs/specs/multiverse-manifest.md` §1). The `TODO` in the doc comment
-  of `performSync` in `:xdl-sync` states the work.
+  The code does not meet this today when `sync` is given a directory below the root build's (§6).
 - **No sync prunes.** Each sync adds a generation, and leaves the older manifests and universe
   files in place. They are cheap to keep, human-readable and diffable. The `gc` command deletes
   them when someone runs it (§6).
@@ -229,8 +219,9 @@ schemas, `SchemaArtifacts.schemaRoots` for the schema roots of a classpath with 
 component, `ClasspathSchemaLoader` for the schemas of a root and the descriptors of a jar, and
 `UniverseComposer` for the composition of a build
 (`platforms/dsl/docs/xdl/builtin-ecosystem-schemas.md`, "The universe composition and the
-sync/LSP hand-off"). They build no registry and evaluate nothing. A universe holds members and
-selectors, and the language server assembles the registry of each. `SettingsRegistryAssembler`,
+sync/LSP hand-off"). They build no registry and evaluate nothing. A universe holds selectors,
+members and, on a build-scripts universe, the plugin defaults of the build, and the language server
+assembles the registry of each. `SettingsRegistryAssembler`,
 which assembles the registry of a build, is the runtime's reader of the composition, and the
 builders never call it. The model stays small and the builders cheap, and every diagnostic of a
 universe is the language server's.
@@ -277,9 +268,10 @@ behind the command line.
 - **A verb first.** The command line opens with a verb, `sync`, `show`, `gc` or `help`, and each
   verb takes options of its own. A new command is a new verb, which leaves the options of the
   other verbs as they are.
-- **One build for each run of `sync`.** `sync` runs the build, writes one generation (§4) and
-  exits. It watches nothing. The person who runs it, or an editor, decides when to sync again. The
-  language server loads each new manifest by itself (§1).
+- **One generation for each run of `sync`.** `sync` runs the build, writes one generation (§4) and
+  exits. It runs the build a second time only when a universe file that the first run lists is
+  missing (`performSync` in `Sync.kt`). It watches nothing. The person who runs it, or an editor,
+  decides when to sync again. The language server loads each new manifest by itself (§1).
 - **The distribution of the build.** `sync` connects with `GradleConnector.forProjectDirectory` on
   the directory it is given. `--gradle-installation` maps to `useInstallation`. Without it, `sync`
   runs the build with the Gradle installation that holds the program, whatever the build's wrapper
@@ -352,10 +344,10 @@ file.
   which ships a descriptor and no schema: the first project's universe has a `library` selector
   over the second's source directory.
 
-Two schemas of jars with one document name are told apart by their owner. Two members of one
-document name and different texts are written to files of their own. These rules, and the places
-where the code does not meet them, are in `docs/specs/multiverse-manifest.md` §1 and §4.3, with the
-`TODO`s at `derivedMembers` and at `MultiverseAssembler.assemble`. No scenario covers them.
+The document names of the members of jars, and the files that hold their texts, follow
+`docs/specs/multiverse-manifest.md` §1 and §4.3, which state where the code does not meet them (the
+`TODO`s at `derivedMembers` and at `MultiverseAssembler.assemble`). No scenario has two jars of one
+file name, or two texts of one document name.
 
 ## 8. Test harness
 
@@ -366,10 +358,9 @@ where the code does not meet them, are in `docs/specs/multiverse-manifest.md` §
   distribution to `sync` as `--gradle-installation`, since the program runs there from the classes
   of its project, which no installation holds (`DistributionUnderTest`).
 - **A scenario.** A scenario file declares the files of a build tree, the binary jars to write into
-  it, and the expected universes as a text dump. The format is at `SyncScenarioLoader`. The dump
-  holds the kind, the build, the project, the selectors and the members of each universe, with
-  `<buildDir>` for the directory of the build. It holds no content address, which the bytes of a
-  universe file determine.
+  it, and the expected universes as a text dump. The format is at `SyncScenarioLoader`, and the
+  dump is the text of `dumpUniverses` in `SyncGoldenSpec.kt`, with `<buildDir>` for the directory of
+  the build. It holds no content address, which the bytes of a universe file determine.
 - **The builders under test.** The builders that a scenario runs are those of the distribution
   under test (§5.2). No task of the build passes their jar to the test.
 - **Slow, and the one faithful way.** Each scenario runs a real build, which is slow. It is the one
@@ -396,15 +387,14 @@ the universes of a build as of its last sync, and loads a new generation when on
 1. **Module split**: the model interfaces are in `:xdl-tooling-models`, the builders in
    `:xdl-tooling-builders`, and the build action with the program in `:xdl-sync` (§2). None of the
    three is published.
-2. **Builder output**: members and selectors only, with no diagnostic of a build or an evaluation
-   in the JSON (§5.3).
+2. **Builder output**: selectors, members and, on a build-scripts universe, the plugin defaults of
+   the build, with no diagnostic of a build or an evaluation in the JSON (§5.3).
 3. **Build enumeration**: every editable build, `buildSrc` included, has a build-scripts universe
    of its own, so that its own `*.gradle.xdl` scripts can be edited with the language server. The
    schemas of `buildSrc` reach no universe of another build (§5.3). The builders are registered in
    `buildSrc` (§7, scenario 11).
-4. **Lifecycle**: one build for each run of `sync`, which a person or an editor starts. No sync
-   prunes, and `gc` deletes the older generations (§4 and §6).
-5. **The version of the Tooling API** follows the Gradle line of the distribution that the sync
-   drives. The Tooling API is tolerant across versions, so the pin is about the match, not about
-   resolution. The program takes the Tooling API of this build, `:tooling-api`, so it is of the
-   version of the distribution that ships it in `tools/`.
+4. **Lifecycle**: one generation for each run of `sync`, which a person or an editor starts. No
+   sync prunes, and `gc` deletes the older generations (§4 and §6).
+5. **The version of the Tooling API**: the program takes the Tooling API of this build,
+   `:tooling-api`, so it is of the version of the distribution that ships it in `tools/`, the
+   distribution that `sync` drives unless `--gradle-installation` names another (§6).

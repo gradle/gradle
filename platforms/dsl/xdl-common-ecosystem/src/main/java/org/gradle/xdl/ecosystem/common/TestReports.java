@@ -18,9 +18,10 @@ package org.gradle.xdl.ecosystem.common;
 
 import org.gradle.api.file.DirectoryProperty;
 
+// TODO: Expose this type from a built-in ecosystem, or delete it. No ecosystem of the distribution
+// exposes or fills it.
 /**
- * The test report locations of a JVM build model, populated by the reaction from the registered
- * {@code test} task. Exposed by the {@code JavaLibraryModel}.
+ * The report directories of a test task: that of its HTML report and that of its JUnit XML results.
  */
 public interface TestReports {
 

@@ -81,19 +81,21 @@ import java.util.stream.Collectors
  * reads the reactions and the plugin defaults of the applied settings plugins from their classes, the carriers
  * (§9.3c). It reports each located error and warning through [problems].
  *
- * Two environments run it. One is a Gradle distribution, which routes the scripts to [XdlScriptPluginFactory], with
- * [RoutedHost]. The other is an init-script harness over a stock Gradle, which the tests of this module run. Within
- * this class, the two differ only in the [SettingsHost] seam and in three fallbacks for what the harness lacks:
+ * A Gradle distribution runs it. The distribution routes the scripts to [XdlScriptPluginFactory], which runs this class
+ * with [RoutedHost], the one implementation of the [SettingsHost] seam. This class has a fallback for each of three
+ * cases:
  *
  * - no [UniverseCompositionHolder] is registered, and the settings evaluation freezes no composition;
- * - its Gradle home has no embedded repository ([addDistributionRepository]);
- * - its project descriptors name no `.gradle.xdl` build file ([xdlBuildFile]).
+ * - the Gradle home has no embedded repository ([addDistributionRepository]);
+ * - a project descriptor names no `.gradle.xdl` build file ([xdlBuildFile]).
+ *
+ * Which of them a distribution reaches is `platforms/dsl/docs/xdl/gradle-scripting-language.md` §5.
  */
 internal class XdlApply(private val problems: XdlProblems) {
 
     /**
-     * The mechanics of the settings evaluation that differ between the two environments of [XdlApply]. [RoutedHost]
-     * holds those of a distribution, and another implementation states at each member why it deviates from them.
+     * The mechanics of the settings evaluation that depend on the environment of [XdlApply]. [RoutedHost] holds those
+     * of a distribution, and another implementation states at each member why it deviates from them.
      */
     interface SettingsHost {
         /**
@@ -589,8 +591,7 @@ internal class XdlApply(private val problems: XdlProblems) {
         // Gradle sets the build file of each project from its descriptor when it creates the project, before
         // `projectsLoaded`. Unless the descriptor changed since, it names the file of the project here. A distribution
         // resolves it to the `.gradle.xdl` script of the project, also one that a settings plugin renamed through
-        // `buildFileName`. Under the harness, the descriptor names the default `build.gradle`, and the script is
-        // `BUILD_FILE` in the project directory.
+        // `buildFileName`. When the descriptor names another file, the script is `BUILD_FILE` in the project directory.
         val resolved = descriptor.buildFile
         return if (resolved.name.endsWith(XDL_BUILD_FILE_SUFFIX)) resolved else File(descriptor.projectDir, BUILD_FILE)
     }
