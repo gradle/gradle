@@ -1,0 +1,201 @@
+# See `isDefaultsSlot` in `JavaGenerator.kt`, and `docs/specs/defaults-as-typed-data.md` §3.2 for the slot.
+
+- name: a trait-carried [default] slot generates no accessor, but sibling properties still do
+  schema: |
+    package org.example
+
+    trait DefaultsHost {
+      defaults: [default]?
+    }
+
+    root JavaLibrary with DefaultsHost {
+      javaLib {
+        version: Int
+      }
+    }
+  java:
+    org/example/JavaLibrary.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface JavaLibrary extends RootFacade, DefaultsHost {
+          Provider<Integer> version();
+
+          static JavaLibrary from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new JavaLibrary.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements JavaLibrary {
+              private final Provider<Integer> version$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+          }
+      }
+    org/example/DefaultsHost.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.Facade;
+
+      public interface DefaultsHost extends Facade {
+      }
+
+- name: a [default] slot declared directly on a root generates no accessor
+  schema: |
+    package org.example
+
+    root Legacy {
+      legacy {
+        title: String
+        defaults: [default]?
+      }
+    }
+  java:
+    org/example/Legacy.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Legacy extends RootFacade {
+          Provider<String> title();
+
+          static Legacy from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Legacy.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Legacy {
+              private final Provider<String> title$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String title$Value = node$.field("title").asString();
+                  this.title$ = providers$.provider(() -> title$Value);
+              }
+
+              @Override public Provider<String> title() { return title$; }
+          }
+      }
+
+# region The element type of a slot
+# See `isDefaultRule` in `JavaGenerator.kt`.
+
+- name: a record named `default` is an ordinary facade; only the bare builtin is the slot
+  schema: |
+    package org.example
+
+    record default {
+      x: Int
+    }
+
+    root Host {
+      host {
+        defaults: [default]
+        reals: [org.example.default]
+      }
+    }
+
+  java:
+    org/example/Host.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Host extends RootFacade {
+          Provider<List<default_>> reals();
+
+          static Host from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Host.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Host {
+              private final Provider<List<default_>> reals$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  List<default_> reals$Value = node$.field("reals").asList(n$ -> default_.from(n$, providers$));
+                  this.reals$ = providers$.provider(() -> reals$Value);
+              }
+
+              @Override public Provider<List<default_>> reals() { return reals$; }
+          }
+      }
+    org/example/default_.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// xdl record `default`.
+      public interface default_ extends Facade {
+          Provider<Integer> x();
+
+          static default_ from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new default_.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements default_ {
+              private final Provider<Integer> x$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer x$Value = node$.field("x").asInt();
+                  this.x$ = providers$.provider(() -> x$Value);
+              }
+
+              @Override public Provider<Integer> x() { return x$; }
+          }
+      }
+- name: a transparent alias to the `default` builtin is a slot, not a list of a generated type
+  schema: |
+    package org.example
+
+    type Rules = default
+
+    root Host {
+      host {
+        defaults: [Rules]
+        name: String
+      }
+    }
+  java:
+    org/example/Host.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Host extends RootFacade {
+          Provider<String> name();
+
+          static Host from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Host.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Host {
+              private final Provider<String> name$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String name$Value = node$.field("name").asString();
+                  this.name$ = providers$.provider(() -> name$Value);
+              }
+
+              @Override public Provider<String> name() { return name$; }
+          }
+      }
+# endregion

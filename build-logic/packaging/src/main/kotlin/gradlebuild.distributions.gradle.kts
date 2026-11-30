@@ -34,6 +34,7 @@ import gradlebuild.instrumentation.extensions.InstrumentationMetadataExtension.C
 import gradlebuild.instrumentation.extensions.InstrumentationMetadataExtension.Companion.INSTRUMENTED_SUPER_TYPES_MERGE_TASK
 import gradlebuild.instrumentation.extensions.InstrumentationMetadataExtension.Companion.UPGRADED_PROPERTIES_MERGE_TASK
 import gradlebuild.kotlindsl.generator.tasks.GenerateKotlinExtensionsForGradleApi
+import java.util.jar.JarFile
 import gradlebuild.packaging.GradleDistributionSpecs.allDistributionSpec
 import gradlebuild.packaging.GradleDistributionSpecs.binDistributionSpec
 import gradlebuild.packaging.GradleDistributionSpecs.docsDistributionSpec
@@ -202,7 +203,14 @@ dependencies {
 }
 val gradleApiKotlinExtensions = tasks.register<GenerateKotlinExtensionsForGradleApi>("gradleApiKotlinExtensions") {
     sharedRuntimeClasspath.from(kotlinDslSharedRuntimeClasspath)
-    classpath.from(runtimeClasspath)
+    classpath.from(
+        runtimeClasspath.filter { jar ->
+            // A jar carrying the opt-out marker contributes neither plugin-id accessors nor API type
+            // extensions — the XDL ecosystem carriers and schema libraries, whose ids/facades must
+            // not become generated public API yet (they are meant to be used from XDL), and the XDL
+            // code generator, whose id `xdl-gradle-plugin` must not either.
+            !(jar.name.endsWith(".jar") && jar.isFile && JarFile(jar).use { opened -> opened.getEntry(gradlebuild.packaging.NO_KOTLIN_DSL_EXTENSIONS_MARKER) != null })
+    })
     sources.from(gradleApiSources)
     destinationDirectory = layout.buildDirectory.dir("generated-sources/kotlin-dsl-extensions")
 }

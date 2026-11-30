@@ -1,0 +1,491 @@
+# See `renderRefinement` and `renderSymbolEnum` in `JavaGenerator.kt`, and `TypeRendering.property` for the
+# accessor of a property of a refinement type.
+
+- name: Int refinement → record; its properties are leaves (required, optional, list)
+  schema: |
+    package org.example
+
+    type Port = Int where it in 1..65535
+
+    root Server {
+      server {
+        port: Port
+        altPort: Port?
+        ports: [Port]
+      }
+    }
+  java:
+    org/example/Port.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public record Port(int value) {
+          public static Port from(ConfigurationNode node$) {
+              return new Port(node$.asInt());
+          }
+      }
+    org/example/Server.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Server extends RootFacade {
+          Provider<Port> port();
+
+          Provider<Port> altPort();
+
+          Provider<List<Port>> ports();
+
+          static Server from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Server.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Server {
+              private final Provider<Port> port$;
+              private final Provider<Port> altPort$;
+              private final Provider<List<Port>> ports$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Port port$Value = Port.from(node$.field("port"));
+                  this.port$ = providers$.provider(() -> port$Value);
+                  Port altPort$Value = node$.findField("altPort").map(Port::from).orElse(null);
+                  this.altPort$ = providers$.provider(() -> altPort$Value);
+                  List<Port> ports$Value = node$.field("ports").asList(Port::from);
+                  this.ports$ = providers$.provider(() -> ports$Value);
+              }
+
+              @Override public Provider<Port> port() { return port$; }
+              @Override public Provider<Port> altPort() { return altPort$; }
+              @Override public Provider<List<Port>> ports() { return ports$; }
+          }
+      }
+
+- name: a refinement-keyed map → Provider<Map<P, V>> with P::from as the key mapper
+  # See `docs/specs/map-key-types.md` §1 for a refinement as a map key.
+  schema: |
+    package org.example
+
+    type Port = Int where it in 1..65535
+
+    root Cfg {
+      cfg {
+        byPort: [Port: String]
+      }
+    }
+  java:
+    org/example/Cfg.java: |
+      package org.example;
+
+      import java.util.Map;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Cfg extends RootFacade {
+          Provider<Map<Port, String>> byPort();
+
+          static Cfg from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Cfg.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Cfg {
+              private final Provider<Map<Port, String>> byPort$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Map<Port, String> byPort$Value = node$.field("byPort").asMap(Port::from, ConfigurationNode::asString);
+                  this.byPort$ = providers$.provider(() -> byPort$Value);
+              }
+
+              @Override public Provider<Map<Port, String>> byPort() { return byPort$; }
+          }
+      }
+
+- name: an enum-keyed map → Provider<Map<R, V>> with R::from as the key mapper
+  schema: |
+    package org.example
+
+    type Mode = Symbol where it in [:fast, :slow]
+
+    root Cfg {
+      cfg {
+        byMode: [Mode: String]
+      }
+    }
+  java:
+    org/example/Cfg.java: |
+      package org.example;
+
+      import java.util.Map;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Cfg extends RootFacade {
+          Provider<Map<Mode, String>> byMode();
+
+          static Cfg from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Cfg.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Cfg {
+              private final Provider<Map<Mode, String>> byMode$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Map<Mode, String> byMode$Value = node$.field("byMode").asMap(Mode::from, ConfigurationNode::asString);
+                  this.byMode$ = providers$.provider(() -> byMode$Value);
+              }
+
+              @Override public Provider<Map<Mode, String>> byMode() { return byMode$; }
+          }
+      }
+
+- name: String refinement → record over String
+  schema: |
+    package org.example
+
+    type PackageName = String where it matches r"[a-z][a-z0-9-]*"
+
+    root Pkg {
+      pkg {
+        name: PackageName
+      }
+    }
+  java:
+    org/example/PackageName.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public record PackageName(String value) {
+          public static PackageName from(ConfigurationNode node$) {
+              return new PackageName(node$.asString());
+          }
+      }
+    org/example/Pkg.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Pkg extends RootFacade {
+          Provider<PackageName> name();
+
+          static Pkg from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Pkg.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Pkg {
+              private final Provider<PackageName> name$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  PackageName name$Value = PackageName.from(node$.field("name"));
+                  this.name$ = providers$.provider(() -> name$Value);
+              }
+
+              @Override public Provider<PackageName> name() { return name$; }
+          }
+      }
+
+- name: a doc comment on a refinement alias renders as Javadoc on its record
+  schema: |
+    package org.example
+
+    /// A TCP/UDP port number.
+    type Port = Int where it in 1..65535
+
+    root Server {
+      server {
+        port: Port
+      }
+    }
+  java:
+    org/example/Port.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// A TCP/UDP port number.
+      public record Port(int value) {
+          public static Port from(ConfigurationNode node$) {
+              return new Port(node$.asInt());
+          }
+      }
+
+- name: Symbol set refinement → Java enum; its properties are leaves (Provider, list, map)
+  schema: |
+    package org.example
+
+    /// Verbosity.
+    type LogLevel = Symbol where it in [:trace, :debug, :for]
+
+    root Logger {
+      logger {
+        level: LogLevel
+        fallback: LogLevel?
+        levels: [LogLevel]
+        byName: [String: LogLevel]
+      }
+    }
+  java:
+    org/example/LogLevel.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// Verbosity.
+      public enum LogLevel {
+          trace,
+          debug,
+
+          /// xdl symbol `for`.
+          for_;
+
+          /// The xdl symbol this constant stands for, as a configuration writes it (without the leading `:`).
+          @Override public String toString() {
+              return switch (this) {
+                  case trace -> "trace";
+                  case debug -> "debug";
+                  case for_ -> "for";
+              };
+          }
+
+          public static LogLevel from(ConfigurationNode node$) {
+              return switch (node$.asString()) {
+                  case "trace" -> trace;
+                  case "debug" -> debug;
+                  case "for" -> for_;
+                  default -> throw new IllegalStateException("unexpected LogLevel symbol: " + node$.asString());
+              };
+          }
+      }
+    org/example/Logger.java: |
+      package org.example;
+
+      import java.util.List;
+      import java.util.Map;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Logger extends RootFacade {
+          Provider<LogLevel> level();
+
+          Provider<LogLevel> fallback();
+
+          Provider<List<LogLevel>> levels();
+
+          Provider<Map<String, LogLevel>> byName();
+
+          static Logger from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Logger.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Logger {
+              private final Provider<LogLevel> level$;
+              private final Provider<LogLevel> fallback$;
+              private final Provider<List<LogLevel>> levels$;
+              private final Provider<Map<String, LogLevel>> byName$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  LogLevel level$Value = LogLevel.from(node$.field("level"));
+                  this.level$ = providers$.provider(() -> level$Value);
+                  LogLevel fallback$Value = node$.findField("fallback").map(LogLevel::from).orElse(null);
+                  this.fallback$ = providers$.provider(() -> fallback$Value);
+                  List<LogLevel> levels$Value = node$.field("levels").asList(LogLevel::from);
+                  this.levels$ = providers$.provider(() -> levels$Value);
+                  Map<String, LogLevel> byName$Value = node$.field("byName").asMap(ConfigurationNode::asString, LogLevel::from);
+                  this.byName$ = providers$.provider(() -> byName$Value);
+              }
+
+              @Override public Provider<LogLevel> level() { return level$; }
+              @Override public Provider<LogLevel> fallback() { return fallback$; }
+              @Override public Provider<List<LogLevel>> levels() { return levels$; }
+              @Override public Provider<Map<String, LogLevel>> byName() { return byName$; }
+          }
+      }
+
+- name: a Symbol refinement with a non-set predicate stays a record, not an enum
+  # See `enumMembers` in `JavaGenerator.kt`.
+  schema: |
+    package org.example
+
+    type Locked = Symbol where it == :on
+
+    root Toggle {
+      toggle {
+        mode: Locked
+      }
+    }
+  java:
+    org/example/Locked.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public record Locked(String value) {
+          public static Locked from(ConfigurationNode node$) {
+              return new Locked(node$.asString());
+          }
+      }
+    org/example/Toggle.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Toggle extends RootFacade {
+          Provider<Locked> mode();
+
+          static Toggle from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Toggle.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Toggle {
+              private final Provider<Locked> mode$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Locked mode$Value = Locked.from(node$.field("mode"));
+                  this.mode$ = providers$.provider(() -> mode$Value);
+              }
+
+              @Override public Provider<Locked> mode() { return mode$; }
+          }
+      }
+
+- name: repeated set members collapse to one enum constant, first occurrence wins
+  # See `enumMembers` in `JavaGenerator.kt`.
+  schema: |
+    package org.example
+
+    type Mode = Symbol where it in [:fast, :slow, :fast]
+
+    root Runner {
+      runner {
+        mode: Mode
+      }
+    }
+  java:
+    org/example/Mode.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public enum Mode {
+          fast,
+          slow;
+
+          /// The xdl symbol this constant stands for, as a configuration writes it (without the leading `:`).
+          @Override public String toString() {
+              return switch (this) {
+                  case fast -> "fast";
+                  case slow -> "slow";
+              };
+          }
+
+          public static Mode from(ConfigurationNode node$) {
+              return switch (node$.asString()) {
+                  case "fast" -> fast;
+                  case "slow" -> slow;
+                  default -> throw new IllegalStateException("unexpected Mode symbol: " + node$.asString());
+              };
+          }
+      }
+
+- name: a Symbol set refinement over a transparent alias base is still an enum
+  # See `TypeRendering.baseKindOf`.
+  schema: |
+    package org.example
+
+    type Sym = Symbol
+    type Mode = Sym where it in [:a, :b]
+
+    root Runner {
+      runner {
+        mode: Mode
+      }
+    }
+  java:
+    org/example/Mode.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public enum Mode {
+          a,
+          b;
+
+          /// The xdl symbol this constant stands for, as a configuration writes it (without the leading `:`).
+          @Override public String toString() {
+              return switch (this) {
+                  case a -> "a";
+                  case b -> "b";
+              };
+          }
+
+          public static Mode from(ConfigurationNode node$) {
+              return switch (node$.asString()) {
+                  case "a" -> a;
+                  case "b" -> b;
+                  default -> throw new IllegalStateException("unexpected Mode symbol: " + node$.asString());
+              };
+          }
+      }
+
+- name: Float refinement → record over double
+  # See `TypeRendering.primitiveLeaf`.
+  schema: |
+    package org.example
+
+    type Ratio = Float where it in 0.0..1.0
+
+    root Mix {
+      mix {
+        ratio: Ratio
+      }
+    }
+  java:
+    org/example/Ratio.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public record Ratio(double value) {
+          public static Ratio from(ConfigurationNode node$) {
+              return new Ratio(node$.asFloat());
+          }
+      }
+
+- name: Bool refinement → record over boolean
+  schema: |
+    package org.example
+
+    type Flag = Bool where it == true
+
+    root Toggles {
+      toggles {
+        flag: Flag
+      }
+    }
+  java:
+    org/example/Flag.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public record Flag(boolean value) {
+          public static Flag from(ConfigurationNode node$) {
+              return new Flag(node$.asBool());
+          }
+      }

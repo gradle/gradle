@@ -1,0 +1,203 @@
+# See `Codegen.generate` for the library set, the schemas of `importedSchemas:`.
+
+- name: imported trait resolves into a source-set root via package import
+  schemas:
+    consumer.xdls: |
+      package org.consumer
+      import org.shared
+
+      root MyLib with JavaComponent {
+        myLib {
+          version: Int
+        }
+      }
+  importedSchemas:
+    shared.xdls: |
+      package org.shared
+
+      trait JavaComponent {
+        javaVersion: Int
+      }
+  java:
+    org/consumer/MyLib.java: |
+      package org.consumer;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+      import org.shared.JavaComponent;
+
+      public interface MyLib extends RootFacade, JavaComponent {
+          Provider<Integer> version();
+
+          static MyLib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new MyLib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements MyLib {
+              private final Provider<Integer> version$;
+              private final Provider<Integer> javaVersion$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+                  Integer javaVersion$Value = node$.field("javaVersion").asInt();
+                  this.javaVersion$ = providers$.provider(() -> javaVersion$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+              @Override public Provider<Integer> javaVersion() { return javaVersion$; }
+          }
+      }
+
+- name: imported records are absent from codegen output
+  schemas:
+    consumer.xdls: |
+      package org.consumer
+
+      root Project {
+        myProj {
+          name: String
+        }
+      }
+  importedSchemas:
+    shared.xdls: |
+      package org.shared
+
+      record OnlyImported {
+        n: Int
+      }
+
+      trait OnlyImportedTrait {
+        x: String
+      }
+
+  java:
+    org/consumer/Project.java: |
+      package org.consumer;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Project extends RootFacade {
+          Provider<String> name();
+
+          static Project from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Project.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Project {
+              private final Provider<String> name$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String name$Value = node$.field("name").asString();
+                  this.name$ = providers$.provider(() -> name$Value);
+              }
+
+              @Override public Provider<String> name() { return name$; }
+          }
+      }
+
+- name: registry collision between source-set and imported emits error pointing at imported file
+  schemas:
+    consumer.xdls: |
+      package org.shared
+
+      trait JavaComponent {
+        javaVersion: Int
+      }
+  importedSchemas:
+    shared.xdls: |
+      package org.shared
+
+      trait JavaComponent {
+        javaVersion: Int
+      }
+  errors: |
+    shared.xdls:3:1:duplicate declaration of 'org.shared.JavaComponent'; first declared at consumer.xdls:3:1
+
+- name: missing import — source-set schema references a name not in any schema
+  schemas:
+    consumer.xdls: |
+      package org.consumer
+
+      root MyLib with NotInAnySchema {
+        myLib {
+          version: Int
+        }
+      }
+  importedSchemas:
+    shared.xdls: |
+      package org.shared
+
+      trait JavaComponent {
+        javaVersion: Int
+      }
+  errors: |
+    consumer.xdls:3:17:unresolved reference 'NotInAnySchema'
+
+- name: an imported Symbol set refinement is an enum leaf, and generates no file here
+  # `TypeRendering.generatedAlias` reads an alias of a library as it reads one of the source set.
+  schemas:
+    consumer.xdls: |
+      package org.consumer
+      import org.shared
+
+      root MyLib with Logged {
+        myLib {
+          level: LogLevel
+          levels: [LogLevel]
+        }
+      }
+  importedSchemas:
+    shared.xdls: |
+      package org.shared
+
+      type LogLevel = Symbol where it in [:trace, :debug]
+
+      trait Logged {
+        fallback: LogLevel?
+      }
+  java:
+    org/consumer/MyLib.java: |
+      package org.consumer;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+      import org.shared.LogLevel;
+      import org.shared.Logged;
+
+      public interface MyLib extends RootFacade, Logged {
+          Provider<LogLevel> level();
+
+          Provider<List<LogLevel>> levels();
+
+          static MyLib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new MyLib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements MyLib {
+              private final Provider<LogLevel> level$;
+              private final Provider<List<LogLevel>> levels$;
+              private final Provider<LogLevel> fallback$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  LogLevel level$Value = LogLevel.from(node$.field("level"));
+                  this.level$ = providers$.provider(() -> level$Value);
+                  List<LogLevel> levels$Value = node$.field("levels").asList(LogLevel::from);
+                  this.levels$ = providers$.provider(() -> levels$Value);
+                  LogLevel fallback$Value = node$.findField("fallback").map(LogLevel::from).orElse(null);
+                  this.fallback$ = providers$.provider(() -> fallback$Value);
+              }
+
+              @Override public Provider<LogLevel> level() { return level$; }
+              @Override public Provider<List<LogLevel>> levels() { return levels$; }
+              @Override public Provider<LogLevel> fallback() { return fallback$; }
+          }
+      }
