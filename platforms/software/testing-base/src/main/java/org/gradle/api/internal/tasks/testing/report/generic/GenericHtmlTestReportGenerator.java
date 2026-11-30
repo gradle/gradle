@@ -16,8 +16,8 @@
 
 package org.gradle.api.internal.tasks.testing.report.generic;
 
+import com.google.common.base.Predicates;
 import com.google.common.collect.ArrayListMultimap;
-import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.ListMultimap;
 import com.google.common.collect.Multimaps;
@@ -57,7 +57,11 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -163,24 +167,15 @@ public abstract class GenericHtmlTestReportGenerator implements TestReportGenera
                 }
 
                 private void queueTree(BuildOperationQueue<RunnableBuildOperation> queue, TestTreeModel tree, HtmlReportBuilder output) {
-                    ImmutableList.Builder<TestTreeModel> requestsBuilder = ImmutableList.builder();
-                    requestsBuilder.add(tree);
-
                     for (TestTreeModel childTree : tree.getChildren()) {
-                        // A container also emits all of its leaf children
-                        if (childTree.getChildren().isEmpty()) {
-                            // Skip generating separate HTML files for leaves that don't need them
-                            if (childTree.hasUsefulDetails()) {
-                                requestsBuilder.add(childTree);
-                            }
-                        } else {
+                        if (!childTree.getChildren().isEmpty()) {
                             queueTree(queue, childTree, output);
                         }
                     }
                     // This is mostly I/O, so run it unconstrained to allow more parallelism
                     queue.addUnconstrained(new HtmlReportFileGenerator(
                         shrink,
-                        requestsBuilder.build(),
+                        tree,
                         output,
                         outputReaders,
                         rootDisplayNames
@@ -205,20 +200,20 @@ public abstract class GenericHtmlTestReportGenerator implements TestReportGenera
 
     private static final class HtmlReportFileGenerator implements RunnableBuildOperation {
         private final boolean shrink;
-        private final List<TestTreeModel> requests;
+        private final TestTreeModel container;
         private final HtmlReportBuilder output;
         private final List<TestOutputReader> outputReaders;
         private final List<String> rootDisplayNames;
 
         HtmlReportFileGenerator(
             boolean shrink,
-            List<TestTreeModel> requests,
+            TestTreeModel container,
             HtmlReportBuilder output,
             List<TestOutputReader> outputReaders,
             List<String> rootDisplayNames
         ) {
             this.shrink = shrink;
-            this.requests = requests;
+            this.container = container;
             this.output = output;
             this.outputReaders = outputReaders;
             this.rootDisplayNames = rootDisplayNames;
@@ -226,19 +221,31 @@ public abstract class GenericHtmlTestReportGenerator implements TestReportGenera
 
         @Override
         public BuildOperationDescriptor.Builder description() {
-            return BuildOperationDescriptor.displayName(
-                "Generate generic HTML test report for " + requests.stream()
-                    .map(r -> r.getPath().toString())
-                    .collect(Collectors.joining(", "))
-            );
+            return BuildOperationDescriptor.displayName("Generate generic HTML test report for " + container.getPath());
         }
 
         @Override
         public void run(BuildOperationContext context) {
-            GenericPageRenderer renderer = new GenericPageRenderer(shrink, outputReaders, rootDisplayNames);
-            for (TestTreeModel request : requests) {
-                output.renderHtmlPage(HtmlTestReportPathBuilder.buildFilePathForModel(shrink, request), request, renderer);
+            // A leaf is only linked from the page of its container, so rendering the leaves first is enough to know which
+            // of them have a page when rendering the container
+            Set<TestTreeModel> leavesWithPages = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (TestTreeModel child : container.getChildren()) {
+                // Skip generating separate HTML files for leaves that don't need them
+                if (child.getChildren().isEmpty() && child.hasUsefulDetails()) {
+                    // Leaves have no children to link to
+                    renderPage(child, Predicates.alwaysFalse());
+                    leavesWithPages.add(child);
+                }
             }
+            renderPage(container, model -> !model.getChildren().isEmpty() || leavesWithPages.contains(model));
+        }
+
+        private void renderPage(TestTreeModel model, Predicate<TestTreeModel> hasPage) {
+            output.renderHtmlPage(
+                HtmlTestReportPathBuilder.buildFilePathForModel(shrink, model),
+                model,
+                new GenericPageRenderer(shrink, outputReaders, rootDisplayNames, hasPage)
+            );
         }
     }
 
