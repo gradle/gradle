@@ -1428,7 +1428,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
 
     @Issue("https://github.com/gradle/gradle/issues/29872")
     @RequiredFeature(feature = GradleMetadataResolveRunner.GRADLE_METADATA, value = "true")
-    def "applies rules of a rich attribute type to the attribute values requested by a published dependency"(List<String> producerFlavors, boolean applyRules) {
+    def "applies rules of a rich attribute type to the attribute values requested by a published dependency"(List<String> producerFlavors, boolean applyRules, boolean shouldSucceed) {
         given:
         // The published metadata of the dependency declares the requested attribute value as a String
         repository {
@@ -1488,14 +1488,14 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
             allowAll()
         }
 
-        if (applyRules) {
+        if (shouldSucceed) {
             succeeds("checkDeps")
         } else {
             fails("checkDeps")
         }
 
         then:
-        if (applyRules) {
+        if (shouldSucceed) {
             String status = defaultStatus()
             resolve.expectGraph {
                 root(":", ":test:") {
@@ -1512,11 +1512,11 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         }
 
         where:
-        producerFlavors       | applyRules
-        ["second"]            | true
-        ["second"]            | false
-        ["second", "third"]   | true
-        ["second", "third"]   | false
+        producerFlavors     | applyRules || shouldSucceed
+        ["second"]          | true       || true
+        ["second"]          | false      || false
+        ["second", "third"] | true       || true
+        ["second", "third"] | false      || false
     }
 
     static String defaultStatus() {

@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.attributes.matching;
 
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Sets;
 import org.gradle.api.attributes.Attribute;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
@@ -24,11 +25,9 @@ import org.gradle.internal.Cast;
 import org.gradle.internal.component.model.AttributeMatchingExplanationBuilder;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collections;
-import java.util.List;
 import java.util.Set;
 import java.util.function.IntFunction;
 
@@ -73,13 +72,13 @@ class MultipleCandidateMatcher {
     private final ImmutableAttributes[] candidates;
     private final AttributeMatchingExplanationBuilder explanationBuilder;
 
-    private final List<Attribute<?>> requestedAttributeKeys;
+    private final Attribute<?>[] requestedAttributeKeys;
     private final BitSet compatible;
 
     /**
      * Cache of requested attribute values.
      */
-    private final @Nullable Object[] requestedAttributeValues;
+    private final Object[] requestedAttributeValues;
 
     /**
      * Cache of candidate attribute values for each requested attribute. Initialized by {@link #findCompatibleCandidates()}.
@@ -100,10 +99,18 @@ class MultipleCandidateMatcher {
         this.requested = requested;
         this.explanationBuilder = explanationBuilder;
 
-        this.requestedAttributeKeys = rehydrate(schema, requested);
-        this.requestedAttributeValues = getRequestedValues(requestedAttributeKeys, requested);
+        ImmutableList<ImmutableAttributesEntry<?>> requestedEntries = requested.getEntries().asList();
+        this.requestedAttributeKeys = new Attribute<?>[requestedEntries.size()];
+        this.requestedAttributeValues = new Object[requestedEntries.size()];
+        for (int a = 0; a < requestedEntries.size(); a++) {
+            ImmutableAttributesEntry<?> requestedEntry = requestedEntries.get(a);
+            // Use the attribute of the schema with the same name, so that the rules of the schema apply to it
+            Attribute<?> attribute = schema.tryRehydrate(requestedEntry.getKey());
+            requestedAttributeKeys[a] = attribute;
+            requestedAttributeValues[a] = requestedEntry.coerce(attribute);
+        }
 
-        this.candidateValues = new Object[candidates.length * requestedAttributeKeys.size()];
+        this.candidateValues = new Object[candidates.length * requestedAttributeKeys.length];
 
         this.compatible = new BitSet(candidates.length);
         compatible.set(0, candidates.length);
@@ -122,28 +129,6 @@ class MultipleCandidateMatcher {
         return disambiguateCompatibleCandidates();
     }
 
-    /**
-     * Returns the requested attributes keys, with each requested attribute key replaced by the attribute of the schema
-     * with the same name, so that the rules of the schema apply to it.
-     */
-    private static List<Attribute<?>> rehydrate(AttributeSelectionSchema schema, ImmutableAttributes requested) {
-        List<Attribute<?>> attributes = new ArrayList<>(requested.keySet().size());
-        for (Attribute<?> attribute : requested.keySet()) {
-            attributes.add(schema.tryRehydrate(attribute));
-        }
-        return attributes;
-    }
-
-    private static @Nullable Object[] getRequestedValues(List<Attribute<?>> requestedAttributes, ImmutableAttributes requested) {
-        @Nullable Object[] requestedAttributeValues = new Object[requestedAttributes.size()];
-        for (int a = 0; a < requestedAttributes.size(); a++) {
-            Attribute<?> attribute = requestedAttributes.get(a);
-            ImmutableAttributesEntry<?> requestedEntry = requested.findEntry(attribute.getName());
-            requestedAttributeValues[a] = requestedEntry != null ? requestedEntry.coerce(attribute) : null;
-        }
-        return requestedAttributeValues;
-    }
-
     private void findCompatibleCandidates() {
         if (requested.isEmpty()) {
             // Avoid iterating on candidates if there's no requested attribute
@@ -157,7 +142,7 @@ class MultipleCandidateMatcher {
     private void matchCandidate(int c) {
         int matchLength = 0;
 
-        for (int a = 0; a < requestedAttributeKeys.size(); a++) {
+        for (int a = 0; a < requestedAttributeKeys.length; a++) {
             MatchResult result = recordAndMatchCandidateValue(c, a);
             if (result == MatchResult.NO_MATCH) {
                 compatible.clear(c);
@@ -176,7 +161,7 @@ class MultipleCandidateMatcher {
 
     private MatchResult recordAndMatchCandidateValue(int c, int a) {
         Object requestedValue = requestedAttributeValues[a];
-        Attribute<?> attribute = requestedAttributeKeys.get(a);
+        Attribute<?> attribute = requestedAttributeKeys[a];
         ImmutableAttributesEntry<?> candidateEntry = candidates[c].findEntry(attribute.getName());
 
         if (candidateEntry == null) {
@@ -213,7 +198,7 @@ class MultipleCandidateMatcher {
                 continue;
             }
             int lengthOfOtherMatch = 0;
-            for (int a = 0; a < requestedAttributeKeys.size(); a++) {
+            for (int a = 0; a < requestedAttributeKeys.length; a++) {
                 if (getCandidateValue(c, a) == null) {
                     continue;
                 }
@@ -251,7 +236,7 @@ class MultipleCandidateMatcher {
     }
 
     private void disambiguateWithRequestedAttributeKeys(Attribute<?>[] extraAttributes) {
-        if (requestedAttributeKeys.isEmpty()) {
+        if (requestedAttributeKeys.length == 0) {
             return;
         }
         for (Attribute<?> extraAttribute : extraAttributes) {
@@ -288,7 +273,7 @@ class MultipleCandidateMatcher {
         // The sorted indices are [ 2, 0 ]
         // The unsorted indices are [ 1 ]
         //
-        final AttributeSelectionSchema.PrecedenceResult precedenceResult = schema.orderByPrecedence(requestedAttributeKeys);
+        final AttributeSelectionSchema.PrecedenceResult precedenceResult = schema.orderByPrecedence(Arrays.asList(requestedAttributeKeys));
 
         for (int a : precedenceResult.getSortedOrder()) {
             disambiguateRequestedAttribute(a);
@@ -316,7 +301,7 @@ class MultipleCandidateMatcher {
             return;
         }
 
-        Set<Object> matches = unsafeDisambiguate(requestedAttributeKeys.get(a), requestedAttributeValues[a], candidateValues);
+        Set<Object> matches = unsafeDisambiguate(requestedAttributeKeys[a], requestedAttributeValues[a], candidateValues);
         if (matches != null && matches.size() < candidateValues.size()) {
             // Remove any candidates which do not satisfy the disambiguation rule.
             for (int c = remaining.nextSetBit(0); c >= 0; c = remaining.nextSetBit(c + 1)) {
@@ -469,7 +454,7 @@ class MultipleCandidateMatcher {
     }
 
     private int getValueIndex(int c, int a) {
-        return c * requestedAttributeKeys.size() + a;
+        return c * requestedAttributeKeys.length + a;
     }
 
     private enum MatchResult {
