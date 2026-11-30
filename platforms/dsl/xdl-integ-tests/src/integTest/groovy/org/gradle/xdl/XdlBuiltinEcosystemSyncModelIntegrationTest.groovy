@@ -22,10 +22,11 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
  * The universe-composition hand-off to the sync model builders: what a build's schema universe is
  * made of is composed once by the settings apply and frozen into the build-scoped
  * {@code org.gradle.api.xdl.internal.UniverseCompositionHolder} service. An applied built-in
- * ecosystem's published library is an ordinary classpath root in it — the provider injects the
- * library into the settings classpath resolution (served by the distribution's embedded Maven
- * repository), so build evaluation and the sync/LSP universe see built-ins uniformly in the
- * resolution result. The service and the composition's whole reachable graph are API-layer types
+ * ecosystem's published library is an ordinary classpath root in it — core plugin resolution adds
+ * the library to the settings classpath ({@code CorePluginResolver}), and the provider adds the
+ * distribution's embedded Maven repository that serves it and pins its version, so build
+ * evaluation and the sync/LSP universe see built-ins uniformly in the resolution result. The
+ * service and the composition's whole reachable graph are API-layer types
  * (see {@code UniverseCompositionHolder}). This test pins the provider half of that contract against
  * a real distribution, reading the frozen composition exactly the way the model builders do; the
  * composition-to-universe-members half is unit-tested in {@code xdl-tooling-builders}.

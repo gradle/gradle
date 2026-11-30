@@ -26,9 +26,10 @@ import org.gradle.api.artifacts.component.ProjectComponentIdentifier
  * [CheckXdlStableContractCoverage]), which `codeQuality` runs.
  *
  * The consumers are the projects that the build script of the project lists in `xdlStableContractConsumers`, each of
- * which applies `gradlebuild.xdl-stable-contract-consumer`. The providers are the jars of every `org.gradle.xdl` module
- * of the `libs` catalog and of the `org.gradle.xdl` modules they depend on, resolved with the platform of the
- * distribution as a classpath of this build resolves them, with the test fixtures of each module that publishes them.
+ * which applies `gradlebuild.xdl-stable-contract-consumer`. The providers are the jars of the `org.gradle.xdl` modules
+ * of the `libs` catalog but those of `notProviders`, and of the `org.gradle.xdl` modules they depend on, resolved with
+ * the platform of the distribution as a classpath of this build resolves them, with the test fixtures of each module
+ * that publishes them.
  */
 
 plugins {
