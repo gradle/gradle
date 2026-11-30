@@ -319,6 +319,9 @@ platform("dsl") {
     subproject("xdl-plugins")
     subproject("xdl-provider")
     subproject("xdl-runtime")
+    subproject("xdl-sync")
+    subproject("xdl-tooling-builders")
+    subproject("xdl-tooling-models")
 }
 
 // Native Platform
