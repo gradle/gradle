@@ -32,7 +32,7 @@ public class OutputDirectoriesPropertyAnnotationHandler extends AbstractOutputPr
     public void validatePropertyMetadata(PropertyMetadata propertyMetadata, TypeValidationContext validationContext) {
         validateNotOfKind(validationContext::visitPropertyWarning, getAnnotationType(), "directories", REGULAR_FILE, propertyMetadata,
             "Annotate with @OutputFiles for regular files",
-            "Change the property type to DirectoryProperty for directories"
+            "Change the property type to hold directories, for example DirectoryProperty or ListProperty<Directory>"
         );
     }
 }
