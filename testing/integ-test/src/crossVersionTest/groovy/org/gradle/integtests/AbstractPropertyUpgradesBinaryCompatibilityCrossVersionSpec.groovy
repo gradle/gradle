@@ -20,9 +20,11 @@ import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.configuration.DefaultImportsReader
 import org.gradle.integtests.fixtures.CrossVersionIntegrationSpec
+import org.gradle.integtests.fixtures.executer.GradleExecuter
 import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.internal.lazy.Lazy
 
+import java.util.function.Consumer
 import java.util.function.Supplier
 
 /**
@@ -157,5 +159,16 @@ abstract class AbstractPropertyUpgradesBinaryCompatibilityCrossVersionSpec exten
             apply plugin: SomePlugin
         """
     }
-}
 
+    def succeedsWithPluginCompiledWithPreviousVersion(Consumer<GradleExecuter> additionalChecks = { }) {
+        version(previous).withTasks('assemble').inDirectory(file("producer")).run()
+
+        def currentExecuter = version(current)
+            .withTasks('tasks')
+            .withStacktraceEnabled()
+            .requireDaemon()
+            .requireIsolatedDaemons()
+        additionalChecks.accept(currentExecuter)
+        currentExecuter.run()
+    }
+}

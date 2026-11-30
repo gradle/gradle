@@ -16,9 +16,6 @@
 package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.TargetVersions
-import org.gradle.integtests.fixtures.executer.GradleExecuter
-
-import java.util.function.Consumer
 
 @TargetVersions("8.0.2")
 class PropertyUpgradesBinaryCompatibilityCrossVersionSpec extends AbstractPropertyUpgradesBinaryCompatibilityCrossVersionSpec {
@@ -88,17 +85,4 @@ class PropertyUpgradesBinaryCompatibilityCrossVersionSpec extends AbstractProper
             )
         }
     }
-
-    def succeedsWithPluginCompiledWithPreviousVersion(Consumer<GradleExecuter> additionalChecks = { }) {
-        version(previous).withTasks('assemble').inDirectory(file("producer")).run()
-
-        def currentExecuter = version(current)
-            .withTasks('tasks')
-            .withStacktraceEnabled()
-            .requireDaemon()
-            .requireIsolatedDaemons()
-        additionalChecks.accept(currentExecuter)
-        currentExecuter.run()
-    }
 }
-
