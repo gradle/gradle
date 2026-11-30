@@ -147,15 +147,6 @@ If your build asserts on an attribute value read from a `ResolutionResult` or fr
 Build operations and published Gradle Module Metadata already reported the name, so assertions against those are unaffected.
 Do not reintroduce the old string by overriding `getName()` to return `toString()`; see <<variant_attributes.adoc#sec:creating-attributes, Creating attributes>> for why the two must agree.
 
-[[file_annotation_property_type_mismatch]]
-==== File annotations must match the property type
-
-Gradle now reports a validation error when a file annotation does not match the kind of location the property type represents, for example `@InputFile` on a `DirectoryProperty`, or `@OutputDirectory` on a `ConfigurableFileCollection`.
-Previously, some of these combinations were accepted.
-
-To fix the error, use the annotation that matches the property type, or change the property type.
-See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
-
 [[v9_upgrade_to_asm_9_11_1]]
 ==== Upgrade to ASM 9.11.1
 
@@ -224,6 +215,19 @@ The same applies to a file added by a <<component_metadata_rules.adoc#component-
 
 Previously, such a URL could designate any path on the host of the repository, or any local file for a `file:` repository.
 Gradle always publishes the name of the file as its `url`, so metadata published by Gradle is not affected.
+
+=== Deprecations
+
+[[file_annotation_property_type_mismatch]]
+==== Deprecation of file annotations that don't match the property type
+
+Using a file annotation on a property whose type represents a different kind of location is deprecated and will become an error in Gradle 10.
+For example, `@InputFile` on a `DirectoryProperty`, or `@OutputDirectory` on a `RegularFileProperty`.
+
+`@InputFile` or `@InputDirectory` on a collection of files never worked, and is now reported as a validation error.
+
+To fix the problem, use the annotation that matches the property type, or change the property type.
+See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
