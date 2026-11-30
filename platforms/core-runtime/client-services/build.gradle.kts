@@ -80,12 +80,10 @@ dependencies {
     implementation(libs.jsr305)
     implementation(libs.slf4jApi)
 
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core)) {
         because("ConcurrentSpecification")
     }
     testImplementation(testFixtures(projects.daemonProtocol))
-    testImplementation(libs.httpcore)
 }
 
 gradleModule {

@@ -43,7 +43,6 @@ dependencies {
 
     implementation(libs.guava)
 
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
 
     testFixturesApi(projects.baseServices)
@@ -59,7 +58,6 @@ dependencies {
 
     integTestImplementation(testFixtures(projects.modelReflect))
     integTestImplementation(testFixtures(projects.testingBase))
-    integTestImplementation(libs.commonsLang)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("Tests instantiate DefaultClassLoaderRegistry which requires a 'gradle-plugins.properties' through DefaultPluginModuleRegistry")

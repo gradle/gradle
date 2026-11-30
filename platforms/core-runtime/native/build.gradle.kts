@@ -23,11 +23,6 @@ dependencies {
     implementation(libs.commonsIo)
     implementation(libs.jansi)
 
-    testImplementation(projects.concurrent)
-    testImplementation(projects.logging)
-    testImplementation(projects.loggingApi)
-    testImplementation(projects.serviceRegistryImpl)
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.files))
     testImplementation(testFixtures(projects.core))
 

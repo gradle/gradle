@@ -74,7 +74,6 @@ dependencies {
     testFixturesApi(libs.jspecify)
     testFixturesApi(testLibs.hamcrest)
 
-    integTestImplementation(projects.buildOperationsTrace)
 }
 
 gradleModule {

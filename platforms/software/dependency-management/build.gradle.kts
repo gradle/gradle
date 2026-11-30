@@ -108,7 +108,6 @@ dependencies {
     testRuntimeOnly(projects.softwareDiagnostics)
     testRuntimeOnly(testFixtures(projects.toolingApi))
 
-    integTestImplementation(projects.buildOperationsTrace)
     integTestImplementation(libs.groovyJson)
     integTestImplementation(testFixtures(projects.core))
     integTestImplementation(testFixtures(projects.signing))
@@ -135,7 +134,6 @@ dependencies {
     integTestRuntimeOnly(projects.launcher) {
         because("Daemon fixtures need DaemonRegistry")
     }
-    integTestImplementation(testFixtures(projects.resourcesHttp))
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("Need access to java platforms")
     }

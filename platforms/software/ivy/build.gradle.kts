@@ -35,7 +35,6 @@ dependencies {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
 
-    testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.dependencyManagement))
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
@@ -54,7 +53,6 @@ dependencies {
     testFixturesRuntimeOnly(projects.coreApi)
     testFixturesRuntimeOnly(libs.sshdSftp)
 
-    integTestImplementation(testLibs.hamcrest)
 }
 
 gradleModule {
@@ -63,5 +61,4 @@ gradleModule {
         daemon = true
     }
 }
-
 

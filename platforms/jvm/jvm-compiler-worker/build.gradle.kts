@@ -24,8 +24,6 @@ dependencies {
     javadocReferences(projects.languageJava)
     javadocReferences(projects.languageJvm)
 
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

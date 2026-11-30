@@ -33,11 +33,6 @@ dependencies {
     testRepo(projects.publicApi)
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
 
-    integTestImplementation(projects.baseServices)
-    integTestImplementation(projects.jvmServices)
-    integTestImplementation(projects.stdlibJavaExtensions)
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
 }
 
 abstract class IntegTestCommandLineArgumentProvider(
@@ -63,7 +58,6 @@ tasks.withType<IntegrationTest>() {
     }
     jvmArgumentProviders.add(argument)
 }
-
 
 errorprone {
     nullawayEnabled = true

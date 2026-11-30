@@ -47,8 +47,6 @@ dependencies {
 
     testFixturesApi(projects.internalIntegTesting)
 
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {
@@ -57,5 +55,4 @@ gradleModule {
         daemon = true
     }
 }
-
 

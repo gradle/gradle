@@ -47,17 +47,9 @@ dependencies {
 
     implementation(libs.guava)
 
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
-    testImplementation(libs.commonsIo)
-    testImplementation(testLibs.hamcrest)
 
-    integTestImplementation(projects.buildOperationsTrace)
-    integTestImplementation(projects.hashing)
-    integTestImplementation(projects.testingBaseInfrastructure)
-    integTestImplementation(testFixtures(projects.languageJvm))
     integTestImplementation(testFixtures(projects.testingBase))
-    integTestImplementation(testLibs.spock)
 
     testFixturesImplementation(testFixtures(projects.core))
     testFixturesImplementation(testLibs.hamcrest)

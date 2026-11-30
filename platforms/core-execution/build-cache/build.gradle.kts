@@ -42,8 +42,6 @@ dependencies {
     testImplementation(testFixtures(projects.hashing))
     testImplementation(testFixtures(projects.snapshots))
 
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {
@@ -54,8 +52,6 @@ gradleModule {
         worker = true
     }
 }
-
-
 
 errorprone {
     nullawayEnabled = true

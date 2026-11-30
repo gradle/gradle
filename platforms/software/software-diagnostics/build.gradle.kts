@@ -49,21 +49,17 @@ dependencies {
 
     implementationResources(variantOf(libs.jquery) { artifactType("js") })
 
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.dependencyManagement))
     testImplementation(testFixtures(projects.logging))
-    testImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsFull) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
 
     integTestImplementation(testFixtures(projects.baseDiagnostics))
-    integTestImplementation(libs.groovyJson)
 
     integTestImplementation(libs.jsoup)
-    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 

@@ -28,7 +28,6 @@ dependencies {
 
     testImplementation(testFixtures(projects.core))   // AbstractProjectBuilderSpec, TestUtil
     testImplementation(projects.internalTesting)       // TestNameTestDirectoryProvider
-    testImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("Required by ProjectBuilder to find gradle-plugins.properties")
@@ -38,7 +37,6 @@ dependencies {
         because("AntBuilder relies on groovy-loader which ships with the JVM distribution")
     }
 
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

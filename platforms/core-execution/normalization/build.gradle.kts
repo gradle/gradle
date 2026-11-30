@@ -17,8 +17,6 @@ dependencies {
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
 
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

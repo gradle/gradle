@@ -37,18 +37,15 @@ dependencies {
 
     api(libs.kotlinStdlib)
 
-
     implementation(libs.kotlinGradlePlugin.relaxRestriction())
     implementation(libs.kotlinGradlePluginApi.relaxRestriction())
     implementation(libs.kotlinGradlePluginAnnotations.relaxRestriction())
     implementation(libs.kotlinSamWithReceiver.relaxRestriction())
     implementation(libs.kotlinAssignment.relaxRestriction())
 
-    testImplementation(projects.loggingApi)
     testImplementation(libs.kotlinReflect) {
         because("mockito-kotlin 1.6 requires kotlin-reflect in 1.0.7, we want to overrule that")
     }
-    testImplementation(testLibs.hamcrest)
     testImplementation(projects.logging) {
         because("Kotlin needs ContextAwareTaskLogger.MessageRewriter, a supertype of ExperimentalCompilerWarningSilencer")
     }

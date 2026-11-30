@@ -29,7 +29,6 @@ dependencies {
 
     api(libs.kotlinStdlib)
 
-    testFixturesApi(projects.declarativeDslToolingModels)
 }
 
 gradleModule {

@@ -70,7 +70,6 @@ dependencies {
     }
     testRuntimeOnly(testFixtures(projects.toolingApi))
 
-
     integTestImplementation(projects.internalIntegTesting)
     integTestImplementation(libs.groovy)
     integTestImplementation(libs.groovyXml)
@@ -81,7 +80,6 @@ dependencies {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
 
-    crossVersionTestImplementation(testLibs.spock)
     crossVersionTestImplementation(crossVersionTestModels(projects.toolingApi))
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsJvm)

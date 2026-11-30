@@ -18,7 +18,6 @@ dependencies {
 
     testRuntimeOnly(projects.logging)
 
-    testImplementation(libs.bouncycastleUtil)
 }
 
 gradleModule {

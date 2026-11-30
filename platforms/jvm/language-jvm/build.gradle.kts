@@ -30,10 +30,8 @@ dependencies {
 
     implementation(libs.guava)
 
-    testImplementation(projects.modelCore)
     testImplementation(testFixtures(projects.core))
 
-    integTestImplementation(projects.problemsApi)
     integTestImplementation(testFixtures(projects.modelReflect))
     integTestImplementation(testFixtures(projects.resourcesHttp))
 
@@ -55,5 +53,4 @@ gradleModule {
         daemon = true
     }
 }
-
 

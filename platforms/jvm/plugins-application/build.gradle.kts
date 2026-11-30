@@ -50,10 +50,7 @@ dependencies {
 
     testImplementation(testFixtures(projects.core))
 
-    integTestImplementation(projects.stdlibJavaExtensions)
     integTestImplementation(testFixtures(projects.resourcesHttp))
-    integTestImplementation(testLibs.hamcrest)
-    integTestImplementation(testLibs.spock)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")

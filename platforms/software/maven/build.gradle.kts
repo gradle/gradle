@@ -41,8 +41,6 @@ dependencies {
     implementation(libs.plexusUtils)
     implementation(libs.slf4jApi)
 
-    testImplementation(projects.stdlibJavaExtensions)
-    testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.dependencyManagement))
 
     testRuntimeOnly(projects.distributionsCore) {
@@ -58,7 +56,6 @@ dependencies {
     testFixturesApi(projects.internalDistributionTesting)
     testFixturesApi(projects.internalIntegTesting)
 
-    integTestImplementation(projects.enterpriseOperations)
 }
 
 gradleModule {

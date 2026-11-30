@@ -16,8 +16,6 @@ dependencies {
 
     implementation(libs.inject)
 
-    testImplementation(projects.baseServices)
-    testImplementation(libs.guava)
 }
 
 gradleModule {

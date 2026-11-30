@@ -34,14 +34,10 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.slf4jApi)
 
-    testImplementation(projects.fileCollections)
-    testImplementation(projects.hashing)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.time))
 
     integTestImplementation(projects.internalIntegTesting)
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("Integration tests require HttpBuildCache registration from build-cache-http, which is in distributions-jvm.")

@@ -51,8 +51,6 @@ dependencies {
 
     testFixturesRuntimeOnly(projects.internalIntegTesting)
 
-    integTestImplementation(testLibs.hamcrest)
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

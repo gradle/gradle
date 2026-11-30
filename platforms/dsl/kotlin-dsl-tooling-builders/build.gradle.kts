@@ -31,25 +31,18 @@ dependencies {
     compileOnly(libs.jspecify)
 
     testImplementation(testFixtures(projects.kotlinDsl))
-    testImplementation(testLibs.hamcrest)
 
     integTestDistributionRuntimeOnly(projects.distributionsBasics)
 
-    testFixturesImplementation(projects.internalDistributionTesting)
     testFixturesImplementation(projects.kotlinDsl)
     testFixturesImplementation(testFixtures(projects.toolingApi))
 
     crossVersionTestImplementation(projects.internalIntegTesting)
     crossVersionTestImplementation(projects.kotlinDsl)
-    crossVersionTestImplementation(libs.groovy)
-    crossVersionTestImplementation(testLibs.hamcrest)
-    crossVersionTestImplementation(testLibs.spock)
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("Uses application plugin.")
     }
-
-    testFixturesApi(projects.toolingApi)
 
     testFixturesRuntimeOnly(projects.internalIntegTesting)
 

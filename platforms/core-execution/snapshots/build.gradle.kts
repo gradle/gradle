@@ -34,7 +34,6 @@ dependencies {
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
 
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {
@@ -45,8 +44,6 @@ gradleModule {
         worker = true
     }
 }
-
-
 
 errorprone {
     nullawayEnabled = true

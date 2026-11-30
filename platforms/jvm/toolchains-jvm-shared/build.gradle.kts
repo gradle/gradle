@@ -46,11 +46,6 @@ dependencies {
     implementation(libs.commonsIo)
 
     testImplementation(testFixtures(projects.core))
-    testImplementation(projects.dependencyManagementResources)
-    testImplementation(projects.processServicesApi)
-    testImplementation(projects.processServicesBase)
-    testImplementation(projects.stdlibJavaExtensions)
-    testImplementation(libs.commonsCompress)
 
     testRuntimeOnly(projects.dependencyManagement)
     testRuntimeOnly(projects.distributionsJvm) {

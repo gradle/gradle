@@ -57,7 +57,6 @@ dependencies {
 
     testFixturesImplementation(projects.stdlibJavaExtensions)
 
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {
@@ -70,8 +69,6 @@ gradleModule {
 }
 
 jmh.includes = listOf("HashingAlgorithmsBenchmark")
-
-
 
 // TODO: Base services should not be responsible for generating the build receipt.
 //       Perhaps :api-metadata is a better fit

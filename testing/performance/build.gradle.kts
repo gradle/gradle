@@ -7,17 +7,7 @@ plugins {
 description = "Performance tests for the Gradle build tool"
 
 dependencies {
-    performanceTestImplementation(projects.baseServices)
     performanceTestImplementation(projects.internalIntegTesting)
-    performanceTestImplementation(projects.startParameter)
-    performanceTestImplementation(projects.stdlibJavaExtensions)
-
-    performanceTestImplementation(libs.commonsIo)
-    performanceTestImplementation(libs.commonsLang)
-    performanceTestImplementation(libs.groovy)
-    performanceTestImplementation(testLibs.gradleProfiler)
-    performanceTestImplementation(testLibs.junit)
-    performanceTestImplementation(testLibs.spock)
 
     performanceTestDistributionRuntimeOnly(projects.distributionsFull) {
         because("All Gradle features have to be available.")

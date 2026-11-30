@@ -43,6 +43,4 @@ dependencies {
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
 }

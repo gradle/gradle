@@ -28,8 +28,6 @@ dependencies {
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 
-    testImplementation(projects.serialization)
-    testImplementation(projects.snapshots)
 }
 
 gradleModule {

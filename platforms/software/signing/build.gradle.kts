@@ -49,7 +49,6 @@ dependencies {
 
     testFixturesRuntimeOnly(projects.internalIntegTesting)
 
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {
@@ -65,8 +64,6 @@ gradleModule {
 strictCompile {
     ignoreRawTypes() // raw types used in public API
 }
-
-
 
 tasks.withType<Test>().configureEach {
     // increase the amount of memory available as the sample key from https://www.rfc-editor.org/rfc/rfc9580.html#name-sample-locked-version-6-sec

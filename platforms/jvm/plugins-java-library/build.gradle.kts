@@ -33,8 +33,6 @@ dependencies {
     implementation(projects.pluginsJvmTestSuite)
 
     testImplementation(projects.pluginsJavaBase)
-    testImplementation(projects.stdlibJavaExtensions)
-    testImplementation(projects.testSuitesBase)
 
     testImplementation(testFixtures(projects.core))
 
@@ -42,10 +40,7 @@ dependencies {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
 
-    integTestImplementation(projects.problemsApi)
     integTestImplementation(testFixtures(projects.resourcesHttp))
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
 }

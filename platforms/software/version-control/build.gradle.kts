@@ -34,17 +34,13 @@ dependencies {
 
     runtimeOnly(libs.jgitSshAgent)
 
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
 
     testFixturesImplementation(projects.stdlibJavaExtensions)
 
     testFixturesImplementation(libs.commonsIo)
 
-    integTestImplementation(projects.enterpriseOperations)
     integTestImplementation(projects.launcher)
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
     integTestDistributionRuntimeOnly(projects.distributionsBasics)
 
     testFixturesApi(projects.baseServices)
@@ -62,5 +58,4 @@ gradleModule {
         daemon = true
     }
 }
-
 

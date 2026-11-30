@@ -21,19 +21,11 @@ dependencies {
     implementation(libs.jsr305)
 
     testImplementation(projects.internalDistributionTesting)
-    testImplementation(projects.serviceRegistryImpl)
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.serialization))
     testImplementation(testFixtures(projects.core))
-    testImplementation(testLibs.hamcrest)
 
     integTestDistributionRuntimeOnly(projects.distributionsBasics)
-    integTestImplementation(projects.serviceRegistryBuilder)
-    integTestImplementation(projects.testingBaseInfrastructure)
-    integTestImplementation(projects.toolingApi)
     integTestImplementation(testFixtures(projects.testingBase))
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {
@@ -44,8 +36,6 @@ gradleModule {
         worker = true
     }
 }
-
-
 
 errorprone {
     nullawayEnabled = true

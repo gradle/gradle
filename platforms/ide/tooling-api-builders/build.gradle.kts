@@ -38,8 +38,6 @@ dependencies {
     testCompileOnly(projects.toolchainsJvm) {
         because("JavaLauncher is required for mocking Test.")
     }
-    testImplementation(projects.logging)
-    testImplementation(projects.startParameter)
 
     testRuntimeOnly(projects.platformJvm)
 }

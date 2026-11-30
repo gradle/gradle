@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-
 plugins {
     id("gradlebuild.distribution.api-java")
 }
@@ -35,9 +34,6 @@ dependencies {
     implementation(projects.testSuitesBase)
 
     integTestImplementation(testFixtures(projects.testingBase))
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.hamcrest)
-    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
 }
@@ -51,5 +47,4 @@ gradleModule {
         daemon = true
     }
 }
-
 

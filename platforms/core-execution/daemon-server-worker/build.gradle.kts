@@ -66,7 +66,6 @@ dependencies {
 
     testRuntimeOnly(projects.normalization)
 
-    integTestImplementation(libs.groovy)
 }
 
 gradleModule {

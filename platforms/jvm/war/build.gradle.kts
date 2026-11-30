@@ -40,7 +40,6 @@ dependencies {
     implementation(projects.pluginsJava)
     implementation(projects.pluginsJvmTestSuite)
 
-
     testImplementation(projects.pluginsJavaBase)
     testImplementation(testFixtures(projects.core))
     // TODO remove this
@@ -51,7 +50,6 @@ dependencies {
     }
 
     integTestImplementation(testFixtures(projects.resourcesHttp))
-    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
 }

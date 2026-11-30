@@ -81,24 +81,17 @@ dependencies {
     // See `BootstrapMainStarter`
     manifestClasspath(projects.gradleCliMain)
 
-    testImplementation(projects.internalDistributionTesting)
     testImplementation(projects.internalIntegTesting)
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.time))
     testImplementation(testFixtures(projects.logging))
     testImplementation(testFixtures(projects.toolingApi))
     testImplementation(testFixtures(projects.daemonProtocol))
-    testImplementation(libs.jsr305)
 
     integTestImplementation(projects.workerProcessServices)
     integTestImplementation(testFixtures(projects.buildConfiguration))
     integTestImplementation(testFixtures(projects.buildProcessServices))
     integTestImplementation(testFixtures(projects.toolchainsJvmShared))
-    integTestImplementation(libs.commonsIo)
-    integTestImplementation(libs.commonsLang)
-    integTestImplementation(testLibs.hamcrest)
-    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull) {
         because("built-in options are required to be present at runtime for 'TaskOptionsSpec'")

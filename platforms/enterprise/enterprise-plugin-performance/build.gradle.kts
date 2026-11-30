@@ -9,14 +9,11 @@ description = """Performance tests for the Develocity plugin
 
 dependencies {
     performanceTestImplementation(projects.baseServices)
-    performanceTestImplementation(libs.commonsIo)
-    performanceTestImplementation(libs.groovy)
 
     performanceTestCompileOnly(projects.internalIntegTesting)
     performanceTestCompileOnly(projects.internalPerformanceTesting)
 
     performanceTestImplementation(testLibs.gradleProfiler)
-    performanceTestImplementation(testLibs.spock)
 
     testFixturesApi(projects.internalDistributionTesting)
     testFixturesApi(projects.internalPerformanceTesting)

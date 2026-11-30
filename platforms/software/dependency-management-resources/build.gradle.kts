@@ -33,8 +33,6 @@ dependencies {
 
     testFixturesImplementation(projects.unitTestFixtures)
 
-    testFixturesApi(projects.persistentCache)
-    testFixturesApi(projects.serialization)
 }
 
 gradleModule {

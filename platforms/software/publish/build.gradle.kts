@@ -30,7 +30,6 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.jsr305)
 
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
 
     testRuntimeOnly(projects.distributionsCore) {
@@ -42,8 +41,6 @@ dependencies {
     javadocReferences(projects.maven)
     javadocReferences(projects.ivy)
 
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {
@@ -52,5 +49,4 @@ gradleModule {
         daemon = true
     }
 }
-
 

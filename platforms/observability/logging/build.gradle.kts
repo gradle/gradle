@@ -43,14 +43,11 @@ dependencies {
     runtimeOnly(libs.jclToSlf4j)
     runtimeOnly(libs.log4jToSlf4j)
 
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.time))
     testImplementation(testLibs.ansiControlSequenceUtil)
 
     integTestImplementation(projects.problems)
-    integTestImplementation(testLibs.hamcrest)
-    integTestImplementation(testLibs.spock)
 
     testFixturesImplementation(testFixtures(projects.time))
 
@@ -59,8 +56,6 @@ dependencies {
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.daemonServices)
 
-    testFixturesApi(projects.enterpriseLogging)
-    testFixturesApi(projects.loggingApi)
 }
 
 gradleModule {

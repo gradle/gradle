@@ -122,16 +122,12 @@ dependencies {
     }
     testRuntimeOnly(testLibs.kotlinxCoroutinesDebug)
 
-    integTestImplementation(projects.buildOperationsTrace)
     integTestImplementation(projects.groovyDsl) {
         because("Tests import DefaultScriptCompilationHandler.ScriptClassLoader")
     }
-    integTestImplementation(projects.daemonServerWorker)
     integTestImplementation(projects.ide)
     integTestImplementation(projects.launcher)
-    integTestImplementation(projects.platformJvm)
     integTestImplementation(projects.testKit)
-    integTestImplementation(testFixtures(projects.core))
     integTestImplementation(testFixtures(projects.dependencyManagement))
 
     integTestImplementation(testLibs.playwright)
@@ -141,20 +137,12 @@ dependencies {
     integTestImplementation(testFixtures(projects.jacoco))
     integTestImplementation(testFixtures(projects.modelReflect))
     integTestImplementation(testFixtures(projects.processServices))
-    integTestImplementation(libs.ant)
-    integTestImplementation(libs.groovy)
-    integTestImplementation(libs.groovyJson)
-    integTestImplementation(libs.jsr305)
-    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull) {
         because("Includes tests for builds with the enterprise plugin and TestKit involved; ConfigurationCacheJacocoIntegrationTest requires JVM distribution")
     }
 
-    crossVersionTestImplementation(projects.buildOperationsTrace)
     crossVersionTestImplementation(projects.internalIntegTesting)
-    crossVersionTestImplementation(libs.jsr305)
-    crossVersionTestImplementation(testLibs.spock)
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsCore)
 

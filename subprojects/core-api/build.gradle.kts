@@ -37,12 +37,8 @@ dependencies {
 
     runtimeOnly(libs.kotlinReflect)
 
-    testImplementation(projects.ant)
-    testImplementation(projects.buildDiscovery)
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.logging))
-    testImplementation(testLibs.hamcrest)
 
     integTestDistributionRuntimeOnly(projects.distributionsBasics)
 

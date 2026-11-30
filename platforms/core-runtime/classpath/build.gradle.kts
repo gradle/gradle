@@ -72,14 +72,11 @@ dependencies {
     annotationProcessor(projects.internalInstrumentationProcessor)
     annotationProcessor(platform(projects.distributionsDependencies))
 
-    testImplementation(projects.unitTestFixtures)
     testImplementation(testFixtures(projects.core))
 
     testFixturesCompileOnly(libs.jetbrainsAnnotations)
 
     integTestImplementation(projects.dependencyManagement)
-    integTestImplementation(projects.enterpriseOperations)
-    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("BuildScriptClasspathIntegrationSpec uses the 'java' and 'me.champeau.mrjar' plugins")
@@ -90,11 +87,6 @@ dependencies {
     "testInterceptorsAnnotationProcessor"(projects.internalInstrumentationProcessor)
     "testInterceptorsAnnotationProcessor"(platform(projects.distributionsDependencies))
 
-    testFixturesApi(projects.classloaders)
-    testFixturesApi(projects.internalInstrumentationApi)
-    testFixturesApi(libs.jspecify)
-
-    testFixturesImplementation(libs.jsr305)
 }
 
 gradleModule {

@@ -18,7 +18,6 @@ dependencies {
 
     implementation(libs.guava)
 
-    testImplementation(projects.baseServices)
     testImplementation(testFixtures(projects.core))
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
@@ -27,13 +26,6 @@ dependencies {
 
     testRuntimeOnly(testFixtures(projects.toolingApi))
 
-    integTestImplementation(projects.enterpriseOperations)
-    integTestImplementation(projects.persistentCache)
-    integTestImplementation(projects.startParameter)
-    integTestImplementation(projects.stdlibJavaExtensions)
-    integTestImplementation(libs.commonsIo)
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {
@@ -44,8 +36,6 @@ gradleModule {
         worker = true
     }
 }
-
-
 
 errorprone {
     nullawayEnabled = true

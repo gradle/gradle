@@ -65,11 +65,6 @@ dependencies {
     docsTestImplementation(platform(project(":distributions-dependencies")))
     docsTestImplementation(project(":base-services"))
     docsTestImplementation(project(":internal-integ-testing"))
-    docsTestImplementation(project(":logging-api"))
-    docsTestImplementation(project(":stdlib-java-extensions"))
-    docsTestImplementation(testLibs.junitPlatformEngine)
-    docsTestImplementation(testLibs.samplesCheck)
-    docsTestImplementation(testLibs.samplesDiscovery)
     docsTestRuntimeOnly(testLibs.junitPlatform)
     docsTestRuntimeOnly(project(":logging"))
 

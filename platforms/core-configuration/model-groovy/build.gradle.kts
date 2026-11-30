@@ -24,9 +24,6 @@ dependencies {
     }
     integTestDistributionRuntimeOnly(projects.distributionsCore)
 
-    integTestImplementation(projects.problemsApi)
-    integTestImplementation(testLibs.hamcrest)
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {
@@ -36,5 +33,4 @@ gradleModule {
         daemon = true
     }
 }
-
 

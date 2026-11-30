@@ -33,20 +33,10 @@ dependencies {
     implementation(projects.cli)
     implementation(projects.wrapperShared)
 
-    integTestImplementation(projects.baseServices)
-    integTestImplementation(projects.hashing)
-    integTestImplementation(libs.commonsIo)
-    integTestImplementation(libs.groovy)
-    integTestImplementation(testLibs.hamcrest)
-    integTestImplementation(testLibs.spock)
-
     integTestNormalizedDistribution(projects.distributionsFull)
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 
-    crossVersionTestImplementation(projects.baseServices)
     crossVersionTestImplementation(projects.internalIntegTesting)
-    crossVersionTestImplementation(libs.groovy)
-    crossVersionTestImplementation(testLibs.spock)
 
     crossVersionTestNormalizedDistribution(projects.distributionsFull)
     crossVersionTestDistributionRuntimeOnly(projects.distributionsFull)
@@ -160,8 +150,6 @@ tasks.jar {
         dependsOn(copyGr8OutputJarAsGradleWrapperJar)
     }
 }
-
-
 
 errorprone {
     nullawayEnabled = true

@@ -42,7 +42,6 @@ dependencies {
     implementation(libs.jsr305)
 
     testImplementation(projects.logging)
-    testImplementation(projects.stdlibJavaExtensions)
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
 
@@ -52,10 +51,6 @@ dependencies {
     javadocReferences(projects.coreApi)
     javadocReferences(projects.configurationProblemsBase)
 
-    testFixturesApi(projects.baseServices)
-
-    integTestImplementation(projects.loggingApi)
-    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

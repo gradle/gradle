@@ -22,13 +22,10 @@ dependencies {
     implementation(projects.platformNative)
     implementation(projects.testingNative)
 
-
     implementation(libs.guava)
 
     crossVersionTestImplementation(projects.internalIntegTesting)
     crossVersionTestImplementation(testFixtures(projects.platformNative))
-    crossVersionTestImplementation(libs.groovy)
-    crossVersionTestImplementation(testLibs.spock)
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsNative)
 }

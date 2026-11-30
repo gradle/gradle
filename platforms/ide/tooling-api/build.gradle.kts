@@ -44,11 +44,9 @@ dependencies {
         because("Required for @org.junit.Rule, used in ToolingApiSpecification")
     }
 
-    integTestImplementation(projects.jvmServices)
     integTestImplementation(testFixtures(projects.launcher))
     integTestImplementation(testFixtures(projects.toolchainsJvmShared))
 
-    crossVersionTestImplementation(projects.core)
     crossVersionTestImplementation(projects.internalIntegTesting)
     crossVersionTestImplementation(testFixtures(projects.buildProcessServices))
     crossVersionTestImplementation(testFixtures(projects.problemsApi))
@@ -56,10 +54,6 @@ dependencies {
         because("BuildFinishedCrossVersionSpec classpath inference requires cglib enhancer")
     }
 
-    testImplementation(projects.coreApi)
-    testImplementation(projects.daemonMessaging)
-    testImplementation(projects.serialization)
-    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.time))
 
     integTestNormalizedDistribution(projects.distributionsFull) {
@@ -128,7 +122,6 @@ strictCompile {
 testFilesCleanup.reportOnly = true
 
 apply(from = "buildship.gradle")
-
 
 // AutoTestedSamplesToolingApiTest includes customized test logic, so automatic auto testing samples generation is not needed (and would fail) in this project
 integTest.generateDefaultAutoTestedSamplesTest = false

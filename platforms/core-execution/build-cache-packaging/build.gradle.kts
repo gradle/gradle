@@ -16,9 +16,6 @@ dependencies {
     implementation(libs.commonsCompress)
     implementation(libs.commonsIo)
 
-    testImplementation(projects.baseServices)
-    testImplementation(projects.buildCacheCore)
-    testImplementation(projects.native)
     testImplementation(testFixtures(projects.core))
 }
 

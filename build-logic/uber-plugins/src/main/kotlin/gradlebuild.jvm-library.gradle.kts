@@ -105,12 +105,17 @@ configure<DependencyAnalysisSubExtension> {
             severity("fail")
         }
 
-        // Dependencies the gradlebuild conventions add to every project, used or not
-        conventionDependencies.forEach { (sourceSetName, identifiers) ->
+        (conventionDependencies.keys + listOf("crossVersionTestModels", "docsTest", "jmh", "testInterceptors")).forEach { sourceSetName ->
             sourceSet(sourceSetName) {
+                // Severity is reset for each source set, so it must be redeclared
                 onAny {
                     severity("fail")
-                    exclude(*identifiers.toTypedArray())
+                    // Dependencies the gradlebuild conventions add to every project, used or not
+                    exclude(*conventionDependencies[sourceSetName].orEmpty().toTypedArray())
+                }
+                // Keep removal and wrong-configuration advice without declaring every transitive a test uses
+                onUsedTransitiveDependencies {
+                    severity("ignore")
                 }
             }
         }

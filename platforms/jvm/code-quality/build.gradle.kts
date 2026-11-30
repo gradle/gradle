@@ -59,8 +59,6 @@ dependencies {
     integTestImplementation(libs.jsoup) {
         because("We need to validate generated HTML reports")
     }
-    integTestImplementation(testLibs.junit5JupiterApi)
-    integTestImplementation(testLibs.spock)
 
     testFixturesApi(projects.baseServices)
     testFixturesApi(projects.stdlibJavaExtensions)

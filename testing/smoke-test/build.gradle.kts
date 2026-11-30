@@ -35,15 +35,7 @@ val smokeTestSrcDistribution = configurations.getByName("smokeTestSrcDistributio
 val smokeTestLocalRepository = configurations.getByName("smokeTestLocalRepository")
 
 dependencies {
-    smokeTestImplementation(projects.baseServices)
-    smokeTestImplementation(projects.buildOperationsTrace)
-    smokeTestImplementation(projects.core)
-    smokeTestImplementation(projects.internalIntegTesting)
     smokeTestImplementation(projects.testKit)
-    smokeTestImplementation(projects.logging)
-    smokeTestImplementation(projects.startParameter)
-    smokeTestImplementation(projects.stdlibJavaExtensions)
-    smokeTestImplementation(projects.testingBaseInfrastructure)
     smokeTestImplementation(libs.jacksonDatabind)
 
     smokeTestImplementation(testFixtures(projects.buildProcessServices))
@@ -51,13 +43,6 @@ dependencies {
     smokeTestImplementation(testFixtures(projects.pluginDevelopment))
     smokeTestImplementation(testFixtures(projects.testingBase))
     smokeTestImplementation(testFixtures(projects.kotlinDslToolingBuilders))
-    smokeTestImplementation(libs.commonsIo)
-    smokeTestImplementation(libs.groovy)
-    smokeTestImplementation(libs.jsr305)
-    smokeTestImplementation(libs.slf4jApi)
-    smokeTestImplementation(testLibs.junit)
-    smokeTestImplementation(testLibs.junit5JupiterApi)
-    smokeTestImplementation(testLibs.spock)
 
     smokeTestDistributionRuntimeOnly(projects.distributionsFull)
     // These will make the bin and src distribution available through `IntegrationTestBuildContext`

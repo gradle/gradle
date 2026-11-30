@@ -10,7 +10,6 @@ dependencies {
 
     api(libs.jspecify)
 
-    testFixturesApi(projects.buildOperations)
 }
 
 gradleModule {

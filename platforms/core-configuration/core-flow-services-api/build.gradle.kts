@@ -26,7 +26,6 @@ dependencies {
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
 
-    integTestImplementation(libs.groovy)
 }
 
 gradleModule {
