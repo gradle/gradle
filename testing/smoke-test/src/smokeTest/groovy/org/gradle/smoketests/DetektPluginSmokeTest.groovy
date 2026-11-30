@@ -16,7 +16,9 @@
 
 package org.gradle.smoketests
 
-class DetektPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
+import org.gradle.util.internal.VersionNumber
+
+class DetektPluginSmokeTest extends AbstractPluginValidatingSmokeTest implements WithKotlinGradlePluginValidationProblems {
     @Override
     Map<String, Versions> getPluginsToValidate() {
         [
@@ -28,6 +30,14 @@ class DetektPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
     Map<String, String> getExtraPluginsRequiredForValidation(String testedPluginId, String version) {
         // detekt 2.x requires the Kotlin Gradle plugin to be applied by the project under test.
         ['org.jetbrains.kotlin.jvm': KOTLIN_VERSIONS.latestStable]
+    }
+
+    @Override
+    void configureValidation(String testedPluginId, String version) {
+        super.configureValidation(testedPluginId, version)
+        allPlugins.onPlugin('org.jetbrains.kotlin.jvm') {
+            failsWith(kotlinGradlePluginValidationWarnings(VersionNumber.parse(KOTLIN_VERSIONS.latestStable).baseVersion).collectEntries { [(it): 'warning'] })
+        }
     }
 
     @Override

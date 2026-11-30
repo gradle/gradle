@@ -179,15 +179,6 @@ If your build relies on the other task running, declare the dependency explicitl
 
 An entry that is replaced only by `putAll(provider)` behaves as before, because Gradle does not know the keys until it queries that provider.
 
-[[file_annotation_property_type_mismatch]]
-==== File annotations must match the property type
-
-Gradle now reports a validation error when a file annotation does not match the kind of location the property type represents, for example `@InputFile` on a `DirectoryProperty`, or `@OutputDirectory` on a `ConfigurableFileCollection`.
-Previously, some of these combinations were accepted.
-
-To fix the error, use the annotation that matches the property type, or change the property type.
-See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
-
 [[v9_upgrade_to_asm_9_11_1]]
 ==== Upgrade to ASM 9.11.1
 
@@ -498,6 +489,17 @@ tasks.test {
 ----
 
 Build logic that looks up the `retry` extension or uses the `org.gradle.testretry.TestRetryTaskExtension` type should use link:{javadocPath}/org/gradle/api/tasks/testing/Test.html#getRetry()[`Test.getRetry()`] instead.
+
+[[file_annotation_property_type_mismatch]]
+==== Deprecation of file annotations that don't match the property type
+
+Using a file annotation on a property whose type represents a different kind of location is deprecated and will become an error in Gradle 10.
+For example, `@InputFile` on a `DirectoryProperty`, or `@OutputDirectory` on a `RegularFileProperty`.
+
+`@InputFile` or `@InputDirectory` on a collection of files never worked, and is now reported as a validation error.
+
+To fix the problem, use the annotation that matches the property type, or change the property type.
+See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
