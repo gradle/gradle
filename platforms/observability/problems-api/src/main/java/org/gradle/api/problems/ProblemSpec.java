@@ -169,15 +169,4 @@ public interface ProblemSpec {
      * @since 8.11
      */
     ProblemSpec withException(Throwable t);
-
-    /**
-     * Declares the severity of the problem.
-     *
-     * @param severity the severity
-     * @return this
-     * @since 8.6
-     * @deprecated Severity is now determined automatically: use {@link ProblemReporter#report} for warnings and {@link ProblemReporter#throwing} for errors.
-     */
-    @Deprecated
-    ProblemSpec severity(Severity severity);
 }

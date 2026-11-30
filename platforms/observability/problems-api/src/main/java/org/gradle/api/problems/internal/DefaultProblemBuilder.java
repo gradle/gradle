@@ -221,13 +221,6 @@ public class DefaultProblemBuilder implements ProblemBuilderInternal {
     }
 
     @Override
-    @Deprecated
-    public ProblemBuilderInternal severity(Severity severity) {
-        // do nothing
-        return this;
-    }
-
-    @Override
     public ProblemBuilderInternal internalSeverity(Severity severity) {
         this.severity = severity;
         return this;
