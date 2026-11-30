@@ -67,12 +67,14 @@ val errorproneExtension = project.extensions.create<ErrorProneProjectExtension>(
         "JavaUtilDate", // We are fine with using Date
         "JavaxInjectOnAbstractMethod", // We use abstract injection as a pattern
         "MissingSummary", // We have another mechanism to check Javadocs on public API
+        "NullArgumentForNonNullParameter", // NullAway covers this where enabled, and nullness annotations elsewhere are not reliable enough
         "StringSplitter", // We are fine with using String.split() as is
     )
 
     // These checks are disabled by default, but we find them useful.
     extraChecks.addAll(
         "EqualsBrokenForNull",
+        "EqualsMissingNullable",
     )
 
     nullawayEnabled.convention(false)
@@ -149,6 +151,11 @@ project.plugins.withType<JavaBasePlugin> {
                 checks.putAll(errorproneExtension.extraChecks.map {
                     it.associateWith { CheckSeverity.WARN }
                 })
+
+                // Suggested fixes of nullness checks should use JSpecify annotations
+                option("Nullness:DefaultNullnessAnnotation", "org.jspecify.annotations.Nullable")
+                // Apply nullness checks like EqualsMissingNullable outside @NullMarked packages too
+                option("Nullness:Conservative", "false")
 
                 nullaway {
                     checkContracts = true
