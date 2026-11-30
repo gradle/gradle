@@ -139,11 +139,18 @@ Gradle provides comprehensive support for [JVM languages](userguide/building_jav
 
 #### Scala compiler argument providers
 
-Plugins can now contribute Scala 2 and Scala 3 compiler arguments through the incubating `scalaCompileOptions.compilerArgumentProviders` property.
+Plugins can now contribute Scala 2 and Scala 3 compiler arguments through the incubating [`scalaCompileOptions.compilerArgumentProviders`](dsl/org.gradle.language.scala.tasks.BaseScalaCompileOptions.html#org.gradle.language.scala.tasks.BaseScalaCompileOptions:compilerArgumentProviders) property.
 It uses the same `CommandLineArgumentProvider` interface as Java compilation, exposed through a lazy `ListProperty`.
-Replacing `scalaCompileOptions.additionalParameters` preserves these contributions.
+Replacing `scalaCompileOptions.additionalParameters` preserves these contributions:
 
-See [Contributing Scala compiler arguments](userguide/scala_plugin.html#sec:scala_compiler_argument_providers) for examples and input-modeling guidance.
+```kotlin
+tasks.withType<ScalaCompile>().configureEach {
+    scalaCompileOptions.compilerArgumentProviders.add(compilerArguments)
+    scalaCompileOptions.additionalParameters = listOf("-deprecation")
+}
+```
+
+See the [Contributing Scala compiler arguments](userguide/scala_plugin.html#sec:scala_compiler_argument_providers) section in the Gradle User Manual for more details.
 
 ### Core plugin and plugin authoring enhancements
 Gradle provides a comprehensive plugin system, including built-in [Core Plugins](userguide/plugin_reference.html) for standard tasks and powerful APIs for creating custom plugins.
