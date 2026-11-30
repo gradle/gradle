@@ -418,7 +418,7 @@ include::sample[dir="snippets/reference/task-development/verificationFailure/gro
 <3> *Task Failure*: The task throws a `VerificationException` and fails at this point.
 <4> *Continue to Modify Output*: This line never runs due to the exception stopping the task.
 <5> *Consume Output*: The `postProcess` task depends on the output of the `process` task due to using that task's outputs as its own inputs.
-<6> *Use Partial Result*: Gradle still runs the requested `postProcess` task despite the `process` task's link:{javadocPath}/org/gradle/api/tasks/VerificationException.html[verification] failure.  `postProcess` can read and display the partial (though still valid) result.
+<6> *Use Partial Result*: Gradle still runs the requested `postProcess` task despite the `process` task's verification failure.  `postProcess` can read and display the partial (though still valid) result.
 
 [source,bash]
 ----

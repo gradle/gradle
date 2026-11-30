@@ -62,7 +62,7 @@ Gradle and plugins can add suggestions specific to the failure.
 In the report above, the first two suggestions are specific to the missing task.
 When a reported problem includes its own solution, Gradle shows that solution and omits the `--stacktrace`, logging, and help.gradle.org suggestions.
 
-If you run with <<command_line_interface.adoc#sec:continue_build_on_failure,`--continue`>> and several tasks fail, the report starts with `Build completed with N failures.` and lists each failure separately.
+If several tasks fail, for example test tasks in different projects, or any tasks when you run with <<command_line_interface.adoc#sec:continue_build_on_failure,`--continue`>>, the report starts with `Build completed with N failures.` and lists each failure separately.
 
 [[sec:getting_more_failure_detail]]
 === Getting more detail in the console

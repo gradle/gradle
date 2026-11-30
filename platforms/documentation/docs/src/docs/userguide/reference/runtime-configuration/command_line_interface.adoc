@@ -249,7 +249,7 @@ Alternatively, you can tell Gradle to rerun a specific task using the `--rerun` 
 [[sec:continue_build_on_failure]]
 === Continue the build after a task failure
 
-By default, Gradle aborts execution and fails the build when any task fails with an exception other than a <<custom_tasks.adoc#sec:verification_failures,verification failure>>, like a failing test or code quality violation.
+By default, Gradle aborts execution and fails the build when a task fails, unless the failure is a <<custom_tasks.adoc#sec:verification_failures,verification failure>>, such as a failing test or a code quality violation.
 This allows the build to complete sooner and prevents cascading failures from obfuscating the root cause of an error.
 
 You can use the `--continue` option to force Gradle to execute every task when any failure occurs:

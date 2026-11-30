@@ -112,7 +112,7 @@ FAILURE: Build completed with 2 failures.
 Any other failure, such as a compilation error, still stops the build.
 To stop at the first failing test, run the build with `--no-continue`.
 
-See [Continue the build after a task failure](userguide/command_line_interface.html#sec:continue_build_on_failure) and [Task failures](userguide/controlling_task_execution.html#sec:task_failures) for more details.
+See the [Task failures](userguide/controlling_task_execution.html#sec:task_failures) section in the Gradle User Manual for more details.
 
 ### CLI, logging, and problem reporting
 Gradle provides an intuitive [command-line interface](userguide/command_line_interface.html), detailed [logs](userguide/logging.html), and a structured [problems report](userguide/reporting_problems.html#sec:generated_html_report) that helps developers quickly identify and resolve build issues.

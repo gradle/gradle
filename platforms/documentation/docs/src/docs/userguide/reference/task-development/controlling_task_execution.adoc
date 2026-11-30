@@ -230,7 +230,8 @@ It is possible to execute `taskX` and `taskY` independently. The ordering rule o
 [[sec:task_failures]]
 == Task failures
 
-When a task fails, Gradle keeps executing other tasks after a <<custom_tasks.adoc#sec:verification_failures,verification failure>>, such as failing tests, and stops after any other failure.
+When a task fails with a <<custom_tasks.adoc#sec:verification_failures,verification failure>>, such as failing tests, Gradle keeps executing other tasks.
+After any other failure, it stops.
 See <<command_line_interface.adoc#sec:continue_build_on_failure,Continue the build after a task failure>> to change this.
 
 Whether a task runs after another task has failed depends on how the two tasks are related.
