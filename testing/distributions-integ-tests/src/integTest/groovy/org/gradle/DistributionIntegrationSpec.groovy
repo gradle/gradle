@@ -206,7 +206,10 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
      * Change this whenever you add or remove subprojects for distribution-packaged plugins (lib/plugins).
      */
     int getPackagedPluginsJarCount() {
-        100
+        // 100 stock plugins + the XDL code generator (xdl-plugins), the built-in XDL ecosystem library
+        // and carriers (xdl-common-ecosystem, xdl-plugin-development, xdl-plugin-development-plugin), and the
+        // model builders of the XDL sync with their models (xdl-tooling-builders, xdl-tooling-models).
+        100 + 6
     }
 
     /**
@@ -403,6 +406,10 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         assertIsGradleJar(contentsDir.file("lib/gradle-kotlin-dsl-tooling-models-${baseVersion}.jar"))
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-kotlin-dsl-provider-plugins-${baseVersion}.jar"))
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-kotlin-dsl-tooling-builders-${baseVersion}.jar"))
+
+        // XDL sync
+        assertIsGradleJar(contentsDir.file("lib/plugins/gradle-xdl-tooling-models-${baseVersion}.jar"))
+        assertIsGradleJar(contentsDir.file("lib/plugins/gradle-xdl-tooling-builders-${baseVersion}.jar"))
 
         // Plugins
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-dependency-management-${baseVersion}.jar"))
