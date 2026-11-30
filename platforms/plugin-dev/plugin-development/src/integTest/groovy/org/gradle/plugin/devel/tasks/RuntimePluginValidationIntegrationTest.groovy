@@ -17,6 +17,7 @@
 package org.gradle.plugin.devel.tasks
 
 import org.gradle.api.problems.Severity
+import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.OutputFile
@@ -579,8 +580,12 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
     ])
     def "runs task with @#annotation.simpleName on property of type #propertyType and reports a deprecation"() {
         javaTaskSource << """
+            import java.io.File;
+            import java.util.List;
+            import java.util.Set;
             import org.gradle.api.*;
             import org.gradle.api.file.*;
+            import org.gradle.api.provider.*;
             import org.gradle.api.tasks.*;
             import org.gradle.work.*;
 
@@ -591,7 +596,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
                 }
 
                 @Optional @${annotation.simpleName} ${normalization}
-                public abstract ${propertyType} getProp();
+                ${getterOf(propertyType)}
 
                 @TaskAction public void execute() {}
             }
@@ -622,7 +627,20 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
         OutputDirectory | 'RegularFileProperty'        | 'a regular file'        | 'a directory'    | ''
         // A single output only works for a collection with exactly one element
         OutputFile      | 'ConfigurableFileCollection' | 'a collection of files' | 'a regular file' | 'getProp().from("out");'
+        // An @Optional input collection only works without a value
+        InputFile       | 'List<File>'                 | 'a collection of files' | 'a regular file' | ''
+        InputDirectory  | 'Set<File>'                  | 'a collection of files' | 'a directory'    | ''
+        // A collection property has an empty list as its value by default
+        InputFile       | 'ListProperty<RegularFile>'  | 'a collection of files' | 'a regular file' | 'getProp().set((Iterable<RegularFile>) null);'
+        InputDirectory  | 'SetProperty<Directory>'     | 'a collection of files' | 'a directory'    | 'getProp().set((Iterable<Directory>) null);'
 
         normalization = annotation.simpleName.startsWith('Input') ? '@PathSensitive(PathSensitivity.NONE)' : ''
+    }
+
+    private static String getterOf(String propertyType) {
+        if (propertyType.startsWith('List<') || propertyType.startsWith('Set<')) {
+            return "public ${propertyType} getProp() { return null; }"
+        }
+        return "public abstract ${propertyType} getProp();"
     }
 }

@@ -224,7 +224,7 @@ Gradle always publishes the name of the file as its `url`, so metadata published
 Using a file annotation on a property whose type represents a different kind of location is deprecated and will become an error in Gradle 10.
 For example, `@InputFile` on a `DirectoryProperty`, or `@OutputDirectory` on a `RegularFileProperty`.
 
-`@InputFile` or `@InputDirectory` on a collection of files never worked, and is now reported as a validation error.
+`@InputFile` or `@InputDirectory` on a collection of files that is not `@Optional` never worked, and is now reported as a validation error.
 
 To fix the problem, use the annotation that matches the property type, or change the property type.
 See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
