@@ -193,10 +193,12 @@ class CIConfigIntegrationTests {
 
     private fun subProjectFolderList(): List<File> {
         val subprojectRoots = File("../platforms").listFiles(File::isDirectory).plus(File("../subprojects"))
+        val buildScriptNames = listOf("build.gradle.kts", "build.gradle", "build.gradle.xdl")
         val subProjectFolders =
             subprojectRoots.map { it.listFiles(File::isDirectory).asList() }.flatten().filter { dir ->
-                // filter out the directories that have only a `build` subdirectory - this usually happens after branch switching
-                dir.listFiles { _: File, name: String -> name != "build" }!!.isNotEmpty()
+                // a subproject has a build script; a directory without one holds documents,
+                // or only a `build` subdirectory, which usually happens after branch switching
+                buildScriptNames.any { File(dir, it).isFile }
             }
         assertFalse(subProjectFolders.isEmpty())
         return subProjectFolders
