@@ -393,9 +393,8 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
     }
 
     @Issue("https://github.com/gradle/gradle/issues/12798")
-    def "finalizes upstream file collection when strict property derived from #upstream is read"() {
+    def "finalizes upstream file collection when strict property derived from it is read"() {
         given:
-        settingsFile 'rootProject.name = "broken"'
         buildFile """
             interface ProjectModel {
                 ConfigurableFileCollection getFiles()
@@ -404,40 +403,62 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
 
             project.extensions.create('thing', ProjectModel.class)
             thing.names.disallowUnsafeRead()
-            thing.names = ${upstream}.elements.map { elements -> elements.collect { it.asFile.name } }
+            thing.names = thing.files.elements.map { elements -> elements.collect { it.asFile.name } }
             thing.files.from("a")
 
             gradle.taskGraph.whenReady {
-                println("names = " + thing.names.get())
-                try {
-                    thing.files.from("ignore me")
-                } catch(IllegalStateException e) {
-                    println("change files after read failed with: " + e.message)
-                }
-                println("files = " + thing.files.files.collect { it.name })
+                thing.names.get()
+                thing.files.from("b")
             }
 
             task show
         """
 
         when:
-        run("show")
+        fails("show")
 
         then:
-        outputContains("names = [a]")
-        outputContains("change files after read failed with: The value for extension 'thing' property 'files' is final and cannot be changed any further.")
-        outputContains("files = [a]")
-
-        where:
-        upstream                  | _
-        "thing.files"             | _
-        "(thing.files + files())" | _
+        failure.assertHasDescription("The value for extension 'thing' property 'files' is final and cannot be changed any further.")
     }
 
     @Issue("https://github.com/gradle/gradle/issues/12798")
-    def "finalizes upstream file collection and property when strict file collection is read using #method"() {
+    def "finalizes upstream file collection when strict file collection is read using #method"() {
         given:
-        settingsFile 'rootProject.name = "broken"'
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getStrict()
+                ConfigurableFileCollection getFiles()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.strict.disallowUnsafeRead()
+            thing.strict.from(thing.files)
+            thing.files.from("a")
+
+            gradle.taskGraph.whenReady {
+                thing.strict.${method}
+                thing.files.from("b")
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property 'files' is final and cannot be changed any further.")
+
+        where:
+        method                | _
+        "getFiles()"          | _
+        "getElements().get()" | _
+        "finalizeValue()"     | _
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes upstream property when strict file collection is read using #method"() {
+        given:
         buildFile """
             interface ProjectModel {
                 ConfigurableFileCollection getStrict()
@@ -453,39 +474,23 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
 
             gradle.taskGraph.whenReady {
                 thing.strict.${method}
-                try {
-                    thing.files.from("ignore me")
-                } catch(IllegalStateException e) {
-                    println("change files after read failed with: " + e.message)
-                }
-                try {
-                    thing.file = layout.projectDirectory.file("ignore me")
-                } catch(IllegalStateException e) {
-                    println("change file after read failed with: " + e.message)
-                }
-                println("strict = " + thing.strict.files.collect { it.name })
-                println("files = " + thing.files.files.collect { it.name })
-                println("file = " + thing.file.get().asFile.name)
+                thing.file = layout.projectDirectory.file("b")
             }
 
             task show
         """
 
         when:
-        run("show")
+        fails("show")
 
         then:
-        outputContains("change files after read failed with: The value for extension 'thing' property 'files' is final and cannot be changed any further.")
-        outputContains("change file after read failed with: The value for extension 'thing' property 'file' is final and cannot be changed any further.")
-        outputContains("strict = [a]")
-        outputContains("files = [a]")
-        outputContains("file = a")
+        failure.assertHasDescription("The value for extension 'thing' property 'file' is final and cannot be changed any further.")
 
         where:
-        method                 | _
-        "getFiles()"           | _
-        "getElements().get()"  | _
-        "finalizeValue()"      | _
+        method                | _
+        "getFiles()"          | _
+        "getElements().get()" | _
+        "finalizeValue()"     | _
     }
 
     @Issue("https://github.com/gradle/gradle/issues/12798")
@@ -502,21 +507,17 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
             thing.strict.from(thing.file)
 
             gradle.taskGraph.whenReady {
-                try {
-                    thing.strict.files
-                } catch(Exception e) {
-                    println("read failed with: " + e.message)
-                }
+                thing.strict.files
             }
 
             task show
         """
 
         when:
-        run("show")
+        fails("show")
 
         then:
-        outputContains("read failed with: Cannot query the value of extension 'thing' property 'file' because it has no value available.")
+        failure.assertHasDescription("Cannot query the value of extension 'thing' property 'file' because it has no value available.")
     }
 
     @NotYetImplemented
