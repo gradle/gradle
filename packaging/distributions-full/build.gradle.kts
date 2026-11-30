@@ -56,6 +56,32 @@ dependencies {
     distributionRepositoryOnly(projects.xdlPluginDevelopment)
 }
 
+// The programs of the XDL editor tooling, in tools/, where editors and agents find them with `--print-tools-path`.
+// The main classes are those of the programs' own `application` builds.
+val xdlLsp = distributionTools.register("xdl-lsp", "xdl.lsp.MainKt")
+val xdlFmt = distributionTools.register("xdl-fmt", "xdl.fmt.cli.MainKt")
+val xdlLspClient = distributionTools.register("xdl-lsp-client", "xdl.lsp.client.MainKt")
+val xdlGradleSync = distributionTools.register("xdl-gradle-sync", "xdl.gradle.sync.MainKt")
+
+dependencies {
+    // The language server, and the server extensions that it finds on its classpath with ServiceLoader.
+    xdlLsp(libs.xdlLsp)
+    xdlLsp(libs.xdlLspPlanner) {
+        because("The edit planner answers the visual editor's model and plans its edits, for the structured edits of xdl-lsp-client")
+    }
+    xdlLsp(libs.xdlLspEditor) {
+        because("The visual editor's extension notifies an editor that opts in of a changed model")
+    }
+    xdlLsp(projects.xdlLspExtension) {
+        because("The extension of Gradle builds completes the class names of ClassRef values and marks the class fields of the visual editor's model")
+    }
+    xdlFmt(libs.xdlFmtCli)
+    xdlLspClient(libs.xdlLspClient)
+    // The sync takes the Tooling API as its shaded jar, as every program of tools/ does, and its slf4j binding, which
+    // the other programs do not take.
+    xdlGradleSync(projects.xdlSync)
+}
+
 // This is required for the separate promotion build and should be adjusted there in the future
 val buildEnvironmentExtension = extensions.getByType(BuildEnvironmentExtension::class)
 tasks.register<Copy>("copyDistributionsToRootBuild") {
