@@ -16,6 +16,10 @@
 
 package org.gradle.internal.operations.trace;
 
+import org.gradle.api.internal.ExecuteDomainObjectCollectionCallbackBuildOperationType;
+import org.gradle.api.internal.plugins.ApplyPluginBuildOperationType;
+import org.gradle.configuration.ApplyScriptPluginBuildOperationType;
+import org.gradle.configuration.internal.ExecuteListenerBuildOperationType;
 import org.gradle.internal.buildoption.InternalOption;
 import org.gradle.internal.buildoption.InternalOptions;
 import org.gradle.internal.operations.BuildOperationDescriptor;
@@ -91,6 +95,12 @@ public class BuildOperationJfrEmitter implements Closeable {
             OperationIdentifier parentId = descriptor.getParentId();
             event.parentId = parentId != null ? parentId.getId() : 0;
             event.displayName = descriptor.getDisplayName();
+            Object details = descriptor.getDetails();
+            if (details != null) {
+                event.detailsClassName = details.getClass().getName();
+                event.applicationId = applicationIdOf(details);
+            }
+            event.startThread = Thread.currentThread();
             event.gradleStartTime = startEvent.getStartTime();
             event.begin();
             inFlightEvents.put(id.getId(), event);
@@ -119,5 +129,21 @@ public class BuildOperationJfrEmitter implements Closeable {
             }
             event.commit();
         }
+    }
+
+    private static long applicationIdOf(Object details) {
+        if (details instanceof ApplyPluginBuildOperationType.Details) {
+            return ((ApplyPluginBuildOperationType.Details) details).getApplicationId();
+        }
+        if (details instanceof ApplyScriptPluginBuildOperationType.Details) {
+            return ((ApplyScriptPluginBuildOperationType.Details) details).getApplicationId();
+        }
+        if (details instanceof ExecuteDomainObjectCollectionCallbackBuildOperationType.Details) {
+            return ((ExecuteDomainObjectCollectionCallbackBuildOperationType.Details) details).getApplicationId();
+        }
+        if (details instanceof ExecuteListenerBuildOperationType.Details) {
+            return ((ExecuteListenerBuildOperationType.Details) details).getApplicationId();
+        }
+        return 0;
     }
 }

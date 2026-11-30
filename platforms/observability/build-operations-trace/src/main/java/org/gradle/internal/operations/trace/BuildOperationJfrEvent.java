@@ -58,6 +58,28 @@ class BuildOperationJfrEvent extends Event {
     String displayName;
 
     /**
+     * Class name of the operation details, or null if the operation has none.
+     */
+    @Nullable
+    @Label("Details Class Name")
+    String detailsClassName;
+
+    /**
+     * For plugin and script applications, the ID of that application.
+     * For listener and domain object collection callback executions, the ID of the plugin or script application that registered them.
+     * 0 for all other operations.
+     */
+    @Label("User Code Application ID")
+    long applicationId;
+
+    /**
+     * Thread the operation started on.
+     * The event thread is the thread the operation finished on, which differs for operations started on one thread and finished on another.
+     */
+    @Label("Start Thread")
+    Thread startThread;
+
+    /**
      * Gradle's own timestamp when the operation started.
      */
     @Label("Gradle Start Time")

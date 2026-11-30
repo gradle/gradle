@@ -68,7 +68,47 @@ class BuildOperationJfrEmitterIntegrationTest extends DaemonIntegrationSpec {
             assert event.getLong("parentId") == (record.parentId == null ? 0L : record.parentId)
             assert event.getInstant("gradleStartTime").toEpochMilli() == record.startTime
             assert event.getInstant("gradleEndTime").toEpochMilli() == record.endTime
+            assert event.getString("detailsClassName") == record.detailsClassName
+            assert event.getLong("applicationId") == (record.details?.containsKey("applicationId") ? record.details.applicationId as long : 0L)
         }
+    }
+
+    def "links callbacks to the script that registered them"() {
+        given:
+        def jfr = withJfrRecording()
+        enableBuildOperationEmission()
+        buildFile << """
+            tasks.configureEach { }
+        """
+
+        when:
+        succeeds("help")
+        stopDaemonAndWait()
+
+        then:
+        def events = buildOperationEvents(jfr)
+        def applyBuildFile = events.find { it.getString("displayName").startsWith("Apply build file 'build.gradle'") }
+        def applicationId = applyBuildFile.getLong("applicationId")
+        applicationId != 0L
+        events.any { it.getString("displayName") == "Execute container callback action" && it.getLong("applicationId") == applicationId }
+    }
+
+    def "records the thread each operation started on"() {
+        given:
+        def jfr = withJfrRecording()
+        enableBuildOperationEmission()
+
+        when:
+        succeeds("help")
+        stopDaemonAndWait()
+
+        then:
+        def events = buildOperationEvents(jfr)
+        events.every { it.getThread("startThread") != null }
+
+        and: "operations run with run() or call() start and finish on the same thread"
+        def runBuild = events.find { it.getString("displayName") == "Run build" }
+        runBuild.getThread("startThread").javaThreadId == runBuild.thread.javaThreadId
     }
 
     def "emits nothing when the feature is not enabled"() {
