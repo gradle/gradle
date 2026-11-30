@@ -39,7 +39,8 @@ class AllDistributionIntegrationSpec extends DistributionIntegrationSpec {
 
     @Override
     int getDistributionSizeMiB() {
-        return 237
+        // 237 MiB stock + the XDL modules, the embedded Maven repository (repo/) and the XDL tools (tools/, 8.5 MiB).
+        return 251
     }
 
     @Requires(TestEnvironmentPreconditions.StableGroovy) // cannot link to public javadocs of Groovy snapshots like https://docs.groovy-lang.org/docs/groovy-4.0.5-SNAPSHOT/html/gapi/
