@@ -1,0 +1,25 @@
+// A settings script that applies the demo plugin from an included build and seeds a
+// settings-layer default. See reference/settings-schema.md and reference/defaults.md.
+settings {
+  rootProject {
+    name "greeting-demo"
+  }
+  pluginManagement {
+    includedBuilds ["build-logic"]
+  }
+  plugins [
+    { id "com.example.greeting" }
+  ]
+  // Settings-layer defaults: seed conventions for the plugin's types build-wide.
+  // `defaults` is a list of scope-headed rules; the head is just a name (no `for`/`extension`
+  // keyword), bare or qualified as `pkg.Name`.
+  defaults [
+    greetingApp {                      // root-block name rule
+      greeting "Hi"                    // a scalar: the highest layer that sets it wins outright
+      tags ["demo"]                    // a list: a SEED that project scripts append to (reference/defaults.md)
+    }
+    Documented { publishDocs true }    // single-trait rule
+  ]
+  // `app` configures greetingApp directly; `greeter` invokes the plugin's `friendlyGreeting` preset.
+  include ["app", "greeter"]
+}

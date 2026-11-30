@@ -1,0 +1,78 @@
+[
+  {
+    "query": "quick xdls question — can an optional property have a default? i wrote `timeout: Int? = 30` in config/types.xdls and it won't build. is optional-with-default just a contradiction or did i mess up the syntax",
+    "should_trigger": true
+  },
+  {
+    "query": "open types.xdls and add a record Endpoint with a required host: String and a port that defaults to 8080, then make the existing Service root carry it",
+    "should_trigger": true
+  },
+  {
+    "query": "`type U = a.Rec | b.Rec` keeps getting rejected and they're genuinely different records in different packages. why can't a union have both, they look fine to me",
+    "should_trigger": true
+  },
+  {
+    "query": "read the schema at schema/catalog.xdls and tell me every trait and extension it declares, and what each extension targets",
+    "should_trigger": true
+  },
+  {
+    "query": "how do I stop other schemas from splicing blocks into my root's `manifest { }` body? some other xdls dropped a block in there and I don't want that to be possible",
+    "should_trigger": true
+  },
+  {
+    "query": "in a doc comment i put `/// part of a [FooRoot], see [FooRoot.bar]` — do those brackets actually mean anything or is it just text, and what happens if the name doesn't exist",
+    "should_trigger": true
+  },
+  {
+    "query": "whats the actual difference between a trait and an extension in the xdl schema language? when would I reach for one vs the other",
+    "should_trigger": true
+  },
+  {
+    "query": "my .xdl has `versions [ {name \"a\"}: 1, [2]: 3 ]` on a [String:Int] property and i expected a parse error about the keys but got type errors instead. what can a map key even be",
+    "should_trigger": true
+  },
+  {
+    "query": "i'm just learning the xdl schema language, no gradle involved — write me a small .xdls with a root, a record, and a trait so I can see the syntax",
+    "should_trigger": true
+  },
+  {
+    "query": "add the plugin com.example.diagnostics (version 2.0) to this settings.gradle.xdl, it's in the build root next to the gradle wrapper",
+    "should_trigger": false
+  },
+  {
+    "query": "can I put a plugins { } block in build.gradle.xdl to apply a plugin just for this one project? the settings file is getting crowded",
+    "should_trigger": false
+  },
+  {
+    "query": "i edited my settings.gradle.xdl to add a `siteInfo { url \"https://x.example\" }` block that a plugin gave me — does that look right and what else can go in it",
+    "should_trigger": false
+  },
+  {
+    "query": "in my settings.gradle.xdl should a plugin request be `version: \"2.0\"` or `version \"2.0\"` — colon or no colon?",
+    "should_trigger": false
+  },
+  {
+    "query": "i'm writing a gradle plugin com.example.greeting that contributes a project root GreetingApp with recipient: String and greeting: String defaulting to \"Hello\" — write the plugin's .xdls schema",
+    "should_trigger": false
+  },
+  {
+    "query": "write a reaction for my gradle plugin that reads the GreetingApp root and registers a task on the project",
+    "should_trigger": false
+  },
+  {
+    "query": "how do I add a settings-level block called siteInfo (with a String url) FROM my gradle plugin's schema so consumer builds can configure it",
+    "should_trigger": false
+  },
+  {
+    "query": "write a `Reaction<GreetingApp, Project>` class for my plugin and show me how @BindReaction wires it up",
+    "should_trigger": false
+  },
+  {
+    "query": "my build.gradle.kts has a `plugins { }` block — add the `com.gradleup.shadow` plugin version 8.3.0 and apply it",
+    "should_trigger": false
+  },
+  {
+    "query": "explain how Gradle version catalogs in libs.versions.toml declare plugin aliases versus library aliases",
+    "should_trigger": false
+  }
+]
