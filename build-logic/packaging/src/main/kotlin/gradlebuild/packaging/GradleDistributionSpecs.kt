@@ -48,6 +48,7 @@ object GradleDistributionSpecs {
         val distributionRepositoryPath = configurations.getByName("distributionRepositoryPath")
         val distributionTools = extensions.getByType(DistributionToolsExtension::class.java)
         val toolsRuntimeClasspath = configurations.getByName("toolsRuntimeClasspath")
+        val distributionSkillsPath = configurations.getByName("distributionSkillsPath")
 
         from(generateLicenseFile.flatMap { it.outputLicenseFile })
         from("src/toplevel")
@@ -75,6 +76,16 @@ object GradleDistributionSpecs {
             }
             into("lib") {
                 from(toolsRuntimeClasspath)
+            }
+            // The agent skills that use the programs, with a marketplace file, from which an agent installs them.
+            into("skills") {
+                from(distributionSkillsPath)
+                // An archive writes each file with mode 644 by default, which drops the executable bit of a hook script.
+                eachFile {
+                    if (file.canExecute()) {
+                        permissions { unix("0755") }
+                    }
+                }
             }
         }
 

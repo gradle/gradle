@@ -44,6 +44,8 @@ dependencies {
     distributionRepositoryOnly(projects.xdlCommonEcosystem)
     distributionRepositoryOnly(projects.xdlPluginDevelopment)
     distributionCompanionModulesOnly(projects.xdlPluginDevelopmentPlugin)
+
+    distributionSkillsOnly(projects.xdlSkills)
 }
 
 // The programs of tools/bin

@@ -48,6 +48,11 @@ private const val PROGRAM = "xdl-gradle-sync"
  * - `show` and `gc` write each warning of [MultiverseRead] to standard error as a message. A warning about a universe
  *   does not stop them.
  * - Without a manifest, `show` exits with 1, and `gc` exits with 0.
+ * - Like `sync`, `skills` without `--gradle-installation` uses the installation that holds the program, and is a usage
+ *   error outside one. It reads that installation's `tools/skills`, and on standard output writes one line counting the
+ *   skills installed, the links created, and the managed names removed. It fails with 1 (and makes no change) when the
+ *   installation ships no skills, or when the source overlaps the destination; on a filesystem without symbolic links
+ *   it installs the skills, skips the links with a warning, and exits 0. See [performSkills].
  *
  * When an exception escapes [runSync], for example when `show` cannot write the file of `-o`, the JVM prints its stack
  * trace and exits with 1.
@@ -80,6 +85,7 @@ internal fun runSync(args: Array<String>, stdout: Appendable, stderr: Appendable
         is Command.Sync -> runSyncCommand(command, stdout, stderr)
         is Command.Show -> runShowCommand(command, stdout, stderr)
         is Command.Gc -> runGcCommand(command, stdout, stderr)
+        is Command.Skills -> runSkillsCommand(command, stdout, stderr)
     }
 }
 
@@ -143,7 +149,26 @@ private fun runGcCommand(command: Command.Gc, stdout: Appendable, stderr: Append
     return EXIT_OK
 }
 
-private fun Appendable.appendMessageLine(message: String?): Appendable =
+private fun runSkillsCommand(command: Command.Skills, stdout: Appendable, stderr: Appendable): Int {
+    val result = try {
+        performSkills(command.projectDir, command.gradleInstallation, stderr)
+    } catch (e: SkillsError) {
+        stderr.appendMessageLine(e.message)
+        return EXIT_FAILURE
+    }
+    val links = if (result.linksSkipped != null) {
+        "links skipped — copy the skill directories into .claude/skills to use them"
+    } else {
+        "${result.linkedCount} linked in .claude/skills"
+    }
+    stdout.append("installed ").append(plural(result.installed.size, "skill"))
+        .append(" into .agents/skills (").append(links)
+        .append(", ").append(result.removedCount.toString()).append(" removed)\n")
+    result.failures.forEach { stderr.appendMessageLine(it) }
+    return if (result.failures.isEmpty()) EXIT_OK else EXIT_FAILURE
+}
+
+internal fun Appendable.appendMessageLine(message: String?): Appendable =
     append(PROGRAM).append(": ").append(message).append('\n')
 
 /** The sink of the warnings of [MultiverseRead], which carry no program name. */
@@ -160,6 +185,7 @@ private sealed interface Command {
     data class Sync(val buildDir: File, val gradleInstallation: File) : Command
     data class Show(val buildDir: File, val format: ShowFormat, val output: File?) : Command
     data class Gc(val buildDir: File, val keep: Int, val dryRun: Boolean) : Command
+    data class Skills(val projectDir: File, val gradleInstallation: File) : Command
 }
 
 /**
@@ -175,6 +201,7 @@ private fun parseArgs(args: Array<String>): Command =
         "sync" -> parseSync(args.drop(1))
         "show" -> parseShow(args.drop(1))
         "gc" -> parseGc(args.drop(1))
+        "skills" -> parseSkills(args.drop(1))
         else -> throw UsageError("unknown command: $verb")
     }
 
@@ -264,6 +291,30 @@ private fun parseGc(args: List<String>): Command.Gc {
     )
 }
 
+@Suppress("ThrowsCount") // Each throw is one usage error of the command line, with its own message.
+private fun parseSkills(args: List<String>): Command.Skills {
+    var projectDir: File? = null
+    var gradleInstallation: File? = null
+    var i = 0
+    while (i < args.size) {
+        when (val a = args[i]) {
+            "--gradle-installation" -> {
+                gradleInstallation = File(args.getOrNull(i + 1) ?: throw UsageError("--gradle-installation requires a path"))
+                i += 2
+            }
+            else -> {
+                projectDir = buildDirArgument(a, projectDir)
+                i += 1
+            }
+        }
+    }
+    return Command.Skills(
+        projectDir = projectDir ?: throw UsageError("skills requires a project directory"),
+        gradleInstallation = gradleInstallation ?: shippingInstallation()
+            ?: throw UsageError("skills requires --gradle-installation when the program runs outside a Gradle installation"),
+    )
+}
+
 /**
  * The build directory that the argument [arg] names. [previous] is the build directory that an earlier argument
  * named, or null when none did.
@@ -285,10 +336,11 @@ private val USAGE = """
     content-addressed, under <build-dir>/.gradle/xdl/, with a multiverse manifest the xdl LSP loads.
 
     Commands:
-      sync <build-dir>   Discover and write universes.
-      show <build-dir>   Render the discovered universes (text tree or HTML).
-      gc   <build-dir>   Prune stale sync generations.
-      help               Show this help.
+      sync   <build-dir>     Discover and write universes.
+      show   <build-dir>     Render the discovered universes (text tree or HTML).
+      gc     <build-dir>     Prune stale sync generations.
+      skills <project-dir>   Install the distribution's agent skills into the project.
+      help                   Show this help.
 
     sync options:
       --gradle-installation <dir>   Drive this Gradle installation (default: the one this program ships in).
@@ -300,6 +352,12 @@ private val USAGE = """
     gc options:
       --keep <N>                    Keep the N most recent manifest generations (default: 1).
       -n, --dry-run                 Report what would be pruned without deleting anything.
+
+    skills options:
+      --gradle-installation <dir>   Install the skills of this Gradle installation (default: the one this program ships in).
+
+    skills copies each skill into <project-dir>/.agents/skills and links it from <project-dir>/.claude/skills.
+    It REMOVES the existing skill directories and links at those names before reinstalling them.
 
     Exit codes: 0 ok · 1 build/connection or read failure · 2 usage error
 """.trimIndent() + "\n"

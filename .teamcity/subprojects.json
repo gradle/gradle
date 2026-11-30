@@ -1841,6 +1841,13 @@
     "crossVersionTests": false
   },
   {
+    "name": "xdl-skills",
+    "path": "platforms/dsl/xdl-skills",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
     "name": "xdl-sync",
     "path": "platforms/dsl/xdl-sync",
     "unitTests": true,
