@@ -35,6 +35,14 @@ dependencies {
     pluginsRuntimeOnly(projects.unitTestFixtures)
 
     pluginsRuntimeOnly(projects.xdlPlugins)
+    pluginsRuntimeOnly(projects.xdlCommonEcosystem)
+    pluginsRuntimeOnly(projects.xdlPluginDevelopment)
+    pluginsRuntimeOnly(projects.xdlPluginDevelopmentPlugin)
+
+    // The embedded Maven repository, repo/
+    distributionRepositoryOnly(projects.xdlCommonEcosystem)
+    distributionRepositoryOnly(projects.xdlPluginDevelopment)
+    distributionCompanionModulesOnly(projects.xdlPluginDevelopmentPlugin)
 }
 
 // This is required for the separate promotion build and should be adjusted there in the future

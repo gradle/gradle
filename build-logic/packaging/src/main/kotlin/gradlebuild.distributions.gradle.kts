@@ -43,6 +43,7 @@ import gradlebuild.packaging.tasks.GenerateClasspathModuleProperties
 import gradlebuild.packaging.tasks.GenerateSingleModuleProperties
 import gradlebuild.packaging.support.PomLicenseUtils
 import gradlebuild.packaging.tasks.GenerateLicenseFile
+import gradlebuild.packaging.tasks.MergeDistributionCompanionModules
 import gradlebuild.packaging.tasks.PluginsManifest
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
@@ -96,6 +97,10 @@ val agentsRuntimeOnly = bucket("agentsRuntimeOnly")
 agentsRuntimeOnly.description = "To define dependencies to the Gradle modules that represent Java agents packaged in the distribution (lib/agents/*.jar)"
 val publicAbiOnly = bucket("publicAbiOnly")
 publicAbiOnly.description = "To define dependencies to the public API ABI jar (lib/api/*.jar)"
+val distributionRepositoryOnly = bucket("distributionRepositoryOnly")
+distributionRepositoryOnly.description = "To define modules whose per-project Maven repository slices merge into the distribution's embedded repository (repo/)"
+val distributionCompanionModulesOnly = bucket("distributionCompanionModulesOnly")
+distributionCompanionModulesOnly.description = "To define projects whose plugins' companion modules merge into the companion modules manifest of 'gradle-runtime-api-info'"
 
 // Use lazy API to not attempt to find platform project during script compilation
 coreRuntimeOnly.dependencies.addLater(provider {
@@ -117,6 +122,30 @@ gradlePublicAbiClasspath.description = "Resolves the public API ABI jar (signatu
 gradlePublicAbiClasspath.isTransitive = false // Transitives must already be part of the distribution
 val gradlePublicAbiRuntimeClasspath = apiLibraryResolver("gradlePublicAbiRuntimeClasspath", listOf(publicAbiOnly))
 gradlePublicAbiRuntimeClasspath.description = "Resolves the public API ABI jar and its transitive dependencies (used to populate the module registry's dependency list for that jar)"
+val distributionRepositoryPath = configurations.create("distributionRepositoryPath") {
+    attributes {
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named("gradle-distribution-repository"))
+    }
+    isCanBeResolved = true
+    isCanBeConsumed = false
+    // Each declared module contributes exactly its own slice variant; a slice has no repo-slice
+    // dependencies of its own, and walking the java-component graph here would demand the
+    // repo-slice variant of modules that legitimately do not publish one.
+    isTransitive = false
+    extendsFrom(distributionRepositoryOnly)
+}
+distributionRepositoryPath.description = "Resolves the per-project Maven repository slices merged into the distribution's embedded repository (repo/)"
+val distributionCompanionModulesPath = configurations.create("distributionCompanionModulesPath") {
+    attributes {
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named("gradle-distribution-companion-modules"))
+    }
+    isCanBeResolved = true
+    isCanBeConsumed = false
+    // Each declared project contributes its own companion modules file, and nothing it depends on.
+    isTransitive = false
+    extendsFrom(distributionCompanionModulesOnly)
+}
+distributionCompanionModulesPath.description = "Resolves the companion modules files merged into the companion modules manifest of 'gradle-runtime-api-info'"
 val gradleScriptPath = startScriptResolver("gradleScriptPath", ":gradle-cli-main")
 gradleScriptPath.description = "Resolves to the Gradle start scripts (bin/*) - automatically adds dependency to the :launcher project"
 val sourcesPath = sourcesResolver("sourcesPath", listOf(coreRuntimeOnly, pluginsRuntimeOnly))
@@ -162,6 +191,12 @@ val apiMapping = tasks.register<GenerateApiMapping>("apiMapping") {
 val pluginsManifest = pluginsManifestTask("pluginsManifest", runtimeClasspath, coreRuntimeClasspath, GradleModuleApiAttribute.API)
 val implementationPluginsManifest = pluginsManifestTask("implementationPluginsManifest", runtimeClasspath, coreRuntimeClasspath, GradleModuleApiAttribute.IMPLEMENTATION)
 
+// Which modules join the script classpath of a build that requests a plugin of the distribution? Read once per daemon by core plugin resolution
+val distributionCompanionModulesManifest = tasks.register<MergeDistributionCompanionModules>("distributionCompanionModulesManifest") {
+    companionModulesFiles.from(distributionCompanionModulesPath)
+    manifestFile = generatedPropertiesFileFor("distribution-companion-modules")
+}
+
 // At runtime, Gradle expects to have instrumentation metadata
 val instrumentedSuperTypesMergeTask = tasks.named(INSTRUMENTED_SUPER_TYPES_MERGE_TASK)
 val upgradedPropertiesMergeTask = tasks.named(UPGRADED_PROPERTIES_MERGE_TASK)
@@ -183,6 +218,7 @@ val runtimeApiInfoJar = tasks.register<Jar>("runtimeApiInfoJar") {
     from(defaultImports)
     from(pluginsManifest)
     from(implementationPluginsManifest)
+    from(distributionCompanionModulesManifest)
     from(instrumentedSuperTypesMergeTask)
     from(upgradedPropertiesMergeTask)
     from(runtimeApiInfoPomProperties)
