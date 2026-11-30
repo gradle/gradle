@@ -46,6 +46,8 @@ object GradleDistributionSpecs {
         val generatePublicAbiModuleProperties = tasks.named("generatePublicAbiModuleProperties", GenerateSingleModuleProperties::class.java)
         val generateLicenseFile = tasks.named("generateLicenseFile", GenerateLicenseFile::class.java)
         val distributionRepositoryPath = configurations.getByName("distributionRepositoryPath")
+        val distributionTools = extensions.getByType(DistributionToolsExtension::class.java)
+        val toolsRuntimeClasspath = configurations.getByName("toolsRuntimeClasspath")
 
         from(generateLicenseFile.flatMap { it.outputLicenseFile })
         from("src/toplevel")
@@ -62,6 +64,18 @@ object GradleDistributionSpecs {
         // dependency resolution (the XDL provider injects it as a settings-classpath repository).
         into("repo") {
             from(distributionRepositoryPath)
+        }
+
+        // The programs that editors and agents run outside Gradle (see DistributionToolsExtension), outside `lib/` for
+        // the same reason as `repo/`. Absent from a distribution that registers no program.
+        into("tools") {
+            into("bin") {
+                from(distributionTools.startScripts)
+                filePermissions { unix("0755") }
+            }
+            into("lib") {
+                from(toolsRuntimeClasspath)
+            }
         }
 
         val coreRuntimeProperties = generateCoreRuntimeModuleProperties.flatMap { it.outputDir.asFileTree.elements }

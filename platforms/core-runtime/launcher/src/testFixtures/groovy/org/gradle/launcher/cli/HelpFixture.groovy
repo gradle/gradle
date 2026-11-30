@@ -31,6 +31,7 @@ USAGE: gradle [option...] [task...]
 
 Help:
   --help, -?, -h                     Shows this help message.
+  --print-tools-path                 Prints the path of the tools directory of the Gradle installation and exits. [incubating]
   --show-version, -V                 Prints version information and continues.
   --version, -v                      Prints version information and exits.
 

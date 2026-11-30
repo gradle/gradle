@@ -1799,6 +1799,13 @@
     "crossVersionTests": false
   },
   {
+    "name": "xdl-lsp-extension",
+    "path": "platforms/dsl/xdl-lsp-extension",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
     "name": "xdl-plugin-development",
     "path": "platforms/dsl/xdl-plugin-development",
     "unitTests": false,
