@@ -47,7 +47,7 @@ and the comments of the XDL projects of this build point into that repository in
 
 ## The tools of the distribution
 
-The distribution that this branch builds holds a `tools/` directory beside `lib/`, which no Gradle
+The Gradle distribution holds a `tools/` directory beside `lib/`, which no Gradle
 classloader reads. `tools/bin` holds the start scripts of `xdl-lsp`, `xdl-fmt`, `xdl-lsp-client`
 and `xdl-gradle-sync`, `tools/lib` their jars, and `tools/skills` a Claude Code marketplace,
 `xdl-gradle`, with the plugins `xdl-gradle-lang` and `xdl-lang`. `distributions-full` assembles it
@@ -88,8 +88,8 @@ Discovery and tooling must not eagerly configure projects they do not need. In p
 sweep `project.allprojects` / `subprojects` to find work — that configures every project in a build
 from a *single* place (and is itself a cross-project access). When per-project information is required,
 request it **per project** through the Tooling API. Note this still force-configures each *requested*
-project (the model builder is registered during configuration, so you cannot know whether a project
-contributes without configuring it) — so the principle reads as *do not configure via cross-project
+project (a model request configures its project first, and only a configured project shows whether
+it contributes; see `CollectMultiverse`) — so the principle reads as *do not configure via cross-project
 sweeps; configuring on demand, per project, is the sanctioned path*, and it is the only one that stays
 Isolated-Projects-clean. Resolving a configuration is permitted only where the feature genuinely needs
 the resolved result (e.g. a project's runtime classpath to discover its schema dependencies).
@@ -101,8 +101,9 @@ The build sets both `org.gradle.configuration-cache=true` and
 both, with **zero** problems reported. This forbids cross-project state access (a project, plugin, or
 model builder touching another project's tasks / configurations / extensions) and requires
 configuration-cache-serializable inputs. Tooling-API model building is split per isolated unit — a
-per-build model requested individually per build root, and per-**project** schema models aggregated
-client-side via `BuildController.run` — so each model is computed in isolation. The sync goldens of
+per-build model requested individually per build root, and per-**project** schema models, which the
+build action of the sync requests through `BuildController.run` in the daemon
+(`xdl-gradle-sync.md` §5.1) — so each model is computed in isolation. The sync goldens of
 `xdl-sync` (`SyncGoldenSpec`) run their scenario builds with Isolated Projects enabled (the
 cross-project guard fails the suite on any regression), so the goldens are the live gate for this
 principle.

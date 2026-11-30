@@ -1,9 +1,9 @@
 XDL schemas in the Gradle distribution. Shipping built-in ecosystem schemas (JVM, Native, plugin-dev, …), activating them only when a build opts in, and letting third parties build on them.
 
-> Companion to [`gradle-scripting-language.md`](gradle-scripting-language.md) (the settings/project/init evaluation model and the §6 registry assembly this builds on) and its [§9.3a/§9.3b](gradle-scripting-language.md#93a-java-names-and-the-nested-implementation) (the read-side facade shape).
-> The mechanism is built and shipped in the prototype, verified end to end. This is the single spec — design, the decisions taken, and the questions still open (facade ABI, per-fragment registry isolation, the declarative-settings consumer path).
+> Companion to [`gradle-scripting-language.md`](gradle-scripting-language.md) (the settings/project evaluation model and the §6 registry assembly this builds on) and its [§9.3a/§9.3b](gradle-scripting-language.md#93a-java-names-and-the-nested-implementation) (the read-side facade shape).
+> The mechanism ships in Gradle 9.10, with the API of `org.gradle.api.xdl` incubating, and the integration tests of the distribution run it end to end ("What's proven"). This is the single spec — design, the decisions taken, the known limitations, and the questions still open (the facade ABI, reusable reactions, one subproject per ecosystem).
 >
-> **Scope note:** the mechanism is general, and the distribution ships one ecosystem, **plugin development**. Its plugin id is `declarative-plugins`, and its schemas are `common.xdls`, with `Dependencies` and `HasDependencies`, and `plugin-development.xdls`, with the roots `DeclarativePlugins` and `DeclarativePluginsKotlin`. A JVM or Native ecosystem, and anything named `java-ecosystem` or `javaLibrary` below, illustrates the design and is not something a build can apply. User-facing docs and skills say only what ships.
+> **Scope note:** the mechanism is general, and the distribution ships one ecosystem, **plugin development**. Its plugin id is `declarative-plugins`, and its schemas are `common.xdls`, with `Dependencies` and `HasDependencies`, and `plugin-development.xdls`, with the roots `DeclarativePlugins` and `DeclarativePluginsKotlin`. A JVM or Native ecosystem, and the root `javaLibrary { }` below, illustrate the design and are not something a build can apply. User-facing docs and skills say only what ships.
 
 ## The problem
 
@@ -13,12 +13,11 @@ a Native application offered `javaLibrary { }`.
 
 So "shipped in the distribution" must not imply "active in this build".
 
-XDL loads schemas from three places today, none of them the right home for this: 
-* user-plugin jars (`META-INF/xdl/**/*.xdls`, discovered off the resolved plugin classpath), 
-* the settings/init bootstrap roots (`xdl-bootstrap/`, deliberately outside the `META-INF/xdl/` prefix), and 
-* the generated facades that ride alongside a schema in its author jar. 
+XDL reads schemas from two places, and neither, by itself, holds a built-in ecosystem: 
+* user-plugin jars (`META-INF/xdl/**/*.xdls`, discovered off the resolved plugin classpath), which a distribution plugin does not join, since its classes load from the distribution and not from a resolved artifact, and 
+* the bootstrap schema (`xdl-bootstrap/settings-bootstrap.xdls`, deliberately outside the `META-INF/xdl/` prefix), which every build holds. 
 
-A built-in ecosystem is richer than the four-property settings bootstrap and, unlike a user plugin's schema, is present without resolution.
+A built-in ecosystem is richer than the bootstrap schema, which declares the settings and the plugin descriptor, and, unlike a user plugin's schema, is present without resolution.
 
 ## Three properties, kept apart, plus a consumption requirement
 
@@ -40,13 +39,14 @@ in reactions, and read its runtime build model. That's a publish/dependency conc
 A built-in ecosystem is a distribution-bundled plugin the build applies by id in `plugins` of the settings file, without specifying a version.
 
 The difference from third-party plugins is in how they get resolved. External plugins appear in the `CLASSPATH_CONFIGURATION`; 
-a distribution plugin is *already* on the Gradle classpath and adds nothing to the configuration.
+a distribution plugin is *already* on the Gradle classpath, and its classes add nothing to the configuration.
 
 We can't simply widen discovery to the Gradle classpath — that would make everything active at once, the exact pollution we're avoiding. 
 
 The built-in ecosystems need their own contribution channel, filtered by what's applied in the settings.
 
-The scope is the whole build tree for now: one declared set of ecosystem plugins in the single `Scope.Build`-frozen registry gives uniform completion across all projects. 
+The scope is one build: one declared set of ecosystem plugins in the build's `Scope.Build`-frozen registry gives uniform completion across all projects of the build. 
+An included build or `buildSrc` has settings and a registry of its own, and applies its own ecosystems (`gradle-scripting-language.md` §6). 
 We may later narrow it down to project-subtree scopes, if the plugin mechanism in general gets that capability.
 
 ## Built-in schemas through ordinary dependency resolution
@@ -54,11 +54,11 @@ We may later narrow it down to project-subtree scopes, if the plugin mechanism i
 Discovery is done over a resolved configuration, not a classloader scan: `SchemaArtifacts.schemaRoots` resolves an `artifactView` (triggering `SchemaExtractionTransform`) 
 over the settings script handler's `CLASSPATH_CONFIGURATION`. An external plugin lands there. 
 
-A core/distribution plugin resolves via `CorePluginResolver`, `SimplePluginResolution`, which inherits `PluginResolution`'s no-op `accept()` default and adds nothing — 
+A core/distribution plugin resolves via `CorePluginResolver` to a `SimplePluginResolution`, which visits no artifact of the plugin, only the companion modules of piece 1 below — 
 core plugins load from the core classloader, bypassing artifact resolution. So the classpath path does not get the built-in plugins by construction (no whole-distribution pollution to filter), 
-but it is also blind to distribution schemas. 
+and on its own it would be blind to distribution schemas. 
 
-The fix keeps the classpath path as the ONE channel: for each applied built-in ecosystem, the ecosystem's **published library** is injected into that same resolution, so its schemas arrive 
+The design keeps the classpath path as the ONE channel: for each applied built-in ecosystem, the ecosystem's **published library** is injected into that same resolution, so its schemas arrive 
 through the same transform as everything else and the universe is uniformly resolution-derived — for build evaluation and for the sync/LSP model alike. Three pieces:
 
 1. **The companion declaration — carried by the plugin infrastructure itself.** Each carrier's standard plugin descriptor (`META-INF/gradle-plugins/<plugin-id>.properties`) declares 
@@ -67,21 +67,23 @@ through the same transform as everything else and the universe is uniformly reso
    resolution that VISITS each companion as an ordinary plugin dependency at `GradleVersion.current()` — `DefaultPluginRequestApplicator` then adds it to the still-unresolved settings classpath 
    through the exact seam repository-resolved plugins use (`PluginResolutionVisitor.visitDependency` → `addScriptClassPathDependency`). No bespoke manifest scan, no hand-rolled loader lists, no 
    ordering subtleties: the declaration lives in the plugin infrastructure's own resource and is read at the infrastructure's own moment. The mechanism is general — any distribution plugin can 
-   declare companion modules. A companion the repository cannot serve fails resolution loudly, naming the coordinates. (Libs and carriers also carry a purpose-named opt-out marker, 
+   declare companion modules. Core plugin resolution reads the declaration whatever the language of the settings script, while the repository and the pin below 
+   are the XDL provider's (see "Known limitations"). A companion the repository cannot serve fails resolution loudly, naming the coordinates. (Libs and carriers also carry a purpose-named opt-out marker, 
    `META-INF/gradle/no-kotlin-dsl-extensions.marker` — empty, presence-only, distribution-BUILD metadata: the Kotlin DSL extensions generation excludes marker-bearing jars, keeping the 
    carriers' plugin ids and the libs' generated facades out of the generated public API. The runtime never reads it.)
-2. **The embedded repository.** The distribution image carries a Maven repository at `<gradleHome>/repo`. It serves the `org.gradle:gradle-xdl-*` libraries, with their POM and their 
-   Gradle Module Metadata, at the version of the distribution, so that they resolve offline, with no external repository. It serves nothing in the `org.gradle.xdl` group. The libraries take 
-   the project `:xdl-api` `compileOnly` and name it in no published metadata, since the API ships in the distribution's `lib/` (the `gradlebuild.xdl-ecosystem-library` 
-   convention).
+2. **The embedded repository.** The distribution image carries a Maven repository at `<gradleHome>/repo`. It serves the built-in ecosystem libraries, `org.gradle:gradle-xdl-common-ecosystem` 
+   and `org.gradle:gradle-xdl-plugin-development` (`distributionRepositoryOnly` in `packaging/distributions-full/build.gradle.kts`), with their POM and their 
+   Gradle Module Metadata, at the version of the distribution, so that they resolve offline, with no external repository. It serves no other module; "The running 
+   distribution wins over a published copy" states why it needs none of the `org.gradle.xdl` group.
 
    The `gradlebuild.distribution-repository` convention produces the repository, as a `Sync` over the outputs of the generation tasks of the publication, and the 
    distribution build merges it into the image. A `PublishToMavenRepository` task would declare itself incompatible with the configuration cache, and would cost every assembly of the 
    distribution that cache. The facility is generic. It is the intended home of any distribution component that takes part in dependency resolution, and not only in the module registry.
 
    The provider adds the repository to the repositories of the settings script handler when the Gradle home holds one (`XdlApply.addDistributionRepository`). It does not add it to 
-   the `pluginManagement` repositories, so that the resolution of plugin markers does not change, and a `pluginManagement` with no repository still searches the Gradle Plugin Portal. The 
-   content filter of the repository admits the `org.gradle:gradle-xdl-*` modules, and no module of the `org.gradle.xdl` group, for which the repository serves nothing.
+   the `pluginManagement` repositories, so that the resolution of plugin markers does not change, and a `pluginManagement` with no repository still searches the Gradle Plugin Portal. One 
+   change remains: Gradle refuses exclusive content in the `pluginManagement` repositories beside a repository of the script handler (the `TODO` at `XdlApply.applySettings`). The 
+   content filter of the repository admits the `org.gradle:gradle-xdl-*` modules, and no module of the `org.gradle.xdl` group.
 3. **The version pin.** An `eachDependency` rule on the classpath configuration (`XdlApply.pinBuiltinEcosystemLibraries`) rewrites any requested `org.gradle:gradle-xdl-*` version to the 
    version of the distribution, with `because("built-in XDL ecosystem libraries are pinned to the running Gradle distribution")`. The rule applies whether the Gradle home holds the 
    repository or not. See "The running distribution wins over a published copy" below.
@@ -103,22 +105,19 @@ still folds), and the applied carriers' `@PluginDefaults` contributions — and 
 and the settings apply freezes the same value into the build-scoped `UniverseCompositionHolder` service for `MultiverseFragmentBuilder`, which turns it into universe 
 members/appliedBuilds/pluginDefaults.
 
-Freeze discipline: composed early (feeding the concurrent registry assembly), completed with the carriers' contributions, and frozen **once, as soon as the universe inputs are complete** — after 
-the registry joins and the carriers load, before `projectsLoaded` and any tooling model build, so freeze happens-before every read; a failure before that point leaves the holder unfrozen, while 
-a later evaluation failure fails the apply with the holder already frozen (deliberate — evaluation errors don't change what the universe is made of, and a failed configuration serves no 
-models, so the frozen value goes unread). The holder is 
-tri-state on purpose: `composition()` is `null` until frozen, distinct from a frozen-but-lean composition ("applied, nothing resolved" is a real answer). The builders fall back to a best-effort 
+Freeze discipline: composed early (feeding the concurrent registry assembly), completed with the carriers' contributions, and frozen **once, as soon as the universe inputs are complete**. 
+When that is, and what a failure before or after it leaves in the holder, is the contract of `UniverseCompositionHolder.freeze`. The holder is 
+tri-state on purpose: `composition()` is `null` until a freeze, and a frozen composition with nothing beyond the bootstrap is an answer (`UniverseCompositionHolder.composition`). The builders fall back to a best-effort 
 composition — the SAME `UniverseComposer.compose` over live settings state — **only on `null`**, never on leanness; in a composite the fallback is the common path (every non-xdl editable build 
-takes it). Built-in ecosystems need no fallback leg of their own: the injected library rides the classpath the fallback re-reads (and a non-routed build never had the injection — nor the 
-routing that would evaluate the roots).
+takes it). Built-in ecosystems need no fallback leg of their own: the injected library rides the classpath the fallback re-reads.
 
 The service interface — and the composition's whole reachable graph — lives in `xdl-api` under `org.gradle.api.xdl.internal`, and that placement carries the design: a model builder 
 can ride an **init-script classpath** that a tool injects into a build, where a class of an `xdl.*` package, which the Gradle API classloader does not export, is a *different* `Class` for it than for the distribution-loaded provider — a service keyed by it would 
 be invisible across the boundary, and an `xdl.*` type in a shared signature would compile on both sides and then fail at the consumer's call site with a loader-constraint `LinkageError` 
-(invisible to any single-loader test; `UniverseCompositionSeamSpec` pins the constraint mechanically). Only the Gradle-API-layer jar is resolved parent-first by every script/init classloader — 
+(invisible to any single-loader test; `UniverseCompositionSeamSpec` pins the constraint mechanically). Only the packages that the Gradle API classloader exports, those under `org.gradle` among them, resolve parent-first in every script and init classloader — 
 the same reason the reaction SPI annotations live there, and why `PluginContributions` can read `@PluginDefaults` typed off distribution-loaded carriers. The composition interfaces are 
-JDK-shaped (File/String/List getters, fielded — no sum type: Java `sealed` can't span jars, and `instanceof` dispatch would lose exhaustiveness). Text-carrying the bootstrap also fixes a 
-version-skew hole: the LSP mirrors the *distribution's* bootstrap, not a copy bundled with the builders. The `internal` package keeps the seam out of the Gradle public API surface; evolution 
+JDK-shaped (File/String/List getters, fielded — no sum type: Java `sealed` can't span jars, and `instanceof` dispatch would lose exhaustiveness). Text-carrying the bootstrap also keeps the 
+versions coherent: the LSP mirrors the *distribution's* bootstrap, not a copy bundled with the builders. The `internal` package keeps the seam out of the Gradle public API surface; evolution 
 is additive-only (the consumer may be compiled against a different copy of the interface than the distribution registered), and the builders' reads degrade to the fallback on `LinkageError`. The builders of the sync ride no init-script classpath: the distribution registers them in each build (`UniverseBuilderServices` of `xdl-tooling-builders`, in `lib/plugins/`), and the sync injects nothing into the build (`xdl-gradle-sync.md` §5.2).
 
 ## Module shape — a published lib plus a distribution-only carrier
@@ -129,19 +128,16 @@ Each ecosystem is two subprojects:
 * the plugin part is the reactions code and the plugin descriptor. It is only shipped in the distribution, not published as a library.
   * We may want to ship some of the reactions as reusable code for depending third-party plugins — see "Reactions are not consumable yet" below for what publishing them entails.
 
-So the module containing the reactions pulls in real Gradle subprojects for the task types they register (`language-java`, `platform-jvm`, `testing-jvm`, `core`). 
-Those are internal-project dependencies, which the externally-available gate of `gradlebuild.jvm-library` (`ExternallyAvailableLibraryAttribute`) forbids on a published library.
+So the module containing the reactions depends on projects of this build that are not published: `:core-api` for `:xdl-plugin-development-plugin`, 
+and the project of each task type that a reaction registers. Those are internal-project dependencies, which the externally-available gate of `gradlebuild.jvm-library` (`ExternallyAvailableLibraryAttribute`) forbids on a published library.
 
 | ecosystem | lib (published) | carrier (distribution-only) |
 |---|---|---|
 | common | `:xdl-common-ecosystem` | — |
-| JVM | `:xdl-jvm-ecosystem` | `:xdl-jvm-ecosystem-plugin` |
 | plugin development | `:xdl-plugin-development` | `:xdl-plugin-development-plugin` |
 
-The build of the distribution holds the common and the plugin-development modules only, and the JVM
-row shows the shape of a further ecosystem (see the scope note above). Prototype pairs proved the
-composition and fragmentation shapes: checkstyle and instrumentation, which extend the JVM ecosystem's
-schema, and Groovy, a sibling that shares only the common fragment. The build holds none of them.
+These are the ecosystem modules of the distribution. A further ecosystem takes the same shape: a
+published lib whose schema imports the common one, and a distribution-only carrier.
 
 The plugin-development ecosystem carries two roots: `declarativePlugins { }` (Java reactions) and
 `declarativePluginsKotlin { }` (Kotlin reactions). The Kotlin one needs a toolchain the distribution
@@ -150,30 +146,31 @@ an XDL front-end **alias** the provider desugars exactly as the Kotlin DSL's acc
 name does (full id `org.gradle.kotlin.embedded-kotlin`; the version defaults to the distribution's
 `expectedKotlinDslPluginsVersion` only when omitted, an explicit one wins), or
 `{ id "org.jetbrains.kotlin.jvm", version "…", apply false }` for a chosen Kotlin — and the reaction
-applies whichever is present (apply-and-catch on `UnknownPluginException`; the provider locks the
-project's classloader scope before dispatching reactions, so a registry miss fails cleanly, exactly
-as it would from a build-script body — stock Gradle likewise locks the target scope inside
-`PluginRequestApplicator` on every path before any user code runs).
+applies whichever is present (apply-and-catch on `UnknownPluginException`; why a registry miss
+throws it is the comment at the lock of the project's classloader scope in `XdlScriptPluginFactory`).
 
 The carrier is a *pure* carrier: only its `.xdl` and reactions, no local `.xdls`. 
 It imports the schema from the lib it depends on, which the jar of the lib on its runtime classpath resolves (`gradlebuild.xdl-codegen`). 
-Making this work needed the one change to the stock plugin — read the `.xdl` configs before the empty-schema guard so a module with no local `.xdls` still generates. 
-That change is layout-agnostic. The plugin also gives the build of this repository the entry point `CodegenFiles.generate`, which reads the schemas of a dependency from its jar (`gradle-scripting-language.md` §8).
+A module with no local `.xdls` still generates its carrier (`CodegenFiles.generate`, the entry point that the build of this repository calls; `gradle-scripting-language.md` §8).
 
-The runtime build model lives in the published lib, not the carrier: `JavaLibraryModel`/`JavaClasses` in `:xdl-jvm-ecosystem`, 
-the shared `TestReports` in `:xdl-common-ecosystem`. It references only public Gradle API, so the `compileOnly` dependency on `:core-api` that `gradlebuild.xdl-codegen` adds covers it and the lib stays publishable. 
+A runtime build model that a reaction exposes belongs in the published lib, not the carrier, so that a third party can read it. 
+It references only public Gradle API, so the `compileOnly` dependency on `:core-api` that `gradlebuild.xdl-codegen` adds covers it and the lib stays publishable. 
+The plugin-development reactions register no model: they apply Gradle's plugins by id. The one model type of the libs, `TestReports` in `:xdl-common-ecosystem`, is exposed by no ecosystem (the `TODO` at `TestReports`).
 
-Carriers register builtin-grade through `PluginsManifest`, which derives the implementation plugins from the `gradle-<name>.jar` names of the plugins classpath of the distribution.
+Carriers register builtin-grade through `PluginsManifest`, as `xdl-gradle-plugin` does (`gradle-scripting-language.md` §8).
 
 ## Decisions on schema format, assembly, facades, ecosystem fragmentation (JVM, Native etc.)
 
 Schema format and home — settled. `.xdls` source, parsed and compiled fresh at settings time; no pre-built form. 
 Home is each ecosystem's published lib under `META-INF/xdl/`. 
 
-Facades — the least settled. Today the generated facades live in the published lib under
+Assembly — settled. An applied ecosystem's library joins the one registry of the build as a classpath schema root like any
+other ("Built-in schemas through ordinary dependency resolution"), with no registry of its own.
+
+Facades — the least settled. The generated facades live in the published lib under
 `org.gradle.xdl.ecosystem.*`, generated by the codegen of `xdl-gradle-plugin`, which `gradlebuild.xdl-codegen` runs at the build time of this repository. The
-mechanism does not fix their package. A move of the facades, the schema packages and the reaction
-classes to another package needed no change to codegen or to the reflective binding.
+mechanism does not fix their package: the name of a facade class is a function of the qualified name of its schema
+declaration, in codegen and in the reflective binding (`ReflectiveFacadeBinder`).
 
 Open: do they become Gradle public API (ABI-stable, `@since`/`@Incubating`, semver)?
 "Always on the compile/IDE classpath regardless of activation" would reintroduce a JVM-level flavour of the completion problem.
@@ -182,69 +179,66 @@ It is possible to keep them out of the public API by publishing them as Gradle l
 might be fine.
 
 Fragmentation — realized on module boundaries. 
-A shared `:xdl-common-ecosystem` (the `gradle-core-schema` idea — `Dependencies` + the `HasDependencies` trait), 
-imported by the JVM and plugin-development schemas. Versioning is lockstep with the distribution. 
-(Prototypes that the build no longer holds exercised both fragmentation directions: Groovy as a sibling importing only the common fragment, checkstyle/instrumentation depending on the JVM schema.) 
+A shared `:xdl-common-ecosystem` (`Dependencies` + the `HasDependencies` trait), 
+imported by the plugin-development schema, as by the schema of any further ecosystem. Versioning is lockstep with the distribution. 
 Repositories are deliberately NOT part of the ecosystem surface: they are declared once per build in the settings 
 (`dependencyResolutionManagement { repositories [ … ] }`, bound to Gradle's dependencyResolutionManagement in its 
 default `PREFER_PROJECT` mode), so the project types carry only the dependency surface.
 
 ## What's proven
 
-The `:xdl-integ-tests` subproject, on the `xdcl/dev` branch, runs the mechanism end to end (`forkingIntegTest`), in a distribution 
+The `:xdl-integ-tests` subproject runs the mechanism end to end (`forkingIntegTest`), in a distribution 
 built from source, which takes the toolkit as published modules (`gradle-scripting-language.md` §8).
 
-The negative case (`DeclarativePluginsDistributionIntegrationTest`) proves the completion-scoping property directly: with no ecosystem applied, naming `declarativePlugins { }` 
+The negative case (`DeclarativePluginsDistributionIntegrationTest`) proves the scoping of evaluation: with no ecosystem applied, naming `declarativePlugins { }` 
 — a top-level root owned by the unapplied plugin-development ecosystem, which *is* in the distribution — fails evaluation with the problem `Gradle:DSL Evaluation:XDL evaluation error`, 
 because that root never reached the frozen registry. That's the property the whole design exists for. 
-The distribution ships one ecosystem, so no test applies several ecosystems together. The checkstyle and instrumentation prototypes were applied together with a JVM 
-ecosystem, each reaction firing, and the JVM and common schemas that they share resolved to one jar each.
+`XdlBuiltinEcosystemSyncModelIntegrationTest` checks the input of completion, the frozen composition: a build that applies no ecosystem freezes one with no classpath root, 
+and a build that applies `declarative-plugins` freezes the two libraries as classpath roots, at the distribution version. 
+The distribution ships one ecosystem, so no test applies several ecosystems together.
 
 ## Consuming the published libs
 
-A third party authoring a plugin against the published schema and applying it beside the built-ins lives in a standalone demo. 
-
-Its plugin compiles against `org.gradle:gradle-xdl-jvm-ecosystem` from a repository, imports `org.gradle.xdl.ecosystem.java.dsl`, attaches a `report { }` extension to a JVM ecosystem trait 
-(the demo predates the trim of `HasJavaSources`, whose members now live directly on the `JavaSource` record — a source-set-level extension host would need reintroducing), 
-and publishes itself. Authoring is verified: `gradle -p plugin publishToMavenLocal` runs codegen against the published schema and publishes the plugin.
-So a third party really can extend a built-in ecosystem through its published artifact alone.
+A third party that builds on a built-in ecosystem compiles its plugin against the published library from a repository, such as `org.gradle:gradle-xdl-plugin-development`, 
+`import`s its schema package, such as `org.gradle.xdl.ecosystem.plugindev.dsl`, into its own `.xdls`, and applies its plugin beside the built-in one. 
+No test of this build authors such a plugin against a published library (see "Technical problems"). The integration tests cover the two halves around it: 
+a declarative plugin project that builds on the schema of another project (`DeclarativePluginsDistributionIntegrationTest`), and a plugin published to a repository 
+with a dependency on an ecosystem library, applied beside `declarative-plugins` (`XdlDistributionRepositoryIntegrationTest`).
 
 ### The running distribution wins over a published copy
 
-A consuming build can end up requesting the same ecosystem twice: from the running distribution (it applies the ecosystem by id, so the provider injects the library at the distribution 
-version) *and* from a published library version on its plugin classpath (a third-party plugin it also applies depends on `org.gradle:gradle-xdl-jvm-ecosystem` at whatever stamped version its 
+A consuming build can end up requesting the same ecosystem twice: from the running distribution (it applies the ecosystem by id, so core plugin resolution injects the library at the distribution 
+version) *and* from a published library version on its plugin classpath (a third-party plugin it also applies depends on `org.gradle:gradle-xdl-plugin-development` at whatever stamped version its 
 author compiled against). The running distribution must win: its schema versions are the ones evaluated and its classes the ones loaded.
 
-The property is expressed as **version coherence in ordinary conflict resolution**. The provider's `eachDependency` rule rewrites any requested `org.gradle:gradle-xdl-*` version to the 
-version of the running distribution, so that resolution converges on the embedded repository's copy. The result is one schema root, at the version whose classes the distribution's 
+The property is expressed as **version coherence in ordinary conflict resolution**: the version pin, piece 3 of "Built-in schemas through ordinary dependency resolution", 
+makes resolution converge on the embedded repository's copy. The result is one schema root, at the version whose classes the distribution's 
 parent-first classloading serves. The `org.gradle.xdl.ecosystem.*` facades pass the `org.gradle` prefix of the Gradle API filtering classloader, so the class copies of the classpath jar 
-never load. The resolution result records `SELECTED_BY_RULE` with the reason "built-in XDL ecosystem libraries are pinned to the running Gradle distribution". `dependencyInsight` then 
-explains why a pinned published version does not take effect. The sync and the language server need no rule of their own, since they materialize the universe from the composition 
-that the pinned resolution produced. The plugin-authoring universe is not affected. A plugin compiles against the published ecosystem library that it resolves, and no distribution 
-provider runs while a plugin is authored.
+never load. The resolution result of the settings classpath records `SELECTED_BY_RULE` for the library, with the `because` of the pin as its 
+reason. The sync and the language server need no rule of their own, since they materialize the universe from the composition 
+that the pinned resolution produced. The pin is on the settings classpath only. A plugin project, a `declarativePlugins { }` project included, resolves the ecosystem 
+library that it declares by ordinary resolution, which no pin rewrites.
 
 The alternative, dropping the schema root of the published copy when a marker identifies it and reporting a Problems advisory, is not taken. With the pin, the build keeps one 
 root through ordinary conflict resolution, and the resolution result records why.
 
-The pin leaves the `org.gradle.xdl` group alone. The libraries take the project `:xdl-api` `compileOnly` and name it in no published metadata, since the API ships in the distribution's `lib/`, 
-on `gradleApi()`. A consuming build then resolves no module of the API for a library. The classes of `org.gradle.api.xdl` load parent-first from the distribution, so a plugin runs 
+The pin leaves the `org.gradle.xdl` group alone, and the embedded repository serves no module of it: the published metadata of the libraries names no module of the toolkit, 
+so the resolution of a library requests none, and the toolkit modules that the provider runs on are in the distribution's `lib/`. 
+The libraries take `:xdl-api` `compileOnly`, which no published metadata names, for the reason at that dependency in `gradlebuild.xdl-ecosystem-library`. 
+The classes of `org.gradle.api.xdl` load parent-first from the distribution, so a plugin runs 
 against the API of the running distribution, and the published metadata of the libraries holds no constraint on that API for a resolution to check.
 
 > **Not done: empty runtime variants.** Publishing *empty* jars for the runtime variants of the ecosystem libraries, or a variant specific to the Gradle runtime with a real variant kept 
 > for tests run outside it, would give a Gradle consumer that resolves a library no classes at all. With the pin, the resolved jar is already the distribution's version, so this is a 
 > further guarantee and not a fix.
 
-> **Not done: dependency verification.** The injected artifacts resolve through ordinary dependency resolution, so a consumer build with dependency verification enabled fails on them. 
-> Before this ships beyond the prototype, either the documentation gives a `trusted-artifacts` entry or, preferably, Gradle core exempts the repositories located inside the running 
-> Gradle installation. Those artifacts are trusted at the level of `lib/*.jar`, which the wrapper's distribution checksum covers.
-
 ### Reactions are not consumable yet — publishing them re-raises the version question
 
-The published surface today is the schema layer only: the `.xdls` sources, the facades, and the public-API-only build models. The reactions live in the distribution-only carriers, 
-so a third party can *extend* a built-in ecosystem's schema but cannot *reuse* its reaction code — subclassing or delegating to `JavaLibraryReaction`, or picking up an ecosystem's 
-wiring helpers, has no artifact to compile against.
+The published surface is the schema layer only: the `.xdls` sources, the facades, and the public-API-only build models. The reactions live in the distribution-only carriers, 
+so a third party can *extend* a built-in ecosystem's schema but cannot *reuse* its reaction code — subclassing or delegating to `DeclarativePluginsReaction`, or picking up an ecosystem's 
+wiring helpers, such as `DeclaredDependencies`, has no artifact to compile against.
 
-Publishing reaction code recreates the exact two-copies situation the schemas just solved: a plugin compiled against a published reactions artifact at its author's stamped version, 
+Publishing reaction code recreates the two-copies situation that the pin resolves for the schemas: a plugin compiled against a published reactions artifact at its author's stamped version, 
 applied in a build whose distribution carries another. The same "running distribution wins" treatment has to extend to it, and it mostly does so by construction:
 
 * **The pin and the content filter — free.** Both match by name pattern (`org.gradle:gradle-xdl-*`), so a reactions module that keeps the prefix is rewritten to the distribution 
@@ -254,16 +248,36 @@ applied in a build whose distribution carries another. The same "running distrib
 * **Class identity — the facades' story again.** `org.gradle.*` resolves parent-first from the distribution, so the pinned artifact and the classes actually loaded stay 
   version-coherent; the deferred empty-runtime-variant hardening above would cover a reactions module unchanged.
 
-What is *not* free is publishability. Reactions register real task types, so the carriers depend on internal Gradle projects (`language-java`, `core`, …) that the 
-externally-available gate of `gradlebuild.jvm-library` forbids on a published library. A publishable reaction has to sit on public Gradle API only — the same constraint that moved the build models 
-into the libs — so this likely splits the reaction layer rather than publishing carriers wholesale: a published public-API-only reactions module per ecosystem, with the carrier 
+What is *not* free is publishability. A carrier depends on projects of this build that the externally-available gate forbids on a published library ("Module shape — a published lib plus a distribution-only carrier"). 
+A publishable reaction has to sit on public Gradle API only — the same constraint that keeps a build model 
+in the lib — so this likely splits the reaction layer rather than publishing carriers wholesale: a published public-API-only reactions module per ecosystem, with the carrier 
 keeping the descriptor and whatever genuinely needs the internal dependencies. Which reactions are worth that move — and whether the reusable surface is the reaction classes 
 themselves or extracted wiring helpers — is unexplored.
+
+## Known limitations
+
+### A built-in ecosystem applied from a settings script in another language
+
+Core plugin resolution reads the companion modules of a distribution plugin whatever the language of the settings script, and adds them to its classpath at the version of the
+running distribution (`CorePluginResolver`). The embedded repository that serves them and the version pin are the XDL provider's, and only a `settings.gradle.xdl` gets them
+(`XdlApply.configureBuiltinEcosystemResolution`). A `settings.gradle` or `settings.gradle.kts` that applies `declarative-plugins` then requests
+`org.gradle:gradle-xdl-plugin-development` at the version of the distribution from the repositories that resolve its plugins: those of its `buildscript`, and those of
+`pluginManagement` or, with none declared there, the Gradle Plugin Portal. Its settings classpath resolves only where one of them serves that version, and no pin keeps a newer
+version that another plugin requests from winning. The plugin binds nothing in such a build: the `apply` of its carrier is empty, and only the XDL provider dispatches reactions.
+No test covers such a build. Whether core plugin resolution adds the companions only for a settings script in XDL, or the repository and the pin apply to every settings script,
+is open.
+
+### Dependency verification
+
+The libraries that the embedded repository serves resolve through ordinary dependency resolution, so a consumer build with dependency verification enabled verifies them, and fails
+on them unless its verification metadata covers them. The distribution gives no `trusted-artifacts` entry for them, and Gradle core does not exempt a repository inside the
+running Gradle installation. Which of the two remedies to take is open. The exemption is the preferred one: those artifacts are trusted at the level of `lib/*.jar`, which the
+wrapper's distribution checksum covers.
 
 ## Technical problems
 
 Dogfooding the ecosystems inside the Gradle build, rather than as external plugins, meets several frictions of build integration.
-Each has a workaround in place; several point at gaps worth closing upstream.
+Most have a workaround in place; several point at gaps worth closing upstream.
 
 * Kotlin DSL plugin accessors for `PluginDependenciesSpec` generated by `gradleApiKotlinExtensions` accessor (into `org.gradle.kotlin.dsl.BuiltinPluginIdExtensionsKt`) are public API.
   For *every* plugin id in `gradle-*` distribution jar's `META-INF/gradle-plugins/`, an accessor is generated with no way to exclude one.
@@ -288,9 +302,8 @@ Each has a workaround in place; several point at gaps worth closing upstream.
 
   * The types of the package are `@Incubating` since 9.10.0, and the package is among the default imports of a build script.
 
-* The absence of a test fixture providing the published libs as a Maven repository - blocks *automating* the consumer test, not the runtime pull.
-  The distribution's normalized-local-repo machinery is built for self-contained shaded jars and collides on coordinates for a non-shaded inter-dependent set; the obvious path is blocked by
-  having to publish non-timestamped libs to make it cacheable, which breaks publications, since one module would then publish two sets of Maven coordinates.
+* No test authors a third-party plugin against a published ecosystem library and applies it beside the built-in one.
+  The repository such a test needs is there: the distribution under test serves the libraries from `<gradleHome>/repo`, from which `XdlDistributionRepositoryIntegrationTest` resolves them.
 
 ## Deferred — collapse each ecosystem into one subproject
 
