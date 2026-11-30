@@ -313,6 +313,7 @@ platform("dsl") {
     subproject("kotlin-dsl-tooling-model-impls")
     subproject("kotlin-dsl-tooling-models")
     subproject("xdl-api")
+    subproject("xdl-runtime")
 }
 
 // Native Platform
