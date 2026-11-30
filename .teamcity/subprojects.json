@@ -1783,5 +1783,12 @@
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
+  },
+  {
+    "name": "xdl-api",
+    "path": "platforms/dsl/xdl-api",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
   }
 ]
