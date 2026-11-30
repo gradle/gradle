@@ -70,7 +70,7 @@ abstract class GeneratePackageInfoDataTask : DefaultTask() {
         for (packageInfoFile in packageInfoFiles.files) {
             val packageLine = packageInfoFile.useLines { lines -> lines.first { it.startsWith("package") } }
             val packageName = packageLineRegex.find(packageLine)!!.groupValues[1]
-            results.add(packageName to packageInfoFile.relativeTo(baseDir).path)
+            results.add(packageName to packageInfoFile.relativeTo(baseDir).path.replace(File.separatorChar, '/'))
         }
 
         val outputData = results.groupBy(keySelector = { it.first }, valueTransform = { it.second })
