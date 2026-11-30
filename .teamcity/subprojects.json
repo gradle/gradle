@@ -1792,10 +1792,24 @@
     "crossVersionTests": false
   },
   {
+    "name": "xdl-benchmark",
+    "path": "platforms/dsl/xdl-benchmark",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
     "name": "xdl-common-ecosystem",
     "path": "platforms/dsl/xdl-common-ecosystem",
     "unitTests": false,
     "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-integ-tests",
+    "path": "platforms/dsl/xdl-integ-tests",
+    "unitTests": false,
+    "functionalTests": true,
     "crossVersionTests": false
   },
   {
