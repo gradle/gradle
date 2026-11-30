@@ -15,6 +15,8 @@
  */
 package org.gradle.cache.internal.btree;
 
+import org.jspecify.annotations.Nullable;
+
 public class BlockPointer implements Comparable<BlockPointer> {
 
     private static final BlockPointer NULL = new BlockPointer(-1);
@@ -53,7 +55,7 @@ public class BlockPointer implements Comparable<BlockPointer> {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == null || obj.getClass() != getClass()) {
             return false;
         }

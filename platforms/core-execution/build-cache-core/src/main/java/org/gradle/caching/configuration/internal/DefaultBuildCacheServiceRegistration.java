@@ -18,6 +18,7 @@ package org.gradle.caching.configuration.internal;
 
 import org.gradle.caching.BuildCacheServiceFactory;
 import org.gradle.caching.configuration.BuildCache;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultBuildCacheServiceRegistration implements BuildCacheServiceRegistration {
     private final Class<? extends BuildCacheServiceFactory<?>> factoryType;
@@ -39,7 +40,7 @@ public class DefaultBuildCacheServiceRegistration implements BuildCacheServiceRe
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

@@ -16,6 +16,8 @@
 
 package org.gradle.internal.snapshot;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -134,7 +136,7 @@ public abstract class AbstractListChildMap<T> implements ChildMap<T> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
