@@ -99,6 +99,13 @@ dependencies {
         if (bundleGroovyMajor >= 5) {
             all<GroovyTargetJvmVersionRule>()
         }
+
+        // The libraries of the XDL toolkit in lib/, each as its multiplatform root module and as the -jvm module that
+        // the root's metadata points its JVM variants to
+        listOf("xdl-conventions", "xdl-data", "xdl-defaults", "xdl-eval", "xdl-schema", "xdl-text").forEach { library ->
+            withModule<XdlTargetJvmVersionRule>("org.gradle.xdl:$library")
+            withModule<XdlTargetJvmVersionRule>("org.gradle.xdl:$library-jvm")
+        }
     }
 }
 
@@ -317,6 +324,30 @@ abstract class GroovyTargetJvmVersionRule : ComponentMetadataRule {
         context.details.allVariants {
             attributes {
                 attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 8)
+            }
+        }
+    }
+}
+
+/**
+ * Lowers the JVM version that the XDL toolkit libraries of `lib/` publish so that Java 8 consumers can resolve them.
+ *
+ * The toolkit is built for Java 17, and its published metadata says so. `:xdl-runtime` and `:xdl-provider` target
+ * Java 8, since `:launcher`, which also runs in the client, takes the provider, so nothing in these libraries matches
+ * their classpaths, nor those of `:launcher` and the client modules that take it. This is only safe because only the
+ * build-scoped services of the provider load a class of the toolkit, in the daemon, which runs on Java 17 or newer.
+ * The other toolkit modules are on Java 17 classpaths only, those of the programs of `tools/`, of the plugins and of
+ * the tests, so the rule leaves them alone: a Java 8 module that takes one fails to resolve.
+ *
+ * The rule lowers the version of the variants that declare one, the Java API and runtime variants.
+ */
+abstract class XdlTargetJvmVersionRule : ComponentMetadataRule {
+    override fun execute(context: ComponentMetadataContext) {
+        context.details.allVariants {
+            attributes {
+                if (getAttribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE) != null) {
+                    attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 8)
+                }
             }
         }
     }
