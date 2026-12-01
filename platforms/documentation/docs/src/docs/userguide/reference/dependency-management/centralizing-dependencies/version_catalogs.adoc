@@ -554,7 +554,7 @@ junit = "5.12.0"
 
 [libraries]
 # ── Production ───────────────────────────────
-guava = { module = "com.google.guava:guava", version = "33.4.0-jre" }
+guava = { module = "com.google.guava:guava", version = "33.8.0-jre" }
 commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.17.0" }
 
 # ── Testing ──────────────────────────────────
@@ -680,7 +680,7 @@ This works identically when importing from a published artifact:
 ----
 create("libs") {
     from("com.mycompany:catalog:1.0")
-    version("guava", "33.7.2-jre")  // override the published version
+    version("guava", "33.8.0-jre")  // override the published version
 }
 ----
 =====
@@ -690,7 +690,7 @@ create("libs") {
 ----
 libs {
     from("com.mycompany:catalog:1.0")
-    version("guava", "33.7.2-jre")  // override the published version
+    version("guava", "33.8.0-jre")  // override the published version
 }
 ----
 =====

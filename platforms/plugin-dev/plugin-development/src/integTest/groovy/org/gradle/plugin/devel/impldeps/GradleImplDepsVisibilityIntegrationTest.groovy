@@ -56,7 +56,7 @@ class GradleImplDepsVisibilityIntegrationTest extends BaseGradleImplDepsIntegrat
         buildFile << testablePluginProject()
         buildFile << """
             dependencies {
-                implementation 'com.google.guava:guava:19.0'
+                implementation 'com.google.guava:guava:33.7.2-jre'
             }
         """
 

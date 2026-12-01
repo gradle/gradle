@@ -26,7 +26,7 @@ For example, some dependencies should be used for compiling source code whereas 
 .build.gradle.kts
 ----
 dependencies {
-    implementation("com.google.guava:guava:30.0-jre")   // Needed to compile and run the app
+    implementation("com.google.guava:guava:33.8.0-jre") // Needed to compile and run the app
     runtimeOnly("org.slf4j:slf4j-simple:2.0.13")        // Only needed at runtime
 }
 ----
@@ -37,7 +37,7 @@ dependencies {
 .build.gradle
 ----
 dependencies {
-    implementation("com.google.guava:guava:30.0-jre")   // Needed to compile and run the app
+    implementation("com.google.guava:guava:33.8.0-jre") // Needed to compile and run the app
     runtimeOnly("org.slf4j:slf4j-simple:2.0.13")        // Only needed at runtime
 }
 ----
@@ -103,7 +103,7 @@ The *dependency declaration configurations* (`compileOnly`, `implementation`, `r
 [source, kotlin]
 ----
 dependencies {
-    implementation("com.google.guava:guava:30.1.1-jre")     // Implementation dependency
+    implementation("com.google.guava:guava:33.8.0-jre")     // Implementation dependency
     compileOnly("org.projectlombok:lombok:1.18.20")         // Compile-only dependency
     runtimeOnly("mysql:mysql-connector-java:8.0.23")        // Runtime-only dependency
 }
@@ -114,7 +114,7 @@ dependencies {
 [source,groovy]
 ----
 dependencies {
-    implementation("com.google.guava:guava:30.1.1-jre")     // Implementation dependency
+    implementation("com.google.guava:guava:33.8.0-jre")     // Implementation dependency
     compileOnly("org.projectlombok:lombok:1.18.20")         // Compile-only dependency
     runtimeOnly("mysql:mysql-connector-java:8.0.23")        // Runtime-only dependency
 }
@@ -181,7 +181,7 @@ Project ':app'
 ------------------------------------------------------------
 
 implementation - Implementation only dependencies for source set 'main'.
-\--- com.google.guava:guava:30.0-jre
+\--- com.google.guava:guava:33.8.0-jre
 ----
 
 [.text-right]

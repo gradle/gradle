@@ -710,7 +710,7 @@ class TestSuitesIntegrationTest extends AbstractIntegrationSpec {
             ${mavenCentralRepository()}
 
             dependencies {
-                implementation 'com.google.guava:guava:30.1.1-jre'
+                implementation 'com.google.guava:guava:33.8.0-jre'
             }
 
             tasks.withType(Test).configureEach {
@@ -773,7 +773,7 @@ class TestSuitesIntegrationTest extends AbstractIntegrationSpec {
             }
 
             dependencies {
-                integrationTestImplementation 'com.google.guava:guava:30.1.1-jre'
+                integrationTestImplementation 'com.google.guava:guava:33.8.0-jre'
             }
         """
 

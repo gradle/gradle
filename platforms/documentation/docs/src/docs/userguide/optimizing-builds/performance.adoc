@@ -916,7 +916,7 @@ This helps reduce cascading recompilations:
 ----
 dependencies {
    api(project("my-utils"))
-   implementation("com.google.guava:guava:21.0")
+   implementation("com.google.guava:guava:33.8.0-jre")
 }
 ----
 =====
@@ -926,7 +926,7 @@ dependencies {
 ----
 dependencies {
    api project('my-utils')
-   implementation 'com.google.guava:guava:21.0'
+   implementation 'com.google.guava:guava:33.8.0-jre'
 }
 ----
 =====

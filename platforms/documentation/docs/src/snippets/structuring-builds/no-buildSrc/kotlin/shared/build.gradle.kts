@@ -9,7 +9,7 @@ repositories {
 
 dependencies {
     implementation("org.slf4j:slf4j-api:2.0.9")
-    implementation("com.google.guava:guava:32.1.2-jre")
+    implementation("com.google.guava:guava:33.8.0-jre")
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }

@@ -818,8 +818,8 @@ The most convenient way to configure additional plugin variants is to use <<how_
 [source,kotlin]
 ----
 dependencies {
-    implementation 'com.google.guava:guava:30.1-jre'        // Regular dependency
-    featureVariant 'com.google.guava:guava-gwt:30.1-jre'    // Feature variant dependency
+    implementation 'com.google.guava:guava:33.8.0-jre'        // Regular dependency
+    featureVariant 'com.google.guava:guava-gwt:33.8.0-jre'    // Feature variant dependency
 }
 ----
 

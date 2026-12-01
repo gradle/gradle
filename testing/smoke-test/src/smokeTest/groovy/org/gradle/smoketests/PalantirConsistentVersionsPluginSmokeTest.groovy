@@ -43,7 +43,7 @@ class PalantirConsistentVersionsPluginSmokeTest extends AbstractSmokeTest {
                 implementation("com.google.guava:guava")
             }
         """
-        file("versions.props") << "com.google.guava:guava = 17.0"
+        file("versions.props") << "com.google.guava:guava = 33.8.0-jre"
 
         when:
         runner('--write-locks').build()
@@ -55,7 +55,7 @@ class PalantirConsistentVersionsPluginSmokeTest extends AbstractSmokeTest {
         def result = runner("other:dependencies").build()
 
         then:
-        result.output.contains("com.google.guava:guava -> 17.0")
+        result.output.contains("com.google.guava:guava -> 33.8.0-jre")
     }
 
     @Override
