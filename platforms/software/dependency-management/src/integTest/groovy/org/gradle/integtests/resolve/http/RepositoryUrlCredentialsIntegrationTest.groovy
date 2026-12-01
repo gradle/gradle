@@ -134,6 +134,7 @@ class RepositoryUrlCredentialsIntegrationTest extends AbstractHttpDependencyReso
 
     def "does not expose credentials embedded in the URL of a #repoType repository in build operations"() {
         given:
+        executer.withoutExtraRepositories()
         def buildOperations = new BuildOperationsFixture(executer, temporaryFolder)
         def repo = repoType == "maven" ? mavenHttpRepo : ivyHttpRepo
         def module = repo.module('group', 'projectA', '1.2').publish()
