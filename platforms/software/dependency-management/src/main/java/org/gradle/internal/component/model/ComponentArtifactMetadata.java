@@ -53,7 +53,7 @@ public interface ComponentArtifactMetadata {
      * Typical use-cases are:
      * <ol>
      *     <li>Maven POM declares {@code pom} packaging, but actually the artifact is a {@code jar}.</li>
-     *     <li>Maven POM declares an atypical packaging which does not match the artifact's type/extension property.  See <a href="https://repo1.maven.org/maven2/org/glassfish/ha/ha-api/3.1.7/">hk2-jar example</a>.
+     *     <li>Maven POM declares an atypical packaging which does not match the artifact's type/extension property.  See <a href="https://repo.maven.apache.org/maven2/org/glassfish/ha/ha-api/3.1.7/">hk2-jar example</a>.
      * </ol>
      *
      * In these cases, supplying the alternative artifact metadata is a way to allow a re-fetch a different artifact file for the same component.
