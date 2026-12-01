@@ -203,6 +203,8 @@ include::sample[dir="snippets/how-to/dependency-management/dependency-management
 
 This setup automatically includes the mysql-connector-java dependency on the consumer's runtime classpath. If multiple dependencies are grouped under the feature variant, all of them are included when the capability is required.
 
+If a consumer requires a feature by its name in camel case, such as `mysqlSupport`, and the producer provides it in kebab case, such as `mysql-support`, dependency resolution fails and suggests the kebab case name.
+
 Similarly, when external libraries with feature variants are published using {metadata-file-spec}[Gradle Module Metadata], consumers can explicitly depend on these external features:
 
 ====
