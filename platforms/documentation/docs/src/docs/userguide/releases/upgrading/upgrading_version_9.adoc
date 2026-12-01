@@ -298,6 +298,16 @@ getTestEventReporterFactory().createTestEventReporter("root", resultsDir, report
 getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, spec -> spec.getCloseThrowsOnTestFailures().set(false));
 ----
 
+[[file_annotation_on_file_collection]]
+==== `@InputFile` and `@InputDirectory` on a collection of files fail validation
+
+A property annotated with `@InputFile` or `@InputDirectory` whose type is a collection of files, and that is not `@Optional`, now fails validation.
+Such a property could never be used as an input, so the task failed when it ran.
+Now `validatePlugins` and the task's validation report it as an error up front.
+
+Use `@InputFiles` for a collection of files.
+See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
+
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]
@@ -335,10 +345,10 @@ To prepare for Gradle 10, choose one of these options:
 Using a file annotation on a property whose type represents a different kind of location is deprecated and will become an error in Gradle 10.
 For example, `@InputFile` on a `DirectoryProperty`, or `@OutputDirectory` on a `RegularFileProperty`.
 
-`@InputFile` or `@InputDirectory` on a collection of files that is not `@Optional` never worked, and is now reported as a validation error.
-
 To fix the problem, use the annotation that matches the property type, or change the property type.
 See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
+
+If the warning comes from a third-party plugin, such as the Kotlin Gradle Plugin, update the plugin once a fixed version is available, or report the problem to its authors.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
