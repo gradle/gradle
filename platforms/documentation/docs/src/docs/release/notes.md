@@ -154,9 +154,10 @@ See the [`settingsEvaluated`](userguide/build_lifecycle.html#settings_evaluated)
 
 #### Inspect the requested capabilities of a dependency
 
-A consumer can request capabilities from a dependency using `requireFeature("my-feature")`, `requireCapability("org:my-capability")`, or through wrapper APIs like  `testFixtures(project(":lib"))`.
-`ModuleDependency.getCapabilitySelectors()` and `ComponentSelector.getCapabilitySelectors()` expose these capability requests, but previously only returned an opaque `CapabilitySelector` type.
-In this release, the new [`FeatureCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/FeatureCapabilitySelector.html) and [`SpecificCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/SpecificCapabilitySelector.html) types are available, so the type of capability request may be inspected:
+A consumer requests capabilities from a dependency with [`requireFeature`](javadoc/org/gradle/api/artifacts/ModuleDependencyCapabilitiesHandler.html#requireFeature(java.lang.String)), `requireCapability`, or wrapper APIs such as `testFixtures(project(":lib"))`.
+`ModuleDependency.getCapabilitySelectors()` and `ComponentSelector.getCapabilitySelectors()` return these requests as `CapabilitySelector` instances.
+
+The new [`FeatureCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/FeatureCapabilitySelector.html) and [`SpecificCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/SpecificCapabilitySelector.html) types tell you which kind of request each one is:
 
 ```kotlin
 configurations.implementation.get().dependencies.forEach { dependency ->
@@ -169,18 +170,25 @@ configurations.implementation.get().dependencies.forEach { dependency ->
 }
 ```
 
+A `CapabilitySelector` can now also be used as a task input.
+
+See the [`CapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/CapabilitySelector.html) API documentation for more details.
+
 #### Register a feature with the name that consumers require
 
 A consumer may request a secondary feature of a dependency via [`requireFeature`](javadoc/org/gradle/api/artifacts/ModuleDependencyCapabilitiesHandler.html#requireFeature(java.lang.String)), by specifying that feature by name, like `requireFeature("my-feature")`.
-Before, [`registerFeature`](javadoc/org/gradle/api/plugins/JavaPluginExtension.html#registerFeature(java.lang.String,org.gradle.api.Action)) only accepted names such as `myFeature`, and converted them to kebab case internally.
+Before, [`registerFeature`](javadoc/org/gradle/api/plugins/JavaPluginExtension.html#registerFeature(java.lang.String,org.gradle.api.Action)) rejected names with dashes, such as `my-feature`, and converted a name such as `myFeature` to kebab case internally.
 
-In this release, `registerFeature` accepts names in kebab case. The producer and the consumer may now use the same name:
+In this release, `registerFeature` accepts names in kebab case.
+The producer and the consumer can now use the same name:
 
 ```kotlin
 // Producer
+val myFeature by sourceSets.creating
+
 java {
     registerFeature("my-feature") {
-        usingSourceSet(sourceSets["myFeature"])
+        usingSourceSet(myFeature)
     }
 }
 
@@ -195,6 +203,8 @@ dependencies {
 ```
 
 Names in camel case are still accepted by `registerFeature`, and converted to kebab case as before.
+
+See the [Registering features](userguide/how_to_create_feature_variants_of_a_library.html#sec::declare_feature_variants) section in the Gradle User Manual for more details.
 
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.
