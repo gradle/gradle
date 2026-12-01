@@ -343,5 +343,31 @@ public abstract class PerRootInfo {
 
     public abstract int getSkippedLeafCount();
 
+    /**
+     * Returns the result type to show for this node, which for a container combines its own results with those of its
+     * leaves.
+     */
+    public TestResult.ResultType getOverallResultType() {
+        if (isLeaf()) {
+            // For leaf nodes, we use the result type of the single result
+            if (getResults().size() > 1) {
+                throw new IllegalStateException("Leaf nodes should only have one result");
+            }
+            return getResults().get(0).getResultType();
+        }
+        // For container nodes, we use failure if any of its own results failed, so its failure isn't hidden if all
+        // its children passed, and otherwise the worst result type of its children.
+        //
+        // This ignores the container's other results because containers made out of all skipped tests
+        // may be marked as successful in the result, but we want to show them as skipped if all their children are skipped.
+        if (getFailedLeafCount() > 0 || getResults().stream().anyMatch(r -> r.getResultType() == TestResult.ResultType.FAILURE)) {
+            return TestResult.ResultType.FAILURE;
+        }
+        if (getSkippedLeafCount() > 0) {
+            return TestResult.ResultType.SKIPPED;
+        }
+        return TestResult.ResultType.SUCCESS;
+    }
+
     public abstract Iterable<TestMetadataEvent> getMetadatas();
 }
