@@ -139,12 +139,23 @@ name first.
 
 ## Schema composition across projects
 
-A plugin can `import` packages another plugin declares **if it depends on that plugin**
-(`api(project(":base"))`, or any runtime dependency whose jar carries `META-INF/xdl/` schemas).
-Schema universes compose across project boundaries — a downstream plugin's schema resolves upstream
-types. This is how a `build-logic` convention plugin builds on a base plugin's types.
+A plugin can `import` packages another plugin declares **if it depends on that plugin**: a project
+dependency on it, or any runtime dependency whose jar carries `META-INF/xdl/` schemas. In a
+`declarativePlugins` project the project dependency is written on the root:
 
-- Use `api(...)` (not `implementation(...)`) when your **public** schema references the dependency's
+```
+declarativePlugins {
+  dependencies {
+    api [{ project ":base" }]
+  }
+}
+```
+
+(`api(project(":base"))` in a hand-written `build.gradle.kts`.) Schema universes compose across
+project boundaries — a downstream plugin's schema resolves upstream types. This is how a
+`build-logic` convention plugin builds on a base plugin's types.
+
+- Use `api` (not `implementation`) when your **public** schema references the dependency's
   types, so consumers of your plugin also see them.
 - Codegen resolves the whole universe: an unresolved `import` or unknown type fails `xdlCodegen` with
   a located diagnostic.
