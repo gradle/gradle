@@ -18,6 +18,7 @@ package org.gradle.internal.file.impl;
 
 import org.gradle.internal.file.FileMetadata;
 import org.gradle.internal.file.FileType;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultFileMetadata implements FileMetadata {
     private static final FileMetadata DIR = new DefaultFileMetadata(FileType.Directory, 0, 0, AccessType.DIRECT);
@@ -83,7 +84,7 @@ public class DefaultFileMetadata implements FileMetadata {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

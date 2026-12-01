@@ -132,7 +132,7 @@ public class VisitableURLClassLoader extends URLClassLoader implements ClassLoad
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (obj == this) {
                 return true;
             }

@@ -24,6 +24,7 @@ import org.gradle.api.plugins.PluginManager;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.plugin.use.PluginId;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -55,7 +56,7 @@ public interface PluginManagerInternal extends PluginManager {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

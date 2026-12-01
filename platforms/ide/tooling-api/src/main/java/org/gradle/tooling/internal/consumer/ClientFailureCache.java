@@ -54,7 +54,7 @@ public final class ClientFailureCache {
         }
 
         @Override
-        public boolean equals(Object other) {
+        public boolean equals(@Nullable Object other) {
             return other instanceof IdentityKey && failure == ((IdentityKey) other).failure;
         }
 

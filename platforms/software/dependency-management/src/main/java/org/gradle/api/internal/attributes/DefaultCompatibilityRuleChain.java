@@ -27,6 +27,7 @@ import org.gradle.internal.action.InstantiatingAction;
 import org.gradle.internal.isolation.IsolatableFactory;
 import org.gradle.internal.reflect.Instantiator;
 import org.gradle.model.internal.type.ModelType;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -114,7 +115,7 @@ public class DefaultCompatibilityRuleChain<T> implements CompatibilityRuleChain<
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

@@ -75,7 +75,7 @@ public class ModelPath implements Iterable<String>, Comparable<ModelPath> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

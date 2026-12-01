@@ -305,7 +305,7 @@ public class DefaultTaskDependency implements TaskDependencyInternal {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             return delegate.equals(o);
         }
 

@@ -19,6 +19,7 @@ package org.gradle.api.attributes;
 import org.gradle.api.Named;
 import org.gradle.api.internal.attributes.AttributeTypeValidator;
 import org.gradle.internal.deprecation.DeprecationLogger;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An attribute is a named entity with a type. It is used in conjunction with a {@link AttributeContainer}
@@ -131,7 +132,7 @@ public class Attribute<T> implements Named {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

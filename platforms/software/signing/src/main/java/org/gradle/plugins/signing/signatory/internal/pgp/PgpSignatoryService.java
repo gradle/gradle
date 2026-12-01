@@ -69,7 +69,7 @@ public abstract class PgpSignatoryService implements BuildService<BuildServicePa
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (!(o instanceof PgpKeyInKeyringFile)) {
                 return false;
             }
@@ -99,7 +99,7 @@ public abstract class PgpSignatoryService implements BuildService<BuildServicePa
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (!(o instanceof PgpKeyData)) {
                 return false;
             }

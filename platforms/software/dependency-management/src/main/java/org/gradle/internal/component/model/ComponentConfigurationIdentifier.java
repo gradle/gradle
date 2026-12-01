@@ -17,6 +17,7 @@
 package org.gradle.internal.component.model;
 
 import org.gradle.api.artifacts.component.ComponentIdentifier;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Identifies the "implicit" artifact variant for a graph variant.
@@ -34,7 +35,7 @@ public class ComponentConfigurationIdentifier implements VariantResolveMetadata.
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }
