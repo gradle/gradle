@@ -45,7 +45,6 @@ import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.file.SyncSpec;
 import org.gradle.api.internal.CollectionCallbackActionDecorator;
 import org.gradle.api.internal.DynamicObjectAware;
-import org.gradle.api.internal.FeaturePreviews;
 import org.gradle.api.internal.GradleInternal;
 import org.gradle.api.internal.ProcessOperations;
 import org.gradle.api.internal.artifacts.DependencyManagementParameters;
@@ -91,9 +90,6 @@ import org.gradle.internal.Describables;
 import org.gradle.internal.Factories;
 import org.gradle.internal.Factory;
 import org.gradle.internal.build.BuildState;
-import org.gradle.internal.buildoption.FeatureFlags;
-import org.gradle.internal.buildoption.InternalOption;
-import org.gradle.internal.buildoption.InternalOptions;
 import org.gradle.internal.configuration.problems.IsolatedProjectsProblemsReporter;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.event.ListenerBroadcast;
@@ -163,18 +159,6 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     private static final ModelType<ExtensionContainer> EXTENSION_CONTAINER_MODEL_TYPE = ModelType.of(ExtensionContainer.class);
     private static final Logger BUILD_LOGGER = Logging.getLogger(Project.class);
 
-    /**
-     * Internal flag that, when set, makes any property or method that resolves through the
-     * parent-project chain throw {@link org.gradle.api.InvalidUserCodeException} at the lookup
-     * site. Used as a CI-side enforcement / pre-flight-check mechanism for the eventual
-     * Gradle 10 behavior in which parent-project lookup is removed entirely.
-     *
-     * <p>Wired into {@link ExtensibleDynamicObject#setFailOnParentAccess(boolean)} on every
-     * Project that has a parent.
-     */
-    public static final InternalOption<Boolean> FAIL_ON_PARENT_PROPERTY_LOOKUP =
-        InternalOptions.ofBoolean("org.gradle.internal.fail-on-parent-property-lookup", false);
-
     private final ProjectState owner;
     private final ClassLoaderScope classLoaderScope;
     private final ClassLoaderScope baseClassLoaderScope;
@@ -239,18 +223,6 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
         taskContainer = services.get(TaskContainerInternal.class);
         extensibleDynamicObject = new ExtensibleDynamicObject(this, Project.class, services.get(InstantiatorFactory.class).decorateLenient(services));
 
-        @Nullable HierarchicalDynamicObject parentInherited = services.get(CrossProjectModelAccess.class).parentProjectDynamicInheritedScope(owner);
-        if (parentInherited != null) {
-            // The NO_IMPLICIT_LOOKUP_IN_PARENT_PROJECTS feature preview opts Vintage builds into the
-            // eventual Gradle 10 behavior early: don't wire the parent at all, so the parent walk
-            // (and therefore the deprecation) does not fire. Under Isolated Projects, no parent is
-            // inherited in the first place.
-            boolean noImplicitParentLookup = services.get(FeatureFlags.class).isEnabled(FeaturePreviews.Feature.NO_IMPLICIT_LOOKUP_IN_PARENT_PROJECTS);
-            if (!noImplicitParentLookup) {
-                extensibleDynamicObject.setParent(parentInherited);
-                extensibleDynamicObject.setFailOnParentAccess(services.get(InternalOptions.class).getBoolean(FAIL_ON_PARENT_PROPERTY_LOOKUP));
-            }
-        }
         extensibleDynamicObject.addObject(taskContainer.getTasksAsDynamicObject(), ExtensibleDynamicObject.Location.AfterConvention);
 
         ProjectFeatureSupportInternal.attachLegacyDefinitionContext(this, services.get(ProjectFeatureApplicator.class), services.get(ProjectFeatureDeclarations.class), getObjects());
