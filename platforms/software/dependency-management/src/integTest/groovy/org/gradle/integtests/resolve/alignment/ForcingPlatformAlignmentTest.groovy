@@ -73,7 +73,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -136,7 +136,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -201,7 +201,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -238,7 +238,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -277,7 +277,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -313,7 +313,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         expect:
         allowAllRepositoryInteractions()
@@ -349,7 +349,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         expect:
         allowAllRepositoryInteractions()
@@ -453,7 +453,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -511,7 +511,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -568,7 +568,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -623,7 +623,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -680,7 +680,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
             }
         """
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
         when:
         allowAllRepositoryInteractions()
         run ':checkDeps'
@@ -743,7 +743,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"(false)
+        alignAllModulesToGroupPlatform(false)
 
         when:
         allowAllRepositoryInteractions()
@@ -850,7 +850,7 @@ abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"(false)
+        alignAllModulesToGroupPlatform(false)
 
         when:
         allowAllRepositoryInteractions()
