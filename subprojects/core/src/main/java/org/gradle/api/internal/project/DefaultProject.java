@@ -94,7 +94,6 @@ import org.gradle.internal.logging.StandardOutputCapture;
 import org.gradle.internal.metaobject.BeanDynamicObject;
 import org.gradle.internal.metaobject.DynamicInvokeResult;
 import org.gradle.internal.metaobject.DynamicObject;
-import org.gradle.internal.metaobject.HierarchicalDynamicObject;
 import org.gradle.internal.resource.TextUriResourceLoader;
 import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.service.scopes.ServiceRegistryFactory;
@@ -117,7 +116,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.Callable;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -274,11 +272,6 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     @Override
     public DynamicObject getAsDynamicObject() {
         return extensibleDynamicObject;
-    }
-
-    @Override
-    public HierarchicalDynamicObject getInheritedScope() {
-        return extensibleDynamicObject.getInheritable();
     }
 
     @Override
@@ -947,8 +940,7 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
      */
     @Nullable
     public Object getProperty(String propertyName) {
-        return withCallerContext(ExtensibleDynamicObject.CallerContext.Instances.GET_PROPERTY,
-            () -> extensibleDynamicObject.getProperty(propertyName));
+        return property(propertyName);
     }
 
     /**
@@ -970,17 +962,14 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     @Override
     @Nullable
     public Object property(String propertyName) throws MissingPropertyException {
-        return withCallerContext(ExtensibleDynamicObject.CallerContext.Instances.PROPERTY,
-            () -> extensibleDynamicObject.getProperty(propertyName));
+        return extensibleDynamicObject.getProperty(propertyName);
     }
 
     @Override
     @Nullable
     public Object findProperty(String propertyName) {
-        return withCallerContext(ExtensibleDynamicObject.CallerContext.Instances.FIND_PROPERTY, () -> {
-            DynamicInvokeResult result = extensibleDynamicObject.tryGetProperty(propertyName);
-            return result.isFound() ? result.getValue() : null;
-        });
+        DynamicInvokeResult result = extensibleDynamicObject.tryGetProperty(propertyName);
+        return result.isFound() ? result.getValue() : null;
     }
 
     @Override
@@ -990,18 +979,7 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
 
     @Override
     public boolean hasProperty(String propertyName) {
-        return withCallerContext(ExtensibleDynamicObject.CallerContext.Instances.HAS_PROPERTY,
-            () -> extensibleDynamicObject.hasProperty(propertyName));
-    }
-
-    private <T> T withCallerContext(ExtensibleDynamicObject.CallerContext context, Supplier<T> action) {
-        ExtensibleDynamicObject.CallerContext previous = extensibleDynamicObject.getCallerContext();
-        extensibleDynamicObject.setCallerContext(context);
-        try {
-            return action.get();
-        } finally {
-            extensibleDynamicObject.setCallerContext(previous);
-        }
+        return extensibleDynamicObject.hasProperty(propertyName);
     }
 
     /**
