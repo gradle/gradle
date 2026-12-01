@@ -17,6 +17,7 @@ package org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.selecto
 
 import com.google.common.collect.Sets;
 import org.gradle.api.artifacts.ModuleIdentifier;
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
 import org.gradle.api.internal.artifacts.ResolvedVersionConstraint;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.UnionVersionSelector;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.Version;
@@ -27,6 +28,7 @@ import org.gradle.api.internal.artifacts.ivyservice.resolveengine.ConflictResolv
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.ModuleConflictResolver;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.ModuleSelectors;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.ResolveOptimizations;
+import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.RootComponentDeprecations;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.DefaultConflictResolverDetails;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.VersionConflictResolutionDetails;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorInternal;
@@ -67,10 +69,33 @@ public class SelectorStateResolver<T extends ComponentResolutionState> {
 
         // If the module matches, add the root component into the mix
         if (moduleId.equals(rootModuleId) && !candidates.contains(rootComponent)) {
+            ProjectComponentIdentifier projectCandidate = candidates.stream()
+                .map(ComponentResolutionState::getComponentId)
+                .filter(ProjectComponentIdentifier.class::isInstance)
+                .map(ProjectComponentIdentifier.class::cast)
+                .findFirst()
+                .orElse(null);
+
             candidates = new ArrayList<>(candidates);
             candidates.add(rootComponent);
+
+            T selected = selectFromCandidates(candidates);
+            if (selected == rootComponent) {
+                // Starting in Gradle 10, the root component no longer has the module identity of the
+                // project performing resolution, so it no longer competes with these candidates.
+                if (projectCandidate != null) {
+                    RootComponentDeprecations.nagDependingOnProjectWithRootCoordinates(projectCandidate);
+                } else {
+                    RootComponentDeprecations.nagDependingOnRootCoordinates();
+                }
+            }
+            return selected;
         }
 
+        return selectFromCandidates(candidates);
+    }
+
+    private T selectFromCandidates(List<T> candidates) {
         // If we have a single common resolution, no conflicts to resolve
         if (candidates.size() == 1) {
             return candidates.get(0);
