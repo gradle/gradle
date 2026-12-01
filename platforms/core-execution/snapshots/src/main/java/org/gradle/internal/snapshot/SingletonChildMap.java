@@ -16,6 +16,8 @@
 
 package org.gradle.internal.snapshot;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.stream.Stream;
 
 import static org.gradle.internal.snapshot.ChildMapFactory.childMap;
@@ -116,7 +118,7 @@ public class SingletonChildMap<T> implements ChildMap<T> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

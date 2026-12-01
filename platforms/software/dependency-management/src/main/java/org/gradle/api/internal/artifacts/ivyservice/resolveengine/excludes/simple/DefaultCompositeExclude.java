@@ -19,6 +19,7 @@ import com.google.common.base.Objects;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.specs.CompositeExclude;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.specs.ExcludeSpec;
 import org.gradle.internal.collect.PersistentSet;
+import org.jspecify.annotations.Nullable;
 
 abstract class DefaultCompositeExclude implements CompositeExclude {
     private final PersistentSet<ExcludeSpec> components;
@@ -30,7 +31,7 @@ abstract class DefaultCompositeExclude implements CompositeExclude {
     abstract int mask();
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

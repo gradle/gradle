@@ -16,6 +16,8 @@
 
 package org.gradle.internal.classloader;
 
+import org.jspecify.annotations.Nullable;
+
 public class SystemClassLoaderSpec extends ClassLoaderSpec {
     public static final ClassLoaderSpec INSTANCE = new SystemClassLoaderSpec();
 
@@ -23,7 +25,7 @@ public class SystemClassLoaderSpec extends ClassLoaderSpec {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         return obj != null && obj.getClass().equals(getClass());
     }
 

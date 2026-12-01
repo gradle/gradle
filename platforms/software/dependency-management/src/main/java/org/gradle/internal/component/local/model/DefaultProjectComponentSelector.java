@@ -29,6 +29,7 @@ import org.gradle.api.internal.artifacts.capability.SpecificCapabilitySelector;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.util.Path;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -119,7 +120,7 @@ public class DefaultProjectComponentSelector implements ProjectComponentSelector
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

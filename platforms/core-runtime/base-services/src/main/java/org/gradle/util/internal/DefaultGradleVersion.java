@@ -284,7 +284,7 @@ public final class DefaultGradleVersion extends GradleVersion {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o == this) {
             return true;
         }

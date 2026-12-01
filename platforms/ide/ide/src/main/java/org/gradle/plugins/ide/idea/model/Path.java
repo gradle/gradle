@@ -16,6 +16,7 @@
 package org.gradle.plugins.ide.idea.model;
 
 import com.google.common.base.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents a path in a format as used often in ipr and iml files.
@@ -78,7 +79,7 @@ public class Path {
 
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

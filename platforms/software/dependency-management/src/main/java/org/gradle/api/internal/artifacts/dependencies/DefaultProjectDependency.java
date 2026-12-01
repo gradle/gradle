@@ -26,6 +26,7 @@ import org.gradle.api.internal.artifacts.capability.SpecificCapabilitySelector;
 import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.api.internal.project.ProjectState;
 import org.gradle.internal.component.external.model.ProjectDerivedCapability;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -86,7 +87,7 @@ public class DefaultProjectDependency extends AbstractModuleDependency implement
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

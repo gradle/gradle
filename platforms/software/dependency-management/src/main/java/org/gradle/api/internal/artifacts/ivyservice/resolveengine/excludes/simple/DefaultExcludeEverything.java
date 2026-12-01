@@ -18,6 +18,7 @@ package org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.simp
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.specs.ExcludeEverything;
 import org.gradle.internal.component.model.IvyArtifactName;
+import org.jspecify.annotations.Nullable;
 
 final class DefaultExcludeEverything implements ExcludeEverything {
     private static final ExcludeEverything INSTANCE = new DefaultExcludeEverything();
@@ -56,7 +57,7 @@ final class DefaultExcludeEverything implements ExcludeEverything {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         return this == obj;
     }
 }

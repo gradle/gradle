@@ -21,6 +21,7 @@ import org.gradle.internal.DisplayName;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.internal.work.WorkerLimits;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.util.Map;
@@ -152,8 +153,8 @@ public class InMemoryCacheFactory {
 
         @Override
         @SuppressWarnings({"EqualsWhichDoesntCheckParameterClass", "EqualsUnsafeCast"})
-        public boolean equals(Object obj) {
-            return ((IdentityKey<?>) obj).value == value;
+        public boolean equals(@Nullable Object obj) {
+            return obj != null && ((IdentityKey<?>) obj).value == value;
         }
 
         @Override

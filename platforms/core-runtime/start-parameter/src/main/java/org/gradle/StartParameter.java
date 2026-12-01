@@ -385,7 +385,7 @@ public class StartParameter implements LoggingConfiguration, ParallelismConfigur
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         return EqualsBuilder.reflectionEquals(this, obj);
     }
 

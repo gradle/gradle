@@ -18,6 +18,7 @@ package org.gradle.model.internal.registry;
 
 import org.gradle.model.internal.core.ModelNode;
 import org.gradle.model.internal.core.ModelPath;
+import org.jspecify.annotations.Nullable;
 
 class NodeAtState implements Comparable<NodeAtState> {
     public final ModelPath path;
@@ -43,7 +44,7 @@ class NodeAtState implements Comparable<NodeAtState> {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

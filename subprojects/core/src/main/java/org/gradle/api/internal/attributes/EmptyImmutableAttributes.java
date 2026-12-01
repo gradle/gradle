@@ -80,7 +80,7 @@ public final class EmptyImmutableAttributes extends AbstractAttributeContainer i
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

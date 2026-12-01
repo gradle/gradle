@@ -19,6 +19,7 @@ package org.gradle.internal.concurrent;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.gradle.concurrent.ParallelismConfiguration;
+import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 
@@ -73,7 +74,7 @@ public class DefaultParallelismConfiguration implements Serializable, Parallelis
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         return EqualsBuilder.reflectionEquals(this, obj);
     }
 

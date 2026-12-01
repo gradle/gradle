@@ -27,6 +27,7 @@ import org.gradle.model.internal.inspect.ManagedChildNodeCreatorStrategy;
 import org.gradle.model.internal.manage.schema.CollectionSchema;
 import org.gradle.model.internal.type.ModelType;
 import org.gradle.model.internal.type.ModelTypes;
+import org.jspecify.annotations.Nullable;
 
 @SuppressWarnings("deprecation")
 public class ModelSetNodeInitializerExtractionStrategy extends CollectionNodeInitializerExtractionSupport {
@@ -63,7 +64,7 @@ public class ModelSetNodeInitializerExtractionStrategy extends CollectionNodeIni
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

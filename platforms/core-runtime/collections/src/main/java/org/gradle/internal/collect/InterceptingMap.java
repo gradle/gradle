@@ -219,7 +219,7 @@ public class InterceptingMap<K, V> implements Map<K, V>, Serializable {
             }
 
             @Override
-            public boolean equals(Object o) {
+            public boolean equals(@Nullable Object o) {
                 return entry.equals(o);
             }
 

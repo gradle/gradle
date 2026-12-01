@@ -17,6 +17,7 @@
 package org.gradle.internal.logging.text;
 
 import com.google.common.base.Objects;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.EnumSet;
@@ -49,7 +50,7 @@ public class Style {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == null) {
             return false;
         }
