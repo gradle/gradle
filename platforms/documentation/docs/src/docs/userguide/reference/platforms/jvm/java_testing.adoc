@@ -300,7 +300,7 @@ An execution that generates no HTML report, for example because its HTML report 
 When a test execution fails, Gradle prints a link to the summary report at the end of the build:
 
 ----
-Aggregate test results: file:///path/to/project/build/reports/aggregate-test-results/index.html
+There were failing tests. See the report at: file:///path/to/project/build/reports/aggregate-test-results/index.html
 ----
 
 This report doesn't merge test results.
