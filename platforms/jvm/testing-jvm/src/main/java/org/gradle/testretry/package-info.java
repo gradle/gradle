@@ -15,7 +15,7 @@
  */
 
 /**
- * SPIKE: types shadowing the public types of the external {@code org.gradle.test-retry} plugin.
+ * Types shadowing the public types of the external {@code org.gradle.test-retry} plugin.
  */
 @NullMarked
 package org.gradle.testretry;

@@ -16,6 +16,7 @@
 
 package org.gradle.testing.retry
 
+import org.gradle.util.GradleVersion
 import org.gradle.api.internal.tasks.testing.JvmTestExecutionSpec
 import org.gradle.api.internal.tasks.testing.TestExecuter
 import org.gradle.api.internal.tasks.testing.TestResultProcessor
@@ -23,14 +24,15 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 
 /**
- * SPIKE: built-in test retry and the shadowing of the external org.gradle.test-retry plugin classes.
+ * Built-in test retry and the shadowing of the external org.gradle.test-retry plugin classes.
  */
 class BuiltInTestRetryIntegrationTest extends AbstractIntegrationSpec {
 
     static final String TEST_RETRY_PLUGIN_VERSION = "1.6.5"
     static final String PLUGIN_DEPRECATION = "Applying the 'org.gradle.test-retry' plugin has been deprecated. " +
         "This is scheduled to be removed in Gradle 11. " +
-        "Test retry is now built into Gradle. Remove the plugin and keep the 'retry { }' configuration of your Test tasks."
+        "Test retry is now built into Gradle. Remove the plugin and keep the 'retry { }' configuration of your Test tasks. " +
+        "Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#test_retry_plugin_deprecated"
 
     def setup() {
         file("src/test/java/org/acme/AcmeTest.java") << """
@@ -277,7 +279,7 @@ class BuiltInTestRetryIntegrationTest extends AbstractIntegrationSpec {
         succeeds("test")
 
         then:
-        output.find(/plugin loaded from: .*gradle-testing-jvm.*/)
+        output.find(/plugin loaded from: .*gradle-plugins-jvm-test-suite.*/)
         !output.contains("test-retry-gradle-plugin")
         outputContains("same object: true")
         outputContains("by type: 2")
@@ -311,6 +313,7 @@ class BuiltInTestRetryIntegrationTest extends AbstractIntegrationSpec {
         file("buildSrc/src/main/java/conv/ConvPlugin.java") << """
             package conv;
 
+            import org.gradle.api.Action;
             import org.gradle.api.Plugin;
             import org.gradle.api.Project;
             import org.gradle.api.tasks.testing.Test;
@@ -325,8 +328,12 @@ class BuiltInTestRetryIntegrationTest extends AbstractIntegrationSpec {
                         TestRetryTaskExtension retry = test.getExtensions().getByType(TestRetryTaskExtension.class);
                         retry.getMaxRetries().set(2);
                         retry.getFailOnPassedAfterRetry().set(false);
-                        // SPIKE finding: an explicitly typed Action<TestRetryTaskExtension.Filter> does not compile against the shadowed type
-                        retry.filter(f -> f.getExcludeClasses().add("nope.*"));
+                        retry.filter(new Action<TestRetryTaskExtension.Filter>() {
+                            @Override
+                            public void execute(TestRetryTaskExtension.Filter f) {
+                                f.getExcludeClasses().add("nope.*");
+                            }
+                        });
                         TestRetryTaskExtension.Filter filter = retry.getFilter();
                         filter.getExcludeAnnotationClasses().empty();
                         retry.classRetry(c -> c.getIncludeClasses().add("nope.*"));
@@ -352,7 +359,7 @@ class BuiltInTestRetryIntegrationTest extends AbstractIntegrationSpec {
         attempts("flaky") == 2
     }
 
-    def "fails when a plugin replaced the test executer and built-in retry is configured"() {
+    def "built-in retry still applies when a plugin wraps the built-in test executer"() {
         buildFile << javaProject() << customExecuter() << """
             tasks.test {
                 retry {
@@ -362,34 +369,16 @@ class BuiltInTestRetryIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        fails("test")
+        succeeds("test")
 
         then:
-        failure.assertHasCause("Test retry is configured for task ':test' using 'retry { }', but a plugin has replaced the test executer of this task with DelegatingExecuter, which does not know about the built-in test retry configuration.")
-        attempts("flaky") == 0
+        outputContains("custom executer used")
+        outputContains("There were failing tests")
+        attempts("flaky") == 2
     }
 
     def "plugin installed test executer is left alone when built-in retry is not configured"() {
         buildFile << javaProject() << customExecuter()
-
-        when:
-        fails("test")
-
-        then:
-        outputContains("custom executer used")
-        failure.assertHasCause("There were failing tests")
-        attempts("flaky") == 1
-    }
-
-    def "plugin installed test executer is left alone when retry is exposed as an extension by the test-retry plugin"() {
-        buildFile << javaProject("id 'org.gradle.test-retry' version '$TEST_RETRY_PLUGIN_VERSION'") << customExecuter() << """
-            tasks.test {
-                retry {
-                    maxRetries = 2
-                }
-            }
-        """
-        executer.expectDeprecationWarning(org.gradle.integtests.fixtures.executer.ExpectedDeprecationWarning.withMessage(PLUGIN_DEPRECATION))
 
         when:
         fails("test")

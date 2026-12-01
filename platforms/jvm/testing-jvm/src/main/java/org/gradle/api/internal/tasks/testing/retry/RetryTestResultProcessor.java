@@ -35,7 +35,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * SPIKE: port of the external plugin's {@code RetryTestResultProcessor}, reduced to what JUnit / JUnit Platform need.
+ * Port of the external plugin's {@code RetryTestResultProcessor}, reduced to what JUnit / JUnit Platform need.
  * Skipped: TestNG and Spock specifics, annotation based filters, synthetic "passed" events for lifecycle failures.
  */
 final class RetryTestResultProcessor implements TestResultProcessor {

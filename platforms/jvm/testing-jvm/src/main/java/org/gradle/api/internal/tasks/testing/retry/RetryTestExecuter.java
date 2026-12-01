@@ -17,79 +17,74 @@
 package org.gradle.api.internal.tasks.testing.retry;
 
 import org.gradle.api.internal.tasks.testing.JvmTestExecutionSpec;
-import org.gradle.api.internal.tasks.testing.TestExecuter;
 import org.gradle.api.internal.tasks.testing.TestFramework;
 import org.gradle.api.internal.tasks.testing.TestResultProcessor;
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter;
 import org.gradle.api.internal.tasks.testing.junit.JUnitTestFramework;
 import org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestFramework;
-import org.gradle.api.tasks.testing.TestRetrySpec;
+import org.gradle.testretry.TestRetryTaskExtension;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * SPIKE: port of the external plugin's {@code RetryTestExecuter}. Instead of flipping {@code ignoreFailures} on the task,
+ * Runs rounds of test execution, retrying failed tests. Instead of flipping {@code ignoreFailures} on the task,
  * it records a verdict that the {@code Test} task consults.
  */
-public final class RetryTestExecuter implements TestExecuter<JvmTestExecutionSpec> {
+public final class RetryTestExecuter {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RetryTestExecuter.class);
     private static final Pattern PARAMETERIZED_SUFFIX_PATTERN = Pattern.compile("(?:\\([^)]*?\\))?(?:\\[[^]]*?])*$");
 
-    private final TestRetrySpec retry;
-    private final TestExecuter<JvmTestExecutionSpec> delegate;
+    private final TestRetryTaskExtension retry;
+    private final BiConsumer<JvmTestExecutionSpec, TestResultProcessor> delegate;
 
     private boolean failuresResolvedByRetry;
     @Nullable
     private TestNames nonRetriedTests;
 
-    public RetryTestExecuter(TestRetrySpec retry, TestExecuter<JvmTestExecutionSpec> delegate) {
+    public RetryTestExecuter(TestRetryTaskExtension retry, BiConsumer<JvmTestExecutionSpec, TestResultProcessor> delegate) {
         this.retry = retry;
         this.delegate = delegate;
     }
 
-    @Override
     public void execute(JvmTestExecutionSpec spec, TestResultProcessor testResultProcessor) {
-        int maxRetries = retry.getMaxRetries().get();
+        int maxRetries = retry.getMaxRetries().getOrElse(0);
         TestFramework testFramework = spec.getTestFramework();
-        if (maxRetries <= 0) {
-            delegate.execute(spec, testResultProcessor);
-            return;
-        }
         if (!(testFramework instanceof JUnitPlatformTestFramework || testFramework instanceof JUnitTestFramework)) {
-            // SPIKE: TestNG is not ported
+            // TODO: TestNG is not ported
             LOGGER.warn("Test retry requested for task {} with unsupported test framework {} - failing tests will not be retried", spec.getIdentityPath(), testFramework.getClass().getName());
-            delegate.execute(spec, testResultProcessor);
+            delegate.accept(spec, testResultProcessor);
             return;
         }
-        TestRetrySpec.Filter filter = retry.getFilter();
-        TestRetrySpec.ClassRetryCriteria classRetry = retry.getClassRetry();
+        TestRetryTaskExtension.Filter filter = retry.getFilter();
+        TestRetryTaskExtension.ClassRetryCriteria classRetry = retry.getClassRetry();
         if (!filter.getIncludeAnnotationClasses().get().isEmpty() || !filter.getExcludeAnnotationClasses().get().isEmpty() || !classRetry.getIncludeAnnotationClasses().get().isEmpty()) {
-            // SPIKE: annotation based filters are not ported
+            // TODO: annotation based filters are not ported
             LOGGER.warn("Annotation based test retry filters are not supported by this prototype and are ignored for task {}", spec.getIdentityPath());
         }
-        boolean failOnPassedAfterRetry = retry.getFailOnPassedAfterRetry().get();
+        boolean failOnPassedAfterRetry = retry.getFailOnPassedAfterRetry().getOrElse(false);
 
         RetryTestResultProcessor processor = new RetryTestResultProcessor(
             testResultProcessor,
             new ClassNameGlobs(filter.getIncludeClasses().get()),
             new ClassNameGlobs(filter.getExcludeClasses().get()),
             new ClassNameGlobs(classRetry.getIncludeClasses().get()),
-            retry.getMaxFailures().get(),
-            retry.getFailOnSkippedAfterRetry().get()
+            retry.getMaxFailures().getOrElse(0),
+            retry.getFailOnSkippedAfterRetry().getOrElse(true)
         );
 
         int retryCount = 0;
         JvmTestExecutionSpec roundSpec = spec;
         try {
             while (true) {
-                delegate.execute(roundSpec, processor);
+                delegate.accept(roundSpec, processor);
                 if (!processor.getNonRetriedTests().isEmpty()) {
                     nonRetriedTests = processor.getNonRetriedTests();
                     break;
@@ -148,10 +143,5 @@ public final class RetryTestExecuter implements TestExecuter<JvmTestExecutionSpe
                     .collect(Collectors.joining("\n", "\n", "\n")));
         }
         return failuresResolvedByRetry;
-    }
-
-    @Override
-    public void stopNow() {
-        delegate.stopNow();
     }
 }

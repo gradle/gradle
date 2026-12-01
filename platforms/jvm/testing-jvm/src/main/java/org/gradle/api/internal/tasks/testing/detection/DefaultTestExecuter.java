@@ -32,10 +32,12 @@ import org.gradle.api.internal.tasks.testing.processors.RestartEveryNTestDefinit
 import org.gradle.api.internal.tasks.testing.processors.RunPreviousFailedFirstTestDefinitionProcessor;
 import org.gradle.api.internal.tasks.testing.processors.TestMainAction;
 import org.gradle.api.internal.tasks.testing.results.TestRetryShieldingTestResultProcessor;
+import org.gradle.api.internal.tasks.testing.retry.RetryTestExecuter;
 import org.gradle.api.internal.tasks.testing.worker.ForkedTestClasspath;
 import org.gradle.api.internal.tasks.testing.worker.ForkingTestDefinitionProcessor;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
+import org.gradle.testretry.TestRetryTaskExtension;
 import org.gradle.internal.Cast;
 import org.gradle.internal.Factory;
 import org.gradle.internal.actor.ActorFactory;
@@ -43,6 +45,7 @@ import org.gradle.internal.time.Clock;
 import org.gradle.internal.work.WorkerLeaseService;
 import org.gradle.process.internal.worker.WorkerProcessFactory;
 import org.gradle.util.internal.IncubationLogger;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -63,12 +66,15 @@ public class DefaultTestExecuter implements TestExecuter<JvmTestExecutionSpec> {
     private final int maxWorkerCount;
     private final Clock clock;
     private final DefaultTestFilter testFilter;
+    private final TestRetryTaskExtension retry;
     private TestDefinitionProcessor<TestDefinition> processor;
+    @Nullable
+    private RetryTestExecuter retryExecuter;
 
     public DefaultTestExecuter(
         WorkerProcessFactory workerFactory, ActorFactory actorFactory, ModuleRegistry moduleRegistry,
         WorkerLeaseService workerLeaseService, int maxWorkerCount,
-        Clock clock, DefaultTestFilter testFilter
+        Clock clock, DefaultTestFilter testFilter, TestRetryTaskExtension retry
     ) {
         this.workerFactory = workerFactory;
         this.actorFactory = actorFactory;
@@ -77,10 +83,27 @@ public class DefaultTestExecuter implements TestExecuter<JvmTestExecutionSpec> {
         this.maxWorkerCount = maxWorkerCount;
         this.clock = clock;
         this.testFilter = testFilter;
+        this.retry = retry;
     }
 
     @Override
     public void execute(final JvmTestExecutionSpec testExecutionSpec, TestResultProcessor testResultProcessor) {
+        if (retry.getMaxRetries().getOrElse(0) > 0) {
+            retryExecuter = new RetryTestExecuter(retry, this::executeRound);
+            retryExecuter.execute(testExecutionSpec, testResultProcessor);
+        } else {
+            executeRound(testExecutionSpec, testResultProcessor);
+        }
+    }
+
+    /**
+     * Whether there were test failures, but all of them passed when retried.
+     */
+    public boolean isFailuresResolvedByRetry() {
+        return retryExecuter != null && retryExecuter.isFailuresResolvedByRetry();
+    }
+
+    private void executeRound(final JvmTestExecutionSpec testExecutionSpec, TestResultProcessor testResultProcessor) {
         final TestFramework testFramework = testExecutionSpec.getTestFramework();
         // Cast away from ? so we don't need to propagate the wildcard everywhere
         // This is safe because the frameworks that don't accept all TestDefinitions will have the dir selection filtered out earlier

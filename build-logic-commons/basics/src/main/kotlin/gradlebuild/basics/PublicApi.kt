@@ -36,6 +36,7 @@ object PublicApi {
         "org/gradle/process/**",
         "org/gradle/testfixtures/**",
         "org/gradle/testing/jacoco/**",
+        "org/gradle/testretry/**",
         "org/gradle/tooling/**",
         "org/gradle/swiftpm/**",
         "org/gradle/model/**",

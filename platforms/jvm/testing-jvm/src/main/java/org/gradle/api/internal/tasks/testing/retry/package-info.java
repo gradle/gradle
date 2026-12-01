@@ -15,7 +15,7 @@
  */
 
 /**
- * SPIKE: minimal built-in test retry runtime, ported from the external test-retry plugin.
+ * Minimal built-in test retry runtime, ported from the external test-retry plugin.
  */
 @NullMarked
 package org.gradle.api.internal.tasks.testing.retry;

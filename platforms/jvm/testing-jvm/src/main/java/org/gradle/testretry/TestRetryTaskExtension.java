@@ -16,34 +16,161 @@
 
 package org.gradle.testretry;
 
-import org.gradle.api.tasks.testing.TestRetrySpec;
+import org.gradle.api.Action;
+import org.gradle.api.Incubating;
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.SetProperty;
+import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Nested;
+import org.gradle.api.tasks.testing.Test;
+import org.jspecify.annotations.NullMarked;
 
 /**
- * SPIKE: shadows the type of the same name from the external {@code org.gradle.test-retry} plugin.
+ * Configures retrying of failed tests for a {@link Test} task.
  *
- * Signatures (erased) are identical to the plugin's type. Note that {@code filter(Action)} and {@code classRetry(Action)}
- * are inherited rather than redeclared: redeclaring them with {@code Action<? super TestRetryTaskExtension.Filter>} is a
- * name clash with the inherited methods (same erasure, not an override).
+ * This type has the same name as the extension type of the external {@code org.gradle.test-retry} plugin, which it replaces.
+ *
+ * @since 9.9.0
  */
-public interface TestRetryTaskExtension extends TestRetrySpec {
-
-    String NAME = "retry";
-
-    @Override
-    Filter getFilter();
-
-    @Override
-    ClassRetryCriteria getClassRetry();
+@Incubating
+@NullMarked
+public interface TestRetryTaskExtension {
 
     /**
-     * Shadow of the plugin's filter type.
+     * The name of the extension registered by the {@code org.gradle.test-retry} plugin.
+     *
+     * @since 9.9.0
      */
-    interface Filter extends TestRetrySpec.Filter {
+    String NAME = "retry";
+
+    /**
+     * Whether tests that initially fail and then pass on retry should fail the task. Defaults to {@code false}.
+     *
+     * @since 9.9.0
+     */
+    @Input
+    Property<Boolean> getFailOnPassedAfterRetry();
+
+    /**
+     * Whether tests that initially fail and then are skipped on retry should fail the task. Defaults to {@code true}.
+     *
+     * @since 9.9.0
+     */
+    @Input
+    Property<Boolean> getFailOnSkippedAfterRetry();
+
+    /**
+     * The maximum number of times to retry an individual test. Defaults to {@code 0}, which disables retrying.
+     *
+     * @since 9.9.0
+     */
+    @Internal
+    Property<Integer> getMaxRetries();
+
+    /**
+     * The maximum number of test failures that are allowed in a round before retrying is disabled. Defaults to {@code 0}, meaning no limit.
+     *
+     * @since 9.9.0
+     */
+    @Internal
+    Property<Integer> getMaxFailures();
+
+    /**
+     * The filter for specifying which tests may be retried.
+     *
+     * @since 9.9.0
+     */
+    @Nested
+    Filter getFilter();
+
+    /**
+     * Configures the filter for specifying which tests may be retried.
+     *
+     * @since 9.9.0
+     */
+    default void filter(Action<? super Filter> action) {
+        action.execute(getFilter());
     }
 
     /**
-     * Shadow of the plugin's class retry criteria type.
+     * The criteria specifying which test classes must be retried as a whole unit.
+     *
+     * @since 9.9.0
      */
-    interface ClassRetryCriteria extends TestRetrySpec.ClassRetryCriteria {
+    @Nested
+    ClassRetryCriteria getClassRetry();
+
+    /**
+     * Configures the criteria specifying which test classes must be retried as a whole unit.
+     *
+     * @since 9.9.0
+     */
+    default void classRetry(Action<? super ClassRetryCriteria> action) {
+        action.execute(getClassRetry());
+    }
+
+    /**
+     * A filter for specifying which tests may be retried.
+     *
+     * @since 9.9.0
+     */
+    @Incubating
+    interface Filter {
+        /**
+         * Patterns used to include tests based on their class name.
+         *
+         * @since 9.9.0
+         */
+        @Internal
+        SetProperty<String> getIncludeClasses();
+
+        /**
+         * Patterns used to include tests based on their class level annotations.
+         *
+         * @since 9.9.0
+         */
+        @Internal
+        SetProperty<String> getIncludeAnnotationClasses();
+
+        /**
+         * Patterns used to exclude tests based on their class name.
+         *
+         * @since 9.9.0
+         */
+        @Internal
+        SetProperty<String> getExcludeClasses();
+
+        /**
+         * Patterns used to exclude tests based on their class level annotations.
+         *
+         * @since 9.9.0
+         */
+        @Internal
+        SetProperty<String> getExcludeAnnotationClasses();
+    }
+
+    /**
+     * Criteria specifying which test classes must be retried as a whole unit.
+     *
+     * @since 9.9.0
+     */
+    @Incubating
+    interface ClassRetryCriteria {
+        /**
+         * Patterns used to include tests based on their class name.
+         *
+         * @since 9.9.0
+         */
+        @Internal
+        SetProperty<String> getIncludeClasses();
+
+        /**
+         * Patterns used to include tests based on their class level annotations.
+         *
+         * @since 9.9.0
+         */
+        @Internal
+        SetProperty<String> getIncludeAnnotationClasses();
     }
 }

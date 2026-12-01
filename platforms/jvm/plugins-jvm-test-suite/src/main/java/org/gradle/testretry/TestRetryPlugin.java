@@ -16,44 +16,34 @@
 
 package org.gradle.testretry;
 
+import org.gradle.api.Incubating;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
-import org.gradle.api.internal.tasks.testing.retry.DefaultTestRetrySpec;
-import org.gradle.api.model.ObjectFactory;
-import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.tasks.testing.Test;
 import org.gradle.internal.deprecation.DeprecationLogger;
 
-import javax.inject.Inject;
-
 /**
- * SPIKE: shadows the plugin class of the external {@code org.gradle.test-retry} plugin.
+ * Shadows the plugin class of the external {@code org.gradle.test-retry} plugin.
  *
  * Because {@code org.gradle} is exported by the Gradle API classloader and plugin classloaders are parent-first,
  * this class is loaded instead of the one in the plugin jar. It only exposes the built-in {@link Test#getRetry()}
  * as the {@code retry} extension, for convention plugins and old Develocity plugins that look it up.
+ *
+ * @since 9.9.0
  */
-public class TestRetryPlugin implements Plugin<Project> {
-
-    @Inject
-    @SuppressWarnings("unused")
-    TestRetryPlugin(ObjectFactory objectFactory, ProviderFactory providerFactory) {
-    }
+@Incubating
+public abstract class TestRetryPlugin implements Plugin<Project> {
 
     @Override
     public void apply(Project project) {
         DeprecationLogger.deprecate("Applying the 'org.gradle.test-retry' plugin")
             .withAdvice("Test retry is now built into Gradle. Remove the plugin and keep the 'retry { }' configuration of your Test tasks.")
             .willBeRemovedInGradle11()
-            .undocumented()
+            .withUpgradeGuideSection(9, "test_retry_plugin_deprecated")
             .nagUser();
 
-        project.getTasks().withType(Test.class).configureEach(test -> {
-            if (test.getExtensions().findByName(TestRetryTaskExtension.NAME) == null) {
-                DefaultTestRetrySpec retry = (DefaultTestRetrySpec) test.getRetry();
-                test.getExtensions().add(TestRetryTaskExtension.class, TestRetryTaskExtension.NAME, retry);
-                retry.markRegisteredAsExtension();
-            }
-        });
+        project.getTasks().withType(Test.class).configureEach(test ->
+            test.getExtensions().add(TestRetryTaskExtension.class, TestRetryTaskExtension.NAME, test.getRetry())
+        );
     }
 }
