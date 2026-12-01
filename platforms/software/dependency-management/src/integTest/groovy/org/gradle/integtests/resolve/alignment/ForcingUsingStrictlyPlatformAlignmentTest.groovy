@@ -241,10 +241,9 @@ include 'other'
             }
         """
 
-        and: "a rule making each module belong to the virtual platform org:platform at the module's version"
         "a rule which infers module set from group and version"()
 
-        when: "resolving, with the platform's versions listed to evaluate the range"
+        when: "performing resolution, which asks the repository for the platform's versions to evaluate the range and finds none"
         allowAllRepositoryInteractions {
             group('org') {
                 module('platform') {
@@ -254,7 +253,7 @@ include 'other'
         }
         fails ':checkDeps'
 
-        then: "resolution fails naming the platform and the strict range, instead of crashing"
+        then: "resolution fails with a message containing the platform and the strict range"
         failure.assertHasCause("Cannot find a version of 'org:platform' that satisfies the version constraints:")
         failure.assertHasErrorOutput("Constraint path: root project 'test' (conf) --> 'org:platform:{strictly [2.7,2.8)}'")
     }
@@ -280,7 +279,7 @@ include 'other'
         and: "a rule making each module belong to the virtual platform org:platform at the module's version"
         "a rule which infers module set from group and version"()
 
-        when: "resolving, with the platform's versions listed to evaluate the range"
+        when: "performing resolution, which asks the repository for the platform's versions to evaluate the range and finds none"
         allowAllRepositoryInteractions {
             group('org') {
                 module('platform') {
@@ -321,7 +320,7 @@ include 'other'
         and: "a rule making each module belong to the virtual platform org:platform at the module's version"
         "a rule which infers module set from group and version"()
 
-        when: "resolving, with the platform's versions listed to evaluate the range"
+        when: "performing resolution, which asks the repository for the platform's versions to evaluate the range and finds none"
         allowAllRepositoryInteractions {
             group('org') {
                 module('platform') {

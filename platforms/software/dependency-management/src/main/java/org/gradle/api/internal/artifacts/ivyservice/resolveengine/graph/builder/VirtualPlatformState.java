@@ -102,7 +102,6 @@ public class VirtualPlatformState {
     private boolean isForcedVersion(String version) {
         for (SelectorState selector : platformModule.getSelectors()) {
             if (getForcingSelector(selector) != null) {
-                // Never null for a module selector
                 ResolvedVersionConstraint versionConstraint = selector.getVersionConstraint();
                 if (versionConstraint != null && versionConstraint.accepts(version)) {
                     return true;
@@ -129,7 +128,9 @@ public class VirtualPlatformState {
                 return sorted.subList(i, sorted.size());
             }
         }
-        // Nothing forces the platform, or no candidate satisfies the forcing selectors, in which case selecting the platform itself fails on them
+        // Reached when no candidate satisfies a forcing selector. If nothing forces the platform,
+        // every candidate stays, and each member aligns to the highest one that exists for it.
+        // If forcing selectors exist but accept no candidate, keep them all too: selecting the platform fails on those selectors.
         return sorted;
     }
 
