@@ -20,7 +20,6 @@ dependencies {
 
     api(projects.modelCore)
     api(projects.reportRendering)
-    api(projects.stdlibJavaExtensions)
 
     api(libs.guava)
     api(libs.inject)
@@ -34,16 +33,8 @@ dependencies {
 
     implementation(libs.commonsLang)
 
-    testFixturesApi(testFixtures(projects.platformNative))
-    testFixturesApi(testFixtures(projects.logging))
+    testFixturesApi(projects.internalIntegTesting)
 
-    testFixturesImplementation(projects.baseServices)
-    testFixturesImplementation(projects.core)
-    testFixturesImplementation(projects.internalIntegTesting)
-
-    testFixturesImplementation(libs.guava)
-
-    testImplementation(projects.processServices)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.logging))
 
@@ -54,6 +45,11 @@ dependencies {
     integTestImplementation(testFixtures(projects.declarativeDslProvider))
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
+
+    testFixturesRuntimeOnly(projects.ide)
+    testFixturesRuntimeOnly(projects.platformJvm)
+
+    testFixturesImplementation(testFixtures(projects.logging))
 }
 
 gradleModule {

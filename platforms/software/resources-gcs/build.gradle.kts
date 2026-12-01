@@ -13,7 +13,6 @@ dependencies {
     api(libs.googleApiServicesStorage)
     api(libs.jspecify)
 
-    implementation(projects.stdlibJavaExtensions)
     implementation(projects.hashing)
     implementation(projects.loggingApi)
 
@@ -25,19 +24,26 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.slf4jApi)
 
-    testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.dependencyManagement))
-    testImplementation(testFixtures(projects.ivy))
-    testImplementation(testFixtures(projects.maven))
-
-    testImplementation(libs.groovy)
-
-    integTestImplementation(projects.coreApi)
-    integTestImplementation(projects.modelCore)
-
-    integTestImplementation(libs.commonsIo)
-
     integTestDistributionRuntimeOnly(projects.distributionsBasics)
+
+    testRuntimeOnly(projects.classpath)
+    testRuntimeOnly(projects.coreApi)
+    testRuntimeOnly(projects.daemonServices)
+    testRuntimeOnly(projects.domainObjectCollections)
+    testRuntimeOnly(projects.logging)
+    testRuntimeOnly(projects.normalization)
+    testRuntimeOnly(projects.processServices)
+    testRuntimeOnly(projects.publish)
+    testRuntimeOnly(libs.bouncycastleProvider)
+
+    integTestImplementation(projects.modelCore)
+    integTestImplementation(testFixtures(projects.dependencyManagement))
+    integTestImplementation(testFixtures(projects.ivy))
+    integTestImplementation(testFixtures(projects.maven))
+    integTestImplementation(libs.commonsCodec)
+    integTestImplementation(libs.commonsIo)
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

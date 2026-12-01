@@ -25,14 +25,9 @@ dependencies {
 
     implementation(projects.concurrent)
     implementation(projects.logging)
-    implementation(projects.stdlibJavaExtensions)
-
-    compileOnly(libs.jetbrainsAnnotations)
-    compileOnly(projects.internalInstrumentationApi)
 
     testImplementation(testFixtures(projects.core))   // AbstractProjectBuilderSpec, TestUtil
     testImplementation(projects.internalTesting)       // TestNameTestDirectoryProvider
-    testImplementation(testFixtures(projects.logging)) // ConfigureLogging, TestOutputEventListener
 
     testRuntimeOnly(projects.distributionsCore) {
         because("Required by ProjectBuilder to find gradle-plugins.properties")
@@ -41,6 +36,7 @@ dependencies {
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("AntBuilder relies on groovy-loader which ships with the JVM distribution")
     }
+
 }
 
 gradleModule {

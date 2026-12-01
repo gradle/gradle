@@ -25,49 +25,24 @@ jvmCompile {
     addCompilationFrom(smokeTestSourceSet)
 }
 
-dependencyAnalysis {
-    issues {
-        ignoreSourceSet(smokeTestSourceSet.name)
-    }
-}
-
 addDependenciesAndConfigurations("smoke")
 
 val smokeTestImplementation = configurations.getByName("smokeTestImplementation")
+val smokeTestRuntimeOnly = configurations.getByName("smokeTestRuntimeOnly")
 val smokeTestDistributionRuntimeOnly = configurations.getByName("smokeTestDistributionRuntimeOnly")
 val smokeTestBinDistribution = configurations.getByName("smokeTestBinDistribution")
 val smokeTestSrcDistribution = configurations.getByName("smokeTestSrcDistribution")
 val smokeTestLocalRepository = configurations.getByName("smokeTestLocalRepository")
 
 dependencies {
-    testFixturesImplementation(projects.internalIntegTesting)
-
-    smokeTestImplementation(projects.baseServices)
-    smokeTestImplementation(projects.coreApi)
     smokeTestImplementation(projects.testKit)
-    smokeTestImplementation(projects.launcher)
-    smokeTestImplementation(projects.persistentCache)
-    smokeTestImplementation(projects.internalIntegTesting)
-    smokeTestImplementation(projects.internalTesting)
-    smokeTestImplementation(projects.jvmServices)
-    smokeTestImplementation(projects.buildOption)
-    smokeTestImplementation(projects.processServices)
-    smokeTestImplementation(libs.commonsIo)
-    smokeTestImplementation(libs.groovyJson)
-    smokeTestImplementation(libs.commonsHttpclient)
-    smokeTestImplementation(libs.jgit)
-    smokeTestImplementation(testLibs.spock)
-    smokeTestImplementation(testLibs.junitPlatform)
     smokeTestImplementation(libs.jacksonDatabind)
 
     smokeTestImplementation(testFixtures(projects.buildProcessServices))
-    smokeTestImplementation(testFixtures(projects.core))
     smokeTestImplementation(testFixtures(projects.modelReflect))
     smokeTestImplementation(testFixtures(projects.pluginDevelopment))
     smokeTestImplementation(testFixtures(projects.testingBase))
     smokeTestImplementation(testFixtures(projects.kotlinDslToolingBuilders))
-    smokeTestImplementation(testFixtures(projects.toolingApi))
-    smokeTestImplementation(testFixtures(projects.versionControl))
 
     smokeTestDistributionRuntimeOnly(projects.distributionsFull)
     // These will make the bin and src distribution available through `IntegrationTestBuildContext`
@@ -75,6 +50,13 @@ dependencies {
     smokeTestSrcDistribution(projects.distributionsFull)
     // Smoke test builds that apply the Kotlin DSL plugins use the ones built from this checkout. The Gradleception smoke tests do not, see AbstractGradleceptionSmokeTest.
     smokeTestLocalRepository(projects.kotlinDslPlugins)
+
+    testFixturesRuntimeOnly(projects.internalIntegTesting)
+
+    smokeTestRuntimeOnly(projects.launcher)
+    smokeTestRuntimeOnly(testFixtures(projects.toolingApi))
+    smokeTestRuntimeOnly(libs.groovyJson)
+    smokeTestRuntimeOnly(testLibs.junitPlatform)
 }
 
 androidHomeWarmup {

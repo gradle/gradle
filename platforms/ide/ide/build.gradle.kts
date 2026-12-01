@@ -17,7 +17,6 @@ dependencies {
     api(projects.platformJvm)
     api(projects.problemsApi)
     api(projects.serviceProvider)
-    api(projects.stdlibJavaExtensions)
     api(projects.toolingApi)
 
     api(libs.guava)
@@ -46,26 +45,21 @@ dependencies {
     implementation(libs.commonsIo)
     implementation(libs.commonsLang)
 
-    testFixturesApi(projects.baseServices) {
-        because("test fixtures export the Action class")
-    }
-    testFixturesApi(projects.logging) {
-        because("test fixtures export the ConsoleOutput class")
-    }
+    testFixturesApi(projects.internalDistributionTesting)
+    testFixturesApi(projects.internalIntegTesting)
     testFixturesApi(projects.toolingApi) {
         because("test fixtures export the EclipseWorkspace and EclipseWorkspaceProject classes")
     }
+    testFixturesApi(libs.groovyXml)
     testFixturesImplementation(projects.dependencyManagement)
-    testFixturesImplementation(projects.internalIntegTesting)
-    testFixturesImplementation(projects.modelCore)
-    testFixturesImplementation(libs.groovyXml)
+    testFixturesImplementation(projects.stdlibJavaExtensions)
     testFixturesImplementation(testLibs.xmlunit)
 
-    testImplementation(projects.dependencyManagement)
+    testImplementation(projects.stdlibJavaExtensions)
+    testImplementation(projects.unitTestFixtures)
     testImplementation(testLibs.xmlunit)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.dependencyManagement))
-    testImplementation(testFixtures(projects.languageGroovy))
 
     testRuntimeOnly(projects.distributionsJvm) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
@@ -74,6 +68,10 @@ dependencies {
 
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.idePlugins)
+
+    integTestImplementation(testFixtures(projects.languageGroovy))
+
+    testFixturesRuntimeOnly(projects.logging)
 }
 
 gradleModule {

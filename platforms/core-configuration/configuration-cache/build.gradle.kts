@@ -18,6 +18,17 @@ tasks.isolatedProjectsIntegTest {
     enabled = false
 }
 
+dependencyAnalysis {
+    issues {
+        sourceSet("integTest") {
+            onRuntimeOnly {
+                // DAGP does not see Groovy imports of nested classes
+                exclude(":groovy-dsl")
+            }
+        }
+    }
+}
+
 dependencies {
     api(projects.baseServices)
     api(projects.buildOperations)
@@ -95,41 +106,34 @@ dependencies {
 
     runtimeOnly(projects.beanSerializationServices)
     runtimeOnly(projects.compositeBuilds)
-    runtimeOnly(projects.resourcesHttp)
     // TODO - move the isolatable serializer to model-core to live with the isolatable infrastructure
     runtimeOnly(projects.workers)
 
-    runtimeOnly(libs.kotlinReflect)
-
-    testImplementation(projects.beanSerializationServices)
     testImplementation(testFixtures(projects.beanSerializationServices))
     testImplementation(projects.io)
-    testImplementation(testFixtures(projects.core))
+    testImplementation(testFixtures(projects.hashing))
+    testImplementation(libs.jspecify)
+    testImplementation(testLibs.hamcrest)
+    testImplementation(testLibs.junit5JupiterApi)
     testImplementation(testLibs.mockitoKotlin)
-    testImplementation(testLibs.kotlinxCoroutinesDebug)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("Tests instantiate DefaultClassLoaderRegistry which requires a 'gradle-plugins.properties' through DefaultPluginModuleRegistry")
     }
+    testRuntimeOnly(testLibs.kotlinxCoroutinesDebug)
 
-    integTestImplementation(projects.cli)
-    integTestImplementation(projects.groovyDsl)
+    integTestImplementation(projects.groovyDsl) {
+        because("Tests import DefaultScriptCompilationHandler.ScriptClassLoader")
+    }
     integTestImplementation(projects.ide)
-    integTestImplementation(projects.jvmServices)
     integTestImplementation(projects.launcher)
-    integTestImplementation(projects.platformJvm)
     integTestImplementation(projects.testKit)
-    integTestImplementation(projects.toolingApi)
-    integTestImplementation(projects.workers)
+    integTestImplementation(testFixtures(projects.dependencyManagement))
 
-    integTestImplementation(libs.ant)
-    integTestImplementation(libs.guava)
-    integTestImplementation(libs.inject)
     integTestImplementation(testLibs.playwright)
 
     integTestImplementation(testFixtures(projects.toolingApi))
     integTestImplementation(testFixtures(projects.kotlinDslToolingBuilders))
-    integTestImplementation(testFixtures(projects.dependencyManagement))
     integTestImplementation(testFixtures(projects.jacoco))
     integTestImplementation(testFixtures(projects.modelReflect))
     integTestImplementation(testFixtures(projects.processServices))
@@ -138,10 +142,10 @@ dependencies {
         because("Includes tests for builds with the enterprise plugin and TestKit involved; ConfigurationCacheJacocoIntegrationTest requires JVM distribution")
     }
 
-    crossVersionTestImplementation(projects.cli)
     crossVersionTestImplementation(projects.internalIntegTesting)
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsCore)
+
 }
 
 gradleModule {

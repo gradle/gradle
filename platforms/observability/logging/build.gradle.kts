@@ -6,7 +6,6 @@ plugins {
 description = "Logging infrastructure"
 
 dependencies {
-    api(projects.stdlibJavaExtensions)
     api(projects.serialization)
     api(projects.serviceLookup)
     api(projects.serviceProvider)
@@ -46,25 +45,17 @@ dependencies {
 
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.time))
-    testImplementation(testFixtures(projects.testingJvm))
-    testImplementation(libs.groovyDatetime)
-    testImplementation(libs.groovyDateUtil)
     testImplementation(testLibs.ansiControlSequenceUtil)
 
     integTestImplementation(projects.problems)
 
-    integTestImplementation(testLibs.ansiControlSequenceUtil)
-
-    testFixturesImplementation(projects.baseServices)
-    testFixturesImplementation(projects.enterpriseWorkers)
-    testFixturesImplementation(testFixtures(projects.core))
     testFixturesImplementation(testFixtures(projects.time))
-    testFixturesImplementation(libs.slf4jApi)
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
 
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.daemonServices)
+
 }
 
 gradleModule {

@@ -46,6 +46,7 @@ dependencies {
     implementation(libs.inject)
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
+
 }
 
 gradleModule {
@@ -54,5 +55,3 @@ gradleModule {
         daemon = true
     }
 }
-
-

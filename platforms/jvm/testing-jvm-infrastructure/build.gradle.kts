@@ -25,15 +25,12 @@ various implementations of WorkerTestDefinitionProcessorFactory.
 """
 
 dependencies {
-    api(projects.stdlibJavaExtensions)
     api(projects.time)
     api(projects.baseServices)
     api(projects.messaging)
     api(projects.testingBaseInfrastructure)
 
     api(libs.jspecify)
-
-    implementation(projects.concurrent)
 
     implementation(libs.jsr305)
     implementation(libs.slf4jApi)
@@ -51,7 +48,6 @@ dependencies {
         because("The actual version is provided by the user on the testRuntimeClasspath")
     }
 
-    testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.messaging))
     testImplementation(testFixtures(projects.time))
 
@@ -74,9 +70,9 @@ dependencies {
         because("Used by TestNG")
     }
 
-    testFixturesImplementation(projects.testingBase)
-    testFixturesImplementation(testLibs.junit)
-    testFixturesImplementation(providedLibs.testng)
+    testFixturesApi(providedLibs.testng)
+
+    testFixturesRuntimeOnly(projects.testingBase)
 }
 
 gradleModule {

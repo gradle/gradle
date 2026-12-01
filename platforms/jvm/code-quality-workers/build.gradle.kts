@@ -9,7 +9,6 @@ dependencies {
     api(projects.antWorker)
     api(projects.baseServices)
     api(projects.coreApi)
-    api(projects.stdlibJavaExtensions)
 
     api(libs.jspecify)
 
@@ -21,6 +20,7 @@ dependencies {
     implementation(libs.groovy)
     implementation(libs.groovyXml)
     implementation(libs.slf4jApi)
+
 }
 
 gradleModule {

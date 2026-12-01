@@ -21,7 +21,6 @@ dependencies {
     api(projects.platformJvm)
     api(projects.processServices)
     api(projects.scalaCompilerWorker)
-    api(projects.stdlibJavaExtensions)
     api(projects.toolchainsJvm)
     api(projects.toolchainsJvmShared)
     api(projects.classpath)
@@ -48,28 +47,20 @@ dependencies {
 
     implementation(libs.guava)
 
-    runtimeOnly(libs.groovy)
-
-    testImplementation(projects.baseServicesGroovy)
-    testImplementation(projects.files)
-    testImplementation(projects.resources)
-    testImplementation(libs.slf4jApi)
-    testImplementation(libs.commonsIo)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.pluginsJava))
-    testImplementation(testFixtures(projects.languageJvm))
-    testImplementation(testFixtures(projects.languageJava))
 
-    integTestImplementation(projects.jvmServices)
     integTestImplementation(testFixtures(projects.testingBase))
 
     testFixturesImplementation(testFixtures(projects.core))
-    testFixturesImplementation(testFixtures(projects.languageJvm))
+    testFixturesImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
+
+    testFixturesApi(projects.stdlibJavaExtensions)
+    testFixturesApi(testFixtures(projects.languageJvm))
 }
 
 gradleModule {

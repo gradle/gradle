@@ -32,6 +32,7 @@ dependencies {
     testImplementation(testFixtures(projects.core))
 
     testFixturesImplementation(projects.unitTestFixtures)
+
 }
 
 gradleModule {

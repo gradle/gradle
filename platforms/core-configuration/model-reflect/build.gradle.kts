@@ -10,7 +10,6 @@ dependencies {
     api(projects.logging)
     api(projects.persistentCache)
     api(projects.problemsApi)
-    api(projects.stdlibJavaExtensions)
 
     api(libs.guava)
     api(libs.jspecify)
@@ -19,11 +18,16 @@ dependencies {
     implementation(libs.groovy)
     implementation(libs.inject)
 
-    testImplementation(testFixtures(projects.persistentCache))
+    testImplementation(projects.internalIntegTesting)
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
+    testImplementation(testFixtures(projects.persistentCache))
+    testImplementation(libs.jsr305)
 
     testFixturesApi(projects.internalIntegTesting)
-    testFixturesImplementation(libs.guava)
+    testFixturesApi(projects.logging)
+
+    testFixturesImplementation(projects.baseAsm)
 }
 
 gradleModule {

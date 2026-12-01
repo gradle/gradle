@@ -14,7 +14,6 @@ dependencies {
     api(projects.native)
     api(projects.problemsApi)
     api(projects.serviceProvider)
-    api(projects.stdlibJavaExtensions)
 
     implementation(projects.baseServices)
     implementation(projects.daemonProtocol)
@@ -22,16 +21,19 @@ dependencies {
     implementation(projects.serviceLookup)
     implementation(projects.toolchainsJvmShared)
 
-    testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.toolchainsJvmShared))
-
-    testFixturesImplementation(projects.coreApi)
-    testFixturesImplementation(projects.internalIntegTesting)
+    testFixturesImplementation(projects.internalDistributionTesting)
 
     testRuntimeOnly(projects.distributionsJvm) {
         because("ProjectBuilder tests load services from a Gradle distribution.  Toolchain usage requires JVM distribution.")
     }
     integTestDistributionRuntimeOnly(projects.distributionsFull)
+
+    integTestImplementation(testFixtures(projects.toolchainsJvmShared))
+    integTestImplementation(testLibs.spock)
+
+    testFixturesApi(projects.baseServices)
+    testFixturesApi(projects.internalIntegTesting)
+    testFixturesApi(projects.stdlibJavaExtensions)
 }
 
 gradleModule {

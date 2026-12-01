@@ -3,7 +3,6 @@ plugins {
 }
 
 dependencies {
-    api(projects.stdlibJavaExtensions)
     api(projects.baseServices)
     api(projects.coreApi)
     api(projects.files)
@@ -25,21 +24,14 @@ dependencies {
     implementation(libs.commonsLang)
 
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.coreApi))
-    testImplementation(projects.native)
-    testImplementation(projects.snapshots)
-    testImplementation(projects.processServices)
-    testImplementation(projects.softwareDiagnostics)
-
-    testFixturesApi(projects.fileCollections)
-    testFixturesApi(testFixtures(projects.modelCore))
-
-    testFixturesImplementation(libs.guava)
+    testImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("RuntimeShadedJarCreatorTest requires a distribution to access the ...-relocated.txt metadata")
     }
+    testRuntimeOnly(projects.softwareDiagnostics)
     integTestDistributionRuntimeOnly(projects.distributionsCore)
+
 }
 
 gradleModule {

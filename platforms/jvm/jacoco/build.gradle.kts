@@ -12,7 +12,6 @@ dependencies {
     api(projects.jacocoWorkers)
     api(projects.platformJvm)
     api(projects.reporting)
-    api(projects.stdlibJavaExtensions)
     api(projects.workers)
 
     api(libs.groovy)
@@ -33,24 +32,25 @@ dependencies {
     implementation(libs.commonsLang)
     implementation(libs.guava)
 
-    testFixturesImplementation(projects.baseServices)
-    testFixturesImplementation(projects.coreApi)
-    testFixturesImplementation(projects.core)
-    testFixturesImplementation(projects.internalIntegTesting)
-
-    testFixturesImplementation(libs.jsoup)
+    testFixturesImplementation(projects.internalDistributionTesting)
+    testFixturesImplementation(projects.stdlibJavaExtensions)
     testFixturesImplementation(libs.groovyXml)
 
-    testImplementation(projects.internalTesting)
-    testImplementation(projects.resources)
-    testImplementation(projects.internalIntegTesting)
+    testFixturesImplementation(libs.jsoup)
+
+    testImplementation(projects.internalDistributionTesting)
     testImplementation(projects.languageJava)
+    testImplementation(projects.unitTestFixtures)
     testImplementation(testFixtures(projects.core))
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
+    testRuntimeOnly(projects.internalIntegTesting)
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
+
+    testFixturesRuntimeOnly(projects.internalIntegTesting)
+
 }
 
 gradleModule {

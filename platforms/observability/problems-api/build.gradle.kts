@@ -34,7 +34,6 @@ dependencies {
     api(projects.enterpriseOperations)
     api(projects.serialization)
     api(projects.snapshots)
-    api(projects.stdlibJavaExtensions)
 
     api(libs.inject)
     api(libs.jspecify)
@@ -43,10 +42,6 @@ dependencies {
     implementation(libs.jsr305)
 
     testImplementation(projects.logging)
-    testImplementation(testFixtures(projects.time))
-
-    integTestImplementation(projects.internalTesting)
-    integTestImplementation(testFixtures(projects.logging))
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
 
@@ -55,6 +50,7 @@ dependencies {
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.coreApi)
     javadocReferences(projects.configurationProblemsBase)
+
 }
 
 gradleModule {

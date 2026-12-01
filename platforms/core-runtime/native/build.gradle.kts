@@ -12,7 +12,6 @@ dependencies {
     api(projects.serviceLookup)
     api(projects.serviceProvider)
     api(projects.serviceRegistryBuilder)
-    api(projects.stdlibJavaExtensions)
 
     api(libs.inject)
     api(libs.jspecify)
@@ -26,10 +25,8 @@ dependencies {
 
     testImplementation(testFixtures(projects.files))
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.logging))
 
     jmhImplementation(projects.files)
-    jmhImplementation(projects.baseServices)
 }
 
 gradleModule {

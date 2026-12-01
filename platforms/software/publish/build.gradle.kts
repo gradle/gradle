@@ -16,7 +16,6 @@ dependencies {
     api(projects.loggingApi)
     api(projects.modelCore)
     api(projects.serviceProvider)
-    api(projects.stdlibJavaExtensions)
 
     api(libs.inject)
     api(libs.jspecify)
@@ -41,6 +40,7 @@ dependencies {
     // Javadoc-only: needed to resolve {@link MavenPublication ...}/{@link IvyPublication ...} references (downstream modules)
     javadocReferences(projects.maven)
     javadocReferences(projects.ivy)
+
 }
 
 gradleModule {
@@ -49,5 +49,4 @@ gradleModule {
         daemon = true
     }
 }
-
 

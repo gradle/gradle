@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-
 plugins {
     id("gradlebuild.distribution.api-java")
 }
@@ -22,7 +21,6 @@ plugins {
 description = "Contains the Test Report Aggregation plugin"
 
 dependencies {
-    api(projects.stdlibJavaExtensions)
     api(projects.coreApi)
     api(projects.platformJvm)
 
@@ -49,5 +47,4 @@ gradleModule {
         daemon = true
     }
 }
-
 

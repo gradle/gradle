@@ -5,7 +5,6 @@ plugins {
 description = "Implementation for interacting with HTTP build caches"
 
 dependencies {
-    api(projects.stdlibJavaExtensions)
     api(projects.serviceProvider)
 
     api(libs.inject)
@@ -26,10 +25,13 @@ dependencies {
     implementation(libs.httpcore)
     implementation(libs.slf4jApi)
 
-    testImplementation(testFixtures(projects.core))
-
+    integTestImplementation(projects.buildCache)
+    integTestImplementation(projects.buildOperationsTrace)
     integTestImplementation(projects.enterpriseOperations)
-    integTestImplementation(testFixtures(projects.buildCache))
+    integTestImplementation(testFixtures(projects.core))
+    integTestImplementation(testFixtures(projects.hashing))
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("Uses application plugin.")

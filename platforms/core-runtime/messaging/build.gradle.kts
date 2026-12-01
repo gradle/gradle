@@ -6,7 +6,6 @@ description = "Implementation of messaging between Gradle processes"
 
 dependencies {
     api(projects.concurrent)
-    api(projects.stdlibJavaExtensions)
     api(projects.serialization)
     api(projects.serviceProvider)
     api(projects.baseServices)
@@ -25,12 +24,7 @@ dependencies {
     testImplementation(testFixtures(projects.serialization))
     testImplementation(testFixtures(projects.core))
 
-    testFixturesImplementation(projects.baseServices)
-    testFixturesImplementation(libs.slf4jApi)
-
     integTestDistributionRuntimeOnly(projects.distributionsBasics)
-    integTestImplementation(projects.serviceRegistryBuilder)
-    integTestImplementation(projects.toolingApi)
     integTestImplementation(testFixtures(projects.testingBase))
 }
 
@@ -42,8 +36,6 @@ gradleModule {
         worker = true
     }
 }
-
-
 
 errorprone {
     nullawayEnabled = true

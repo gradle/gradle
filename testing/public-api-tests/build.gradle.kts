@@ -32,6 +32,7 @@ val resolveTestRepo = configurations.resolvable("resolveTestRepo") {
 dependencies {
     testRepo(projects.publicApi)
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
+
 }
 
 abstract class IntegTestCommandLineArgumentProvider(
@@ -57,7 +58,6 @@ tasks.withType<IntegrationTest>() {
     }
     jvmArgumentProviders.add(argument)
 }
-
 
 errorprone {
     nullawayEnabled = true

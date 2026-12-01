@@ -16,7 +16,6 @@ dependencies {
     api(libs.awsSdkRegions)
     api(libs.jspecify)
 
-    implementation(projects.baseServices)
     implementation(projects.hashing)
 
     implementation(libs.awsApacheHttpClient)
@@ -30,9 +29,6 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.slf4jApi)
 
-    runtimeOnly(projects.core)
-    runtimeOnly(projects.coreApi)
-
     runtimeOnly(libs.awsS3Sso) {
         because("Loaded by the AWS libraries with reflection when present, for AWS SSO profiles: https://github.com/gradle/gradle/issues/34049")
     }
@@ -43,17 +39,22 @@ dependencies {
         because("Loaded by the AWS libraries with reflection when present: https://github.com/gradle/gradle/issues/15332")
     }
 
+    testImplementation(projects.logging)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.dependencyManagement))
-    testImplementation(testFixtures(projects.ivy))
-    testImplementation(testFixtures(projects.maven))
 
-    integTestImplementation(projects.logging)
+    integTestImplementation(projects.baseServices)
+    integTestImplementation(projects.modelCore)
+    integTestImplementation(testFixtures(projects.dependencyManagement))
+    integTestImplementation(testFixtures(projects.ivy))
+    integTestImplementation(testFixtures(projects.maven))
     integTestImplementation(libs.commonsIo)
+    integTestImplementation(libs.groovy)
     integTestImplementation(libs.groovyXml)
-    integTestImplementation(testLibs.littleproxy)
+    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsBasics)
+
+    testRuntimeOnly(projects.publish)
 }
 
 gradleModule {

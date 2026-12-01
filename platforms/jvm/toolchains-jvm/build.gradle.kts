@@ -24,7 +24,6 @@ description = "Adds support for using JVM toolchains in projects"
 
 dependencies {
     api(projects.baseCompilerWorker)
-    api(projects.stdlibJavaExtensions)
     api(projects.serviceProvider)
     api(projects.baseServices)
     api(projects.buildOperations)
@@ -47,7 +46,6 @@ dependencies {
 
     api(libs.inject)
     api(libs.jspecify)
-    api(libs.kotlinStdlib)
 
     implementation(projects.baseDiagnostics)
     implementation(projects.credentialsImpl)
@@ -59,18 +57,16 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.slf4jApi)
 
+    testImplementation(projects.hashing)
+    testImplementation(projects.loggingApi)
+    testImplementation(projects.problemsApi)
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.logging))
-    testImplementation(testFixtures(projects.toolchainsJvmShared))
-    testImplementation(testFixtures(projects.languageJava))
-
-    testFixturesImplementation(projects.native)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("Tests instantiate DefaultClassLoaderRegistry which requires a 'gradle-plugins.properties' through DefaultPluginModuleRegistry")
     }
-
-    integTestImplementation(libs.slf4jApi)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
 
@@ -78,6 +74,14 @@ dependencies {
     crossVersionTestImplementation(testFixtures(projects.toolchainsJvmShared))
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsJvm)
+
+    integTestImplementation(projects.buildOperationsTrace)
+    integTestImplementation(testFixtures(projects.languageJava))
+    integTestImplementation(testFixtures(projects.toolchainsJvmShared))
+    integTestImplementation(libs.commonsLang)
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
+
 }
 
 gradleModule {

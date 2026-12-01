@@ -43,6 +43,52 @@ plugins {
 
 ensurePublishedLibrariesOnlyDependOnPublishedLibraries()
 
+// See gradlebuild.unittest-and-compile, gradlebuild.test-fixtures and gradlebuild/integrationtests/shared-configuration.kt
+val integrationTestConventionDependencies = listOf(
+    ":distributions-full",
+    ":instrumentation-agent",
+    ":internal-distribution-testing",
+    ":internal-integ-testing",
+    "org.junit.jupiter:junit-jupiter",
+    "org.junit.platform:junit-platform-launcher",
+    "org.junit.vintage:junit-vintage-engine",
+)
+val unitTestConventionDependencies = listOf(
+        "com.gradle:develocity-testing-annotations",
+        "junit:junit",
+        "net.bytebuddy:byte-buddy",
+        "org.apache.groovy:groovy",
+        "org.apache.groovy:groovy-ant",
+        "org.apache.groovy:groovy-json",
+        "org.apache.groovy:groovy-test",
+        "org.apache.groovy:groovy-xml",
+        "org.junit.platform:junit-platform-launcher",
+        "org.junit.vintage:junit-vintage-engine",
+        "org.mockito:mockito-core",
+        "org.objenesis:objenesis",
+        "org.spockframework:spock-core",
+        "org.spockframework:spock-junit4",
+)
+val conventionDependencies = mapOf(
+    "test" to unitTestConventionDependencies,
+    // Multi-release test source sets compile against the test classpath, see JvmCompileExtension
+    "java9Test" to unitTestConventionDependencies,
+    "testFixtures" to listOf(
+        ":distributions-dependencies",
+        ":internal-testing",
+        "cglib:cglib",
+        "junit:junit",
+        "net.bytebuddy:byte-buddy",
+        "org.apache.groovy:groovy",
+        "org.spockframework:spock-core",
+    ),
+    "integTest" to integrationTestConventionDependencies,
+    "crossVersionTest" to integrationTestConventionDependencies + ":tooling-api",
+    "performanceTest" to integrationTestConventionDependencies,
+    "smokeIdeTest" to integrationTestConventionDependencies,
+    "smokeTest" to integrationTestConventionDependencies,
+)
+
 configure<DependencyAnalysisSubExtension> {
     issues {
         onAny {
@@ -59,8 +105,20 @@ configure<DependencyAnalysisSubExtension> {
             severity("fail")
         }
 
-        ignoreSourceSet("crossVersionTest", "integTest", "jmh", "testFixtures")
-
+        (conventionDependencies.keys + listOf("crossVersionTestModels", "docsTest", "jmh", "testInterceptors")).forEach { sourceSetName ->
+            sourceSet(sourceSetName) {
+                // Severity is reset for each source set, so it must be redeclared
+                onAny {
+                    severity("fail")
+                    // Dependencies the gradlebuild conventions add to every project, used or not
+                    exclude(*conventionDependencies[sourceSetName].orEmpty().toTypedArray())
+                }
+                // Keep removal and wrong-configuration advice without declaring every transitive a test uses
+                onUsedTransitiveDependencies {
+                    severity("ignore")
+                }
+            }
+        }
     }
 }
 

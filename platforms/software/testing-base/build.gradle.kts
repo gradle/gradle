@@ -18,7 +18,6 @@ dependencies {
     api(projects.fileCollections)
     api(projects.files)
     api(projects.functional)
-    api(projects.stdlibJavaExtensions)
     api(projects.loggingApi)
     api(projects.messaging)
     api(projects.native)
@@ -47,25 +46,16 @@ dependencies {
     implementation(libs.commonsIo)
     implementation(libs.slf4jApi)
 
-    testImplementation(projects.fileCollections)
-    testImplementation(projects.enterpriseOperations)
-    testImplementation(testFixtures(projects.baseServices))
+    testImplementation(projects.stdlibJavaExtensions)
+    testImplementation(testFixtures(projects.buildOperations))
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.logging))
-    testImplementation(testFixtures(projects.messaging))
-    testImplementation(testFixtures(projects.platformBase))
-    testImplementation(testFixtures(projects.serialization))
     testImplementation(testFixtures(projects.time))
+    testImplementation(testLibs.hamcrest)
 
-    testImplementation(libs.commonsIo)
+    testFixturesImplementation(projects.stdlibJavaExtensions)
 
-    testFixturesImplementation(projects.baseServices)
-    testFixturesImplementation(projects.internalIntegTesting)
-    testFixturesImplementation(projects.logging)
-    testFixturesImplementation(projects.modelCore)
-
-    testFixturesImplementation(libs.guava)
-    testFixturesImplementation(libs.jsoup)
+    testFixturesImplementation(testLibs.junit5JupiterApi)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
@@ -74,6 +64,16 @@ dependencies {
 
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.testingJvm)
+
+    testFixturesApi(projects.baseServices)
+    testFixturesApi(projects.internalIntegTesting)
+    testFixturesApi(projects.testingBaseInfrastructure)
+    testFixturesApi(libs.groovyXml)
+    testFixturesApi(libs.guava)
+    testFixturesApi(libs.jsoup)
+    testFixturesApi(libs.jspecify)
+    testFixturesApi(testLibs.hamcrest)
+
 }
 
 gradleModule {

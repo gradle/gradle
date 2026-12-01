@@ -18,7 +18,6 @@ dependencies {
     api(projects.hashing)
     api(projects.serialization)
     api(projects.serviceLookup)
-    api(projects.stdlibJavaExtensions)
 
     api(libs.inject)
     api(libs.jspecify)
@@ -35,22 +34,29 @@ dependencies {
     implementation(libs.jsr305)
     implementation(libs.slf4jApi)
 
-    integTestImplementation(projects.logging)
-
-    testFixturesApi(projects.hashing)
-    testFixturesImplementation(libs.guava)
+    testImplementation(projects.coreApi)
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testLibs.xerces)
+    testImplementation(testFixtures(projects.hashing))
+    testImplementation(testLibs.hamcrest)
+    testImplementation(testLibs.xmlApis)
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
 
     jmh(platform(projects.distributionsDependencies))
     jmh(libs.bouncycastleProvider)
-    jmh(libs.guava)
 
     // Javadoc-only: needed to resolve cross-module {@link} references (BuildService, ExtensionAware, InstantiatorFactory)
     javadocReferences(projects.coreApi)
     javadocReferences(projects.modelCore)
+
+    testRuntimeOnly(testLibs.xerces)
+
+    testFixturesApi(projects.hashing)
+    testFixturesApi(libs.guava)
+
+    testFixturesImplementation(projects.stdlibJavaExtensions)
+
 }
 
 gradleModule {
@@ -63,8 +69,6 @@ gradleModule {
 }
 
 jmh.includes = listOf("HashingAlgorithmsBenchmark")
-
-
 
 // TODO: Base services should not be responsible for generating the build receipt.
 //       Perhaps :api-metadata is a better fit

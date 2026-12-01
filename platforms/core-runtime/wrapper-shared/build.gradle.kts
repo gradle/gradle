@@ -11,15 +11,16 @@ dependencies {
         because("We need org.gradle.internal.file.PathTraversalChecker")
     }
 
-    testImplementation(projects.baseServices)
-    testImplementation(projects.coreApi)
+    testImplementation(projects.hashing)
     testImplementation(projects.native)
-    testImplementation(libs.commonsCompress)
+    testImplementation(libs.ant)
+    testImplementation(testLibs.hamcrest)
 
     integTestImplementation(projects.dependencyManagement)
-    integTestImplementation(projects.logging)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
+
+    testRuntimeOnly(projects.coreApi)
 }
 
 gradleModule {
@@ -30,8 +31,6 @@ gradleModule {
         worker = true
     }
 }
-
-
 
 errorprone {
     nullawayEnabled = true

@@ -31,7 +31,6 @@ dependencies {
     api(projects.modelCore)
     api(projects.platformJvm)
     api(projects.serviceProvider)
-    api(projects.stdlibJavaExtensions)
     api(projects.toolchainsJvmShared)
 
     api(libs.groovy)
@@ -53,15 +52,18 @@ dependencies {
 
     implementation(libs.commonsLang)
 
-    testImplementation(testFixtures(projects.core))
-
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
-
-    testFixturesImplementation(projects.internalIntegTesting)
-    testFixturesImplementation(projects.logging)
 
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.pluginsJava)
+
+    integTestImplementation(projects.stdlibJavaExtensions)
+    integTestImplementation(testFixtures(projects.core))
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
+
+    testFixturesApi(projects.internalDistributionTesting)
+    testFixturesApi(projects.internalIntegTesting)
 }
 
 gradleModule {

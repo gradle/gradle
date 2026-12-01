@@ -50,19 +50,15 @@ dependencies {
     implementation(projects.problemsApi)
     implementation(projects.serviceRegistryBuilder)
     implementation(projects.startParameter)
-    implementation(projects.stdlibJavaExtensions)
     implementation(projects.workerShared)
-
-    testImplementation(testFixtures(projects.core))
-    testImplementation(projects.testingBase)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder loads services from a Gradle distribution.")
     }
+    testRuntimeOnly(projects.testingBase)
 
     integTestImplementation(testFixtures(projects.buildProcessServices))
     integTestImplementation(testFixtures(projects.testingBase))
-    integTestCompileOnly(libs.jetbrainsAnnotations)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 }
@@ -76,5 +72,4 @@ gradleModule {
         daemon = true
     }
 }
-
 

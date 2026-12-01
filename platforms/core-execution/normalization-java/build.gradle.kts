@@ -22,8 +22,7 @@ dependencies {
     implementation(libs.commonsIo)
 
     testImplementation(projects.baseServices)
-    testImplementation(projects.internalTesting)
-    testImplementation(testFixtures(projects.snapshots))
+    testImplementation(testFixtures(projects.hashing))
 }
 
 gradleModule {

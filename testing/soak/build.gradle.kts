@@ -4,31 +4,34 @@ plugins {
 }
 
 dependencies {
-    testFixturesImplementation(projects.baseServices)
-    testFixturesImplementation(projects.core)
-    testFixturesImplementation(projects.logging)
-    testFixturesImplementation(projects.internalIntegTesting)
-    testFixturesImplementation(projects.jvmServices)
+    testFixturesImplementation(projects.internalDistributionTesting)
+    testFixturesImplementation(projects.stdlibJavaExtensions)
 
-    testImplementation(testFixtures(projects.kotlinDsl))
-    testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.workers))
-    testImplementation(testFixtures(projects.toolchainsJvm))
-    testImplementation(testFixtures(projects.toolchainsJvmShared))
-
+    integTestImplementation(projects.coreApi)
+    integTestImplementation(projects.fileCollections)
     integTestImplementation(projects.fileWatching)
-    integTestImplementation(projects.jvmServices)
-    integTestImplementation(projects.launcher)
-    integTestImplementation(projects.logging)
+    integTestImplementation(projects.kotlinDsl)
+    integTestImplementation(projects.messaging)
     integTestImplementation(projects.persistentCache)
+    integTestImplementation(testFixtures(projects.kotlinDsl))
+    integTestImplementation(testFixtures(projects.toolchainsJvmShared))
     integTestImplementation(testFixtures(projects.workers))
-    integTestImplementation(libs.commonsCompress)
-    integTestImplementation(libs.slf4jApi)
+    integTestImplementation(libs.groovy)
+    integTestImplementation(libs.kotlinCompilerEmbeddable)
     integTestImplementation(testLibs.assertj) {
         because("Kotlin soak tests use AssertJ")
     }
+    integTestImplementation(testLibs.opentest4j)
+    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
+
+    testFixturesApi(projects.baseServices)
+    testFixturesApi(projects.internalIntegTesting)
+    testFixturesApi(projects.jvmServices)
+
+    integTestRuntimeOnly(projects.core)
+    integTestRuntimeOnly(projects.launcher)
 }
 
 tasks.register("soakTest") {
@@ -36,7 +39,6 @@ tasks.register("soakTest") {
     group = "CI Lifecycle"
     dependsOn(":soak:forkingIntegTest")
 }
-
 
 errorprone {
     nullawayEnabled = true

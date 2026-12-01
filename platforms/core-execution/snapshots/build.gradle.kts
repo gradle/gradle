@@ -17,26 +17,23 @@ dependencies {
 
     implementation(libs.slf4jApi)
 
-    testImplementation(projects.processServices)
-    testImplementation(projects.resources)
+    testImplementation(projects.coreApi)
+    testImplementation(projects.fileCollections)
     testImplementation(projects.native)
-    testImplementation(projects.persistentCache)
-    testImplementation(libs.ant)
-    testImplementation(libs.commonsIo)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.coreApi))
     testImplementation(testFixtures(projects.baseServices))
     testImplementation(testFixtures(projects.fileCollections))
-    testImplementation(testFixtures(projects.messaging))
+    testImplementation(testFixtures(projects.hashing))
+    testImplementation(libs.ant)
 
-    testFixturesApi(testFixtures(projects.hashing))
+    testFixturesApi(projects.files)
+    testFixturesApi(libs.jsr305)
 
-    testFixturesImplementation(projects.baseServices)
-    testFixturesImplementation(projects.coreApi)
-    testFixturesImplementation(projects.fileCollections)
+    testFixturesImplementation(testFixtures(projects.hashing))
     testFixturesImplementation(libs.commonsIo)
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
+
 }
 
 gradleModule {
@@ -47,8 +44,6 @@ gradleModule {
         worker = true
     }
 }
-
-
 
 errorprone {
     nullawayEnabled = true

@@ -9,27 +9,26 @@ description = """Performance tests for the Develocity plugin
 
 dependencies {
     performanceTestImplementation(projects.baseServices)
-    performanceTestImplementation(projects.internalTesting)
 
     performanceTestCompileOnly(projects.internalIntegTesting)
     performanceTestCompileOnly(projects.internalPerformanceTesting)
 
     performanceTestImplementation(testLibs.gradleProfiler)
 
-    testFixturesApi(projects.baseServices)
+    testFixturesApi(projects.internalDistributionTesting)
+    testFixturesApi(projects.internalPerformanceTesting)
 
-    testFixturesApi(libs.commonsIo)
-
-    testFixturesImplementation(projects.internalIntegTesting)
-    testFixturesImplementation(projects.internalTesting)
-    testFixturesImplementation(projects.internalPerformanceTesting)
-    testFixturesImplementation(projects.logging)
+    testFixturesImplementation(projects.baseServices)
+    testFixturesImplementation(projects.stdlibJavaExtensions)
+    testFixturesImplementation(projects.time)
 
     testFixturesImplementation(libs.groovyJson)
 
     performanceTestDistributionRuntimeOnly(projects.distributionsFull) {
         because("so that all Gradle features are available")
     }
+
+    testFixturesRuntimeOnly(projects.internalIntegTesting)
 }
 
 performanceTest.registerTestProject<gradlebuild.performance.generator.tasks.JvmProjectGeneratorTask>("javaProject") {

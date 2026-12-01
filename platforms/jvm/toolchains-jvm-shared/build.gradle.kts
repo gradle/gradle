@@ -24,7 +24,6 @@ dependencies {
     api(libs.inject)
     api(libs.jspecify)
 
-    api(projects.stdlibJavaExtensions)
     api(projects.baseServices)
     api(projects.coreApi)
     api(projects.credentialsApi)
@@ -47,14 +46,20 @@ dependencies {
     implementation(libs.commonsIo)
 
     testImplementation(testFixtures(projects.core))
-    testImplementation(projects.dependencyManagement)
 
+    testRuntimeOnly(projects.dependencyManagement)
     testRuntimeOnly(projects.distributionsJvm) {
         because("ProjectBuilder tests load services from a Gradle distribution.  Toolchain usage requires JVM distribution.")
     }
 
-    testFixturesImplementation(projects.internalIntegTesting)
+    testFixturesImplementation(projects.internalDistributionTesting)
     testFixturesImplementation(libs.commonsCompress)
+
+    testFixturesApi(projects.baseServices)
+    testFixturesApi(projects.jvmServices)
+    testFixturesApi(projects.stdlibJavaExtensions)
+
+    testFixturesRuntimeOnly(projects.internalIntegTesting)
 }
 
 gradleModule {

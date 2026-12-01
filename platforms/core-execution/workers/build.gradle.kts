@@ -22,7 +22,6 @@ dependencies {
     api(projects.processServices)
     api(projects.serviceLookup)
     api(projects.serviceProvider)
-    api(projects.stdlibJavaExtensions)
     api(projects.problemsApi)
     api(projects.workerMain)
     api(projects.workerProcessServices)
@@ -42,26 +41,20 @@ dependencies {
     implementation(libs.slf4jApi)
     implementation(libs.guava)
 
-    testImplementation(projects.native)
-    testImplementation(projects.fileCollections)
-    testImplementation(projects.resources)
-    testImplementation(projects.snapshots)
+    testImplementation(projects.persistentCache)
+    testImplementation(projects.scopedPersistentCache)
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.logging))
-    testImplementation(testFixtures(projects.testingBase))
 
-    integTestRuntimeOnly(projects.kotlinDsl)
-    integTestRuntimeOnly(projects.kotlinDslProviderPlugins)
-    integTestRuntimeOnly(projects.apiMetadata)
-    integTestRuntimeOnly(projects.testKit)
-
-    integTestImplementation(projects.jvmServices)
     integTestImplementation(projects.enterpriseOperations)
+    integTestImplementation(projects.jvmServices)
     integTestImplementation(projects.launcher)
+    integTestImplementation(projects.testingBaseInfrastructure)
+    integTestImplementation(testFixtures(projects.testingBase))
+    integTestImplementation(testLibs.hamcrest)
+    integTestImplementation(testLibs.spock)
 
-    testFixturesImplementation(libs.inject)
     testFixturesImplementation(libs.groovyJson)
-    testFixturesImplementation(projects.baseServices)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("Uses application plugin.")

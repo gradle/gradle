@@ -13,7 +13,6 @@ dependencies {
     api(projects.logging)
     api(projects.problemsApi)
     api(projects.publish)
-    api(projects.stdlibJavaExtensions)
 
     api(libs.bouncycastlePgp)
     api(libs.jspecify)
@@ -33,21 +32,23 @@ dependencies {
     }
 
     testImplementation(projects.maven)
-    testImplementation(projects.ivy)
     testImplementation(testFixtures(projects.core))
 
     testRuntimeOnly(projects.distributionsPublishing) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
+    testRuntimeOnly(projects.ivy)
 
     integTestDistributionRuntimeOnly(projects.distributionsPublishing)
 
-    testFixturesImplementation(projects.baseServices)
-    testFixturesImplementation(projects.internalIntegTesting)
     testFixturesImplementation(projects.security)
-    testFixturesImplementation(testFixtures(projects.core))
+    testFixturesImplementation(libs.bouncycastleProvider)
 
-    testFixturesImplementation(libs.slf4jApi)
+    testFixturesApi(projects.internalDistributionTesting)
+    testFixturesApi(libs.bouncycastlePgp)
+
+    testFixturesRuntimeOnly(projects.internalIntegTesting)
+
 }
 
 gradleModule {
@@ -63,8 +64,6 @@ gradleModule {
 strictCompile {
     ignoreRawTypes() // raw types used in public API
 }
-
-
 
 tasks.withType<Test>().configureEach {
     // increase the amount of memory available as the sample key from https://www.rfc-editor.org/rfc/rfc9580.html#name-sample-locked-version-6-sec

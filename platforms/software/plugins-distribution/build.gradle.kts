@@ -23,7 +23,6 @@ description = "Plugin used to package a project as a distribution."
 dependencies {
     api(libs.inject)
 
-    api(projects.stdlibJavaExtensions)
     api(projects.baseServices)
     api(projects.coreApi)
     api(projects.domainObjectCollections)
@@ -35,13 +34,13 @@ dependencies {
 
     implementation(libs.commonsLang)
 
-    runtimeOnly(libs.groovy)
-
-    testImplementation(testFixtures(projects.core))
-
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("Uses application plugin.")
     }
+
+    integTestImplementation(testFixtures(projects.core))
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

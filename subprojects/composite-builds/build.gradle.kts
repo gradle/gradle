@@ -19,7 +19,6 @@ dependencies {
     api(projects.pluginUse)
     api(projects.serviceProvider)
     api(projects.startParameter)
-    api(projects.stdlibJavaExtensions)
 
     api(libs.inject)
     api(libs.jspecify)
@@ -35,14 +34,21 @@ dependencies {
     implementation(libs.slf4jApi)
     implementation(libs.guava)
 
-    testImplementation(projects.fileWatching)
+    testImplementation(projects.buildDiscoveryImpl)
     testImplementation(projects.buildOption)
-    testImplementation(testFixtures(projects.buildOperations))
-    testImplementation(testFixtures(projects.dependencyManagement))
+    testImplementation(projects.fileCollections)
+    testImplementation(projects.files)
+    testImplementation(projects.logging)
+    testImplementation(projects.serviceRegistryImpl)
+    testImplementation(projects.snapshots)
     testImplementation(testFixtures(projects.core))
+    testImplementation(libs.jsr305)
 
-    integTestImplementation(projects.buildOption)
     integTestImplementation(projects.launcher)
+    integTestImplementation(projects.stdlibJavaExtensions)
+    integTestImplementation(testFixtures(projects.dependencyManagement))
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull) {
         because("""

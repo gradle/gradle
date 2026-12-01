@@ -10,7 +10,6 @@ dependencies {
     api(libs.slf4jApi)
 
     api(projects.concurrent)
-    api(projects.stdlibJavaExtensions)
     api(projects.serialization)
     compileOnly(libs.errorProneAnnotations)
     api(projects.baseServices)
@@ -37,28 +36,30 @@ dependencies {
 
     implementation(libs.commonsLang)
 
-    testImplementation(projects.native)
-    testImplementation(projects.logging)
-    testImplementation(projects.processServices)
-    testImplementation(projects.baseServicesGroovy)
-    testImplementation(projects.resources)
-    testImplementation(libs.commonsIo)
+    testImplementation(projects.internalIntegTesting)
+    testImplementation(projects.stdlibJavaExtensions)
+    testImplementation(projects.unitTestFixtures)
     testImplementation(testFixtures(projects.serialization))
-    testImplementation(testFixtures(projects.baseServices))
-    testImplementation(testFixtures(projects.buildOperations))
-    testImplementation(testFixtures(projects.fileCollections))
-    testImplementation(testFixtures(projects.messaging))
-    testImplementation(testFixtures(projects.snapshots))
     testImplementation(testFixtures(projects.core))
+    testImplementation(testFixtures(projects.hashing))
     testImplementation(testFixtures(projects.modelReflect))
-
-    testFixturesImplementation(libs.guava)
-    testFixturesImplementation(projects.baseServices)
-    testFixturesImplementation(projects.buildCache)
-    testFixturesImplementation(projects.problems)
-    testFixturesImplementation(projects.snapshots)
+    testImplementation(libs.commonsIo)
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
+
+    testFixturesApi(projects.baseServices)
+    testFixturesApi(projects.buildCache)
+    testFixturesApi(projects.buildOperations)
+    testFixturesApi(projects.files)
+    testFixturesApi(projects.hashing)
+    testFixturesApi(projects.problemsApi)
+    testFixturesApi(projects.snapshots)
+
+    testFixturesRuntimeOnly(projects.problems)
+
+    integTestImplementation(testFixtures(projects.hashing))
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

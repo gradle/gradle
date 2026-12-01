@@ -26,7 +26,6 @@ dependencies {
     api(projects.coreApi)
     api(projects.modelCore)
     api(projects.processServices)
-    api(projects.stdlibJavaExtensions)
 
     api(libs.inject)
     api(libs.jspecify)
@@ -51,17 +50,15 @@ dependencies {
 
     testImplementation(testFixtures(projects.core))
 
-    integTestImplementation(testFixtures(projects.enterpriseOperations))
-    integTestImplementation(testFixtures(projects.languageJava))
-    integTestImplementation(testFixtures(projects.modelCore))
-    integTestImplementation(testFixtures(projects.pluginsJava))
-    integTestImplementation(testFixtures(projects.pluginsJavaBase))
     integTestImplementation(testFixtures(projects.resourcesHttp))
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
+
+    runtimeOnly(projects.testingBase)
+    runtimeOnly(projects.testingJvm)
 }
 
 gradleModule {

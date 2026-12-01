@@ -10,7 +10,6 @@ dependencies {
     api(projects.core)
     api(projects.dependencyManagement)
     api(projects.fileCollections)
-    api(projects.stdlibJavaExtensions)
     api(projects.logging)
     api(projects.messaging)
     api(projects.modelCore)
@@ -32,13 +31,16 @@ dependencies {
 
     implementation(libs.slf4jApi)
 
-    testImplementation(testFixtures(projects.resourcesHttp))
+    testImplementation(projects.buildInitSpecs)
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core))
 
-    integTestImplementation(projects.baseServicesGroovy)
     integTestImplementation(projects.groovyDsl)
-    integTestImplementation(libs.jetbrainsAnnotations)
+    integTestImplementation(testFixtures(projects.resourcesHttp))
+    integTestImplementation(libs.groovy)
     integTestImplementation(testLibs.groovyTest)
+    integTestImplementation(testLibs.hamcrest)
+    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsBasics) {
         because("Requires test-kit: 'java-gradle-plugin' is used in integration tests which always adds the test-kit dependency.")

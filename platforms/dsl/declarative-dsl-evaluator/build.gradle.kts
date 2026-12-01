@@ -28,6 +28,7 @@ dependencies {
     api(projects.declarativeDslToolingModels)
 
     api(libs.kotlinStdlib)
+
 }
 
 gradleModule {

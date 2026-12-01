@@ -12,7 +12,6 @@ dependencies {
     api(projects.modelCore)
     api(projects.reportRendering)
     api(projects.serviceLookup)
-    api(projects.stdlibJavaExtensions)
 
     api(libs.groovy)
     api(libs.inject)
@@ -23,11 +22,9 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.jatl)
 
-    testImplementation(projects.processServices)
-    testImplementation(projects.baseServicesGroovy)
+    testImplementation(projects.unitTestFixtures)
     testImplementation(libs.jsoup)
     testImplementation(testFixtures(projects.core))
-    testImplementation(testFixtures(projects.jacoco))
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
@@ -35,6 +32,10 @@ dependencies {
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("BuildDashboard has specific support for JVM plugins (CodeNarc, JaCoCo)")
     }
+
+    integTestImplementation(projects.stdlibJavaExtensions)
+    integTestImplementation(testFixtures(projects.jacoco))
+    integTestImplementation(testLibs.spock)
 }
 
 gradleModule {

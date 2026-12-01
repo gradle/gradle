@@ -15,7 +15,6 @@ dependencies {
     api(projects.files)
     api(projects.platformJvm)
     api(projects.serviceProvider)
-    api(projects.stdlibJavaExtensions)
     api(projects.workers)
 
     api(libs.groovy)
@@ -31,18 +30,10 @@ dependencies {
 
     implementation(libs.guava)
 
-    testImplementation(projects.native)
-    testImplementation(projects.resources)
-    testImplementation(projects.snapshots)
     testImplementation(testFixtures(projects.core))
 
     integTestImplementation(testFixtures(projects.modelReflect))
     integTestImplementation(testFixtures(projects.resourcesHttp))
-
-    testFixturesImplementation(libs.commonsLang)
-    testFixturesImplementation(libs.guava)
-    testFixturesImplementation(projects.internalIntegTesting)
-    testFixturesImplementation(testFixtures(projects.core))
 
     testRuntimeOnly(projects.distributionsCore) {
         because("AbstractOptionsTest instantiates DefaultClassLoaderRegistry which requires a 'gradle-plugins.properties' through DefaultPluginModuleRegistry")
@@ -51,6 +42,9 @@ dependencies {
 
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.pluginsJavaBase)
+
+    testFixturesApi(projects.internalDistributionTesting)
+    testFixturesApi(projects.internalIntegTesting)
 }
 
 gradleModule {
@@ -59,5 +53,4 @@ gradleModule {
         daemon = true
     }
 }
-
 

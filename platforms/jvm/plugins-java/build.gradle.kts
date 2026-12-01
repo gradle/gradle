@@ -25,27 +25,27 @@ dependencies {
     implementation(projects.pluginsJavaBase)
     implementation(projects.serviceLookup)
     implementation(projects.softwareDiagnostics)
-    implementation(projects.stdlibJavaExtensions)
     implementation(projects.testSuitesBase)
     implementation(projects.testingJvm)
 
     runtimeOnly(projects.dependencyManagement)
-    runtimeOnly(projects.testingBase)
-    runtimeOnly(projects.toolchainsJvm)
 
-    runtimeOnly(libs.groovy)
-
-    testImplementation(testFixtures(projects.core))
-
+    integTestImplementation(projects.buildOperationsTrace)
+    integTestImplementation(projects.enterpriseOperations)
+    integTestImplementation(projects.javaCompilerWorker)
     integTestImplementation(projects.javadoc)
+    integTestImplementation(projects.jvmServices)
+    integTestImplementation(projects.serialization)
+    integTestImplementation(projects.stdlibJavaExtensions)
+    integTestImplementation(projects.workers)
+    integTestImplementation(testFixtures(projects.core))
 
-    integTestImplementation(testFixtures(projects.messaging))
-    integTestImplementation(testFixtures(projects.enterpriseOperations))
     integTestImplementation(testFixtures(projects.languageJava))
-    integTestImplementation(testFixtures(projects.languageJvm))
     integTestImplementation(testFixtures(projects.pluginsJavaBase))
     integTestImplementation(testFixtures(projects.pluginsJvmTestFixtures))
-    integTestImplementation(testFixtures(projects.workers))
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.hamcrest)
+    integTestImplementation(testLibs.spock)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
 

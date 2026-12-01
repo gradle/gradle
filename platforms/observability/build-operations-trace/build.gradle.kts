@@ -48,6 +48,7 @@ dependencies {
     implementation(libs.jacksonDatatypeJsr310)
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
+
 }
 
 gradleModule {

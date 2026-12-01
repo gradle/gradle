@@ -33,28 +33,25 @@ dependencies {
     implementation(projects.cli)
     implementation(projects.wrapperShared)
 
-    testImplementation(projects.baseServices)
-    testImplementation(testFixtures(projects.core))
-
-    integTestImplementation(projects.buildOption)
-    integTestImplementation(projects.launcher)
-    integTestImplementation(projects.logging)
-    integTestImplementation(projects.coreApi)
-    integTestImplementation(libs.commonsIo)
-    integTestImplementation(testLibs.littleproxy)
-    integTestImplementation(testFixtures(projects.buildProcessServices))
-
     integTestNormalizedDistribution(projects.distributionsFull)
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 
     crossVersionTestImplementation(projects.internalIntegTesting)
-    crossVersionTestImplementation(projects.launcher)
-    crossVersionTestImplementation(projects.logging)
-    crossVersionTestImplementation(projects.persistentCache)
-    crossVersionTestImplementation(testFixtures(projects.buildProcessServices))
 
     crossVersionTestNormalizedDistribution(projects.distributionsFull)
     crossVersionTestDistributionRuntimeOnly(projects.distributionsFull)
+
+    testRuntimeOnly(projects.classpath)
+    testRuntimeOnly(projects.coreApi)
+    testRuntimeOnly(projects.credentialsApi)
+    testRuntimeOnly(projects.domainObjectCollections)
+    testRuntimeOnly(projects.logging)
+    testRuntimeOnly(projects.normalization)
+    testRuntimeOnly(projects.processServices)
+
+    integTestRuntimeOnly(projects.launcher)
+
+    crossVersionTestRuntimeOnly(projects.launcher)
 }
 
 gradleModule {
@@ -153,8 +150,6 @@ tasks.jar {
         dependsOn(copyGr8OutputJarAsGradleWrapperJar)
     }
 }
-
-
 
 errorprone {
     nullawayEnabled = true

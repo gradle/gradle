@@ -9,9 +9,7 @@ dependencies {
     api(projects.baseServices)
     api(projects.coreApi)
     api(projects.daemonServerWorker)
-    api(projects.internalInstrumentationApi)
     api(projects.processServicesApi)
-    api(projects.stdlibJavaExtensions)
     api(libs.inject)
     api(libs.jspecify)
 
@@ -25,6 +23,7 @@ dependencies {
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.languageJava)
     javadocReferences(projects.languageJvm)
+
 }
 
 gradleModule {

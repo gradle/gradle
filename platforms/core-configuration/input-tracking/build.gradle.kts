@@ -9,6 +9,7 @@ dependencies {
     api(libs.guava)
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
+
 }
 
 gradleModule {

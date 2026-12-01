@@ -9,7 +9,6 @@ dependencies {
     api(projects.buildOperations)
     api(projects.buildProcessServices)
     api(projects.classloaders)
-    api(projects.stdlibJavaExtensions)
     api(projects.fileTemp)
     api(projects.logging)
     api(projects.loggingApi)
@@ -28,7 +27,6 @@ dependencies {
 
     api(libs.jspecify)
 
-    implementation(projects.baseAsm)
     implementation(projects.concurrent)
     implementation(projects.coreApi)
     implementation(projects.io)
@@ -39,17 +37,28 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.slf4jApi)
 
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(testFixtures(projects.core)) {
         because("Unit tests use ConcurrentTestUtil and MultithreadedTestRule from core test fixtures")
     }
-    testImplementation(testFixtures(projects.logging))
+    testImplementation(testLibs.hamcrest)
 
-    testFixturesImplementation(projects.requestHandlerWorker)
-
+    integTestImplementation(projects.instrumentationAgentServices)
+    integTestImplementation(projects.jvmServices)
+    integTestImplementation(projects.serviceRegistryBuilder)
+    integTestImplementation(projects.serviceRegistryImpl)
+    integTestImplementation(projects.workerShared)
     integTestImplementation(testFixtures(projects.core)) {
         because("AbstractWorkerProcessIntegrationSpec uses core infrastructure: ClassPathRegistry, ModuleRegistry, GlobalScopeServices, TestFiles, NativeServicesTestFixture")
     }
+    integTestImplementation(testFixtures(projects.logging))
+    integTestImplementation(libs.ant)
+    integTestImplementation(libs.commonsLang)
+    integTestImplementation(libs.groovy)
+    integTestImplementation(testLibs.spock)
     integTestDistributionRuntimeOnly(projects.distributionsCore)
+
+    testFixturesApi(projects.requestHandlerWorker)
 }
 
 gradleModule {

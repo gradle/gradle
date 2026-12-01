@@ -38,9 +38,8 @@ dependencies {
     testCompileOnly(projects.toolchainsJvm) {
         because("JavaLauncher is required for mocking Test.")
     }
-    testImplementation(projects.fileCollections)
-    testImplementation(projects.platformJvm)
-    testImplementation(testFixtures(projects.core))
+
+    testRuntimeOnly(projects.platformJvm)
 }
 
 gradleModule {

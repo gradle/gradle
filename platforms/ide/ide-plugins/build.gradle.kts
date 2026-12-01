@@ -33,7 +33,6 @@ dependencies {
     api(projects.modelCore)
     api(projects.platformJvm)
     api(projects.serviceProvider)
-    api(projects.stdlibJavaExtensions)
     api(projects.toolingApi)
 
     api(libs.groovy)
@@ -60,22 +59,22 @@ dependencies {
 
     implementation(libs.commonsLang)
 
-    runtimeOnly(projects.languageJvm)
-    runtimeOnly(projects.testingBase)
-
+    testImplementation(projects.stdlibJavaExtensions)
+    testImplementation(projects.unitTestFixtures)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.dependencyManagement))
     testImplementation(testFixtures(projects.ide))
-    testImplementation(testFixtures(projects.toolingApi))
 
     testRuntimeOnly(projects.distributionsJvm) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
-
-    testImplementation(testLibs.xmlunit)
-
+    testRuntimeOnly(testFixtures(projects.toolingApi))
 
     integTestImplementation(projects.internalIntegTesting)
+    integTestImplementation(libs.groovy)
+    integTestImplementation(libs.groovyXml)
+    integTestImplementation(testLibs.spock)
+    integTestImplementation(testLibs.xmlunit)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("ProjectBuilder tests load services from a Gradle distribution.")

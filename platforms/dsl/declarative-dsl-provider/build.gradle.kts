@@ -30,7 +30,6 @@ dependencies {
     api(projects.projectFeatures)
     api(projects.stdlibJavaExtensions)
 
-    api(libs.kotlinStdlib)
     api(libs.inject)
 
     implementation(projects.concurrent)
@@ -51,16 +50,18 @@ dependencies {
     testImplementation(projects.internalIntegTesting)
     testImplementation(testFixtures(projects.declarativeDslProvider))
 
-    integTestImplementation(projects.internalTesting)
-    integTestImplementation(projects.logging)
     integTestImplementation(testFixtures(projects.declarativeDslProvider))
-    integTestImplementation(testFixtures(projects.toolingApi))
 
-    testFixturesImplementation(projects.internalTesting)
-    testFixturesImplementation(projects.internalIntegTesting)
+    testFixturesImplementation(projects.internalDistributionTesting)
     testFixturesImplementation(testFixtures(projects.declarativeDslCore))
 
     integTestDistributionRuntimeOnly(projects.distributionsFull)
+
+    testFixturesApi(projects.declarativeDslEvaluator)
+    testFixturesApi(projects.internalIntegTesting)
+
+    integTestRuntimeOnly(testFixtures(projects.toolingApi))
+
 }
 
 gradleModule {
@@ -70,5 +71,3 @@ gradleModule {
         daemon = true
     }
 }
-
-

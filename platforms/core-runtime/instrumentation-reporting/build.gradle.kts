@@ -12,6 +12,7 @@ dependencies {
     api(libs.jspecify)
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm)
+
 }
 
 gradleModule {
@@ -22,8 +23,6 @@ gradleModule {
         worker = true
     }
 }
-
-
 
 errorprone {
     nullawayEnabled = true

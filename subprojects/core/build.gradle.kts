@@ -6,10 +6,20 @@ plugins {
 
 description = "Public and internal 'core' Gradle APIs with implementation"
 
+dependencyAnalysis {
+    issues {
+        sourceSet("integTest") {
+            onRuntimeOnly {
+                // DAGP does not see Groovy imports of nested classes
+                exclude(":groovy-dsl")
+            }
+        }
+    }
+}
+
 dependencies {
     api(projects.ant)
     api(projects.antApi)
-    api(projects.baseAsm)
     api(projects.baseServices)
     api(projects.baseServicesGroovy)
     api(projects.buildCache)
@@ -45,7 +55,6 @@ dependencies {
     api(projects.hashingServices)
     api(projects.instrumentationAgentServices)
     api(projects.instrumentationReporting)
-    api(projects.internalInstrumentationApi)
     api(projects.jvmServices)
     api(projects.logging)
     api(projects.loggingApi)
@@ -69,7 +78,6 @@ dependencies {
     api(projects.snapshots)
     api(projects.projectFeatures)
     api(projects.startParameter)
-    api(projects.stdlibJavaExtensions)
     api(projects.time)
     api(projects.toolingApi)
     api(projects.versionedCache)
@@ -126,34 +134,32 @@ dependencies {
     runtimeOnly(libs.groovyNio)
     runtimeOnly(projects.groovyLoader)
 
+    testRuntimeOnly(projects.baseDiagnostics)
     testImplementation(projects.buildInit)
-    testImplementation(projects.platformJvm)
-    testImplementation(projects.platformNative)
+    testImplementation(projects.internalIntegTesting)
     testImplementation(projects.io)
+    testImplementation(projects.platformJvm)
+    testImplementation(projects.stdlibJavaExtensions)
     testImplementation(projects.testingBase)
     testImplementation(libs.jsoup)
-    testImplementation(libs.log4jToSlf4j)
-    testImplementation(libs.jclToSlf4j)
 
-    testFixturesCompileOnly(libs.jetbrainsAnnotations)
-
+    testFixturesApi(projects.antApi)
     testFixturesApi(projects.baseServices) {
         because("test fixtures expose Action")
     }
-    testFixturesApi(projects.baseServicesGroovy) {
-        because("test fixtures expose AndSpec")
-    }
+    testFixturesApi(projects.buildOperations)
+    testFixturesApi(projects.classloaders)
+    testFixturesApi(projects.concurrent)
     testFixturesApi(projects.coreApi) {
         because("test fixtures expose Task")
     }
+    testFixturesApi(projects.domainObjectCollections)
+    testFixturesApi(projects.enterpriseLogging)
     testFixturesApi(projects.logging) {
         because("test fixtures expose Logger")
     }
     testFixturesApi(projects.modelCore) {
         because("test fixtures expose IConventionAware")
-    }
-    testFixturesApi(projects.buildCache) {
-        because("test fixtures expose BuildCacheController")
     }
     testFixturesApi(projects.execution) {
         because("test fixtures expose OutputChangeListener")
@@ -164,50 +170,53 @@ dependencies {
     testFixturesApi(projects.fileCollections) {
         because("test fixtures expose file collection types")
     }
+    testFixturesApi(projects.fileOperations)
     testFixturesApi(projects.fileTemp) {
         because("test fixtures expose temp file types")
     }
+    testFixturesApi(projects.files)
+    testFixturesApi(projects.hashing)
+    testFixturesApi(projects.persistentCache)
+    testFixturesApi(projects.problemsApi)
     testFixturesApi(projects.resources) {
         because("test fixtures expose file resource types")
     }
     testFixturesApi(testFixtures(projects.buildOperations)) {
         because("test fixtures expose test build operations runner")
     }
-    testFixturesApi(testFixtures(projects.persistentCache)) {
-        because("test fixtures expose cross-build cache factory")
+    testFixturesImplementation(testFixtures(projects.persistentCache)) {
+        because("test fixtures use cross-build cache factory")
     }
     testFixturesApi(projects.processServices) {
         because("test fixtures expose exec handler types")
     }
-    testFixturesApi(testFixtures(projects.hashing)) {
-        because("test fixtures expose test hash codes")
+    testFixturesApi(projects.processServicesBase)
+    testFixturesApi(projects.serialization)
+    testFixturesApi(projects.serviceLookup)
+    testFixturesApi(projects.serviceProvider)
+    testFixturesApi(projects.serviceRegistryImpl)
+    testFixturesApi(projects.snapshots)
+    testFixturesApi(projects.time)
+    testFixturesImplementation(testFixtures(projects.hashing)) {
+        because("test fixtures use test hash codes")
     }
     testFixturesApi(testFixtures(projects.snapshots)) {
         because("test fixtures expose file snapshot related functionality")
     }
-    testFixturesApi(testFixtures(projects.serviceRegistryImpl)) {
-        because("test fixtures expose DefaultServiceRegistry")
-    }
     testFixturesApi(projects.unitTestFixtures) {
         because("test fixtures expose ProjectBuilder")
     }
-    testFixturesImplementation(projects.buildOption)
-    testFixturesImplementation(projects.enterpriseOperations)
+    testFixturesApi(libs.ant)
+    testFixturesApi(libs.guava)
+    testFixturesApi(libs.jspecify)
+    testFixturesApi(libs.jsr305)
+    testFixturesApi(testLibs.hamcrest)
     testFixturesImplementation(projects.problemsReporting)
-    testFixturesImplementation(projects.messaging)
-    testFixturesImplementation(projects.normalizationJava)
-    testFixturesImplementation(projects.persistentCache)
-    testFixturesImplementation(projects.snapshots)
     testFixturesImplementation(projects.ant)
-    testFixturesImplementation(libs.ant)
-    testFixturesImplementation(libs.asm)
-    testFixturesImplementation(libs.guava)
-    testFixturesImplementation(projects.internalInstrumentationApi)
-    testFixturesImplementation(libs.ivy)
-    testFixturesImplementation(libs.slf4jApi)
-    testFixturesImplementation(projects.dependencyManagement) {
+    testFixturesApi(projects.dependencyManagement) {
         because("Used in VersionCatalogErrorMessages for org.gradle.api.internal.catalog.DefaultVersionCatalogBuilder.getExcludedNames")
     }
+    testFixturesImplementation(projects.stdlibJavaExtensions)
 
     testFixturesRuntimeOnly(projects.pluginUse) {
         because("This is a core extension module (see DynamicModulesClassPathProvider.GRADLE_EXTENSION_MODULES)")
@@ -219,40 +228,32 @@ dependencies {
         because("We always need a BuildStateRegistry service implementation")
     }
 
-    testImplementation(projects.dependencyManagement)
-
     testImplementation(testFixtures(projects.domainObjectCollections))
-    testImplementation(testFixtures(projects.serialization))
-    testImplementation(testFixtures(projects.coreApi))
-    testImplementation(testFixtures(projects.messaging))
-    testImplementation(testFixtures(projects.modelCore))
     testImplementation(testFixtures(projects.modelReflect))
-    testImplementation(testFixtures(projects.logging))
     testImplementation(testFixtures(projects.baseServices))
-    testImplementation(testFixtures(projects.baseDiagnostics))
     testImplementation(projects.helpPlugin)
-    testImplementation(testFixtures(projects.processServices))
+    testImplementation(testFixtures(projects.hashing))
+    testImplementation(testFixtures(projects.logging))
+    testImplementation(testFixtures(projects.persistentCache))
     testImplementation(testFixtures(projects.snapshots))
-    testImplementation(testFixtures(projects.execution))
     testImplementation(testFixtures(projects.time))
+    testImplementation(testLibs.hamcrest)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("This is required by ProjectBuilder, but ProjectBuilder cannot declare :distributions-core as a dependency due to conflicts with other distributions.")
     }
+    testRuntimeOnly(libs.jclToSlf4j)
 
-    integTestImplementation(projects.workers)
-    integTestImplementation(projects.dependencyManagement)
-    integTestImplementation(projects.launcher)
-    integTestImplementation(projects.war)
+    integTestImplementation(projects.groovyDsl) {
+        because("Tests import DefaultScriptCompilationHandler.ScriptClassLoader")
+    }
     integTestImplementation(projects.daemonServices)
-    integTestImplementation(projects.groovyDsl)
-    integTestImplementation(libs.jansi)
-    integTestImplementation(libs.jetbrainsAnnotations)
-    integTestImplementation(testLibs.littleproxy)
+    integTestImplementation(projects.languageJvm)
+    integTestImplementation(projects.testingBaseInfrastructure)
     integTestImplementation(testFixtures(projects.domainObjectCollections))
     integTestImplementation(testFixtures(projects.native))
-    integTestImplementation(testFixtures(projects.fileTemp))
     integTestImplementation(testFixtures(projects.launcher))
+    integTestImplementation(testFixtures(projects.processServices))
     integTestImplementation(testFixtures(projects.testingBase))
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
@@ -260,7 +261,7 @@ dependencies {
     }
 
     crossVersionTestImplementation(projects.internalIntegTesting)
-    crossVersionTestImplementation(testLibs.spockJUnit4) {
+    crossVersionTestRuntimeOnly(testLibs.spockJUnit4) {
         because("Required for @org.junit.Rule")
     }
 
@@ -272,6 +273,8 @@ dependencies {
     // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
     javadocReferences(projects.credentials)
     javadocReferences(projects.buildState)
+
+    integTestRuntimeOnly(projects.war)
 }
 
 gradleModule {

@@ -18,7 +18,6 @@ dependencies {
     implementation(projects.classloaders)
     implementation(projects.hashing)
     implementation(projects.logging)
-    implementation(projects.modelCore)
     implementation(projects.modelGroovy)
     implementation(projects.pluginDevelopment)
     implementation(projects.pluginsGroovy)
@@ -29,10 +28,6 @@ dependencies {
 
     implementation(libs.guava)
 
-    compileOnly(libs.jspecify)
-
-    testImplementation(testFixtures(projects.core))
-
     testRuntimeOnly(projects.distributionsJvm) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
@@ -42,6 +37,7 @@ dependencies {
     crossVersionTestImplementation(projects.internalIntegTesting)
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsJvm)
+
 }
 
 gradleModule {

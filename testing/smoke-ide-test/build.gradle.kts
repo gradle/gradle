@@ -26,12 +26,6 @@ jvmCompile {
     addCompilationFrom(smokeIdeTestSourceSet)
 }
 
-dependencyAnalysis {
-    issues {
-        ignoreSourceSet(smokeIdeTestSourceSet.name)
-    }
-}
-
 addDependenciesAndConfigurations("smokeIde")
 
 val smokeIdeTestImplementation = configurations.getByName("smokeIdeTestImplementation")
@@ -92,7 +86,6 @@ dependencies {
     }
     smokeIdeTestImplementation(projects.internalIntegTesting)
     smokeIdeTestImplementation(testLibs.gradleProfiler)
-    smokeIdeTestImplementation(testFixtures(projects.core))
 }
 
 integTest.testJvmXmx = "5g"

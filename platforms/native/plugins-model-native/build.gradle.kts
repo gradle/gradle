@@ -22,7 +22,6 @@ dependencies {
     api(projects.serviceLookup)
     api(projects.serviceProvider)
     api(projects.softwareDiagnostics)
-    api(projects.stdlibJavaExtensions)
     api(projects.workers)
 
     api(libs.jspecify)
@@ -40,28 +39,38 @@ dependencies {
 
     runtimeOnly(projects.dependencyManagement)
 
+    testImplementation(projects.baseCompilerWorker)
+    testImplementation(projects.stdlibJavaExtensions)
+    testImplementation(projects.unitTestFixtures)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.coreApi))
+    testImplementation(testFixtures(projects.logging))
     testImplementation(testFixtures(projects.modelCore))
-    testImplementation(testFixtures(projects.platformBase))
-    testImplementation(testFixtures(projects.platformNative))
+    testImplementation(libs.commonsIo)
 
-    testFixturesImplementation(projects.modelCore)
     testFixturesImplementation(testFixtures(projects.modelCore))
-    testFixturesImplementation(testFixtures(projects.core))
-    testFixturesImplementation(testFixtures(projects.coreApi))
 
     testRuntimeOnly(projects.distributionsCore) {
         because("ProjectBuilder tests load services from a Gradle distribution.")
     }
 
+    integTestImplementation(projects.baseIdePlugins)
+    integTestImplementation(projects.enterpriseOperations)
+    integTestImplementation(projects.native)
+    integTestImplementation(testFixtures(projects.baseDiagnostics))
     integTestImplementation(testFixtures(projects.ideNative))
     integTestImplementation(testFixtures(projects.languageNative))
-    integTestImplementation(testFixtures(projects.platformNative))
+    integTestImplementation(libs.groovyXml)
+    integTestImplementation(libs.nativePlatform)
+    integTestImplementation(testLibs.hamcrest)
 
     integTestDistributionRuntimeOnly(projects.distributionsFull) {
         because("ModelReportIntegrationTest verifies the full set of tasks contributed by a Gradle distribution.")
     }
+
+    testFixturesApi(projects.coreApi)
+    testFixturesApi(projects.modelCore)
+    testFixturesApi(projects.platformBase)
 }
 
 gradleModule {
