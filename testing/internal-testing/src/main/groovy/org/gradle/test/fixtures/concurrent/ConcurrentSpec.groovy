@@ -75,9 +75,14 @@ class ConcurrentSpec extends Specification {
     }
 
     /**
+     * Default number of seconds that {@link #async} waits for its test threads to complete.
+     */
+    static final long ASYNC_TIMEOUT_SECONDS = 20
+
+    /**
      * Executes the given action and then blocks until all test threads have completed. The action may define instants for later querying outside the block.
      */
-    void async(long timeoutInSeconds = 20, Runnable action) {
+    void async(long timeoutInSeconds = ASYNC_TIMEOUT_SECONDS, Runnable action) {
         Date timeout = new Date(System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(timeoutInSeconds))
         executor.start()
         try {
