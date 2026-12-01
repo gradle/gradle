@@ -303,6 +303,9 @@ When a test execution fails, Gradle prints a link to the summary report at the e
 There were failing tests. See the report at: file:///path/to/project/build/reports/aggregate-test-results/index.html
 ----
 
+Gradle doesn't print links to the reports of individual test executions.
+Open them from the summary report.
+
 This report doesn't merge test results.
 To combine the results of several `Test` tasks into a single HTML test report, use the <<test_report_aggregation_plugin.adoc#test_report_aggregation_plugin,Test Report Aggregation Plugin>> or a `TestReport` task.
 
