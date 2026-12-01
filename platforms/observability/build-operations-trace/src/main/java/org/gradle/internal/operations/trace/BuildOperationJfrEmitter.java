@@ -100,7 +100,6 @@ public class BuildOperationJfrEmitter implements Closeable {
                 event.detailsClassName = details.getClass().getName();
                 event.applicationId = applicationIdOf(details);
             }
-            event.startThread = Thread.currentThread();
             event.gradleStartTime = startEvent.getStartTime();
             event.begin();
             inFlightEvents.put(id.getId(), event);

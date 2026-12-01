@@ -93,24 +93,6 @@ class BuildOperationJfrEmitterIntegrationTest extends DaemonIntegrationSpec {
         events.any { it.getString("displayName") == "Execute container callback action" && it.getLong("applicationId") == applicationId }
     }
 
-    def "records the thread each operation started on"() {
-        given:
-        def jfr = withJfrRecording()
-        enableBuildOperationEmission()
-
-        when:
-        succeeds("help")
-        stopDaemonAndWait()
-
-        then:
-        def events = buildOperationEvents(jfr)
-        events.every { it.getThread("startThread") != null }
-
-        and: "operations run with run() or call() start and finish on the same thread"
-        def runBuild = events.find { it.getString("displayName") == "Run build" }
-        runBuild.getThread("startThread").javaThreadId == runBuild.thread.javaThreadId
-    }
-
     def "emits nothing when the feature is not enabled"() {
         given:
         // An active recording, but the emission flag is left off.

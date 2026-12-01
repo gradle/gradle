@@ -73,13 +73,6 @@ class BuildOperationJfrEvent extends Event {
     long applicationId;
 
     /**
-     * Thread the operation started on.
-     * The event thread is the thread the operation finished on, which differs for operations started on one thread and finished on another.
-     */
-    @Label("Start Thread")
-    Thread startThread;
-
-    /**
      * Gradle's own timestamp when the operation started.
      */
     @Label("Gradle Start Time")
