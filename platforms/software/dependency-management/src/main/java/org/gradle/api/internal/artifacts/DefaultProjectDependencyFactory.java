@@ -22,20 +22,15 @@ import org.gradle.api.internal.artifacts.dependencies.DefaultProjectDependency;
 import org.gradle.api.internal.artifacts.dsl.CapabilityNotationParser;
 import org.gradle.api.internal.artifacts.dsl.dependencies.ProjectFinder;
 import org.gradle.api.internal.attributes.AttributesFactory;
-import org.gradle.api.internal.project.ProjectPathSuggestions;
+import org.gradle.api.internal.project.ProjectPathSuggester;
 import org.gradle.api.internal.project.ProjectState;
 import org.gradle.api.internal.project.ProjectStateLookup;
 import org.gradle.api.model.ObjectFactory;
-import org.gradle.api.problems.internal.ExceptionProblemRegistry;
-import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.internal.reflect.Instantiator;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.internal.typeconversion.NotationParser;
 import org.gradle.util.Path;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 @ServiceScope({Scope.Build.class, Scope.Project.class})
 public class DefaultProjectDependencyFactory {
@@ -45,8 +40,7 @@ public class DefaultProjectDependencyFactory {
     private final AttributesFactory attributesFactory;
     private final ProjectStateLookup projectStateLookup;
     private final ProjectFinder projectFinder;
-    private final ProblemsInternal problems;
-    private final ExceptionProblemRegistry exceptionProblemRegistry;
+    private final ProjectPathSuggester projectPathSuggester;
 
     public DefaultProjectDependencyFactory(
         Instantiator instantiator,
@@ -55,8 +49,7 @@ public class DefaultProjectDependencyFactory {
         AttributesFactory attributesFactory,
         ProjectStateLookup projectStateLookup,
         ProjectFinder projectFinder,
-        ProblemsInternal problems,
-        ExceptionProblemRegistry exceptionProblemRegistry
+        ProjectPathSuggester projectPathSuggester
     ) {
         this.instantiator = instantiator;
         this.capabilityNotationParser = capabilityNotationParser;
@@ -64,8 +57,7 @@ public class DefaultProjectDependencyFactory {
         this.attributesFactory = attributesFactory;
         this.projectStateLookup = projectStateLookup;
         this.projectFinder = projectFinder;
-        this.problems = problems;
-        this.exceptionProblemRegistry = exceptionProblemRegistry;
+        this.projectPathSuggester = projectPathSuggester;
     }
 
     public ProjectDependency create(ProjectState projectState) {
@@ -78,7 +70,7 @@ public class DefaultProjectDependencyFactory {
         Path projectIdentityPath = projectFinder.resolveIdentityPath(projectPath);
         ProjectState projectState = projectStateLookup.findProject(projectIdentityPath);
         if (projectState == null) {
-            throw unknownProject(projectPath, projectIdentityPath);
+            throw projectPathSuggester.unknownProjectInBuild(projectIdentityPath, projectFinder.getBuildPath(), projectStateLookup.getAllProjects());
         }
         return create(projectState);
     }
@@ -86,36 +78,9 @@ public class DefaultProjectDependencyFactory {
     public ProjectDependency create(Path projectIdentityPath) {
         ProjectState projectState = projectStateLookup.findProject(projectIdentityPath);
         if (projectState == null) {
-            throw unknownProject(projectIdentityPath);
+            throw projectPathSuggester.unknownProjectInBuildTree(projectIdentityPath, projectStateLookup.getAllProjects());
         }
         return create(projectState);
-    }
-
-    private static String unknownProjectMessage(Path projectIdentityPath) {
-        return String.format("Project with path '%s' could not be found.", projectIdentityPath.asString());
-    }
-
-    private RuntimeException unknownProject(Path projectIdentityPath) {
-        // Identity paths are unique in the build tree, so match against all of its projects
-        List<String> existingPaths = projectStateLookup.getAllProjects().stream()
-            .map(projectState -> projectState.getIdentityPath().asString())
-            .collect(Collectors.toList());
-        return ProjectPathSuggestions.unknownProject(problems, exceptionProblemRegistry, null, unknownProjectMessage(projectIdentityPath), projectIdentityPath.asString(), projectIdentityPath.asString(), existingPaths);
-    }
-
-    private RuntimeException unknownProject(String requestedPath, Path projectIdentityPath) {
-        // Match on paths within the build, as typed by the user
-        Path buildPath = projectFinder.getBuildPath();
-        Path projectPath = projectIdentityPath.removeFirstSegments(buildPath.segmentCount());
-        List<String> existingPaths = projectStateLookup.getAllProjects().stream()
-            .filter(projectState -> projectState.getIdentity().getBuildPath().equals(buildPath))
-            .map(projectState -> projectState.getProjectPath().asString())
-            .collect(Collectors.toList());
-        // Name the build when it is not the root build, as the paths are relative to it
-        String message = buildPath.equals(Path.ROOT)
-            ? unknownProjectMessage(projectPath)
-            : String.format("Project with path '%s' could not be found in build '%s'.", projectPath.asString(), buildPath.asString());
-        return ProjectPathSuggestions.unknownProject(problems, exceptionProblemRegistry, buildPath.asString(), message, requestedPath, projectPath.asString(), existingPaths);
     }
 
     private void injectServices(DefaultProjectDependency projectDependency) {

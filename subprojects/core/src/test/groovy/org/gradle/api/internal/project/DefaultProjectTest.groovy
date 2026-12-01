@@ -68,9 +68,6 @@ import org.gradle.api.logging.configuration.WarningMode
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.plugins.PluginContainer
 import org.gradle.api.problems.internal.ExceptionProblemRegistry
-import org.gradle.api.problems.internal.ProblemInternal
-import org.gradle.api.problems.internal.ProblemReporterInternal
-import org.gradle.api.problems.internal.ProblemsInternal
 import org.gradle.api.provider.ProviderFactory
 import org.gradle.api.tasks.util.internal.PatternSetFactory
 import org.gradle.configuration.ConfigurationTargetIdentifier
@@ -281,13 +278,7 @@ class DefaultProjectTest extends Specification {
         serviceRegistryMock.get((Type) DynamicCallContextTracker) >> Stub(DynamicCallContextTracker)
         serviceRegistryMock.get(InternalOptions) >> new DefaultInternalOptions([:])
         serviceRegistryMock.get(FeatureFlags) >> Stub(FeatureFlags)
-        serviceRegistryMock.get((Type) ExceptionProblemRegistry) >> new ExceptionProblemRegistry()
-        serviceRegistryMock.get((Type) ProblemsInternal) >> Stub(ProblemsInternal) {
-            getGroups() >> TestUtil.problemsService().groups
-            getInternalReporter() >> Stub(ProblemReporterInternal) {
-                internalCreate(_) >> Stub(ProblemInternal)
-            }
-        }
+        serviceRegistryMock.get((Type) ProjectPathSuggester) >> new ProjectPathSuggester(TestUtil.problemsService(), new ExceptionProblemRegistry())
 
         projectState = Mock(ProjectState)
         projectState.name >> 'root'

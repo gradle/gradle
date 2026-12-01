@@ -24,12 +24,10 @@ import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.initialization.ClassLoaderScope
 import org.gradle.api.internal.initialization.ScriptHandlerFactory
 import org.gradle.api.internal.plugins.DefaultPluginManager
+import org.gradle.api.internal.project.ProjectPathSuggester
 import org.gradle.api.problems.ProblemReporter
 import org.gradle.api.problems.Problems
 import org.gradle.api.problems.internal.ExceptionProblemRegistry
-import org.gradle.api.problems.internal.ProblemInternal
-import org.gradle.api.problems.internal.ProblemReporterInternal
-import org.gradle.api.problems.internal.ProblemsInternal
 import org.gradle.configuration.ScriptPluginFactory
 import org.gradle.groovy.scripts.ScriptSource
 import org.gradle.internal.buildoption.FeatureFlags
@@ -76,13 +74,9 @@ class DefaultSettingsCommonTest extends Specification {
         settingsServices.get(DefaultPluginManager) >>> [pluginManager, null]
         settingsServices.get(InstantiatorFactory) >> Stub(InstantiatorFactory)
         settingsServices.get(DependencyResolutionManagementInternal) >> Stub(DependencyResolutionManagementInternal)
-        settingsServices.get(ExceptionProblemRegistry) >> new ExceptionProblemRegistry()
-        settingsServices.get(Problems) >> Stub(ProblemsInternal) {
+        settingsServices.get(ProjectPathSuggester) >> new ProjectPathSuggester(TestUtil.problemsService(), new ExceptionProblemRegistry())
+        settingsServices.get(Problems) >> Stub(Problems) {
             getReporter() >> Stub(ProblemReporter)
-            getGroups() >> TestUtil.problemsService().groups
-            getInternalReporter() >> Stub(ProblemReporterInternal) {
-                internalCreate(_) >> Stub(ProblemInternal)
-            }
         }
 
         serviceRegistryFactory = Mock(ServiceRegistryFactory) {

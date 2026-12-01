@@ -20,6 +20,7 @@ import org.gradle.api.internal.artifacts.dsl.CapabilityNotationParserFactory
 import org.gradle.api.internal.artifacts.dsl.dependencies.UnknownProjectFinder
 import org.gradle.api.internal.project.ProjectIdentity
 import org.gradle.api.internal.project.ProjectInternal
+import org.gradle.api.internal.project.ProjectPathSuggester
 import org.gradle.api.internal.project.ProjectState
 import org.gradle.api.internal.project.ProjectStateLookup
 import org.gradle.api.problems.internal.ExceptionProblemRegistry
@@ -91,8 +92,7 @@ class DefaultProjectDependencyConstraintTest extends Specification {
             AttributeTestUtil.attributesFactory(),
             projectStateLookup,
             new UnknownProjectFinder(""),
-            TestUtil.problemsService(),
-            new ExceptionProblemRegistry()
+            new ProjectPathSuggester(TestUtil.problemsService(), new ExceptionProblemRegistry())
         )
 
         def projectDependency = dependencyFactory.create(Path.ROOT)

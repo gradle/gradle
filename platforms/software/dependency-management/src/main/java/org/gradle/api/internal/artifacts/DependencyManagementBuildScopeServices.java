@@ -69,14 +69,13 @@ import org.gradle.api.internal.model.NamedObjectInstantiator;
 import org.gradle.api.internal.notations.DependencyConstraintNotationParser;
 import org.gradle.api.internal.notations.DependencyNotationParser;
 import org.gradle.api.internal.notations.ProjectDependencyFactory;
+import org.gradle.api.internal.project.ProjectPathSuggester;
 import org.gradle.api.internal.project.ProjectStateLookup;
 import org.gradle.api.internal.properties.GradleProperties;
 import org.gradle.api.internal.resources.ApiTextResourceAdapter;
 import org.gradle.api.internal.runtimeshaded.RuntimeShadedJarFactory;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.problems.Problems;
-import org.gradle.api.problems.internal.ExceptionProblemRegistry;
-import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.cache.internal.CleaningInMemoryCacheDecoratorFactory;
 import org.gradle.cache.internal.InMemoryCacheDecoratorFactory;
 import org.gradle.cache.internal.ProducerGuard;
@@ -182,8 +181,7 @@ class DependencyManagementBuildScopeServices implements ServiceRegistrationProvi
         ObjectFactory objectFactory,
         AttributesFactory attributesFactory,
         ProjectStateLookup projectStateLookup,
-        ProblemsInternal problems,
-        ExceptionProblemRegistry exceptionProblemRegistry
+        ProjectPathSuggester projectPathSuggester
     ) {
         return new DefaultProjectDependencyFactory(
             instantiator,
@@ -192,8 +190,7 @@ class DependencyManagementBuildScopeServices implements ServiceRegistrationProvi
             attributesFactory,
             projectStateLookup,
             new UnknownProjectFinder("Project dependencies cannot be declared here."),
-            problems,
-            exceptionProblemRegistry
+            projectPathSuggester
         );
     }
 

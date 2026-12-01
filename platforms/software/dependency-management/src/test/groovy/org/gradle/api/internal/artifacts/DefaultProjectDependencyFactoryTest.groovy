@@ -21,12 +21,10 @@ import org.gradle.api.internal.artifacts.dsl.CapabilityNotationParserFactory
 import org.gradle.api.internal.artifacts.dsl.dependencies.ProjectFinder
 import org.gradle.api.internal.artifacts.dsl.dependencies.UnknownProjectFinder
 import org.gradle.api.internal.project.ProjectIdentity
+import org.gradle.api.internal.project.ProjectPathSuggester
 import org.gradle.api.internal.project.ProjectState
 import org.gradle.api.internal.project.ProjectStateLookup
 import org.gradle.api.problems.internal.ExceptionProblemRegistry
-import org.gradle.api.problems.internal.ProblemInternal
-import org.gradle.api.problems.internal.ProblemReporterInternal
-import org.gradle.api.problems.internal.ProblemsInternal
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
@@ -47,13 +45,6 @@ class DefaultProjectDependencyFactoryTest extends Specification {
     def projectStateLookup = Stub(ProjectStateLookup) {
         getAllProjects() >> projects
         findProject(_ as Path) >> { Path path -> projects.find { it.identityPath == path } }
-    }
-
-    def problems = Stub(ProblemsInternal) {
-        getGroups() >> TestUtil.problemsService().groups
-        getInternalReporter() >> Stub(ProblemReporterInternal) {
-            internalCreate(_) >> Stub(ProblemInternal)
-        }
     }
 
     def "suggests close build tree paths for unknown identity path"() {
@@ -87,8 +78,7 @@ class DefaultProjectDependencyFactoryTest extends Specification {
             AttributeTestUtil.attributesFactory(),
             projectStateLookup,
             projectFinder,
-            problems,
-            new ExceptionProblemRegistry()
+            new ProjectPathSuggester(TestUtil.problemsService(), new ExceptionProblemRegistry())
         )
     }
 
