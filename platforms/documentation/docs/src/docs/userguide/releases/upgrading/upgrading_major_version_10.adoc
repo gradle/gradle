@@ -112,7 +112,16 @@ def value = project.properties.myProp
 val myProp: Provider<String> =
     providers.gradleProperty("myProp")
 ----
+[source,groovy]
+----
+def myProp = providers.gradleProperty("myProp")
+----
 If you need the value immediately:
+[source,kotlin]
+----
+val value = providers.gradleProperty("myProp")
+    .orNull
+----
 [source,groovy]
 ----
 def value = providers.gradleProperty("myProp")
@@ -148,7 +157,12 @@ def value = providers.gradleProperty("myProp")
 ----
 val myProp: String by project.properties
 ----
-| Get the project property directly:
+| Delegate to the project:
+[source,kotlin]
+----
+val myProp: String by project
+----
+Or get the project property directly:
 [source,kotlin]
 ----
 val myProp = project.property("myProp") as String
@@ -157,7 +171,7 @@ val myProp = project.property("myProp") as String
 | Forwarding properties as system properties:
 [source,kotlin]
 ----
-test {
+tasks.test {
     systemProperties(
         project.properties.filter {
             it.key.startsWith("test.")
@@ -168,7 +182,7 @@ test {
 | Use `providers.gradlePropertiesPrefixedBy()`:
 [source,kotlin]
 ----
-test {
+tasks.test {
     systemProperties(
         providers
             .gradlePropertiesPrefixedBy("test.")
