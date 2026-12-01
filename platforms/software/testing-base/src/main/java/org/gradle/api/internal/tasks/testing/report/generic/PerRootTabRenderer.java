@@ -369,26 +369,6 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
             super(rootIndex, perRootInfoIndex);
         }
 
-        /**
-         * Returns the title of the tab for the failure details of the given info, or {@code null} if there are no details to show.
-         * Only non-successful leaves with at least one failure or an assumption failure have details.
-         */
-        @Nullable
-        public static String getTabTitle(PerRootInfo info) {
-            if (!info.isLeaf()) {
-                return null;
-            }
-            SerializableTestResult result = getLeafResult(info);
-            if (result.getFailures().isEmpty() && result.getAssumptionFailure() == null) {
-                return null;
-            }
-            return switch (result.getResultType()) {
-                case FAILURE -> "failure";
-                case SKIPPED -> "skip reason";
-                default -> null;
-            };
-        }
-
         @Override
         protected void render(PerRootInfo info, SimpleHtmlWriter htmlWriter) throws IOException {
             SerializableTestResult result = getLeafResult(info);
