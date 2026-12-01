@@ -41,6 +41,11 @@ public class TestingBasePluginServices extends AbstractGradleModuleServices {
         registration.addProvider(new TestingBuildScopeServices());
     }
 
+    @Override
+    public void registerProjectServices(ServiceRegistration registration) {
+        registration.add(TestingManagedTypesFactory.class);
+    }
+
     public static class TestingBuildSessionScopeServices implements ServiceRegistrationProvider {
         void configure(ServiceRegistration serviceRegistration) {
             serviceRegistration.add(TestListenerBuildOperationAdapter.class);

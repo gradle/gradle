@@ -132,7 +132,8 @@ public class SimpleHtmlWriter extends SimpleMarkupWriter {
         "a", "p",
         "pre", "div", "span",
         "label", "input",
-        "button"
+        "button",
+        "template"
     )));
 
     private static boolean isValidHtmlTag(String name) {
