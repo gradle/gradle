@@ -35,11 +35,14 @@ import org.gradle.api.internal.provider.PropertyFactory;
 import org.gradle.api.internal.tasks.testing.JvmTestExecutionSpec;
 import org.gradle.api.internal.tasks.testing.TestExecutableUtils;
 import org.gradle.api.internal.tasks.testing.TestExecuter;
+import org.gradle.api.internal.tasks.testing.TestExecutionSpec;
 import org.gradle.api.internal.tasks.testing.TestFramework;
 import org.gradle.api.internal.tasks.testing.detection.DefaultTestExecuter;
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter;
 import org.gradle.api.internal.tasks.testing.junit.JUnitTestFramework;
 import org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestFramework;
+import org.gradle.api.internal.tasks.testing.retry.DefaultTestRetrySpec;
+import org.gradle.api.internal.tasks.testing.retry.RetryTestExecuter;
 import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore;
 import org.gradle.api.internal.tasks.testing.testng.TestNGTestFramework;
 import org.gradle.api.internal.tasks.testing.worker.TestWorker;
@@ -192,6 +195,9 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
 
     @Nullable
     private TestExecuter<JvmTestExecutionSpec> testExecuter;
+    private final DefaultTestRetrySpec retry;
+    @Nullable
+    private transient RetryTestExecuter builtInRetryExecuter;
 
     /**
      * Creates a new {@code Test}.
@@ -214,6 +220,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
         getJavaLauncher().convention(createJavaLauncherConvention());
         getJavaLauncher().finalizeValueOnRead();
         getDryRun().convention(false);
+        retry = objectFactory.newInstance(DefaultTestRetrySpec.class);
         testFramework = objectFactory.property(TestFramework.class).convention(objectFactory.newInstance(JUnitTestFramework.class, this.getFilter(), this.getTemporaryDirFactory(), this.getDryRun()));
     }
 
@@ -792,6 +799,60 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
         } else {
             return testExecuter;
         }
+    }
+
+    /**
+     * SPIKE: the executer used for execution. Deliberately separate from {@link #createTestExecuter()}, whose return value
+     * the released test-retry and Develocity plugins check reflectively.
+     */
+    @Override
+    TestExecuter<? extends TestExecutionSpec> createTestExecuterForExecution() {
+        int maxRetries = retry.getMaxRetries().get();
+        if (testExecuter != null) {
+            // An executer was installed by a plugin (Develocity retry / TD / PTS, KGP, ...). Leave it alone.
+            // TODO: let an executer declare that it handles built-in retry (contract for future Develocity plugin versions)
+            if (maxRetries > 0 && !retry.isRegisteredAsExtension()) {
+                throw new GradleException(
+                    "Test retry is configured for " + this + " using 'retry { }', but a plugin has replaced the test executer of this task with "
+                        + testExecuter.getClass().getName() + ", which does not know about the built-in test retry configuration. "
+                        + "If this is the Develocity plugin, either configure retries using only 'retry { }' (and remove any 'develocity.testRetry { }' configuration), "
+                        + "or upgrade the Develocity plugin to a version that supports built-in test retry."
+                );
+            }
+            return testExecuter;
+        }
+        TestExecuter<JvmTestExecutionSpec> delegate = createTestExecuter();
+        if (maxRetries <= 0) {
+            return delegate;
+        }
+        builtInRetryExecuter = new RetryTestExecuter(retry, delegate);
+        return builtInRetryExecuter;
+    }
+
+    @Override
+    boolean failuresResolvedByRetry() {
+        return builtInRetryExecuter != null && builtInRetryExecuter.isFailuresResolvedByRetry();
+    }
+
+    /**
+     * Configures retrying of failed tests.
+     *
+     * @since 9.9.0
+     */
+    @Nested
+    @Incubating
+    public TestRetrySpec getRetry() {
+        return retry;
+    }
+
+    /**
+     * Configures retrying of failed tests.
+     *
+     * @since 9.9.0
+     */
+    @Incubating
+    public void retry(Action<? super TestRetrySpec> action) {
+        action.execute(retry);
     }
 
     @Override

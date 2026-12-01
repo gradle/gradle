@@ -610,7 +610,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
             getReportEntrySkipLevels(),
             false
         ))) {
-            TestExecuter<TestExecutionSpec> testExecuter = Cast.uncheckedNonnullCast(createTestExecuter());
+            TestExecuter<TestExecutionSpec> testExecuter = Cast.uncheckedNonnullCast(createTestExecuterForExecution());
             // Note: We don't have concurrency that requires a synchronized listener, but plugins that replace the test executer may.
             // KGP is known to be one such plugin, see their `TCServiceMessagesClient`.
             // This wrapper does not guarantee correctness from other parts of the system, but it restores previous behavior.
@@ -710,6 +710,21 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
             }
         }
         return null;
+    }
+
+    /**
+     * SPIKE: the executer actually used to run the tests. Package-private hook so {@code Test} can apply built-in retry
+     * without changing what {@link #createTestExecuter()} returns.
+     */
+    TestExecuter<? extends TestExecutionSpec> createTestExecuterForExecution() {
+        return createTestExecuter();
+    }
+
+    /**
+     * SPIKE: whether there were test failures, but all of them passed when retried, so the task should not fail.
+     */
+    boolean failuresResolvedByRetry() {
+        return false;
     }
 
     private boolean shouldFailOnNoMatchingTests() {
@@ -833,7 +848,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     private String handleTestFailures() {
         String message = buildFailureResultsMessage("There were failing tests.");
 
-        if (getIgnoreFailures()) {
+        if (getIgnoreFailures() || failuresResolvedByRetry()) {
             getLogger().warn(message);
             return null;
         } else {
