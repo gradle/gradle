@@ -56,3 +56,15 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Configuration Cache changes
 // == Updated versions
 // == Removed APIs and features
+
+[[removed_apis_and_features_10]]
+== Removed APIs and features
+
+[[removal_of_problem_spec_severity]]
+=== Removal of `ProblemSpec.severity()` and `Severity.ADVICE`
+
+The incubating `ProblemSpec.severity()` method and the `Severity.ADVICE` constant of the Problems API have been removed in Gradle 10.0.0.
+Both were deprecated in Gradle 9.6.0, where `severity()` became a no-op and Gradle stopped reporting problems with `ADVICE` severity.
+
+The reporting method sets the severity: `ProblemReporter.report()` reports warnings and `ProblemReporter.throwing()` reports errors.
+Remove any calls to `severity()`.
