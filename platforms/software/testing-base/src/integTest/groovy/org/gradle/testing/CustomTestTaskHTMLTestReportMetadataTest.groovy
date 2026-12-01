@@ -77,7 +77,6 @@ final class CustomTestTaskHTMLTestReportMetadataTest extends AbstractIntegration
 
         then:
         failure.assertHasCause("Test(s) failed.")
-        failure.assertHasErrorOutput("See the report at: " + resultsUrlFor("failing"))
 
         and: "Verify the metadata is present in the single test report for the suite"
         def results = resultsFor("tests/failing")
@@ -133,7 +132,6 @@ final class CustomTestTaskHTMLTestReportMetadataTest extends AbstractIntegration
 
         then:
         failure.assertHasCause("Test(s) failed.")
-        failure.assertHasErrorOutput("See the report at: " + resultsUrlFor("failing"))
 
         and:
         def results = resultsFor("tests/failing")
@@ -229,7 +227,6 @@ final class CustomTestTaskHTMLTestReportMetadataTest extends AbstractIntegration
 
         then:
         failure.assertHasCause("Test(s) failed.")
-        failure.assertHasErrorOutput("See the report at: " + resultsUrlFor("integration-tests"))
 
         and: "The aggregate report links to both reports"
         def aggregateReport = AggregateTestReportFixture.of(testDirectory)
@@ -311,7 +308,6 @@ final class CustomTestTaskHTMLTestReportMetadataTest extends AbstractIntegration
 
         then:
         failure.assertHasCause("Test(s) failed.")
-        failure.assertHasErrorOutput("See the report at: " + resultsUrlFor("failing"))
 
         and:
         def results = resultsFor("tests/failing")

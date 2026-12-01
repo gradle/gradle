@@ -203,9 +203,9 @@ class TestLauncherCrossVersionSpec extends TestLauncherSpec {
         // because of --continue we get a different exception hierarchy
         def e = thrown(BuildException)
         normaliseLineSeparators(e.cause.causes[0].cause.message).startsWith("Execution failed for task ':secondTest'")
-        normaliseLineSeparators(e.cause.causes[0].cause.cause.message).startsWith "There were failing tests. See the report at:"
+        normaliseLineSeparators(e.cause.causes[0].cause.cause.message).startsWith "There were failing tests."
         normaliseLineSeparators(e.cause.causes[1].cause.message).startsWith("Execution failed for task ':test'")
-        normaliseLineSeparators(e.cause.causes[1].cause.cause.message).startsWith "There were failing tests. See the report at:"
+        normaliseLineSeparators(e.cause.causes[1].cause.cause.message).startsWith "There were failing tests."
 
         when:
         launchTests { TestLauncher testLauncher ->
@@ -221,9 +221,9 @@ class TestLauncherCrossVersionSpec extends TestLauncherSpec {
         assertTestNotExecuted(className: "example.MyFailingTest", methodName: "fail2", task: ":secondTest")
         e = thrown(BuildException)
         normaliseLineSeparators(e.cause.causes[0].cause.message).startsWith("Execution failed for task ':secondTest'")
-        normaliseLineSeparators(e.cause.causes[0].cause.cause.message).startsWith "There were failing tests. See the report at:"
+        normaliseLineSeparators(e.cause.causes[0].cause.cause.message).startsWith "There were failing tests."
         normaliseLineSeparators(e.cause.causes[1].cause.message).startsWith("Execution failed for task ':test'")
-        normaliseLineSeparators(e.cause.causes[1].cause.cause.message).startsWith "There were failing tests. See the report at:"
+        normaliseLineSeparators(e.cause.causes[1].cause.cause.message).startsWith "There were failing tests."
     }
 
     def testClassRemoved() {
