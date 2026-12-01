@@ -23,8 +23,6 @@ import org.gradle.internal.metaobject.DynamicObject;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 
-import java.util.Collection;
-
 @ServiceScope(Scope.Project.class)
 public interface TaskContainerInternal extends TaskContainer, PolymorphicDomainObjectContainerInternal<Task> {
 
@@ -46,16 +44,6 @@ public interface TaskContainerInternal extends TaskContainer, PolymorphicDomainO
      * Ensures that all configuration has been applied to the given task, and the task is ready to be added to the task graph.
      */
     void prepareForExecution(Task task);
-
-    /**
-     * Adds a previously constructed task into the container.
-     */
-    boolean addInternal(Task task);
-
-    /**
-     * Adds previously constructed tasks into the container.
-     */
-    boolean addAllInternal(Collection<? extends Task> task);
 
     /**
      * Creates an instance of the given task type without invoking its constructors. This is used to recreate a task instance from the configuration cache.

@@ -15,6 +15,7 @@
  */
 package org.gradle.api.internal.tasks;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableSet;
 import groovy.lang.Closure;
 import org.gradle.api.Action;
@@ -742,14 +743,9 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         throw new UnsupportedOperationException("Adding a task provider directly to the task container is not supported.  Use the register() method instead.");
     }
 
-    @Override
-    public boolean addInternal(Task task) {
+    @VisibleForTesting
+    boolean addInternal(Task task) {
         return super.add(task);
-    }
-
-    @Override
-    public boolean addAllInternal(Collection<? extends Task> task) {
-        return super.addAll(task);
     }
 
     private void addLaterInternal(Provider<? extends Task> provider) {
