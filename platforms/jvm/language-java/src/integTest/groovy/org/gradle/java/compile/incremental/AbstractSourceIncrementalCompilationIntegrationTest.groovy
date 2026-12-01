@@ -16,6 +16,7 @@
 
 package org.gradle.java.compile.incremental
 
+import groovy.io.FileType
 import org.gradle.integtests.fixtures.CompiledLanguage
 
 import spock.lang.Issue
@@ -535,5 +536,56 @@ sourceSets {
 
         then:
         outputs.recompiledClasses("A")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/39997")
+    def "recompiles and deletes only the affected classes when many classes in several packages are stale"() {
+        def packages = ["a", "b", "a.deep", "a.deep.nested", "c.deep"]
+        def dependents = []
+        def independents = []
+        source("package shared; public class Shared {}")
+        packages.each { pkg ->
+            (1..30).each { i ->
+                source("package ${pkg}; public class Dep${i} extends shared.Shared {}")
+                dependents << "${pkg}.Dep${i}".toString()
+            }
+            (1..10).each { i ->
+                source("package ${pkg}; public class Ind${i} {}")
+                independents << "${pkg}.Ind${i}".toString()
+            }
+        }
+        def classesDir = file("build/classes/${languageName}/main")
+        def removedSource = file("src/main/${languageName}/a/deep/Dep1.${languageName}")
+        def removedIndependentSource = file("src/main/${languageName}/b/Ind1.${languageName}")
+
+        outputs.snapshot { run language.compileTaskName }
+        (dependents + independents + ["shared.Shared"]).each {
+            classesDir.file("${it.replace('.', '/')}.class").assertIsFile()
+        }
+
+        when:
+        source("package shared; public class Shared { public void added() {} }")
+        assert removedSource.delete()
+        assert removedIndependentSource.delete()
+        run language.compileTaskName
+
+        then:
+        // The snapshot resets the timestamps of the class files, so the recompiled classes are the ones with a timestamp
+        def recompiled = [] as Set
+        classesDir.eachFileRecurse(FileType.FILES) {
+            if (it.name.endsWith(".class") && it.lastModified() > 0) {
+                recompiled << classesDir.toPath().relativize(it.toPath()).toString().replace(File.separator, '.') - ".class"
+            }
+        }
+        recompiled == (dependents - ["a.deep.Dep1"] + ["shared.Shared"]) as Set
+        classesDir.file("a/deep/Dep1.class").assertDoesNotExist()
+        classesDir.file("b/Ind1.class").assertDoesNotExist()
+        (independents - ["b.Ind1"]).each {
+            classesDir.file("${it.replace('.', '/')}.class").assertIsFile()
+        }
+        // Classes with the same name in other packages are left alone
+        classesDir.file("a/Ind1.class").assertIsFile()
+        classesDir.file("a/Dep1.class").assertIsFile()
+        classesDir.file("a/deep/nested/Dep1.class").assertIsFile()
     }
 }
