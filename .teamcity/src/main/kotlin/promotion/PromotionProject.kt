@@ -35,8 +35,9 @@ class PromotionProject(
         } else {
             buildType(PublishReleaseCandidate(branch))
             buildType(PublishFinalRelease(branch))
-            buildType(MergeReleaseIntoMaster)
         }
+
+        branch.mergeTargetBranch?.let { buildType(MergeReleaseIntoMaster(branch, it)) }
 
         if (branch.isRelease || branch.isExperimental) {
             buildType(PublishNightlyDocumentation(branch))
