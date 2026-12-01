@@ -60,13 +60,23 @@ project that declares none of its own):
 // settings.gradle.xdl                     // build.gradle.xdl
 settings {                                  declarativePlugins {
   plugins [                                   dependencies {
-    { id "declarative-plugins" }       api ["org.example:lib:1.0"]
+    { id "declarative-plugins" }                api ["org.example:lib:1.0", { project ":base" }]
   ]                                             implementation ["org.example:impl:1.0"]
   dependencyResolutionManagement {            }
     repositories [:mavenCentral]            }
   }
 }
 ```
+
+Each scope is a list of `DependencyDeclaration`s, and the two forms mix freely in one list:
+
+- a module coordinate string, `"group:name:version"`;
+- `{ project ":path" }`, another project of the same build, named by its full Gradle path
+  (`":base"`, `":libs:core"`), exactly as `project(":base")` names it in a Kotlin DSL script.
+
+The path is passed to Gradle as written, so a project that does not exist fails at resolution like
+any other project dependency. A project dependency is also how one plugin project builds on another
+plugin project's schema in the same build (see `schema.md`, "Schema composition across projects").
 
 A plugin authored as **included build logic** works the same way: the included build carries its own
 `settings.gradle.xdl` (applying `declarative-plugins`) and `build.gradle.xdl`, and the
