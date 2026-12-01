@@ -245,7 +245,7 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
                     return;
                 }
                 try (EvaluationScopeContext ignored = openScope()) {
-                    new ParameterDependencies(parameters, context).visit();
+                    new ParameterDependencies(parameters, context).visitParameters();
                 }
             }
 
@@ -338,7 +338,7 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
             this.context = context;
         }
 
-        void visit() {
+        void visitParameters() {
             if (parameters instanceof Managed) {
                 visitState(((Managed) parameters).unpackState());
             }
