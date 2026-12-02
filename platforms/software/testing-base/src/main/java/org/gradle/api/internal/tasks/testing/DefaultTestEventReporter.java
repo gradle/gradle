@@ -87,6 +87,18 @@ class DefaultTestEventReporter implements TestEventReporterInternal {
         Preconditions.checkNotNull(logTime, "logTime can not be null!");
         Preconditions.checkNotNull(values, "Metadata can not be null!");
         Preconditions.checkArgument(!values.isEmpty(), "Metadata can not be empty!");
+        // Groovy callers can pass a map whose keys or values are not strings despite the declared type
+        for (Map.Entry<?, ?> entry : values.entrySet()) {
+            Object key = entry.getKey();
+            Object value = entry.getValue();
+            if (!(key instanceof String)) {
+                throw new IllegalArgumentException("Metadata keys must be strings, got " + key);
+            }
+            Preconditions.checkNotNull(value, "Metadata value can not be null!");
+            if (!(value instanceof String)) {
+                throw new IllegalArgumentException("Metadata value for key '" + key + "' must be a string, got " + value.getClass().getName());
+            }
+        }
 
         listener.metadata(testDescriptor, new DefaultTestKeyValueDataEvent(logTime, new LinkedHashMap<>(values)));
     }
