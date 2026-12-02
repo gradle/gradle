@@ -210,6 +210,47 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
         kotlinVersion << TestedVersions.kotlin.versions
     }
 
+    /**
+     * KGP 2.2.x and 2.3.x report their tooling diagnostics through the Problems API and call
+     * {@code ProblemSpec.severity(Severity)}, which Gradle 10 removed. A multiplatform project
+     * without targets makes KGP report such a diagnostic.
+     */
+    @Issue("https://github.com/gradle/gradle/issues/37341")
+    def "kotlin multiplatform can report diagnostics through the Problems API (kotlin=#kotlinVersion)"() {
+        given:
+        def kotlinVersionNumber = VersionNumber.parse(kotlinVersion)
+        buildFile << """
+            plugins {
+                id 'org.jetbrains.kotlin.multiplatform' version '$kotlinVersion'
+            }
+
+            ${mavenCentralRepository()}
+
+            kotlin {}
+        """
+
+        when:
+        def result = kgpRunner(kotlinVersionNumber, 'help', '--stacktrace')
+            .expectLegacyDeprecationWarningIf(
+                kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_20,
+                "The Configuration.setVisible(boolean) method has been deprecated. This is scheduled to be removed in Gradle 11. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#deprecate-visible-property"
+            )
+            .expectLegacyDeprecationWarningIf(
+                kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21,
+                "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration"
+            )
+            .build()
+
+        then:
+        result.task(':help').outcome == SUCCESS
+
+        where:
+        kotlinVersion << TestedVersions.kotlin.versions.findAll {
+            def version = VersionNumber.parse(it).baseVersion
+            version >= KotlinGradlePluginVersions.KOTLIN_2_2_0 && version < KotlinGradlePluginVersions.KOTLIN_2_4_0
+        }
+    }
+
     @Override
     Map<String, Versions> getPluginsToValidate() {
         [
