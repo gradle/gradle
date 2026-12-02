@@ -2,7 +2,7 @@
 [versions]
 asciidoctor = "3.0.1"
 bytebuddy = "1.18.11"
-checkstyle = "13.7.0"
+checkstyle = "13.8.0"
 develocity = "4.6.1"
 groovy = "4.0.33"
 hamcrest = "3.0"
@@ -37,9 +37,6 @@ groovy = { module = "org.apache.groovy:groovy", version.ref = "groovy" }
 gson = { module = "com.google.code.gson:gson", version = "2.14.0" }
 guava = { module = "com.google.guava:guava", version = "33.8.0-jre" }
 hamcrest = { group = "org.hamcrest", name = "hamcrest", version.ref = "hamcrest" }
-httpclient5 = { module = "org.apache.httpcomponents.client5:httpclient5", version = "5.6.3" } # CVE-2026-64607 on lower versions
-httpcore5 = { module = "org.apache.httpcomponents.core5:httpcore5", version = "5.4.3" } # CVE-2026-54399 on lower versions
-httpcore5H2 = { module = "org.apache.httpcomponents.core5:httpcore5-h2", version = "5.4.3" } # CVE-2026-54428 on lower versions
 ideaExtPlugin = { module = "gradle.plugin.org.jetbrains.gradle.plugin.idea-ext:gradle-idea-ext", version = "1.3" }
 jacksonBom = { module = "com.fasterxml.jackson:jackson-bom", version = "2.22.4" }
 jakartaXml = { module = "jakarta.xml.bind:jakarta.xml.bind-api", version = "4.0.2" }
@@ -69,7 +66,7 @@ nullaway = { module = "com.uber.nullaway:nullaway", version = "0.14.4" }
 nullawayPlugin = { module = "net.ltgt.gradle:gradle-nullaway-plugin", version = "3.3.0" }
 objenesis = { group = "org.objenesis", name = "objenesis", version.ref = "objenesis" }
 pdfbox = { module = "org.apache.pdfbox:pdfbox", version = "2.0.24" } # Flexmark 0.34.60 brings in a vulnerable version of pdfbox
-plexusUtils = { module = "org.codehaus.plexus:plexus-utils", version = "3.6.1" } # CVE-2025-67030 on lower versions
+plexusUtils = { module = "org.codehaus.plexus:plexus-utils", version = "3.6.4" } # CVE-2025-67030 on lower versions
 proguard = { module = "com.guardsquare:proguard-base", version = "7.10.0" }
 pomPropertiesPlugin = { module = "org.gradle.pom-properties:org.gradle.pom-properties.gradle.plugin", version = "0.2.0" }
 publishPlugin = { module = "com.gradle.publish:plugin-publish-plugin", version = "2.2.1" }
