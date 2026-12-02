@@ -11,6 +11,7 @@ This project is a implementation dependency of many other testing-related subpro
 
 dependencies {
     api(projects.baseServices)
+    api(projects.buildDiscoveryImpl)
     api(projects.buildOperations)
     api(projects.core)
     api(projects.coreApi)

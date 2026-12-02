@@ -55,6 +55,8 @@ import org.gradle.api.internal.tasks.testing.results.StateTrackingTestResultProc
 import org.gradle.api.internal.tasks.testing.results.SynchronizedTestListenerInternal;
 import org.gradle.api.internal.tasks.testing.results.TestListenerAdapter;
 import org.gradle.api.internal.tasks.testing.results.TestListenerInternal;
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResult;
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore;
 import org.gradle.api.invocation.Gradle;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.api.model.ObjectFactory;
@@ -648,7 +650,11 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
         if (html.getRequired().get()) {
             if (testReporter != null) {
                 // Map results for legacy reporting interface
-                reportGenerators.add(new CustomTestReportingGenerator(outputLocation, testReporter));
+                reportGenerators.add(new CustomTestReportingGenerator(
+                    outputLocation,
+                    testReporter,
+                    getServices().get(SerializableTestResult.Codec.class)
+                ));
             } else {
                 reportGenerators.add(getObjectFactory().newInstance(GenericHtmlTestReportGenerator.class, outputLocation.toPath(), Collections.emptyList()));
             }
@@ -855,10 +861,12 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     private static final class CustomTestReportingGenerator implements TestReportGenerator {
         private final File outputDir;
         private final TestReporter testReporter;
+        private final SerializableTestResult.Codec resultCodec;
 
-        private CustomTestReportingGenerator(File outputDir, TestReporter testReporter) {
+        private CustomTestReportingGenerator(File outputDir, TestReporter testReporter, SerializableTestResult.Codec resultCodec) {
             this.outputDir = outputDir;
             this.testReporter = testReporter;
+            this.resultCodec = resultCodec;
         }
 
         @Override
@@ -867,7 +875,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
                 throw new IllegalArgumentException("CustomTestReportingGenerator can only generate a report from a single results directory. Found: " + resultsDirectories);
             }
             TestTreeModelResultsProvider.useResultsFrom(
-                resultsDirectories.get(0),
+                new SerializableTestResultStore(resultsDirectories.get(0), resultCodec),
                 resultsProvider -> testReporter.generateReport(resultsProvider, outputDir)
             );
             return new GeneratedTestReport(GeneratedTestReport.Kind.HTML, outputDir.toPath().resolve("index.html"));

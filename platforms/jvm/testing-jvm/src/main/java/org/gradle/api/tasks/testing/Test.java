@@ -40,6 +40,7 @@ import org.gradle.api.internal.tasks.testing.detection.DefaultTestExecuter;
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter;
 import org.gradle.api.internal.tasks.testing.junit.JUnitTestFramework;
 import org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestFramework;
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResult;
 import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore;
 import org.gradle.api.internal.tasks.testing.testng.TestNGTestFramework;
 import org.gradle.api.internal.tasks.testing.worker.TestWorker;
@@ -734,7 +735,10 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     }
 
     private Set<String> getPreviousFailedTestClasses() {
-        SerializableTestResultStore store = new SerializableTestResultStore(getBinaryResultsDirectory().getAsFile().get().toPath());
+        SerializableTestResultStore store = new SerializableTestResultStore(
+            getBinaryResultsDirectory().getAsFile().get().toPath(),
+            getServices().get(SerializableTestResult.Codec.class)
+        );
         // We ignore if we can't read the old results file, as this is just an optimization.
         if (store.hasResultsSafe()) {
             final Set<String> previousFailedTestClasses = new HashSet<>();
