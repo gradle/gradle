@@ -22,12 +22,16 @@ import org.gradle.integtests.fixtures.AvailableJavaHomes
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.internal.jvm.Jvm
 import org.gradle.internal.os.OperatingSystem
+import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.junit.Assume
 import spock.lang.Issue
+
+import java.nio.file.Files
 
 import static JavaToolchainDownloadUtil.applyToolchainResolverPlugin
 import static JavaToolchainDownloadUtil.noUrlResolverCode
@@ -165,6 +169,7 @@ class JavaToolchainDownloadSpiIntegrationTest extends AbstractIntegrationSpec {
         given:
         def otherJavaVersion = JavaVersion.current() == JavaVersion.VERSION_17 ? JavaVersion.VERSION_21 : JavaVersion.VERSION_17
         def jdkRepository = new JdkRepository(otherJavaVersion)
+        def gradleUserHome = new TestFile(Files.createTempDirectory(buildContext.tmpDir.createDir().toPath(), "guh").toFile())
         def uri = jdkRepository.start()
         jdkRepository.expectHeadWithContentDispositionAttachment()
         jdkRepository.expectGet()
@@ -188,7 +193,7 @@ class JavaToolchainDownloadSpiIntegrationTest extends AbstractIntegrationSpec {
         when:
         executer
             .withTasks("compileJava")
-            .requireOwnGradleUserHomeDir("needs to not have cached toolchains")
+            .withGradleUserHomeDir(gradleUserHome)
             .withToolchainDownloadEnabled()
             .run()
 
@@ -201,6 +206,9 @@ class JavaToolchainDownloadSpiIntegrationTest extends AbstractIntegrationSpec {
         archives.size() == 1
         archives[0].name.startsWith("jdk-")
         !archives[0].name.endsWith(".zip")
+
+        cleanup:
+        ConcurrentTestUtil.poll { gradleUserHome.forceDeleteDir() }
     }
 
     def "custom toolchain registries are consulted in order"() {
