@@ -140,14 +140,78 @@ class ConfigurationCacheClassLoaderScopeRegistryListener(
             // TODO - a scope can currently potentially have multiple export and local ClassLoaders but we're assuming one here
             //  Rather than fix the assumption here, it would be better to rework the scope implementation so that it produces no more than one export and one local ClassLoader
             val local = scopeId is ClassLoaderScopeIdentifier && scopeId.localId() == classLoaderId
+            val effectiveSpec = specFor(classLoader, spec, local, classPath)
             if (local) {
-                spec.localClassPath = classPath
-                spec.localImplementationHash = implementationHash
+                effectiveSpec.localClassPath = classPath
+                effectiveSpec.localImplementationHash = implementationHash
             } else {
-                spec.exportClassPath = classPath
+                effectiveSpec.exportClassPath = classPath
             }
-            loaders[classLoader] = Pair(spec, ClassLoaderRole(local))
+            loaders[classLoader] = Pair(effectiveSpec, ClassLoaderRole(local))
         }
+    }
+
+    /**
+     * Returns the spec describing [classLoader]'s scope.
+     *
+     * Scope ids are not unique across builds in one daemon: a scope created for a
+     * standalone build (e.g. `settings[:]:buildSrc[:]`) can be reported again in a
+     * later build of the same daemon — the cross-build script class cache reuses the
+     * compiled script and re-fires the scope events through `onReuse` — where a
+     * different scope now owns that id (e.g. the root build of a composite build
+     * that includes the first build). When two distinct scopes share one id, they
+     * must not share one spec: the second scope's class path would otherwise
+     * overwrite the first scope's, and classes defined by the first scope's class
+     * loader would be encoded with the second scope's class path and fail to load
+     * from the configuration cache (see gradle/gradle#40034).
+     *
+     * A loader that is already bound to a spec for this role with the same class
+     * path keeps that spec, so re-reporting a reused scope does not re-point its
+     * loader at the other scope's spec. Otherwise, when a different loader is
+     * already bound to this spec for the same role with a different class path,
+     * the id is shared by two distinct scopes and a private copy of the spec is
+     * forked for the incoming loader.
+     */
+    private
+    fun specFor(classLoader: ClassLoader, spec: ClassLoaderScopeSpec, local: Boolean, classPath: ClassPath): ClassLoaderScopeSpec {
+        val alreadyBound = loaders[classLoader]
+        if (alreadyBound != null && alreadyBound.second.local == local) {
+            val boundClassPath = if (local) alreadyBound.first.localClassPath else alreadyBound.first.exportClassPath
+            if (boundClassPath == classPath) {
+                return alreadyBound.first
+            }
+        }
+        val recordedClassPath = if (local) spec.localClassPath else spec.exportClassPath
+        val hasConflictingLoader = loaders.any { (loader, bound) ->
+            loader !== classLoader && bound.first === spec && bound.second.local == local
+        }
+        if (!hasConflictingLoader || recordedClassPath == classPath) {
+            return spec
+        }
+        return ClassLoaderScopeSpec(
+            parent = parentSpecFor(classLoader, spec),
+            name = spec.name,
+            origin = spec.origin
+        )
+    }
+
+    /**
+     * Returns the spec for the parent scope of [classLoader]'s scope, as currently
+     * bound to the nearest enclosing class loader, or the shared parent spec when
+     * no enclosing loader is known (e.g. the parent scope has no class path of its
+     * own, so sharing its spec is harmless).
+     */
+    private
+    fun parentSpecFor(classLoader: ClassLoader, spec: ClassLoaderScopeSpec): ClassLoaderScopeSpec? {
+        var ancestor = classLoader.parent
+        while (ancestor != null) {
+            val bound = loaders[ancestor]
+            if (bound != null && bound.first !== spec) {
+                return bound.first
+            }
+            ancestor = ancestor.parent
+        }
+        return spec.parent
     }
 
     private
