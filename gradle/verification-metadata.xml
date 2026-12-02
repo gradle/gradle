@@ -917,14 +917,14 @@
             <sha256 value="5076611c14107ec0aa057842567db1e1c0c4e54cdad229c6e189b6503bda8b2e" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="org.asciidoctor" name="asciidoctor5-core-plugin" version="5.1.0">
-         <artifact name="asciidoctor5-core-plugin-5.1.0.jar">
-            <sha256 value="e4cf09c8745af456035fd428e03724a2af19603ad3870229a7622e1625aec2a2" origin="Verified" reason="Artifact is not signed"/>
+      <component group="org.asciidoctor" name="asciidoctor5-core-plugin" version="5.2.0">
+         <artifact name="asciidoctor5-core-plugin-5.2.0.jar">
+            <sha256 value="ccc41c4b5988f6f282b47140fb3e113cfa0192c3ba434ef18c6f8c3efc82fd18" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="org.asciidoctor" name="asciidoctor5-jvm-core-plugin" version="5.1.0">
-         <artifact name="asciidoctor5-jvm-core-plugin-5.1.0.jar">
-            <sha256 value="3cf23042271f178b2437aeba15e7b236a85b1f5b4c3bf047505804b3e957b7a5" origin="Verified" reason="Artifact is not signed"/>
+      <component group="org.asciidoctor" name="asciidoctor5-jvm-core-plugin" version="5.2.0">
+         <artifact name="asciidoctor5-jvm-core-plugin-5.2.0.jar">
+            <sha256 value="3fab15173a45f60a8898cdf802a3eca6afab4423097f96f59bf9086be4435527" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.asciidoctor" name="asciidoctorj" version="1.5.8.1">
