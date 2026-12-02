@@ -100,9 +100,6 @@ public class VirtualPlatformState {
         return version;
     }
 
-    /**
-     * Returns true if at least one selector forces the platform, and every such selector accepts the version.
-     */
     private boolean isAcceptedByAllForcingSelectors(String version) {
         boolean forced = false;
         for (SelectorState selector : platformModule.getSelectors()) {
