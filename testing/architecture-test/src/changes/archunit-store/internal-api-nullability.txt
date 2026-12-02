@@ -3298,7 +3298,6 @@ Class <org.gradle.process.internal.health.memory.MemInfoOsMemoryInfo> is not ann
 Class <org.gradle.process.internal.health.memory.MemoryAmount> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (MemoryAmount.java:0)
 Class <org.gradle.process.internal.health.memory.MemoryHolder> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (MemoryHolder.java:0)
 Class <org.gradle.process.internal.health.memory.MemoryManager> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (MemoryManager.java:0)
-Class <org.gradle.process.internal.health.memory.NativeOsMemoryInfo> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (NativeOsMemoryInfo.java:0)
 Class <org.gradle.process.internal.health.memory.OsMemoryInfo> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (OsMemoryInfo.java:0)
 Class <org.gradle.process.internal.health.memory.OsMemoryStatus> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (OsMemoryStatus.java:0)
 Class <org.gradle.process.internal.health.memory.OsMemoryStatusListener> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (OsMemoryStatusListener.java:0)

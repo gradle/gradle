@@ -19,6 +19,7 @@ package gradlebuild.basics.classanalysis
 import org.gradle.api.attributes.Attribute
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
 import org.objectweb.asm.commons.ClassRemapper
 import org.objectweb.asm.commons.Remapper
 import java.io.BufferedInputStream
@@ -151,7 +152,7 @@ class JarAnalyzer(
                         reader.accept(
                             ClassRemapper(
                                 classWriter,
-                                object : Remapper() {
+                                object : Remapper(Opcodes.ASM9) {
                                     override fun map(name: String): String {
                                         if (ignoredPackagePatterns.matches(name)) {
                                             return name
