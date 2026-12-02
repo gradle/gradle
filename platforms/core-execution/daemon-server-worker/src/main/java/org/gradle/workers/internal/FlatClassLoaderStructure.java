@@ -18,6 +18,7 @@ package org.gradle.workers.internal;
 
 import com.google.common.base.Objects;
 import org.gradle.internal.classloader.VisitableURLClassLoader;
+import org.jspecify.annotations.Nullable;
 
 public class FlatClassLoaderStructure implements ClassLoaderStructure {
     private final VisitableURLClassLoader.Spec spec;
@@ -37,7 +38,7 @@ public class FlatClassLoaderStructure implements ClassLoaderStructure {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

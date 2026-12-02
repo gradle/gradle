@@ -59,11 +59,8 @@ run {
         ) -> true
 
         task.name.endsWith("Wrapper") -> true
-        task.name in listOf("docs", "stageDocs", "serveDocs") -> true
-        task.name.startsWith("userguide") -> true
-        task.name == "samplesMultiPage" -> true
+        task.name == "serveDocs" -> true
         task.typeSimpleName() in listOf(
-            "JavaExecProjectGeneratorTask",
             "NativeProjectWithDepsGeneratorTask",
             "PerformanceTest",
             "DetermineBaselines",

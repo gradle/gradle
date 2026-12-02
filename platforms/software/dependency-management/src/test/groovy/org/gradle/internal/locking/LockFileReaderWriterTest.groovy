@@ -131,7 +131,7 @@ line1
 line2"""
 
         when:
-        def result = lockFileReaderWriter.readLockFile('conf')
+        def result = lockFileReaderWriter.readLegacyLockFile('conf')
 
         then:
         result == ['line1', 'line2']
@@ -188,7 +188,7 @@ empty=d
         then:
         def ex = thrown(InvalidLockFileException)
         ex.message == "Invalid lock state for lock file specified in '${lockFile.path}'. Line: '<<<<<<< HEAD'"
-        ex.resolutions == ["Verify the lockfile content. For more information on lock file format, please refer to https://docs.gradle.org/${GradleVersion.current().version}/userguide/dependency_locking.html#lock_state_location_and_format in the Gradle documentation."]
+        ex.resolutions == ["Verify the lockfile content. For more information on lock file format, please refer to https://docs.gradle.org/${GradleVersion.current().version}/userguide/dependency_locking.html#sec:lock-state in the Gradle documentation."]
     }
 
     def 'reads a unique lock file from a custom location'() {
@@ -232,7 +232,7 @@ line1
 line2"""
 
         when:
-        def result = lockFileReaderWriter.readLockFile('conf')
+        def result = lockFileReaderWriter.readLegacyLockFile('conf')
 
         then:
         result == ['line1', 'line2']
@@ -274,7 +274,7 @@ empty=d
         then:
         def ex = thrown(InvalidLockFileException)
         ex.message == "Invalid lock state for lock file specified in '${lockFile.path}'. Line: '<<<<<<< HEAD'"
-        ex.resolutions == ["Verify the lockfile content. For more information on lock file format, please refer to https://docs.gradle.org/${GradleVersion.current().version}/userguide/dependency_locking.html#lock_state_location_and_format in the Gradle documentation."]
+        ex.resolutions == ["Verify the lockfile content. For more information on lock file format, please refer to https://docs.gradle.org/${GradleVersion.current().version}/userguide/dependency_locking.html#sec:lock-state in the Gradle documentation."]
     }
 
     def 'fails to read a unique lockfile if root could not be determined'() {
@@ -296,7 +296,7 @@ empty=d
         lockFileReaderWriter = new LockFileReaderWriter(resolver, context, instanceIdentity, "", lockFile, listener)
 
         when:
-        lockFileReaderWriter.readLockFile('foo')
+        lockFileReaderWriter.readLegacyLockFile('foo')
 
         then:
         def ex = thrown(IllegalStateException)

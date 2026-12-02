@@ -18,6 +18,7 @@ package org.gradle.jvm.toolchain.internal;
 
 import com.google.common.base.MoreObjects;
 import org.gradle.api.internal.provider.PropertyFactory;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
@@ -39,7 +40,7 @@ public class SpecificExecutableToolchainSpec extends DefaultToolchainSpec {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -52,7 +53,7 @@ public class SpecificExecutableToolchainSpec extends DefaultToolchainSpec {
 
         @Override
         public int hashCode() {
-            return Objects.hash(javaExecutable);
+            return Objects.hashCode(javaExecutable);
         }
     }
 

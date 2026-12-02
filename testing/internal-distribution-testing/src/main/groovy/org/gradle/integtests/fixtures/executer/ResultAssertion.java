@@ -172,6 +172,14 @@ public class ResultAssertion implements Action<ExecutionResult> {
                  */
                 i += 2;
                 i = skipStackTrace(lines, i);
+            } else if (line.contains("software.amazon.awssdk.http.apache.internal.conn.IdleConnectionReaper")) {
+                /*
+                The same stack trace from the Apache client of AWS SDK for Java v2:
+                2026-11-13T08:15:51.329+0100 [DEBUG] [software.amazon.awssdk.http.apache.internal.conn.IdleConnectionReaper] Reaper thread:
+                java.lang.InterruptedException: sleep interrupted
+                 */
+                i += 2;
+                i = skipStackTrace(lines, i);
             } else if (line.matches(".*use(s)? or override(s)? a deprecated API\\.")) {
                 // A javac warning, ignore
                 i++;
@@ -192,6 +200,11 @@ public class ResultAssertion implements Action<ExecutionResult> {
             } else if (removeFirstExpectedDeprecationWarning(lines, i)) {
                 i += lastMatchedDeprecationWarning.getNumLines();
                 i = skipStackTrace(lines, i);
+            } else if (line.startsWith("Problem found: ")) {
+                // A problem reported through the Problems API and printed by the console emitter, which never prints
+                // Gradle's own deprecations. Its id and group names may contain "deprecated", e.g. KGP's
+                // "deprecated-kotlin-version-kotlin-dsl", without the line being a deprecation warning.
+                i++;
             } else if (line.matches("\\s*WARNING:.*")) {
                 // A JDK warning, ignore unless checkJdkWarnings is enabled
                 if (checkJdkWarnings) {

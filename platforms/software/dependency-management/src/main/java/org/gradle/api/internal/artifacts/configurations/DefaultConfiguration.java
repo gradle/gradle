@@ -79,7 +79,6 @@ import org.gradle.api.internal.initialization.ResettableConfiguration;
 import org.gradle.api.internal.project.ProjectDomainObjectContext;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
 import org.gradle.api.problems.ProblemId;
-import org.gradle.api.problems.internal.GradleCoreProblemGroup;
 import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.specs.Spec;
@@ -95,7 +94,6 @@ import org.gradle.internal.code.UserCodeApplicationContext;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.deprecation.Documentation;
 import org.gradle.internal.event.ListenerBroadcast;
-import org.gradle.internal.exceptions.ResolutionProvider;
 import org.gradle.internal.logging.text.TreeFormatter;
 import org.gradle.internal.model.CalculatedModelValue;
 import org.gradle.internal.model.CalculatedValue;
@@ -649,7 +647,11 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
 
         ResolverResults newState;
         if (!domainObjectContext.getModel().hasMutableState()) {
-            throw new IllegalResolutionException("Resolution of the " + displayName.getDisplayName() + " was attempted without an exclusive lock. This is unsafe and not allowed.");
+            Documentation userGuideLink = Documentation.userManual("viewing_debugging_dependencies", "sub:resolving-unsafe-configuration-resolution-errors");
+            GradleException failure = new GradleException(
+                "Resolution of the " + displayName.getDisplayName() + " was attempted without an exclusive lock. This is unsafe and not allowed.");
+            failure.addResolution("For more information, please refer to " + userGuideLink.getUrl() + " in the Gradle documentation.");
+            throw failure;
         } else {
             newState = resolveExclusivelyIfRequired();
         }
@@ -1324,7 +1326,7 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
                 )
             );
 
-            ProblemId id = ProblemId.create("method-not-allowed", "Method call not allowed", GradleCoreProblemGroup.configurationUsage());
+            ProblemId id = configurationServices.getProblems().getGroups().getGradle().getBuildLogic().problemId("Configuration method call not allowed");
             throw configurationServices.getProblems().getInternalReporter().throwing(ex, id, spec -> {
                 spec.contextualLabel(
                     String.format(
@@ -1346,6 +1348,7 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
         } else if (isExclusivelyDeprecatedUsage(properUsages)) {
             DeprecationLogger.deprecateAction(String.format("Calling %s on %s", methodName, this))
                 .withContext("This configuration does not allow this method to be called.")
+                .withProblemName("Method not allowed for the configuration's usage")
                 .willBecomeAnErrorInGradle10()
                 .withUpgradeGuideSection(8, "configurations_allowed_usage")
                 .nagUser();
@@ -1510,6 +1513,7 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
     private void warnAboutChangingUsage(String methodName, boolean newValue) {
         DeprecationLogger.deprecateAction(String.format("Calling %s(%b) on %s", methodName, newValue, this))
             .withContext("This configuration's role was set upon creation and its usage should not be changed.")
+            .withProblemName("Usage changed on a configuration with a fixed role")
             .willBecomeAnErrorInGradle10()
             .withUpgradeGuideSection(8, "configurations_allowed_usage")
             .nagUser();
@@ -1517,7 +1521,7 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
 
     private void failDueToChangingUsage(String methodName, boolean newValue) {
         GradleException ex = new GradleException(String.format("Calling %s(%b) on %s is not allowed.  This configuration's role was set upon creation and its usage should not be changed.", methodName, newValue, this));
-        ProblemId id = ProblemId.create("method-not-allowed", "Method call not allowed", GradleCoreProblemGroup.configurationUsage());
+        ProblemId id = configurationServices.getProblems().getGroups().getGradle().getBuildLogic().problemId("Configuration method call not allowed");
         throw configurationServices.getProblems().getInternalReporter().throwing(ex, id, spec -> {
             spec.contextualLabel(ex.getMessage());
         });
@@ -1676,7 +1680,7 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
             .map(ConfigurationInternal::getDisplayName)
             .collect(Collectors.joining(", "));
         GradleException ex = new GradleException(getDisplayName() + " cannot extend " + summarizedExtensionTargets);
-        ProblemId id = ProblemId.create("extend-detached-not-allowed", "Extending a detachedConfiguration is not allowed", GradleCoreProblemGroup.configurationUsage());
+        ProblemId id = configurationServices.getProblems().getGroups().getGradle().getBuildLogic().problemId("Detached configuration cannot extend other configurations");
         throw configurationServices.getProblems().getInternalReporter().throwing(ex, id, spec -> {
             spec.contextualLabel(ex.getMessage());
         });
@@ -1828,7 +1832,7 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -1895,21 +1899,6 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
             return Arrays.stream(properUsages)
                 .map(ProperMethodUsage::buildProperName)
                 .collect(Collectors.joining(", "));
-        }
-    }
-
-    private static final class IllegalResolutionException extends GradleException implements ResolutionProvider {
-        private final String resolution;
-
-        public IllegalResolutionException(String message) {
-            super(message);
-            Documentation userGuideLink = Documentation.userManual("viewing_debugging_dependencies", "sub:resolving-unsafe-configuration-resolution-errors");
-            resolution = "For more information, please refer to " + userGuideLink.getUrl() + " in the Gradle documentation.";
-        }
-
-        @Override
-        public List<String> getResolutions() {
-            return Collections.singletonList(resolution);
         }
     }
 

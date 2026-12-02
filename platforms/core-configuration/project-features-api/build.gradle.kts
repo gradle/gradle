@@ -26,6 +26,7 @@ dependencies {
     api(projects.coreApi)
     api(projects.stdlibJavaExtensions)
 
+    api(libs.jspecify)
     api(libs.kotlinStdlib)
 
     implementation(libs.kotlinReflect)

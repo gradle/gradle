@@ -22,6 +22,7 @@ import com.google.errorprone.annotations.FormatString;
 import org.gradle.internal.Factories;
 import org.gradle.internal.Factory;
 import org.gradle.internal.UncheckedException;
+import org.jspecify.annotations.Nullable;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.io.IOException;
@@ -72,7 +73,7 @@ public class SimpleModelRuleDescriptor extends AbstractModelRuleDescriptor {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

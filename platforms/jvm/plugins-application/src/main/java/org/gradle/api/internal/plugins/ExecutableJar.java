@@ -16,6 +16,8 @@
 
 package org.gradle.api.internal.plugins;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Objects;
 
 public final class ExecutableJar implements AppEntryPoint {
@@ -30,7 +32,7 @@ public final class ExecutableJar implements AppEntryPoint {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }

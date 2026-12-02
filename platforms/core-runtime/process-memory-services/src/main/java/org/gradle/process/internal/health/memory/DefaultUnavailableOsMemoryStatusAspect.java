@@ -17,6 +17,7 @@
 package org.gradle.process.internal.health.memory;
 
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 @NullMarked
 public class DefaultUnavailableOsMemoryStatusAspect implements OsMemoryStatusAspect.Unavailable {
@@ -35,7 +36,7 @@ public class DefaultUnavailableOsMemoryStatusAspect implements OsMemoryStatusAsp
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

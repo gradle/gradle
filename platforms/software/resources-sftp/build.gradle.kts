@@ -1,5 +1,5 @@
 plugins {
-    id("gradlebuild.distribution.api-java")
+    id("gradlebuild.distribution.implementation-java")
 }
 
 description = "Implementation for interacting with repositories over sftp"
@@ -12,11 +12,14 @@ dependencies {
     api(projects.resources)
 
     api(libs.jsch)
+    api(libs.jspecify)
 
     runtimeOnly(projects.core)
-    runtimeOnly(projects.coreApi)
 
+    implementation(projects.baseServices)
+    implementation(projects.coreApi)
     implementation(projects.credentials)
+    implementation(projects.logging)
 
     implementation(libs.commonsIo)
     implementation(libs.guava)

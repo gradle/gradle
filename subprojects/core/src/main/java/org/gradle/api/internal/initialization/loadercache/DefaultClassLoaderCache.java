@@ -187,7 +187,7 @@ public class DefaultClassLoaderCache implements ClassLoaderCache, Stoppable, Bui
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (o == this) {
                 return true;
             }

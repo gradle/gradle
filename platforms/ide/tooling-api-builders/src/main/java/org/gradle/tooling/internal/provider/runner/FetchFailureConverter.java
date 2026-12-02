@@ -77,7 +77,7 @@ public class FetchFailureConverter implements FailureCache {
         }
 
         @Override
-        public boolean equals(Object other) {
+        public boolean equals(@Nullable Object other) {
             return other instanceof IdentityKey && throwable == ((IdentityKey) other).throwable;
         }
 

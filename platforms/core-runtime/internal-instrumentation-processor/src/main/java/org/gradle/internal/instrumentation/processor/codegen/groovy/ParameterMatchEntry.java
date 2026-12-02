@@ -16,6 +16,7 @@
 
 package org.gradle.internal.instrumentation.processor.codegen.groovy;
 
+import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.Type;
 
 import java.util.Objects;
@@ -34,7 +35,7 @@ class ParameterMatchEntry {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
