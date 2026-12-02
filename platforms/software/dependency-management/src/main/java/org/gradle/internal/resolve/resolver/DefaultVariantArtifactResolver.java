@@ -106,7 +106,7 @@ public class DefaultVariantArtifactResolver implements VariantArtifactResolver {
         ImmutableList<? extends ComponentArtifactMetadata> artifacts
     ) {
 
-        ImmutableAttributes attributes = artifactTypeRegistry.mapAttributesFor(artifactVariant.getAttributes(), artifacts);
+        ImmutableAttributes variantAttributes = artifactVariant.getAttributes();
         ImmutableCapabilities capabilities = withImplicitCapability(artifactVariant.getCapabilities(), component);
 
         // TODO: This value gets cached in a build-tree-scoped cache. It captures a project-scoped `artifactResolver`, which
@@ -126,7 +126,8 @@ public class DefaultVariantArtifactResolver implements VariantArtifactResolver {
             identifier,
             sourceVariantId,
             artifactVariant.asDescribable(),
-            attributes,
+            artifactTypeRegistry.mapAttributesWithoutExtensionFor(variantAttributes, artifacts),
+            () -> artifactTypeRegistry.mapAttributesFor(variantAttributes, artifacts),
             capabilities,
             artifacts,
             new DefaultComponentArtifactResolver(component, artifactResolver)

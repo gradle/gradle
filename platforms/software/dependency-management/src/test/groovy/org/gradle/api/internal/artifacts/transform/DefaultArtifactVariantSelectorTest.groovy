@@ -40,7 +40,9 @@ class DefaultArtifactVariantSelectorTest extends Specification {
     def matchingCache = Mock(ConsumerProvidedVariantFinder)
     def producerSchema = Mock(ImmutableAttributesSchema)
     def consumerSchema = Mock(ImmutableAttributesSchema)
-    def attributeMatcher = Mock(AttributeMatcher)
+    def attributeMatcher = Mock(AttributeMatcher) {
+        isMatchingCandidate(ImmutableAttributes.EMPTY, _) >> true
+    }
     def schemaServices = Mock(AttributeSchemaServices) {
         getMatcher(consumerSchema, producerSchema) >> attributeMatcher
     }
@@ -212,7 +214,9 @@ Found the following transformation chains:
     }
 
     private ResolvedVariant resolvedVariant() {
-        Stub(ResolvedVariant)
+        Stub(ResolvedVariant) {
+            getAttributesWithoutArtifactExtension() >> ImmutableAttributes.EMPTY
+        }
     }
 
     private ResolvedVariantSet resolvedVariantSet() {

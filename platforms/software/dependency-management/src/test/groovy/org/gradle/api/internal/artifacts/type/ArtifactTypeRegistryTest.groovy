@@ -23,7 +23,6 @@ import org.gradle.api.internal.artifacts.TransformRegistration
 import org.gradle.api.internal.attributes.ImmutableAttributes
 import org.gradle.api.internal.attributes.immutable.artifact.ImmutableArtifactTypeRegistry
 import org.gradle.internal.component.model.ComponentArtifactMetadata
-import org.gradle.internal.component.model.IvyArtifactName
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.TestUtil
 import spock.lang.Specification
@@ -70,12 +69,10 @@ class ArtifactTypeRegistryTest extends Specification {
         def attrs = ImmutableAttributes.EMPTY
         def attrsPlusFormat = concat(attrs, ["artifactType": "jar"])
         def artifact = Stub(ComponentArtifactMetadata)
-        def artifactName = Stub(IvyArtifactName)
 
         given:
-        artifact.name >> artifactName
-        artifactName.extension >> "jar"
-        artifactName.type >> "jar"
+        artifact.extension >> "jar"
+        artifact.type >> "jar"
 
         registry.getArtifactTypeContainer().create("aar")
 
@@ -87,12 +84,10 @@ class ArtifactTypeRegistryTest extends Specification {
         def attrs = ImmutableAttributes.EMPTY
         def attrsPlusFormat = concat(attrs, ["artifactType": "jar"])
         def artifact = Stub(ComponentArtifactMetadata)
-        def artifactName = Stub(IvyArtifactName)
 
         given:
-        artifact.name >> artifactName
-        artifactName.extension >> "jar"
-        artifactName.type >> "jar"
+        artifact.extension >> "jar"
+        artifact.type >> "jar"
 
         registry.getArtifactTypeContainer().create("jar")
 
@@ -104,12 +99,10 @@ class ArtifactTypeRegistryTest extends Specification {
         def attrs = ImmutableAttributes.EMPTY
         def attrsPlusFormat = concat(attrs, ["artifactType": "jar", "custom": "123"])
         def artifact = Stub(ComponentArtifactMetadata)
-        def artifactName = Stub(IvyArtifactName)
 
         given:
-        artifact.name >> artifactName
-        artifactName.extension >> "jar"
-        artifactName.type >> "jar"
+        artifact.extension >> "jar"
+        artifact.type >> "jar"
 
         registry.getArtifactTypeContainer().create("jar").attributes.attribute(Attribute.of("custom", String), "123")
 
@@ -121,17 +114,13 @@ class ArtifactTypeRegistryTest extends Specification {
         def attrs = ImmutableAttributes.EMPTY
         def attrsPlusFormat = concat(attrs, ["custom-default": "123"])
         def artifact1 = Stub(ComponentArtifactMetadata)
-        def artifactName1 = Stub(IvyArtifactName)
         def artifact2 = Stub(ComponentArtifactMetadata)
-        def artifactName2 = Stub(IvyArtifactName)
 
         given:
-        artifact1.name >> artifactName1
-        artifactName1.extension >> "jar"
-        artifactName1.type >> "jar"
-        artifact2.name >> artifactName2
-        artifactName2.extension >> "zip"
-        artifactName2.type >> "zip"
+        artifact1.extension >> "jar"
+        artifact1.type >> "jar"
+        artifact2.extension >> "zip"
+        artifact2.type >> "zip"
 
         registry.getArtifactTypeContainer().create("jar").attributes.attribute(Attribute.of("custom", String), "123")
         registry.getArtifactTypeContainer().create("zip").attributes.attribute(Attribute.of("custom", String), "234")
@@ -208,12 +197,10 @@ class ArtifactTypeRegistryTest extends Specification {
         def attrs = ImmutableAttributes.EMPTY
         def attrsPlusFormat = concat(attrs, ["artifactType": "jar", "custom": "123", "custom-default": "123"])
         def artifact = Stub(ComponentArtifactMetadata)
-        def artifactName = Stub(IvyArtifactName)
 
         given:
-        artifact.name >> artifactName
-        artifactName.extension >> "jar"
-        artifactName.type >> "jar"
+        artifact.extension >> "jar"
+        artifact.type >> "jar"
 
         registry.getArtifactTypeContainer().create("jar").attributes.attribute(Attribute.of("custom", String), "123")
         registry.defaultArtifactAttributes.attribute(Attribute.of("custom-default", String), "123")
@@ -222,16 +209,60 @@ class ArtifactTypeRegistryTest extends Specification {
         toImmutable(registry).mapAttributesFor(attrs, [artifact]) == attrsPlusFormat
     }
 
+    def "attributes without extension include the artifact type and do not read the extension when mappings are registered"() {
+        def attrs = concat(ImmutableAttributes.EMPTY, ["usage": "lint"])
+        def artifact = Mock(ComponentArtifactMetadata)
+
+        given:
+        registry.getArtifactTypeContainer().create("jar").attributes.attribute(Attribute.of("custom", String), "123")
+        registry.defaultArtifactAttributes.attribute(Attribute.of("custom-default", String), "123")
+
+        when:
+        def result = toImmutable(registry).mapAttributesWithoutExtensionFor(attrs, [artifact])
+
+        then:
+        result == concat(attrs, ["artifactType": "lint-model"])
+        _ * artifact.type >> "lint-model"
+        0 * artifact.extension
+    }
+
+    def "attributes without extension are a subset of all attributes with the same values"() {
+        def attrs = concat(ImmutableAttributes.EMPTY, variantAttributes)
+        def artifact = Stub(ComponentArtifactMetadata)
+
+        given:
+        artifact.extension >> "jar"
+        artifact.type >> type
+        def jar = registry.getArtifactTypeContainer().create("jar")
+        mapping.each { key, value -> jar.attributes.attribute(Attribute.of(key, String), value) }
+        registry.defaultArtifactAttributes.attribute(Attribute.of("custom", String), "default")
+        def immutable = toImmutable(registry)
+
+        when:
+        def known = immutable.mapAttributesWithoutExtensionFor(attrs, [artifact])
+        def all = immutable.mapAttributesFor(attrs, [artifact])
+
+        then:
+        known.keySet().every { all.getAttribute(it) == known.getAttribute(it) }
+        known.keySet().size() == expectedKnown
+
+        where:
+        variantAttributes          | type   | mapping                                   | expectedKnown
+        [:]                        | "jar"  | ["custom": "123"]                         | 1
+        [:]                        | "lint" | ["custom": "123"]                         | 1
+        ["artifactType": "aar"]    | "jar"  | ["custom": "123"]                         | 1
+        ["usage": "lint"]          | "lint" | ["usage": "java-runtime"]                 | 2
+        [:]                        | "lint" | ["artifactType": "mapped", "other": "1"]  | 0
+    }
+
     def "applies default attributes when no attributes defined for matching type"() {
         def attrs = ImmutableAttributes.EMPTY
         def attrsPlusFormat = concat(attrs, ["artifactType": "jar", "custom-default": "123"])
         def artifact = Stub(ComponentArtifactMetadata)
-        def artifactName = Stub(IvyArtifactName)
 
         given:
-        artifact.name >> artifactName
-        artifactName.extension >> "jar"
-        artifactName.type >> "jar"
+        artifact.extension >> "jar"
+        artifact.type >> "jar"
 
         registry.getArtifactTypeContainer().create("jar")
         registry.defaultArtifactAttributes.attribute(Attribute.of("custom-default", String), "123")
@@ -262,12 +293,10 @@ class ArtifactTypeRegistryTest extends Specification {
         def attrs = ImmutableAttributes.EMPTY
         def attrsPlusFormat = concat(attrs, ["artifactType": "jar", "custom": "123"])
         def artifact = Stub(ComponentArtifactMetadata)
-        def artifactName = Stub(IvyArtifactName)
 
         given:
-        artifact.name >> artifactName
-        artifactName.extension >> "jar"
-        artifactName.type >> "jar"
+        artifact.extension >> "jar"
+        artifact.type >> "jar"
 
         registry.getArtifactTypeContainer().create("jar").attributes.attribute(Attribute.of("custom", String), "123")
         registry.defaultArtifactAttributes.attribute(Attribute.of("custom", String), "321")
