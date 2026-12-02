@@ -11,7 +11,7 @@ The same information is also available from the [Gradle website](https://gradle.
 - **Key ID**: `2887F479B0B9771A`
 - **Fingerprint**: `EA96F38569C044AAEF7FCF732887F479B0B9771A`
 - **Created**: 2026-08-14
-- **Used for**: Publications to artifact repositories under the `org.gradle.*` groups, like [Maven Central](https://repo1.maven.org/maven2/org/gradle/) or the [Plugin Portal](https://plugins.gradle.org/u/prod-plugin-portal-publishing) and [Gradle distribution releases](https://services.gradle.org/distributions/).
+- **Used for**: Publications to artifact repositories under the `org.gradle.*` groups, like [Maven Central](https://repo.maven.apache.org/maven2/org/gradle/) or the [Plugin Portal](https://plugins.gradle.org/u/prod-plugin-portal-publishing) and [Gradle distribution releases](https://services.gradle.org/distributions/).
 
 Signing is done by a dedicated subkey rather than by the primary key:
 
