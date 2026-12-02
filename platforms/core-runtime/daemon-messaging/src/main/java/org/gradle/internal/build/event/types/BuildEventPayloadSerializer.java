@@ -16,6 +16,8 @@
 
 package org.gradle.internal.build.event.types;
 
+import com.google.common.collect.ImmutableList;
+import com.google.common.collect.Iterables;
 import org.gradle.internal.build.event.types.test.source.DefaultClassSource;
 import org.gradle.internal.build.event.types.test.source.DefaultClasspathResourceSource;
 import org.gradle.internal.build.event.types.test.source.DefaultDirectorySource;
@@ -64,14 +66,16 @@ import java.io.File;
 import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * Serializes the payload of a build event sent from the daemon to the client.
@@ -83,18 +87,34 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
     private static final int FIRST_TYPE_TAG = 2;
 
     private static final class Codecs {
-        static final Map<Class<?>, Codec<?>> BY_TYPE = new HashMap<Class<?>, Codec<?>>();
-        static final List<Codec<?>> BY_TAG = new ArrayList<Codec<?>>();
+        // Created on first use: every client creates the serializer, but only Tooling API clients receive build events.
+        private static final ImmutableList<Codec<?>> BY_TAG = ImmutableList.copyOf(Iterables.concat(
+            progressEventCodecs(),
+            descriptorCodecs(),
+            resultCodecs(),
+            failureCodecs(),
+            problemCodecs(),
+            pluginCodecs(),
+            testSourceCodecs(),
+            actionResultCodecs()
+        ));
+        private static final Map<Class<?>, Integer> TAG_BY_TYPE = IntStream.range(0, BY_TAG.size()).boxed()
+            .collect(Collectors.toMap(index -> BY_TAG.get(index).type, index -> FIRST_TYPE_TAG + index));
 
-        static {
-            registerProgressEvents();
-            registerDescriptors();
-            registerResults();
-            registerFailures();
-            registerProblems();
-            registerPlugins();
-            registerTestSources();
-            registerActionResults();
+        static int tagFor(Object value) {
+            Integer tag = TAG_BY_TYPE.get(value.getClass());
+            if (tag == null) {
+                throw new IllegalArgumentException("Cannot serialize a build event payload of type " + value.getClass().getName());
+            }
+            return tag;
+        }
+
+        static Codec<?> forTag(int tag) {
+            int index = tag - FIRST_TYPE_TAG;
+            if (index < 0 || index >= BY_TAG.size()) {
+                throw new IllegalArgumentException("Unexpected build event type tag " + tag);
+            }
+            return BY_TAG.get(index);
         }
     }
 
@@ -114,519 +134,525 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
         return value;
     }
 
-    private static void registerProgressEvents() {
-        register(DefaultOperationStartedProgressEvent.class,
-            (out, v) -> {
-                out.writeLong(v.getEventTime());
-                out.writeObject(v.getDescriptor());
-            },
-            in -> new DefaultOperationStartedProgressEvent(
-                in.readLong(),
-                in.readObject(DefaultOperationDescriptor.class)
-            )
-        );
-        register(DefaultOperationFinishedProgressEvent.class,
-            (out, v) -> {
-                out.writeLong(v.getEventTime());
-                out.writeObject(v.getDescriptor());
-                out.writeObject(v.getResult());
-            },
-            in -> new DefaultOperationFinishedProgressEvent(
-                in.readLong(),
-                in.readObject(DefaultOperationDescriptor.class),
-                in.readObject(AbstractOperationResult.class)
-            )
-        );
-        register(DefaultTaskStartedProgressEvent.class,
-            (out, v) -> {
-                out.writeLong(v.getEventTime());
-                out.writeObject(v.getDescriptor());
-            },
-            in -> new DefaultTaskStartedProgressEvent(
-                in.readLong(),
-                in.readObject(DefaultTaskDescriptor.class)
-            )
-        );
-        register(DefaultTaskFinishedProgressEvent.class,
-            (out, v) -> {
-                out.writeLong(v.getEventTime());
-                out.writeObject(v.getDescriptor());
-                out.writeObject(v.getResult());
-            },
-            in -> new DefaultTaskFinishedProgressEvent(
-                in.readLong(),
-                in.readObject(DefaultTaskDescriptor.class),
-                in.readObject(AbstractTaskResult.class)
-            )
-        );
-        register(DefaultTestStartedProgressEvent.class,
-            (out, v) -> {
-                out.writeLong(v.getEventTime());
-                out.writeObject(v.getDescriptor());
-            },
-            in -> new DefaultTestStartedProgressEvent(
-                in.readLong(),
-                in.readObject(InternalTestDescriptor.class)
-            )
-        );
-        register(DefaultTestFinishedProgressEvent.class,
-            (out, v) -> {
-                out.writeLong(v.getEventTime());
-                out.writeObject(v.getDescriptor());
-                out.writeObject(v.getResult());
-            },
-            in -> new DefaultTestFinishedProgressEvent(
-                in.readLong(),
-                in.readObject(InternalTestDescriptor.class),
-                in.readObject(AbstractTestResult.class)
-            )
-        );
-        register(DefaultTestOutputEvent.class,
-            (out, v) -> {
-                out.writeLong(v.getEventTime());
-                out.writeObject(v.getDescriptor());
-                out.writeObject(v.getResult());
-            },
-            in -> new DefaultTestOutputEvent(
-                in.readLong(),
-                in.readObject(InternalTestOutputDescriptor.class),
-                in.readObject(InternalTestOutputResult.class)
-            )
-        );
-        register(DefaultTestKeyValueDataMetadataEvent.class,
-            (out, v) -> {
-                out.writeLong(v.getEventTime());
-                out.writeObject(v.getDescriptor());
-                out.writeStringValuedMap(v.getValues());
-            },
-            in -> new DefaultTestKeyValueDataMetadataEvent(
-                in.readLong(),
-                in.readObject(InternalTestMetadataDescriptor.class),
-                in.readStringValuedMap()
-            )
-        );
-        register(DefaultTestFileAttachmentMetadataEvent.class,
-            (out, v) -> {
-                out.writeLong(v.getEventTime());
-                out.writeObject(v.getDescriptor());
-                out.writeFile(v.getFile());
-                out.writeNullableString(v.getMediaType());
-            },
-            in -> new DefaultTestFileAttachmentMetadataEvent(
-                in.readLong(),
-                in.readObject(InternalTestMetadataDescriptor.class),
-                in.readFile(),
-                in.readNullableString()
-            )
-        );
-        register(DefaultStatusEvent.class,
-            (out, v) -> {
-                out.writeLong(v.getEventTime());
-                out.writeObject(v.getDescriptor());
-                out.writeLong(v.getProgress());
-                out.writeLong(v.getTotal());
-                out.writeNullableString(v.getUnits());
-            },
-            in -> new DefaultStatusEvent(
-                in.readLong(),
-                in.readObject(DefaultFileDownloadDescriptor.class),
-                in.readLong(),
-                in.readLong(),
-                in.readNullableString()
-            )
-        );
-        register(DefaultProblemEvent.class,
-            (out, v) -> {
-                out.writeLong(v.getEventTime());
-                out.writeObject(v.getDescriptor());
-                out.writeObject(v.getDetails());
-            },
-            in -> new DefaultProblemEvent(
-                in.readLong(),
-                in.readObject(InternalProblemDescriptor.class),
-                in.readObject(InternalProblemDetailsVersion2.class)
-            )
-        );
-    }
-
-    private static void registerDescriptors() {
-        register(DefaultOperationDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId(v.getId());
-                out.writeNullableString(v.getName());
-                out.writeNullableString(v.getDisplayName());
-                out.writeOperationId(v.getParentId());
-            },
-            in -> new DefaultOperationDescriptor(
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readOperationId()
-            )
-        );
-        register(DefaultRootOperationDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId(v.getId());
-                out.writeNullableString(v.getName());
-                out.writeNullableString(v.getDisplayName());
-                out.writeOperationId(v.getParentId());
-            },
-            in -> new DefaultRootOperationDescriptor(
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readOperationId()
-            )
-        );
-        register(DefaultBuildPhaseDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId(v.getId());
-                out.writeNullableString(v.getName());
-                out.writeNullableString(v.getDisplayName());
-                out.writeOperationId(v.getParentId());
-                out.writeNullableString(v.getBuildPhase());
-                out.writeInt(v.getBuildItemsCount());
-            },
-            in -> new DefaultBuildPhaseDescriptor(
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readInt()
-            )
-        );
-        register(DefaultFileDownloadDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId(v.getId());
-                out.writeNullableString(v.getName());
-                out.writeNullableString(v.getDisplayName());
-                out.writeOperationId(v.getParentId());
-                out.writeUri(v.getUri());
-            },
-            in -> new DefaultFileDownloadDescriptor(
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readOperationId(),
-                in.readUri()
-            )
-        );
-        register(DefaultProjectConfigurationDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId(v.getId());
-                out.writeNullableString(v.getDisplayName());
-                out.writeOperationId(v.getParentId());
-                out.writeFile(v.getRootDir());
-                out.writeNullableString(v.getProjectPath());
-            },
-            in -> new DefaultProjectConfigurationDescriptor(
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readOperationId(),
-                in.readFile(),
-                in.readNullableString()
-            )
-        );
-        register(DefaultTransformDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId(v.getId());
-                out.writeNullableString(v.getDisplayName());
-                out.writeOperationId(v.getParentId());
-                out.writeNullableString(v.getTransformerName());
-                out.writeNullableString(v.getSubjectName());
-                out.writeSet(v.getDependencies());
-            },
-            in -> new DefaultTransformDescriptor(
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readSet(InternalOperationDescriptor.class)
-            )
-        );
-        register(DefaultWorkItemDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId(v.getId());
-                out.writeNullableString(v.getClassName());
-                out.writeNullableString(v.getDisplayName());
-                out.writeOperationId(v.getParentId());
-            },
-            in -> new DefaultWorkItemDescriptor(
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readOperationId()
-            )
-        );
-        register(DefaultTaskDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId(v.getId());
-                out.writeNullableString(v.getName());
-                out.writeNullableString(v.getTaskPath());
-                out.writeNullableString(v.getDisplayName());
-                out.writeOperationId(v.getParentId());
-                out.writeSet(v.getDependencies());
-                out.writeObject(v.getOriginPlugin());
-            },
-            in -> new DefaultTaskDescriptor(
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readOperationId(),
-                in.readSet(InternalOperationDescriptor.class),
-                in.readNullableObject(InternalPluginIdentifier.class)
-            )
-        );
-        register(DefaultTestDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId(v.getId());
-                out.writeNullableString(v.getName());
-                out.writeNullableString(v.getDisplayName());
-                out.writeNullableString(v.getTestDisplayName());
-                out.writeNullableString(v.getTestKind());
-                out.writeNullableString(v.getSuiteName());
-                out.writeNullableString(v.getClassName());
-                out.writeNullableString(v.getMethodName());
-                out.writeOperationId(v.getParentId());
-                out.writeNullableString(v.getTaskPath());
-                out.writeObject(v.getSource());
-            },
-            in -> new DefaultTestDescriptor(
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readOperationId(),
-                in.readNullableString(),
-                in.readNullableObject(InternalTestSource.class)
-            )
-        );
-        register(DefaultTestOutputDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId(v.getId());
-                out.writeOperationId(v.getParentId());
-            },
-            in -> new DefaultTestOutputDescriptor(
-                in.readOperationId(),
-                in.readOperationId()
-            )
-        );
-        register(DefaultTestMetadataDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId(v.getId());
-                out.writeOperationId(v.getParentId());
-            },
-            in -> new DefaultTestMetadataDescriptor(
-                in.readOperationId(),
-                in.readOperationId()
-            )
-        );
-        register(DefaultProblemDescriptor.class,
-            (out, v) -> {
-                out.writeOperationId((OperationIdentifier) v.getId());
-                out.writeOperationId((OperationIdentifier) v.getParentId());
-            },
-            in -> new DefaultProblemDescriptor(
-                in.readOperationId(),
-                in.readOperationId()
+    private static List<Codec<?>> progressEventCodecs() {
+        return Arrays.asList(
+            new Codec<>(DefaultOperationStartedProgressEvent.class,
+                (out, v) -> {
+                    out.writeLong(v.getEventTime());
+                    out.writeObject(v.getDescriptor());
+                },
+                in -> new DefaultOperationStartedProgressEvent(
+                    in.readLong(),
+                    in.readObject(DefaultOperationDescriptor.class)
+                )
+            ),
+            new Codec<>(DefaultOperationFinishedProgressEvent.class,
+                (out, v) -> {
+                    out.writeLong(v.getEventTime());
+                    out.writeObject(v.getDescriptor());
+                    out.writeObject(v.getResult());
+                },
+                in -> new DefaultOperationFinishedProgressEvent(
+                    in.readLong(),
+                    in.readObject(DefaultOperationDescriptor.class),
+                    in.readObject(AbstractOperationResult.class)
+                )
+            ),
+            new Codec<>(DefaultTaskStartedProgressEvent.class,
+                (out, v) -> {
+                    out.writeLong(v.getEventTime());
+                    out.writeObject(v.getDescriptor());
+                },
+                in -> new DefaultTaskStartedProgressEvent(
+                    in.readLong(),
+                    in.readObject(DefaultTaskDescriptor.class)
+                )
+            ),
+            new Codec<>(DefaultTaskFinishedProgressEvent.class,
+                (out, v) -> {
+                    out.writeLong(v.getEventTime());
+                    out.writeObject(v.getDescriptor());
+                    out.writeObject(v.getResult());
+                },
+                in -> new DefaultTaskFinishedProgressEvent(
+                    in.readLong(),
+                    in.readObject(DefaultTaskDescriptor.class),
+                    in.readObject(AbstractTaskResult.class)
+                )
+            ),
+            new Codec<>(DefaultTestStartedProgressEvent.class,
+                (out, v) -> {
+                    out.writeLong(v.getEventTime());
+                    out.writeObject(v.getDescriptor());
+                },
+                in -> new DefaultTestStartedProgressEvent(
+                    in.readLong(),
+                    in.readObject(InternalTestDescriptor.class)
+                )
+            ),
+            new Codec<>(DefaultTestFinishedProgressEvent.class,
+                (out, v) -> {
+                    out.writeLong(v.getEventTime());
+                    out.writeObject(v.getDescriptor());
+                    out.writeObject(v.getResult());
+                },
+                in -> new DefaultTestFinishedProgressEvent(
+                    in.readLong(),
+                    in.readObject(InternalTestDescriptor.class),
+                    in.readObject(AbstractTestResult.class)
+                )
+            ),
+            new Codec<>(DefaultTestOutputEvent.class,
+                (out, v) -> {
+                    out.writeLong(v.getEventTime());
+                    out.writeObject(v.getDescriptor());
+                    out.writeObject(v.getResult());
+                },
+                in -> new DefaultTestOutputEvent(
+                    in.readLong(),
+                    in.readObject(InternalTestOutputDescriptor.class),
+                    in.readObject(InternalTestOutputResult.class)
+                )
+            ),
+            new Codec<>(DefaultTestKeyValueDataMetadataEvent.class,
+                (out, v) -> {
+                    out.writeLong(v.getEventTime());
+                    out.writeObject(v.getDescriptor());
+                    out.writeStringValuedMap(v.getValues());
+                },
+                in -> new DefaultTestKeyValueDataMetadataEvent(
+                    in.readLong(),
+                    in.readObject(InternalTestMetadataDescriptor.class),
+                    in.readStringValuedMap()
+                )
+            ),
+            new Codec<>(DefaultTestFileAttachmentMetadataEvent.class,
+                (out, v) -> {
+                    out.writeLong(v.getEventTime());
+                    out.writeObject(v.getDescriptor());
+                    out.writeFile(v.getFile());
+                    out.writeNullableString(v.getMediaType());
+                },
+                in -> new DefaultTestFileAttachmentMetadataEvent(
+                    in.readLong(),
+                    in.readObject(InternalTestMetadataDescriptor.class),
+                    in.readFile(),
+                    in.readNullableString()
+                )
+            ),
+            new Codec<>(DefaultStatusEvent.class,
+                (out, v) -> {
+                    out.writeLong(v.getEventTime());
+                    out.writeObject(v.getDescriptor());
+                    out.writeLong(v.getProgress());
+                    out.writeLong(v.getTotal());
+                    out.writeNullableString(v.getUnits());
+                },
+                in -> new DefaultStatusEvent(
+                    in.readLong(),
+                    in.readObject(DefaultFileDownloadDescriptor.class),
+                    in.readLong(),
+                    in.readLong(),
+                    in.readNullableString()
+                )
+            ),
+            new Codec<>(DefaultProblemEvent.class,
+                (out, v) -> {
+                    out.writeLong(v.getEventTime());
+                    out.writeObject(v.getDescriptor());
+                    out.writeObject(v.getDetails());
+                },
+                in -> new DefaultProblemEvent(
+                    in.readLong(),
+                    in.readObject(InternalProblemDescriptor.class),
+                    in.readObject(InternalProblemDetailsVersion2.class)
+                )
             )
         );
     }
 
-    private static void registerResults() {
-        register(DefaultSuccessResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-            },
-            in -> new DefaultSuccessResult(
-                in.readLong(),
-                in.readLong()
+    private static List<Codec<?>> descriptorCodecs() {
+        return Arrays.asList(
+            new Codec<>(DefaultOperationDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId(v.getId());
+                    out.writeNullableString(v.getName());
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeOperationId(v.getParentId());
+                },
+                in -> new DefaultOperationDescriptor(
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readOperationId()
+                )
+            ),
+            new Codec<>(DefaultRootOperationDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId(v.getId());
+                    out.writeNullableString(v.getName());
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeOperationId(v.getParentId());
+                },
+                in -> new DefaultRootOperationDescriptor(
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readOperationId()
+                )
+            ),
+            new Codec<>(DefaultBuildPhaseDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId(v.getId());
+                    out.writeNullableString(v.getName());
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeOperationId(v.getParentId());
+                    out.writeNullableString(v.getBuildPhase());
+                    out.writeInt(v.getBuildItemsCount());
+                },
+                in -> new DefaultBuildPhaseDescriptor(
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readInt()
+                )
+            ),
+            new Codec<>(DefaultFileDownloadDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId(v.getId());
+                    out.writeNullableString(v.getName());
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeOperationId(v.getParentId());
+                    out.writeUri(v.getUri());
+                },
+                in -> new DefaultFileDownloadDescriptor(
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readOperationId(),
+                    in.readUri()
+                )
+            ),
+            new Codec<>(DefaultProjectConfigurationDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId(v.getId());
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeOperationId(v.getParentId());
+                    out.writeFile(v.getRootDir());
+                    out.writeNullableString(v.getProjectPath());
+                },
+                in -> new DefaultProjectConfigurationDescriptor(
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readOperationId(),
+                    in.readFile(),
+                    in.readNullableString()
+                )
+            ),
+            new Codec<>(DefaultTransformDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId(v.getId());
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeOperationId(v.getParentId());
+                    out.writeNullableString(v.getTransformerName());
+                    out.writeNullableString(v.getSubjectName());
+                    out.writeSet(v.getDependencies());
+                },
+                in -> new DefaultTransformDescriptor(
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readSet(InternalOperationDescriptor.class)
+                )
+            ),
+            new Codec<>(DefaultWorkItemDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId(v.getId());
+                    out.writeNullableString(v.getClassName());
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeOperationId(v.getParentId());
+                },
+                in -> new DefaultWorkItemDescriptor(
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readOperationId()
+                )
+            ),
+            new Codec<>(DefaultTaskDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId(v.getId());
+                    out.writeNullableString(v.getName());
+                    out.writeNullableString(v.getTaskPath());
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeOperationId(v.getParentId());
+                    out.writeSet(v.getDependencies());
+                    out.writeObject(v.getOriginPlugin());
+                },
+                in -> new DefaultTaskDescriptor(
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readOperationId(),
+                    in.readSet(InternalOperationDescriptor.class),
+                    in.readNullableObject(InternalPluginIdentifier.class)
+                )
+            ),
+            new Codec<>(DefaultTestDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId(v.getId());
+                    out.writeNullableString(v.getName());
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeNullableString(v.getTestDisplayName());
+                    out.writeNullableString(v.getTestKind());
+                    out.writeNullableString(v.getSuiteName());
+                    out.writeNullableString(v.getClassName());
+                    out.writeNullableString(v.getMethodName());
+                    out.writeOperationId(v.getParentId());
+                    out.writeNullableString(v.getTaskPath());
+                    out.writeObject(v.getSource());
+                },
+                in -> new DefaultTestDescriptor(
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readOperationId(),
+                    in.readNullableString(),
+                    in.readNullableObject(InternalTestSource.class)
+                )
+            ),
+            new Codec<>(DefaultTestOutputDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId(v.getId());
+                    out.writeOperationId(v.getParentId());
+                },
+                in -> new DefaultTestOutputDescriptor(
+                    in.readOperationId(),
+                    in.readOperationId()
+                )
+            ),
+            new Codec<>(DefaultTestMetadataDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId(v.getId());
+                    out.writeOperationId(v.getParentId());
+                },
+                in -> new DefaultTestMetadataDescriptor(
+                    in.readOperationId(),
+                    in.readOperationId()
+                )
+            ),
+            new Codec<>(DefaultProblemDescriptor.class,
+                (out, v) -> {
+                    out.writeOperationId((OperationIdentifier) v.getId());
+                    out.writeOperationId((OperationIdentifier) v.getParentId());
+                },
+                in -> new DefaultProblemDescriptor(
+                    in.readOperationId(),
+                    in.readOperationId()
+                )
             )
         );
-        register(DefaultFailureResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-                out.writeList(v.getFailures());
-            },
-            in -> new DefaultFailureResult(
-                in.readLong(),
-                in.readLong(),
-                in.readList(InternalFailure.class)
-            )
-        );
-        register(DefaultFileDownloadSuccessResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-                out.writeLong(v.getBytesDownloaded());
-            },
-            in -> new DefaultFileDownloadSuccessResult(
-                in.readLong(),
-                in.readLong(),
-                in.readLong()
-            )
-        );
-        register(DefaultFileDownloadFailureResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-                out.writeList(v.getFailures());
-                out.writeLong(v.getBytesDownloaded());
-            },
-            in -> new DefaultFileDownloadFailureResult(
-                in.readLong(),
-                in.readLong(),
-                in.readList(InternalFailure.class),
-                in.readLong()
-            )
-        );
-        register(NotFoundFileDownloadSuccessResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-            },
-            in -> new NotFoundFileDownloadSuccessResult(
-                in.readLong(),
-                in.readLong()
-            )
-        );
-        register(DefaultTaskSuccessResult.class,
-            (out, v) -> {
-                writeTaskSuccess(out, v);
-            },
-            BuildEventPayloadSerializer::readTaskSuccess
-        );
-        register(DefaultJavaCompileTaskSuccessResult.class,
-            (out, v) -> {
-                writeTaskSuccess(out, v);
-                out.writeList(v.getAnnotationProcessorResults());
-            },
-            in -> new DefaultJavaCompileTaskSuccessResult(
-                readTaskSuccess(in),
-                in.readList(InternalAnnotationProcessorResult.class)
-            )
-        );
-        register(DefaultTaskFailureResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-                out.writeList(v.getFailures());
-                out.writeBoolean(v.isIncremental());
-                out.writeStringList(v.getExecutionReasons());
-            },
-            in -> new DefaultTaskFailureResult(
-                in.readLong(),
-                in.readLong(),
-                in.readList(InternalFailure.class),
-                in.readBoolean(),
-                in.readStringList()
-            )
-        );
-        register(DefaultTaskSkippedResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-                out.writeNullableString(v.getSkipMessage());
-                out.writeBoolean(v.isIncremental());
-            },
-            in -> new DefaultTaskSkippedResult(
-                in.readLong(),
-                in.readLong(),
-                in.readNullableString(),
-                in.readBoolean()
-            )
-        );
-        register(DefaultTestSuccessResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-            },
-            in -> new DefaultTestSuccessResult(
-                in.readLong(),
-                in.readLong()
-            )
-        );
-        register(DefaultTestSkippedResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-            },
-            in -> new DefaultTestSkippedResult(
-                in.readLong(),
-                in.readLong()
-            )
-        );
-        register(DefaultTestFailureResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-                out.writeList(v.getFailures());
-            },
-            in -> new DefaultTestFailureResult(
-                in.readLong(),
-                in.readLong(),
-                in.readList(InternalFailure.class)
-            )
-        );
-        register(DefaultTestOutputResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-                out.writeInt(v.getDestination());
-                out.writeNullableString(v.getMessage());
-            },
-            in -> new DefaultTestOutputResult(
-                in.readLong(),
-                in.readLong(),
-                in.readInt(),
-                in.readNullableString()
-            )
-        );
-        register(DefaultProjectConfigurationSuccessResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-                out.writeList(v.getPluginApplicationResults());
-            },
-            in -> new DefaultProjectConfigurationSuccessResult(
-                in.readLong(),
-                in.readLong(),
-                in.readList(InternalPluginApplicationResult.class)
-            )
-        );
-        register(DefaultProjectConfigurationFailureResult.class,
-            (out, v) -> {
-                out.writeLong(v.getStartTime());
-                out.writeLong(v.getEndTime());
-                out.writeList(v.getFailures());
-                out.writeList(v.getPluginApplicationResults());
-            },
-            in -> new DefaultProjectConfigurationFailureResult(
-                in.readLong(),
-                in.readLong(),
-                in.readList(InternalFailure.class),
-                in.readList(InternalPluginApplicationResult.class)
-            )
-        );
-        register(DefaultAnnotationProcessorResult.class,
-            (out, v) -> {
-                out.writeNullableString(v.getClassName());
-                out.writeNullableString(v.getType());
-                out.writeDuration(v.getDuration());
-            },
-            in -> new DefaultAnnotationProcessorResult(
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readDuration()
+    }
+
+    private static List<Codec<?>> resultCodecs() {
+        return Arrays.asList(
+            new Codec<>(DefaultSuccessResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                },
+                in -> new DefaultSuccessResult(
+                    in.readLong(),
+                    in.readLong()
+                )
+            ),
+            new Codec<>(DefaultFailureResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                    out.writeList(v.getFailures());
+                },
+                in -> new DefaultFailureResult(
+                    in.readLong(),
+                    in.readLong(),
+                    in.readList(InternalFailure.class)
+                )
+            ),
+            new Codec<>(DefaultFileDownloadSuccessResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                    out.writeLong(v.getBytesDownloaded());
+                },
+                in -> new DefaultFileDownloadSuccessResult(
+                    in.readLong(),
+                    in.readLong(),
+                    in.readLong()
+                )
+            ),
+            new Codec<>(DefaultFileDownloadFailureResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                    out.writeList(v.getFailures());
+                    out.writeLong(v.getBytesDownloaded());
+                },
+                in -> new DefaultFileDownloadFailureResult(
+                    in.readLong(),
+                    in.readLong(),
+                    in.readList(InternalFailure.class),
+                    in.readLong()
+                )
+            ),
+            new Codec<>(NotFoundFileDownloadSuccessResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                },
+                in -> new NotFoundFileDownloadSuccessResult(
+                    in.readLong(),
+                    in.readLong()
+                )
+            ),
+            new Codec<>(DefaultTaskSuccessResult.class,
+                (out, v) -> {
+                    writeTaskSuccess(out, v);
+                },
+                BuildEventPayloadSerializer::readTaskSuccess
+            ),
+            new Codec<>(DefaultJavaCompileTaskSuccessResult.class,
+                (out, v) -> {
+                    writeTaskSuccess(out, v);
+                    out.writeList(v.getAnnotationProcessorResults());
+                },
+                in -> new DefaultJavaCompileTaskSuccessResult(
+                    readTaskSuccess(in),
+                    in.readList(InternalAnnotationProcessorResult.class)
+                )
+            ),
+            new Codec<>(DefaultTaskFailureResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                    out.writeList(v.getFailures());
+                    out.writeBoolean(v.isIncremental());
+                    out.writeStringList(v.getExecutionReasons());
+                },
+                in -> new DefaultTaskFailureResult(
+                    in.readLong(),
+                    in.readLong(),
+                    in.readList(InternalFailure.class),
+                    in.readBoolean(),
+                    in.readStringList()
+                )
+            ),
+            new Codec<>(DefaultTaskSkippedResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                    out.writeNullableString(v.getSkipMessage());
+                    out.writeBoolean(v.isIncremental());
+                },
+                in -> new DefaultTaskSkippedResult(
+                    in.readLong(),
+                    in.readLong(),
+                    in.readNullableString(),
+                    in.readBoolean()
+                )
+            ),
+            new Codec<>(DefaultTestSuccessResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                },
+                in -> new DefaultTestSuccessResult(
+                    in.readLong(),
+                    in.readLong()
+                )
+            ),
+            new Codec<>(DefaultTestSkippedResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                },
+                in -> new DefaultTestSkippedResult(
+                    in.readLong(),
+                    in.readLong()
+                )
+            ),
+            new Codec<>(DefaultTestFailureResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                    out.writeList(v.getFailures());
+                },
+                in -> new DefaultTestFailureResult(
+                    in.readLong(),
+                    in.readLong(),
+                    in.readList(InternalFailure.class)
+                )
+            ),
+            new Codec<>(DefaultTestOutputResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                    out.writeInt(v.getDestination());
+                    out.writeNullableString(v.getMessage());
+                },
+                in -> new DefaultTestOutputResult(
+                    in.readLong(),
+                    in.readLong(),
+                    in.readInt(),
+                    in.readNullableString()
+                )
+            ),
+            new Codec<>(DefaultProjectConfigurationSuccessResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                    out.writeList(v.getPluginApplicationResults());
+                },
+                in -> new DefaultProjectConfigurationSuccessResult(
+                    in.readLong(),
+                    in.readLong(),
+                    in.readList(InternalPluginApplicationResult.class)
+                )
+            ),
+            new Codec<>(DefaultProjectConfigurationFailureResult.class,
+                (out, v) -> {
+                    out.writeLong(v.getStartTime());
+                    out.writeLong(v.getEndTime());
+                    out.writeList(v.getFailures());
+                    out.writeList(v.getPluginApplicationResults());
+                },
+                in -> new DefaultProjectConfigurationFailureResult(
+                    in.readLong(),
+                    in.readLong(),
+                    in.readList(InternalFailure.class),
+                    in.readList(InternalPluginApplicationResult.class)
+                )
+            ),
+            new Codec<>(DefaultAnnotationProcessorResult.class,
+                (out, v) -> {
+                    out.writeNullableString(v.getClassName());
+                    out.writeNullableString(v.getType());
+                    out.writeDuration(v.getDuration());
+                },
+                in -> new DefaultAnnotationProcessorResult(
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readDuration()
+                )
             )
         );
     }
@@ -653,81 +679,83 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
         );
     }
 
-    private static void registerFailures() {
-        register(DefaultFailure.class,
-            (out, v) -> {
-                out.writeNullableString(v.getMessage());
-                out.writeNullableString(v.getFullDescription());
-                out.writeNullableString(v.getOwnDescription());
-                out.writeList(v.getCauses());
-                out.writeList(v.getProblems());
-            },
-            in -> new DefaultFailure(
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readList(InternalFailure.class),
-                in.readList(InternalBasicProblemDetailsVersion3.class)
-            )
-        );
-        register(DefaultTestAssertionFailure.class,
-            (out, v) -> {
-                writeTestFailure(out, v);
-                out.writeNullableString(v.getExpected());
-                out.writeNullableString(v.getActual());
-            },
-            in -> {
-                String message = in.readNullableString();
-                String description = in.readNullableString();
-                List<InternalFailure> causes = in.readList(InternalFailure.class);
-                String className = in.readNullableString();
-                String stacktrace = in.readNullableString();
-                return new DefaultTestAssertionFailure(
-                    message,
-                    description,
-                    causes,
+    private static List<Codec<?>> failureCodecs() {
+        return Arrays.asList(
+            new Codec<>(DefaultFailure.class,
+                (out, v) -> {
+                    out.writeNullableString(v.getMessage());
+                    out.writeNullableString(v.getFullDescription());
+                    out.writeNullableString(v.getOwnDescription());
+                    out.writeList(v.getCauses());
+                    out.writeList(v.getProblems());
+                },
+                in -> new DefaultFailure(
                     in.readNullableString(),
                     in.readNullableString(),
-                    className,
-                    stacktrace
-                );
-            }
-        );
-        register(DefaultFileComparisonTestAssertionFailure.class,
-            (out, v) -> {
-                writeTestFailure(out, v);
-                out.writeNullableString(v.getExpected());
-                out.writeNullableString(v.getActual());
-                out.writeNullableBinary(v.getExpectedContent());
-                out.writeNullableBinary(v.getActualContent());
-            },
-            in -> {
-                String message = in.readNullableString();
-                String description = in.readNullableString();
-                List<InternalFailure> causes = in.readList(InternalFailure.class);
-                String className = in.readNullableString();
-                String stacktrace = in.readNullableString();
-                return new DefaultFileComparisonTestAssertionFailure(
-                    message,
-                    description,
-                    causes,
+                    in.readNullableString(),
+                    in.readList(InternalFailure.class),
+                    in.readList(InternalBasicProblemDetailsVersion3.class)
+                )
+            ),
+            new Codec<>(DefaultTestAssertionFailure.class,
+                (out, v) -> {
+                    writeTestFailure(out, v);
+                    out.writeNullableString(v.getExpected());
+                    out.writeNullableString(v.getActual());
+                },
+                in -> {
+                    String message = in.readNullableString();
+                    String description = in.readNullableString();
+                    List<InternalFailure> causes = in.readList(InternalFailure.class);
+                    String className = in.readNullableString();
+                    String stacktrace = in.readNullableString();
+                    return new DefaultTestAssertionFailure(
+                        message,
+                        description,
+                        causes,
+                        in.readNullableString(),
+                        in.readNullableString(),
+                        className,
+                        stacktrace
+                    );
+                }
+            ),
+            new Codec<>(DefaultFileComparisonTestAssertionFailure.class,
+                (out, v) -> {
+                    writeTestFailure(out, v);
+                    out.writeNullableString(v.getExpected());
+                    out.writeNullableString(v.getActual());
+                    out.writeNullableBinary(v.getExpectedContent());
+                    out.writeNullableBinary(v.getActualContent());
+                },
+                in -> {
+                    String message = in.readNullableString();
+                    String description = in.readNullableString();
+                    List<InternalFailure> causes = in.readList(InternalFailure.class);
+                    String className = in.readNullableString();
+                    String stacktrace = in.readNullableString();
+                    return new DefaultFileComparisonTestAssertionFailure(
+                        message,
+                        description,
+                        causes,
+                        in.readNullableString(),
+                        in.readNullableString(),
+                        className,
+                        stacktrace,
+                        in.readNullableBinary(),
+                        in.readNullableBinary()
+                    );
+                }
+            ),
+            new Codec<>(DefaultTestFrameworkFailure.class,
+                BuildEventPayloadSerializer::writeTestFailure,
+                in -> new DefaultTestFrameworkFailure(
                     in.readNullableString(),
                     in.readNullableString(),
-                    className,
-                    stacktrace,
-                    in.readNullableBinary(),
-                    in.readNullableBinary()
-                );
-            }
-        );
-        register(DefaultTestFrameworkFailure.class,
-            BuildEventPayloadSerializer::writeTestFailure,
-            in -> new DefaultTestFrameworkFailure(
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readList(InternalFailure.class),
-                in.readNullableString(),
-                in.readNullableString()
+                    in.readList(InternalFailure.class),
+                    in.readNullableString(),
+                    in.readNullableString()
+                )
             )
         );
     }
@@ -740,276 +768,276 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
         out.writeNullableString(v.getStacktrace());
     }
 
-    private static void registerProblems() {
-        register(DefaultProblemDetails.class,
-            (out, v) -> {
-                out.writeObject(v.getDefinition());
-                out.writeObject(v.getDetails());
-                out.writeObject(v.getContextualLabel());
-                out.writeList(v.getOriginLocations());
-                out.writeList(v.getContextualLocations());
-                out.writeList(v.getSolutions());
-                out.writeObject(v.getAdditionalData());
-                out.writeObject(v.getFailure());
-            },
-            in -> new DefaultProblemDetails(
-                in.readObject(InternalProblemDefinition.class),
-                in.readNullableObject(InternalDetails.class),
-                in.readNullableObject(InternalContextualLabel.class),
-                in.readList(InternalLocation.class),
-                in.readList(InternalLocation.class),
-                in.readList(InternalSolution.class),
-                in.readNullableObject(InternalAdditionalData.class),
-                in.readNullableObject(InternalFailure.class)
-            )
-        );
-        register(DefaultProblemsSummariesDetails.class,
-            (out, v) -> out.writeList(v.getProblemIdCounts()),
-            in -> new DefaultProblemsSummariesDetails(in.readList(InternalProblemSummary.class))
-        );
-        register(DefaultProblemSummary.class,
-            (out, v) -> {
-                out.writeObject(v.getProblemId());
-                out.writeNullableInt(v.getCount());
-            },
-            in -> new DefaultProblemSummary(
-                in.readObject(InternalProblemId.class),
-                in.readNullableInt()
-            )
-        );
-        register(DefaultProblemDefinition.class,
-            (out, v) -> {
-                out.writeObject(v.getId());
-                out.writeObject(v.getSeverity());
-                out.writeObject(v.getDocumentationLink());
-            },
-            in -> new DefaultProblemDefinition(
-                in.readObject(InternalProblemId.class),
-                in.readObject(InternalSeverity.class),
-                in.readNullableObject(InternalDocumentationLink.class)
-            )
-        );
-        register(DefaultProblemId.class,
-            (out, v) -> {
-                out.writeNullableString(v.getName());
-                out.writeNullableString(v.getDisplayName());
-                out.writeObject(v.getGroup());
-            },
-            in -> new DefaultProblemId(
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readNullableObject(InternalProblemGroup.class)
-            )
-        );
-        register(DefaultProblemGroup.class,
-            (out, v) -> {
-                out.writeNullableString(v.getName());
-                out.writeNullableString(v.getDisplayName());
-                out.writeObject(v.getParent());
-            },
-            in -> new DefaultProblemGroup(
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readNullableObject(InternalProblemGroup.class)
-            )
-        );
-        register(DefaultSeverity.class,
-            (out, v) -> out.writeInt(v.getSeverity()),
-            in -> new DefaultSeverity(in.readInt())
-        );
-        register(DefaultDocumentationLink.class,
-            (out, v) -> out.writeNullableString(v.getUrl()),
-            in -> new DefaultDocumentationLink(in.readNullableString())
-        );
-        register(DefaultDetails.class,
-            (out, v) -> out.writeNullableString(v.getDetails()),
-            in -> new DefaultDetails(in.readNullableString())
-        );
-        register(DefaultContextualLabel.class,
-            (out, v) -> out.writeNullableString(v.getContextualLabel()),
-            in -> new DefaultContextualLabel(in.readNullableString())
-        );
-        register(DefaultLabel.class,
-            (out, v) -> out.writeNullableString(v.getLabel()),
-            in -> new DefaultLabel(in.readNullableString())
-        );
-        register(DefaultSolution.class,
-            (out, v) -> out.writeNullableString(v.getSolution()),
-            in -> new DefaultSolution(in.readNullableString())
-        );
-        register(DefaultFileLocation.class,
-            (out, v) -> out.writeNullableString(v.getPath()),
-            in -> new DefaultFileLocation(in.readNullableString())
-        );
-        register(DefaultLineInFileLocation.class,
-            (out, v) -> {
-                out.writeNullableString(v.getPath());
-                out.writeInt(v.getLine());
-                out.writeInt(v.getColumn());
-                out.writeInt(v.getLength());
-            },
-            in -> new DefaultLineInFileLocation(
-                in.readNullableString(),
-                in.readInt(),
-                in.readInt(),
-                in.readInt()
-            )
-        );
-        register(DefaultOffsetInFileLocation.class,
-            (out, v) -> {
-                out.writeNullableString(v.getPath());
-                out.writeInt(v.getOffset());
-                out.writeInt(v.getLength());
-            },
-            in -> new DefaultOffsetInFileLocation(
-                in.readNullableString(),
-                in.readInt(),
-                in.readInt()
-            )
-        );
-        register(DefaultPluginIdLocation.class,
-            (out, v) -> out.writeNullableString(v.getPluginId()),
-            in -> new DefaultPluginIdLocation(in.readNullableString())
-        );
-        register(DefaultTaskPathLocation.class,
-            (out, v) -> out.writeNullableString(v.getBuildTreePath()),
-            in -> new DefaultTaskPathLocation(in.readNullableString())
-        );
-        register(DefaultInternalAdditionalData.class,
-            (out, v) -> out.writeStringValuedMap(v.getAsMap()),
-            in -> new DefaultInternalAdditionalData(in.readStringValuedMap())
-        );
-        register(DefaultInternalPayloadSerializedAdditionalData.class,
-            (out, v) -> {
-                out.writeNullableBinary(v.getBytesForIsolatadObject());
-                out.writePayload((SerializedPayload) v.getSerializedType());
-            },
-            in -> new DefaultInternalPayloadSerializedAdditionalData(
-                in.readNullableBinary(),
-                in.readPayload()
-            )
-        );
-    }
-
-    private static void registerPlugins() {
-        register(DefaultBinaryPluginIdentifier.class,
-            (out, v) -> {
-                out.writeNullableString(v.getDisplayName());
-                out.writeNullableString(v.getClassName());
-                out.writeNullableString(v.getPluginId());
-            },
-            in -> new DefaultBinaryPluginIdentifier(
-                in.readNullableString(),
-                in.readNullableString(),
-                in.readNullableString()
-            )
-        );
-        register(DefaultScriptPluginIdentifier.class,
-            (out, v) -> {
-                out.writeNullableString(v.getDisplayName());
-                out.writeUri(v.getUri());
-            },
-            in -> new DefaultScriptPluginIdentifier(
-                in.readNullableString(),
-                in.readUri()
-            )
-        );
-        register(DefaultPluginApplicationResult.class,
-            (out, v) -> {
-                out.writeObject(v.getPlugin());
-                out.writeDuration(v.getTotalConfigurationTime());
-            },
-            in -> new DefaultPluginApplicationResult(
-                in.readObject(InternalPluginIdentifier.class),
-                in.readDuration()
+    private static List<Codec<?>> problemCodecs() {
+        return Arrays.asList(
+            new Codec<>(DefaultProblemDetails.class,
+                (out, v) -> {
+                    out.writeObject(v.getDefinition());
+                    out.writeObject(v.getDetails());
+                    out.writeObject(v.getContextualLabel());
+                    out.writeList(v.getOriginLocations());
+                    out.writeList(v.getContextualLocations());
+                    out.writeList(v.getSolutions());
+                    out.writeObject(v.getAdditionalData());
+                    out.writeObject(v.getFailure());
+                },
+                in -> new DefaultProblemDetails(
+                    in.readObject(InternalProblemDefinition.class),
+                    in.readNullableObject(InternalDetails.class),
+                    in.readNullableObject(InternalContextualLabel.class),
+                    in.readList(InternalLocation.class),
+                    in.readList(InternalLocation.class),
+                    in.readList(InternalSolution.class),
+                    in.readNullableObject(InternalAdditionalData.class),
+                    in.readNullableObject(InternalFailure.class)
+                )
+            ),
+            new Codec<>(DefaultProblemsSummariesDetails.class,
+                (out, v) -> out.writeList(v.getProblemIdCounts()),
+                in -> new DefaultProblemsSummariesDetails(in.readList(InternalProblemSummary.class))
+            ),
+            new Codec<>(DefaultProblemSummary.class,
+                (out, v) -> {
+                    out.writeObject(v.getProblemId());
+                    out.writeNullableInt(v.getCount());
+                },
+                in -> new DefaultProblemSummary(
+                    in.readObject(InternalProblemId.class),
+                    in.readNullableInt()
+                )
+            ),
+            new Codec<>(DefaultProblemDefinition.class,
+                (out, v) -> {
+                    out.writeObject(v.getId());
+                    out.writeObject(v.getSeverity());
+                    out.writeObject(v.getDocumentationLink());
+                },
+                in -> new DefaultProblemDefinition(
+                    in.readObject(InternalProblemId.class),
+                    in.readObject(InternalSeverity.class),
+                    in.readNullableObject(InternalDocumentationLink.class)
+                )
+            ),
+            new Codec<>(DefaultProblemId.class,
+                (out, v) -> {
+                    out.writeNullableString(v.getName());
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeObject(v.getGroup());
+                },
+                in -> new DefaultProblemId(
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readNullableObject(InternalProblemGroup.class)
+                )
+            ),
+            new Codec<>(DefaultProblemGroup.class,
+                (out, v) -> {
+                    out.writeNullableString(v.getName());
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeObject(v.getParent());
+                },
+                in -> new DefaultProblemGroup(
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readNullableObject(InternalProblemGroup.class)
+                )
+            ),
+            new Codec<>(DefaultSeverity.class,
+                (out, v) -> out.writeInt(v.getSeverity()),
+                in -> new DefaultSeverity(in.readInt())
+            ),
+            new Codec<>(DefaultDocumentationLink.class,
+                (out, v) -> out.writeNullableString(v.getUrl()),
+                in -> new DefaultDocumentationLink(in.readNullableString())
+            ),
+            new Codec<>(DefaultDetails.class,
+                (out, v) -> out.writeNullableString(v.getDetails()),
+                in -> new DefaultDetails(in.readNullableString())
+            ),
+            new Codec<>(DefaultContextualLabel.class,
+                (out, v) -> out.writeNullableString(v.getContextualLabel()),
+                in -> new DefaultContextualLabel(in.readNullableString())
+            ),
+            new Codec<>(DefaultLabel.class,
+                (out, v) -> out.writeNullableString(v.getLabel()),
+                in -> new DefaultLabel(in.readNullableString())
+            ),
+            new Codec<>(DefaultSolution.class,
+                (out, v) -> out.writeNullableString(v.getSolution()),
+                in -> new DefaultSolution(in.readNullableString())
+            ),
+            new Codec<>(DefaultFileLocation.class,
+                (out, v) -> out.writeNullableString(v.getPath()),
+                in -> new DefaultFileLocation(in.readNullableString())
+            ),
+            new Codec<>(DefaultLineInFileLocation.class,
+                (out, v) -> {
+                    out.writeNullableString(v.getPath());
+                    out.writeInt(v.getLine());
+                    out.writeInt(v.getColumn());
+                    out.writeInt(v.getLength());
+                },
+                in -> new DefaultLineInFileLocation(
+                    in.readNullableString(),
+                    in.readInt(),
+                    in.readInt(),
+                    in.readInt()
+                )
+            ),
+            new Codec<>(DefaultOffsetInFileLocation.class,
+                (out, v) -> {
+                    out.writeNullableString(v.getPath());
+                    out.writeInt(v.getOffset());
+                    out.writeInt(v.getLength());
+                },
+                in -> new DefaultOffsetInFileLocation(
+                    in.readNullableString(),
+                    in.readInt(),
+                    in.readInt()
+                )
+            ),
+            new Codec<>(DefaultPluginIdLocation.class,
+                (out, v) -> out.writeNullableString(v.getPluginId()),
+                in -> new DefaultPluginIdLocation(in.readNullableString())
+            ),
+            new Codec<>(DefaultTaskPathLocation.class,
+                (out, v) -> out.writeNullableString(v.getBuildTreePath()),
+                in -> new DefaultTaskPathLocation(in.readNullableString())
+            ),
+            new Codec<>(DefaultInternalAdditionalData.class,
+                (out, v) -> out.writeStringValuedMap(v.getAsMap()),
+                in -> new DefaultInternalAdditionalData(in.readStringValuedMap())
+            ),
+            new Codec<>(DefaultInternalPayloadSerializedAdditionalData.class,
+                (out, v) -> {
+                    out.writeNullableBinary(v.getBytesForIsolatadObject());
+                    out.writePayload((SerializedPayload) v.getSerializedType());
+                },
+                in -> new DefaultInternalPayloadSerializedAdditionalData(
+                    in.readNullableBinary(),
+                    in.readPayload()
+                )
             )
         );
     }
 
-    private static void registerTestSources() {
-        register(DefaultClassSource.class,
-            (out, v) -> out.writeNullableString(v.getClassName()),
-            in -> new DefaultClassSource(in.readNullableString())
-        );
-        register(DefaultMethodSource.class,
-            (out, v) -> {
-                out.writeNullableString(v.getClassName());
-                out.writeNullableString(v.getMethodName());
-            },
-            in -> new DefaultMethodSource(
-                in.readNullableString(),
-                in.readNullableString()
-            )
-        );
-        register(DefaultFileSource.class,
-            (out, v) -> {
-                out.writeFile(v.getFile());
-                out.writeObject(v.getPosition());
-            },
-            in -> new DefaultFileSource(
-                in.readFile(),
-                in.readNullableObject(InternalFilePosition.class)
-            )
-        );
-        register(DefaultDirectorySource.class,
-            (out, v) -> out.writeFile(v.getFile()),
-            in -> new DefaultDirectorySource(in.readFile())
-        );
-        register(DefaultClasspathResourceSource.class,
-            (out, v) -> {
-                out.writeNullableString(v.getClasspathResourceName());
-                out.writeObject(v.getPosition());
-            },
-            in -> new DefaultClasspathResourceSource(
-                in.readNullableString(),
-                in.readNullableObject(InternalFilePosition.class)
-            )
-        );
-        register(DefaultNoSource.class,
-            (out, v) -> {
-            },
-            in -> (DefaultNoSource) DefaultNoSource.getInstance()
-        );
-        register(DefaultOtherSource.class,
-            (out, v) -> {
-            },
-            in -> (DefaultOtherSource) DefaultOtherSource.getInstance()
-        );
-        register(DefaultFilePosition.class,
-            (out, v) -> {
-                out.writeInt(v.getLine());
-                out.writeNullableInt(v.getColumn());
-            },
-            in -> new DefaultFilePosition(
-                in.readInt(),
-                in.readNullableInt()
+    private static List<Codec<?>> pluginCodecs() {
+        return Arrays.asList(
+            new Codec<>(DefaultBinaryPluginIdentifier.class,
+                (out, v) -> {
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeNullableString(v.getClassName());
+                    out.writeNullableString(v.getPluginId());
+                },
+                in -> new DefaultBinaryPluginIdentifier(
+                    in.readNullableString(),
+                    in.readNullableString(),
+                    in.readNullableString()
+                )
+            ),
+            new Codec<>(DefaultScriptPluginIdentifier.class,
+                (out, v) -> {
+                    out.writeNullableString(v.getDisplayName());
+                    out.writeUri(v.getUri());
+                },
+                in -> new DefaultScriptPluginIdentifier(
+                    in.readNullableString(),
+                    in.readUri()
+                )
+            ),
+            new Codec<>(DefaultPluginApplicationResult.class,
+                (out, v) -> {
+                    out.writeObject(v.getPlugin());
+                    out.writeDuration(v.getTotalConfigurationTime());
+                },
+                in -> new DefaultPluginApplicationResult(
+                    in.readObject(InternalPluginIdentifier.class),
+                    in.readDuration()
+                )
             )
         );
     }
 
-    private static void registerActionResults() {
-        register(PhasedBuildActionResult.class,
-            (out, v) -> {
-                out.writePayload(v.result);
-                out.writeNullableString(v.phase.name());
-            },
-            in -> new PhasedBuildActionResult(
-                in.readPayload(),
-                PhasedActionResult.Phase.valueOf(in.readNullableString())
+    private static List<Codec<?>> testSourceCodecs() {
+        return Arrays.asList(
+            new Codec<>(DefaultClassSource.class,
+                (out, v) -> out.writeNullableString(v.getClassName()),
+                in -> new DefaultClassSource(in.readNullableString())
+            ),
+            new Codec<>(DefaultMethodSource.class,
+                (out, v) -> {
+                    out.writeNullableString(v.getClassName());
+                    out.writeNullableString(v.getMethodName());
+                },
+                in -> new DefaultMethodSource(
+                    in.readNullableString(),
+                    in.readNullableString()
+                )
+            ),
+            new Codec<>(DefaultFileSource.class,
+                (out, v) -> {
+                    out.writeFile(v.getFile());
+                    out.writeObject(v.getPosition());
+                },
+                in -> new DefaultFileSource(
+                    in.readFile(),
+                    in.readNullableObject(InternalFilePosition.class)
+                )
+            ),
+            new Codec<>(DefaultDirectorySource.class,
+                (out, v) -> out.writeFile(v.getFile()),
+                in -> new DefaultDirectorySource(in.readFile())
+            ),
+            new Codec<>(DefaultClasspathResourceSource.class,
+                (out, v) -> {
+                    out.writeNullableString(v.getClasspathResourceName());
+                    out.writeObject(v.getPosition());
+                },
+                in -> new DefaultClasspathResourceSource(
+                    in.readNullableString(),
+                    in.readNullableObject(InternalFilePosition.class)
+                )
+            ),
+            new Codec<>(DefaultNoSource.class,
+                (out, v) -> {
+                },
+                in -> (DefaultNoSource) DefaultNoSource.getInstance()
+            ),
+            new Codec<>(DefaultOtherSource.class,
+                (out, v) -> {
+                },
+                in -> (DefaultOtherSource) DefaultOtherSource.getInstance()
+            ),
+            new Codec<>(DefaultFilePosition.class,
+                (out, v) -> {
+                    out.writeInt(v.getLine());
+                    out.writeNullableInt(v.getColumn());
+                },
+                in -> new DefaultFilePosition(
+                    in.readInt(),
+                    in.readNullableInt()
+                )
             )
-        );
-        register(StreamedValue.class,
-            (out, v) -> out.writePayload(v.getSerializedModel()),
-            in -> new StreamedValue(in.readPayload())
         );
     }
 
-    private static <T> void register(Class<T> type, WriteAction<T> write, ReadAction<T> read) {
-        Codec<T> codec = new Codec<T>(FIRST_TYPE_TAG + Codecs.BY_TAG.size(), write, read);
-        if (Codecs.BY_TYPE.put(type, codec) != null) {
-            throw new IllegalStateException("Duplicate codec for " + type.getName());
-        }
-        Codecs.BY_TAG.add(codec);
+    private static List<Codec<?>> actionResultCodecs() {
+        return Arrays.asList(
+            new Codec<>(PhasedBuildActionResult.class,
+                (out, v) -> {
+                    out.writePayload(v.result);
+                    out.writeString(v.phase.name());
+                },
+                in -> new PhasedBuildActionResult(
+                    in.readPayload(),
+                    PhasedActionResult.Phase.valueOf(in.readString())
+                )
+            ),
+            new Codec<>(StreamedValue.class,
+                (out, v) -> out.writePayload(v.getSerializedModel()),
+                in -> new StreamedValue(in.readPayload())
+            )
+        );
     }
 
     private interface WriteAction<T> {
@@ -1021,12 +1049,12 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
     }
 
     private static final class Codec<T> {
-        final int tag;
+        final Class<T> type;
         final WriteAction<T> write;
         final ReadAction<T> read;
 
-        Codec(int tag, WriteAction<T> write, ReadAction<T> read) {
-            this.tag = tag;
+        Codec(Class<T> type, WriteAction<T> write, ReadAction<T> read) {
+            this.type = type;
             this.write = write;
             this.read = read;
         }
@@ -1035,7 +1063,7 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
     private static final class Writer {
         private final Encoder encoder;
         private final SerializedPayloadSerializer payloadSerializer;
-        private final IdentityHashMap<Object, Integer> written = new IdentityHashMap<Object, Integer>();
+        private final IdentityHashMap<Object, Integer> written = new IdentityHashMap<>();
 
         Writer(Encoder encoder, SerializedPayloadSerializer payloadSerializer) {
             this.encoder = encoder;
@@ -1053,12 +1081,10 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
                 encoder.writeSmallInt(index);
                 return;
             }
+            int tag = Codecs.tagFor(value);
             @SuppressWarnings("unchecked")
-            Codec<Object> codec = (Codec<Object>) Codecs.BY_TYPE.get(value.getClass());
-            if (codec == null) {
-                throw new IllegalArgumentException("Cannot serialize a build event payload of type " + value.getClass().getName());
-            }
-            encoder.writeSmallInt(codec.tag);
+            Codec<Object> codec = (Codec<Object>) Codecs.forTag(tag);
+            encoder.writeSmallInt(tag);
             codec.write.write(this, value);
             // Registered after the body, matching the reader, which can only register an object once it is constructed
             written.put(value, written.size());
@@ -1148,6 +1174,10 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
             }
         }
 
+        void writeString(String value) throws Exception {
+            encoder.writeString(value);
+        }
+
         void writeNullableString(@Nullable String value) throws Exception {
             encoder.writeNullableString(value);
         }
@@ -1168,7 +1198,7 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
     private static final class Reader {
         private final Decoder decoder;
         private final SerializedPayloadSerializer payloadSerializer;
-        private final List<Object> read = new ArrayList<Object>();
+        private final List<Object> read = new ArrayList<>();
 
         Reader(Decoder decoder, SerializedPayloadSerializer payloadSerializer) {
             this.decoder = decoder;
@@ -1195,11 +1225,7 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
                 }
                 value = read.get(index);
             } else {
-                int codecIndex = tag - FIRST_TYPE_TAG;
-                if (codecIndex < 0 || codecIndex >= Codecs.BY_TAG.size()) {
-                    throw new IllegalArgumentException("Unexpected build event type tag " + tag);
-                }
-                value = Codecs.BY_TAG.get(codecIndex).read.read(this);
+                value = Codecs.forTag(tag).read.read(this);
                 read.add(value);
             }
             if (!expectedType.isInstance(value)) {
@@ -1213,7 +1239,7 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
                 return null;
             }
             int size = decoder.readSmallInt();
-            List<T> values = new ArrayList<T>();
+            List<T> values = new ArrayList<>();
             for (int i = 0; i < size; i++) {
                 values.add(readNullableObject(elementType));
             }
@@ -1222,7 +1248,7 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
 
         <T> @Nullable Set<T> readSet(Class<T> elementType) throws Exception {
             List<T> values = readList(elementType);
-            return values == null ? null : new LinkedHashSet<T>(values);
+            return values == null ? null : new LinkedHashSet<>(values);
         }
 
         @Nullable List<String> readStringList() throws Exception {
@@ -1230,7 +1256,7 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
                 return null;
             }
             int size = decoder.readSmallInt();
-            List<String> values = new ArrayList<String>();
+            List<String> values = new ArrayList<>();
             for (int i = 0; i < size; i++) {
                 values.add(decoder.readNullableString());
             }
@@ -1239,7 +1265,7 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
 
         Map<String, Object> readStringValuedMap() throws Exception {
             int size = decoder.readSmallInt();
-            Map<String, Object> values = new LinkedHashMap<String, Object>();
+            Map<String, Object> values = new LinkedHashMap<>();
             for (int i = 0; i < size; i++) {
                 values.put(decoder.readString(), decoder.readNullableString());
             }
@@ -1274,6 +1300,14 @@ public class BuildEventPayloadSerializer implements Serializer<Object> {
 
         byte @Nullable [] readNullableBinary() throws Exception {
             return decoder.readBoolean() ? decoder.readBinary() : null;
+        }
+
+        String readString() throws Exception {
+            String value = decoder.readNullableString();
+            if (value == null) {
+                throw new IllegalArgumentException("Unexpected null where a string was expected");
+            }
+            return value;
         }
 
         @Nullable String readNullableString() throws Exception {

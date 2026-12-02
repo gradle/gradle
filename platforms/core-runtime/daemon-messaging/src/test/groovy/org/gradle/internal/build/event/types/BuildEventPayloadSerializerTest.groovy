@@ -25,6 +25,7 @@ import org.gradle.internal.build.event.types.test.source.DefaultNoSource
 import org.gradle.internal.build.event.types.test.source.DefaultOtherSource
 import org.gradle.internal.operations.OperationIdentifier
 import org.gradle.internal.serialize.SerializerSpec
+import org.gradle.internal.serialize.kryo.KryoBackedEncoder
 import org.gradle.tooling.internal.protocol.PhasedActionResult
 import org.gradle.tooling.internal.provider.PhasedBuildActionResult
 import org.gradle.tooling.internal.provider.serialization.SerializedPayload
@@ -33,6 +34,8 @@ import org.gradle.tooling.internal.provider.serialization.StreamedValue
 import spock.lang.Shared
 
 import java.time.Duration
+
+import static org.assertj.core.api.Assertions.assertThat
 
 class BuildEventPayloadSerializerTest extends SerializerSpec {
     def serializer = new BuildEventPayloadSerializer()
@@ -70,8 +73,7 @@ class BuildEventPayloadSerializerTest extends SerializerSpec {
         def result = serialize(value, serializer)
 
         then:
-        result.class == value.class
-        toBytes(result, serializer) == toBytes(value, serializer)
+        assertThat(result).usingRecursiveComparison().withStrictTypeChecking().isEqualTo(value)
 
         where:
         value << [
@@ -83,7 +85,7 @@ class BuildEventPayloadSerializerTest extends SerializerSpec {
             new DefaultOperationStartedProgressEvent(1, new DefaultProjectConfigurationDescriptor(id, "Configure", parentId, new File("root"), ":")),
             new DefaultOperationFinishedProgressEvent(1, new DefaultProjectConfigurationDescriptor(id, "Configure", parentId, new File("root"), ":"),
                 new DefaultProjectConfigurationSuccessResult(1, 2, [new DefaultPluginApplicationResult(plugin, Duration.ofMillis(12)), new DefaultPluginApplicationResult(new DefaultScriptPluginIdentifier("script", new URI("file:/script.gradle")), Duration.ofNanos(5))])),
-            new DefaultOperationFinishedProgressEvent(1, descriptor, new DefaultProjectConfigurationFailureResult(1, 2, [failure], [])),
+            new DefaultOperationFinishedProgressEvent(1, descriptor, new DefaultProjectConfigurationFailureResult(1, 2, [failure], [new DefaultPluginApplicationResult(plugin, Duration.ofMillis(7))])),
             new DefaultOperationStartedProgressEvent(1, new DefaultTransformDescriptor(id, "Transform", parentId, "transformer", "subject", [taskDescriptor] as Set)),
             new DefaultOperationStartedProgressEvent(1, new DefaultWorkItemDescriptor(id, "org.example.Action", "Work", parentId)),
             new DefaultOperationStartedProgressEvent(1, new DefaultFileDownloadDescriptor(id, "download", "Download", parentId, new URI("https://example.com/a.jar"))),
@@ -93,9 +95,9 @@ class BuildEventPayloadSerializerTest extends SerializerSpec {
             new DefaultStatusEvent(1, new DefaultFileDownloadDescriptor(id, "download", "Download", parentId, new URI("https://example.com/a.jar")), 3, 4, "bytes"),
             new DefaultTaskStartedProgressEvent(1, taskDescriptor),
             new DefaultTaskFinishedProgressEvent(1, taskDescriptor, new DefaultTaskSuccessResult(1, 2, true, false, "UP-TO-DATE", true, ["reason"])),
-            new DefaultTaskFinishedProgressEvent(1, taskDescriptor, new DefaultJavaCompileTaskSuccessResult(new DefaultTaskSuccessResult(1, 2, false, false, "succeeded", false, null), [new DefaultAnnotationProcessorResult("Processor", "ISOLATING", Duration.ofMillis(3))])),
-            new DefaultTaskFinishedProgressEvent(1, taskDescriptor, new DefaultTaskFailureResult(1, 2, [failure], false, ["reason"])),
-            new DefaultTaskFinishedProgressEvent(1, taskDescriptor, new DefaultTaskSkippedResult(1, 2, "SKIPPED", false)),
+            new DefaultTaskFinishedProgressEvent(1, taskDescriptor, new DefaultJavaCompileTaskSuccessResult(new DefaultTaskSuccessResult(1, 2, false, true, "FROM-CACHE", false, ["cached"]), [new DefaultAnnotationProcessorResult("Processor", "ISOLATING", Duration.ofMillis(3))])),
+            new DefaultTaskFinishedProgressEvent(1, taskDescriptor, new DefaultTaskFailureResult(1, 2, [failure], true, ["reason"])),
+            new DefaultTaskFinishedProgressEvent(1, taskDescriptor, new DefaultTaskSkippedResult(1, 2, "SKIPPED", true)),
             new DefaultTestStartedProgressEvent(1, testDescriptor),
             new DefaultTestFinishedProgressEvent(1, testDescriptor, new DefaultTestSuccessResult(1, 2)),
             new DefaultTestFinishedProgressEvent(1, testDescriptor, new DefaultTestSkippedResult(1, 2)),
@@ -200,5 +202,23 @@ class BuildEventPayloadSerializerTest extends SerializerSpec {
         then:
         def e = thrown(IllegalArgumentException)
         e.message == "Unexpected back reference 0"
+    }
+
+    def "refuses to read a phased action result without a phase"() {
+        given:
+        def tag = toBytes(new PhasedBuildActionResult(null, PhasedActionResult.Phase.PROJECTS_LOADED), serializer)[0]
+        def bytes = new ByteArrayOutputStream()
+        def encoder = new KryoBackedEncoder(bytes)
+        encoder.writeSmallInt(tag)
+        encoder.writeBoolean(false)
+        encoder.writeNullableString(null)
+        encoder.flush()
+
+        when:
+        fromBytes(bytes.toByteArray(), serializer)
+
+        then:
+        def e = thrown(IllegalArgumentException)
+        e.message == "Unexpected null where a string was expected"
     }
 }
