@@ -554,14 +554,14 @@ private void addGoogleServicesJson(File outputDirectory) {
 performanceTest.registerTestProject("excludeRuleMergingBuild", RemoteProject) {
     remoteUri = 'https://github.com/gradle/performance-comparisons.git'
     // From master branch
-    ref = "b0eb05ab058e55e3aad5935d499c9079284c2592"
+    ref = "4401d474e97aff35261f61b5916196b906215858"
     subdirectory = 'exclude-merging'
 }
 
 performanceTest.registerTestProject("springBootApp", RemoteProject) {
     remoteUri = 'https://github.com/gradle/performance-comparisons.git'
     // From master branch
-    ref = "e53dc7182fafcf9fedf07920cbbea8b40ee4eef4"
+    ref = "4401d474e97aff35261f61b5916196b906215858"
     subdirectory = 'parallel-downloads'
 }
 
