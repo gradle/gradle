@@ -81,7 +81,7 @@ Gradle provides an intuitive [command-line interface](userguide/command_line_int
 
 #### Suggestions for misspelled project paths
 
-When a build script or settings script refers to a project path that does not exist, the error now lists existing project paths with a similar spelling, as Gradle already does for misspelled task names.
+When a build script or settings script refers to a [project path](userguide/multi_project_builds_intermediate.html#sec:project_path) that does not exist, the error now lists existing project paths with a similar spelling, as Gradle already does for misspelled task names.
 This applies to `project(...)` in build and settings scripts, and to project dependencies such as `implementation(project(":app"))`.
 
 ```text
@@ -91,8 +91,12 @@ A problem occurred evaluating root project 'example'.
     Project with path ':ap' could not be found in root project 'example'. Some candidates are: ':app'.
 ```
 
-The failure also carries a problem with the requested path and the candidates as additional data.
-As the build may recover from such a failure, for example by catching the exception, this problem is only available on the build failure, such as to IDEs through the Tooling API, and not in the [problems report](userguide/reporting_problems.html#sec:generated_html_report).
+The failure also carries a `Project not found` problem, with the requested path and the candidates as additional data.
+Builds can catch the exception and recover, so Gradle attaches this problem to the build failure instead of reporting it.
+IDEs and other Tooling API clients receive it with the failure.
+It does not appear in the [problems report](userguide/reporting_problems.html#sec:generated_html_report).
+
+See the [Tooling API clients](userguide/reporting_problems.html#tooling_api_clients) section in the Gradle User Manual for more details.
 
 ### Build authoring improvements
 Gradle provides [rich APIs](userguide/getting_started_dev.html) for build engineers and plugin authors, enabling the creation of custom, reusable build logic and better maintainability.
