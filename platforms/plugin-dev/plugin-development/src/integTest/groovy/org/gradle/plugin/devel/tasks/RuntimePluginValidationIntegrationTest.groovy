@@ -57,7 +57,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'tree.left.left.nonAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -74,7 +74,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'tree.left.nonAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -91,7 +91,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'tree.left.right.nonAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -108,7 +108,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'tree.nonAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -125,7 +125,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'tree.right.nonAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -387,7 +387,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'doubleIterableOptions.$0.$0.notAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -404,7 +404,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'iterableMappedOptions.$0.alma.$0.notAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -421,7 +421,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'iterableOptions.$0.notAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -438,7 +438,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'mappedOptions.alma.notAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -455,7 +455,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'namedIterable.tibor$0.notAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -472,7 +472,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'options.notAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -489,7 +489,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'optionsList.$0.notAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -506,7 +506,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             contextualLabel == 'Type \'MyTask\' property \'providedOptions.notAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [

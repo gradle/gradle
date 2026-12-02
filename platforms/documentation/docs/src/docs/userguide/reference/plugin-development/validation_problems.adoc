@@ -331,6 +331,8 @@ It does not know whether the property is an input, an output, or should be ignor
 As a result, up-to-date checking and caching cannot work for it.
 
 Annotate the property with the annotation matching its role (`@InputFile`, `@OutputDirectory`, `@Input`, ...), or mark it link:{javadocPath}/org/gradle/api/tasks/Internal.html[`@Internal`] if it is not part of the task's contract.
+If the property holds an object that declares annotated properties itself, annotate it with link:{javadocPath}/org/gradle/api/tasks/Nested.html[`@Nested`].
+If the property provides a build service, annotate it with link:{javadocPath}/org/gradle/api/services/ServiceReference.html[`@ServiceReference`].
 
 [NOTE]
 ====

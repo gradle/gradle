@@ -67,6 +67,10 @@ public class NestedValidationUtil {
     }
 
 
+    static boolean isSupportedBeanType(Class<?> type) {
+        return !getUnsupportedReason(type).isPresent();
+    }
+
     private static Optional<String> getUnsupportedReason(Class<?> type) {
         if (type.getName().startsWith("java.") || type.getName().startsWith("javax.")) {
             return Optional.of("Type is in 'java.*' or 'javax.*' package that are reserved for standard Java API types");
