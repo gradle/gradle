@@ -48,7 +48,7 @@ plexusUtils = "3.6.1!!"
 plist = "1.27!!"
 slf4j = "2.0.17!!"
 snakeyaml = "2.6!!"
-sshd = "2.15.0!!"
+sshd = "2.20.1!!"
 tomlj = "1.0.0!!"
 
 

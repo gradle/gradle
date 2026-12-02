@@ -121,13 +121,9 @@ dependencies {
     implementation(testLibs.nettyTransport)
     implementation(testLibs.opentest4j)
     implementation(testLibs.socksProxy)
-    // we depend on both: sshd platforms and libraries
     implementation(libs.sshdCore)
-    implementation(platform(libs.sshdCore))
     implementation(libs.sshdScp)
-    implementation(platform(libs.sshdScp))
     implementation(libs.sshdSftp)
-    implementation(platform(libs.sshdSftp))
 
     compileOnly(libs.jspecify)
     compileOnly(libs.kotlinStdlib) {
