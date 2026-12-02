@@ -31,7 +31,7 @@ import org.jspecify.annotations.NullMarked;
  *
  * This type has the same name as the extension type of the external {@code org.gradle.test-retry} plugin, which it replaces.
  *
- * @since 9.9.0
+ * @since 9.10.0
  */
 @Incubating
 @NullMarked
@@ -40,14 +40,14 @@ public interface TestRetryTaskExtension {
     /**
      * The name of the extension registered by the {@code org.gradle.test-retry} plugin.
      *
-     * @since 9.9.0
+     * @since 9.10.0
      */
     String NAME = "retry";
 
     /**
      * Whether tests that initially fail and then pass on retry should fail the task. Defaults to {@code false}.
      *
-     * @since 9.9.0
+     * @since 9.10.0
      */
     @Input
     Property<Boolean> getFailOnPassedAfterRetry();
@@ -55,7 +55,7 @@ public interface TestRetryTaskExtension {
     /**
      * Whether tests that initially fail and then are skipped on retry should fail the task. Defaults to {@code true}.
      *
-     * @since 9.9.0
+     * @since 9.10.0
      */
     @Input
     Property<Boolean> getFailOnSkippedAfterRetry();
@@ -63,7 +63,7 @@ public interface TestRetryTaskExtension {
     /**
      * The maximum number of times to retry an individual test. Defaults to {@code 0}, which disables retrying.
      *
-     * @since 9.9.0
+     * @since 9.10.0
      */
     @Internal
     Property<Integer> getMaxRetries();
@@ -71,7 +71,7 @@ public interface TestRetryTaskExtension {
     /**
      * The maximum number of test failures that are allowed in a round before retrying is disabled. Defaults to {@code 0}, meaning no limit.
      *
-     * @since 9.9.0
+     * @since 9.10.0
      */
     @Internal
     Property<Integer> getMaxFailures();
@@ -79,7 +79,7 @@ public interface TestRetryTaskExtension {
     /**
      * The filter for specifying which tests may be retried.
      *
-     * @since 9.9.0
+     * @since 9.10.0
      */
     @Nested
     Filter getFilter();
@@ -87,7 +87,7 @@ public interface TestRetryTaskExtension {
     /**
      * Configures the filter for specifying which tests may be retried.
      *
-     * @since 9.9.0
+     * @since 9.10.0
      */
     default void filter(Action<? super Filter> action) {
         action.execute(getFilter());
@@ -96,7 +96,7 @@ public interface TestRetryTaskExtension {
     /**
      * The criteria specifying which test classes must be retried as a whole unit.
      *
-     * @since 9.9.0
+     * @since 9.10.0
      */
     @Nested
     ClassRetryCriteria getClassRetry();
@@ -104,7 +104,7 @@ public interface TestRetryTaskExtension {
     /**
      * Configures the criteria specifying which test classes must be retried as a whole unit.
      *
-     * @since 9.9.0
+     * @since 9.10.0
      */
     default void classRetry(Action<? super ClassRetryCriteria> action) {
         action.execute(getClassRetry());
@@ -113,14 +113,14 @@ public interface TestRetryTaskExtension {
     /**
      * A filter for specifying which tests may be retried.
      *
-     * @since 9.9.0
+     * @since 9.10.0
      */
     @Incubating
     interface Filter {
         /**
          * Patterns used to include tests based on their class name.
          *
-         * @since 9.9.0
+         * @since 9.10.0
          */
         @Internal
         SetProperty<String> getIncludeClasses();
@@ -128,7 +128,7 @@ public interface TestRetryTaskExtension {
         /**
          * Patterns used to include tests based on their class level annotations.
          *
-         * @since 9.9.0
+         * @since 9.10.0
          */
         @Internal
         SetProperty<String> getIncludeAnnotationClasses();
@@ -136,7 +136,7 @@ public interface TestRetryTaskExtension {
         /**
          * Patterns used to exclude tests based on their class name.
          *
-         * @since 9.9.0
+         * @since 9.10.0
          */
         @Internal
         SetProperty<String> getExcludeClasses();
@@ -144,7 +144,7 @@ public interface TestRetryTaskExtension {
         /**
          * Patterns used to exclude tests based on their class level annotations.
          *
-         * @since 9.9.0
+         * @since 9.10.0
          */
         @Internal
         SetProperty<String> getExcludeAnnotationClasses();
@@ -153,14 +153,14 @@ public interface TestRetryTaskExtension {
     /**
      * Criteria specifying which test classes must be retried as a whole unit.
      *
-     * @since 9.9.0
+     * @since 9.10.0
      */
     @Incubating
     interface ClassRetryCriteria {
         /**
          * Patterns used to include tests based on their class name.
          *
-         * @since 9.9.0
+         * @since 9.10.0
          */
         @Internal
         SetProperty<String> getIncludeClasses();
@@ -168,7 +168,7 @@ public interface TestRetryTaskExtension {
         /**
          * Patterns used to include tests based on their class level annotations.
          *
-         * @since 9.9.0
+         * @since 9.10.0
          */
         @Internal
         SetProperty<String> getIncludeAnnotationClasses();

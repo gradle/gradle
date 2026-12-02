@@ -29,7 +29,7 @@ import org.gradle.internal.deprecation.DeprecationLogger;
  * this class is loaded instead of the one in the plugin jar. It only exposes the built-in {@link Test#getRetry()}
  * as the {@code retry} extension, for convention plugins and old Develocity plugins that look it up.
  *
- * @since 9.9.0
+ * @since 9.10.0
  */
 @Incubating
 public abstract class TestRetryPlugin implements Plugin<Project> {
