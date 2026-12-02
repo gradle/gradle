@@ -23,7 +23,7 @@ val antVersion = "1.10.15"
 // when upgrading ASM.
 val asmVersion = "9.8"
 val awsS3Version = "1.12.780"
-val bouncycastleVersion = "1.85"
+val bouncycastleVersion = "1.86"
 val jacksonVersion = "2.18.12"
 val jaxbVersion = "3.0.0"
 val junit5Version = "5.8.2"
@@ -38,7 +38,7 @@ val tomljVersion = "1.0.0"
 val archunitVersion = "1.2.0"
 val bytebuddyVersion = "1.10.20"
 val jettyVersion = "9.4.36.v20210114"
-val sshdVersion = "2.15.0"
+val sshdVersion = "2.20.1"
 
 // For the junit-bom
 javaPlatform.allowDependencies()
