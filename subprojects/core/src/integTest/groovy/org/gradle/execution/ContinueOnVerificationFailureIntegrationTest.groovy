@@ -282,4 +282,108 @@ class ContinueOnVerificationFailureIntegrationTest extends AbstractIntegrationSp
         isolation << ["noIsolation", "classLoaderIsolation", "processIsolation"]
     }
 
+    def "treats a subclass of VerificationException from a worker action as a verification failure with #isolation"() {
+        given:
+        buildFile << """
+            class CustomVerificationException extends VerificationException {
+                CustomVerificationException(String message) {
+                    super(message)
+                }
+            }
+
+            abstract class VerifyAction implements org.gradle.workers.WorkAction<org.gradle.workers.WorkParameters.None> {
+                void execute() {
+                    throw new CustomVerificationException("custom verification failure in worker")
+                }
+            }
+
+            abstract class WorkerProducer extends DefaultTask {
+                @OutputFile
+                abstract RegularFileProperty getOutput()
+
+                @javax.inject.Inject
+                abstract org.gradle.workers.WorkerExecutor getWorkerExecutor()
+
+                @TaskAction
+                void run() {
+                    output.get().asFile.text = name
+                    workerExecutor.${isolation}().submit(VerifyAction) {}
+                }
+            }
+
+            def workerProducer = tasks.register("workerProducer", WorkerProducer) {
+                output.convention(layout.buildDirectory.file("worker.txt"))
+            }
+
+            tasks.register("consumer", Consumer) {
+                inputFiles.from(workerProducer)
+            }
+        """
+
+        when:
+        fails("consumer")
+
+        then:
+        result.assertTasksScheduled(":workerProducer", ":consumer")
+        failure.assertHasCause("custom verification failure in worker")
+
+        where:
+        isolation << ["noIsolation", "classLoaderIsolation", "processIsolation"]
+    }
+
+    def "treats failures of work items as a verification failure when all are verification failures"() {
+        given:
+        buildFile << """
+            interface FailParameters extends org.gradle.workers.WorkParameters {
+                Property<String> getFailureType()
+            }
+
+            abstract class FailAction implements org.gradle.workers.WorkAction<FailParameters> {
+                void execute() {
+                    switch (parameters.failureType.get()) {
+                        case "verification": throw new VerificationException("verification failure in worker")
+                        case "other": throw new RuntimeException("other failure in worker")
+                    }
+                }
+            }
+
+            abstract class WorkerProducer extends DefaultTask {
+                @OutputFile
+                abstract RegularFileProperty getOutput()
+
+                @javax.inject.Inject
+                abstract org.gradle.workers.WorkerExecutor getWorkerExecutor()
+
+                @TaskAction
+                void run() {
+                    output.get().asFile.text = name
+                    def queue = workerExecutor.noIsolation()
+                    ${failureTypes.collect { "queue.submit(FailAction) { failureType = \"${it}\" }" }.join("\n")}
+                    ${await ? "queue.await()" : ""}
+                }
+            }
+
+            def workerProducer = tasks.register("workerProducer", WorkerProducer) {
+                output.convention(layout.buildDirectory.file("worker.txt"))
+            }
+
+            tasks.register("consumer", Consumer) {
+                inputFiles.from(workerProducer)
+            }
+        """
+
+        when:
+        fails("consumer")
+
+        then:
+        result.assertTasksScheduled(expectedTasks)
+
+        where:
+        failureTypes                     | await | expectedTasks
+        ["verification"]                 | true  | [":workerProducer", ":consumer"]
+        ["verification", "verification"] | false | [":workerProducer", ":consumer"]
+        ["verification", "verification"] | true  | [":workerProducer", ":consumer"]
+        ["verification", "other"]        | false | [":workerProducer"]
+    }
+
 }

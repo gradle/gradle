@@ -166,7 +166,7 @@ public class TestCountLogger implements TestListener {
     /**
      * Returns an exception if any test failures were reported during test worker startup.
      */
-    public @Nullable TestWorkerFailureException handleWorkerFailures() {
+    public @Nullable TestWorkerFailureException getWorkerFailure() {
         if (workerFailures.isEmpty()) {
             return null;
         }

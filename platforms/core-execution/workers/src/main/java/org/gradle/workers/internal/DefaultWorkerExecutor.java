@@ -17,6 +17,7 @@
 package org.gradle.workers.internal;
 
 import org.gradle.api.Action;
+import org.gradle.api.GradleException;
 import org.gradle.api.tasks.VerificationException;
 import org.gradle.initialization.layout.ProjectCacheDir;
 import org.gradle.internal.Actions;
@@ -47,7 +48,6 @@ import org.gradle.workers.WorkQueue;
 import org.gradle.workers.WorkerExecutionException;
 import org.gradle.workers.WorkerExecutor;
 import org.gradle.workers.WorkerSpec;
-import org.jspecify.annotations.NullMarked;
 
 import javax.annotation.concurrent.NotThreadSafe;
 import java.io.File;
@@ -247,40 +247,30 @@ public class DefaultWorkerExecutor implements WorkerExecutor {
     /**
      * Wraps the failure of a work item, and keeps a verification failure a verification failure, so that it does not prevent consumers of the outputs from running.
      */
-    private static RuntimeException workExecutionException(String description, Throwable cause) {
+    private static GradleException workExecutionException(String description, Throwable cause) {
+        if (cause instanceof WorkVerificationException) {
+            // Already wrapped by the worker process
+            return (WorkVerificationException) cause;
+        }
+
+        String message = "A failure occurred while executing " + description;
         if (cause instanceof VerificationException) {
-            return new WorkVerificationException(description, cause);
+            return new WorkVerificationException(message, cause);
+        } else {
+            return new WorkExecutionException(message, cause);
         }
-        return new WorkExecutionException(description, cause);
     }
 
     @Contextual
-    @NullMarked
-    private static class WorkVerificationException extends VerificationException implements NonGradleCauseExceptionsHolder {
-        WorkVerificationException(String description, Throwable cause) {
-            super(toExceptionMessage(description), cause);
+    private static class WorkExecutionException extends GradleException implements NonGradleCauseExceptionsHolder {
+        WorkExecutionException(String message, Throwable cause) {
+            super(message, cause);
         }
 
         @Override
         public boolean hasCause(Class<?> type) {
             return type.isInstance(getCause());
         }
-    }
-
-    @Contextual
-    private static class WorkExecutionException extends RuntimeException implements NonGradleCauseExceptionsHolder {
-        WorkExecutionException(String description, Throwable cause) {
-            super(toExceptionMessage(description), cause);
-        }
-
-        @Override
-        public boolean hasCause(Class<?> type) {
-            return type.isInstance(getCause());
-        }
-    }
-
-    private static String toExceptionMessage(String description) {
-        return "A failure occurred while executing " + description;
     }
 
     private static class WorkItemExecution extends AbstractConditionalExecution<DefaultWorkResult> implements AsyncWorkCompletion {

@@ -78,7 +78,6 @@ import org.gradle.internal.dispatch.Dispatch;
 import org.gradle.internal.dispatch.MethodInvocation;
 import org.gradle.internal.event.ListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
-import org.gradle.internal.exceptions.NonGradleCause;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.logging.ConsoleRenderer;
 import org.gradle.internal.logging.progress.ProgressLogger;
@@ -687,7 +686,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      * @param testCountLogger the collected test result counts
      */
     private void maybeEmitFailureFromResults(TestCountLogger testCountLogger) {
-        TestWorkerFailureException workerFailure = testCountLogger.handleWorkerFailures();
+        TestWorkerFailureException workerFailure = testCountLogger.getWorkerFailure();
         if (workerFailure != null) {
             throw workerFailure;
         }
@@ -697,10 +696,6 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
             if (getIgnoreFailures()) {
                 getLogger().warn(testFailureMessage);
                 return;
-            }
-            if (failFast) {
-                // Do not throw a VerificationFailure to prevent the build from continuing on test failure.
-                throw new FailFastTestFailureException(testFailureMessage);
             }
             throw new MarkedVerificationException(testFailureMessage);
         }
@@ -875,16 +870,6 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
                 resultsProvider -> testReporter.generateReport(resultsProvider, outputDir)
             );
             return new GeneratedTestReport(GeneratedTestReport.Kind.HTML, outputDir.toPath().resolve("index.html"));
-        }
-    }
-
-    /**
-     * Thrown when {@link #failFast} is enabled, so that the failure is not a verification failure.
-     */
-    @NullMarked
-    private static class FailFastTestFailureException extends GradleException implements NonGradleCause {
-        FailFastTestFailureException(String message) {
-            super(message);
         }
     }
 

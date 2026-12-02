@@ -76,23 +76,6 @@ class TestVerificationFailureHandlingIntegrationTest extends AbstractIntegration
         failure.assertTestsFailed()
     }
 
-    def 'task does not execute when it has a test task output dependency with failing test(s) and --fail-fast #description'() {
-        given:
-        withTestVerificationFailure()
-        withCustomTaskInputFromTestTaskOutput()
-
-        expect:
-        fails(['test', '--fail-fast', 'customTask'] + options)
-        result.assertTaskScheduled(':test')
-        result.assertTasksNotScheduled(':customTask')
-        failure.assertTestsFailed()
-
-        where:
-        options        | description
-        []             | 'by default'
-        ['--continue'] | 'with --continue'
-    }
-
     def 'task executes when it has a test task output dependency with failing test(s) and --continue'() {
         given:
         withTestVerificationFailure()

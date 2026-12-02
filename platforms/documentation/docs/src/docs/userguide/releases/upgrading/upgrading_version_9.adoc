@@ -238,7 +238,7 @@ To prevent it, make the task depend on the test task, for example with `tasks.pu
 Ordering rules such as `mustRunAfter` do not prevent this.
 With the Configuration Cache, or with `--parallel` when the tasks are in different projects, `publish` could already run concurrently with `test` and publish before the tests failed.
 
-A `Test` task with <<java_testing.adoc#sec:test_execution,`failFast`>> enabled, run with `--fail-fast`, or that finds no tests to run, still stops the build.
+A `Test` task that finds no tests to run still stops the build.
 Its failure is not a verification failure anymore, so with `--continue`, tasks that consume the outputs of the test task no longer run after it.
 
 To stop at the first failure as before, run the build with `--no-continue`, or set `org.gradle.continue=false` in `gradle.properties`.

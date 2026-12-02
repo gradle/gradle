@@ -153,7 +153,7 @@ class TestCountLoggerTest extends Specification {
         logger.hadFailures()
 
         when:
-        def e = logger.handleWorkerFailures()
+        def e = logger.getWorkerFailure()
 
         then:
         e != null
