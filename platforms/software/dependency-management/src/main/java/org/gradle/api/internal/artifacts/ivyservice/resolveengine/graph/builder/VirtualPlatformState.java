@@ -26,6 +26,7 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public class VirtualPlatformState {
 
@@ -99,7 +100,24 @@ public class VirtualPlatformState {
         return version;
     }
 
-    private boolean isForcedVersion(String version) {
+    /**
+     * Returns true if at least one selector forces the platform, and every such selector accepts the version.
+     */
+    private boolean isAcceptedByAllForcingSelectors(String version) {
+        boolean forced = false;
+        for (SelectorState selector : platformModule.getSelectors()) {
+            if (getForcingSelector(selector) != null) {
+                ResolvedVersionConstraint versionConstraint = selector.getVersionConstraint();
+                if (versionConstraint == null || !versionConstraint.accepts(version)) {
+                    return false;
+                }
+                forced = true;
+            }
+        }
+        return forced;
+    }
+
+    private boolean isAcceptedByAnyForcingSelector(String version) {
         for (SelectorState selector : platformModule.getSelectors()) {
             if (getForcingSelector(selector) != null) {
                 ResolvedVersionConstraint versionConstraint = selector.getVersionConstraint();
@@ -112,9 +130,29 @@ public class VirtualPlatformState {
     }
 
     List<String> getCandidateVersions() {
-        ComponentState selectedPlatformComponent = platformModule.getSelected();
+        List<String> sorted = getSelectedVersionsHighestFirst();
+        // Drop candidates above the highest version every forcing selector accepts; lower ones stay as fallbacks
+        int start = indexOfFirst(sorted, this::isAcceptedByAllForcingSelectors);
+        if (start < 0) {
+            // The forcing selectors conflict, so no candidate satisfies them all. Drop candidates above the highest
+            // version any of them accepts, so the members stay aligned to a forced version and the conflict fails resolution.
+            start = indexOfFirst(sorted, this::isAcceptedByAnyForcingSelector);
+        }
+        if (start < 0) {
+            // No candidate satisfies any forcing selector. If nothing forces the platform,
+            // every candidate stays, and each member aligns to the highest one that exists for it.
+            // If forcing selectors exist but accept no candidate, keep them all too: selecting the platform fails on those selectors.
+            return sorted;
+        }
+        return sorted.subList(start, sorted.size());
+    }
+
+    /**
+     * Returns the selected versions of the platform and its participating modules, highest first.
+     */
+    private List<String> getSelectedVersionsHighestFirst() {
         List<String> sorted = new ArrayList<>(participatingModules.size() + 1);
-        sorted.add(selectedPlatformComponent.getVersion());
+        sorted.add(platformModule.getSelected().getVersion());
         for (ModuleResolveState module : participatingModules) {
             ComponentState selected = module.getSelected();
             if (selected != null) {
@@ -122,16 +160,16 @@ public class VirtualPlatformState {
             }
         }
         sorted.sort(vC);
-        // Drop candidates above the highest version a forcing selector accepts; lower ones stay as fallbacks
-        for (int i = 0; i < sorted.size(); i++) {
-            if (isForcedVersion(sorted.get(i))) {
-                return sorted.subList(i, sorted.size());
+        return sorted;
+    }
+
+    private static int indexOfFirst(List<String> versions, Predicate<String> predicate) {
+        for (int i = 0; i < versions.size(); i++) {
+            if (predicate.test(versions.get(i))) {
+                return i;
             }
         }
-        // Reached when no candidate satisfies a forcing selector. If nothing forces the platform,
-        // every candidate stays, and each member aligns to the highest one that exists for it.
-        // If forcing selectors exist but accept no candidate, keep them all too: selecting the platform fails on those selectors.
-        return sorted;
+        return -1;
     }
 
     Set<ModuleResolveState> getParticipatingModules() {
