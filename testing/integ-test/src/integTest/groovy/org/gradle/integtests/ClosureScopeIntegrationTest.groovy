@@ -18,9 +18,11 @@ package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.StableConfigurationCacheDeprecations
+import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 
 class ClosureScopeIntegrationTest extends AbstractIntegrationSpec implements StableConfigurationCacheDeprecations {
 
+    @UnsupportedWithIsolatedProjects(because = "Tests a closure declared in one project's script running against another project, which Isolated Projects does not allow")
     def "check scope when closure in ext"() {
         given:
         buildFile("closure_in_ext.gradle", """
@@ -38,21 +40,20 @@ class ClosureScopeIntegrationTest extends AbstractIntegrationSpec implements Sta
                 }
             }
 
-            ext.someClosure = {
-                project.name
-            }
+            allprojects {
+                ext.someClosure = {
+                    project.name
+                }
 
-            tasks.register("someTask", TaskWithClosure) {
-                closure.set(someClosure())
-                closureProvider.set(provider(someClosure))
-                projectName.set(project.name)
+                tasks.register("someTask", TaskWithClosure) {
+                    closure.set(someClosure())
+                    closureProvider.set(provider(someClosure))
+                    projectName.set(project.name)
+                }
             }
         """)
         buildFile """
             apply from:'closure_in_ext.gradle'
-        """
-        buildFile "sampleSub/build.gradle", """
-            apply from:'../closure_in_ext.gradle'
         """
         createDirs("sampleSub")
         settingsFile """
