@@ -17,6 +17,7 @@
 package org.gradle.integtests
 
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 
@@ -55,7 +56,34 @@ class WrapperPrintToolsPathIntegrationTest extends AbstractWrapperIntegrationSpe
         assert output.endsWith("\n")
         assert output.readLines().size() == 1
         assert new File(output.readLines()[0]).canonicalFile == toolsDir.canonicalFile
+        // An editor or an agent runs a start script by its path, which needs the permission that the unzip of the
+        // wrapper does not keep.
+        assert startScriptsOf(toolsDir).every { it.canExecute() }
         true
+    }
+
+    def "makes the start scripts executable in a distribution that a wrapper installed without the permission"() {
+        given: "a distribution as a wrapper older than the tools directory installs it"
+        prepareWrapper().run()
+        args '--quiet', '--print-tools-path'
+        wrapperExecuter.run()
+        def startScripts = startScriptsOf(installedDistribution().file("tools"))
+        // On Windows a file cannot lose the permission, and the scripts stay executable.
+        startScripts.each { it.setExecutable(false, false) }
+        assert OperatingSystem.current().windows || startScripts.every { !it.canExecute() }
+
+        when:
+        args '--quiet', '--print-tools-path'
+        result = wrapperExecuter.run()
+
+        then:
+        startScripts.every { it.canExecute() }
+    }
+
+    private static List<File> startScriptsOf(TestFile toolsDir) {
+        def startScripts = toolsDir.file("bin").listFiles().findAll { !it.name.endsWith(".bat") }
+        assert !startScripts.empty
+        startScripts
     }
 
     private TestFile installedDistribution() {
