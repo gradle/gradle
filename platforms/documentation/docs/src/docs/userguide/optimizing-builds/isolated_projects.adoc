@@ -52,7 +52,7 @@ Such changes are highlighted in the release notes for each release.
 [[sec:changelog]]
 == Recent changes
 
-* Gradle 9.10.0
+* Gradle 10.1.0
 ** The group, version and requested feature capabilities of a dependency on another project are now treated as incompatible.
 See <<sec:project_dependency_cross_project,restricted access through project dependencies>> for the alternatives.
 
@@ -380,7 +380,7 @@ Alternatives::
 * To get the coordinates of other projects, read them from the <<graph_resolution.adoc#dependency-graph-resolution,resolution result>>.
 * To use the same group or version in all projects, set the value with a <<sec:convention_plugins_ip,convention plugin>> or a <<sec:isolating_lifecycle_callbacks,state-isolating lifecycle callback>>, and read the value of the current project.
 
-See the <<upgrading_version_9.adoc#project_dependency_coordinates_isolated_projects,upgrade guide>> for examples.
+See the <<upgrading_version_10.adoc#project_dependency_coordinates_isolated_projects,upgrade guide>> for examples.
 
 [[sec:immutable_cross_project]]
 ==== Unrestricted access to immutable data of other projects
