@@ -8541,6 +8541,21 @@ LmNvbT4=
 =drz/
 -----END PGP PUBLIC KEY BLOCK-----
 
+pub    530AA5F25C25011F
+uid    Gary Gregory <ggregory@apache.org>
+
+sub    7DFE92929805E309
+-----BEGIN PGP PUBLIC KEY BLOCK-----
+
+mDMEaP9I0xYJKwYBBAHaRw8BAQdAOUBgNeJu8Xe4w2IE+22aMEiVvJRcY6Gwx8s/
+mfadmLq0IkdhcnkgR3JlZ29yeSA8Z2dyZWdvcnlAYXBhY2hlLm9yZz64OARo/0jT
+EgorBgEEAZdVAQUBAQdAyPaT/8w88+/NA4o6ovcnWTqveOIhA3IIVYOlys0o7A8D
+AQgHiHgEGBYKACAWIQT03VnJAUi9xSvrkKRTCqXyXCUBHwUCaP9I0wIbDAAKCRBT
+CqXyXCUBHySfAPwPXyiSs7i0yaZetG2b+UgRcTJ9mp2BSshgHyFHTHouJgD/WCbr
+Assv7MmNDjfS39AgWpkpr2dbNFIVY5cQlbXHNgo=
+=PEHv
+-----END PGP PUBLIC KEY BLOCK-----
+
 pub    5365A8A69292AF1A
 uid    Seth Tisue <seth.tisue@lightbend.com>
 
