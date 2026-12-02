@@ -32,7 +32,7 @@ class UnknownProjectSuggestionsIntegrationTest extends AbstractIntegrationSpec {
         expect:
         fails("help")
         failureCauseContains(message)
-        failureCauseContains("Project not found")
+        failure.assertHasErrorOutput("Project not found")
     }
 
     def "suggests close project paths for relative project() in build script"() {
@@ -44,7 +44,7 @@ class UnknownProjectSuggestionsIntegrationTest extends AbstractIntegrationSpec {
         expect:
         fails("help")
         failureCauseContains(message)
-        failureCauseContains("Project not found")
+        failure.assertHasErrorOutput("Project not found")
     }
 
     def "does not suggest distant project paths for project() in build script"() {
@@ -57,7 +57,7 @@ class UnknownProjectSuggestionsIntegrationTest extends AbstractIntegrationSpec {
         fails("help")
         failureCauseContains(message)
         failure.assertNotOutput("Some candidates are")
-        failureCauseContains("Project not found")
+        failure.assertHasErrorOutput("Project not found")
     }
 
     def "suggests close project paths for project() in settings"() {
@@ -71,7 +71,7 @@ class UnknownProjectSuggestionsIntegrationTest extends AbstractIntegrationSpec {
         expect:
         fails("help")
         failureCauseContains(message)
-        failureCauseContains("Project not found")
+        failure.assertHasErrorOutput("Project not found")
     }
 
     def "suggests absolute path for relative project() in settings"() {
@@ -85,7 +85,7 @@ class UnknownProjectSuggestionsIntegrationTest extends AbstractIntegrationSpec {
         expect:
         fails("help")
         failureCauseContains(message)
-        failureCauseContains("Project not found")
+        failure.assertHasErrorOutput("Project not found")
     }
 
     def "recovered lookup of an unknown project leaves no problem"() {

@@ -129,7 +129,7 @@ class ProjectDependenciesIntegrationTest extends AbstractDependencyResolutionTes
 
         then:
         failureCauseContains("Project with path ':sbu' could not be found. Some candidates are: ':sub'.")
-        failureCauseContains("Project not found")
+        failure.assertHasErrorOutput("Project not found")
     }
 
     def "does not suggest projects from other builds for unknown project dependency"() {
@@ -167,7 +167,7 @@ class ProjectDependenciesIntegrationTest extends AbstractDependencyResolutionTes
 
         then:
         failureCauseContains("Project with path ':cor' could not be found in build ':lib'. Some candidates are: ':core'.")
-        failureCauseContains("Project not found")
+        failure.assertHasErrorOutput("Project not found")
     }
 
     def "can declare project dependency using project path string"() {
