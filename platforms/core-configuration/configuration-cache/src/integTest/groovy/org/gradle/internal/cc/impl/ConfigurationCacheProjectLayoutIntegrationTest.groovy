@@ -76,45 +76,53 @@ class ConfigurationCacheProjectLayoutIntegrationTest extends AbstractConfigurati
     def "#desc derived from a build property can be used as a value source parameter"() {
         given:
         def configurationCache = newConfigurationCacheFixture()
-        buildFile """
-            abstract class LocationName implements ValueSource<String, Parameters> {
+        // Same-named files in the root and the subproject, so resolving against the wrong base directory is detectable
+        settingsFile """
+            include 'sub'
+        """
+        file(contentFile).text = 'root'
+        file("sub/$contentFile").text = 'sub'
+        buildFile "sub/build.gradle", """
+            abstract class LocationContent implements ValueSource<String, Parameters> {
                 interface Parameters extends ValueSourceParameters {
                     Property<FileSystemLocation> getLocation()
                 }
                 @Override String obtain() {
-                    return parameters.location.get().asFile.name
+                    def location = parameters.location.get()
+                    def file = location.asFile.isDirectory() ? location.file('content.txt').asFile : location.asFile
+                    return file.text
                 }
             }
 
             def location = layout.$provider
-            def locationName = providers.of(LocationName) {
+            def locationContent = providers.of(LocationContent) {
                 parameters.location = location
             }
 
             tasks.register('answer') {
                 doLast {
-                    println("location: " + locationName.get())
+                    println("content: " + locationContent.get())
                 }
             }
         """
 
         when:
-        configurationCacheRun 'answer'
+        configurationCacheRun ':sub:answer'
 
         then:
         configurationCache.assertStateStored()
-        outputContains "location: $expected"
+        outputContains "content: sub"
 
         when:
-        configurationCacheRun 'answer'
+        configurationCacheRun ':sub:answer'
 
         then:
         configurationCache.assertStateLoaded()
-        outputContains "location: $expected"
+        outputContains "content: sub"
 
         where:
-        desc   | provider                                                                              | expected
+        desc   | provider                                                                              | contentFile
         'file' | 'file(providers.gradleProperty("location").orElse("input.txt").map { new File(it) })' | 'input.txt'
-        'dir'  | 'dir(providers.gradleProperty("location").orElse("input-dir").map { new File(it) })'  | 'input-dir'
+        'dir'  | 'dir(providers.gradleProperty("location").orElse("input-dir").map { new File(it) })'  | 'input-dir/content.txt'
     }
 }
