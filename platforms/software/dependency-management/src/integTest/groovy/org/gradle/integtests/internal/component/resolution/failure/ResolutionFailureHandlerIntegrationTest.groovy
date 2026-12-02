@@ -21,14 +21,17 @@ import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.internal.component.resolution.failure.exception.AbstractResolutionFailureException
 import org.gradle.internal.component.resolution.failure.exception.ArtifactSelectionException
 import org.gradle.internal.component.resolution.failure.exception.ConflictingConstraintsException
+import org.gradle.internal.component.resolution.failure.exception.GraphValidationException
 import org.gradle.internal.component.resolution.failure.exception.VariantSelectionByAttributesException
 import org.gradle.internal.component.resolution.failure.exception.VariantSelectionByNameException
 import org.gradle.internal.component.resolution.failure.interfaces.ResolutionFailure
 import org.gradle.internal.component.resolution.failure.type.AmbiguousArtifactTransformsFailure
 import org.gradle.internal.component.resolution.failure.type.AmbiguousArtifactsFailure
 import org.gradle.internal.component.resolution.failure.type.AmbiguousVariantsFailure
+import org.gradle.internal.component.resolution.failure.type.ChangingVersionsDisallowedFailure
 import org.gradle.internal.component.resolution.failure.type.ConfigurationDoesNotExistFailure
 import org.gradle.internal.component.resolution.failure.type.ConfigurationNotCompatibleFailure
+import org.gradle.internal.component.resolution.failure.type.DynamicVersionsDisallowedFailure
 import org.gradle.internal.component.resolution.failure.type.ModuleRejectedFailure
 import org.gradle.internal.component.resolution.failure.type.NoCompatibleArtifactFailure
 import org.gradle.internal.component.resolution.failure.type.NoCompatibleVariantsFailure
@@ -355,6 +358,74 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
     }
     // endregion Variant Selection failure
 
+    // region Graph Validation failures
+    def "demonstrate dynamic versions disallowed failure"() {
+        dynamicVersionsDisallowed.prepare()
+
+        expect:
+        assertResolutionFailsAsExpected(dynamicVersionsDisallowed)
+
+        and: "Has error output"
+        failure.assertHasCause("Could not resolve all files for configuration ':resolveMe'.")
+        failure.assertHasCause("Could not resolve org:test:1.+.")
+        assertFullMessageCorrect("""   > Could not resolve org:test:1.+.
+     Required by:
+         root project 'example'
+      > The resolution strategy disallows dynamic versions, but org:test:1.1 was selected using dynamic versions:
+           - org:test:1.+""")
+
+        and: "Helpful resolutions are provided"
+        failure.assertHasResolution("Replace the dynamic versions with a static version, such as the currently selected version: 'org:test:1.1'.")
+        assertSuggestsViewingDocs("Dynamic versions are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/dependency_versions.html#sec:declaring-dependency-with-dynamic-version.")
+
+        and: "Problems are reported"
+        verifyAll(receivedProblem(0)) {
+            fqid == 'Dependencies:Graph Resolution:Resolution strategy disallows dynamic versions'
+            additionalData.asMap == [requestTarget: "org:test:1.1"]
+        }
+        if (GradleContextualExecuter.configCache) {
+            verifyAll(receivedProblem(1)) {
+                fqid == "Gradle:Configuration Cache:Error writing value"
+                contextualLabel == 'Error writing value of type \'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection\''
+                additionalData.asMap == ['trace': 'task `:forceResolution` of type `Build_gradle$ForceResolution`']
+            }
+        }
+    }
+
+    def "demonstrate changing versions disallowed failure"() {
+        changingVersionsDisallowed.prepare()
+
+        expect:
+        assertResolutionFailsAsExpected(changingVersionsDisallowed)
+
+        and: "Has error output"
+        failure.assertHasCause("Could not resolve all files for configuration ':resolveMe'.")
+        failure.assertHasCause("Could not resolve org:test:1.0.")
+        assertFullMessageCorrect("""   > Could not resolve org:test:1.0.
+     Required by:
+         root project 'example'
+      > The resolution strategy disallows changing versions, but org:test:1.0 was requested as changing.""")
+
+        and: "Helpful resolutions are provided"
+        failure.assertHasResolution("If org:test:1.0 does not change, remove 'changing = true' from the dependency declaration.")
+        failure.assertHasResolution("If changing versions are expected, remove failOnChangingVersions() or failOnNonReproducibleResolution() from the resolution strategy.")
+        assertSuggestsViewingDocs("Changing versions are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/dependency_versions.html#sec:declaring-dependency-with-changing-version.")
+
+        and: "Problems are reported"
+        verifyAll(receivedProblem(0)) {
+            fqid == 'Dependencies:Graph Resolution:Resolution strategy disallows changing versions'
+            additionalData.asMap == [requestTarget: "org:test:1.0"]
+        }
+        if (GradleContextualExecuter.configCache) {
+            verifyAll(receivedProblem(1)) {
+                fqid == "Gradle:Configuration Cache:Error writing value"
+                contextualLabel == 'Error writing value of type \'org.gradle.api.internal.file.collections.DefaultConfigurableFileCollection\''
+                additionalData.asMap == ['trace': 'task `:forceResolution` of type `Build_gradle$ForceResolution`']
+            }
+        }
+    }
+    // endregion Graph Validation failures
+
     // region Artifact Selection failures
     def "demonstrate no matching artifact variants exception"() {
         noMatchingArtifactVariants.prepare()
@@ -647,6 +718,9 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
     private final Demonstration multipleSelectedVariantsWithSameCapabilities = new Demonstration("Multiple selected variants with the same capabilities", VariantSelectionByAttributesException.class, ConfigurationNotCompatibleFailure.class, this.&setupMultipleConfigurationsWithSameCapabilities)
 
+    private final Demonstration dynamicVersionsDisallowed = new Demonstration("Dynamic versions disallowed", GraphValidationException.class, DynamicVersionsDisallowedFailure.class, this.&setupDynamicVersionsDisallowed)
+    private final Demonstration changingVersionsDisallowed = new Demonstration("Changing versions disallowed", GraphValidationException.class, ChangingVersionsDisallowedFailure.class, this.&setupChangingVersionsDisallowed)
+
     private final List<Demonstration> demonstrations = [
         ambiguousGraphVariantForProjectWithSingleDisambiguatingAttribute,
         ambiguousGraphVariantForProjectWithoutSingleDisambiguatingAttribute,
@@ -662,6 +736,8 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         ambiguousArtifactTransforms,
         ambiguousArtifactVariants,
 
+        dynamicVersionsDisallowed,
+        changingVersionsDisallowed,
         multipleSelectedVariantsWithSameCapabilities
     ]
     // endregion error showcase
@@ -891,6 +967,59 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
                             strictly("4.1.0")
                         }
                     }
+                }
+            }
+
+            ${forceConsumerResolution()}
+        """
+    }
+
+    private void setupDynamicVersionsDisallowed() {
+        mavenRepo.module("org", "test", "1.0").publish()
+        mavenRepo.module("org", "test", "1.1").publish()
+
+        buildKotlinFile << """
+            repositories {
+                maven { url = uri("${mavenRepo.uri}") }
+            }
+
+            configurations {
+                dependencyScope("deps")
+
+                resolvable("resolveMe") {
+                    extendsFrom(configurations.getByName("deps"))
+                    resolutionStrategy.failOnDynamicVersions()
+                }
+            }
+
+            dependencies {
+                add("deps", "org:test:1.+")
+            }
+
+            ${forceConsumerResolution()}
+        """
+    }
+
+    private void setupChangingVersionsDisallowed() {
+        mavenRepo.module("org", "test", "1.0").publish()
+
+        buildKotlinFile << """
+            repositories {
+                maven { url = uri("${mavenRepo.uri}") }
+            }
+
+            configurations {
+                dependencyScope("deps")
+
+                resolvable("resolveMe") {
+                    extendsFrom(configurations.getByName("deps"))
+                    resolutionStrategy.failOnChangingVersions()
+                }
+            }
+
+            dependencies {
+                add("deps", "org:test:1.0") {
+                    isChanging = true
                 }
             }
 
