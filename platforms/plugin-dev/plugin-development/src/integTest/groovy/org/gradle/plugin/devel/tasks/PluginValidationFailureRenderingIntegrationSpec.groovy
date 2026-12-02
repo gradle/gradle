@@ -52,7 +52,7 @@ Execution failed for task ':validatePlugins' (registered by plugin 'org.gradle.j
       Properties must be annotated so that Gradle knows how to handle them during up-to-date checking
       For more information, please refer to ${docLink('missing_annotation')} in the Gradle documentation.
       Possible solutions:
-        1. Add an input or output annotation.
+        1. Annotate it with @Input.
         2. Mark it as @Internal.""")
     }
 
@@ -82,14 +82,14 @@ Execution failed for task ':validatePlugins' (registered by plugin 'org.gradle.j
       Properties must be annotated so that Gradle knows how to handle them during up-to-date checking
       For more information, please refer to ${docLink('missing_annotation')} in the Gradle documentation.
       Possible solutions:
-        1. Add an input or output annotation.
+        1. Annotate it with @Input.
         2. Mark it as @Internal.
   Missing annotation
     Type 'MyTask' property 'notAnnotatedTwo' is missing an input or output annotation
       Properties must be annotated so that Gradle knows how to handle them during up-to-date checking
       For more information, please refer to ${docLink('missing_annotation')} in the Gradle documentation.
       Possible solutions:
-        1. Add an input or output annotation.
+        1. Annotate it with @Input.
         2. Mark it as @Internal.""")
     }
 

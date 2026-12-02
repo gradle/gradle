@@ -123,7 +123,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
             Map<AnnotationCategory, Annotation> propertyAnnotations = propertyAnnotationMetadata.getAnnotationsByCategory();
             Class<? extends Annotation> propertyType = propertyTypeResolver.resolveAnnotationType(propertyAnnotations);
             if (propertyType == null) {
-                missingPropertyAnnotationHandler.handleMissingPropertyAnnotation(validationContext, propertyAnnotationMetadata, displayName);
+                missingPropertyAnnotationHandler.handleMissingPropertyAnnotation(validationContext, propertyAnnotationMetadata, displayName, propertyAnnotationHandlers.keySet());
                 continue;
             }
 
@@ -446,7 +446,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
         }
     }
 
-    private static Collector<? super String, ?, String> forDisplay() {
+    static Collector<? super String, ?, String> forDisplay() {
         return Collectors.collectingAndThen(Collectors.toList(), stringList -> {
             if (stringList.isEmpty()) {
                 return "";

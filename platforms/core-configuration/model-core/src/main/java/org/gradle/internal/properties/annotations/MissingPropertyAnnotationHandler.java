@@ -16,11 +16,15 @@
 
 package org.gradle.internal.properties.annotations;
 
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.internal.reflect.annotations.PropertyAnnotationMetadata;
 import org.gradle.internal.reflect.validation.TypeValidationContext;
 
+import java.lang.annotation.Annotation;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import static org.gradle.internal.deprecation.Documentation.userManual;
 
@@ -28,28 +32,37 @@ import static org.gradle.internal.deprecation.Documentation.userManual;
  * A handler for properties discovered without a valid annotation.
  */
 public interface MissingPropertyAnnotationHandler {
-    void handleMissingPropertyAnnotation(TypeValidationContext context, PropertyAnnotationMetadata annotationMetadata, String displayName);
+    void handleMissingPropertyAnnotation(
+        TypeValidationContext context,
+        PropertyAnnotationMetadata annotationMetadata,
+        String displayName,
+        Set<Class<? extends Annotation>> supportedAnnotations
+    );
 
-    MissingPropertyAnnotationHandler DO_NOTHING = (context, annotationMetadata, displayName) -> {};
+    MissingPropertyAnnotationHandler DO_NOTHING = (context, annotationMetadata, displayName, supportedAnnotations) -> {};
 
 
-    MissingPropertyAnnotationHandler MISSING_INPUT_OUTPUT_HANDLER = (context, annotationMetadata, displayName) -> context.visitPropertyError(problem -> {
+    MissingPropertyAnnotationHandler MISSING_INPUT_OUTPUT_HANDLER = (context, annotationMetadata, displayName, supportedAnnotations) -> context.visitPropertyError(problem -> {
         final String missingAnnotation = "MISSING_ANNOTATION";
         problem
             .forProperty(annotationMetadata.getPropertyName())
             .id(problem.getGradleGroup().getPluginValidation().problemId("Missing annotation"))
             .contextualLabel("is missing " + displayName)
             .documentedAt(userManual("validation_problems", missingAnnotation.toLowerCase(Locale.ROOT)));
+        List<String> annotationSolutions = MissingAnnotationSolutions.forPropertyType(annotationMetadata.getDeclaredReturnType(), supportedAnnotations, displayName);
+        boolean canBeInternal = supportedAnnotations.contains(Internal.class);
         if (annotationMetadata.isAnnotationPresent(Optional.class)) {
-            problem
-                .details("@Optional is a modifier annotation and has no effect without an input or output annotation")
-                .solution("Add an input or output annotation")
-                .solution("Replace @Optional with @Internal for ignoring this property");
+            problem.details("@Optional is a modifier annotation and has no effect without an input or output annotation");
+            annotationSolutions.forEach(problem::solution);
+            if (canBeInternal) {
+                problem.solution("Replace @Optional with @Internal for ignoring this property");
+            }
         } else {
-            problem
-                .details("Properties must be annotated so that Gradle knows how to handle them during up-to-date checking")
-                .solution("Add " + displayName)
-                .solution("Mark it as @Internal");
+            problem.details("Properties must be annotated so that Gradle knows how to handle them during up-to-date checking");
+            annotationSolutions.forEach(problem::solution);
+            if (canBeInternal) {
+                problem.solution("Mark it as @Internal");
+            }
         }
     });
 }
