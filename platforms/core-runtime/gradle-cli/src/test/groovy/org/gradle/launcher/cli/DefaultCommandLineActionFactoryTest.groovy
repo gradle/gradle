@@ -36,6 +36,8 @@ import org.gradle.internal.service.ServiceRegistry
 import org.gradle.launcher.bootstrap.CommandLineActionFactory
 import org.gradle.launcher.bootstrap.ExecutionListener
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.precondition.Requires
+import org.gradle.test.preconditions.FileSystemTestPreconditions
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.internal.DefaultGradleVersion
 import org.gradle.util.internal.KotlinDslVersion
@@ -367,6 +369,30 @@ class DefaultCommandLineActionFactoryTest extends Specification {
             ['build', '--some-option', '--print-tools-path'],
             ['--show-version', '--print-tools-path'],
         ]
+    }
+
+    @Requires(FileSystemTestPreconditions.FilePermissions)
+    def "--print-tools-path makes the start scripts of the tools executable"() {
+        given:
+        def toolsDir = tmpDir.createDir("gradle-home/tools")
+        def script = toolsDir.file("bin/some-tool").createFile()
+        def batchScript = toolsDir.file("bin/some-tool.bat").createFile()
+        def jar = toolsDir.file("lib/some-tool.jar").createFile()
+        [script, batchScript, jar].each { it.setExecutable(false, false) }
+        installation = new GradleInstallation(tmpDir.file("gradle-home"))
+
+        when:
+        def commandLineExecution = factory.convert(['--print-tools-path', "-p${tmpDir.getTestDirectory()}".toString()])
+        commandLineExecution.execute(executionListener)
+
+        then:
+        outputs.stdOut == toolsDir.absolutePath + System.lineSeparator()
+        script.canExecute()
+
+        and: "it changes no other file of the tools"
+        !batchScript.canExecute()
+        !jar.canExecute()
+        0 * executionListener._
     }
 
     def "#option takes precedence over --print-tools-path"() {

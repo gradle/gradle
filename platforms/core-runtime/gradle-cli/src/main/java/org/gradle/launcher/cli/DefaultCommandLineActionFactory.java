@@ -276,7 +276,29 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
                 fail(executionListener, "the Gradle installation in '" + installation.getGradleHome().getAbsolutePath() + "' has no 'tools' directory.");
                 return;
             }
+            makeStartScriptsExecutable(toolsDir);
             System.out.println(toolsDir.getAbsolutePath());
+        }
+
+        /**
+         * Makes the start scripts of {@code tools/bin} executable where they are not. A wrapper older than the
+         * {@code tools} directory installs them without that permission, and sets it for {@code bin/gradle} only.
+         *
+         * <p>Deliberate: a script that cannot be changed, as in an installation that the user cannot write, is left as
+         * it is, and the path is printed. The path is correct, and the program that runs the script reports the
+         * permission.
+         */
+        private static void makeStartScriptsExecutable(File toolsDir) {
+            File[] scripts = new File(toolsDir, "bin").listFiles();
+            if (scripts == null) {
+                return;
+            }
+            for (File script : scripts) {
+                // A `.bat` file is the start script for Windows, where every file can be executed.
+                if (script.isFile() && !script.getName().endsWith(".bat") && !script.canExecute()) {
+                    script.setExecutable(true, false);
+                }
+            }
         }
 
         private static void fail(ExecutionListener executionListener, String reason) {
