@@ -22,6 +22,7 @@ import org.gradle.api.tasks.testing.TestDescriptor;
 import org.gradle.api.tasks.testing.TestMetadataEvent;
 import org.gradle.api.tasks.testing.TestReportEntryContext;
 import org.gradle.api.tasks.testing.TestResult;
+import org.gradle.api.tasks.testing.source.TestSource;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
@@ -74,6 +75,12 @@ record DefaultTestReportEntryContext(
             this.name = first.getName();
             this.className = first.getClassName();
             this.composite = !info.isLeaf();
+        }
+
+        @Override
+        public TestSource getSource() {
+            // Like the name, take the source of the first result, as the results of a run are for the same test
+            return results.get(0).getSource();
         }
 
         @Override

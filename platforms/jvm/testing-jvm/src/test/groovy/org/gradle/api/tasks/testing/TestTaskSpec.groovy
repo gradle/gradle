@@ -24,13 +24,18 @@ import org.gradle.api.internal.tasks.testing.TestExecuter
 import org.gradle.api.internal.tasks.testing.TestExecutionSpec
 import org.gradle.api.internal.tasks.testing.TestResultProcessor
 import org.gradle.api.internal.tasks.testing.TestStartEvent
+import org.gradle.api.internal.tasks.testing.source.DefaultNoSource
 import org.gradle.test.fixtures.AbstractProjectBuilderSpec
 import org.gradle.util.TestUtil
 
 class TestTaskSpec extends AbstractProjectBuilderSpec {
     def testExecuter = Mock(TestExecuter)
-    def suiteDescriptor = Mock(TestDescriptorInternal)
-    def testDescriptor = Mock(TestDescriptorInternal)
+    def suiteDescriptor = Mock(TestDescriptorInternal) {
+        getSource() >> DefaultNoSource.getInstance()
+    }
+    def testDescriptor = Mock(TestDescriptorInternal) {
+        getSource() >> DefaultNoSource.getInstance()
+    }
 
     private Test task
 

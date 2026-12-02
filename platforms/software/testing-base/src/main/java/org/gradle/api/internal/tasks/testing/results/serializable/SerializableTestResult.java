@@ -18,13 +18,22 @@ package org.gradle.api.internal.tasks.testing.results.serializable;
 
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.tasks.testing.TestMetadataEvent;
+import org.gradle.api.internal.tasks.testing.source.DefaultNoSource;
 import org.gradle.api.internal.tasks.testing.worker.TestEventSerializer;
 import org.gradle.api.tasks.testing.TestResult;
+import org.gradle.api.tasks.testing.source.TestSource;
+import org.gradle.initialization.layout.BuildLayout;
 import org.gradle.internal.serialize.Decoder;
 import org.gradle.internal.serialize.Encoder;
+import org.gradle.internal.serialize.RelocatableFileSerializer;
+import org.gradle.internal.serialize.Serializer;
+import org.gradle.internal.service.scopes.Scope;
+import org.gradle.internal.service.scopes.ServiceScope;
 import org.jspecify.annotations.Nullable;
 
+import javax.inject.Inject;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -56,6 +65,7 @@ public final class SerializableTestResult {
         private String displayName;
         @Nullable
         private String className;
+        private TestSource source = DefaultNoSource.getInstance();
         private TestResult.@Nullable ResultType resultType;
         @Nullable
         private Long startTime;
@@ -78,6 +88,11 @@ public final class SerializableTestResult {
 
         public Builder className(@Nullable String className) {
             this.className = className;
+            return this;
+        }
+
+        public Builder source(TestSource source) {
+            this.source = source;
             return this;
         }
 
@@ -129,15 +144,29 @@ public final class SerializableTestResult {
             if (endTime == null) {
                 throw new IllegalStateException("endTime is required");
             }
-            return new SerializableTestResult(name, displayName, className, resultType, startTime, endTime, assumptionFailure, failures.build(), metadatas.build());
+            return new SerializableTestResult(name, displayName, className, source, resultType, startTime, endTime, assumptionFailure, failures.build(), metadatas.build());
         }
     }
 
-    public static final class Serializer {
-        private Serializer() { /* static util class is not instantiable */ }
-        private final static org.gradle.internal.serialize.Serializer<TestMetadataEvent> METADATA_EVENT_SERIALIZER = TestEventSerializer.create().build(TestMetadataEvent.class);
+    // TODO: Relativize to the build tree root instead, so aggregating results across included builds works. That
+    //  needs the build's location in the build tree as a test task input, as composites that nest an included build
+    //  at different locations would otherwise share cache entries with wrong source paths.
+    @ServiceScope(Scope.Build.class)
+    public static final class Codec {
+        private final static Serializer<TestMetadataEvent> METADATA_EVENT_SERIALIZER = TestEventSerializer.create().build(TestMetadataEvent.class);
 
-        public static void serialize(SerializableTestResult result, Encoder encoder) throws Exception {
+        private final Serializer<TestSource> sourceSerializer;
+
+        @Inject
+        public Codec(BuildLayout buildLayout) {
+            this(buildLayout.getRootDirectory().toPath().toAbsolutePath());
+        }
+
+        public Codec(Path sourceBaseDir) {
+            this.sourceSerializer = TestEventSerializer.testSourceSerializer(new RelocatableFileSerializer(sourceBaseDir));
+        }
+
+        public void serialize(SerializableTestResult result, Encoder encoder) throws Exception {
             encoder.writeString(result.name);
             if (result.displayName.equals(result.name)) {
                 encoder.writeNullableString(null);
@@ -145,6 +174,7 @@ public final class SerializableTestResult {
                 encoder.writeNullableString(result.displayName);
             }
             encoder.writeNullableString(result.className);
+            sourceSerializer.write(encoder, result.source);
             encoder.writeSmallInt(result.resultType.ordinal());
             encoder.writeLong(result.startTime);
             encoder.writeLong(result.endTime);
@@ -159,13 +189,14 @@ public final class SerializableTestResult {
             serializeMetadatas(result, encoder);
         }
 
-        public static SerializableTestResult deserialize(Decoder decoder) throws Exception {
+        public SerializableTestResult deserialize(Decoder decoder) throws Exception {
             String name = decoder.readString();
             String displayName = decoder.readNullableString();
             if (displayName == null) {
                 displayName = name;
             }
             String className = decoder.readNullableString();
+            TestSource source = sourceSerializer.read(decoder);
             TestResult.ResultType resultType = TestResult.ResultType.values()[decoder.readSmallInt()];
             long startTime = decoder.readLong();
             long endTime = decoder.readLong();
@@ -179,7 +210,7 @@ public final class SerializableTestResult {
             ImmutableList<SerializableFailure> failures = deserializeFailures(decoder);
             ImmutableList<TestMetadataEvent> metadatas = deserializeMetadatas(decoder);
 
-            return new SerializableTestResult(name, displayName, className, resultType, startTime, endTime, assumptionFailure, failures, metadatas);
+            return new SerializableTestResult(name, displayName, className, source, resultType, startTime, endTime, assumptionFailure, failures, metadatas);
         }
 
         private static void serializeFailures(SerializableTestResult result, Encoder encoder) throws IOException {
@@ -242,6 +273,7 @@ public final class SerializableTestResult {
     private final String displayName;
     @Nullable
     private final String className;
+    private final TestSource source;
     private final TestResult.ResultType resultType;
     private final long startTime;
     private final long endTime;
@@ -254,6 +286,7 @@ public final class SerializableTestResult {
         String name,
         String displayName,
         @Nullable String className,
+        TestSource source,
         TestResult.ResultType resultType,
         long startTime,
         long endTime,
@@ -264,6 +297,7 @@ public final class SerializableTestResult {
         this.name = name;
         this.displayName = displayName;
         this.className = className;
+        this.source = source;
         this.resultType = resultType;
         this.startTime = startTime;
         this.endTime = endTime;
@@ -283,6 +317,10 @@ public final class SerializableTestResult {
     @Nullable
     public String getClassName() {
         return className;
+    }
+
+    public TestSource getSource() {
+        return source;
     }
 
     public TestResult.ResultType getResultType() {

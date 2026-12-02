@@ -18,6 +18,7 @@ package org.gradle.api.internal.tasks.testing;
 
 import org.gradle.api.internal.tasks.testing.operations.TestListenerBuildOperationAdapter;
 import org.gradle.api.internal.tasks.testing.results.AggregateTestEventReporter;
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResult;
 import org.gradle.api.tasks.testing.TestEventReporterFactory;
 import org.gradle.internal.service.ServiceRegistration;
 import org.gradle.internal.service.ServiceRegistrationProvider;
@@ -61,6 +62,7 @@ public class TestingBasePluginServices extends AbstractGradleModuleServices {
     public static class TestingBuildScopeServices implements ServiceRegistrationProvider {
         void configure(ServiceRegistration serviceRegistration) {
             serviceRegistration.add(TestEventReporterFactory.class, DefaultTestEventReporterFactory.class);
+            serviceRegistration.add(SerializableTestResult.Codec.class);
         }
     }
 }
