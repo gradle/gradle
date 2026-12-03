@@ -28,20 +28,19 @@ detektPlugin = { module = "dev.detekt:dev.detekt.gradle.plugin", version = "2.0.
 develocityConventions = { module = "io.github.gradle.develocity-conventions-plugin:io.github.gradle.develocity-conventions-plugin.gradle.plugin", version = "0.16.0" }
 develocityPlugin = { module = "com.gradle.develocity:com.gradle.develocity.gradle.plugin", version.ref = "develocity" }
 docbook = { module = "net.sf.docbook:docbook-xsl", version = "1.75.2" }
-dokkaPlugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version = "2.2.0" }
+dokkaPlugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version = "2.3.0" }
 errorProne = { module = "com.google.errorprone:error_prone_core", version.ref = "errorProne" }
 errorPronePlugin = { module = "net.ltgt.gradle:gradle-errorprone-plugin", version = "5.2.0" }
 flexmark = { module = "com.vladsch.flexmark:flexmark", version.ref = "flexmark" }
 flexmarkAnchorLink = { module = "com.vladsch.flexmark:flexmark-ext-anchorlink", version.ref = "flexmark" }
 flexmarkTables = { module = "com.vladsch.flexmark:flexmark-ext-tables", version.ref = "flexmark" }
 foojayConventions = { module = "org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin", version = "1.0.0" }
-freemarker = { module = "org.freemarker:freemarker", version = "2.3.35" } # CVE-2026-84939 on lower versions
 groovy = { module = "org.apache.groovy:groovy", version.ref = "groovy" }
 gson = { module = "com.google.code.gson:gson", version = "2.14.0" }
 guava = { module = "com.google.guava:guava", version = "33.8.0-jre" }
 hamcrest = { group = "org.hamcrest", name = "hamcrest", version.ref = "hamcrest" }
 ideaExtPlugin = { module = "gradle.plugin.org.jetbrains.gradle.plugin.idea-ext:gradle-idea-ext", version = "1.3" }
-jacksonBom = { module = "com.fasterxml.jackson:jackson-bom", version = "2.22.4" }
+jacksonBom = { module = "com.fasterxml.jackson:jackson-bom", version = "2.23.0" }
 jakartaXml = { module = "jakarta.xml.bind:jakarta.xml.bind-api", version = "4.0.2" }
 japiCmpPlugin = { module = "me.champeau.gradle:japicmp-gradle-plugin", version = "0.4.6" }
 javaAssist = { module = "org.javassist:javassist", version = "3.32.0-GA" }
@@ -76,7 +75,6 @@ qdox = { module = "com.thoughtworks.qdox:qdox", version = "2.2.0" }
 snakeyaml = { module = "org.yaml:snakeyaml", version = "2.7" } # The Asciidoctor plugin brings in a vulnerable version of snakeyaml via ratpack
 spock = { group = "org.spockframework", name = "spock-core", version.ref = "spock" }
 testRetryPlugin = { module = "org.gradle:test-retry-gradle-plugin", version = "1.6.5" }
-woodstox = { module = "com.fasterxml.woodstox:woodstox-core", version = "6.4.0" } # CVE-2022-40152 on lower versions
 xalan = { module = "xalan:xalan", version = "2.7.3" }
 xalanSerializer = { module = "xalan:serializer", version = "2.7.3" } # xalan 2.7.3 no longer declares it as a dependency
 xerces = { module = "xerces:xercesImpl", version = "2.12.2" }
