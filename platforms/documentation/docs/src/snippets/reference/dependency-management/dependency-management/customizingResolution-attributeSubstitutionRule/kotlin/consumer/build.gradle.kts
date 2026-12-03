@@ -11,8 +11,8 @@ dependencies {
 // tag::substitution_rule[]
 configurations.configureEach {
     resolutionStrategy.dependencySubstitution {
-        substitute(platform(module("com.google.guava:guava:33.8.0-jre")))
-            .using(module("com.google.guava:guava:33.8.0-jre"))
+        substitute(platform(module("org.apache.commons:commons-lang3:3.22.0")))
+            .using(module("org.apache.commons:commons-lang3:3.22.0"))
     }
 }
 // end::substitution_rule[]
@@ -20,11 +20,11 @@ configurations.configureEach {
 // tag::substitution_rule_alternative[]
 configurations.configureEach {
     resolutionStrategy.dependencySubstitution {
-        substitute(variant(module("com.google.guava:guava:33.8.0-jre")) {
+        substitute(variant(module("org.apache.commons:commons-lang3:3.22.0")) {
             attributes {
                 attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.REGULAR_PLATFORM))
             }
-        }).using(module("com.google.guava:guava:33.8.0-jre"))
+        }).using(module("org.apache.commons:commons-lang3:3.22.0"))
     }
 }
 // end::substitution_rule_alternative[]
