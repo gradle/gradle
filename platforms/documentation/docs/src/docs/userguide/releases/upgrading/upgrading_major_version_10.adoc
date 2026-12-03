@@ -68,5 +68,6 @@ Both were <<upgrading_version_9.adoc#deprecate_problem_spec_severity,deprecated 
 
 The reporting method sets the severity: `ProblemReporter.report()` reports warnings and `ProblemReporter.throwing()` reports errors, as described in <<reporting_problems.adoc#sec:reporting_problems,Reporting problems>>.
 Remove any calls to `severity()` and any references to `Severity.ADVICE`.
+Plugins compiled against earlier Gradle versions that call `severity()` keep working: Gradle turns the call into a no-op when it loads the plugin.
 
 The Tooling API keeps its own `Severity.ADVICE`, because Gradle versions before 9.6.0 still report it.
