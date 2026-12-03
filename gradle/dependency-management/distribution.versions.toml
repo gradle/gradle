@@ -3,7 +3,7 @@
 ant = "1.10.17!!"
 awsS3 = "1.12.780!!"
 bouncycastle = "1.86!!"
-commonsCodec = "1.18.0!!"
+commonsCodec = "1.23.0!!"
 commonsCompress = "1.28.0!!"
 commonsHttpclient = "4.5.14!!"
 commonsIo = "2.20.0!!"
