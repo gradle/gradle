@@ -16,6 +16,7 @@
 package org.gradle.api
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.KotlinScriptPrecedenceDeprecation
 import org.gradle.integtests.fixtures.executer.ArtifactBuilder
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
@@ -23,7 +24,7 @@ import org.gradle.test.fixtures.file.TestFile
 import spock.lang.Issue
 
 @IntegrationTestTimeout(300)
-class InitScriptExecutionIntegrationTest extends AbstractIntegrationSpec {
+class InitScriptExecutionIntegrationTest extends AbstractIntegrationSpec implements KotlinScriptPrecedenceDeprecation {
     def "executes init.gradle from user home dir"() {
         given:
         executer.requireOwnGradleUserHomeDir()
@@ -199,12 +200,7 @@ try {
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning(
-            "Directory '${executer.gradleUserHomeDir}' contains both 'init.gradle' and 'init.gradle.kts'. Gradle runs 'init.gradle'. " +
-                "This behavior has been deprecated. " +
-                "Starting with Gradle 10, Gradle will run 'init.gradle.kts'. " +
-                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#kotlin_dsl_script_precedence"
-        )
+        expectKotlinScriptIgnoredDeprecation(executer.gradleUserHomeDir, "init")
         run()
 
         then:

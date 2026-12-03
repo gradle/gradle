@@ -17,10 +17,11 @@
 package org.gradle.initialization
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.KotlinScriptPrecedenceDeprecation
 import org.gradle.integtests.fixtures.problems.ReceivedProblem
 import org.gradle.internal.scripts.ScriptingLanguages
 
-class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
+class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec implements KotlinScriptPrecedenceDeprecation {
 
     def setup() {
         enableProblemsApiCheck()
@@ -55,7 +56,7 @@ class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(testDirectory)
+        expectKotlinScriptIgnoredDeprecation(testDirectory, "settings")
         succeeds('help')
 
         then:
@@ -105,7 +106,7 @@ class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(testDirectory)
+        expectKotlinScriptIgnoredDeprecation(testDirectory, "settings")
         succeeds('help')
 
         then:
@@ -145,7 +146,7 @@ class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(testDirectory)
+        expectKotlinScriptIgnoredDeprecation(testDirectory, "settings")
         succeeds('checkName')
 
         then:
@@ -180,7 +181,7 @@ class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(file("included"))
+        expectKotlinScriptIgnoredDeprecation(file("included"), "settings")
         succeeds('help')
 
         then:
@@ -210,7 +211,7 @@ class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(testDirectory)
+        expectKotlinScriptIgnoredDeprecation(testDirectory, "settings")
         succeeds('help')
 
         then:
@@ -228,18 +229,10 @@ class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
         findReceivedProblem { it.definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory' }
     }
 
-    private void expectKotlinScriptIgnoredDeprecation(File directory) {
-        executer.expectDocumentedDeprecationWarning(
-            "Directory '${directory}' contains both 'settings.gradle' and 'settings.gradle.kts'. Gradle runs 'settings.gradle'. " +
-                "This behavior has been deprecated. " +
-                "Starting with Gradle 10, Gradle will run 'settings.gradle.kts'. " +
-                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#kotlin_dsl_script_precedence"
-        )
-    }
 
     private void verifyKotlinScriptIgnoredDeprecationProblem(File directory) {
         verifyAll(findReceivedProblem { it.definition.id.fqid == 'Gradle:Deprecation:Groovy DSL script runs instead of Kotlin DSL script' }) {
-            contextualLabel == "Directory '${directory}' contains both 'settings.gradle' and 'settings.gradle.kts'. Gradle runs 'settings.gradle'. This behavior has been deprecated."
+            contextualLabel == kotlinScriptIgnoredDeprecationSummary(directory, "settings")
         }
     }
 }
