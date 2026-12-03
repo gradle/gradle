@@ -187,6 +187,31 @@ try {
         c > b
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "runs init.gradle and emits a deprecation warning when user home dir also contains init.gradle.kts"() {
+        given:
+        executer.requireOwnGradleUserHomeDir()
+        executer.gradleUserHomeDir.file("init.gradle") << """
+            println("init from Groovy")
+        """
+        executer.gradleUserHomeDir.file("init.gradle.kts") << """
+            println("init from Kotlin")
+        """
+
+        when:
+        executer.expectDocumentedDeprecationWarning(
+            "Directory '${executer.gradleUserHomeDir}' contains both 'init.gradle' and 'init.gradle.kts'. Gradle runs 'init.gradle'. " +
+                "This behavior has been deprecated. " +
+                "Starting with Gradle 10, Gradle will run 'init.gradle.kts'. " +
+                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#kotlin_dsl_script_precedence"
+        )
+        run()
+
+        then:
+        outputContains("init from Groovy")
+        outputDoesNotContain("init from Kotlin")
+    }
+
     def "init script can inject configuration into the root project and all projects"() {
         given:
         createDirs("a", "b")

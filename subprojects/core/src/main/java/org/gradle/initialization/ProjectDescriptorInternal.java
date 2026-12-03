@@ -17,6 +17,7 @@
 package org.gradle.initialization;
 
 import org.gradle.api.initialization.ProjectDescriptor;
+import org.gradle.internal.project.BuildFileResolution;
 import org.gradle.util.Path;
 import org.jspecify.annotations.Nullable;
 
@@ -30,6 +31,11 @@ public interface ProjectDescriptorInternal extends ProjectDescriptor {
     Path absolutePath(String path);
 
     boolean isExplicitName();
+
+    /**
+     * Resolves the build file, like {@link #getBuildFile()}, and keeps what Gradle learned while looking for it.
+     */
+    BuildFileResolution resolveBuildFile();
 
     @Override
     @Nullable
