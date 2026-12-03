@@ -248,6 +248,13 @@ trait ValidationMessageChecker {
         incorrectUseOfInputAnnotation
     }
 
+    String incorrectUseOfFileAnnotation(@DelegatesTo(value = IncorrectUseOfFileAnnotation, strategy = Closure.DELEGATE_FIRST) Closure<?> spec = {}) {
+        def config = display(IncorrectUseOfFileAnnotation, 'incorrect_use_of_file_annotation', spec)
+        config.description("has @${config.annotation} annotation used on property of type '${config.propertyType}'")
+            .reason("A property of type '${config.propertyType}' represents ${config.representedKind}, but @${config.annotation} expects ${config.expectedKind}")
+            .render()
+    }
+
     String serviceReferenceMustBeABuildService(@DelegatesTo(value = UnsupportedServiceReferenceType, strategy = Closure.DELEGATE_FIRST) Closure<?> spec = {}) {
         def config = display(UnsupportedServiceReferenceType, 'service_reference_must_be_a_build_service', spec)
         config.description("has @ServiceReference annotation used on property of type '${config.propertyType}' which is not a build service implementation")
@@ -722,6 +729,31 @@ trait ValidationMessageChecker {
 
         IncorrectUseOfInputAnnotation propertyType(String type) {
             propertyType = type
+            this
+        }
+    }
+
+    static class IncorrectUseOfFileAnnotation extends ValidationMessageDisplayConfiguration<IncorrectUseOfFileAnnotation> {
+        String annotation
+        String representedKind
+        String expectedKind
+
+        IncorrectUseOfFileAnnotation(ValidationMessageChecker checker) {
+            super(checker)
+        }
+
+        IncorrectUseOfFileAnnotation annotation(String name) {
+            annotation = name
+            this
+        }
+
+        IncorrectUseOfFileAnnotation represents(String kind) {
+            representedKind = kind
+            this
+        }
+
+        IncorrectUseOfFileAnnotation expects(String kind) {
+            expectedKind = kind
             this
         }
     }

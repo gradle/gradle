@@ -17,6 +17,10 @@
 package org.gradle.plugin.devel.tasks
 
 import org.gradle.api.problems.Severity
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import spock.lang.Issue
@@ -567,5 +571,76 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             ]
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
         }
+    }
+
+    @Issue([
+        "https://github.com/gradle/gradle/issues/16972",
+        "https://github.com/gradle/gradle/issues/27843",
+        "https://github.com/gradle/gradle/issues/35914",
+    ])
+    def "runs task with @#annotation.simpleName on property of type #propertyType and reports a deprecation"() {
+        javaTaskSource << """
+            import java.io.File;
+            import java.util.List;
+            import java.util.Set;
+            import org.gradle.api.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.provider.*;
+            import org.gradle.api.tasks.*;
+            import org.gradle.work.*;
+
+            @DisableCachingByDefault(because = "test task")
+            public abstract class MyTask extends DefaultTask {
+                public MyTask() {
+                    ${initialValue}
+                }
+
+                @Optional @${annotation.simpleName} ${normalization}
+                ${getterOf(propertyType)}
+
+                @TaskAction public void execute() {}
+            }
+        """
+        def warning = "Type 'MyTask' property 'prop' has @${annotation.simpleName} annotation used on property of type '${propertyType}'. " +
+            "Reason: A property of type '${propertyType}' represents ${actualKind}, but @${annotation.simpleName} expects ${expectedKind}."
+        expectThatExecutionOptimizationDisabledWarningIsDisplayed(executer, warning, "validation_problems", "incorrect_use_of_file_annotation")
+
+        when:
+        run "run"
+
+        then:
+        executedAndNotSkipped(":run")
+        2.times {
+            verifyAll(findReceivedProblem { it.fqid == "Gradle:Deprecation:Incorrect use of @${annotation.simpleName} annotation" }) {
+                severity == Severity.WARNING
+                contextualLabel == "${warning} This behavior has been deprecated."
+            }
+        }
+        verifyAll(findReceivedProblem { it.fqid == "Gradle:Plugin Validation:Incorrect use of @${annotation.simpleName} annotation" }) {
+            severity == Severity.WARNING
+            contextualLabel == "Type 'MyTask' property 'prop' has @${annotation.simpleName} annotation used on property of type '${propertyType}'"
+        }
+
+        where:
+        annotation      | propertyType                 | actualKind              | expectedKind     | initialValue
+        InputFile       | 'DirectoryProperty'          | 'a directory'           | 'a regular file' | ''
+        OutputDirectory | 'RegularFileProperty'        | 'a regular file'        | 'a directory'    | ''
+        // A single output only works for a collection with exactly one element
+        OutputFile      | 'ConfigurableFileCollection' | 'a collection of files' | 'a regular file' | 'getProp().from("out");'
+        // An @Optional input collection only works without a value
+        InputFile       | 'List<File>'                 | 'a collection of files' | 'a regular file' | ''
+        InputDirectory  | 'Set<File>'                  | 'a collection of files' | 'a directory'    | ''
+        // A collection property has an empty list as its value by default
+        InputFile       | 'ListProperty<RegularFile>'  | 'a collection of files' | 'a regular file' | 'getProp().set((Iterable<RegularFile>) null);'
+        InputDirectory  | 'SetProperty<Directory>'     | 'a collection of files' | 'a directory'    | 'getProp().set((Iterable<Directory>) null);'
+
+        normalization = annotation.simpleName.startsWith('Input') ? '@PathSensitive(PathSensitivity.NONE)' : ''
+    }
+
+    private static String getterOf(String propertyType) {
+        if (propertyType.startsWith('List<') || propertyType.startsWith('Set<')) {
+            return "public ${propertyType} getProp() { return null; }"
+        }
+        return "public abstract ${propertyType} getProp();"
     }
 }

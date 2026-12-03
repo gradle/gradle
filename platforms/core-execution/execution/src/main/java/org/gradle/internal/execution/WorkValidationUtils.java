@@ -27,6 +27,7 @@ import java.util.List;
 import static com.google.common.collect.ImmutableList.toImmutableList;
 import static org.gradle.internal.deprecation.DeprecationLogger.deprecateBehaviour;
 import static org.gradle.internal.deprecation.DeprecationMessageBuilder.withDocumentation;
+import static org.gradle.util.internal.TextUtil.endLineWithDot;
 
 public class WorkValidationUtils {
 
@@ -61,7 +62,7 @@ public class WorkValidationUtils {
             ? problem.getContextualLabel()
             : DefaultProblemId.displayNameOf(problem.getDefinition().getId());
         String details = problem.getDetails();
-        return details != null ? label + ". Reason: " + details.replaceAll("\\s+", " ") : label;
+        return endLineWithDot(details != null ? label + ". Reason: " + details.replaceAll("\\s+", " ") : label);
     }
 
     private static <T> List<T> truncate(List<? extends T> problems) {

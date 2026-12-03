@@ -16,8 +16,14 @@
 package org.gradle.internal.execution.model.annotations;
 
 import org.gradle.api.tasks.InputFile;
+import org.gradle.api.tasks.Optional;
 import org.gradle.internal.properties.InputFilePropertyType;
+import org.gradle.internal.properties.annotations.PropertyMetadata;
+import org.gradle.internal.reflect.validation.TypeValidationContext;
 
+import static org.gradle.internal.execution.model.annotations.FileAnnotationPropertyTypeValidation.LocationKind.DIRECTORY;
+import static org.gradle.internal.execution.model.annotations.FileAnnotationPropertyTypeValidation.LocationKind.FILE_COLLECTION;
+import static org.gradle.internal.execution.model.annotations.FileAnnotationPropertyTypeValidation.validateNotOfKind;
 import static org.gradle.internal.execution.model.annotations.ModifierAnnotationCategory.INCREMENTAL;
 import static org.gradle.internal.execution.model.annotations.ModifierAnnotationCategory.NORMALIZATION;
 import static org.gradle.internal.execution.model.annotations.ModifierAnnotationCategory.NORMALIZE_LINE_ENDINGS;
@@ -31,5 +37,22 @@ public class InputFilePropertyAnnotationHandler extends AbstractInputFilePropert
             InputFilePropertyType.FILE,
             ModifierAnnotationCategory.annotationsOf(INCREMENTAL, NORMALIZATION, OPTIONAL, NORMALIZE_LINE_ENDINGS, REPLACES_EAGER_PROPERTY)
         );
+    }
+
+    @Override
+    public void validatePropertyMetadata(PropertyMetadata propertyMetadata, TypeValidationContext validationContext) {
+        super.validatePropertyMetadata(propertyMetadata, validationContext);
+        boolean isCollection = validateNotOfKind(
+            propertyMetadata.isAnnotationPresent(Optional.class) ? validationContext::visitPropertyWarning : validationContext::visitPropertyError,
+            getAnnotationType(), "a regular file", FILE_COLLECTION, propertyMetadata,
+            "Annotate with @InputFiles for collections of files",
+            "Change the property type to RegularFileProperty for a single regular file"
+        );
+        if (!isCollection) {
+            validateNotOfKind(validationContext::visitPropertyWarning, getAnnotationType(), "a regular file", DIRECTORY, propertyMetadata,
+                "Annotate with @InputDirectory for directories",
+                "Change the property type to hold regular files, for example RegularFileProperty or ListProperty<RegularFile>"
+            );
+        }
     }
 }

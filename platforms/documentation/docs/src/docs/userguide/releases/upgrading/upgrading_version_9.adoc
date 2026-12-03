@@ -224,6 +224,29 @@ The same applies to a file added by a <<component_metadata_rules.adoc#component-
 Previously, such a URL could designate any path on the host of the repository, or any local file for a `file:` repository.
 Gradle always publishes the name of the file as its `url`, so metadata published by Gradle is not affected.
 
+[[file_annotation_on_file_collection]]
+==== `@InputFile` and `@InputDirectory` on a collection of files fail validation
+
+A property annotated with `@InputFile` or `@InputDirectory` whose type is a collection of files, and that is not `@Optional`, now fails validation.
+Such a property could never be used as an input, so the task failed when it ran.
+Now `validatePlugins` and the task's validation report it as an error up front.
+
+Use `@InputFiles` for a collection of files.
+See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
+
+=== Deprecations
+
+[[file_annotation_property_type_mismatch]]
+==== Deprecation of file annotations that don't match the property type
+
+Using a file annotation on a property whose type represents a different kind of location is deprecated and will become an error in Gradle 10.
+For example, `@InputFile` on a `DirectoryProperty`, or `@OutputDirectory` on a `RegularFileProperty`.
+
+To fix the problem, use the annotation that matches the property type, or change the property type.
+See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
+
+If the warning comes from a third-party plugin, such as the Kotlin Gradle Plugin, update the plugin once a fixed version is available, or report the problem to its authors.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 
