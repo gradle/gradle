@@ -16,12 +16,13 @@
 
 package org.gradle.internal.cc.impl
 
+import org.gradle.integtests.fixtures.KotlinScriptPrecedenceDeprecation
 import org.gradle.internal.cc.impl.fixtures.MissingScriptFixture
 import spock.lang.Issue
 
 
 @Issue("https://github.com/gradle/gradle/issues/18897")
-class ConfigurationCacheMissingScriptIntegrationTest extends AbstractConfigurationCacheIntegrationTest {
+class ConfigurationCacheMissingScriptIntegrationTest extends AbstractConfigurationCacheIntegrationTest implements KotlinScriptPrecedenceDeprecation {
 
     def "picking up formerly-missing #missingScriptsSpec"() {
         given:
@@ -41,7 +42,7 @@ class ConfigurationCacheMissingScriptIntegrationTest extends AbstractConfigurati
         fixture.addMissingScript()
 
         and:
-        fixture.expectKotlinScriptIgnoredDeprecation(executer)
+        fixture.expectKotlinScriptIgnoredDeprecation(this)
         configurationCacheRun 'ok'
 
         then:

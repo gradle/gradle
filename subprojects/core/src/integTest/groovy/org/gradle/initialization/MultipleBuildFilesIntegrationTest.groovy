@@ -17,9 +17,10 @@
 package org.gradle.initialization
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.KotlinScriptPrecedenceDeprecation
 import org.gradle.integtests.fixtures.problems.ReceivedProblem
 
-class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
+class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec implements KotlinScriptPrecedenceDeprecation {
 
     def setup() {
         enableProblemsApiCheck()
@@ -39,7 +40,7 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(testDirectory)
+        expectKotlinScriptIgnoredDeprecation(testDirectory, "build")
         succeeds('help')
 
         then:
@@ -87,7 +88,7 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(testDirectory)
+        expectKotlinScriptIgnoredDeprecation(testDirectory, "build")
         succeeds('help')
 
         then:
@@ -127,7 +128,7 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(testDirectory)
+        expectKotlinScriptIgnoredDeprecation(testDirectory, "build")
         succeeds('checkName')
 
         then:
@@ -161,7 +162,7 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(file("included"))
+        expectKotlinScriptIgnoredDeprecation(file("included"), "build")
         succeeds('help')
 
         then:
@@ -220,18 +221,10 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
         findReceivedProblem { it.definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory' }
     }
 
-    private void expectKotlinScriptIgnoredDeprecation(File directory) {
-        executer.expectDocumentedDeprecationWarning(
-            "Directory '${directory}' contains both 'build.gradle' and 'build.gradle.kts'. Gradle runs 'build.gradle'. " +
-                "This behavior has been deprecated. " +
-                "Starting with Gradle 10, Gradle will run 'build.gradle.kts'. " +
-                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#kotlin_dsl_script_precedence"
-        )
-    }
 
     private void verifyKotlinScriptIgnoredDeprecationProblem(File directory) {
         verifyAll(findReceivedProblem { it.definition.id.fqid == 'Gradle:Deprecation:Groovy DSL script runs instead of Kotlin DSL script' }) {
-            contextualLabel == "Directory '${directory}' contains both 'build.gradle' and 'build.gradle.kts'. Gradle runs 'build.gradle'. This behavior has been deprecated."
+            contextualLabel == kotlinScriptIgnoredDeprecationSummary(directory, "build")
         }
     }
 }
