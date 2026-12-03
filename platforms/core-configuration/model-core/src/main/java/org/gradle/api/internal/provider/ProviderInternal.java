@@ -23,6 +23,7 @@ import org.gradle.internal.DisplayName;
 import org.gradle.internal.evaluation.EvaluationOwner;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
@@ -129,6 +130,14 @@ public interface ProviderInternal<T> extends Provider<T>, ValueSupplier, TaskDep
      * Calculates the current value of this provider.
      */
     ValueSupplier.Value<? extends T> calculateValue(ValueConsumer consumer);
+
+    /**
+     * Calculates where the missing value of this provider comes from, closest first.
+     * A property is not part of its own path, as it is reported by its own name.
+     * Returns null when the value is present or its origin is unknown.
+     */
+    @Nullable
+    List<DisplayName> calculatePathToMissingValueOrigin(ValueConsumer consumer);
 
     /**
      * Returns a view of this provider that can be used to supply a value to a {@link org.gradle.api.provider.Property} instance.

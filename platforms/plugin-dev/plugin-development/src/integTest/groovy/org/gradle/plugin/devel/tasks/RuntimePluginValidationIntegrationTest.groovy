@@ -556,9 +556,9 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
             contextualLabel == "Type 'MyTask' property 'message' doesn't have a configured value"
-            details == "This property isn't marked as optional and no value has been configured"
+            details == "This property isn't marked as optional and its value is derived from task ':run' property 'greeting', which has no value"
             solutions == [
-                "The value of 'message' is calculated, make sure a valid value can be calculated",
+                "Assign a value to task ':run' property 'greeting'",
                 "Mark property 'message' as optional",
             ]
             additionalData.asMap == [
