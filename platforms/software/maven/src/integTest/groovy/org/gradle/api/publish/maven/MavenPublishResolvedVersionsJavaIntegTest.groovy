@@ -632,6 +632,49 @@ class MavenPublishResolvedVersionsJavaIntegTest extends MavenPublishResolvedVers
         dependency.classifier == "cls"
     }
 
+    def "maps versions for usage declared with legacy value"() {
+        given:
+        mavenRepo.module("org", "foo", "2.1").publish()
+
+        settingsFile << "rootProject.name = 'producer'"
+        buildFile << """
+            plugins {
+                id("java-library")
+                id("maven-publish")
+            }
+
+            ${mavenTestRepository()}
+
+            group = "org.example"
+            version = "1.0"
+
+            dependencies {
+                implementation "org:foo:2.+"
+            }
+
+            publishing {
+                publications {
+                    mavenJava(MavenPublication) {
+                        from components.java
+                        versionMapping {
+                            usage('java-runtime-jars') {
+                                fromResolutionResult()
+                            }
+                        }
+                    }
+                }
+                ${mavenTestRepository()}
+            }
+        """
+
+        when:
+        succeeds("publish")
+
+        then:
+        def pom = mavenRepo.module("org.example", "producer", "1.0").parsedPom
+        pom.scopes.runtime.assertDependsOn("org:foo:2.1")
+    }
+
 }
 
 class MavenPublishJavaLibraryRuntimeLastResolvedVersionsJavaIntegTest extends MavenPublishResolvedVersionsJavaFixture {
