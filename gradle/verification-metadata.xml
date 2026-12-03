@@ -86,7 +86,6 @@
          <trusted-key id="06D34ED6FF73DE368A772A781063FE98BCECB758" group="com.puppycrawl.tools" name="checkstyle"/>
          <trusted-key id="073F7A9345756F3B40CDB99E6C70A3B7599C5736">
             <trusting group="org.apache.maven"/>
-            <trusting group="org.apache.sshd"/>
             <trusting group="org.codehaus.plexus" name="plexus-utils"/>
             <trusting group="org.fusesource.jansi" name="jansi"/>
             <trusting group="org.jline" name="jline"/>
@@ -254,6 +253,7 @@
          <trusted-key id="55ABBEF06CF6277A23B1D3A21993B355097C8B5A" group="org.lz4" name="lz4-java"/>
          <trusted-key id="5719E50EAC5A4B1DD390B72C2A742740E08E7F8D" group="org.antlr" name="antlr4-runtime"/>
          <trusted-key id="58DF461CAAC5F4E5FB2BE32CBFFA420097F49C8A" group="com.lmax" name="disruptor"/>
+         <trusted-key id="594ABF33ED102DF53F83CE43CFBB963ECC4F9C3A" group="org.apache.sshd"/>
          <trusted-key id="5B131E826582CF79510DAA11CD3E539F208832D0" group="net.rubygrapefruit" name="ansi-control-sequence-util"/>
          <trusted-key id="5B7F3605A8CE471A9CA8DB7EC84125C13BF6F2F2" group="^org[.]ajoberstar($|([.].*))" regex="true"/>
          <trusted-key id="5C7B3C25A968B5958E7C4B8BFE0F876E6D975A36" group="io.ratpack"/>

@@ -48,7 +48,7 @@ plexusUtils = "3.6.1!!"
 plist = "1.27!!"
 slf4j = "2.0.17!!"
 snakeyaml = "2.6!!"
-sshd = "2.15.0!!"
+sshd = "2.20.1!!"
 tomlj = "1.0.0!!"
 
 [libraries]
@@ -159,6 +159,7 @@ plexusUtils = { group = "org.codehaus.plexus", name = "plexus-utils", version.re
 plist = { group = "com.googlecode.plist", name = "dd-plist", version.ref = "plist" }
 slf4jApi = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
 snakeyaml = { group = "org.yaml", name = "snakeyaml", version.ref = "snakeyaml" }
+sshdCommon = { group = "org.apache.sshd", name = "sshd-common", version.ref = "sshd" }
 sshdCore = { group = "org.apache.sshd", name = "sshd-core", version.ref = "sshd" }
 sshdOsgi = { group = "org.apache.sshd", name = "sshd-osgi", version.ref = "sshd" } # It contains sshd-core and sshd-common classes
 sshdScp = { group = "org.apache.sshd", name = "sshd-scp", version.ref = "sshd" }
