@@ -424,18 +424,36 @@ Historically, excludes have also been used as a workaround for limitations in ot
 [[sec:conflict-resolution-strategy]]
 == 7. Force Failed Resolution Strategies
 
-Version conflicts can be forced to fail using:
+You can make resolution fail when certain conditions occur, instead of letting Gradle resolve them silently.
 
-- `failOnNonReproducibleResolution()`
-- `failOnDynamicVersions()`
-- `failOnChangingVersions()`
-- `failOnVersionConflict()`
-
-This will fail the build when conflicting versions of the same dependency are found:
+`failOnVersionConflict()` fails the build when conflicting versions of the same dependency are found, instead of selecting the highest version:
 
 ====
 include::sample[dir="snippets/reference/dependency-management/dependency-management/managingTransitiveDependencies-resolutionStrategy/kotlin",files="build.gradle.kts[tags=fail-on-version-conflict]"]
 include::sample[dir="snippets/reference/dependency-management/dependency-management/managingTransitiveDependencies-resolutionStrategy/groovy",files="build.gradle[tags=fail-on-version-conflict]"]
+====
+
+`failOnDynamicVersions()` fails the build when a <<dependency_versions.adoc#sec:declaring-dependency-with-dynamic-version,dynamic version>> is used.
+A version range is allowed only if a static version also accepts the selected version.
+Prefix versions such as `1.+`, `latest.*` versions, and strict ranges are never allowed:
+
+====
+include::sample[dir="snippets/reference/dependency-management/dependency-management/managingTransitiveDependencies-resolutionStrategy/kotlin",files="build.gradle.kts[tags=fail-on-dynamic]"]
+include::sample[dir="snippets/reference/dependency-management/dependency-management/managingTransitiveDependencies-resolutionStrategy/groovy",files="build.gradle[tags=fail-on-dynamic]"]
+====
+
+`failOnChangingVersions()` fails the build when a <<dependency_versions.adoc#sec:declaring-dependency-with-changing-version,changing version>> is used, such as a `-SNAPSHOT` version or a dependency declared with `changing = true`:
+
+====
+include::sample[dir="snippets/reference/dependency-management/dependency-management/managingTransitiveDependencies-resolutionStrategy/kotlin",files="build.gradle.kts[tags=fail-on-changing]"]
+include::sample[dir="snippets/reference/dependency-management/dependency-management/managingTransitiveDependencies-resolutionStrategy/groovy",files="build.gradle[tags=fail-on-changing]"]
+====
+
+`failOnNonReproducibleResolution()` enables both `failOnDynamicVersions()` and `failOnChangingVersions()`:
+
+====
+include::sample[dir="snippets/reference/dependency-management/dependency-management/managingTransitiveDependencies-resolutionStrategy/kotlin",files="build.gradle.kts[tags=fail-on-unstable]"]
+include::sample[dir="snippets/reference/dependency-management/dependency-management/managingTransitiveDependencies-resolutionStrategy/groovy",files="build.gradle[tags=fail-on-unstable]"]
 ====
 
 [[sec:disabling-resolution-transitive-dependencies]]
