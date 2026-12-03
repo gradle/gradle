@@ -16,7 +16,6 @@
 
 package org.gradle.java.compile.incremental
 
-import groovy.io.FileType
 import org.gradle.integtests.fixtures.CompiledLanguage
 
 import spock.lang.Issue
@@ -570,14 +569,7 @@ sourceSets {
         run language.compileTaskName
 
         then:
-        // The snapshot resets the timestamps of the class files, so the recompiled classes are the ones with a timestamp
-        def recompiled = [] as Set
-        classesDir.eachFileRecurse(FileType.FILES) {
-            if (it.name.endsWith(".class") && it.lastModified() > 0) {
-                recompiled << classesDir.toPath().relativize(it.toPath()).toString().replace(File.separator, '.') - ".class"
-            }
-        }
-        recompiled == (dependents - ["a.deep.Dep1"] + ["shared.Shared"]) as Set
+        outputs.recompiledFqn((dependents - ["a.deep.Dep1"] + ["shared.Shared"]) as String[])
         classesDir.file("a/deep/Dep1.class").assertDoesNotExist()
         classesDir.file("b/Ind1.class").assertDoesNotExist()
         (independents - ["b.Ind1"]).each {
