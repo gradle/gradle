@@ -20,7 +20,6 @@ import org.gradle.api.artifacts.VersionConstraint
 import org.gradle.api.attributes.LibraryElements
 import org.gradle.api.attributes.Usage
 import org.gradle.api.internal.artifacts.DefaultImmutableModuleIdentifierFactory
-import org.gradle.api.internal.artifacts.JavaEcosystemSupport
 import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint
 import org.gradle.api.internal.attributes.ImmutableAttributes
 import org.gradle.internal.component.external.descriptor.DefaultExclude
@@ -907,12 +906,12 @@ class GradleModuleMetadataParserTest extends Specification {
         1 * metadata.addVariant("api", expectedAttrs) >> Stub(MutableComponentVariant)
 
         where:
-        legacyUsage                                            | replacedUsage      | replacedLibraryElements
-        JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS          | Usage.JAVA_API     | LibraryElements.JAR
-        JavaEcosystemSupport.DEPRECATED_JAVA_API_CLASSES       | Usage.JAVA_API     | LibraryElements.CLASSES
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS      | Usage.JAVA_RUNTIME | LibraryElements.JAR
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_CLASSES   | Usage.JAVA_RUNTIME | LibraryElements.CLASSES
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_RESOURCES | Usage.JAVA_RUNTIME | LibraryElements.RESOURCES
+        legacyUsage              | replacedUsage      | replacedLibraryElements
+        "java-api-jars"          | Usage.JAVA_API     | LibraryElements.JAR
+        "java-api-classes"       | Usage.JAVA_API     | LibraryElements.CLASSES
+        "java-runtime-jars"      | Usage.JAVA_RUNTIME | LibraryElements.JAR
+        "java-runtime-classes"   | Usage.JAVA_RUNTIME | LibraryElements.CLASSES
+        "java-runtime-resources" | Usage.JAVA_RUNTIME | LibraryElements.RESOURCES
     }
 
     def "does not overwrite existing library elements with translated legacy library elements"() {
@@ -956,12 +955,12 @@ class GradleModuleMetadataParserTest extends Specification {
         1 * metadata.addVariant("runtime", expectedAttrs) >> Stub(MutableComponentVariant)
 
         where:
-        legacyUsage                                            | replacedUsage
-        JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS          | Usage.JAVA_API
-        JavaEcosystemSupport.DEPRECATED_JAVA_API_CLASSES       | Usage.JAVA_API
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS      | Usage.JAVA_RUNTIME
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_CLASSES   | Usage.JAVA_RUNTIME
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_RESOURCES | Usage.JAVA_RUNTIME
+        legacyUsage              | replacedUsage
+        "java-api-jars"          | Usage.JAVA_API
+        "java-api-classes"       | Usage.JAVA_API
+        "java-runtime-jars"      | Usage.JAVA_RUNTIME
+        "java-runtime-classes"   | Usage.JAVA_RUNTIME
+        "java-runtime-resources" | Usage.JAVA_RUNTIME
     }
 
     def "fails when content does not contain a json object"() {

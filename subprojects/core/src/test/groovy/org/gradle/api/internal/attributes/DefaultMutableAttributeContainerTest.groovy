@@ -20,7 +20,6 @@ import org.gradle.api.attributes.Attribute
 import org.gradle.api.attributes.HasAttributes
 import org.gradle.api.attributes.LibraryElements
 import org.gradle.api.attributes.Usage
-import org.gradle.api.internal.artifacts.JavaEcosystemSupport
 import org.gradle.api.internal.provider.DefaultProperty
 import org.gradle.api.internal.provider.DefaultProvider
 import org.gradle.api.internal.provider.PropertyHost
@@ -359,7 +358,7 @@ final class DefaultMutableAttributeContainerTest extends BaseAttributeContainerT
         def container = createContainer()
 
         when:
-        container.attribute(Usage.USAGE_ATTRIBUTE, container.named(Usage, JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS))
+        container.attribute(Usage.USAGE_ATTRIBUTE, container.named(Usage, "java-api-jars"))
         container.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, container.named(LibraryElements, "aar"))
 
         then:
@@ -374,7 +373,7 @@ final class DefaultMutableAttributeContainerTest extends BaseAttributeContainerT
 
         when:
         container.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, container.named(LibraryElements, "aar"))
-        container.attribute(Usage.USAGE_ATTRIBUTE, container.named(Usage, JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS))
+        container.attribute(Usage.USAGE_ATTRIBUTE, container.named(Usage, "java-api-jars"))
 
         then:
         def immutable = container.asImmutable()
@@ -563,12 +562,12 @@ final class DefaultMutableAttributeContainerTest extends BaseAttributeContainerT
         container.asImmutable().findEntry(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE).getIsolatedValue().name == replacedLibraryElements
 
         where:
-        legacyUsage                                            | replacedUsage      | replacedLibraryElements
-        JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS          | Usage.JAVA_API     | LibraryElements.JAR
-        JavaEcosystemSupport.DEPRECATED_JAVA_API_CLASSES       | Usage.JAVA_API     | LibraryElements.CLASSES
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS      | Usage.JAVA_RUNTIME | LibraryElements.JAR
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_CLASSES   | Usage.JAVA_RUNTIME | LibraryElements.CLASSES
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_RESOURCES | Usage.JAVA_RUNTIME | LibraryElements.RESOURCES
+        legacyUsage              | replacedUsage      | replacedLibraryElements
+        "java-api-jars"          | Usage.JAVA_API     | LibraryElements.JAR
+        "java-api-classes"       | Usage.JAVA_API     | LibraryElements.CLASSES
+        "java-runtime-jars"      | Usage.JAVA_RUNTIME | LibraryElements.JAR
+        "java-runtime-classes"   | Usage.JAVA_RUNTIME | LibraryElements.CLASSES
+        "java-runtime-resources" | Usage.JAVA_RUNTIME | LibraryElements.RESOURCES
     }
 
     def "translates deprecated string-typed usage values"() {
@@ -582,11 +581,11 @@ final class DefaultMutableAttributeContainerTest extends BaseAttributeContainerT
         container.asImmutable().findEntry(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE.name).getIsolatedValue() == replacedLibraryElements
 
         where:
-        legacyUsage                                            | replacedUsage      | replacedLibraryElements
-        JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS          | Usage.JAVA_API     | LibraryElements.JAR
-        JavaEcosystemSupport.DEPRECATED_JAVA_API_CLASSES       | Usage.JAVA_API     | LibraryElements.CLASSES
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS      | Usage.JAVA_RUNTIME | LibraryElements.JAR
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_CLASSES   | Usage.JAVA_RUNTIME | LibraryElements.CLASSES
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_RESOURCES | Usage.JAVA_RUNTIME | LibraryElements.RESOURCES
+        legacyUsage              | replacedUsage      | replacedLibraryElements
+        "java-api-jars"          | Usage.JAVA_API     | LibraryElements.JAR
+        "java-api-classes"       | Usage.JAVA_API     | LibraryElements.CLASSES
+        "java-runtime-jars"      | Usage.JAVA_RUNTIME | LibraryElements.JAR
+        "java-runtime-classes"   | Usage.JAVA_RUNTIME | LibraryElements.CLASSES
+        "java-runtime-resources" | Usage.JAVA_RUNTIME | LibraryElements.RESOURCES
     }
 }

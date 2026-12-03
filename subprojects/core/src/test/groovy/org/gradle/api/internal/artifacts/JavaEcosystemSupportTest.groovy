@@ -60,10 +60,6 @@ class JavaEcosystemSupportTest extends Specification {
 
         Usage.JAVA_RUNTIME           | Usage.JAVA_API                                       | false
         Usage.JAVA_RUNTIME           | Usage.JAVA_RUNTIME                                   | true
-
-        // Temporary compatibility
-        Usage.JAVA_API               | JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS      | true
-        Usage.JAVA_RUNTIME           | JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS      | true
     }
 
     @Issue("gradle/gradle#8700")
@@ -71,9 +67,7 @@ class JavaEcosystemSupportTest extends Specification {
         given:
         JavaEcosystemSupport.UsageDisambiguationRules rules = new JavaEcosystemSupport.UsageDisambiguationRules(
             usage(Usage.JAVA_API),
-            usage(JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS),
-            usage(Usage.JAVA_RUNTIME),
-            usage(JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS)
+            usage(Usage.JAVA_RUNTIME)
         )
         MultipleCandidatesDetails details = new DefaultMultipleCandidateResult(usage(consumer), candidates.collect { usage(it)} as Set)
 
@@ -88,17 +82,12 @@ class JavaEcosystemSupportTest extends Specification {
         details
 
         where: // not exhaustive, tests pathological cases
-        consumer                | candidates                                                                                                        | preferred
-        Usage.JAVA_API          | [Usage.JAVA_API, Usage.JAVA_RUNTIME]                                                                              | Usage.JAVA_API
-        Usage.JAVA_RUNTIME      | [Usage.JAVA_RUNTIME, Usage.JAVA_API]                                                                              | Usage.JAVA_RUNTIME
-
-        //Temporary compatibility
-        Usage.JAVA_API          | [JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS, JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS]                | JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS
-        Usage.JAVA_RUNTIME      | [Usage.JAVA_API, JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS]                                               | JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS
-
-        // while unlikely that a candidate would expose both JAVA_API_JARS and JAVA_API,
-        // this confirms that JAVA_API_JARS takes precedence, per JavaEcosystemSupport
-        Usage.JAVA_API          | [JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS, Usage.JAVA_API, JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS] | JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS
+        consumer                | candidates                                         | preferred
+        Usage.JAVA_API          | [Usage.JAVA_API, Usage.JAVA_RUNTIME]               | Usage.JAVA_API
+        Usage.JAVA_RUNTIME      | [Usage.JAVA_RUNTIME, Usage.JAVA_API]               | Usage.JAVA_RUNTIME
+        null                    | [Usage.JAVA_API, Usage.JAVA_RUNTIME]               | Usage.JAVA_RUNTIME
+        Usage.JAVA_API          | [Usage.JAVA_RUNTIME, Usage.NATIVE_RUNTIME]         | Usage.JAVA_RUNTIME
+        Usage.NATIVE_RUNTIME    | [Usage.NATIVE_RUNTIME, Usage.JAVA_RUNTIME]         | Usage.NATIVE_RUNTIME
     }
 
     def "check bundling compatibility rules consumer=#consumer producer=#producer compatible=#compatible"() {

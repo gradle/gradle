@@ -18,7 +18,6 @@ package org.gradle.integtests.resolve.attributes
 
 import org.gradle.api.attributes.LibraryElements
 import org.gradle.api.attributes.Usage
-import org.gradle.api.internal.artifacts.JavaEcosystemSupport
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 
 
@@ -186,12 +185,12 @@ class AttributeContainerIntegrationTest extends AbstractIntegrationSpec {
         succeeds("help")
 
         where:
-        legacyUsage                                            | replacedUsage      | replacedLibraryElements
-        JavaEcosystemSupport.DEPRECATED_JAVA_API_JARS          | Usage.JAVA_API     | LibraryElements.JAR
-        JavaEcosystemSupport.DEPRECATED_JAVA_API_CLASSES       | Usage.JAVA_API     | LibraryElements.CLASSES
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_JARS      | Usage.JAVA_RUNTIME | LibraryElements.JAR
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_CLASSES   | Usage.JAVA_RUNTIME | LibraryElements.CLASSES
-        JavaEcosystemSupport.DEPRECATED_JAVA_RUNTIME_RESOURCES | Usage.JAVA_RUNTIME | LibraryElements.RESOURCES
+        legacyUsage              | replacedUsage      | replacedLibraryElements
+        "java-api-jars"          | Usage.JAVA_API     | LibraryElements.JAR
+        "java-api-classes"       | Usage.JAVA_API     | LibraryElements.CLASSES
+        "java-runtime-jars"      | Usage.JAVA_RUNTIME | LibraryElements.JAR
+        "java-runtime-classes"   | Usage.JAVA_RUNTIME | LibraryElements.CLASSES
+        "java-runtime-resources" | Usage.JAVA_RUNTIME | LibraryElements.RESOURCES
     }
 
     def "attribute container hash codes are stable across invocations (#description)"() {

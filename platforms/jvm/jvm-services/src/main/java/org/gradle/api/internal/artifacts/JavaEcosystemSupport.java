@@ -18,8 +18,6 @@ package org.gradle.api.internal.artifacts;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Ordering;
-import org.gradle.api.Action;
-import org.gradle.api.ActionConfiguration;
 import org.gradle.api.attributes.AttributeCompatibilityRule;
 import org.gradle.api.attributes.AttributeDisambiguationRule;
 import org.gradle.api.attributes.AttributeMatchingStrategy;
@@ -40,51 +38,6 @@ import java.util.Optional;
 import java.util.Set;
 
 public abstract class JavaEcosystemSupport {
-    /**
-     * The Java API of a library, packaged as a JAR only. Must not include classes directories.
-     *
-     * Available for compatibility with previously published modules.  Should <strong>NOT</strong> be used for new publishing.
-     * No plans for permanent removal.
-     */
-    @Deprecated
-    public static final String DEPRECATED_JAVA_API_JARS = "java-api-jars";
-
-    /**
-     * The Java runtime of a component, packaged as JAR only. Must not include classes directories.
-     *
-     * Available for compatibility with previously published modules.  Should <strong>NOT</strong> be used for new publishing.
-     * No plans for permanent removal.
-     */
-    @Deprecated
-    public static final String DEPRECATED_JAVA_RUNTIME_JARS = "java-runtime-jars";
-
-    /**
-     * The Java API of a library, packaged as class path elements, either a JAR or a classes directory. Should not include resources, but may.
-     *
-     * Available for compatibility with previously published modules.  Should <strong>NOT</strong> be used for new publishing.
-     * No plans for permanent removal.
-     */
-    @Deprecated
-    public static final String DEPRECATED_JAVA_API_CLASSES = "java-api-classes";
-
-    /**
-     * The Java runtime classes of a component, packaged as class path elements, either a JAR or a classes directory. Should not include resources, but may.
-     *
-     * Available for compatibility with previously published modules.  Should <strong>NOT</strong> be used for new publishing.
-     * No plans for permanent removal.
-     */
-    @Deprecated
-    public static final String DEPRECATED_JAVA_RUNTIME_CLASSES = "java-runtime-classes";
-
-    /**
-     * The Java runtime resources of a component, packaged as class path elements, either a JAR or a classes directory. Should not include classes, but may.
-     *
-     * Available for compatibility with previously published modules.  Should <strong>NOT</strong> be used for new publishing.
-     * No plans for permanent removal.
-     */
-    @Deprecated
-    public static final String DEPRECATED_JAVA_RUNTIME_RESOURCES = "java-runtime-resources";
-
     /**
      * Configure the dependency management services so that they properly participate
      * in dependency resolution for the Jvm ecosystem.
@@ -135,14 +88,9 @@ public abstract class JavaEcosystemSupport {
     private static void configureUsage(AttributesSchema attributesSchema, final ObjectFactory objectFactory) {
         AttributeMatchingStrategy<Usage> usageSchema = attributesSchema.attribute(Usage.USAGE_ATTRIBUTE);
         usageSchema.getCompatibilityRules().add(UsageCompatibilityRules.class);
-        usageSchema.getDisambiguationRules().add(UsageDisambiguationRules.class, new Action<ActionConfiguration>() {
-            @Override
-            public void execute(ActionConfiguration actionConfiguration) {
-                actionConfiguration.params(objectFactory.named(Usage.class, Usage.JAVA_API));
-                actionConfiguration.params(objectFactory.named(Usage.class, DEPRECATED_JAVA_API_JARS));
-                actionConfiguration.params(objectFactory.named(Usage.class, Usage.JAVA_RUNTIME));
-                actionConfiguration.params(objectFactory.named(Usage.class, DEPRECATED_JAVA_RUNTIME_JARS));
-            }
+        usageSchema.getDisambiguationRules().add(UsageDisambiguationRules.class, actionConfiguration -> {
+            actionConfiguration.params(objectFactory.named(Usage.class, Usage.JAVA_API));
+            actionConfiguration.params(objectFactory.named(Usage.class, Usage.JAVA_RUNTIME));
         });
     }
 
@@ -155,73 +103,33 @@ public abstract class JavaEcosystemSupport {
     }
 
     @VisibleForTesting
-    public static class UsageDisambiguationRules implements AttributeDisambiguationRule<Usage> {
+    static class UsageDisambiguationRules implements AttributeDisambiguationRule<Usage> {
         final Usage javaApi;
         final Usage javaRuntime;
-        final Usage javaApiJars;
-        final Usage javaRuntimeJars;
-
-        final ImmutableSet<Usage> apiVariants;
-        final ImmutableSet<Usage> runtimeVariants;
 
         @Inject
-        public UsageDisambiguationRules(Usage javaApi,
-                                 Usage javaApiJars,
-                                 Usage javaRuntime,
-                                 Usage javaRuntimeJars) {
+        UsageDisambiguationRules(Usage javaApi, Usage javaRuntime) {
             this.javaApi = javaApi;
-            this.javaApiJars = javaApiJars;
-            this.apiVariants = ImmutableSet.of(javaApi, javaApiJars);
             this.javaRuntime = javaRuntime;
-            this.javaRuntimeJars = javaRuntimeJars;
-            this.runtimeVariants = ImmutableSet.of(javaRuntime, javaRuntimeJars);
         }
 
         @Override
         public void execute(MultipleCandidatesDetails<Usage> details) {
             Set<Usage> candidateValues = details.getCandidateValues();
             Usage consumerValue = details.getConsumerValue();
-            if (consumerValue == null) {
-                if (candidateValues.contains(javaRuntimeJars)) {
-                    // Use the Jars when nothing has been requested
-                    details.closestMatch(javaRuntimeJars);
-                } else if (candidateValues.contains(javaRuntime)) {
-                    // Use the runtime when nothing has been requested
-                    details.closestMatch(javaRuntime);
-                }
-            } else {
-                if (javaRuntime.equals(consumerValue)) {
-                    // we're asking for a runtime variant, prefer -jars first
-                    if (candidateValues.contains(javaRuntimeJars)) {
-                        details.closestMatch(javaRuntimeJars);
-                    } else if (candidateValues.contains(javaRuntime)) {
-                        details.closestMatch(javaRuntime);
-                    }
-                } else if (javaApi.equals(consumerValue)) {
-                    // we're asking for an API variant, prefer -jars first for runtime
-                    if (candidateValues.contains(javaApiJars)) {
-                        details.closestMatch(javaApiJars);
-                    } else if (candidateValues.contains(javaApi)) {
-                        details.closestMatch(javaApi);
-                    } else if (candidateValues.contains(javaRuntimeJars)) {
-                        details.closestMatch(javaRuntimeJars);
-                    } else if (candidateValues.contains(javaRuntime)) {
-                        details.closestMatch(javaRuntime);
-                    }
-                } else if (candidateValues.contains(consumerValue)) {
-                    details.closestMatch(consumerValue);
-                }
+            // Use the runtime when nothing has been requested
+            Usage requested = consumerValue == null ? javaRuntime : consumerValue;
+            if (candidateValues.contains(requested)) {
+                details.closestMatch(requested);
+            } else if (javaApi.equals(consumerValue) && candidateValues.contains(javaRuntime)) {
+                // An API consumer can fall back to the runtime
+                details.closestMatch(javaRuntime);
             }
         }
     }
 
     @VisibleForTesting
-    public static class UsageCompatibilityRules implements AttributeCompatibilityRule<Usage> {
-        private static final Set<String> COMPATIBLE_WITH_JAVA_API = ImmutableSet.of(
-                DEPRECATED_JAVA_API_JARS,
-                DEPRECATED_JAVA_RUNTIME_JARS,
-                Usage.JAVA_RUNTIME
-        );
+    static class UsageCompatibilityRules implements AttributeCompatibilityRule<Usage> {
         @Override
         public void execute(CompatibilityCheckDetails<Usage> details) {
             Usage consumerValue = details.getConsumerValue();
@@ -231,15 +139,8 @@ public abstract class JavaEcosystemSupport {
                 details.compatible();
                 return;
             }
-            if (consumerValue.getName().equals(Usage.JAVA_API)) {
-                if (COMPATIBLE_WITH_JAVA_API.contains(producerValue.getName())) {
-                    details.compatible();
-                }
-                return;
-            }
-            if (consumerValue.getName().equals(Usage.JAVA_RUNTIME) && producerValue.getName().equals(DEPRECATED_JAVA_RUNTIME_JARS)) {
+            if (consumerValue.getName().equals(Usage.JAVA_API) && producerValue.getName().equals(Usage.JAVA_RUNTIME)) {
                 details.compatible();
-                return;
             }
         }
     }
