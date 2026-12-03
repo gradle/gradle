@@ -17,10 +17,9 @@
 package org.gradle.initialization
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.KotlinScriptPrecedenceDeprecation
-import org.gradle.integtests.fixtures.problems.ReceivedProblem
+import spock.lang.Issue
 
-class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec implements KotlinScriptPrecedenceDeprecation {
+class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec {
 
     def setup() {
         enableProblemsApiCheck()
@@ -30,35 +29,31 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec implemen
         given:
         // Create multiple build files
         file("build.gradle") << """
-            // This is the selected build file
+            // This file exists but should be ignored
         """
         file("build.gradle.kts") << """
-            // This file exists but should be ignored
+            // This is the selected build file
         """
         file("build.gradle.dcl") << """
             // This file exists but should be ignored
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(testDirectory, "build")
         succeeds('help')
 
         then:
         // Verify that a problem was reported
-        verifyAll(multipleScriptsProblem) {
+        verifyAll(receivedProblem) {
             definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
             definition.id.displayName == 'Multiple script files in one directory'
             contextualLabel == "Multiple build script files were found in directory '${testDirectory}'"
-            details.contains("Selected 'build.gradle'")
-            details.contains("ignoring 'build.gradle.kts'")
+            details.contains("Selected 'build.gradle.kts'")
+            details.contains("ignoring 'build.gradle', 'build.gradle.dcl'")
             solutions.size() == 1
             def solution = solutions[0]
-            solution.contains("Delete the files 'build.gradle.kts'")
+            solution.contains("Delete the files 'build.gradle', 'build.gradle.dcl'")
             solution.contains("in directory '${testDirectory}'")
         }
-
-        and:
-        verifyKotlinScriptIgnoredDeprecationProblem(testDirectory)
     }
 
     def "does not warn when only one build file exists: #buildFileName"() {
@@ -88,29 +83,23 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec implemen
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(testDirectory, "build")
         succeeds('help')
 
         then:
-        verifyAll(multipleScriptsProblem) {
+        verifyAll(receivedProblem) {
             definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
             definition.id.displayName == 'Multiple script files in one directory'
             contextualLabel == "Multiple build script files were found in directory '${testDirectory}'"
-            details.contains("Selected 'build.gradle'")
-            details.contains("'build.gradle.kts'")
-            details.contains("'build.gradle.dcl'")
+            details.contains("Selected 'build.gradle.kts'")
+            details.contains("ignoring 'build.gradle', 'build.gradle.dcl'")
             solutions.size() == 1
             def solution = solutions[0]
-            solution.contains("Delete the files")
-            solution.contains("'build.gradle.kts'")
-            solution.contains("'build.gradle.dcl'")
+            solution.contains("Delete the files 'build.gradle', 'build.gradle.dcl'")
         }
-
-        and:
-        verifyKotlinScriptIgnoredDeprecationProblem(testDirectory)
     }
 
-    def "uses the selected build file (Groovy over Kotlin)"() {
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "uses the selected build file (Kotlin over Groovy)"() {
         given:
         file("build.gradle") << """
             task checkName {
@@ -128,18 +117,15 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec implemen
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(testDirectory, "build")
         succeeds('checkName')
 
         then:
-        outputContains('From Groovy')
+        outputContains('From Kotlin')
+        outputDoesNotContain('From Groovy')
 
         and:
         // Still reports the problem
-        multipleScriptsProblem.definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
-
-        and:
-        verifyKotlinScriptIgnoredDeprecationProblem(testDirectory)
+        receivedProblem.definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
     }
 
     def "warns in composite build when included build has multiple build files"() {
@@ -162,69 +148,17 @@ class MultipleBuildFilesIntegrationTest extends AbstractIntegrationSpec implemen
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(file("included"), "build")
         succeeds('help')
 
         then:
         // Should have a problem for the included build
-        verifyAll(multipleScriptsProblem) {
+        verifyAll(receivedProblem) {
             definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
             definition.id.displayName == 'Multiple script files in one directory'
             contextualLabel.contains("Multiple build script files were found in directory")
             contextualLabel.contains("included")
-            details.contains("Selected 'build.gradle'")
-            details.contains("ignoring 'build.gradle.kts'")
-        }
-
-        and:
-        verifyKotlinScriptIgnoredDeprecationProblem(file("included"))
-    }
-
-    def "does not emit a deprecation warning when the build files are build.gradle and build.gradle.dcl"() {
-        given:
-        buildFile "// selected"
-        file("build.gradle.dcl") << "// ignored"
-
-        when:
-        succeeds('help')
-
-        then:
-        verifyAll(multipleScriptsProblem) {
-            details.contains("Selected 'build.gradle'")
-            details.contains("ignoring 'build.gradle.dcl'")
-        }
-    }
-
-    def "does not emit a deprecation warning when settings set the build file name to build.gradle"() {
-        given:
-        // With the configuration cache, Gradle also reports the multiple scripts problem when the build file name is set
-        disableProblemsApiCheck()
-        settingsFile """
-            rootProject.buildFileName = 'build.gradle'
-        """
-        buildFile """
-            println("from Groovy")
-        """
-        buildKotlinFile """
-            println("from Kotlin")
-        """
-
-        when:
-        succeeds('help')
-
-        then:
-        outputContains("from Groovy")
-        outputDoesNotContain("from Kotlin")
-    }
-
-    private ReceivedProblem getMultipleScriptsProblem() {
-        findReceivedProblem { it.definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory' }
-    }
-
-
-    private void verifyKotlinScriptIgnoredDeprecationProblem(File directory) {
-        verifyAll(findReceivedProblem { it.definition.id.fqid == 'Gradle:Deprecation:Groovy DSL script runs instead of Kotlin DSL script' }) {
-            contextualLabel == kotlinScriptIgnoredDeprecationSummary(directory, "build")
+            details.contains("Selected 'build.gradle.kts'")
+            details.contains("ignoring 'build.gradle'")
         }
     }
 }

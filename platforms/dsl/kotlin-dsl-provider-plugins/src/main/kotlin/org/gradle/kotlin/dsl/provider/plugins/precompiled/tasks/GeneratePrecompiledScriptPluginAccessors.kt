@@ -68,7 +68,6 @@ import org.gradle.internal.hash.HashCode
 import org.gradle.internal.project.DefaultImmutableProjectDescriptor
 import org.gradle.internal.project.ImmutableProjectDescriptor
 import org.gradle.internal.resource.StringTextResource
-import org.gradle.internal.scripts.ScriptResolutionResult
 import org.gradle.kotlin.dsl.accessors.AccessorFormats
 import org.gradle.kotlin.dsl.accessors.ProjectSchemaProvider
 import org.gradle.kotlin.dsl.accessors.TypedProjectSchema
@@ -95,7 +94,6 @@ import java.io.File
 import java.io.PrintStream
 import java.net.URLClassLoader
 import java.nio.file.Files
-import java.util.function.Consumer
 import javax.inject.Inject
 
 
@@ -476,7 +474,7 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
         val descriptor = settings.rootProject as ProjectDescriptorInternal
         val identity = ProjectIdentity.forRootProject(settings.gradle.owner.identityPath, descriptor.name)
         return DefaultImmutableProjectDescriptor(
-            identity, descriptor.projectDir, { descriptor.resolveBuildFile() }, null, emptyList()
+            identity, descriptor.projectDir, { descriptor.buildFile }, null, emptyList()
         )
     }
 
@@ -512,7 +510,6 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
         }
 
         override fun getAllInitScripts(): List<File> = emptyList()
-        override fun getAllInitScripts(userInitScriptResolutionConsumer: Consumer<ScriptResolutionResult>): List<File> = emptyList()
         override fun newInstance(): StartParameterInternal = throw UnsupportedOperationException()
         override fun newBuild(): StartParameterInternal = throw UnsupportedOperationException()
     }

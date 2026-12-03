@@ -18,7 +18,6 @@ package org.gradle.internal.cc.impl.fixtures
 
 import groovy.transform.Canonical
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.KotlinScriptPrecedenceDeprecation
 import org.gradle.test.fixtures.file.TestFile
 
 import static org.gradle.util.internal.GFileUtils.relativePathOf
@@ -47,8 +46,8 @@ class MissingScriptFixture {
 
     private static List<Spec> singleLanguageSpecs() {
         [
-            new Spec(ScriptLanguage.GROOVY, new MissingBuildTakesPrecedence()),
-            new Spec(ScriptLanguage.GROOVY, new MissingSettingsTakesPrecedence())
+            new Spec(ScriptLanguage.KOTLIN, new MissingBuildTakesPrecedence()),
+            new Spec(ScriptLanguage.KOTLIN, new MissingSettingsTakesPrecedence())
         ]
     }
 
@@ -164,7 +163,7 @@ class MissingScriptFixture {
 
         @Override
         void createInitialBuildLayoutIn(TestFile dir, ScriptLanguage scriptLanguage) {
-            dir.file("a", "build.gradle.kts") << dummyTaskIn(ScriptLanguage.KOTLIN)
+            dir.file("a", "build.gradle") << dummyTaskIn(ScriptLanguage.GROOVY)
             dir.file("settings$scriptLanguage.extension") << settingsScriptIn(scriptLanguage, "a")
         }
 
@@ -175,7 +174,7 @@ class MissingScriptFixture {
 
         @Override
         String getDisplayName(String scriptExtension) {
-            return "build$scriptExtension over existing build.gradle.kts"
+            return "build$scriptExtension over existing build.gradle"
         }
     }
 
@@ -189,7 +188,7 @@ class MissingScriptFixture {
         @Override
         void createInitialBuildLayoutIn(TestFile dir, ScriptLanguage scriptLanguage) {
             dir.file("build$scriptLanguage.extension") << dummyTaskIn(scriptLanguage)
-            dir.file("settings.gradle.kts") << ''
+            dir.file("settings.gradle") << ''
         }
 
         @Override
@@ -199,7 +198,7 @@ class MissingScriptFixture {
 
         @Override
         String getDisplayName(String scriptExtension) {
-            return "settings$scriptExtension over existing settings.gradle.kts"
+            return "settings$scriptExtension over existing settings.gradle"
         }
     }
 
@@ -320,17 +319,6 @@ class MissingScriptFixture {
 
     void addMissingScript() {
         missingScript = scenario.addMissingScript(dir, scriptLanguage)
-    }
-
-    /**
-     * Expects the deprecation that Gradle emits when the added Groovy DSL script runs instead of an existing Kotlin DSL script.
-     */
-    void expectKotlinScriptIgnoredDeprecation(KotlinScriptPrecedenceDeprecation spec) {
-        if (scenario instanceof MissingBuildTakesPrecedence) {
-            spec.expectKotlinScriptIgnoredDeprecation(dir.file("a"), "build")
-        } else if (scenario instanceof MissingSettingsTakesPrecedence) {
-            spec.expectKotlinScriptIgnoredDeprecation(dir, "settings")
-        }
     }
 
     String getExpectedCacheInvalidationMessage() {

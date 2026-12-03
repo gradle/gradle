@@ -27,7 +27,7 @@ class UserHomeInitScriptFinderTest extends Specification {
     private UserHomeInitScriptFinder finder
 
     def setup() {
-        finder = new UserHomeInitScriptFinder(temporaryFolder.getTestDirectory(), { })
+        finder = new UserHomeInitScriptFinder(temporaryFolder.getTestDirectory())
     }
 
     def "adds user #initScriptName init script when it exits"() {
