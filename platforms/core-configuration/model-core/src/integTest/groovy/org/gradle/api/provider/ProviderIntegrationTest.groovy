@@ -343,6 +343,34 @@ The value of this provider is derived from:
         "providers.gradleProperty(objects.property(String))"                  | "a Gradle property with an unset name"
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "error message for missing key set of map property names the source of a missing entry"() {
+        buildFile """
+            def map = objects.mapProperty(String, String)
+            map.put('k', providers.environmentVariable('ABC'))
+            def keys = map.keySet()
+
+            tasks.register('run') {
+                doLast {
+                    keys.get()
+                }
+            }
+        """
+
+        when:
+        fails 'run'
+
+        then:
+        if (GradleContextualExecuter.isConfigCache()) {
+            // The key set is calculated when the configuration cache entry is stored, which does not keep where a missing value comes from
+            failure.assertHasCause("Cannot query the value of this provider because it has no value available.")
+        } else {
+            failure.assertHasCause("""Cannot query the value of this provider because it has no value available.
+The value of this provider is derived from:
+  - environment variable 'ABC'""")
+        }
+    }
+
     def "zipped provider is live"() {
         buildFile """
             tasks.register("run") {
