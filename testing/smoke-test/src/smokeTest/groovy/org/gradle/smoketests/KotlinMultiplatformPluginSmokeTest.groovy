@@ -210,6 +210,23 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
         kotlinVersion << TestedVersions.kotlin.versions
     }
 
+    /**
+     * Kotlin Gradle Plugin 2.2.x and 2.3.x call {@code ProblemSpec.severity(Severity)}, which Gradle 10 removed.
+     * {@code ProblemsApiUpgrades} rewrites these calls, and the other tests in this class cover it.
+     * This test fails once no tested Kotlin version calls the method, as a reminder to remove the upgrade.
+     */
+    @Issue("https://github.com/gradle/gradle/issues/37341")
+    def "a tested Kotlin version still needs the ProblemSpec.severity() upgrade"() {
+        given:
+        def callers = TestedVersions.kotlin.versions.findAll {
+            def version = VersionNumber.parse(it).baseVersion
+            version >= KotlinGradlePluginVersions.KOTLIN_2_2_0 && version < KotlinGradlePluginVersions.KOTLIN_2_4_0
+        }
+
+        expect:
+        assert !callers.empty: "No tested Kotlin version calls ProblemSpec.severity() anymore. Remove ProblemsApiUpgrades and this test."
+    }
+
     @Override
     Map<String, Versions> getPluginsToValidate() {
         [
