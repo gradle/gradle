@@ -84,15 +84,23 @@ class LenientPlatformDependencyMetadata implements ModuleDependencyMetadata, For
 
     @Override
     public DependencyMetadata withTarget(ComponentSelector target) {
-        // TODO: This gets called when performing substitutions.
-        //       We probably shouldn't ignore this.
-        return this;
+        return withTargetAndArtifacts(target, getArtifacts());
     }
 
     @Override
     public DependencyMetadata withTargetAndArtifacts(ComponentSelector target, ImmutableList<IvyArtifactName> artifacts) {
-        // TODO: This gets called when performing substitutions.
-        //       We probably shouldn't ignore this.
+        // A substitution that only changes the version of the platform itself (e.g. a
+        // `resolutionStrategy.force()` on the platform) must be honored: the forcing rule
+        // runs on the virtual platform edge, and discarding its result silently ignores
+        // the force (https://github.com/gradle/gradle/issues/39976).
+        // A substitution retargeting the edge to a different module is still ignored,
+        // as the edge must keep pointing at its owning platform.
+        if (target instanceof ModuleComponentSelector) {
+            ModuleComponentSelector moduleSelector = (ModuleComponentSelector) target;
+            if (moduleSelector.getModuleIdentifier().equals(selector.getModuleIdentifier())) {
+                return new LenientPlatformDependencyMetadata(moduleSelector, platformId, force, constraint);
+            }
+        }
         return this;
     }
 
