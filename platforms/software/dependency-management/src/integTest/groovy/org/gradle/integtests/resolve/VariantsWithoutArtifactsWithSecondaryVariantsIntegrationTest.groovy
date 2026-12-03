@@ -175,6 +175,31 @@ final class VariantsWithoutArtifactsWithSecondaryVariantsIntegrationTest extends
         previewEnabled << [false, true]
     }
 
+    def "incompatible primary variant without artifacts is ignored when it makes the match among secondary variants ambiguous and emits a deprecation warning"() {
+        given:
+        resolveViewIncompatibleWithPrimaryVariantFromSecondaryVariantsWithExtraAttribute()
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':consumableConfiguration'")
+        expectArtifactlessPrimaryVariantDeprecation(PRODUCER, PRIMARY_VARIANT, ["artifactType=jar"])
+
+        expect:
+        // Without the primary variant, the secondary variant without the extra attribute is preferred
+        succeeds("resolveView", "-PregisterSecondaryVariant=true", "-PregisterSecondaryArtifact=true")
+        assertResolved([file("my-secondary-artifact.jar")])
+    }
+
+    def "incompatible primary variant without artifacts makes the match among secondary variants ambiguous"() {
+        given:
+        considerArtifactlessPrimaryVariants()
+        resolveViewIncompatibleWithPrimaryVariantFromSecondaryVariantsWithExtraAttribute()
+
+        expect:
+        // Disambiguating compares the attributes of all candidates, and the primary variant lacks the artifactType of the secondary variants
+        fails("resolveView", "-PregisterSecondaryVariant=true", "-PregisterSecondaryArtifact=true")
+        failure.assertHasCause("The consumer was configured to find attribute 'myAttribute' with value 'value2'. However we cannot choose between the following variants of root project 'test'")
+        failure.assertHasErrorOutput("Configuration ':consumableConfiguration' variant 'mySecondaryVariant'")
+        failure.assertHasErrorOutput("Configuration ':consumableConfiguration' variant 'myExtraSecondaryVariant'")
+    }
+
     def "ambiguity among secondary variants reports primary variant without artifacts only when it is considered (preview enabled: #previewEnabled)"() {
         given:
         considerArtifactlessPrimaryVariants(previewEnabled)
@@ -468,6 +493,37 @@ final class VariantsWithoutArtifactsWithSecondaryVariantsIntegrationTest extends
 
             dependencies {
                 attributesSchema.attribute(myAttribute).compatibilityRules.add(Value1Compatible::class.java)
+            }
+        """
+    }
+
+    /**
+     * Registers a task that resolves an artifact view requesting a value that the primary variant is incompatible with, and adds a compatible
+     * secondary variant with an artifact and an extra attribute, which disambiguation prefers the other secondary variant over, since it lacks
+     * the extra attribute.
+     */
+    private void resolveViewIncompatibleWithPrimaryVariantFromSecondaryVariantsWithExtraAttribute() {
+        file("my-extra-artifact.jar").text = "extra"
+        buildKotlinFile << """
+            val extraAttribute = Attribute.of("extraAttribute", String::class.java)
+            dependencies.attributesSchema.attribute(extraAttribute)
+            consumableConfiguration.get().outgoing.variants.create("myExtraSecondaryVariant") {
+                attributes {
+                    attribute(myAttribute, "value2")
+                    attribute(extraAttribute, "extra")
+                }
+                artifact(project.file("my-extra-artifact.jar"))
+            }
+
+            tasks.register("resolveView") {
+                inputs.files(resolvableConfiguration.get().incoming.artifactView {
+                    attributes {
+                        attribute(myAttribute, "value2")
+                    }
+                }.files)
+                doFirst {
+                    println("Resolved: " + inputs.files.files)
+                }
             }
         """
     }

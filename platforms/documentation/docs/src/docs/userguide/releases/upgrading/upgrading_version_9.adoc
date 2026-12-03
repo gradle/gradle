@@ -303,11 +303,14 @@ Since the primary variant also lacks the attributes of artifacts, such as `artif
 * It wins ties that are decided by attributes the request does not ask for, since Gradle prefers candidates that lack extra attributes.
 * It is selected over a transform chain from a variant with artifacts whenever it matches the request directly.
 
+Even when it is incompatible with the request, it can make the match among the secondary variants ambiguous.
+Gradle compares the attributes of all candidates when it prefers candidates that lack extra attributes, so since the primary variant lacks `artifactType`, Gradle can no longer prefer a secondary variant that lacks another extra attribute over one that has it.
+
 Without the feature preview, the primary variant is not eligible, even when it is the best match, and Gradle selects among the secondary variants as before.
 Starting with Gradle 11, the primary variant is always eligible and the feature preview is removed.
 
 Without the feature preview, Gradle emits two kinds of deprecation warnings.
-Both have the same summary, so the problems report groups them together.
+Both are reported under the same problem name, so the problems report groups them together.
 
 The first is emitted once per build for each configuration whose primary variant has no artifacts but one of whose secondary variants does.
 Gradle emits it when it builds the metadata of the configuration's project for dependency resolution, both when another project depends on that project and when the project resolves its own configurations.
@@ -319,7 +322,7 @@ When the build reuses the configuration cache, Gradle does not build the metadat
 Artifact selection ignores primary variants without artifacts. This behavior has been deprecated. Starting with Gradle 11, primary variants without artifacts will be selected when they are the best match. The primary variant of configuration ':producer:myElements' has no artifacts, but one of its secondary variants does. Request attributes that only the intended variant matches; add attributes to that variant so that it no longer matches; or enable the 'CONSIDER_ARTIFACTLESS_PRIMARY_VARIANTS' feature preview.
 ----
 
-The second is emitted during artifact selection, when the primary variant, or a transform of it, would have been selected, or would have been part of an ambiguous match.
+The second is emitted during artifact selection, when the primary variant, or a transform of it, would have been selected, or would have made the match ambiguous.
 Each distinct warning is emitted at most once per resolution of a configuration, however many times its artifacts are queried.
 When a single secondary variant would be selected instead, the warning lists the attributes that variant declares and the primary variant lacks, or has with another value.
 An artifact view that requests its own attributes, and that only the primary variant matches, resolves to no artifacts as before, and emits no deprecation warning, since it also resolves to no artifacts starting with Gradle 11:
@@ -331,6 +334,7 @@ Artifact selection ignores primary variants without artifacts. This behavior has
 
 To prepare for Gradle 11, make each request more precise, for example by requesting one of the listed attributes, so that it only matches the intended variant.
 Alternatively, make the primary variant incompatible with the request: give it a value for a requested attribute that the request does not accept, such as an `artifactType` that is never requested.
+Giving it an `artifactType` also keeps it from making the match ambiguous.
 Since secondary variants inherit the attributes of their configuration, each secondary variant must then declare its own value for that attribute.
 If no variant carries the attributes the request needs, expose one, or add artifacts to the primary variant.
 These changes stop the warning emitted during artifact selection.

@@ -169,6 +169,10 @@ public class DefaultLocalVariantGraphResolveStateBuilder implements LocalVariant
 
             @Override
             public void visitChildVariant(String name, DisplayName displayName, ImmutableAttributes attributes, Collection<? extends PublishArtifact> artifacts) {
+                // Checking for artifacts evaluates the child variant's artifacts now, while building the graph state, rather than only when the
+                // variant takes part in artifact selection: isEmpty() realizes artifacts added lazily, such as with addAllLater, even for variants
+                // that are never selected. This only happens for configurations whose primary variant has no artifacts, until the first child
+                // variant with artifacts is found.
                 if (ignoredPrimaryVariant != null && !artifacts.isEmpty()) {
                     nagIgnoredPrimaryVariant(ignoredPrimaryVariant);
                     ignoredPrimaryVariant = null;

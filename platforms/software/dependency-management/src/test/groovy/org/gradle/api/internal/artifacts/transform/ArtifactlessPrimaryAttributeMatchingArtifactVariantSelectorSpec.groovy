@@ -102,6 +102,10 @@ class ArtifactlessPrimaryAttributeMatchingArtifactVariantSelectorSpec extends Sp
         // An incompatible primary variant does not matter
         [a: "1"]         | [[a: "2"]]                           | [a: "2"]                      | []             | false          | "secondary0"             | false
         [a: "1"]         | [[a: "2"]]                           | [a: "2"]                      | []             | true           | "secondary0"             | false
+        // An incompatible primary variant lacks the artifactType of the secondary variants, which stops disambiguation from preferring the one without
+        // another extra attribute, so the match becomes ambiguous
+        [a: "1"]         | [[a: "2", artifactType: "jar"], [a: "2", artifactType: "jar", f: "x"]] | [a: "2"] | [] | false | "secondary0" | true
+        [a: "1"]         | [[a: "2", artifactType: "jar"], [a: "2", artifactType: "jar", f: "x"]] | [a: "2"] | [] | true  | "failure"    | false
         // The primary variant breaks a tie between secondary variants, since it lacks their extra attribute, but without it they stay ambiguous
         [a: "1"]         | [[a: "1", f: "x"], [a: "1", f: "y"]] | [a: "1"]                      | []             | false          | "failure"                | true
         [a: "1"]         | [[a: "1", f: "x"], [a: "1", f: "y"]] | [a: "1"]                      | []             | true           | "primary"                | false

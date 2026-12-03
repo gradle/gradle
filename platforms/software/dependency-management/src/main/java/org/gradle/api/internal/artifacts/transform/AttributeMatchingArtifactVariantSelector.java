@@ -258,11 +258,12 @@ public class AttributeMatchingArtifactVariantSelector implements ArtifactVariant
                 boolean selectsNothingWithoutPrimary = selectedWithoutPrimary == null && failureWithoutPrimary == null;
                 includingPrimaryChangesResult = !(allowNoMatchingVariants && selectsNothingWithoutPrimary);
             } else if (matchWithPrimaryIsAmbiguous) {
-                // Several variants match directly, or else several chains of transformations match. If several other variants match directly,
-                // they are ambiguous without the primary variant too. Otherwise, chains of transformations of the primary variant are part of
-                // the ambiguity, unless the other variants' chains are ambiguous by themselves, so that selecting among them fails as ambiguous too.
+                // Several variants match directly, or else several chains of transformations match. The primary variant is part of the ambiguity
+                // if it matches directly. Otherwise, it still causes the ambiguity unless selecting among the other variants is ambiguous too:
+                // disambiguating compares the attributes of all candidates, even incompatible ones, so a primary variant that lacks an attribute
+                // of the others, such as artifactType, can stop it from preferring one of them, or chains of transformations of it can tie.
                 List<ResolvedVariant> directMatches = getDirectMatches(true);
-                includingPrimaryChangesResult = directMatches.isEmpty() ? !isAmbiguity(failureWithoutPrimary) : directMatches.contains(primary);
+                includingPrimaryChangesResult = directMatches.contains(primary) || !isAmbiguity(failureWithoutPrimary);
             } else {
                 includingPrimaryChangesResult = false;
             }
