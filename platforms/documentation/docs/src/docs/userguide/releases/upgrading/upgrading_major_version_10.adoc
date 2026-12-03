@@ -71,3 +71,17 @@ Remove any calls to `severity()` and any references to `Severity.ADVICE`.
 Plugins compiled against earlier Gradle versions that call `severity()` keep working: Gradle turns the call into a no-op when it loads the plugin.
 
 The Tooling API keeps its own `Severity.ADVICE`, because Gradle versions before 9.6.0 still report it.
+
+[[removal_of_pmd_target_jdk]]
+=== Removal of `targetJdk` on the PMD plugin
+
+Gradle 10.0.0 removes the `targetJdk` property from the PMD plugin, which was <<upgrading_version_9.adoc#deprecated_pmd_target_jdk,deprecated in Gradle 9>>.
+This removes:
+
+- `Pmd.getTargetJdk()` and `Pmd.setTargetJdk(TargetJdk)`
+- `PmdExtension.getTargetJdk()`, `PmdExtension.setTargetJdk(TargetJdk)` and `PmdExtension.setTargetJdk(Object)`
+- `PmdPlugin.getDefaultTargetJdk(JavaVersion)`
+- The `TargetJdk` enum
+
+The property had no effect for any supported PMD version, since PMD 5.0 and later infer the language version from the rule sets.
+Remove any `targetJdk` configuration from your build.
