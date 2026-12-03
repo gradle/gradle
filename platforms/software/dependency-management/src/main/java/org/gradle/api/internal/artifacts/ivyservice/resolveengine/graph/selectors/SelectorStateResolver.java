@@ -27,12 +27,15 @@ import org.gradle.api.internal.artifacts.ivyservice.resolveengine.ConflictResolv
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.ModuleConflictResolver;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.ModuleSelectors;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.ResolveOptimizations;
+import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.VirtualPlatformState;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.DefaultConflictResolverDetails;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.VersionConflictResolutionDetails;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorInternal;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons;
 import org.gradle.internal.UncheckedException;
+import org.gradle.internal.component.external.model.DefaultModuleComponentIdentifier;
 import org.gradle.internal.resolve.result.ComponentIdResolveResult;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -86,11 +89,49 @@ public class SelectorStateResolver<T extends ComponentResolutionState> {
                     return allowed.get(0);
                 }
                 candidates = allowed;
+            } else {
+                // Every candidate was rejected by a forced platform. The platform alignment
+                // mandates the platform's version, which is not among the candidates yet
+                // because the platform's constraint edges have not been linked (they are
+                // only created when the platform node is visited, which happens after the
+                // member's transitive dependencies). Resolve to the platform's aligned
+                // version instead of falling back to the highest candidate, which would
+                // silently ignore the force (see https://github.com/gradle/gradle/issues/39976).
+                T forcedPlatformVersion = getForcedPlatformVersion(candidates, moduleId, componentFactory);
+                if (forcedPlatformVersion != null) {
+                    return forcedPlatformVersion;
+                }
             }
         }
 
         // Perform conflict resolution
         return resolveConflicts(candidates);
+    }
+
+    /**
+     * Returns the component for the version a forced platform aligns the given module to,
+     * or {@code null} if none of the module's platform owners has an aligned version yet.
+     * The component is created without resolved metadata; it is resolved lazily when used.
+     */
+    private @Nullable T getForcedPlatformVersion(List<T> candidates, ModuleIdentifier moduleId, ComponentStateFactory<T> componentFactory) {
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        String alignedVersion = null;
+        for (VirtualPlatformState platform : candidates.get(0).getPlatformOwners()) {
+            String version = platform.getAlignedVersion();
+            if (version != null) {
+                alignedVersion = version;
+                break;
+            }
+        }
+        if (alignedVersion == null) {
+            return null;
+        }
+        return componentFactory.getComponentState(
+            DefaultModuleComponentIdentifier.newId(moduleId, alignedVersion),
+            alignedVersion
+        );
     }
 
     private List<T> resolveSelectors(ModuleSelectors<? extends ResolvableSelectorState> selectors, VersionSelector allRejects, ComponentStateFactory<T> componentFactory) {

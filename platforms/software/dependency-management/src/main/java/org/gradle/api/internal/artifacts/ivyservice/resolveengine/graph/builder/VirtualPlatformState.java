@@ -17,6 +17,7 @@ package org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder
 
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
+import org.gradle.api.internal.artifacts.ResolvedVersionConstraint;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.Version;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionParser;
 import org.jspecify.annotations.Nullable;
@@ -89,8 +90,21 @@ public class VirtualPlatformState {
         return version;
     }
 
+    /**
+     * Returns the version this platform aligns its participating modules to:
+     * the highest candidate version once forcing constraints are applied.
+     * Returns {@code null} if the platform has no selected version or no
+     * candidate versions yet.
+     */
+    public @Nullable String getAlignedVersion() {
+        if (platformModule.getSelected() == null) {
+            return null;
+        }
+        List<String> candidates = getCandidateVersions();
+        return candidates.isEmpty() ? null : candidates.get(0);
+    }
+
     List<String> getCandidateVersions() {
-        String forcedVersion = getForcedVersion();
         ComponentState selectedPlatformComponent = platformModule.getSelected();
         List<String> sorted = new ArrayList<>(participatingModules.size() + 1);
         sorted.add(selectedPlatformComponent.getVersion());
@@ -101,11 +115,62 @@ public class VirtualPlatformState {
             }
         }
         sorted.sort(vC);
-        if (forcedVersion != null) {
-            return sorted.subList(sorted.indexOf(forcedVersion), sorted.size());
-        } else {
-            return sorted;
+        List<ResolvedVersionConstraint> forcingConstraints = getForcingConstraints();
+        if (!forcingConstraints.isEmpty()) {
+            // Cut the candidates at the highest version that every forcing selector
+            // accepts. The forced version is not necessarily one of the candidates:
+            // a forced range (e.g. force("org:platform:[2.7,2.8)")) never appears in
+            // the list, so looking it up by index would fail (see #39976). Cutting
+            // by acceptance handles exact versions and ranges uniformly, and matches
+            // the previous behavior exactly for exact versions.
+            int start = indexOfFirstCandidateAcceptedByAll(forcingConstraints, sorted);
+            if (start < 0) {
+                // The forcing selectors conflict with each other: fall back to the
+                // highest version any of them accepts, so that selection still fails
+                // with a proper error instead of silently picking a version.
+                start = indexOfFirstCandidateAcceptedByAny(forcingConstraints, sorted);
+            }
+            if (start >= 0) {
+                return sorted.subList(start, sorted.size());
+            }
         }
+        return sorted;
+    }
+
+    private List<ResolvedVersionConstraint> getForcingConstraints() {
+        List<ResolvedVersionConstraint> forcingConstraints = new ArrayList<>();
+        for (SelectorState selector : platformModule.getSelectors()) {
+            if (selector.hasStrongOpinion()) {
+                forcingConstraints.add(selector.getVersionConstraint());
+            }
+        }
+        return forcingConstraints;
+    }
+
+    private static int indexOfFirstCandidateAcceptedByAll(List<ResolvedVersionConstraint> forcingConstraints, List<String> sortedCandidates) {
+        for (int i = 0; i < sortedCandidates.size(); i++) {
+            String candidate = sortedCandidates.get(i);
+            boolean acceptedByAll = true;
+            for (ResolvedVersionConstraint forcingConstraint : forcingConstraints) {
+                acceptedByAll = acceptedByAll && forcingConstraint.accepts(candidate);
+            }
+            if (acceptedByAll) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static int indexOfFirstCandidateAcceptedByAny(List<ResolvedVersionConstraint> forcingConstraints, List<String> sortedCandidates) {
+        for (int i = 0; i < sortedCandidates.size(); i++) {
+            String candidate = sortedCandidates.get(i);
+            for (ResolvedVersionConstraint forcingConstraint : forcingConstraints) {
+                if (forcingConstraint.accepts(candidate)) {
+                    return i;
+                }
+            }
+        }
+        return -1;
     }
 
     Set<ModuleResolveState> getParticipatingModules() {
