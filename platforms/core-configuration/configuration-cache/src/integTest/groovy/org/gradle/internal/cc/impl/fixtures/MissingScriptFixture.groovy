@@ -18,6 +18,7 @@ package org.gradle.internal.cc.impl.fixtures
 
 import groovy.transform.Canonical
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.executer.GradleExecuter
 import org.gradle.test.fixtures.file.TestFile
 
 import static org.gradle.util.internal.GFileUtils.relativePathOf
@@ -319,6 +320,29 @@ class MissingScriptFixture {
 
     void addMissingScript() {
         missingScript = scenario.addMissingScript(dir, scriptLanguage)
+    }
+
+    /**
+     * Expects the deprecation warning that Gradle emits when the added Groovy DSL script runs instead of an existing Kotlin DSL script.
+     */
+    void expectKotlinScriptIgnoredDeprecation(GradleExecuter executer) {
+        TestFile scriptDir
+        String basename
+        if (scenario instanceof MissingBuildTakesPrecedence) {
+            scriptDir = dir.file("a")
+            basename = "build"
+        } else if (scenario instanceof MissingSettingsTakesPrecedence) {
+            scriptDir = dir
+            basename = "settings"
+        } else {
+            return
+        }
+        executer.expectDocumentedDeprecationWarning(
+            "Directory '${scriptDir}' contains both '${basename}.gradle' and '${basename}.gradle.kts'. Gradle runs '${basename}.gradle'. " +
+                "This behavior has been deprecated. " +
+                "Starting with Gradle 10, Gradle will run '${basename}.gradle.kts'. " +
+                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#kotlin_dsl_script_precedence"
+        )
     }
 
     String getExpectedCacheInvalidationMessage() {

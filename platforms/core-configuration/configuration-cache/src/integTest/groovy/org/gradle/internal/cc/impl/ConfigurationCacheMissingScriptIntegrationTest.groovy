@@ -41,6 +41,7 @@ class ConfigurationCacheMissingScriptIntegrationTest extends AbstractConfigurati
         fixture.addMissingScript()
 
         and:
+        fixture.expectKotlinScriptIgnoredDeprecation(executer)
         configurationCacheRun 'ok'
 
         then:
