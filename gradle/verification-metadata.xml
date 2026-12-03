@@ -424,6 +424,7 @@
          <trusted-key id="C328250FE23A2420814521EC0EB69F76FD171538" group="io.airlift" name="slice"/>
          <trusted-key id="C3EB67E869C31CC00755038F0A07E0E55E45F65B" group="jcifs" name="jcifs"/>
          <trusted-key id="C44A68FD10FF456C91E2757D18088D07854014B3" group="org.scala-lang.modules" name="scala-parallel-collections_2.13"/>
+         <trusted-key id="C5D9B9B0683DBD130CA4B8C7BF3FE5E70418D06D" group="at.yawk.lz4" name="lz4-java"/>
          <trusted-key id="C70B844F002F21F6D2B9C87522E44AC0622B91C3" group="com.beust" name="jcommander"/>
          <trusted-key id="C7BE5BCC9FEC15518CFDA882B0F3710FA64900E7">
             <trusting group="com.google.code.gson" name="gson"/>
@@ -586,11 +587,6 @@
       <component group="aopalliance" name="aopalliance" version="1.0">
          <artifact name="aopalliance-1.0.jar">
             <sha256 value="0addec670fedcd3f113c5c8091d783280d23f75e3acb841b61a9cdb079376a08" origin="Verified" reason="Artifact is not signed"/>
-         </artifact>
-      </component>
-      <component group="at.yawk.lz4" name="lz4-java" version="1.11.4">
-         <artifact name="lz4-java-1.11.4.jar">
-            <pgp value="C5D9B9B0683DBD130CA4B8C7BF3FE5E70418D06D"/>
          </artifact>
       </component>
       <component group="cglib" name="cglib-nodep" version="2.1_3">
