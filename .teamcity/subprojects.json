@@ -1783,5 +1783,103 @@
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
+  },
+  {
+    "name": "xdl-api",
+    "path": "platforms/dsl/xdl-api",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-benchmark",
+    "path": "platforms/dsl/xdl-benchmark",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-common-ecosystem",
+    "path": "platforms/dsl/xdl-common-ecosystem",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-integ-tests",
+    "path": "platforms/dsl/xdl-integ-tests",
+    "unitTests": false,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-lsp-extension",
+    "path": "platforms/dsl/xdl-lsp-extension",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-plugin-development",
+    "path": "platforms/dsl/xdl-plugin-development",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-plugin-development-plugin",
+    "path": "platforms/dsl/xdl-plugin-development-plugin",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-plugins",
+    "path": "platforms/dsl/xdl-plugins",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-provider",
+    "path": "platforms/dsl/xdl-provider",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-runtime",
+    "path": "platforms/dsl/xdl-runtime",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-skills",
+    "path": "platforms/dsl/xdl-skills",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-sync",
+    "path": "platforms/dsl/xdl-sync",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-tooling-builders",
+    "path": "platforms/dsl/xdl-tooling-builders",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-tooling-models",
+    "path": "platforms/dsl/xdl-tooling-models",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
   }
 ]

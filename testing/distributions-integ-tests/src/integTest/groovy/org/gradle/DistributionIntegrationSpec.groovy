@@ -16,6 +16,7 @@
 
 package org.gradle
 
+import groovy.json.JsonSlurper
 import org.apache.commons.io.IOUtils
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.archive.JarTestFixture
@@ -35,7 +36,9 @@ import static org.hamcrest.MatcherAssert.assertThat
 abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
 
     protected static final NATIVE_PLATFORM_BINARIES = 16
-    protected static final THIRD_PARTY_LIB_COUNT = 143
+    // 143 stock third-party jars + the six org.gradle.xdl toolkit jars on the core runtime, the -jvm jars of
+    // xdl-conventions, xdl-data, xdl-defaults, xdl-eval, xdl-schema and xdl-text.
+    protected static final THIRD_PARTY_LIB_COUNT = 143 + 6
 
     @Shared
     String baseVersion = GradleVersion.current().baseVersion.version
@@ -171,6 +174,38 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "worker-process-services",
         "worker-shared",
         "wrapper-shared",
+        "xdl-api",
+        "xdl-provider",
+        "xdl-runtime",
+    ]
+
+    /**
+     * The programs in tools/bin, each with a start script for Unix and one for Windows.
+     */
+    def toolsPrograms = [
+        "xdl-fmt",
+        "xdl-gradle-sync",
+        "xdl-lsp",
+        "xdl-lsp-client",
+    ]
+
+    /**
+     * The jars in tools/lib that this build produces, by module name.
+     */
+    def toolsGradleModules = [
+        "gradle-tooling-api-shaded",
+        "gradle-xdl-lsp-extension",
+        "gradle-xdl-sync",
+        "gradle-xdl-tooling-models",
+    ]
+
+    /**
+     * The plugins of the agent skills in tools/skills, each in the directory of its name: the Gradle skills and the
+     * plugin of the XDL languages that they layer on.
+     */
+    def toolsSkillPlugins = [
+        "xdl-gradle-lang",
+        "xdl-lang",
     ]
 
     def forbiddenLibraries = [
@@ -201,7 +236,10 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
      * Change this whenever you add or remove subprojects for distribution-packaged plugins (lib/plugins).
      */
     int getPackagedPluginsJarCount() {
-        100
+        // 100 stock plugins + the XDL code generator (xdl-plugins), the built-in XDL ecosystem library
+        // and carriers (xdl-common-ecosystem, xdl-plugin-development, xdl-plugin-development-plugin), and the
+        // model builders of the XDL sync with their models (xdl-tooling-builders, xdl-tooling-models).
+        100 + 6
     }
 
     /**
@@ -227,6 +265,25 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
 
     int getLibJarsCount() {
         coreLibJarsCount + packagedPluginsJarCount + agentJarsCount + apiJarsCount + thirdPartyLibJarsCount + NATIVE_PLATFORM_BINARIES
+    }
+
+    /**
+     * Change this whenever the modules of the XDL toolkit on the classpaths of the programs of tools/ change.
+     */
+    int getToolsXdlLibJarsCount() {
+        // xdl-lsp, xdl-lsp-core, xdl-lsp-planner, xdl-lsp-editor, xdl-editor-core, xdl-editor-model, xdl-fmt-cli,
+        // xdl-lsp-client, xdl-format, xdl-lsp-manifest, xdl-json, and the six libraries that lib/ holds too
+        // (xdl-conventions, xdl-text, xdl-schema, xdl-data, xdl-eval, xdl-defaults).
+        17
+    }
+
+    /**
+     * Change this whenever the third-party libraries on the classpaths of the programs of tools/ change.
+     */
+    int getToolsThirdPartyLibJarsCount() {
+        // LSP4J and its JSON-RPC, Gson with error_prone_annotations, the Kotlin standard library with the JetBrains
+        // annotations, slf4j-api, and slf4j-nop, the binding of the sync.
+        8
     }
 
     def "distribution size should not change too much"() {
@@ -399,6 +456,10 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-kotlin-dsl-provider-plugins-${baseVersion}.jar"))
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-kotlin-dsl-tooling-builders-${baseVersion}.jar"))
 
+        // XDL sync
+        assertIsGradleJar(contentsDir.file("lib/plugins/gradle-xdl-tooling-models-${baseVersion}.jar"))
+        assertIsGradleJar(contentsDir.file("lib/plugins/gradle-xdl-tooling-builders-${baseVersion}.jar"))
+
         // Plugins
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-dependency-management-${baseVersion}.jar"))
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-version-control-${baseVersion}.jar"))
@@ -435,6 +496,133 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         // Jars that must not be shipped
         assert !contentsDir.file("lib/tools.jar").exists()
         assert !contentsDir.file("lib/plugins/tools.jar").exists()
+
+        checkToolsContents(contentsDir)
+    }
+
+    /**
+     * Checks tools/, the programs that editors and agents run outside Gradle: their start scripts in tools/bin, executable
+     * in the zip, and their classpaths in tools/lib, which the programs share and where each jar is once.
+     */
+    protected void checkToolsContents(TestFile contentsDir) {
+        def binDir = contentsDir.file("tools/bin")
+        def libDir = contentsDir.file("tools/lib")
+
+        // Start scripts
+        assert binDir.list().toList().sort() == toolsPrograms.collectMany { [it, "${it}.bat".toString()] }.sort()
+        def rootFolder = contentsDir.name
+        def zipModes = unixModesOfZipEntries()
+        toolsPrograms.each { program ->
+            ["tools/bin/$program", "tools/bin/${program}.bat"].each { path ->
+                def mode = zipModes["$rootFolder/$path".toString()]
+                assert mode != null && (mode & 0111) == 0111: "$path is not executable in the zip (mode ${mode == null ? 'none' : Integer.toOctalString(mode)})"
+            }
+        }
+
+        // Jars
+        def jarNames = libDir.list().toList()
+        assert jarNames.every { it.endsWith(".jar") }
+        def gradleJarNames = jarNames.findAll { it.startsWith("gradle-") }
+        def xdlJarNames = (jarNames - gradleJarNames).findAll { isXdlToolkitJar(libDir.file(it)) }
+        def thirdPartyJarNames = jarNames - gradleJarNames - xdlJarNames
+        verifyAll {
+            gradleJarNames.collect { it - "-${baseVersion}.jar" }.sort() == toolsGradleModules
+            xdlJarNames.size() == toolsXdlLibJarsCount
+            thirdPartyJarNames.size() == toolsThirdPartyLibJarsCount
+        }
+        gradleJarNames.each { assertIsGradleJar(libDir.file(it)) }
+
+        // Each program's start scripts list jars of tools/lib, and every jar of tools/lib is on a program's classpath
+        Map<String, List<String>> classpaths = toolsPrograms.collectEntries { program ->
+            def unixClasspath = startScriptClasspath(binDir.file(program), 'CLASSPATH=', ':', '$APP_HOME/lib/')
+            def windowsClasspath = startScriptClasspath(binDir.file("${program}.bat"), 'set CLASSPATH=', ';', '%APP_HOME%\\lib\\')
+            assert unixClasspath == windowsClasspath
+            [program, unixClasspath]
+        }
+        assert classpaths.values().flatten().toSet() == jarNames.toSet()
+
+        // The language server finds its extensions on its classpath with ServiceLoader
+        def serverExtensions = ["xdl-lsp-planner", "xdl-lsp-editor", "gradle-xdl-lsp-extension"]
+        assert serverExtensions.every { extension -> classpaths["xdl-lsp"].any { it.startsWith("${extension}-") } }
+        // Only the sync takes the Tooling API, as its shaded jar, and binds slf4j
+        assert classpaths.findAll { program, jars -> jars.any { it.startsWith("gradle-tooling-api") } }.keySet() == ["xdl-gradle-sync"] as Set
+        assert classpaths.findAll { program, jars -> jars.any { it.startsWith("slf4j-nop-") } }.keySet() == ["xdl-gradle-sync"] as Set
+
+        checkToolsSkills(contentsDir, zipModes)
+    }
+
+    /**
+     * Checks tools/skills, the agent skills that use the programs of tools/: one marketplace file that lists the plugins of
+     * the directory, each plugin with its manifest, and no evals, which hold the expected answers of the skills' evals.
+     */
+    protected void checkToolsSkills(TestFile contentsDir, Map<String, Integer> zipModes) {
+        def skillsDir = contentsDir.file("tools/skills")
+        def json = new JsonSlurper()
+
+        // The marketplace file lists exactly the plugins of the directory, each at its directory
+        assert skillsDir.list().toList().sort() == ([".claude-plugin"] + toolsSkillPlugins).sort()
+        def marketplace = json.parse(skillsDir.file(".claude-plugin/marketplace.json")) as Map
+        assert marketplace.name == "xdl-gradle"
+        def entries = marketplace.plugins as List<Map>
+        assert entries.collect { it.name }.sort() == toolsSkillPlugins
+        entries.each { entry -> assert entry.source == "./${entry.name}".toString() }
+
+        // Each plugin has its manifest, under the name of its marketplace entry
+        Map<String, Map> manifests = toolsSkillPlugins.collectEntries { plugin ->
+            def manifest = json.parse(skillsDir.file("$plugin/.claude-plugin/plugin.json")) as Map
+            assert manifest.name == plugin
+            [plugin, manifest]
+        }
+        // The Gradle skills depend on xdl-lang, which the marketplace resolves among its own plugins
+        assert manifests["xdl-gradle-lang"].dependencies == ["xdl-lang"]
+
+        // The two Gradle skills, and no evals in any plugin
+        assert skillsDir.file("xdl-gradle-lang/skills").list().toList().sort() == ["xdl-gradle-authoring", "xdl-gradle-plugin-authoring"]
+        ["xdl-gradle-authoring", "xdl-gradle-plugin-authoring"].each { skill ->
+            skillsDir.file("xdl-gradle-lang/skills/$skill/SKILL.md").assertIsFile()
+        }
+        def evalsPaths = skillsDir.allDescendants().findAll { it.tokenize("/").contains("evals") }
+        assert evalsPaths.isEmpty()
+
+        // xdl-lang, with its skill, its license and the hooks that start the language server, executable in the zip
+        skillsDir.file("xdl-lang/skills/xdl-authoring/SKILL.md").assertIsFile()
+        skillsDir.file("xdl-lang/LICENSE").assertIsFile()
+        skillsDir.file("xdl-lang/hooks/hooks.json").assertIsFile()
+        def hookScripts = skillsDir.file("xdl-lang/hooks").list().findAll { it.endsWith(".sh") }
+        assert !hookScripts.isEmpty()
+        def rootFolder = contentsDir.name
+        hookScripts.each { script ->
+            def path = "tools/skills/xdl-lang/hooks/$script"
+            def mode = zipModes["$rootFolder/$path".toString()]
+            assert mode != null && (mode & 0111) == 0111: "$path is not executable in the zip (mode ${mode == null ? 'none' : Integer.toOctalString(mode)})"
+        }
+    }
+
+    protected static List<String> startScriptClasspath(TestFile script, String prefix, String separator, String libDirPrefix) {
+        def line = script.readLines().find { it.startsWith(prefix) }
+        assert line != null: "no classpath in $script"
+        (line - prefix).split(separator).collect { entry ->
+            assert entry.startsWith(libDirPrefix): "$script lists $entry outside tools/lib"
+            entry - libDirPrefix
+        }
+    }
+
+    /**
+     * A jar of the XDL toolkit, whose classes are in the package {@code xdl} or below it.
+     */
+    protected static boolean isXdlToolkitJar(File jar) {
+        new ZipFile(jar).withCloseable { zip ->
+            zip.entries().toList().any { it.name.startsWith("xdl/") && it.name.endsWith(".class") }
+        }
+    }
+
+    protected Map<String, Integer> unixModesOfZipEntries() {
+        def zipFile = new org.apache.tools.zip.ZipFile(zip)
+        try {
+            zipFile.entries.toList().collectEntries { [it.name, it.unixMode] }
+        } finally {
+            zipFile.close()
+        }
     }
 
     protected static void assertDocsExist(TestFile contentsDir, String version) {

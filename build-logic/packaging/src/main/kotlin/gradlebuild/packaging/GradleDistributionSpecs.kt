@@ -45,6 +45,10 @@ object GradleDistributionSpecs {
         val gradlePublicAbiClasspath = configurations.getByName("gradlePublicAbiClasspath")
         val generatePublicAbiModuleProperties = tasks.named("generatePublicAbiModuleProperties", GenerateSingleModuleProperties::class.java)
         val generateLicenseFile = tasks.named("generateLicenseFile", GenerateLicenseFile::class.java)
+        val distributionRepositoryPath = configurations.getByName("distributionRepositoryPath")
+        val distributionTools = extensions.getByType(DistributionToolsExtension::class.java)
+        val toolsRuntimeClasspath = configurations.getByName("toolsRuntimeClasspath")
+        val distributionSkillsPath = configurations.getByName("distributionSkillsPath")
 
         from(generateLicenseFile.flatMap { it.outputLicenseFile })
         from("src/toplevel")
@@ -52,6 +56,37 @@ object GradleDistributionSpecs {
         into("bin") {
             from(gradleScriptPath)
             filePermissions { unix("0755") }
+        }
+
+        // The embedded Maven repository: per-module repo slices (POM/GMM + jars at the distribution
+        // version) merged under `repo/` — deliberately OUTSIDE `lib/` (whose contents are pinned by
+        // the distribution integrity tests, and whose subdirectories the module registry scans).
+        // Consumer builds resolve distribution-served components from here through ordinary
+        // dependency resolution (the XDL provider injects it as a settings-classpath repository).
+        into("repo") {
+            from(distributionRepositoryPath)
+        }
+
+        // The programs that editors and agents run outside Gradle (see DistributionToolsExtension), outside `lib/` for
+        // the same reason as `repo/`. Absent from a distribution that registers no program.
+        into("tools") {
+            into("bin") {
+                from(distributionTools.startScripts)
+                filePermissions { unix("0755") }
+            }
+            into("lib") {
+                from(toolsRuntimeClasspath)
+            }
+            // The agent skills that use the programs, with a marketplace file, from which an agent installs them.
+            into("skills") {
+                from(distributionSkillsPath)
+                // An archive writes each file with mode 644 by default, which drops the executable bit of a hook script.
+                eachFile {
+                    if (file.canExecute()) {
+                        permissions { unix("0755") }
+                    }
+                }
+            }
         }
 
         val coreRuntimeProperties = generateCoreRuntimeModuleProperties.flatMap { it.outputDir.asFileTree.elements }

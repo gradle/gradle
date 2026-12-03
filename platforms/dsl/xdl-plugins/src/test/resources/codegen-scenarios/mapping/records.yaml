@@ -1,0 +1,228 @@
+# See `JavaGenerator` for the facade of a record, and `TypeRendering.property` for the accessor of a
+# property of a record type.
+
+- name: a required record-typed property is direct (no Provider)
+  schema: |
+    package org.example
+
+    record Pizza {
+      name: String
+      tags: [Symbol]?
+    }
+
+    root Menu {
+      menu {
+        special: Pizza
+      }
+    }
+  java:
+    org/example/Pizza.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Pizza extends Facade {
+          Provider<String> name();
+
+          Provider<List<String>> tags();
+
+          static Pizza from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Pizza.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Pizza {
+              private final Provider<String> name$;
+              private final Provider<List<String>> tags$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String name$Value = node$.field("name").asString();
+                  this.name$ = providers$.provider(() -> name$Value);
+                  List<String> tags$Value = node$.findField("tags").map(n$ -> n$.asList(ConfigurationNode::asString)).orElse(null);
+                  this.tags$ = providers$.provider(() -> tags$Value);
+              }
+
+              @Override public Provider<String> name() { return name$; }
+              @Override public Provider<List<String>> tags() { return tags$; }
+          }
+      }
+    org/example/Menu.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Menu extends RootFacade {
+          Pizza special();
+
+          static Menu from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Menu.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Menu {
+              private final Pizza special$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.special$ = Pizza.from(node$.field("special"), providers$);
+              }
+
+              @Override public Pizza special() { return special$; }
+          }
+      }
+
+- name: record with a `with` clause extends the trait interface
+  schema: |
+    package org.example
+
+    trait Capability {
+      version: Int
+    }
+
+    record Service with Capability {
+      name: String
+    }
+  java:
+    org/example/Service.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public interface Service extends Capability {
+          Provider<String> name();
+
+          static Service from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Service.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Service {
+              private final Provider<String> name$;
+              private final Provider<Integer> version$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String name$Value = node$.field("name").asString();
+                  this.name$ = providers$.provider(() -> name$Value);
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+              }
+
+              @Override public Provider<String> name() { return name$; }
+              @Override public Provider<Integer> version() { return version$; }
+          }
+      }
+
+- name: alias chain to a record resolves transparently to a direct record
+  schema: |
+    package org.example
+
+    record Pizza {
+      name: String
+    }
+
+    type P = Pizza
+
+    record Outer {
+      x: P
+    }
+  java:
+    org/example/Outer.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Outer extends Facade {
+          Pizza x();
+
+          static Outer from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Outer.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Outer {
+              private final Pizza x$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.x$ = Pizza.from(node$.field("x"), providers$);
+              }
+
+              @Override public Pizza x() { return x$; }
+          }
+      }
+
+- name: optional record-typed property returns the record in a Provider (the one absence channel)
+  schema: |
+    package org.example
+
+    record Pizza {
+      name: String
+    }
+
+    record Outer {
+      x: Pizza?
+    }
+  java:
+    org/example/Outer.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Outer extends Facade {
+          Provider<Pizza> x();
+
+          static Outer from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Outer.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Outer {
+              private final Provider<Pizza> x$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Pizza x$Value = node$.findField("x").map(n$ -> Pizza.from(n$, providers$)).orElse(null);
+                  this.x$ = providers$.provider(() -> x$Value);
+              }
+
+              @Override public Provider<Pizza> x() { return x$; }
+          }
+      }
+
+- name: recursive record is fine — the facade graph is finite at runtime
+  schema: |
+    package org.example
+
+    record A {
+      next: A
+    }
+  java:
+    org/example/A.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface A extends Facade {
+          A next();
+
+          static A from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new A.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements A {
+              private final A next$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.next$ = A.from(node$.field("next"), providers$);
+              }
+
+              @Override public A next() { return next$; }
+          }
+      }
