@@ -1,0 +1,141 @@
+/*
+ * Copyright 2010 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package org.gradle.api.internal.tasks.testing.retry;
+
+import org.gradle.api.internal.tasks.testing.JvmTestExecutionSpec;
+import org.gradle.api.internal.tasks.testing.TestFramework;
+import org.gradle.api.internal.tasks.testing.TestResultProcessor;
+import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter;
+import org.gradle.api.internal.tasks.testing.junit.JUnitTestFramework;
+import org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestFramework;
+import org.gradle.testretry.TestRetryTaskExtension;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/**
+ * Runs rounds of test execution, retrying failed tests. Instead of flipping {@code ignoreFailures} on the task,
+ * it records a verdict that the {@code Test} task consults.
+ */
+public final class RetryTestExecuter {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RetryTestExecuter.class);
+    private static final Pattern PARAMETERIZED_SUFFIX_PATTERN = Pattern.compile("(?:\\([^)]*?\\))?(?:\\[[^]]*?])*$");
+
+    private final TestRetryTaskExtension retry;
+    private final BiConsumer<JvmTestExecutionSpec, TestResultProcessor> delegate;
+
+    private boolean failuresResolvedByRetry;
+    @Nullable
+    private TestNames nonRetriedTests;
+
+    public RetryTestExecuter(TestRetryTaskExtension retry, BiConsumer<JvmTestExecutionSpec, TestResultProcessor> delegate) {
+        this.retry = retry;
+        this.delegate = delegate;
+    }
+
+    public void execute(JvmTestExecutionSpec spec, TestResultProcessor testResultProcessor) {
+        int maxRetries = retry.getMaxRetries().getOrElse(0);
+        TestFramework testFramework = spec.getTestFramework();
+        if (!(testFramework instanceof JUnitPlatformTestFramework || testFramework instanceof JUnitTestFramework)) {
+            // TODO: TestNG is not ported
+            LOGGER.warn("Test retry requested for task {} with unsupported test framework {} - failing tests will not be retried", spec.getIdentityPath(), testFramework.getClass().getName());
+            delegate.accept(spec, testResultProcessor);
+            return;
+        }
+        boolean failOnPassedAfterRetry = retry.getFailOnPassedAfterRetry().getOrElse(false);
+
+        ClassAnnotationInspector annotationInspector = new ClassAnnotationInspector(new TestClassReader(spec.getTestClassesDirs().getFiles(), spec.getClasspath()));
+        RetryTestResultProcessor processor = new RetryTestResultProcessor(
+            testResultProcessor,
+            new RetryFilter(annotationInspector, retry.getFilter()),
+            new ClassRetryMatcher(annotationInspector, retry.getClassRetry()),
+            retry.getMaxFailures().getOrElse(0),
+            retry.getFailOnSkippedAfterRetry().getOrElse(true)
+        );
+
+        int retryCount = 0;
+        JvmTestExecutionSpec roundSpec = spec;
+        try {
+            while (true) {
+                delegate.accept(roundSpec, processor);
+                if (!processor.getNonRetriedTests().isEmpty()) {
+                    nonRetriedTests = processor.getNonRetriedTests();
+                    break;
+                } else if (processor.getFailedTests().isEmpty()) {
+                    if (retryCount > 0 && !processor.hasRetryFilteredFailures() && !failOnPassedAfterRetry) {
+                        failuresResolvedByRetry = true;
+                    }
+                    break;
+                } else if (processor.lastRun()) {
+                    break;
+                } else {
+                    DefaultTestFilter retryFilter = createRetryFilter(processor.getFailedTests(), processor.getTestClassesSeenInCurrentRound());
+                    roundSpec = spec.copyWithTestFramework(testFramework.copyWithFilters(retryFilter));
+                    processor.reset(++retryCount == maxRetries);
+                }
+            }
+        } finally {
+            processor.close();
+        }
+    }
+
+    private static DefaultTestFilter createRetryFilter(TestNames failedTests, Set<String> testClassesSeenInCurrentRound) {
+        DefaultTestFilter filter = new DefaultTestFilter();
+        for (Map.Entry<String, Set<String>> entry : failedTests.asMap().entrySet()) {
+            String className = entry.getKey();
+            Set<String> tests = entry.getValue();
+            if (tests.isEmpty()) {
+                filter.includeTestsMatching(className);
+            } else if (tests.stream().anyMatch(RetryTestResultProcessor.LIFECYCLE_FAILURE_TEST_NAMES::contains)) {
+                if (className.isEmpty()) {
+                    testClassesSeenInCurrentRound.forEach(filter::includeTestsMatching);
+                } else {
+                    filter.includeTestsMatching(className);
+                }
+            } else {
+                for (String name : tests) {
+                    // strips trailing "(params)" and "[index]" suffixes so parameterized and dynamic tests are selected by method
+                    filter.includeTest(className, PARAMETERIZED_SUFFIX_PATTERN.matcher(name).replaceAll(""));
+                    filter.includeTest(className, name);
+                }
+            }
+        }
+        return filter;
+    }
+
+    /**
+     * Whether all failures of the initial round passed on retry, and the task should therefore not fail.
+     *
+     * @throws IllegalStateException when some failed tests were unexpectedly not executed again
+     */
+    public boolean isFailuresResolvedByRetry() {
+        if (nonRetriedTests != null) {
+            throw new IllegalStateException("The following test methods could not be retried, which is unexpected:" +
+                nonRetriedTests.asMap().entrySet().stream()
+                    .flatMap(entry -> entry.getValue().stream().map(methodName -> "   " + entry.getKey() + "#" + methodName))
+                    .collect(Collectors.joining("\n", "\n", "\n")));
+        }
+        return failuresResolvedByRetry;
+    }
+}

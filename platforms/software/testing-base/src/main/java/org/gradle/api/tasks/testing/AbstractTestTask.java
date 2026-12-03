@@ -712,6 +712,13 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
         return null;
     }
 
+    /**
+     * Whether there were test failures, but all of them passed when retried, so the task should not fail.
+     */
+    boolean failuresResolvedByRetry() {
+        return false;
+    }
+
     private boolean shouldFailOnNoMatchingTests() {
         return patternFiltersSpecified() && filter.isFailOnNoMatchingTests();
     }
@@ -833,7 +840,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     private String handleTestFailures() {
         String message = buildFailureResultsMessage("There were failing tests.");
 
-        if (getIgnoreFailures()) {
+        if (getIgnoreFailures() || failuresResolvedByRetry()) {
             getLogger().warn(message);
             return null;
         } else {

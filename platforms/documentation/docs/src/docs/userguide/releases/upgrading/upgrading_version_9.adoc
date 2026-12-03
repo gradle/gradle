@@ -224,6 +224,35 @@ The same applies to a file added by a <<component_metadata_rules.adoc#component-
 Previously, such a URL could designate any path on the host of the repository, or any local file for a `file:` repository.
 Gradle always publishes the name of the file as its `url`, so metadata published by Gradle is not affected.
 
+=== Deprecations
+
+[[test_retry_plugin_deprecated]]
+==== Deprecation of applying the `org.gradle.test-retry` plugin
+
+Retrying failed tests is now built into the link:{groovyDslPath}/org.gradle.api.tasks.testing.Test.html[`Test`] task and is configured with the same `retry { }` block that the `org.gradle.test-retry` plugin provided.
+The plugin no longer does anything other than making the built-in configuration available as the `retry` task extension, for build logic that looks the extension up.
+
+Applying the plugin is now deprecated, and it will stop working in Gradle 11.
+
+To fix this, remove the plugin and keep the `retry { }` configuration of your `Test` tasks:
+
+[source,kotlin]
+.build.gradle.kts
+----
+plugins {
+    java
+    // id("org.gradle.test-retry") version "1.6.5"
+}
+
+tasks.test {
+    retry {
+        maxRetries = 2
+    }
+}
+----
+
+Build logic that looks up the `retry` extension or uses the `org.gradle.testretry.TestRetryTaskExtension` type should use link:{javadocPath}/org/gradle/api/tasks/testing/Test.html#getRetry()[`Test.getRetry()`] instead.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 

@@ -55,6 +55,10 @@ public abstract class JvmTestSuitePlugin implements Plugin<Project> {
         JavaPluginExtension java = project.getExtensions().getByType(JavaPluginExtension.class);
         project.getTasks().withType(Test.class).configureEach(test -> {
             test.getModularity().getInferModulePath().convention(java.getModularity().getInferModulePath());
+            test.getRetry().getMaxRetries().convention(0);
+            test.getRetry().getMaxFailures().convention(0);
+            test.getRetry().getFailOnPassedAfterRetry().convention(false);
+            test.getRetry().getFailOnSkippedAfterRetry().convention(true);
         });
 
         TestingExtension testing = project.getExtensions().getByType(TestingExtension.class);

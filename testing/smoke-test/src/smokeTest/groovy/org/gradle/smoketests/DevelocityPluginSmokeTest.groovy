@@ -443,6 +443,7 @@ public class MyFlakyTest {
 
         when:
         def result = scanRunner("--init-script", initScript)
+            .maybeExpectLegacyDeprecationWarningIf(supportsSafeMode(versionNumber), TestRetryPluginSmokeTest.PLUGIN_DEPRECATION)
             .maybeExpectLegacyDeprecationWarningIf(FIRST_VERSION_UNDER_DEVELOCITY_BRAND <= versionNumber,
                 "WARNING: The following functionality has been deprecated and will be removed in the next major release of the Develocity Gradle plugin:")
             .maybeExpectLegacyDeprecationWarningIf(FIRST_VERSION_UNDER_DEVELOCITY_BRAND <= versionNumber,

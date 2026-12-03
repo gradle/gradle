@@ -16,6 +16,7 @@
 
 package org.gradle.smoketests
 
+import org.gradle.util.GradleVersion
 import org.gradle.api.internal.tasks.testing.report.generic.GenericHtmlTestExecutionResult
 import org.gradle.api.tasks.testing.TestResult
 import org.gradle.integtests.fixtures.JUnitXmlTestExecutionResult
@@ -25,6 +26,11 @@ import org.gradle.testkit.runner.TaskOutcome
 import spock.lang.Issue
 
 class TestRetryPluginSmokeTest extends AbstractSmokeTest {
+
+    static final String PLUGIN_DEPRECATION = "Applying the 'org.gradle.test-retry' plugin has been deprecated. " +
+        "This is scheduled to be removed in Gradle 11. " +
+        "Test retry is now built into Gradle. Remove the plugin and keep the 'retry { }' configuration of your Test tasks. " +
+        "Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#test_retry_plugin_deprecated"
     def setup() {
         sourceFile()
         testSourceFile()
@@ -61,7 +67,7 @@ class TestRetryPluginSmokeTest extends AbstractSmokeTest {
         """
 
         when:
-        def result = runner('test').buildAndFail()
+        def result = runner('test').expectLegacyDeprecationWarning(PLUGIN_DEPRECATION).buildAndFail()
         then:
         assertTaskFailed(result, ":test")
         assertTestResults()
@@ -94,7 +100,7 @@ class TestRetryPluginSmokeTest extends AbstractSmokeTest {
         """
 
         when:
-        def result = runner('test').buildAndFail()
+        def result = runner('test').expectLegacyDeprecationWarning(PLUGIN_DEPRECATION).buildAndFail()
         then:
         assertTaskFailed(result, ":test")
         assertTestResults()
@@ -140,7 +146,7 @@ class TestRetryPluginSmokeTest extends AbstractSmokeTest {
         """
 
         when:
-        def result = runner('test').buildAndFail()
+        def result = runner('test').expectLegacyDeprecationWarning(PLUGIN_DEPRECATION).buildAndFail()
 
         then:
         assertTaskFailed(result, ":test")
