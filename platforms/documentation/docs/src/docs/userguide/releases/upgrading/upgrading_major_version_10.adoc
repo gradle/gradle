@@ -70,9 +70,10 @@ This applies to the following methods:
 * `environmentVariable(...)`, `environmentVariablesPrefixedBy(...)`, `systemProperty(...)` and `systemPropertiesPrefixedBy(...)`, when given a `Provider<String>`
 * link:{javadocPath}/org/gradle/api/provider/ProviderFactory.html#of(java.lang.Class,org.gradle.api.Action)[`of(...)`], through the parameters of the `ValueSource`
 
-When the arguments of such a provider are derived from a task output, and the provider is used as a task input or passed to `dependsOn`, Gradle runs the tasks that produce those arguments first, and computes the value after they complete.
-The value is only computed once, though: if the build queries the provider earlier, for example by calling `get()` while configuring, the value computed at that point is the one that is used.
-Previously, these dependencies were ignored, so the value could be computed before the producing task ran and reflect a missing or outdated file:
+When you derive the arguments of such a provider from a task output, and use the provider as a task input or pass it to `dependsOn`, Gradle runs the tasks that produce those arguments first and computes the value after they complete.
+Gradle computes the value only once.
+If the build queries the provider earlier, for example by calling `get()` during configuration, Gradle uses the value computed at that point.
+Previously, Gradle ignored these dependencies, so it could compute the value before the producing task ran and read a missing or outdated file:
 
 [source,kotlin]
 .build.gradle.kts

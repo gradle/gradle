@@ -203,6 +203,7 @@ Ensure that the producing and consuming tasks are configured with the same locat
 This can be cumbersome and brittle if any of these values are configurable by a user or configured by multiple plugins, as task properties need to be configured in the correct order and locations, and task dependencies kept in sync as values change.
 
 The `Property` API makes this easier by keeping track of the value of a property and the task that produces the value.
+Providers returned by link:{javadocPath}/org/gradle/api/provider/ProviderFactory.html[`ProviderFactory`] methods such as `fileContents(...)` and `of(...)` also carry the task dependencies of their lazy arguments.
 
 As an example, consider the following plugin with a producer and consumer task which are wired together:
 
