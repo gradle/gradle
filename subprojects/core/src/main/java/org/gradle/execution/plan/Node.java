@@ -23,6 +23,7 @@ import org.gradle.api.internal.tasks.NodeExecutionContext;
 import org.gradle.api.tasks.VerificationException;
 import org.gradle.execution.plan.edges.DependencyNodesSet;
 import org.gradle.execution.plan.edges.DependentNodesSet;
+import org.gradle.internal.exceptions.MultiCauseException;
 import org.gradle.internal.resources.ResourceLock;
 import org.jspecify.annotations.Nullable;
 
@@ -252,10 +253,30 @@ public abstract class Node {
     /**
      * Whether this node failed with a verification failure.
      *
-     * @return true if failed and threw {@link VerificationException}, false otherwise
+     * @return true if failed and threw only {@link VerificationException}s, false otherwise
      */
     public boolean isVerificationFailure() {
-        return getNodeFailure() != null && getNodeFailure().getCause() instanceof VerificationException;
+        Throwable failure = getNodeFailure();
+        return failure != null && isVerificationFailure(failure.getCause());
+    }
+
+    private static boolean isVerificationFailure(@Nullable Throwable failure) {
+        if (failure instanceof VerificationException) {
+            return true;
+        }
+        if (!(failure instanceof MultiCauseException)) {
+            return false;
+        }
+        List<? extends Throwable> causes = ((MultiCauseException) failure).getCauses();
+        if (causes.isEmpty()) {
+            return false;
+        }
+        for (Throwable cause : causes) {
+            if (!isVerificationFailure(cause)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public boolean isFailed() {

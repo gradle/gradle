@@ -224,6 +224,27 @@ The same applies to a file added by a <<component_metadata_rules.adoc#component-
 Previously, such a URL could designate any path on the host of the repository, or any local file for a `file:` repository.
 Gradle always publishes the name of the file as its `url`, so metadata published by Gradle is not affected.
 
+[[continue_after_verification_failures]]
+==== Builds continue after verification failures
+
+Gradle now keeps executing tasks after a <<custom_tasks.adoc#sec:verification_failures,verification failure>>, such as failing tests or code quality violations, as if `--continue` were used for these failures only.
+Before, the first failure of any kind stopped the build.
+The build still fails, and reports every failure at the end.
+The <<controlling_task_execution.adoc#sec:task_failures,Task failures>> section describes how tasks behave after failures.
+
+A failing build may now take longer and report more failures than before.
+A task that is requested with a test task and has no relation to it, as in `gradle test publish`, now runs after failing tests.
+To prevent it, make the task depend on the test task, for example with `tasks.publish { dependsOn(tasks.test) }`, or run the build with `--no-continue`.
+Ordering rules such as `mustRunAfter` do not prevent this.
+With the Configuration Cache, or with `--parallel` when the tasks are in different projects, `publish` could already run concurrently with `test` and publish before the tests failed.
+
+A `Test` task that finds no tests to run still stops the build.
+Its failure is not a verification failure anymore, so with `--continue`, tasks that consume the outputs of the test task no longer run after it.
+
+To stop at the first failure as before, run the build with `--no-continue`, or set `org.gradle.continue=false` in `gradle.properties`.
+Before, these were the same as the default.
+Now they also stop the build at the first verification failure.
+
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]
