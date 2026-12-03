@@ -1016,15 +1016,111 @@ assert custom.prop.get() == "value 4"
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
             contextualLabel == "Type 'MyTask' property 'strings' doesn't have a configured value"
-            details == "This property isn't marked as optional and no value has been configured"
+            details == "This property isn't marked as optional and its value is derived from Gradle property 'my', which has no value"
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
             solutions == [
-                "Assign a value to 'strings'",
+                "Assign a value to Gradle property 'my'",
                 "Mark property 'strings' as optional",
             ]
             additionalData.asMap == [
                 'typeName' : 'MyTask',
                 'propertyName' : 'strings',
+            ]
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing input value is reported with its source #sourceExpression as #inputType"() {
+        enableProblemsApiCheck()
+
+        given:
+        String versionInput
+        if (inputType == "Property") {
+            versionInput = """
+                @Input
+                abstract Property<String> getVersion()
+
+                MyTask() {
+                    version.set(project.$sourceExpression)
+                }
+            """
+        } else {
+            versionInput = """
+                @Input
+                final Provider<String> version = project.$sourceExpression
+            """
+        }
+        buildFile """
+            abstract class MyTask extends DefaultTask {
+                $versionInput
+
+                @TaskAction
+                def action() {}
+            }
+
+            tasks.register("myTask", MyTask)
+        """
+
+        when:
+        fails 'myTask'
+
+        then:
+        failure.assertHasErrorOutput("Type 'MyTask' property 'version' doesn't have a configured value")
+        verifyAll(receivedProblem) {
+            details == "This property isn't marked as optional and its value is derived from $expectedSource, which has no value"
+            solutions == [
+                "Assign a value to $expectedSource",
+                "Mark property 'version' as optional",
+            ]
+        }
+
+        where:
+        sourceExpression                                  | expectedSource
+        "providers.environmentVariable('ABC')"            | "environment variable 'ABC'"
+        "providers.environmentVariable('ABC').map { it }" | "environment variable 'ABC'"
+        "providers.systemProperty('abc')"                 | "system property 'abc'"
+        "providers.gradleProperty('abc')"                 | "Gradle property 'abc'"
+        combined:
+        inputType << ["Property", "Provider"]
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing input value is reported with its source when derived through other properties"() {
+        enableProblemsApiCheck()
+
+        buildFile """
+            interface SomeExtension {
+                Property<String> getSource()
+            }
+
+            abstract class MyTask extends DefaultTask {
+                @Input
+                abstract Property<String> getVersion()
+
+                @TaskAction
+                def action() {}
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            custom.source = providers.environmentVariable('ABC')
+
+            tasks.register("myTask", MyTask) {
+                version = custom.source
+            }
+        """
+
+        when:
+        fails 'myTask'
+
+        then:
+        // The configuration cache does not keep the intermediate properties of a missing value
+        // https://github.com/gradle/gradle/issues/36637
+        def via = GradleContextualExecuter.isConfigCache() ? "" : " (via extension 'custom' property 'source')"
+        verifyAll(receivedProblem) {
+            details == "This property isn't marked as optional and its value is derived from environment variable 'ABC'$via, which has no value"
+            solutions == [
+                "Assign a value to environment variable 'ABC'",
+                "Mark property 'version' as optional",
             ]
         }
     }
