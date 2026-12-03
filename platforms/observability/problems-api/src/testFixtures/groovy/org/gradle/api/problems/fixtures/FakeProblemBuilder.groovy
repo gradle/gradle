@@ -19,7 +19,6 @@ package org.gradle.api.problems.fixtures
 import org.gradle.api.Action
 import org.gradle.api.problems.AdditionalData
 import org.gradle.api.problems.ProblemSpec
-import org.gradle.api.problems.Severity
 
 /**
  * A mock implementation of {@link ProblemSpec} that supports fluent interface
@@ -42,7 +41,6 @@ class FakeProblemBuilder implements ProblemSpec {
     Class<? extends AdditionalData> additionalDataType
     Action<?> additionalDataConfig
     Throwable exception
-    Severity severity
 
     @Override
     ProblemSpec contextualLabel(String contextualLabel) {
@@ -122,12 +120,6 @@ class FakeProblemBuilder implements ProblemSpec {
     @Override
     ProblemSpec withException(Throwable t) {
         this.exception = t
-        return this
-    }
-
-    @Override
-    ProblemSpec severity(Severity severity) {
-        this.severity = severity
         return this
     }
 }
