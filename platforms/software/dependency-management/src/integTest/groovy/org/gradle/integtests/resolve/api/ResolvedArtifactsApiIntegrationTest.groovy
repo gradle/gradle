@@ -17,6 +17,7 @@
 package org.gradle.integtests.resolve.api
 
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
+import org.gradle.integtests.fixtures.ArtifactlessPrimaryVariantFixture
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.fixtures.extensions.FluidDependenciesResolveTest
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
@@ -24,7 +25,7 @@ import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import static org.hamcrest.CoreMatchers.startsWith
 
 @FluidDependenciesResolveTest
-class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResolutionTest {
+class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResolutionTest implements ArtifactlessPrimaryVariantFixture {
     def setup() {
         settingsFile << """
             rootProject.name = 'test'
@@ -137,6 +138,11 @@ class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResoluti
     }
 
     def "result includes declared variant for local dependencies"() {
+        // The request relies on the primary variants without artifacts being ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':b:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':a'", "configuration ':a:compile'", ["flavor=one", "artifactType=jar"])
+        expectArtifactlessPrimaryVariantDeprecation("project ':b'", "configuration ':b:compile'", ["flavor=two", "artifactType=jar"])
         settingsFile << """
             include 'a'
             include 'b'
@@ -328,6 +334,8 @@ class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResoluti
         """
 
         when:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':b:compile'")
         run 'show'
 
         then:
@@ -445,6 +453,8 @@ class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResoluti
         """
 
         when:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':b:compile'")
         run 'show'
 
         then:
@@ -464,6 +474,11 @@ class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResoluti
     }
 
     def "reports failure when multiple compatible variants available"() {
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':b:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':a'", "configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':b'", "configuration ':b:compile'")
         settingsFile << """
             include 'a'
             include 'b'
@@ -567,6 +582,9 @@ class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResoluti
     }
 
     def "result includes consumer-provided variants"() {
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':a'", "configuration ':a:compile'", ["flavor=one", "artifactType=jar"])
         mavenRepo.module("org", "test", "1.0").publish()
 
         settingsFile << """
@@ -959,6 +977,8 @@ class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResoluti
         issue = "https://github.com/gradle/gradle/issues/24640"
     )
     def "reports multiple failures to resolve artifacts when artifacts are queried"() {
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantDeprecation("project ':a'", "configuration ':a:default'")
         settingsFile << """
             include 'a'
             dependencyResolutionManagement {
@@ -1015,11 +1035,57 @@ class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResoluti
         "incoming.artifactView({lenient(false)}).artifacts"           | _
     }
 
+    def "reports the deprecation for ignoring a primary variant without artifacts once per resolution, however many build script locations query its artifacts"() {
+        // Each query of the lenient view selects the artifacts of project ':a' again, from another build script location. The deprecation logger
+        // reports a message again for each location, so only the selector's own deduplication reports the deprecation once.
+        expectArtifactlessPrimaryVariantDeprecation("project ':a'", "configuration ':a:default'")
+        settingsFile << """
+            include 'a'
+        """
+
+        buildFile << """
+            $header
+
+            dependencies {
+                compile project(':a')
+            }
+
+            configurations.compile.attributes.attribute(usage, "compile")
+
+            task queryLenientView {
+                def lenientView = configurations.compile.incoming.artifactView({ lenient(true) })
+                def files = lenientView.files
+                def artifacts = lenientView.artifacts
+                doLast {
+                    println "files: " + files.collect { it.name }
+                    println "artifacts: " + artifacts.collect { it.file.name }
+                    println "failures: " + artifacts.failures.size()
+                }
+            }
+        """
+
+        // The primary variant ties with both secondary variants, which are ambiguous without it, so selecting among them fails
+        file("a/build.gradle") << """
+            $header
+
+            configurations.default.outgoing.variants {
+                v1 { }
+                v2 { }
+            }
+        """
+
+        expect:
+        succeeds 'queryLenientView'
+        outputContains("failures: 1")
+    }
+
     @UnsupportedWithConfigurationCache(
         because = "Multiple failures are currently not all reported by the configuration cache, only the first is",
         issue = "https://github.com/gradle/gradle/issues/24640"
     )
     def "lenient artifact view reports failure to resolve graph and artifacts"() {
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantDeprecation("project ':a'", "configuration ':a:default'")
         settingsFile << """
             include 'a'
             include 'b'
@@ -1107,6 +1173,9 @@ Searched in the following locations:
     }
 
     def "successfully resolved local artifacts are built when lenient file view used as task input"() {
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':a:default'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':a'", "configuration ':a:default'")
         settingsFile << """
             include 'a'
             include 'b'

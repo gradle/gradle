@@ -27,6 +27,7 @@ import org.gradle.api.artifacts.ModuleDependency;
 import org.gradle.api.artifacts.PublishArtifact;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.attributes.Category;
+import org.gradle.api.internal.FeaturePreviews;
 import org.gradle.api.internal.artifacts.NamedVariantIdentifier;
 import org.gradle.api.internal.artifacts.configurations.ConfigurationInternal;
 import org.gradle.api.internal.artifacts.configurations.Configurations;
@@ -36,6 +37,7 @@ import org.gradle.api.internal.attributes.ImmutableAttributesEntry;
 import org.gradle.api.internal.file.FileCollectionInternal;
 import org.gradle.internal.Describables;
 import org.gradle.internal.DisplayName;
+import org.gradle.internal.buildoption.FeatureFlags;
 import org.gradle.internal.component.external.model.ImmutableCapabilities;
 import org.gradle.internal.component.local.model.DefaultLocalVariantGraphResolveMetadata;
 import org.gradle.internal.component.local.model.DefaultLocalVariantGraphResolveState;
@@ -51,6 +53,7 @@ import org.gradle.internal.component.model.ExcludeMetadata;
 import org.gradle.internal.component.model.LocalOriginDependencyMetadata;
 import org.gradle.internal.component.model.VariantIdentifier;
 import org.gradle.internal.component.model.VariantResolveMetadata;
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.model.CalculatedValue;
 import org.gradle.internal.model.CalculatedValueContainerFactory;
 import org.gradle.internal.model.ModelContainer;
@@ -73,15 +76,18 @@ public class DefaultLocalVariantGraphResolveStateBuilder implements LocalVariant
     private final ComponentIdGenerator idGenerator;
     private final DependencyMetadataFactory dependencyMetadataFactory;
     private final ExcludeRuleConverter excludeRuleConverter;
+    private final FeatureFlags featureFlags;
 
     public DefaultLocalVariantGraphResolveStateBuilder(
         ComponentIdGenerator idGenerator,
         DependencyMetadataFactory dependencyMetadataFactory,
-        ExcludeRuleConverter excludeRuleConverter
+        ExcludeRuleConverter excludeRuleConverter,
+        FeatureFlags featureFlags
     ) {
         this.idGenerator = idGenerator;
         this.dependencyMetadataFactory = dependencyMetadataFactory;
         this.excludeRuleConverter = excludeRuleConverter;
+        this.featureFlags = featureFlags;
     }
 
     @Override
@@ -145,17 +151,30 @@ public class DefaultLocalVariantGraphResolveStateBuilder implements LocalVariant
 
         // Collect all artifact sets.
         ImmutableSet.Builder<LocalVariantMetadata> artifactSets = ImmutableSet.builder();
+        // Read when building, since this builder can be created before the settings script enables the preview
+        boolean considerArtifactlessPrimaryVariants = featureFlags.isEnabled(FeaturePreviews.Feature.CONSIDER_ARTIFACTLESS_PRIMARY_VARIANTS);
         configuration.collectVariants(new ConfigurationInternal.VariantVisitor() {
+            // The primary variant without artifacts that artifact selection ignores, until the deprecation about it is emitted
+            @Nullable
+            private DisplayName ignoredPrimaryVariant;
+
             @Override
-            public void visitOwnVariant(DisplayName displayName, ImmutableAttributes attributes, Collection<? extends PublishArtifact> artifacts) {
+            public void visitOwnVariant(DisplayName displayName, ImmutableAttributes attributes, Collection<? extends PublishArtifact> artifacts, boolean previouslyUnselectable) {
+                if (previouslyUnselectable && !considerArtifactlessPrimaryVariants) {
+                    ignoredPrimaryVariant = displayName;
+                }
                 CalculatedValue<ImmutableList<LocalComponentArtifactMetadata>> variantArtifacts = getVariantArtifacts(displayName, componentId, artifacts, model, calculatedValueContainerFactory);
-                artifactSets.add(new LocalVariantMetadata(configurationName, configurationIdentifier, displayName, attributes, capabilities, variantArtifacts));
+                artifactSets.add(new LocalVariantMetadata(configurationName, configurationIdentifier, displayName, attributes, capabilities, variantArtifacts, previouslyUnselectable));
             }
 
             @Override
             public void visitChildVariant(String name, DisplayName displayName, ImmutableAttributes attributes, Collection<? extends PublishArtifact> artifacts) {
+                if (ignoredPrimaryVariant != null && !artifacts.isEmpty()) {
+                    nagIgnoredPrimaryVariant(ignoredPrimaryVariant);
+                    ignoredPrimaryVariant = null;
+                }
                 CalculatedValue<ImmutableList<LocalComponentArtifactMetadata>> variantArtifacts = getVariantArtifacts(displayName, componentId, artifacts, model, calculatedValueContainerFactory);
-                artifactSets.add(new LocalVariantMetadata(configurationName + "-" + name, new NonImplicitArtifactVariantIdentifier(configurationIdentifier, name), displayName, attributes, capabilities, variantArtifacts));
+                artifactSets.add(new LocalVariantMetadata(configurationName + "-" + name, new NonImplicitArtifactVariantIdentifier(configurationIdentifier, name), displayName, attributes, capabilities, variantArtifacts, false));
             }
         });
 
@@ -184,6 +203,21 @@ public class DefaultLocalVariantGraphResolveStateBuilder implements LocalVariant
             dependencies,
             artifactSets.build()
         );
+    }
+
+    /**
+     * Emits the deprecation for ignoring a primary variant without artifacts whose configuration declares secondary variants with artifacts,
+     * since starting with Gradle 11 it is a candidate for artifact selection.
+     */
+    private static void nagIgnoredPrimaryVariant(DisplayName primaryVariant) {
+        DeprecationLogger.deprecateBehaviour("Artifact selection ignores primary variants without artifacts.")
+            .withProblemName("Ignoring primary variants without artifacts")
+            .withContext("The primary variant of " + primaryVariant.getDisplayName() + " has no artifacts, but one of its secondary variants does.")
+            .withAdvice("Request attributes that only the intended variant matches; add attributes to that variant so that it no longer matches; or enable the '" +
+                FeaturePreviews.Feature.CONSIDER_ARTIFACTLESS_PRIMARY_VARIANTS.name() + "' feature preview.")
+            .startingWithGradle11("primary variants without artifacts will be selected when they are the best match")
+            .withUpgradeGuideSection(9, "variants_with_no_artifacts")
+            .nagUser();
     }
 
     /**
