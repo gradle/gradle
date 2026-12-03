@@ -130,8 +130,6 @@ class GradleLifecycleBeforeProjectEagerExecutionIntegrationTest extends Abstract
             "fireDeferredConfiguration()",
             "getAllTasks(true)",
             "getAnt()",
-            "getProperties()",
-            "getProperties()",
             "getTasksByName('foo', true)",
             "group",
             "hasProperty('foo')",

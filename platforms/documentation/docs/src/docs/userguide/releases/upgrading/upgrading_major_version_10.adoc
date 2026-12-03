@@ -55,4 +55,161 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Packaging and artifact behavior changes
 // == Configuration Cache changes
 // == Updated versions
-// == Removed APIs and features
+
+[[removed_apis_and_features_10]]
+== Removed APIs and features
+
+[[removed_get_properties]]
+=== Removal of `Project.getProperties()` and script `getProperties()`
+
+Gradle 10.0.0 removes the `getProperties()` method, and with it the `properties` property, from:
+
+- `Project`
+- build scripts, settings scripts and init scripts
+
+Both were <<upgrading_version_9.adoc#deprecated_get_properties,deprecated in Gradle 9.6.0>>.
+
+The method returned one untyped map of every property Gradle could find for the project.
+Building that map read all Gradle properties at configuration time, which made each of them a Configuration Cache input.
+It also walked up the parent projects, which <<isolated_projects.adoc#isolated_projects,Isolated Projects>> forbids.
+
+A build that still uses the method fails in one of these ways:
+
+- A Kotlin DSL script fails to compile.
+- Groovy code, such as a Groovy DSL script or a Groovy plugin, fails at runtime with an error that names the replacements.
+- A Java or Kotlin plugin fails to compile against Gradle 10.0.0.
+- A plugin compiled against an earlier Gradle version fails at runtime with a `NoSuchMethodError`.
+Update the plugin to a version that supports Gradle 10.0.0.
+
+The `properties` task still lists the properties of a project.
+
+==== Replacements
+
+- For a Gradle property, use `providers.gradleProperty("name")`.
+It returns a `Provider` that works with lazy configuration and the Configuration Cache.
+It reads build-level <<build_environment.adoc#sec:project_properties,project properties>>: the command line, the environment, and the `gradle.properties` files of the build and the Gradle User Home.
+- For a property that may be set on the project itself, such as one from a `gradle.properties` file in a subproject directory, use `findProperty("name")` or `property("name")`.
+- For <<writing_build_scripts_intermediate.adoc#sec:extra_properties,extra properties>>, use the `ext` extension.
+
+The following table shows common migration scenarios for project properties:
+
+[cols="1a,1a", options="header"]
+|===
+| Before (removed) | After (recommended)
+
+| Accessing a single project property:
+[source,kotlin]
+----
+val value = project.properties["myProp"]
+----
+[source,groovy]
+----
+def value = project.properties.myProp
+----
+| Wire the provider as a task property for better Configuration Cache support:
+[source,kotlin]
+----
+val myProp: Provider<String> =
+    providers.gradleProperty("myProp")
+----
+[source,groovy]
+----
+def myProp = providers.gradleProperty("myProp")
+----
+If you need the value immediately:
+[source,kotlin]
+----
+val value = providers.gradleProperty("myProp")
+    .orNull
+----
+[source,groovy]
+----
+def value = providers.gradleProperty("myProp")
+    .orNull
+----
+
+| Accessing a property with a default value (Kotlin, Java, or Groovy):
+[source,kotlin]
+----
+val value = project.properties
+    .getOrDefault("myProp", "default")
+----
+Accessing a property with a default value (Groovy, idiomatic):
+[source,groovy]
+----
+def value = project.properties["myProp"] ?: "default"
+----
+| Use `providers.gradleProperty()` with `getOrElse()`:
+[source,kotlin]
+----
+val value = providers
+    .gradleProperty("myProp")
+    .getOrElse("default")
+----
+[source,groovy]
+----
+def value = providers.gradleProperty("myProp")
+    .getOrElse("default")
+----
+
+| Kotlin property delegation:
+[source,kotlin]
+----
+val myProp: String by project.properties
+----
+| Delegate to the project:
+[source,kotlin]
+----
+val myProp: String by project
+----
+Or get the project property directly:
+[source,kotlin]
+----
+val myProp = project.property("myProp") as String
+----
+
+| Forwarding properties as system properties:
+[source,kotlin]
+----
+tasks.test {
+    systemProperties(
+        project.properties.filter {
+            it.key.startsWith("test.")
+        }
+    )
+}
+----
+| Use `providers.gradlePropertiesPrefixedBy()`:
+[source,kotlin]
+----
+tasks.test {
+    systemProperties(
+        providers
+            .gradlePropertiesPrefixedBy("test.")
+            .get()
+    )
+}
+----
+
+| Token replacement in resource files (common in Minecraft mods, Spring Boot, etc.):
+[source,groovy]
+----
+processResources {
+    filesMatching("plugin.yml") {
+        expand project.properties
+    }
+}
+----
+| Build an explicit map of only the properties you need:
+[source,groovy]
+----
+processResources {
+    filesMatching("plugin.yml") {
+        expand(
+            "version": project.version,
+            "name": project.name
+        )
+    }
+}
+----
+|===
