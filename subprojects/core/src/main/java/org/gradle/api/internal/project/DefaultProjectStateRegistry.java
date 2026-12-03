@@ -100,7 +100,7 @@ public class DefaultProjectStateRegistry implements ProjectStateRegistry, Closea
         // which makes the project invalidation less-fine grained. See `ProjectScopedScriptResolution.resolveScriptsForProject(...)`
         Supplier<File> buildFileSupplier = Lazy.locking().of(descriptor::getBuildFile);
         ImmutableProjectDescriptor immutableDescriptor = new DefaultImmutableProjectDescriptor(
-            identity, descriptor.getProjectDir(), buildFileSupplier, parentIdentity, children
+            identity, descriptor.getProjectDir(), buildFileSupplier, descriptor.isExplicitBuildFileName(), parentIdentity, children
         );
 
         addProject(buildState, projectRegistry, immutableDescriptor);

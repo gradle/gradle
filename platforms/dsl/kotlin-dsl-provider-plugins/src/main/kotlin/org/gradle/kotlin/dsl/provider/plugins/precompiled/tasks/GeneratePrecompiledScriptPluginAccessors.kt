@@ -474,7 +474,7 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
         val descriptor = settings.rootProject as ProjectDescriptorInternal
         val identity = ProjectIdentity.forRootProject(settings.gradle.owner.identityPath, descriptor.name)
         return DefaultImmutableProjectDescriptor(
-            identity, descriptor.projectDir, { descriptor.buildFile }, null, emptyList()
+            identity, descriptor.projectDir, { descriptor.buildFile }, descriptor.isExplicitBuildFileName, null, emptyList()
         )
     }
 

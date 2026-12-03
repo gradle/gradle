@@ -19,6 +19,8 @@ import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.configuration.ScriptPlugin;
 import org.gradle.configuration.ScriptPluginFactory;
 import org.gradle.groovy.scripts.ScriptSource;
+import org.gradle.initialization.KotlinScriptPrecedenceDeprecation;
+import org.gradle.internal.initialization.BuildLogicFiles;
 import org.gradle.internal.time.Time;
 import org.gradle.internal.time.Timer;
 import org.slf4j.Logger;
@@ -35,6 +37,7 @@ public class BuildScriptProcessor implements ProjectConfigureAction {
     @Override
     public void execute(final ProjectInternal project) {
         ScriptSource scriptSource = project.getBuildScriptSource();
+        nagIfKotlinBuildScriptIsIgnored(project);
 
         if (LOGGER.isInfoEnabled()) {
             LOGGER.info("Evaluating {} using {}.", project, scriptSource.getDisplayName());
@@ -48,6 +51,12 @@ public class BuildScriptProcessor implements ProjectConfigureAction {
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("Timing: Running the build script took {}", clock.getElapsed());
             }
+        }
+    }
+
+    private static void nagIfKotlinBuildScriptIsIgnored(ProjectInternal project) {
+        if (!project.getOwner().getDescriptor().isExplicitBuildFileName()) {
+            KotlinScriptPrecedenceDeprecation.nagIfKotlinScriptIsIgnored(project.getBuildFile(), BuildLogicFiles.BUILD_FILE_BASENAME);
         }
     }
 }

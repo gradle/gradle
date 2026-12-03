@@ -31,6 +31,11 @@ public interface ProjectDescriptorInternal extends ProjectDescriptor {
 
     boolean isExplicitName();
 
+    /**
+     * Whether the build file name is set explicitly, as opposed to found by the naming convention.
+     */
+    boolean isExplicitBuildFileName();
+
     @Override
     @Nullable
     ProjectDescriptorInternal getParent();

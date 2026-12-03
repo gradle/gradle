@@ -47,6 +47,11 @@ public interface ImmutableProjectDescriptor {
     File getBuildFile();
 
     /**
+     * Whether the build file name is set explicitly, as opposed to found by the naming convention.
+     */
+    boolean isExplicitBuildFileName();
+
+    /**
      * Parent project identity, or {@code null} if this is a root project of the build.
      */
     @Nullable

@@ -257,6 +257,7 @@ public class DefaultSettingsPreparer implements SettingsPreparer {
         ScriptResolutionResult resolutionResult = buildLayout.getSettingsFileResolution();
         if (resolutionResult != null) {
             new ScriptResolutionResultReporter(problems).reportResolutionProblemsOf(resolutionResult);
+            KotlinScriptPrecedenceDeprecation.nagIfKotlinScriptIsIgnored(resolutionResult);
         }
 
         SettingsState state = settingsProcessor.process(gradle, buildLayout, classLoaderScope, startParameter);

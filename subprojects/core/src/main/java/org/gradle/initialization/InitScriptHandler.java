@@ -24,6 +24,7 @@ import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.operations.RunnableBuildOperation;
 import org.gradle.internal.resource.TextFileResourceLoader;
 import org.gradle.internal.resource.TextResource;
+import org.gradle.internal.scripts.DefaultScriptFileResolver;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 
@@ -46,6 +47,12 @@ public class InitScriptHandler {
     }
 
     public void executeScripts(final GradleInternal gradle) {
+        if (gradle.isRootBuild()) {
+            // Every build in the tree runs the init script of the Gradle User Home, report the deprecation once
+            KotlinScriptPrecedenceDeprecation.nagIfKotlinScriptIsIgnored(
+                new DefaultScriptFileResolver().resolveScriptFile(gradle.getStartParameter().getGradleUserHomeDir(), "init")
+            );
+        }
         final List<File> initScripts = gradle.getStartParameter().getAllInitScripts();
         if (initScripts.isEmpty()) {
             return;
