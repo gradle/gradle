@@ -17,8 +17,6 @@
 package org.gradle.api.tasks.diagnostics
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.test.precondition.Requires
-import org.gradle.test.preconditions.TestExecutionPreconditions
 import spock.lang.Issue
 
 class PropertyReportTaskIntegrationTest extends AbstractIntegrationSpec {
@@ -56,14 +54,14 @@ class PropertyReportTaskIntegrationTest extends AbstractIntegrationSpec {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/35797")
-    @Requires(value = TestExecutionPreconditions.IsolatedProjects, reason = "Under Isolated Projects the parent walk is disabled, so parent-only properties must not appear in a child's properties report")
-    def "subproject properties report does not include parent-only properties under Isolated Projects"() {
+    def "subproject properties report lists only the properties of the subproject"() {
         given:
         settingsFile << """
             include 'sub'
         """
         buildFile << """
             ext.parentOnly = 'from-root'
+            extensions.add('parentExtension', 'from-root-extension')
         """
         file("sub/build.gradle") << """
             ext.childOnly = 'from-sub'
@@ -75,5 +73,13 @@ class PropertyReportTaskIntegrationTest extends AbstractIntegrationSpec {
         then:
         outputContains 'childOnly: from-sub'
         outputDoesNotContain 'parentOnly'
+        outputDoesNotContain 'parentExtension'
+
+        when:
+        run ":properties", "-q"
+
+        then:
+        outputContains 'parentOnly: from-root'
+        outputContains 'parentExtension: from-root-extension'
     }
 }

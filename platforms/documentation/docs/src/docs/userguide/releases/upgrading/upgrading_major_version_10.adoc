@@ -56,3 +56,86 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Configuration Cache changes
 // == Updated versions
 // == Removed APIs and features
+
+[[removed_apis_and_features]]
+== Removed APIs and features
+
+[[removal_of_implicit_lookup_in_parent_projects]]
+=== Removal of implicit lookup of properties and methods in parent projects
+
+A project resolves properties and methods from itself only.
+Earlier versions of Gradle also searched the parent projects when the project did not define the name.
+This lookup was <<upgrading_version_9.adoc#deprecated_implicit_lookup_in_parent_projects,deprecated in Gradle 9.6.0>> and has been removed in Gradle 10.0.0.
+
+A child project now treats a property or method that only a parent project defines as unknown:
+
+[cols="1a,1a", options="header"]
+|===
+| Usage in the child project | Result
+
+| `foo` or `bar()` in a Groovy DSL build script
+| Fails with `MissingPropertyException` or `MissingMethodException`
+
+| `property("foo")`
+| Fails with `MissingPropertyException`
+
+| `findProperty("foo")`
+| Returns `null`
+
+| `hasProperty("foo")`
+| Returns `false`
+
+| `val foo: String by project` in a Kotlin DSL build script
+| Fails, as the property does not exist
+
+| `val foo: String? by project` in a Kotlin DSL build script
+| Yields `null`
+
+| The `properties` task
+| Lists the properties of the child project only
+|===
+
+For example, this build fails when it configures the `child` project:
+
+====
+[.multi-language-sample]
+=====
+.build.gradle (root project)
+[source,groovy]
+----
+ext.foo = "hello"
+----
+.child/build.gradle
+[source,groovy]
+----
+println(foo) // Could not get unknown property 'foo' for project ':child'
+----
+=====
+[.multi-language-sample]
+=====
+.build.gradle.kts (root project)
+[source,kotlin]
+----
+extra["foo"] = "hello"
+----
+.child/build.gradle.kts
+[source,kotlin]
+----
+val foo: String by project // Fails: the property 'foo' does not exist
+println(foo)
+----
+=====
+====
+
+To migrate, follow the <<upgrading_version_9.adoc#deprecated_implicit_lookup_in_parent_projects,options in the deprecation notice>>:
+declare build-wide values in the root `gradle.properties`, move shared logic into a convention plugin, or reference the other project explicitly, for example with `rootProject.ext.foo`.
+
+Develocity plugin versions before 4.0 rely on this lookup when a subproject build script configures the plugin.
+Upgrade to link:https://plugins.gradle.org/plugin/com.gradle.develocity[Develocity plugin] 4.0 or later.
+
+[[obsolete_no_implicit_lookup_in_parent_projects_feature_preview]]
+==== The `NO_IMPLICIT_LOOKUP_IN_PARENT_PROJECTS` feature preview is obsolete
+
+This feature preview enabled the new behavior in Gradle 9.
+Remove `enableFeaturePreview("NO_IMPLICIT_LOOKUP_IN_PARENT_PROJECTS")` from your settings file.
+The call has no effect in Gradle 10, reports a deprecation warning, and will fail in Gradle 11.
