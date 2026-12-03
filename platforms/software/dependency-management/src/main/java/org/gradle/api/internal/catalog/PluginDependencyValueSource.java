@@ -15,6 +15,7 @@
  */
 package org.gradle.api.internal.catalog;
 
+import org.gradle.api.Describable;
 import org.gradle.api.internal.artifacts.ImmutableVersionConstraint;
 import org.gradle.api.internal.artifacts.dependencies.DefaultMutableVersionConstraint;
 import org.gradle.api.internal.artifacts.dependencies.DefaultPluginDependency;
@@ -23,7 +24,7 @@ import org.gradle.api.provider.ValueSource;
 import org.gradle.api.provider.ValueSourceParameters;
 import org.gradle.plugin.use.PluginDependency;
 
-public abstract class PluginDependencyValueSource implements ValueSource<PluginDependency, PluginDependencyValueSource.Params> {
+public abstract class PluginDependencyValueSource implements ValueSource<PluginDependency, PluginDependencyValueSource.Params>, Describable {
 
     interface Params extends ValueSourceParameters {
         Property<String> getPluginName();
@@ -39,5 +40,10 @@ public abstract class PluginDependencyValueSource implements ValueSource<PluginD
         return new DefaultPluginDependency(
             data.getId(), new DefaultMutableVersionConstraint(version)
         );
+    }
+
+    @Override
+    public String getDisplayName() {
+        return String.format("plugin '%s' from version catalog '%s'", getParameters().getPluginName().get(), getParameters().getConfig().get().getName());
     }
 }

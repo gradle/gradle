@@ -514,6 +514,40 @@ class ConfigurationCacheValueSourceIntegrationTest extends AbstractConfiguration
         }
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "version catalog entries read at configuration time are reported by name"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        settingsFile """
+            dependencyResolutionManagement {
+                versionCatalogs {
+                    libs {
+                        library("my-lib", "org.example:lib:1.0")
+                        bundle("my-bundle", ["my-lib"])
+                        plugin("my-plugin", "org.example.plugin").version("1.0")
+                    }
+                }
+            }
+        """
+        buildFile """
+            println("library = " + libs.my.lib.get())
+            println("bundle = " + libs.bundles.my.bundle.get())
+            println("plugin = " + libs.plugins.my.plugin.get())
+        """
+
+        when:
+        configurationCacheRun("help")
+
+        then:
+        configurationCache.assertStateStored()
+        problems.assertResultHasProblems(result) {
+            withInput("Build file 'build.gradle': value from custom source 'DependencyValueSource', dependency 'org.example:lib' from a version catalog")
+            withInput("Build file 'build.gradle': value from custom source 'DependencyBundleValueSource', bundle 'my.bundle' from version catalog 'libs'")
+            withInput("Build file 'build.gradle': value from custom source 'PluginDependencyValueSource', plugin 'my.plugin' from version catalog 'libs'")
+            ignoringUnexpectedInputs()
+        }
+    }
+
     def "value source can read mutated system property inputs at configuration time"() {
         given:
         def configurationCache = newConfigurationCacheFixture()
