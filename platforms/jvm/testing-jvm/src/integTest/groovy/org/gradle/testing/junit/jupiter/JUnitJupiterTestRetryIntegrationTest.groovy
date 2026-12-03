@@ -19,6 +19,7 @@ import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.testing.AbstractTestRetryIntegrationTest
 
 import static org.gradle.testing.fixture.JUnitCoverage.JUNIT_JUPITER
+import static org.gradle.testing.fixture.JUnitCoverage.LATEST_PLATFORM_VERSION
 
 @TargetCoverage({ JUNIT_JUPITER })
 class JUnitJupiterTestRetryIntegrationTest extends AbstractTestRetryIntegrationTest implements JUnitJupiterMultiVersionTest {
@@ -147,6 +148,184 @@ class JUnitJupiterTestRetryIntegrationTest extends AbstractTestRetryIntegrationT
         attempts("outer") == 2
         attempts("nested-passes") == 2
         attempts("nested-flaky") == 2
+    }
+
+    def "retries all invocations of a parameterized test in a super class"() {
+        given:
+        buildFile << """
+            dependencies {
+                testImplementation 'org.junit.jupiter:junit-jupiter-params:${version}'
+            }
+            test.retry.maxRetries = 1
+        """
+        file("src/test/java/acme/AbstractTest.java") << """
+            package acme;
+
+            import org.junit.jupiter.params.ParameterizedTest;
+            import org.junit.jupiter.params.provider.ValueSource;
+
+            abstract class AbstractTest {
+                @ParameterizedTest(name = "test(int)[{index}]")
+                @ValueSource(ints = {0, 1})
+                void test(int number) {
+                    Attempts.record("parameter-" + number);
+                    if (number != 0) {
+                        throw new RuntimeException("fail me!");
+                    }
+                }
+            }
+        """
+        file("src/test/java/acme/ParameterTest.java") << """
+            package acme;
+
+            class ParameterTest extends AbstractTest {
+            }
+        """
+
+        when:
+        fails("test")
+
+        then: "the failed invocation cannot be selected on its own"
+        failure.assertHasCause("There were failing tests")
+        attempts("parameter-0") == 2
+        attempts("parameter-1") == 2
+    }
+
+    def "handles setup failure caused by errors in discovery"() {
+        given:
+        buildFile << """
+            dependencies {
+                testCompileOnly gradleApi()
+            }
+            test {
+                retry.maxRetries = 2
+                testLogging.events "failed"
+            }
+        """
+        file("src/test/java/acme/DiscoveryClassLoadingErrorTest.java") << """
+            package acme;
+
+            import org.gradle.api.Task;
+
+            public class DiscoveryClassLoadingErrorTest {
+                // Relies on a class that is not present at runtime, which does not fail at link time but during discovery
+                public Task dummyTaskMethod() {
+                    return null;
+                }
+
+                @org.junit.jupiter.api.Test
+                public void unimportantTestMethod() {
+                }
+            }
+        """
+
+        when:
+        fails("test")
+
+        then:
+        failure.assertHasCause("There were failing tests")
+        output.count("initializationError FAILED") == 3
+    }
+
+    def "retries the whole class of a suite when it matches the class retry criteria by name"() {
+        given:
+        buildFile << """
+            dependencies {
+                testImplementation 'org.junit.platform:junit-platform-suite-api:${LATEST_PLATFORM_VERSION}'
+                testRuntimeOnly 'org.junit.platform:junit-platform-suite-engine:${LATEST_PLATFORM_VERSION}'
+            }
+            test {
+                useJUnitPlatform {
+                    excludeEngines('junit-jupiter')
+                }
+                filter {
+                    includeTestsMatching('*TestSuite')
+                }
+                retry {
+                    maxRetries = 1
+                    classRetry {
+                        includeClasses.add('*Test1')
+                    }
+                }
+            }
+        """
+        (1..2).each {
+            file("src/test/java/acme/Test${it}.java") << """
+                package acme;
+
+                import org.junit.jupiter.api.Test;
+
+                public class Test${it} {
+                    @Test
+                    void testOk() {
+                        Attempts.record("Test${it}.testOk");
+                    }
+
+                    @Test
+                    void testFlaky() {
+                        Attempts.failUntil("Test${it}.testFlaky", 2);
+                    }
+                }
+            """
+        }
+        file("src/test/java/acme/TestSuite.java") << """
+            package acme;
+
+            import org.junit.platform.suite.api.SelectClasses;
+            import org.junit.platform.suite.api.Suite;
+
+            @Suite
+            @SelectClasses({Test1.class, Test2.class})
+            public class TestSuite {
+            }
+        """
+
+        when:
+        succeeds("test")
+
+        then:
+        attempts("Test1.testOk") == 2
+        attempts("Test1.testFlaky") == 2
+        // Test2 is retried on method level
+        attempts("Test2.testOk") == 1
+        attempts("Test2.testFlaky") == 2
+    }
+
+    def "supports test suites modeled as sealed class"() {
+        given:
+        buildFile << """
+            test.retry.maxRetries = 1
+        """
+        file("src/test/java/acme/TestsSuite.java") << """
+            package acme;
+
+            import org.junit.jupiter.api.Test;
+
+            sealed abstract class TestsSuite {
+
+                static final class SuccessfulTests extends TestsSuite {
+                    @Test
+                    public void successTest() {
+                        Attempts.record("successTest");
+                    }
+                }
+
+                static final class FailedTests extends TestsSuite {
+                    @Test
+                    public void failedTest() {
+                        Attempts.failUntil("failedTest", ${NEVER_PASSES});
+                    }
+                }
+            }
+        """
+
+        when:
+        fails("test")
+
+        then:
+        failure.assertHasCause("There were failing tests")
+        attempts("failedTest") == 2
+        attempts("successTest") == 1
     }
 
     private void nestedTests() {

@@ -36,7 +36,7 @@ import java.util.Set;
 
 /**
  * Port of the external plugin's {@code RetryTestResultProcessor}, reduced to what JUnit / JUnit Platform need.
- * Skipped: TestNG and Spock specifics, annotation based filters, synthetic "passed" events for lifecycle failures.
+ * Skipped: TestNG and Spock specifics, synthetic "passed" events for lifecycle failures.
  */
 final class RetryTestResultProcessor implements TestResultProcessor {
 

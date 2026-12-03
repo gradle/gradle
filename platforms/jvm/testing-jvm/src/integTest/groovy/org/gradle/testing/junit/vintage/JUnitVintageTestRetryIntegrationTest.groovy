@@ -16,15 +16,15 @@
 package org.gradle.testing.junit.vintage
 
 import org.gradle.integtests.fixtures.TargetCoverage
-import org.gradle.testing.AbstractTestRetryIntegrationTest
+import org.gradle.testing.junit.AbstractJUnit4TestRetryIntegrationTest
 
 import static org.gradle.testing.fixture.JUnitCoverage.LATEST_VINTAGE_VERSION
 
 @TargetCoverage({ [LATEST_VINTAGE_VERSION] })
-class JUnitVintageTestRetryIntegrationTest extends AbstractTestRetryIntegrationTest implements JUnitVintageMultiVersionTest, IgnoresJUnit6VintageDeprecationWarning {
+class JUnitVintageTestRetryIntegrationTest extends AbstractJUnit4TestRetryIntegrationTest implements JUnitVintageMultiVersionTest, IgnoresJUnit6VintageDeprecationWarning {
 
     @Override
-    String getSkipTestStatement() {
-        return "org.junit.Assume.assumeTrue(false);"
+    boolean isRerunsAllParameterizedIterations() {
+        return true
     }
 }

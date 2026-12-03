@@ -17,8 +17,9 @@ package org.gradle.testing
 
 import org.gradle.integtests.fixtures.DirectoryBuildCacheFixture
 import org.gradle.testing.fixture.AbstractTestingMultiVersionIntegrationTest
+import org.gradle.testing.retry.TestAttemptsFixture
 
-abstract class AbstractTestRetryIntegrationTest extends AbstractTestingMultiVersionIntegrationTest implements DirectoryBuildCacheFixture {
+abstract class AbstractTestRetryIntegrationTest extends AbstractTestingMultiVersionIntegrationTest implements DirectoryBuildCacheFixture, TestAttemptsFixture {
 
     def setup() {
         buildFile << """
@@ -29,36 +30,7 @@ abstract class AbstractTestRetryIntegrationTest extends AbstractTestingMultiVers
             }
             test.${configureTestFramework}
         """
-        file("src/test/java/acme/Attempts.java") << """
-            package acme;
-
-            import java.nio.file.Files;
-            import java.nio.file.Paths;
-            import java.nio.file.StandardOpenOption;
-
-            public class Attempts {
-                /**
-                 * Records an attempt and fails unless this is at least the given attempt.
-                 */
-                public static void failUntil(String id, int passingAttempt) {
-                    if (record(id) < passingAttempt) {
-                        throw new RuntimeException("fail me!");
-                    }
-                }
-
-                /**
-                 * Records an attempt and returns the number of attempts so far.
-                 */
-                public static long record(String id) {
-                    try {
-                        Files.write(Paths.get("attempts-" + id + ".txt"), "x".getBytes(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-                        return Files.size(Paths.get("attempts-" + id + ".txt"));
-                    } catch (java.io.IOException e) {
-                        throw new java.io.UncheckedIOException(e);
-                    }
-                }
-            }
-        """
+        writeAttemptsClass()
     }
 
     def "has no effect when all tests pass"() {
@@ -318,6 +290,34 @@ abstract class AbstractTestRetryIntegrationTest extends AbstractTestingMultiVers
         attempts("OtherTests.flaky") == 2
     }
 
+    def "retries the whole class when it is annotated with #retryAnnotation"() {
+        given:
+        buildFile << """
+            dependencies {
+                testImplementation 'com.gradle:develocity-testing-annotations:2.0'
+                testImplementation 'com.gradle:gradle-enterprise-testing-annotations:1.1.2'
+            }
+            test.retry.maxRetries = 1
+        """
+        testClass("AnnotatedTests", ["successTest": 1, "flaky": 2], null, retryAnnotation)
+        testClass("OtherTests", ["successTest": 1, "flaky": 2])
+
+        when:
+        succeeds("test")
+
+        then:
+        attempts("AnnotatedTests.successTest") == 2
+        attempts("AnnotatedTests.flaky") == 2
+        attempts("OtherTests.successTest") == 1
+        attempts("OtherTests.flaky") == 2
+
+        where:
+        retryAnnotation << [
+            "com.gradle.enterprise.testing.annotations.ClassRetry",
+            "com.gradle.develocity.testing.annotations.ClassRetry"
+        ]
+    }
+
     def "test task is cacheable when retry is configured"() {
         given:
         buildFile << """
@@ -438,6 +438,73 @@ abstract class AbstractTestRetryIntegrationTest extends AbstractTestingMultiVers
         description = exhaust ? "keeps failing" : "eventually passes"
     }
 
+    def "handles flaky setup that prevents the retries of initially failed methods"() {
+        given:
+        buildFile << """
+            test.retry.maxRetries = 2
+        """
+        flakySetupAndMethodTests(false)
+
+        when:
+        succeeds("test")
+
+        then:
+        attempts("setup") == 3
+        attempts("flakyTest") == 2
+        attempts("successfulTest") == 2
+    }
+
+    def "handles setup failure after cleanup failure"() {
+        given:
+        buildFile << """
+            test.retry.maxRetries = 2
+        """
+        flakySetupAndMethodTests(true)
+
+        when:
+        succeeds("test")
+
+        then:
+        attempts("setup") == 3
+        // cleanup also runs in the round where setup fails
+        attempts("cleanup") == 3
+        attempts("flakyTest") == 2
+        attempts("successfulTest") == 2
+    }
+
+    void flakySetupAndMethodTests(boolean flakyCleanup) {
+        file("src/test/java/acme/FlakySetupAndMethodTests.java") << """
+            package acme;
+
+            ${testFrameworkImports}
+
+            public class FlakySetupAndMethodTests {
+                ${beforeClassAnnotation}
+                public static void setup() {
+                    // passes, then fails, then passes
+                    Attempts.failOn("setup", 2);
+                }
+
+                ${flakyCleanup ? """
+                ${afterClassAnnotation}
+                public static void cleanup() {
+                    Attempts.failUntil("cleanup", 2);
+                }
+                """ : ""}
+
+                @Test
+                public void flakyTest() {
+                    Attempts.failUntil("flakyTest", 2);
+                }
+
+                @Test
+                public void successfulTest() {
+                    Attempts.record("successfulTest");
+                }
+            }
+        """
+    }
+
     def "handles flaky static initializer"() {
         given:
         buildFile << """
@@ -537,8 +604,6 @@ abstract class AbstractTestRetryIntegrationTest extends AbstractTestingMultiVers
         """
     }
 
-    static final int NEVER_PASSES = Integer.MAX_VALUE
-
     /**
      * Writes a test class whose test methods pass from the given attempt on.
      *
@@ -584,10 +649,5 @@ abstract class AbstractTestRetryIntegrationTest extends AbstractTestingMultiVers
             ${inherited ? "@Inherited" : ""}
             public @interface $name { }
         """
-    }
-
-    int attempts(String id) {
-        def attempts = file("attempts-${id}.txt")
-        attempts.exists() ? attempts.text.length() : 0
     }
 }

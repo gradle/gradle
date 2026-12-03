@@ -16,58 +16,15 @@
 package org.gradle.testing.junit.junit4
 
 import org.gradle.integtests.fixtures.TargetCoverage
-import org.gradle.testing.AbstractTestRetryIntegrationTest
+import org.gradle.testing.junit.AbstractJUnit4TestRetryIntegrationTest
 
 import static org.gradle.testing.fixture.JUnitCoverage.LATEST_JUNIT4_VERSION
 
 @TargetCoverage({ [LATEST_JUNIT4_VERSION] })
-class JUnit4TestRetryIntegrationTest extends AbstractTestRetryIntegrationTest implements JUnit4MultiVersionTest {
+class JUnit4TestRetryIntegrationTest extends AbstractJUnit4TestRetryIntegrationTest implements JUnit4MultiVersionTest {
 
     @Override
-    String getSkipTestStatement() {
-        return "org.junit.Assume.assumeTrue(false);"
-    }
-
-    def "retries parameterized tests"() {
-        given:
-        buildFile << """
-            test.retry.maxRetries = 1
-        """
-        file("src/test/java/acme/ParameterTests.java") << """
-            package acme;
-
-            import java.util.Arrays;
-            import java.util.Collection;
-            import org.junit.Test;
-            import org.junit.runner.RunWith;
-            import org.junit.runners.Parameterized;
-            import org.junit.runners.Parameterized.Parameters;
-
-            @RunWith(Parameterized.class)
-            public class ParameterTests {
-                @Parameters(name = "test({0})")
-                public static Collection<Object[]> data() {
-                    return Arrays.asList(new Object[][] { { "passes" }, { "flaky" } });
-                }
-
-                private final String parameter;
-
-                public ParameterTests(String parameter) {
-                    this.parameter = parameter;
-                }
-
-                @Test
-                public void test() {
-                    Attempts.failUntil(parameter, parameter.equals("flaky") ? 2 : 1);
-                }
-            }
-        """
-
-        when:
-        succeeds("test")
-
-        then: "only the failed invocation is retried"
-        attempts("flaky") == 2
-        attempts("passes") == 1
+    boolean isRerunsAllParameterizedIterations() {
+        return false
     }
 }
