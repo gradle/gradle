@@ -252,8 +252,8 @@ The dependency resolution process is highly customizable and many APIs can influ
 A version conflict can occur when two components:
 
 * Depend on the same module, such as `com.google.guava:guava`
-* But on different versions, for example, `20.0` and `25.1-android`:
-** Our project directly depends on `com.google.guava:guava:20.0`
+* But on different versions, for example, `25.1-android` and `33.8.0-jre`:
+** Our project directly depends on `com.google.guava:guava:33.8.0-jre`
 ** Our project also depends on `com.google.inject:guice:4.2.2`, which in turn depends on `com.google.guava:guava:25.1-android`
 
 [[sec:resolution-strategy]]

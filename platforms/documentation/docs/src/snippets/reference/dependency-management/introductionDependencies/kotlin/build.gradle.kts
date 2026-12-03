@@ -14,7 +14,7 @@ repositories {
 
 // tag::dependency-intro[]
 dependencies {
-    implementation("com.google.guava:guava:32.1.2-jre") // <2>
+    implementation("com.google.guava:guava:33.8.0-jre") // <2>
     api("org.apache.juneau:juneau-marshall:8.2.0")      // <3>
 }
 // end::dependency-intro[]

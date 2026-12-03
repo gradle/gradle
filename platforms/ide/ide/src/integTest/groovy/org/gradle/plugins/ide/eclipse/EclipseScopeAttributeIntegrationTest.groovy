@@ -36,7 +36,7 @@ class EclipseScopeAttributeIntegrationTest extends AbstractEclipseIntegrationSpe
             ${mavenCentralRepository()}
 
             dependencies {
-                implementation 'com.google.guava:guava:18.0'
+                implementation 'com.google.guava:guava:33.8.0-jre'
                 compileOnly 'commons-logging:commons-logging:1.2'
                 testImplementation 'junit:junit:4.13'
             }
@@ -48,7 +48,7 @@ class EclipseScopeAttributeIntegrationTest extends AbstractEclipseIntegrationSpe
 
         then:
         EclipseClasspathFixture classpath = classpath('.')
-        classpath.lib('guava-18.0.jar').assertHasAttribute('gradle_used_by_scope', 'main,test')
+        classpath.lib('guava-33.8.0-jre.jar').assertHasAttribute('gradle_used_by_scope', 'main,test')
         classpath.lib('commons-logging-1.2.jar').assertHasAttribute('gradle_used_by_scope', '')
         classpath.lib('junit-4.13.jar').assertHasAttribute('gradle_used_by_scope', 'test')
     }
@@ -81,13 +81,13 @@ class EclipseScopeAttributeIntegrationTest extends AbstractEclipseIntegrationSpe
             ${mavenCentralRepository()}
 
             dependencies {
-                implementation 'com.google.guava:guava:18.0'
+                implementation 'com.google.guava:guava:33.8.0-jre'
                 testImplementation 'junit:junit:4.13'
             }
 
             eclipse.classpath.file.whenMerged {
                 def testDir = entries.find { entry -> entry.path == 'src/test/java' }
-                def guavaDep = entries.find { entry -> entry.path.contains 'guava-18.0.jar' }
+                def guavaDep = entries.find { entry -> entry.path.contains 'guava-33.8.0-jre.jar' }
                 testDir.entryAttributes['gradle_used_by_scope'] = 'test,integTest'
                 guavaDep.entryAttributes['gradle_used_by_scope'] = 'main,test,integTest'
             }
@@ -102,7 +102,7 @@ class EclipseScopeAttributeIntegrationTest extends AbstractEclipseIntegrationSpe
         EclipseClasspathFixture classpath = classpath('.')
         classpath.sourceDir('src/test/java').assertHasAttribute('gradle_used_by_scope', 'test,integTest')
         classpath.lib('junit-4.13.jar').assertHasAttribute('gradle_used_by_scope', 'test')
-        classpath.lib('guava-18.0.jar').assertHasAttribute('gradle_used_by_scope', 'main,test,integTest')
+        classpath.lib('guava-33.8.0-jre.jar').assertHasAttribute('gradle_used_by_scope', 'main,test,integTest')
     }
 
     def "Source dirs have default output locations"() {
@@ -210,7 +210,7 @@ class EclipseScopeAttributeIntegrationTest extends AbstractEclipseIntegrationSpe
             }
 
             dependencies {
-                integTestImplementation 'com.google.guava:guava:18.0'
+                integTestImplementation 'com.google.guava:guava:33.8.0-jre'
             }
         """
 
@@ -220,7 +220,7 @@ class EclipseScopeAttributeIntegrationTest extends AbstractEclipseIntegrationSpe
 
         then:
         EclipseClasspathFixture classpath = classpath('.')
-        classpath.lib('guava-18.0.jar').assertHasAttribute('gradle_used_by_scope', 'integTest')
+        classpath.lib('guava-33.8.0-jre.jar').assertHasAttribute('gradle_used_by_scope', 'integTest')
     }
 
     @Issue('https://github.com/gradle/gradle/issues/19529')

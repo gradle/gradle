@@ -4,6 +4,6 @@ plugins {
 }
 
 dependencies {
-    api("com.google.guava:guava:23.0") // <7>
+    api("com.google.guava:guava:33.8.0-jre") // <7>
 }
 // end::do-this[]

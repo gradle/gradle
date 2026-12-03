@@ -72,7 +72,7 @@ class TomlCatalogFileParserTest extends Specification {
             withGroup 'com.google.guava'
             withName 'guava'
             withVersion {
-                require '18.0-jre'
+                require '33.8.0-jre'
             }
         }
     }
@@ -100,7 +100,7 @@ class TomlCatalogFileParserTest extends Specification {
         parse('one-version')
 
         then:
-        hasVersion('guava', '17')
+        hasVersion('guava', '33.8.0-jre')
     }
 
     def "parses a file with a single plugin and nothing else"() {

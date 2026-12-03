@@ -238,7 +238,7 @@ class ConfigurationCacheSupportedTypesIntegrationTest extends AbstractConfigurat
             buildscript {
                 ${mavenCentralRepository()}
                 dependencies {
-                    classpath 'com.google.guava:guava:28.0-jre'
+                    classpath 'com.google.guava:guava:33.8.0-jre'
                 }
             }
 
@@ -287,7 +287,7 @@ class ConfigurationCacheSupportedTypesIntegrationTest extends AbstractConfigurat
             buildscript {
                 ${mavenCentralRepository()}
                 dependencies {
-                    classpath 'com.google.guava:guava:28.0-jre'
+                    classpath 'com.google.guava:guava:33.8.0-jre'
                 }
             }
 
