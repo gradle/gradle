@@ -224,6 +224,19 @@ The same applies to a file added by a <<component_metadata_rules.adoc#component-
 Previously, such a URL could designate any path on the host of the repository, or any local file for a `file:` repository.
 Gradle always publishes the name of the file as its `url`, so metadata published by Gradle is not affected.
 
+=== Deprecations
+
+[[module_identity_for_root_component_9_10]]
+==== Deprecation of resolving more dependencies to the current project by its module coordinates
+
+Since Gradle 9.3.0, <<module_identity_for_root_component,resolving dependencies to the current project by its module coordinates>> is deprecated.
+Gradle 9.10.0 extends this deprecation to two more cases:
+
+* Resolving dependencies on other projects that share the same `group` and `name` as the current project
+* Resolving a dependency on a lower version of the current project's module coordinates
+
+See <<module_identity_for_root_component,the original deprecation>> for examples and how to update your build.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 
@@ -3428,12 +3441,13 @@ Starting with Gradle 10, this automatic mapping will no longer occur when legacy
 To maintain backward compatibility for already published modules, Gradle will continue translating legacy `Usage` values found in published Gradle Module Metadata.
 
 [[module_identity_for_root_component]]
-==== Deprecation of using module coordinates to depend on the current project
+==== Deprecation of resolving dependencies to the current project by its module coordinates
 
-Starting with Gradle 10, declaring a dependency on the current project using module coordinates (`group`, `name`, `version`) will no longer resolve to that project.
+Starting with Gradle 10, the configuration being resolved will no longer be identified by its owning project's module coordinates (`group`, `name`, `version`).
+This affects two cases:
+
+First, a dependency on the current project's module coordinates will no longer resolve to that project.
 Instead, Gradle will attempt to resolve that dependency from a repository.
-
-The example below demonstrates the change in behavior:
 
 .my-project/build.gradle.kts
 [source,kotlin]
@@ -3466,9 +3480,27 @@ To continue depending on the current project, use a `project` dependency:
 dependencies {
     // Declare a dependency on the current project to continue resolving
     // to the current project.
-    deps(project)
+    deps(project())
 }
 ----
+
+Second, a dependency on another project with the same `group` and `name` as the current project will no longer resolve to the current project.
+Instead, it will resolve to the other project.
+In the following example, projects `:a:foo` and `:b:foo` share the same `group` and `name`:
+
+.a/foo/build.gradle.kts
+[source,kotlin]
+----
+group = "com.example"
+
+dependencies {
+    // In Gradle 9.x, this dependency resolves to `:a:foo` itself.
+    // In Gradle 10, it will resolve to `:b:foo`.
+    implementation(project(":b:foo"))
+}
+----
+
+To avoid the change in behavior, give each project distinct module coordinates, for example by giving them different names or groups.
 
 [[deprecate_moduleversionselector_to_modulecomponentselector]]
 ==== Deprecation of `ModuleVersionSelector` to `ModuleComponentSelector` conversion
