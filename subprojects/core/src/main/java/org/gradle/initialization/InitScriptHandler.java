@@ -16,10 +16,8 @@
 package org.gradle.initialization;
 
 import org.gradle.api.internal.GradleInternal;
-import org.gradle.api.internal.StartParameterInternal;
 import org.gradle.configuration.InitScriptProcessor;
 import org.gradle.groovy.scripts.TextResourceScriptSource;
-import org.gradle.initialization.scripts.KotlinScriptPrecedenceDeprecation;
 import org.gradle.internal.operations.BuildOperationContext;
 import org.gradle.internal.operations.BuildOperationDescriptor;
 import org.gradle.internal.operations.BuildOperationRunner;
@@ -48,11 +46,7 @@ public class InitScriptHandler {
     }
 
     public void executeScripts(final GradleInternal gradle) {
-        // Every build in the tree runs the init script of the Gradle User Home, report the deprecation once
-        StartParameterInternal startParameter = gradle.getStartParameter();
-        List<File> initScripts = gradle.isRootBuild()
-            ? startParameter.getAllInitScripts(KotlinScriptPrecedenceDeprecation::nagIfKotlinScriptIsIgnored)
-            : startParameter.getAllInitScripts();
+        final List<File> initScripts = gradle.getStartParameter().getAllInitScripts();
         if (initScripts.isEmpty()) {
             return;
         }

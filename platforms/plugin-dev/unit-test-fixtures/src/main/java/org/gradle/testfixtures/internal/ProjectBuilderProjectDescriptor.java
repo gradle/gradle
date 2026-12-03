@@ -73,11 +73,6 @@ public class ProjectBuilderProjectDescriptor implements ImmutableProjectDescript
     }
 
     @Override
-    public boolean isKotlinBuildScriptIgnored() {
-        return false;
-    }
-
-    @Override
     @Nullable
     public ProjectIdentity getParent() {
         return parent;

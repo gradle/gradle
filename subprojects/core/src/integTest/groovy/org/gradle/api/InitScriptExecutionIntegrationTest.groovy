@@ -16,7 +16,6 @@
 package org.gradle.api
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.KotlinScriptPrecedenceDeprecation
 import org.gradle.integtests.fixtures.executer.ArtifactBuilder
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
@@ -24,7 +23,7 @@ import org.gradle.test.fixtures.file.TestFile
 import spock.lang.Issue
 
 @IntegrationTestTimeout(300)
-class InitScriptExecutionIntegrationTest extends AbstractIntegrationSpec implements KotlinScriptPrecedenceDeprecation {
+class InitScriptExecutionIntegrationTest extends AbstractIntegrationSpec {
     def "executes init.gradle from user home dir"() {
         given:
         executer.requireOwnGradleUserHomeDir()
@@ -189,7 +188,7 @@ try {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/34110")
-    def "runs init.gradle and emits a deprecation warning when user home dir also contains init.gradle.kts"() {
+    def "runs init.gradle.kts when user home dir also contains init.gradle"() {
         given:
         executer.requireOwnGradleUserHomeDir()
         executer.gradleUserHomeDir.file("init.gradle") << """
@@ -200,12 +199,11 @@ try {
         """
 
         when:
-        expectKotlinScriptIgnoredDeprecation(executer.gradleUserHomeDir, "init")
         run()
 
         then:
-        outputContains("init from Groovy")
-        outputDoesNotContain("init from Kotlin")
+        outputContains("init from Kotlin")
+        outputDoesNotContain("init from Groovy")
     }
 
     def "init script can inject configuration into the root project and all projects"() {
