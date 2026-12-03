@@ -63,19 +63,13 @@ public final class RetryTestExecuter {
             delegate.accept(spec, testResultProcessor);
             return;
         }
-        TestRetryTaskExtension.Filter filter = retry.getFilter();
-        TestRetryTaskExtension.ClassRetryCriteria classRetry = retry.getClassRetry();
-        if (!filter.getIncludeAnnotationClasses().get().isEmpty() || !filter.getExcludeAnnotationClasses().get().isEmpty() || !classRetry.getIncludeAnnotationClasses().get().isEmpty()) {
-            // TODO: annotation based filters are not ported
-            LOGGER.warn("Annotation based test retry filters are not supported by this prototype and are ignored for task {}", spec.getIdentityPath());
-        }
         boolean failOnPassedAfterRetry = retry.getFailOnPassedAfterRetry().getOrElse(false);
 
+        ClassAnnotationInspector annotationInspector = new ClassAnnotationInspector(new TestClassReader(spec.getTestClassesDirs().getFiles(), spec.getClasspath()));
         RetryTestResultProcessor processor = new RetryTestResultProcessor(
             testResultProcessor,
-            new ClassNameGlobs(filter.getIncludeClasses().get()),
-            new ClassNameGlobs(filter.getExcludeClasses().get()),
-            new ClassNameGlobs(classRetry.getIncludeClasses().get()),
+            new RetryFilter(annotationInspector, retry.getFilter()),
+            new ClassRetryMatcher(annotationInspector, retry.getClassRetry()),
             retry.getMaxFailures().getOrElse(0),
             retry.getFailOnSkippedAfterRetry().getOrElse(true)
         );

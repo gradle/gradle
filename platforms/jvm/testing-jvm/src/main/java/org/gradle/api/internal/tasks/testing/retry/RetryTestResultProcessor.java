@@ -45,9 +45,8 @@ final class RetryTestResultProcessor implements TestResultProcessor {
     )));
 
     private final TestResultProcessor delegate;
-    private final ClassNameGlobs includeClasses;
-    private final ClassNameGlobs excludeClasses;
-    private final ClassNameGlobs classRetryIncludeClasses;
+    private final RetryFilter filter;
+    private final ClassRetryMatcher classRetryMatcher;
     private final int maxFailures;
     private final boolean failOnSkippedAfterRetry;
 
@@ -67,16 +66,14 @@ final class RetryTestResultProcessor implements TestResultProcessor {
 
     RetryTestResultProcessor(
         TestResultProcessor delegate,
-        ClassNameGlobs includeClasses,
-        ClassNameGlobs excludeClasses,
-        ClassNameGlobs classRetryIncludeClasses,
+        RetryFilter filter,
+        ClassRetryMatcher classRetryMatcher,
         int maxFailures,
         boolean failOnSkippedAfterRetry
     ) {
         this.delegate = delegate;
-        this.includeClasses = includeClasses;
-        this.excludeClasses = excludeClasses;
-        this.classRetryIncludeClasses = classRetryIncludeClasses;
+        this.filter = filter;
+        this.classRetryMatcher = classRetryMatcher;
         this.maxFailures = maxFailures;
         this.failOnSkippedAfterRetry = failOnSkippedAfterRetry;
     }
@@ -165,7 +162,7 @@ final class RetryTestResultProcessor implements TestResultProcessor {
             if (descriptor != null) {
                 String className = descriptor.getClassName();
                 if (className != null && !className.isEmpty()) {
-                    if (canRetry(className)) {
+                    if (filter.canRetry(className)) {
                         addRetry(descriptor);
                     } else {
                         hasRetryFilteredFailures = true;
@@ -180,13 +177,6 @@ final class RetryTestResultProcessor implements TestResultProcessor {
 
     private static boolean isLifecycleFailure(String name) {
         return LIFECYCLE_FAILURE_TEST_NAMES.contains(name);
-    }
-
-    private boolean canRetry(String className) {
-        if (!includeClasses.isEmpty() && !includeClasses.anyMatch(className)) {
-            return false;
-        }
-        return !excludeClasses.anyMatch(className);
     }
 
     private void addRetry(TestDescriptorInternal descriptor) {
@@ -212,7 +202,7 @@ final class RetryTestResultProcessor implements TestResultProcessor {
             return parentClassToRetryEntirely;
         }
         String className = descriptor.getClassName();
-        if (className != null && classRetryIncludeClasses.anyMatch(className)) {
+        if (className != null && !className.isEmpty() && classRetryMatcher.retryWholeClass(className)) {
             return Optional.of(descriptor);
         }
         return Optional.empty();

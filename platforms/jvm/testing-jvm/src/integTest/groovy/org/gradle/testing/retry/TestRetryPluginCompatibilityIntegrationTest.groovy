@@ -24,9 +24,9 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 
 /**
- * Built-in test retry and the shadowing of the external org.gradle.test-retry plugin classes.
+ * Compatibility of the built-in test retry with builds that apply the external org.gradle.test-retry plugin.
  */
-class BuiltInTestRetryIntegrationTest extends AbstractIntegrationSpec {
+class TestRetryPluginCompatibilityIntegrationTest extends AbstractIntegrationSpec {
 
     static final String TEST_RETRY_PLUGIN_VERSION = "1.6.5"
     static final String PLUGIN_DEPRECATION = "Applying the 'org.gradle.test-retry' plugin has been deprecated. " +
@@ -97,115 +97,6 @@ class BuiltInTestRetryIntegrationTest extends AbstractIntegrationSpec {
     private int attempts(String name) {
         def f = file("attempts-${name}.txt")
         f.exists() ? f.text.length() : 0
-    }
-
-    def "no retries by default"() {
-        buildFile << javaProject()
-
-        when:
-        fails("test")
-
-        then:
-        failure.assertHasCause("There were failing tests")
-        attempts("flaky") == 1
-        attempts("successful") == 1
-    }
-
-    def "flaky test passes on retry and the task does not fail"() {
-        buildFile << javaProject() << """
-            tasks.test {
-                retry {
-                    maxRetries = 2
-                }
-            }
-        """
-
-        when:
-        succeeds("test")
-
-        then:
-        outputContains("There were failing tests")
-        attempts("flaky") == 2
-        attempts("successful") == 1
-        attempts("skipped") == 1
-        attempts("failing") == 1
-    }
-
-    def "task fails when a test keeps failing on retry"() {
-        buildFile << javaProject() << """
-            tasks.test {
-                systemProperty "failAlways", "true"
-                retry {
-                    maxRetries = 2
-                }
-            }
-        """
-
-        when:
-        fails("test")
-
-        then:
-        failure.assertHasCause("There were failing tests")
-        attempts("failing") == 3
-        attempts("flaky") == 2
-        attempts("successful") == 1
-    }
-
-    def "task fails when flaky test passes on retry and failOnPassedAfterRetry is set"() {
-        buildFile << javaProject() << """
-            tasks.test {
-                retry {
-                    maxRetries = 2
-                    failOnPassedAfterRetry = true
-                }
-            }
-        """
-
-        when:
-        fails("test")
-
-        then:
-        failure.assertHasCause("There were failing tests")
-        attempts("flaky") == 2
-    }
-
-    def "does not retry classes excluded by the filter"() {
-        buildFile << javaProject() << """
-            tasks.test {
-                retry {
-                    maxRetries = 2
-                    filter {
-                        excludeClasses.add("org.acme.*")
-                    }
-                }
-            }
-        """
-
-        when:
-        fails("test")
-
-        then:
-        attempts("flaky") == 1
-    }
-
-    def "retries whole class when it matches classRetry"() {
-        buildFile << javaProject() << """
-            tasks.test {
-                retry {
-                    maxRetries = 2
-                    classRetry {
-                        includeClasses.add("*AcmeTest")
-                    }
-                }
-            }
-        """
-
-        when:
-        succeeds("test")
-
-        then:
-        attempts("flaky") == 2
-        attempts("successful") == 2
     }
 
     def "can configure retry from Kotlin DSL"() {

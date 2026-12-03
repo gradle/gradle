@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package org.gradle.api.internal.tasks.testing.retry;
 
 import java.util.Collection;
@@ -48,5 +47,9 @@ final class ClassNameGlobs {
 
     boolean anyMatch(String className) {
         return patterns.stream().anyMatch(p -> p.matcher(className).matches());
+    }
+
+    boolean anyMatch(Collection<String> classNames) {
+        return classNames.stream().anyMatch(this::anyMatch);
     }
 }
