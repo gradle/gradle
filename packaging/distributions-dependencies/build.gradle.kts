@@ -157,7 +157,7 @@ dependencies {
         api(libs.plexusClassworlds)     { version { strictly("2.7.0"); because("transitive dependency of Maven modules to process POM metadata") }}
         api(libs.plexusSecDispatcher)   { version { strictly("2.0"); because("transitive dependency of Maven modules to process POM metadata") }}
         api(libs.plexusUtils)           { version { strictly("3.6.1"); because("transitive dependency of Maven modules to process POM metadata") }}
-        api(libs.plist)                 { version { strictly("1.27") }}
+        api(libs.plist)                 { version { strictly("1.31") }}
         api(libs.servletApi)            { version { strictly("3.1.0") }}
         api(libs.slf4jApi)              { version { strictly(slf4jVersion) }}
         api(libs.slf4jSimple)           { version { rejectAll(); because("We only need the logging API, we supply our own binding, which cause duplicate binding on class path error") }}
