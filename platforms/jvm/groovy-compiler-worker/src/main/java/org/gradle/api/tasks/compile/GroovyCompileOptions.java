@@ -241,6 +241,9 @@ public abstract class GroovyCompileOptions implements Serializable {
      * When this option is set to {@code false} (the default), Groovy code will not be subject to annotation processing, but any joint compiled Java code will be.
      * If the compiler argument {@code "-proc:none"} was specified as part of the Java compile options, the value of this flag will be ignored.
      * No annotation processing will be performed regardless, on Java or Groovy source.
+     * <p>
+     * This option is compatible with incremental Groovy compilation when using incremental annotation processors (isolating, aggregating, or dynamic);
+     * non-incremental processors fall back to full recompilation.
      * @since 2.5
      */
     @Input
