@@ -1368,6 +1368,37 @@ The following types/formats are supported:
         // outputContains(":b SKIPPED")
     }
 
+    @ToBeImplemented
+    @Issue("https://github.com/gradle/gradle/issues/22799")
+    def "ad hoc input property with value of output of #description with #argument derived from task output directory property implies dependency on the task"() {
+        taskTypeWithOutputDirectoryProperty()
+        buildFile << """
+            def task = tasks.create("a", DirProducer) {
+                output = file("dir")
+                names = ["file.txt"]
+            }
+            tasks.register("b") {
+                inputs.property("value", ${provider}.standardOutput.asText).optional(true)
+            }
+        """
+
+        when:
+        run("b", "--dry-run")
+
+        then:
+        // Bug: the spec is resolved when the provider is created, which loses the producer of the directory
+        outputDoesNotContain(":a SKIPPED")
+        outputContains(":b SKIPPED")
+        // FIXME: must be:
+        // outputContains(":a SKIPPED")
+        // outputContains(":b SKIPPED")
+
+        where:
+        description    | argument            | provider
+        "exec"         | "working directory" | "providers.exec { commandLine('echo'); workingDir(task.output) }"
+        "java process" | "classpath"         | "providers.javaexec { mainClass = 'Main'; classpath(task.output) }"
+    }
+
     @Issue("https://github.com/gradle/gradle/issues/22799")
     def "can query #description derived from task output file property before the task has completed"() {
         taskTypeWithOutputFileProperty()
