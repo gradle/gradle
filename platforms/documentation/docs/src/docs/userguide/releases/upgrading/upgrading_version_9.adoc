@@ -289,13 +289,20 @@ Gradle 9.10.0 extends this deprecation to two more cases:
 See <<module_identity_for_root_component,the original deprecation>> for examples and how to update your build.
 
 [[kotlin_dsl_script_precedence]]
-==== Groovy DSL scripts running before Kotlin DSL scripts
+==== Deprecation of running Groovy DSL scripts before Kotlin DSL scripts
 
 When a directory contains both a Groovy DSL script and a Kotlin DSL script with the same name, such as `build.gradle` and `build.gradle.kts`, Gradle runs the Groovy DSL script and ignores the Kotlin DSL script.
 Starting with Gradle 10, Gradle runs the Kotlin DSL script and ignores the Groovy DSL script.
 
 This applies to settings scripts, build scripts, and the `init` script in the Gradle User Home.
 Gradle emits a deprecation warning for each directory that contains both scripts.
+Gradle does not emit the warning for scripts in `init.d` directories, where it runs all scripts, for a Kotlin DSL script next to a `.gradle.dcl` script, or for a project whose build file name is set in the settings script.
+
+To prepare for Gradle 10, choose one of these options:
+
+* Delete the script you no longer use.
+* If you are migrating a build to the Kotlin DSL, keep both scripts. In Gradle 10, Gradle runs the Kotlin DSL script, so finish porting the build before you upgrade.
+* To keep running the Groovy DSL script for a project, set its build file name explicitly in the settings script, for example `project(":app").buildFileName = "build.gradle"`.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
