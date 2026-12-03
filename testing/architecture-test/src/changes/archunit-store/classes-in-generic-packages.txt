@@ -187,6 +187,7 @@ Class <org.gradle.initialization.InitScriptHandler> is in a generic package in (
 Class <org.gradle.initialization.InstantiatingBuildLoader> is in a generic package in (InstantiatingBuildLoader.java:0)
 Class <org.gradle.initialization.JdkToolsInitializer> is in a generic package in (JdkToolsInitializer.java:0)
 Class <org.gradle.initialization.JvmToolchainsConfigurationValidator> is in a generic package in (JvmToolchainsConfigurationValidator.java:0)
+Class <org.gradle.initialization.KotlinScriptPrecedenceDeprecation> is in a generic package in (KotlinScriptPrecedenceDeprecation.java:0)
 Class <org.gradle.initialization.LayoutCommandLineConverter> is in a generic package in (LayoutCommandLineConverter.java:0)
 Class <org.gradle.initialization.LegacyTypesSupport> is in a generic package in (LegacyTypesSupport.java:0)
 Class <org.gradle.initialization.LoadBuildBuildOperationType> is in a generic package in (LoadBuildBuildOperationType.java:0)
