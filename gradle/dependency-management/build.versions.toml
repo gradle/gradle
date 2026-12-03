@@ -4,6 +4,7 @@ asciidoctor = "3.0.1"
 bytebuddy = "1.18.11"
 checkstyle = "13.8.0"
 develocity = "4.6.1"
+flexmark = "0.64.8"
 groovy = "4.0.33"
 hamcrest = "3.0"
 javaPoet = "1.13.0"
@@ -30,7 +31,9 @@ docbook = { module = "net.sf.docbook:docbook-xsl", version = "1.75.2" }
 dokkaPlugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version = "2.2.0" }
 errorProne = { module = "com.google.errorprone:error_prone_core", version.ref = "errorProne" }
 errorPronePlugin = { module = "net.ltgt.gradle:gradle-errorprone-plugin", version = "5.2.0" }
-flexmark = { module = "com.vladsch.flexmark:flexmark-all", version = "0.34.60" } # Higher versions tested are either incompatible (0.62.2) or bring additional unwanted dependencies (0.36.8)
+flexmark = { module = "com.vladsch.flexmark:flexmark", version.ref = "flexmark" }
+flexmarkAnchorLink = { module = "com.vladsch.flexmark:flexmark-ext-anchorlink", version.ref = "flexmark" }
+flexmarkTables = { module = "com.vladsch.flexmark:flexmark-ext-tables", version.ref = "flexmark" }
 foojayConventions = { module = "org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin", version = "1.0.0" }
 freemarker = { module = "org.freemarker:freemarker", version = "2.3.35" } # CVE-2026-84939 on lower versions
 groovy = { module = "org.apache.groovy:groovy", version.ref = "groovy" }
@@ -65,7 +68,6 @@ nettyBom = { module = "io.netty:netty-bom", version = "4.1.141.Final" } # The As
 nullaway = { module = "com.uber.nullaway:nullaway", version = "0.14.4" }
 nullawayPlugin = { module = "net.ltgt.gradle:gradle-nullaway-plugin", version = "3.3.0" }
 objenesis = { group = "org.objenesis", name = "objenesis", version.ref = "objenesis" }
-pdfbox = { module = "org.apache.pdfbox:pdfbox", version = "2.0.24" } # Flexmark 0.34.60 brings in a vulnerable version of pdfbox
 plexusUtils = { module = "org.codehaus.plexus:plexus-utils", version = "3.6.4" } # CVE-2025-67030 on lower versions
 proguard = { module = "com.guardsquare:proguard-base", version = "7.10.0" }
 pomPropertiesPlugin = { module = "org.gradle.pom-properties:org.gradle.pom-properties.gradle.plugin", version = "0.2.0" }
