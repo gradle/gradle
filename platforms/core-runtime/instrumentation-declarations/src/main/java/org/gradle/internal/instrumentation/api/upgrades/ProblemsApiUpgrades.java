@@ -30,6 +30,9 @@ import org.gradle.internal.instrumentation.api.types.BytecodeInterceptorType;
  *
  * <p>Gradle 10 removed the method. It had no effect since Gradle 9.6, because the reporting
  * method sets the severity. Kotlin Gradle Plugin 2.2.x and 2.3.x still call it.</p>
+ *
+ * <p>The Kotlin Multiplatform plugin smoke tests cover this upgrade. Remove it when Gradle stops
+ * supporting Kotlin Gradle Plugin 2.3.</p>
  */
 @SpecificJvmCallInterceptors(
     generatedClassName = InterceptorDeclaration.JVM_BYTECODE_GENERATED_CLASS_NAME_FOR_API_UPGRADES,
