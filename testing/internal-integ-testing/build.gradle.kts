@@ -55,6 +55,9 @@ dependencies {
     }
     api(testLibs.samplesDiscovery)
     api(libs.slf4jApi)
+    api(libs.sshdCommon)
+    api(libs.sshdCore)
+    api(libs.sshdSftp)
     api(testLibs.spock) {
         because("Part of the public API")
     }
@@ -121,9 +124,7 @@ dependencies {
     implementation(testLibs.nettyTransport)
     implementation(testLibs.opentest4j)
     implementation(testLibs.socksProxy)
-    implementation(libs.sshdCore)
     implementation(libs.sshdScp)
-    implementation(libs.sshdSftp)
 
     compileOnly(libs.jspecify)
     compileOnly(libs.kotlinStdlib) {
