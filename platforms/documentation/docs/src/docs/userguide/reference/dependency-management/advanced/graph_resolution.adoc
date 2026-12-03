@@ -241,8 +241,8 @@ When performing dependency resolution, Gradle handles two types of conflicts:
 
 A. **Version conflicts**: Which occur when multiple dependencies request the same dependency but with different versions.
 Gradle must choose which version to include in the graph.
-B. **Implementation / Capability conflicts**: Which occur when the dependency graph contains different modules that provide the same functionality or _capability_.
-Gradle resolves these by selecting one module to avoid duplicate implementations.
+B. **Implementation / Capability conflicts**: Which occur when the dependency graph contains different variants that provide the same functionality or _capability_.
+Gradle resolves these by selecting one of the variants to avoid duplicate implementations.
 
 The dependency resolution process is highly customizable and many APIs can influence the process.
 
@@ -340,10 +340,7 @@ If all versions have qualifiers, Gradle will consider the qualifier's order, pre
 [[sec:implementation-conflict]]
 === B. Implementation / Capability conflicts
 
-<<component_capabilities.adoc#sec:selecting-between-candidates,Conflicts>> arise in the following scenarios:
-
-- **Incompatible variants**: When two modules attempt to select different, incompatible variants of a dependency.
-- **Same capability**: When multiple modules declare the same <<component_capabilities.adoc#capabilities,capability>>, creating an overlap in functionality.
+<<component_capabilities.adoc#sec:selecting-between-candidates,Capability conflicts>> arise when multiple variants declare the same <<component_capabilities.adoc#capabilities,capability>>, creating an overlap in functionality.
 
 This type of conflict is resolved during <<sec:variant-selection, Variant Selection>> described below.
 

@@ -296,7 +296,7 @@ include::sample[dir="snippets/reference/dependency-management/dependency-managem
 == Adding missing capabilities to detect conflicts
 
 Another usage of capabilities is to express that two different modules, for example `log4j` and `log4j-over-slf4j`, provide alternative implementations of the same thing.
-By declaring that both provide the same capability, Gradle only accepts one of them in a dependency graph.
+By declaring that the variants of both provide the same capability, Gradle only accepts one of them in a dependency graph.
 This example, and how it can be tackled with a component metadata rule, is described in detail in the  <<component_capabilities.adoc#sec:declaring-capabilities-external-modules,feature modelling>> section.
 
 [[sec:making-ivy-modules-variant-aware]]

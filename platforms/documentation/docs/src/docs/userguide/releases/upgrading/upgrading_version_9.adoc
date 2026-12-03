@@ -245,6 +245,36 @@ To stop at the first failure as before, run the build with `--no-continue`, or s
 Before, these were the same as the default.
 Now they also stop the build at the first verification failure.
 
+[[attribute_rules_multiple_candidates]]
+==== Attribute rules apply to attribute values requested in published metadata
+
+A component published via Gradle Module Metadata can request attribute values directly on a declared dependency.
+Gradle reads the values of the declared attributes as strings.
+When the consumer declares the same attribute with a richer type, such as a `Named` type, Gradle converts the requested value to that type so the attribute's <<variant_attributes.adoc#sec:abm-compatibility-rules,compatibility rules>> and <<variant_attributes.adoc#sec:abm-disambiguation-rules,disambiguation rules>> apply.
+
+Previously, Gradle applied these rules only when a single candidate variant was available.
+With several candidates, it compared the raw values and ignored the rules.
+Gradle now applies the rules in both cases.
+
+As a result, resolution can select a different variant than before, or succeed where it previously failed with `No matching variant`.
+
+[[multiple_variants_attribute_validation_removed]]
+==== Variants of the same component no longer need compatible attributes
+
+A dependency graph can contain several variants of the same component as long as those variants provide different <<component_capabilities.adoc#capabilities,capabilities>>.
+Gradle previously checked that the attributes of these variants were compatible with each other, and failed resolution when they were not:
+
+[source,text]
+----
+Multiple incompatible variants of org:test:1.0 were selected:
+   - Variant api1 has attributes {custom=c1, org.gradle.status=release}
+   - Variant runtime2 has attributes {custom=c2, org.gradle.status=release}
+----
+
+This validation rarely protected against improper dependency graphs and caused more friction than benefit.
+Gradle no longer performs this check and selects both variants.
+Builds that failed with this error now resolve.
+
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]
