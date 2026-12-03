@@ -219,16 +219,15 @@ Gradle always publishes the name of the file as its `url`, so metadata published
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]
-==== Deprecation of more dependencies that resolve to the current project by its module coordinates
+==== Deprecation of resolving more dependencies to the current project by its module coordinates
 
-Since 9.3.0, <<module_identity_for_root_component,resolving dependencies to the current project by its module coordinates>> has been deprecated.
-In this release, the scope of the deprecation has been expanded.
-The following additional cases are deprecated:
+Since Gradle 9.3.0, <<module_identity_for_root_component,resolving dependencies to the current project by its module coordinates>> is deprecated.
+Gradle 9.10.0 extends this deprecation to two more cases:
 
-* Resolving dependencies on other projects that share the same group and name as the current project
-* Resolving dependencies on a different version of the current project's module coordinates
+* Resolving dependencies on other projects that share the same `group` and `name` as the current project
+* Resolving a dependency on a lower version of the current project's module coordinates
 
-See the original deprecation for additional details.
+See <<module_identity_for_root_component,the original deprecation>> for examples and how to update your build.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
@@ -3477,9 +3476,9 @@ dependencies {
 }
 ----
 
-Second, a dependency on another project with the same module coordinates as the current project will no longer resolve to the current project.
+Second, a dependency on another project with the same `group` and `name` as the current project will no longer resolve to the current project.
 Instead, it will resolve to the other project.
-In this example, two projects in the build share the same `group` and `name`, for example `:a:foo` and `:b:foo` with the same `group`:
+In the following example, projects `:a:foo` and `:b:foo` share the same `group` and `name`:
 
 .a/foo/build.gradle.kts
 [source,kotlin]
