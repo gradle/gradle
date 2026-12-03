@@ -95,36 +95,11 @@ class ExactRelativePathsSpecTest extends Specification {
         spec.isSatisfiedBy(file("com/*/Fo?.class"))
     }
 
-    def "accepts '#path' in the same way as an include pattern"() {
-        when:
-        spec.add(path)
-
-        then:
-        spec.isSatisfiedBy(file("com/example/Foo.class"))
-        spec.isSatisfiedBy(dir("com"))
-        spec.isSatisfiedBy(dir("com/example"))
-        !spec.isSatisfiedBy(dir("com/example/Foo.class"))
-
-        and:
-        def patternSpec = new PatternSet().include(path).asSpec
-        patternSpec.isSatisfiedBy(file("com/example/Foo.class"))
-        patternSpec.isSatisfiedBy(dir("com/example"))
-
-        where:
-        path << ["com/example/Foo.class", "com\\example\\Foo.class", "/com/example/Foo.class", "com//example/Foo.class", "com\\example/Foo.class"]
-    }
-
     def "is empty until a path is added"() {
         expect:
         spec.empty
         !spec.isSatisfiedBy(file("Foo.class"))
         !spec.isSatisfiedBy(dir("com"))
-
-        when:
-        spec.add("")
-
-        then:
-        spec.empty
 
         when:
         spec.add("Foo.class")

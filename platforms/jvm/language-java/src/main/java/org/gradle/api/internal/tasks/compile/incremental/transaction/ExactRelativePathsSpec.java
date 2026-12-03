@@ -16,9 +16,6 @@
 
 package org.gradle.api.internal.tasks.compile.incremental.transaction;
 
-import com.google.common.base.CharMatcher;
-import com.google.common.base.Joiner;
-import com.google.common.base.Splitter;
 import org.gradle.api.file.FileTreeElement;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.tasks.util.PatternSet;
@@ -31,33 +28,26 @@ import java.util.Set;
  * Matches an exact set of relative file paths, and the directories leading to them.
  * <p>
  * This is a replacement for adding each path as a separate include pattern to a {@link PatternSet}:
- * matching an element is a hash lookup instead of a scan over all patterns, which matters when incremental compilation
- * has to select tens of thousands of files.
+ * matching an element is a hash lookup instead of a scan over all patterns.
  * <p>
  * Directories are matched when they are an ancestor of one of the files, so that walking a file tree with this spec
  * only descends into directories that can contain one of the files, in the same way as with include patterns.
- * Matching is case-sensitive, and both {@code /} and {@code \} are accepted as separators in the added paths,
- * also in the same way as with include patterns.
+ * Matching is case-sensitive.
  */
 @NullMarked
 public final class ExactRelativePathsSpec implements Spec<FileTreeElement> {
-    private static final CharMatcher SEPARATORS = CharMatcher.anyOf("\\/");
-    private static final Splitter PATH_SPLITTER = Splitter.on(SEPARATORS).omitEmptyStrings();
-    private static final Joiner PATH_JOINER = Joiner.on('/');
-
     private final Set<String> files = new HashSet<>();
     private final Set<String> parentDirs = new HashSet<>();
 
     /**
-     * Adds the given file path, which is relative to the root of the file tree this spec is applied to.
+     * Adds the given file path, which is relative to the root of the file tree this spec is applied to and uses {@code /} as the separator.
      */
     public void add(String relativePath) {
-        String path = normalize(relativePath);
-        if (path.isEmpty() || !files.add(path)) {
+        if (!files.add(relativePath)) {
             return;
         }
-        for (int i = path.lastIndexOf('/'); i > 0; i = path.lastIndexOf('/', i - 1)) {
-            if (!parentDirs.add(path.substring(0, i))) {
+        for (int i = relativePath.lastIndexOf('/'); i > 0; i = relativePath.lastIndexOf('/', i - 1)) {
+            if (!parentDirs.add(relativePath.substring(0, i))) {
                 // All the ancestors of a known directory are known as well
                 break;
             }
@@ -84,12 +74,5 @@ public final class ExactRelativePathsSpec implements Spec<FileTreeElement> {
     public boolean isSatisfiedBy(FileTreeElement element) {
         String path = element.getRelativePath().getPathString();
         return element.isDirectory() ? parentDirs.contains(path) : files.contains(path);
-    }
-
-    private static String normalize(String path) {
-        if (path.indexOf('\\') < 0 && !path.startsWith("/") && !path.endsWith("/") && !path.contains("//")) {
-            return path;
-        }
-        return PATH_JOINER.join(PATH_SPLITTER.split(path));
     }
 }

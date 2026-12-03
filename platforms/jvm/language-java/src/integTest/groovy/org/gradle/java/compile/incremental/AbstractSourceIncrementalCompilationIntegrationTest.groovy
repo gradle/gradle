@@ -541,7 +541,6 @@ sourceSets {
     def "recompiles and deletes only the affected classes when many classes in several packages are stale"() {
         def packages = ["a", "b", "a.deep", "a.deep.nested", "c.deep"]
         def dependents = []
-        def independents = []
         source("package shared; public class Shared {}")
         packages.each { pkg ->
             (1..30).each { i ->
@@ -550,17 +549,12 @@ sourceSets {
             }
             (1..10).each { i ->
                 source("package ${pkg}; public class Ind${i} {}")
-                independents << "${pkg}.Ind${i}".toString()
             }
         }
-        def classesDir = file("build/classes/${languageName}/main")
         def removedSource = file("src/main/${languageName}/a/deep/Dep1.${languageName}")
         def removedIndependentSource = file("src/main/${languageName}/b/Ind1.${languageName}")
 
         outputs.snapshot { run language.compileTaskName }
-        (dependents + independents + ["shared.Shared"]).each {
-            classesDir.file("${it.replace('.', '/')}.class").assertIsFile()
-        }
 
         when:
         source("package shared; public class Shared { public void added() {} }")
@@ -570,14 +564,6 @@ sourceSets {
 
         then:
         outputs.recompiledFqn((dependents - ["a.deep.Dep1"] + ["shared.Shared"]) as String[])
-        classesDir.file("a/deep/Dep1.class").assertDoesNotExist()
-        classesDir.file("b/Ind1.class").assertDoesNotExist()
-        (independents - ["b.Ind1"]).each {
-            classesDir.file("${it.replace('.', '/')}.class").assertIsFile()
-        }
-        // Classes with the same name in other packages are left alone
-        classesDir.file("a/Ind1.class").assertIsFile()
-        classesDir.file("a/Dep1.class").assertIsFile()
-        classesDir.file("a/deep/nested/Dep1.class").assertIsFile()
+        outputs.deletedFqn("a.deep.Dep1", "b.Ind1")
     }
 }
