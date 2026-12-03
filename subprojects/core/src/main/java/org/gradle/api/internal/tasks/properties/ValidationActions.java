@@ -49,7 +49,7 @@ public enum ValidationActions implements ValidationAction {
         public void doValidate(String propertyName, Object value, PropertyValidationContext context) {
             Provider<?> absentProvider = findNestedAbsentProvider(value);
             if (absentProvider != null) {
-                AbstractValidatingProperty.reportValueNotSet(propertyName, context, AbstractValidatingProperty.hasConfigurableValue(absentProvider));
+                AbstractValidatingProperty.reportValueNotSet(propertyName, context, absentProvider);
             }
         }
 

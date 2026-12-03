@@ -29,6 +29,8 @@ import org.gradle.internal.logging.text.TreeFormatter;
 import org.gradle.internal.state.Managed;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 import static java.util.Objects.requireNonNull;
 
 /**
@@ -118,6 +120,15 @@ public abstract class AbstractMinimalProvider<T> implements ProviderInternal<T>,
     @Override
     public Value<? extends T> calculateValue(ValueConsumer consumer) {
         return calculateOwnValue(consumer).pushWhenMissing(getDeclaredDisplayName());
+    }
+
+    @Override
+    public @Nullable List<DisplayName> calculatePathToMissingValueOrigin(ValueConsumer consumer) {
+        Value<? extends T> value = calculateOwnValue(consumer);
+        if (!value.isMissing() || value.getPathToOrigin().isEmpty()) {
+            return null;
+        }
+        return value.getPathToOrigin();
     }
 
     @Override

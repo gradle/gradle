@@ -16,15 +16,20 @@
 
 package org.gradle.api.internal.tasks.properties;
 
+import org.gradle.api.internal.provider.ProviderInternal;
+import org.gradle.api.internal.provider.ValueSupplier.ValueConsumer;
 import org.gradle.api.problems.ProblemSpec;
 import org.gradle.api.provider.HasConfigurableValue;
 import org.gradle.api.provider.Provider;
+import org.gradle.internal.DisplayName;
 import org.gradle.internal.properties.PropertyValue;
 import org.gradle.internal.reflect.validation.TypeValidationContext;
 import org.gradle.util.internal.DeferredUtil;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 import static org.gradle.internal.deprecation.Documentation.userManual;
 
@@ -43,20 +48,43 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
 
     private static final String VALUE_NOT_SET = "VALUE_NOT_SET";
 
-    public static void reportValueNotSet(String propertyName, TypeValidationContext context, boolean hasConfigurableValue) {
+    public static void reportValueNotSet(String propertyName, TypeValidationContext context, @Nullable Object value) {
+        @Nullable List<DisplayName> pathToOrigin = value instanceof ProviderInternal
+            ? ((ProviderInternal<?>) value).calculatePathToMissingValueOrigin(ValueConsumer.IgnoreUnsafeRead)
+            : null;
         context.visitPropertyError(problem -> {
             ProblemSpec problemSpec = problem.forProperty(propertyName)
                 .id(problem.getGradleGroup().getBuildDefinition().problemId("Value not set"))
                 .contextualLabel("doesn't have a configured value")
-                .documentedAt(userManual("validation_problems", VALUE_NOT_SET.toLowerCase(Locale.ROOT)))
-                .details("This property isn't marked as optional and no value has been configured");
-            if (hasConfigurableValue) {
-                problemSpec.solution("Assign a value to '" + propertyName + "'");
+                .documentedAt(userManual("validation_problems", VALUE_NOT_SET.toLowerCase(Locale.ROOT)));
+            if (pathToOrigin != null) {
+                problemSpec.details("This property isn't marked as optional and its value is derived from " + describeOrigin(pathToOrigin) + ", which has no value");
+                problemSpec.solution("Assign a value to " + originOf(pathToOrigin));
             } else {
-                problemSpec.solution("The value of '" + propertyName + "' is calculated, make sure a valid value can be calculated");
+                problemSpec.details("This property isn't marked as optional and no value has been configured");
+                if (hasConfigurableValue(value)) {
+                    problemSpec.solution("Assign a value to '" + propertyName + "'");
+                } else {
+                    problemSpec.solution("The value of '" + propertyName + "' is calculated, make sure a valid value can be calculated");
+                }
             }
             problemSpec.solution("Mark property '" + propertyName + "' as optional");
         });
+    }
+
+    private static String originOf(List<DisplayName> pathToOrigin) {
+        return pathToOrigin.get(pathToOrigin.size() - 1).getDisplayName();
+    }
+
+    private static String describeOrigin(List<DisplayName> pathToOrigin) {
+        String origin = originOf(pathToOrigin);
+        if (pathToOrigin.size() == 1) {
+            return origin;
+        }
+        return pathToOrigin.stream()
+            .limit(pathToOrigin.size() - 1)
+            .map(DisplayName::getDisplayName)
+            .collect(Collectors.joining(", ", origin + " (via ", ")"));
     }
 
     @Override
@@ -68,7 +96,7 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
             validationAction.validate(propertyName, () -> unnested, context);
         } else {
             if (!optional) {
-                reportValueNotSet(propertyName, context, hasConfigurableValue(unnested));
+                reportValueNotSet(propertyName, context, unnested);
             }
         }
     }
