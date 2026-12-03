@@ -85,8 +85,10 @@ The summary report lists every test execution, including custom test tasks that 
 When a test execution fails, Gradle prints the link to this summary report at the end of the build:
 
 ```text
-Aggregate test results: file:///path/to/project/build/reports/aggregate-test-results/index.html
+There were failing tests. See the report at: file:///path/to/project/build/reports/aggregate-test-results/index.html
 ```
+
+Failed test tasks no longer print a link to their own report, so the build prints one link however many test tasks fail.
 
 ![Build-wide test summary with failed test executions](release-notes-assets/aggregate-test-summary.png)
 

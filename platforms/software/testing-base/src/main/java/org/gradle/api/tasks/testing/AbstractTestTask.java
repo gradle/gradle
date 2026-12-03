@@ -77,7 +77,6 @@ import org.gradle.internal.dispatch.MethodInvocation;
 import org.gradle.internal.event.ListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
-import org.gradle.internal.logging.ConsoleRenderer;
 import org.gradle.internal.logging.progress.ProgressLogger;
 import org.gradle.internal.logging.progress.ProgressLoggerFactory;
 import org.gradle.internal.logging.text.StyledTextOutputFactory;
@@ -693,9 +692,11 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
         if (testCountLogger.hadFailures()) {
             if (testCountLogger.hasWorkerFailures()) {
                 return testCountLogger.handleWorkerFailures();
-            } else {
-                return handleTestFailures();
             }
+            if (getIgnoreFailures()) {
+                return null;
+            }
+            return "There were failing tests.";
         } else if (testCountLogger.getTotalTests() == 0) {
             // No tests were executed, the following rules apply:
             // - If there are no filters, and no tests or test suites were discovered, fail
@@ -823,39 +824,6 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Input
     abstract public Property<Boolean> getFailOnNoDiscoveredTests();
-
-    /**
-     * Handles test failures based on the {@link #getIgnoreFailures()} property.
-     *
-     * @return the error message to throw, or {@code null} if failures are ignored
-     */
-    @Nullable
-    private String handleTestFailures() {
-        String message = buildFailureResultsMessage("There were failing tests.");
-
-        if (getIgnoreFailures()) {
-            getLogger().warn(message);
-            return null;
-        } else {
-            return message;
-        }
-    }
-
-    private String buildFailureResultsMessage(String message) {
-        DirectoryReport htmlReport = getReports().getHtml();
-        if (htmlReport.getRequired().get()) {
-            String reportUrl = new ConsoleRenderer().asClickableFileUrl(htmlReport.getEntryPoint());
-            message = message.concat(" See the report at: " + reportUrl);
-        } else {
-            DirectoryReport junitXmlReport = getReports().getJunitXml();
-            if (junitXmlReport.getRequired().get()) {
-                String resultsUrl = new ConsoleRenderer().asClickableFileUrl(junitXmlReport.getEntryPoint());
-                message = message.concat(" See the results at: " + resultsUrl);
-            }
-        }
-
-        return message;
-    }
 
     /**
      * Internal {@link TestReportGenerator} implementation that wires results to the provided {@link TestReporter}.

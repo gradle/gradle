@@ -20,7 +20,6 @@ import groovy.transform.SelfType
 import org.gradle.api.internal.tasks.testing.report.generic.GenericHtmlTestExecutionResult
 import org.gradle.api.internal.tasks.testing.report.generic.GenericHtmlTestReportGenerator
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.internal.logging.ConsoleRenderer
 import org.gradle.test.fixtures.file.TestFile
 
 /**
@@ -28,12 +27,6 @@ import org.gradle.test.fixtures.file.TestFile
  */
 @SelfType(AbstractIntegrationSpec)
 trait VerifiesGenericTestReportResults {
-    String resultsUrlFor(String testTaskName = "test") {
-        def expectedReportFile = file("build/reports/tests/${testTaskName}/index.html")
-        String renderedUrl = new ConsoleRenderer().asClickableFileUrl(expectedReportFile)
-        renderedUrl
-    }
-
     GenericHtmlTestExecutionResult resultsFor(String testTaskReportsDirPath = 'tests/test') {
         return resultsFor(testDirectory, testTaskReportsDirPath)
     }

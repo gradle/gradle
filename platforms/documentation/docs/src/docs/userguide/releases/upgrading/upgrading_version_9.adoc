@@ -224,6 +224,14 @@ The same applies to a file added by a <<component_metadata_rules.adoc#component-
 Previously, such a URL could designate any path on the host of the repository, or any local file for a `file:` repository.
 Gradle always publishes the name of the file as its `url`, so metadata published by Gradle is not affected.
 
+[[test_failure_report_link]]
+==== Failed test tasks no longer link to their own report
+
+When a `Test` task or a custom task that uses the <<test_reporting_api.adoc#test_reporting_api,Test Event Reporting API>> fails, its failure message no longer includes a link to its HTML test report or JUnit XML results.
+At the end of the build, Gradle prints one link to the <<java_testing.adoc#sec:aggregate_test_summary,build-wide test summary>>, which links to the HTML test report of each test execution.
+
+A `Test` task with `ignoreFailures` enabled no longer logs a warning when tests fail.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 
