@@ -108,6 +108,11 @@ class TestNamedProvider<T> implements ProviderInternal<T>, Named {
     }
 
     @Override
+    List<DisplayName> calculatePathToMissingValueOrigin(ValueConsumer consumer) {
+        return null
+    }
+
+    @Override
     ProviderInternal<T> asSupplier(DisplayName owner, Class<? super T> targetType, ValueSanitizer<? super T> sanitizer) {
         throw new UnsupportedOperationException()
     }
