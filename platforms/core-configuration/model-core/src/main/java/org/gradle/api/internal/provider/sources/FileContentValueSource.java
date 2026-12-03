@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.provider.sources;
 
+import org.gradle.api.Describable;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.ValueSource;
@@ -24,7 +25,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 
-public abstract class FileContentValueSource<T> implements ValueSource<T, FileContentValueSource.Parameters> {
+public abstract class FileContentValueSource<T> implements ValueSource<T, FileContentValueSource.Parameters>, Describable {
 
     public interface Parameters extends ValueSourceParameters {
         RegularFileProperty getFile();
@@ -42,6 +43,15 @@ public abstract class FileContentValueSource<T> implements ValueSource<T, FileCo
             return null;
         }
         return obtainFrom(file);
+    }
+
+    @Override
+    public String getDisplayName() {
+        @Nullable RegularFile regularFile = getParameters().getFile().getOrNull();
+        if (regularFile == null) {
+            return "contents of an unset file";
+        }
+        return String.format("contents of file '%s'", regularFile.getAsFile());
     }
 
     protected abstract T obtainFrom(File file);
