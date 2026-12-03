@@ -1260,7 +1260,7 @@ class PartialEvaluatorTest {
         program: Program,
         programKind: ProgramKind,
         programTarget: ProgramTarget
-    ): ResidualProgram = PartialEvaluator(programKind, programTarget).reduce(program)
+    ): ResidualProgram = PartialEvaluator(programKind, programTarget, testCorePluginIds).reduce(program)
 
     private
     fun isResidualProgram(program: ResidualProgram) =

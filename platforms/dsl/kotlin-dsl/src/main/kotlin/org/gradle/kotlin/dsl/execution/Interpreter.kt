@@ -148,6 +148,8 @@ class Interpreter(val host: Host, val buildOperationRunner: BuildOperationRunner
 
         val implicitImports: List<String>
 
+        val corePluginIds: CorePluginIds
+
         val compilerOptions: KotlinCompilerOptions
 
         val buildTreeRootDir: Path
@@ -337,7 +339,7 @@ class Interpreter(val host: Host, val buildOperationRunner: BuildOperationRunner
                 ProgramParser.parse(programSource, programKind, programTarget)
 
             val residualProgram = program.map(
-                PartialEvaluator(programKind, programTarget)::reduce
+                PartialEvaluator(programKind, programTarget, host.corePluginIds)::reduce
             )
 
             scriptSource.withLocationAwareExceptionHandling {
