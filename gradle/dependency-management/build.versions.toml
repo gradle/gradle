@@ -81,5 +81,5 @@ xerces = { module = "xerces:xercesImpl", version = "2.12.2" }
 xslthl = { module = "net.sf.xslthl:xslthl", version = "2.0.1" }
 
 [plugins]
-shadow = { id = "com.gradleup.shadow", version = "9.5.1" }
+shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
 gr8 = { id = "com.gradleup.gr8", version = "0.11.2" }
