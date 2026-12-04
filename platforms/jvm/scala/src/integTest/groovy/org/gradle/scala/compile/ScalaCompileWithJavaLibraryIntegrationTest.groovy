@@ -17,24 +17,70 @@ package org.gradle.scala.compile
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.ScalaCoverage
-import org.gradle.integtests.fixtures.TestResources
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
-import org.junit.Rule
-
 @Requires(value = JdkVersionTestPreconditions.Jdk23OrEarlier, reason = "Scala does not work with Java 24 without warnings yet")
 class ScalaCompileWithJavaLibraryIntegrationTest extends AbstractIntegrationSpec {
-
-    @Rule TestResources resources = new TestResources(temporaryFolder)
 
     def setup() {
         executer.withRepositoryMirrors()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "multi-project test fixture configures from root")
-    def javaLibraryCanDependOnScalaLibraryProject() {
+    def "java library can depend on Scala library project"() {
+        given:
+        settingsFile """
+            rootProject.name = "java-library-scala"
+            include "lib"
+
+            dependencyResolutionManagement {
+                repositories {
+                    mavenCentral()
+                }
+            }
+        """
+        buildFile """
+            plugins {
+                id 'java-library'
+            }
+
+            dependencies {
+                implementation project(":lib")
+            }
+        """
+        file("src/main/java/com/acme/consumer/Consumer.java") << """
+            package com.acme.consumer;
+
+            import com.acme.lib.Person;
+
+            public class Consumer {
+                private final Person person;
+
+                public Consumer(Person person) {
+                    this.person = person;
+                }
+
+                public Person getPerson() {
+                    return person;
+                }
+            }
+        """
+        buildFile "lib/build.gradle", """
+            plugins {
+                id 'scala'
+                id 'java-library'
+            }
+
+            dependencies {
+                implementation("org.scala-lang:scala-library:2.11.12")
+            }
+        """
+        file("lib/src/main/scala/com/acme/lib/Person.scala") << """
+            package com.acme.lib
+
+            class Person(val name: String, val age: Int)
+        """
+
         when:
         run ":compileJava"
 

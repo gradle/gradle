@@ -19,36 +19,31 @@ package org.gradle.scala.compile
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.fixtures.ScalaCoverage
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
 
-@ToBeFixedForIsolatedProjects(because = "subprojects, configure projects from root")
 class ScalaCompileMultiProjectTest extends AbstractIntegrationSpec implements JavaToolchainFixture {
     def setup() {
-        buildFile << """
-            subprojects {
+        settingsFile """
+            include "a", "b"
+
+            dependencyResolutionManagement {
                 repositories {
                     ${RepoScriptBlockUtil.mavenCentralRepositoryDefinition()}
                 }
             }
-            project("a") {
-                apply plugin: "java-library"
+        """
+        buildFile "a/build.gradle", """
+            apply plugin: "java-library"
+        """
+        buildFile "b/build.gradle", """
+            apply plugin: "scala"
+            apply plugin: "java"
+
+            dependencies {
+                implementation ("org.scala-lang:scala3-library_3:${ScalaCoverage.latestSupportedScala3Version}")
+                implementation project(":a")
             }
-
-            project("b") {
-                apply plugin: "scala"
-                apply plugin: "java"
-
-                dependencies {
-                    implementation ("org.scala-lang:scala3-library_3:${ScalaCoverage.latestSupportedScala3Version}")
-                    implementation project(":a")
-                }
-            }
-            """
-
-        settingsFile << """
-            include "a", "b"
-            """
+        """
     }
 
     def "multi project compilation with dependent empty java project" (){
