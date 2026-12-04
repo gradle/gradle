@@ -179,15 +179,16 @@ See the [`settingsEvaluated`](userguide/build_lifecycle.html#settings_evaluated)
 A [dependency substitution](userguide/resolution_rules.html#sec:dependency-substitution-rules) rule that redirects a dependency with `useTarget` replaces the requested dependency entirely, including its attributes and requested capabilities.
 Previously, substituting a `platform(...)` dependency dropped its attributes and substituting a `testFixtures(...)` dependency dropped its requested capabilities, so both resolved to the main variant.
 
-The new `withModule` and `withProject` methods on [`DependencySubstitutions`](javadoc/org/gradle/api/artifacts/DependencySubstitutions.html) create a target that keeps the attributes and capabilities of the requested dependency:
+The new `useModule` and `useProject` methods on [`DependencySubstitution`](javadoc/org/gradle/api/artifacts/DependencySubstitution.html) change which component a dependency resolves to while keeping its attributes and capabilities:
 
 ```kotlin
 configurations.runtimeClasspath {
     resolutionStrategy.dependencySubstitution {
         all {
             requested.let {
-                if (it is ModuleComponentSelector && it.group == "com.example") {
-                    useTarget(withModule(it, "com.example.branch", it.module, "1.0-branch"))
+                if (it is ModuleComponentSelector && it.group == "org.example") {
+                    useModule("com.company.forks", it.module, it.versionConstraint)
+                    because("We use our fork of org.example")
                 }
             }
         }
@@ -195,9 +196,10 @@ configurations.runtimeClasspath {
 }
 ```
 
-`withModule` accepts a version in dependency notation, such as `1.0!!`, or an action that configures a rich version.
+`useModule` accepts a version in dependency notation, such as `1.0!!`, an action that configures a rich version, or a version constraint, such as the one of the requested dependency.
+The new `because` method sets the reason for the substitution.
 
-See the [Changing the target while keeping the requested variant](userguide/resolution_rules.html#sec:substitution-keeping-variant) section in the Gradle User Manual for more details.
+See the [Changing the coordinates of a dependency](userguide/resolution_rules.html#sec:changing-coordinates) section in the Gradle User Manual for more details.
 
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.

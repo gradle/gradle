@@ -21,7 +21,7 @@ configurations.configureEach {
                 if (it is ModuleComponentSelector && it.group == "org.example") {
                     val targetProject = findProject(":${it.module}")
                     if (targetProject != null) {
-                        useTarget(withProject(it, targetProject.path))
+                        useProject(targetProject.path)
                     }
                 }
             }

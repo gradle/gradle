@@ -20,7 +20,7 @@ configurations.configureEach {
             if (dependency.requested instanceof ModuleComponentSelector && dependency.requested.group == "org.example") {
                 def targetProject = findProject(":${dependency.requested.module}")
                 if (targetProject != null) {
-                    dependency.useTarget(withProject(dependency.requested, targetProject.path))
+                    dependency.useProject(targetProject.path)
                 }
             }
         }
