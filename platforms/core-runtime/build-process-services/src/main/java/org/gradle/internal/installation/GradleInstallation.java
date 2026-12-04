@@ -59,7 +59,6 @@ public class GradleInstallation {
         File libDir = new File(dir, "lib");
         List<File> libDirAndSubdirs = new ArrayList<File>();
         if (File.separatorChar == '\\') {
-            // The file tree walker can reuse attributes from directory enumeration on Windows.
             walkLibDirs(libDir, libDirAndSubdirs);
         } else {
             collectLibDirs(libDir, libDirAndSubdirs);
@@ -77,6 +76,11 @@ public class GradleInstallation {
         }
     }
 
+    /**
+     * Collects library directories using the attributes returned by directory enumeration on Windows.
+     * Unreadable directories remain in the search path when they can still be identified as directories.
+     * Links to ancestor directories are skipped.
+     */
     private static void walkLibDirs(File libDir, List<File> libDirAndSubdirs) {
         Path root = libDir.toPath();
         libDirAndSubdirs.add(libDir);
@@ -92,7 +96,6 @@ public class GradleInstallation {
 
                 @Override
                 public FileVisitResult visitFileFailed(Path file, IOException error) {
-                    // Retain unreadable directories in the search path and skip links to ancestors.
                     if (!file.equals(root) && !(error instanceof FileSystemLoopException) && file.toFile().isDirectory()) {
                         libDirAndSubdirs.add(file.toFile());
                     }
