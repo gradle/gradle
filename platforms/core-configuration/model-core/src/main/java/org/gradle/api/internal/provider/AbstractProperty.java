@@ -107,6 +107,11 @@ public abstract class AbstractProperty<T, S extends ValueSupplier> extends Abstr
     }
 
     @Override
+    public boolean hasDeclaredDisplayName() {
+        return displayName != null;
+    }
+
+    @Override
     protected DisplayName getTypedDisplayName() {
         return DEFAULT_DISPLAY_NAME;
     }

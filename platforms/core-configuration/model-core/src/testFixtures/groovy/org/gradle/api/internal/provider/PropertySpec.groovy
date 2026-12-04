@@ -641,9 +641,7 @@ The value of this provider is derived from: <a>""")
         then:
         def e = thrown(MissingValueException)
         e.message == TextUtil.toPlatformLineSeparators("""Cannot query the value of this provider because it has no value available.
-The value of this provider is derived from:
-  - <a>
-  - <b>""")
+The value of this provider is derived from: <a> or <b>""")
     }
 
     def "can finalize value when no value defined"() {

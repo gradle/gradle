@@ -33,4 +33,9 @@ public interface PropertyInternal<T> extends ProviderInternal<T>, HasConfigurabl
      * @return {@code true} if this property has been finalized, {@code false} otherwise
      */
     boolean isFinalized();
+
+    /**
+     * Whether this property has a display name, which is then the first element of the path to the origin of its missing value.
+     */
+    boolean hasDeclaredDisplayName();
 }

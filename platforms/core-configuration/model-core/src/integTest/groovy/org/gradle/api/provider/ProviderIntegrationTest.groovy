@@ -275,9 +275,43 @@ class ProviderIntegrationTest extends AbstractIntegrationSpec {
                 - task ':run' property 'p2'""".stripIndent())
     }
 
-    def "reasonable error message if the provider has no value"() {
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "error message for missing value names the source of #sourceExpression"() {
         buildFile """
-            def provider = providers.environmentVariable('ABC')
+            def provider = $sourceExpression
+
+            tasks.register('run') {
+                doLast {
+                    provider.get()
+                }
+            }
+        """
+
+        when:
+        fails 'run'
+
+        then:
+        failure.assertHasDescription("Execution failed for task ':run' (registered in build file 'build.gradle').")
+        failure.assertHasCause("Cannot query the value of ${withTestFilePath(expectedSource)} because it has no value available.")
+
+        where:
+        sourceExpression                                                      | expectedSource
+        "providers.environmentVariable('ABC')"                                | "environment variable 'ABC'"
+        "providers.systemProperty('abc')"                                     | "system property 'abc'"
+        "providers.gradleProperty('abc')"                                     | "Gradle property 'abc'"
+        "providers.fileContents(layout.projectDirectory.file('abc')).asText"  | "content of file '<abc>'"
+        "providers.fileContents(layout.projectDirectory.file('abc')).asBytes" | "content of file '<abc>'"
+        "providers.fileContents(objects.fileProperty()).asText"               | "content of an unset file"
+        "providers.environmentVariable(objects.property(String))"             | "an environment variable with an unset name"
+        "providers.systemProperty(objects.property(String))"                  | "a system property with an unset name"
+        "providers.gradleProperty(providers.provider { 'abc' })"              | "Gradle property 'abc'"
+        "providers.gradleProperty(objects.property(String))"                  | "a Gradle property with an unset name"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "error message for missing value of mapped provider names the source of #sourceExpression"() {
+        buildFile """
+            def provider = ${sourceExpression}.map { it.toString() }
 
             tasks.register('run') {
                 doLast {
@@ -293,7 +327,48 @@ class ProviderIntegrationTest extends AbstractIntegrationSpec {
         failure.assertHasDescription("Execution failed for task ':run' (registered in build file 'build.gradle').")
         failure.assertHasCause("""Cannot query the value of this provider because it has no value available.
 The value of this provider is derived from:
+  - ${withTestFilePath(expectedSource)}""")
+
+        where:
+        sourceExpression                                                      | expectedSource
+        "providers.environmentVariable('ABC')"                                | "environment variable 'ABC'"
+        "providers.systemProperty('abc')"                                     | "system property 'abc'"
+        "providers.gradleProperty('abc')"                                     | "Gradle property 'abc'"
+        "providers.fileContents(layout.projectDirectory.file('abc')).asText"  | "content of file '<abc>'"
+        "providers.fileContents(layout.projectDirectory.file('abc')).asBytes" | "content of file '<abc>'"
+        "providers.fileContents(objects.fileProperty()).asText"               | "content of an unset file"
+        "providers.environmentVariable(objects.property(String))"             | "an environment variable with an unset name"
+        "providers.systemProperty(objects.property(String))"                  | "a system property with an unset name"
+        "providers.gradleProperty(providers.provider { 'abc' })"              | "Gradle property 'abc'"
+        "providers.gradleProperty(objects.property(String))"                  | "a Gradle property with an unset name"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "error message for missing key set of map property names the source of a missing entry"() {
+        buildFile """
+            def map = objects.mapProperty(String, String)
+            map.put('k', providers.environmentVariable('ABC'))
+            def keys = map.keySet()
+
+            tasks.register('run') {
+                doLast {
+                    keys.get()
+                }
+            }
+        """
+
+        when:
+        fails 'run'
+
+        then:
+        if (GradleContextualExecuter.isConfigCache()) {
+            // The key set is calculated when the configuration cache entry is stored, which does not keep where a missing value comes from
+            failure.assertHasCause("Cannot query the value of this provider because it has no value available.")
+        } else {
+            failure.assertHasCause("""Cannot query the value of this provider because it has no value available.
+The value of this provider is derived from:
   - environment variable 'ABC'""")
+        }
     }
 
     def "zipped provider is live"() {
@@ -457,5 +532,9 @@ The value of this provider is derived from:
 
         then:
         failureCauseContains("Circular evaluation detected")
+    }
+
+    private String withTestFilePath(String expectedSource) {
+        expectedSource.replace("<abc>", file("abc").absolutePath)
     }
 }

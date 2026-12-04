@@ -534,7 +534,7 @@ service: closed with value 10001
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
-            details == "This property isn't marked as optional and no value has been configured"
+            details == "This property isn't marked as optional and its value is missing"
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
             additionalData.asMap == [
                 'typeName': 'Consumer',
