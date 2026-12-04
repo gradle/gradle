@@ -205,6 +205,10 @@ include::sample[dir="snippets/reference/platforms/native/swift-basic/kotlin",fil
 include::sample[dir="snippets/reference/platforms/native/swift-basic/groovy",files="build.gradle[tags=swift-select-target-machines]"]
 ====
 
+You can select the `x86`, `x86_64`, or `ARM64` architecture for each operating system.
+For example, `machines.macOS.ARM64` targets Apple silicon Macs.
+Building for an architecture other than the host architecture requires an installed tool chain capable of targeting that architecture.
+
 [[sec:swift_packaging]]
 == Packaging and publishing
 
