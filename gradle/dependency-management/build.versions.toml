@@ -41,13 +41,13 @@ guava = { module = "com.google.guava:guava", version = "33.8.0-jre" }
 hamcrest = { group = "org.hamcrest", name = "hamcrest", version.ref = "hamcrest" }
 ideaExtPlugin = { module = "gradle.plugin.org.jetbrains.gradle.plugin.idea-ext:gradle-idea-ext", version = "1.3" }
 jacksonBom = { module = "com.fasterxml.jackson:jackson-bom", version = "2.23.0" }
-jakartaXml = { module = "jakarta.xml.bind:jakarta.xml.bind-api", version = "4.0.2" }
+jakartaXml = { module = "jakarta.xml.bind:jakarta.xml.bind-api", version = "4.0.5" }
 japiCmpPlugin = { module = "me.champeau.gradle:japicmp-gradle-plugin", version = "0.4.6" }
 javaAssist = { module = "org.javassist:javassist", version = "3.32.0-GA" }
 javaParserCore = { module = "com.github.javaparser:javaparser-core", version.ref = "javaparser" }
 javaParserSymbolSolver = { module = "com.github.javaparser:javaparser-symbol-solver-core", version.ref = "javaparser" }
 javaPoet = { module = "com.squareup:javapoet", version.ref = "javaPoet" }
-jaxb = { module = "com.sun.xml.bind:jaxb-impl", version = "4.0.9" }
+jaxb = { module = "org.glassfish.jaxb:jaxb-runtime", version = "4.0.9" }
 jhighlight = { module = "com.uwyn:jhighlight", version = "1.0" }
 jmhPlugin = { module = "me.champeau.jmh:jmh-gradle-plugin", version = "0.7.3" }
 jsoup = { module = "org.jsoup:jsoup", version = "1.23.2" }
