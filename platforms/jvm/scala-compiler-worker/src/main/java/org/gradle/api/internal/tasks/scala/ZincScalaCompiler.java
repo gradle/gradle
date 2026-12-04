@@ -37,6 +37,7 @@ import sbt.internal.inc.MappedFileConverter;
 import sbt.internal.inc.ScalaInstance;
 import sbt.internal.inc.Stamps;
 import scala.Option;
+import scala.collection.immutable.ListMap;
 import scala.jdk.javaapi.CollectionConverters;
 import xsbti.FileConverter;
 import xsbti.T2;
@@ -63,8 +64,9 @@ import xsbti.compile.TransactionalManagerType;
 
 import javax.inject.Inject;
 import java.io.File;
-import java.util.Collections;
+import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -77,6 +79,8 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
     private final ScalaInstance scalaInstance;
     private final ScalaCompiler scalaCompiler;
     private final AnalysisStoreProvider analysisStoreProvider;
+    private static final String PROJECT_ROOT = "BASE";
+    private static final String GRADLE_USER_HOME_ROOT = "GRADLE_USER_HOME";
 
     private final MapBackedCache<VirtualFile, DefinesClass> definesClassCache = new MapBackedCache<>(new ConcurrentHashMap<>());
 
@@ -101,8 +105,8 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
         List<String> scalacOptions = new ZincScalaCompilerArgumentsGenerator().generate(spec);
         List<String> javacOptions = new JavaCompilerArgumentsBuilder(spec).includeClasspath(false).noEmptySourcePath().build();
 
-        // Record paths relative to the project directory, so the cached analysis is relocatable
-        FileConverter converter = new MappedFileConverter(scala.collection.immutable.Map.from(CollectionConverters.asScala(Collections.singletonMap("BASE", spec.getWorkingDir().toPath()))), true);
+        Map<String, Path> roots = relocatableRoots(spec);
+        FileConverter converter = new MappedFileConverter(ListMap.from(CollectionConverters.asScala(roots)), true);
 
         List<VirtualFile> classpath = new LinkedList<>();
         for (File classpathEntry : spec.getCompileClasspath()){
@@ -129,7 +133,7 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
             analysisStore = Optional.empty();
             classFileManagerType = IncOptions.defaultClassFileManagerType();
         } else {
-            analysisStore = Optional.of(analysisStoreProvider.get(analysisFile));
+            analysisStore = Optional.of(new RelocatableOptionsAnalysisStore(analysisStoreProvider.get(analysisFile), roots));
             classFileManagerType = Optional.of(TransactionalManagerType.of(spec.getClassfileBackupDir(), new SbtLoggerAdapter()));
         }
 
@@ -185,6 +189,25 @@ public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
             return new AuxiliaryClassFiles[]{TastyFiles.instance()};
         }
         return new AuxiliaryClassFiles[0];
+    }
+
+    /**
+     * The directories that the analysis refers to by name, so the cached analysis is relocatable.
+     * Files outside of them, like the ones of a local file repository, keep their absolute path.
+     */
+    private static Map<String, Path> relocatableRoots(ScalaJavaJointCompileSpec spec) {
+        Path projectDir = spec.getWorkingDir().toPath();
+        Path gradleUserHomeDir = spec.getGradleUserHomeDir().toPath();
+        // The first root containing a file is used, so the nested one has to come first
+        Map<String, Path> roots = new LinkedHashMap<>();
+        if (gradleUserHomeDir.startsWith(projectDir)) {
+            roots.put(GRADLE_USER_HOME_ROOT, gradleUserHomeDir);
+            roots.put(PROJECT_ROOT, projectDir);
+        } else {
+            roots.put(PROJECT_ROOT, projectDir);
+            roots.put(GRADLE_USER_HOME_ROOT, gradleUserHomeDir);
+        }
+        return roots;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

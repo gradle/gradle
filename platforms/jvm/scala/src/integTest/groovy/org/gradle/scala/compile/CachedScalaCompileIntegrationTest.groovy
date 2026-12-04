@@ -184,12 +184,13 @@ class CachedScalaCompileIntegrationTest extends AbstractCachedCompileIntegration
         when:
         // Make sure we notice when classes are recompiled
         classes.all*.compiledClass*.makeOlder()
+        def lastModified = classes.allClassesLastModified
         classes.independentClassSource.change()
         withBuildCache().run compilationTask
 
         then:
         executedAndNotSkipped compilationTask
-        recompiled(classes.allClassesLastModified, old(classes.allClassesLastModified)) == [false, false, true]
+        recompiled(classes.allClassesLastModified, lastModified) == [false, false, true]
         classes.analysisFile.assertIsFile()
     }
 
@@ -222,13 +223,57 @@ class CachedScalaCompileIntegrationTest extends AbstractCachedCompileIntegration
         when:
         // Make sure we notice when classes are recompiled
         classes.all*.compiledClass*.makeOlder()
+        def lastModified = classes.allClassesLastModified
         classes.independentClassSource.change()
         executer.inDirectory(relocatedDir)
         withBuildCache().run compilationTask
 
         then:
         executedAndNotSkipped compilationTask
-        recompiled(classes.allClassesLastModified, old(classes.allClassesLastModified)) == [false, false, true]
+        recompiled(classes.allClassesLastModified, lastModified) == [false, false, true]
+    }
+
+    def "compilation is incremental after loading from cache with another Gradle user home"() {
+        def originalDir = testDirectory.file('original')
+        setupProjectInDirectory(originalDir)
+        def originalClasses = new ScalaCompilationFixture(originalDir)
+        originalClasses.baseline()
+
+        when:
+        def originalUserHome = testDirectory.file('original-user-home')
+        executer.inDirectory(originalDir).withGradleUserHomeDir(originalUserHome)
+        withBuildCache().run compilationTask
+
+        then:
+        executedAndNotSkipped compilationTask
+
+        when:
+        def relocatedDir = testDirectory.file('relocated')
+        def relocatedUserHome = testDirectory.file('relocated-user-home')
+        setupProjectInDirectory(relocatedDir)
+        def classes = new ScalaCompilationFixture(relocatedDir)
+        classes.baseline()
+        originalDir.deleteDir()
+        // The dependencies are not available in their original location anymore
+        originalUserHome.deleteDir()
+        executer.inDirectory(relocatedDir).withGradleUserHomeDir(relocatedUserHome)
+        withBuildCache().run compilationTask
+
+        then:
+        skipped compilationTask
+        classes.analysisFile.assertIsFile()
+
+        when:
+        // Make sure we notice when classes are recompiled
+        classes.all*.compiledClass*.makeOlder()
+        def lastModified = classes.allClassesLastModified
+        classes.independentClassSource.change()
+        executer.inDirectory(relocatedDir).withGradleUserHomeDir(relocatedUserHome)
+        withBuildCache().run compilationTask
+
+        then:
+        executedAndNotSkipped compilationTask
+        recompiled(classes.allClassesLastModified, lastModified) == [false, false, true]
     }
 
     def "stale outputs are cleaned up before the first compilation after loading from cache"() {
