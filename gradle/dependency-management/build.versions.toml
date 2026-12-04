@@ -50,7 +50,7 @@ javaPoet = { module = "com.squareup:javapoet", version.ref = "javaPoet" }
 jaxb = { module = "org.glassfish.jaxb:jaxb-runtime", version = "4.0.9" }
 jhighlight = { module = "com.uwyn:jhighlight", version = "1.0" }
 jmhPlugin = { module = "me.champeau.jmh:jmh-gradle-plugin", version = "0.7.3" }
-jsoup = { module = "org.jsoup:jsoup", version = "1.23.2" }
+jsoup = { module = "org.jsoup:jsoup", version = "1.24.1" }
 jspecify = { module = "org.jspecify:jspecify", version = "1.0.0" }
 junit = { group = "junit", name = "junit", version = "4.13.2!!" } # keep JUnit 4 transitive we have sometimes up to date
 junitBom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
