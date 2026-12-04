@@ -24,6 +24,7 @@ import org.gradle.model.internal.manage.schema.ModelSchema
 import org.gradle.model.internal.type.ModelType
 import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 
 import java.beans.Introspector
 import java.util.concurrent.CopyOnWriteArraySet
@@ -43,18 +44,18 @@ class DefaultModelSchemaStoreTest extends ConcurrentSpec {
     }
 
     def "each thread receives same schema object"() {
+        def gate = new ContentionGate()
+        def gatedStore = new DefaultModelSchemaStore({ type, cache -> gate.hold { extractor.extract(type, cache) } } as ModelSchemaExtractor)
         def seen = new CopyOnWriteArraySet()
 
         when:
         async {
-            5.times {
-                start {
-                    seen << store.getSchema(SimpleManagedType)
-                }
-            }
+            2.times { start { seen << gatedStore.getSchema(SimpleManagedType) } }
+            gate.awaitContention()
         }
 
         then:
+        gate.entries == 1
         seen.size() == 1
     }
 

@@ -22,6 +22,7 @@ import org.gradle.internal.service.scopes.ParallelListener
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.service.scopes.StatefulListener
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 import spock.lang.Ignore
 import spock.lang.Issue
 import spock.lang.Timeout
@@ -255,11 +256,13 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
 
     def notifyBlocksWhenAnotherThreadIsNotifyingOnTheSameType() {
         given:
+        def gate = new ContentionGate()
         def listener1 = { String p ->
             if (p == "a") {
                 instant.aReceived
-                thread.block()
-                instant.aHandled
+                gate.hold {
+                    instant.aHandled
+                }
             } else {
                 instant.bReceived
             }
@@ -277,6 +280,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
                 thread.blockUntil.aReceived
                 broadcaster.foo("b")
             }
+            gate.awaitContention()
         }
 
         then:
@@ -349,10 +353,12 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
 
     def notifyBlocksWhenAnotherThreadIsNotifyingTheSameListenerWithDifferentType() {
         given:
+        def gate = new ContentionGate()
         def listener = [foo: { String p ->
             instant.aReceived
-            thread.block()
-            instant.aHandled
+            gate.hold {
+                instant.aHandled
+            }
         },
                         bar: { int i ->
                             instant.bReceived
@@ -370,6 +376,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
                 thread.blockUntil.aReceived
                 manager.getBroadcaster(TestBarListener.class).bar(12)
             }
+            gate.awaitContention()
         }
 
         then:
@@ -914,10 +921,12 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
 
     def removingListenerBlocksWhileAnotherThreadIsNotifyingListener() {
         given:
+        def gate = new ContentionGate()
         def listener1 = {
             instant.received
-            thread.block()
-            instant.handled
+            gate.hold {
+                instant.handled
+            }
         } as TestFooListener
         manager.addListener(listener1)
 
@@ -926,9 +935,12 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
             start {
                 manager.getBroadcaster(TestFooListener.class).foo("param")
             }
-            thread.blockUntil.received
-            manager.removeListener(listener1)
-            instant.removed
+            start {
+                thread.blockUntil.received
+                manager.removeListener(listener1)
+                instant.removed
+            }
+            gate.awaitContention()
         }
 
         then:
