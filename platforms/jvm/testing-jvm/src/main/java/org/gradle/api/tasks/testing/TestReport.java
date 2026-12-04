@@ -17,14 +17,18 @@
 package org.gradle.api.tasks.testing;
 
 import org.gradle.api.DefaultTask;
+import org.gradle.api.Incubating;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.internal.tasks.testing.report.generic.DefaultCustomHtmlReportEntries;
 import org.gradle.api.internal.tasks.testing.report.generic.GenericHtmlTestReportGenerator;
+import org.gradle.api.internal.tasks.testing.report.generic.IsolatedCustomEntry;
 import org.gradle.api.internal.tasks.testing.report.generic.MetadataRendererRegistry;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.tasks.IgnoreEmptyDirectories;
 import org.gradle.api.tasks.InputFiles;
 import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
@@ -42,7 +46,6 @@ import javax.inject.Inject;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
@@ -109,6 +112,16 @@ public abstract class TestReport extends DefaultTask {
     @PathSensitive(PathSensitivity.NONE)
     public abstract ConfigurableFileCollection getTestResults();
 
+    /**
+     * The custom entries of the HTML report.
+     *
+     * @return the custom entries
+     * @since 9.10.0
+     */
+    @Incubating
+    @Nested
+    public abstract CustomHtmlReportEntries getCustomHtmlReportEntries();
+
     @TaskAction
     void generateReport() {
         try {
@@ -121,7 +134,8 @@ public abstract class TestReport extends DefaultTask {
             }
 
             Path reportsDir = getDestinationDirectory().get().getAsFile().toPath();
-            getObjectFactory().newInstance(GenericHtmlTestReportGenerator.class, reportsDir, Collections.emptyList()).generate(resultDirsAsPaths);
+            List<IsolatedCustomEntry> customEntries = ((DefaultCustomHtmlReportEntries) getCustomHtmlReportEntries()).isolate();
+            getObjectFactory().newInstance(GenericHtmlTestReportGenerator.class, reportsDir, customEntries).generate(resultDirsAsPaths);
         } catch (Exception e) {
             throw new RuntimeException("Could not write test report for results in " + getTestResults().getFiles(), e);
         }

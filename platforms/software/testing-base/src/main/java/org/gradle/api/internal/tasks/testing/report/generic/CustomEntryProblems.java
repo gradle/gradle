@@ -32,6 +32,7 @@ public enum CustomEntryProblems {
     INVALID_ENTRY_NAME("Invalid custom test report entry name"),
     DUPLICATE_ENTRY_NAME("Duplicate custom test report entry name"),
     REGISTRATION_FAILED("Custom test report entry cannot be registered"),
+    CUSTOM_TEST_REPORTER("Custom test report entries cannot be used with a custom TestReporter"),
     RENDERING_FAILED("Custom test report entry cannot be rendered");
 
     private static final String DOCUMENTATION = new DocumentationRegistry().getDocumentationFor(
