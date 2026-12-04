@@ -569,6 +569,7 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
         private static final String RETURN_VOID_FROM_EXCEPTION_MODEL_OBJECT_STRING = getMethodDescriptor(VOID_TYPE, EXCEPTION_TYPE, MODEL_OBJECT_TYPE, STRING_TYPE);
         private static final String RETURN_OBJECT_FROM_TYPE = getMethodDescriptor(OBJECT_TYPE, JAVA_LANG_REFLECT_TYPE);
         private static final String RETURN_OBJECT_FROM_OBJECT_MODEL_OBJECT_STRING = getMethodDescriptor(OBJECT_TYPE, OBJECT_TYPE, MODEL_OBJECT_TYPE, STRING_TYPE);
+        private static final String RETURN_OBJECT_FROM_OBJECT_OBJECT_STRING = getMethodDescriptor(OBJECT_TYPE, OBJECT_TYPE, OBJECT_TYPE, STRING_TYPE);
         private static final String RETURN_OBJECT_FROM_MODEL_OBJECT_STRING_CLASS = getMethodDescriptor(OBJECT_TYPE, MODEL_OBJECT_TYPE, STRING_TYPE, CLASS_TYPE);
         private static final String RETURN_OBJECT_FROM_MODEL_OBJECT_STRING_CLASS_CLASS = getMethodDescriptor(OBJECT_TYPE, MODEL_OBJECT_TYPE, STRING_TYPE, CLASS_TYPE, CLASS_TYPE);
         private static final String RETURN_OBJECT_FROM_MODEL_OBJECT_STRING_CLASS_CLASS_CLASS = getMethodDescriptor(OBJECT_TYPE, MODEL_OBJECT_TYPE, STRING_TYPE, CLASS_TYPE, CLASS_TYPE, CLASS_TYPE);
@@ -1478,6 +1479,26 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
             addSetterForProperty(property, setter);
         }
 
+        @Override
+        public void applyOwnerProvidedStateToProperty(PropertyMetadata property) {
+            // GENERATE private Object <property-field-name>;
+            addField(ACC_PRIVATE, propFieldName(property), OBJECT_TYPE);
+        }
+
+        @Override
+        public void applyOwnerProvidedStateToGetter(PropertyMetadata property, Method getter) {
+            // GENERATE public <type> <getter>() { return (<type>) ManagedObjectFactory.ownerProvidedValue(<field>, this, <property-name>) }
+            Type returnType = getType(getter.getReturnType());
+            addGetter(getter.getName(), returnType, getMethodDescriptor(returnType), methodVisitor -> new MethodVisitorScope(methodVisitor) {{
+                _ALOAD(0);
+                _GETFIELD(generatedType, propFieldName(property), OBJECT_TYPE);
+                _ALOAD(0);
+                _LDC(property.getName());
+                _INVOKESTATIC(MANAGED_OBJECT_FACTORY_TYPE, "ownerProvidedValue", RETURN_OBJECT_FROM_OBJECT_OBJECT_STRING);
+                _CHECKCAST(returnType);
+            }});
+        }
+
         private void addSetterForProperty(PropertyMetadata property, Method setter) {
             // GENERATE public void <setter>(<type> value) { <field> == value }
             Type fieldType = getType(property.getType());
@@ -2189,6 +2210,14 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
 
         @Override
         public void applyReadOnlyManagedStateToGetter(PropertyMetadata property, Method getter, boolean applyRole) {
+        }
+
+        @Override
+        public void applyOwnerProvidedStateToProperty(PropertyMetadata property) {
+        }
+
+        @Override
+        public void applyOwnerProvidedStateToGetter(PropertyMetadata property, Method getter) {
         }
 
         @Override

@@ -249,10 +249,10 @@ class JavaCompileParametersPluginsIntegrationTest extends AbstractIntegrationSpe
         """
 
         when:
-        def result = executer.withTasks("narrow", "--dry-run").run()
+        succeeds("narrow", "--dry-run")
 
         then:
-        result.assertOutputContains("narrowed: x 11")
+        outputContains("narrowed: x 11")
 
         where:
         description                  | annotation
@@ -278,7 +278,173 @@ class JavaCompileParametersPluginsIntegrationTest extends AbstractIntegrationSpe
         fails("narrow", "--dry-run")
 
         then:
-        failure.assertHasCause("Cannot have abstract method NarrowCompile.getParameters(): MyParameters.")
+        failure.assertHasCause("Cannot have abstract method NarrowCompile.getParameters(): MyParameters. The parameters belong to org.gradle.api.tasks.compile.JavaCompile and cannot be narrowed by NarrowCompile: Gradle cannot create MyParameters. Declare the properties on the task itself instead.")
+    }
+
+    def "the task action uses the value of an overridden eager getter, not parameters"() {
+        file("buildSrc/src/main/java/OverridingCompile.java") << """
+            import org.gradle.api.tasks.Input;
+            import org.gradle.api.tasks.compile.JavaCompile;
+
+            public abstract class OverridingCompile extends JavaCompile {
+                @Override
+                @Input
+                public String getSourceCompatibility() {
+                    return "11";
+                }
+
+                @Override
+                @Input
+                public String getTargetCompatibility() {
+                    return "11";
+                }
+            }
+        """
+        buildFile """
+            plugins { id 'java' }
+
+            tasks.register('overriding', OverridingCompile) {
+                source = fileTree('src/main/java')
+                classpath = files()
+                destinationDirectory = layout.buildDirectory.dir('overriding')
+                parameters.configure {
+                    sourceCompatibility = '17'
+                    targetCompatibility = '17'
+                }
+                println("parameters: " + parameters.targetCompatibility.get() + " input: " + inputs.properties.targetCompatibility)
+            }
+        """
+
+        when:
+        succeeds("overriding")
+
+        then:
+        outputContains("parameters: 17 input: 11")
+        // The class file major version of Java 11
+        def bytes = file("build/overriding/Main.class").bytes
+        ((bytes[6] << 8) | bytes[7]) == 55
+    }
+
+    def "a getter that fails when Gradle attaches the outputs at construction fails task creation"() {
+        buildFile """
+            @org.gradle.api.model.ManagedType
+            interface ThrowingParameters extends TaskParameters {
+                RegularFileProperty getOut()
+            }
+
+            abstract class ThrowingTask extends DefaultTask {
+                @Internal
+                abstract ThrowingParameters getParameters()
+
+                @OutputFile
+                RegularFileProperty getOut() {
+                    throw new IllegalStateException("broken getter")
+                }
+            }
+
+            tasks.register('throwing', ThrowingTask)
+        """
+
+        when:
+        fails("throwing")
+
+        then:
+        failure.assertHasCause("Could not create task ':throwing'.")
+        failure.assertHasCause("Could not create task of type 'ThrowingTask'.")
+        failure.assertHasCause("broken getter")
+    }
+
+    def "a second producer for a backing property is an error"() {
+        buildFile """
+            import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty
+
+            interface Shared {
+                RegularFileProperty getOut()
+            }
+
+            @org.gradle.api.model.ManagedType
+            interface OwnParameters extends TaskParameters {
+                Property<String> getText()
+            }
+
+            abstract class SharingTask extends DefaultTask {
+                @Internal
+                abstract OwnParameters getParameters()
+
+                @Internal
+                final Shared shared
+
+                @javax.inject.Inject
+                SharingTask(Shared shared) {
+                    this.shared = shared
+                }
+
+                @OutputFile
+                @BackedByLazyProperty("shared.out")
+                File getOut() {
+                    return shared.out.get().asFile
+                }
+            }
+
+            def shared = objects.newInstance(Shared)
+            shared.out = layout.buildDirectory.file('shared.txt')
+            tasks.register('first', SharingTask, shared)
+            tasks.register('second', SharingTask, shared)
+            tasks.register('both') {
+                dependsOn('first', 'second')
+            }
+            tasks.register('consumer') {
+                def location = shared.out
+                inputs.files(location)
+                doLast { }
+            }
+        """
+
+        when:
+        fails("both", "consumer")
+
+        then:
+        failure.assertHasCause("Could not create task ':second'.")
+        failure.assertHasCause("Property 'out' is already declared as an output property of task ':first' (type SharingTask). Cannot also declare it as an output property of task ':second' (type SharingTask).")
+    }
+
+
+    def "a backing path through an object that is set after construction fails task creation"() {
+        buildFile """
+            import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty
+
+            interface Shared {
+                RegularFileProperty getOut()
+            }
+
+            @org.gradle.api.model.ManagedType
+            interface OwnParameters extends TaskParameters {
+                Property<String> getText()
+            }
+
+            abstract class LateTask extends DefaultTask {
+                @Internal
+                abstract OwnParameters getParameters()
+
+                @Internal
+                Shared shared
+
+                @OutputFile
+                @BackedByLazyProperty("shared.out")
+                File getOut() {
+                    return shared.out.get().asFile
+                }
+            }
+
+            def shared = objects.newInstance(Shared)
+            tasks.register('late', LateTask) { it.shared = shared }
+        """
+
+        when:
+        fails("late")
+
+        then:
+        failure.assertHasCause("Cannot resolve @BackedByLazyProperty(\"shared.out\") of LateTask.getOut(): segment 'shared' is null.")
     }
 
 }

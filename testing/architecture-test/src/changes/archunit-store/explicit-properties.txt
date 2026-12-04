@@ -27,8 +27,6 @@ Method <org.gradle.api.tasks.JavaExec.getExecutionResult()> is not abstract
 Method <org.gradle.api.tasks.JavaExec.getJvmArguments()> is not abstract
 Method <org.gradle.api.tasks.JavaExec.getWorkingDirectory()> is not abstract
 Method <org.gradle.api.tasks.Sync.getDestinationDirectory()> is not abstract
-Method <org.gradle.api.tasks.bundling.AbstractArchiveTask.getArchiveFile()> is not abstract
-Method <org.gradle.api.tasks.bundling.War.getClasspath()> is not abstract
 Method <org.gradle.api.tasks.compile.GroovyCompile.getClasspath()> is not abstract
 Method <org.gradle.api.tasks.compile.GroovyCompile.getGroovyClasspath()> is not abstract
 Method <org.gradle.api.tasks.compile.GroovyCompile.getSource()> is not abstract

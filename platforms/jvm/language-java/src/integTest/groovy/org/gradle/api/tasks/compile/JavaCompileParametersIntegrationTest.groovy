@@ -598,25 +598,24 @@ class JavaCompileParametersIntegrationTest extends AbstractIntegrationSpec {
                 options.fork = true
                 options.forkOptions.executable = new File(new File(System.getProperty('java.home'), 'bin'), 'javac').absolutePath
             }
-            tasks.register('walk') {
-                doLast {
-                    def task = tasks.compileJava
-                    def walker = gradle.services.get(org.gradle.internal.properties.bean.PropertyWalker)
-                    def names = new TreeSet()
-                    def visitor = java.lang.reflect.Proxy.newProxyInstance(getClass().classLoader, [org.gradle.internal.properties.PropertyVisitor] as Class[]) { proxy, method, args ->
-                        if (method.name.startsWith('visit') && args && args[0] instanceof String) {
-                            names << (method.name + ' ' + args[0])
-                        }
-                        null
+            // Walks at configuration time, so that the test also runs with the configuration cache
+            gradle.projectsEvaluated {
+                def task = tasks.compileJava
+                def walker = gradle.services.get(org.gradle.internal.properties.bean.PropertyWalker)
+                def names = new TreeSet()
+                def visitor = java.lang.reflect.Proxy.newProxyInstance(getClass().classLoader, [org.gradle.internal.properties.PropertyVisitor] as Class[]) { proxy, method, args ->
+                    if (method.name.startsWith('visit') && args && args[0] instanceof String) {
+                        names << (method.name + ' ' + args[0])
                     }
-                    walker.visitProperties(task, org.gradle.internal.reflect.validation.TypeValidationContext.NOOP, visitor)
-                    names.each { println("PROP " + it) }
+                    null
                 }
+                walker.visitProperties(task, org.gradle.internal.reflect.validation.TypeValidationContext.NOOP, visitor)
+                names.each { println("PROP " + it) }
             }
         """
 
         when:
-        succeeds("walk")
+        succeeds("help")
 
         then:
         def names = output.readLines().findAll { it.startsWith("PROP ") }.collect { it.substring(5) }
