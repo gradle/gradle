@@ -20,6 +20,7 @@ import org.gradle.initialization.BuildCancellationToken
 import org.gradle.internal.logging.progress.ProgressLogger
 import org.gradle.internal.logging.progress.ProgressLoggerFactory
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 import org.gradle.tooling.internal.consumer.ConnectionParameters
 import org.gradle.tooling.internal.consumer.Distribution
 import org.gradle.tooling.internal.consumer.connection.ConsumerConnection
@@ -36,22 +37,26 @@ public class SynchronizedToolingImplementationLoaderTest extends ConcurrentSpec 
     def loader = new SynchronizedToolingImplementationLoader(target)
 
     def "blocks and reports progress when busy"() {
+        def gate = new ContentionGate()
+
         when:
-        start {
-            loader.create(distro, factory, _ as InternalBuildProgressListener, params, cancellationToken)
-        }
         async {
-            thread.blockUntil.busy
-            loader.create(distro, factory, _ as InternalBuildProgressListener, params, cancellationToken)
+            start {
+                loader.create(distro, factory, _ as InternalBuildProgressListener, params, cancellationToken)
+            }
+            start {
+                loader.create(distro, factory, _ as InternalBuildProgressListener, params, cancellationToken)
+            }
+            gate.awaitContention()
         }
 
         then:
         instant.idle < instant.created
         1 * target.create(distro, factory, _ as InternalBuildProgressListener, params, cancellationToken) >> {
-            instant.busy
-            thread.block()
-            instant.idle
-            Stub(ConsumerConnection)
+            gate.hold {
+                instant.idle
+                Stub(ConsumerConnection)
+            }
         }
         1 * target.create(distro, factory, _ as InternalBuildProgressListener, params, cancellationToken) >> {
             instant.created
