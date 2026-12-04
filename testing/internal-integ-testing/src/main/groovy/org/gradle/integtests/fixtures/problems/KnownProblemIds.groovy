@@ -117,6 +117,7 @@ class KnownProblemIds {
         'Verification:Testing:Invalid custom test report entry name': ['Invalid custom test report entry name'],
         'Verification:Testing:Duplicate custom test report entry name': ['Duplicate custom test report entry name'],
         'Verification:Testing:Custom test report entry cannot be registered': ['Custom test report entry cannot be registered'],
+        'Verification:Testing:Custom test report entries cannot be used with a custom TestReporter': ['Custom test report entries cannot be used with a custom TestReporter'],
         'Verification:Testing:Custom test report entry cannot be rendered': ['Custom test report entry cannot be rendered'],
         'Gradle:Build Logic:Detached configuration cannot extend other configurations': ['Detached configuration cannot extend other configurations'],
         'Gradle:Build Definition:Duplicate project feature registration': ['Duplicate project feature registration'],

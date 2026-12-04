@@ -17,6 +17,7 @@
 package org.gradle.api.tasks.testing;
 
 import com.google.common.base.Joiner;
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
@@ -48,7 +49,10 @@ import org.gradle.api.internal.tasks.testing.logging.TestEventLogger;
 import org.gradle.api.internal.tasks.testing.logging.TestExceptionFormatter;
 import org.gradle.api.internal.tasks.testing.logging.TestWorkerProgressListener;
 import org.gradle.api.internal.tasks.testing.report.TestReporter;
+import org.gradle.api.internal.tasks.testing.report.generic.CustomEntryProblems;
+import org.gradle.api.internal.tasks.testing.report.generic.DefaultCustomHtmlReportEntries;
 import org.gradle.api.internal.tasks.testing.report.generic.GenericHtmlTestReportGenerator;
+import org.gradle.api.internal.tasks.testing.report.generic.IsolatedCustomEntry;
 import org.gradle.api.internal.tasks.testing.report.generic.JunitXmlTestReportGenerator;
 import org.gradle.api.internal.tasks.testing.report.generic.TestTreeModelResultsProvider;
 import org.gradle.api.internal.tasks.testing.results.StateTrackingTestResultProcessor;
@@ -60,6 +64,7 @@ import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTe
 import org.gradle.api.invocation.Gradle;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.Property;
 import org.gradle.api.reporting.DirectoryReport;
 import org.gradle.api.reporting.Reporting;
@@ -102,7 +107,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -275,7 +279,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     /**
      * Sets the test reporter to use for generating reports.
      *
-     * @deprecated Only present for compatibility with cashapp/paparazzi. No replacement.
+     * @deprecated Only present for compatibility with cashapp/paparazzi. No direct replacement, but custom entries may cover your use case.
      */
     @Deprecated
     void setTestReporter(TestReporter testReporter) {
@@ -647,7 +651,20 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
         DirectoryReport html = reports.getHtml();
         File outputLocation = html.getOutputLocation().get().getAsFile();
         if (html.getRequired().get()) {
+            DefaultCustomHtmlReportEntries entries = (DefaultCustomHtmlReportEntries) reports.getCustomHtmlReportEntries();
             if (testReporter != null) {
+                if (!entries.isEmpty()) {
+                    IllegalStateException failure = new IllegalStateException(
+                        "Cannot add custom entries to the HTML test report of " + this + ", as it uses a custom TestReporter."
+                    );
+                    throw CustomEntryProblems.createFailure(
+                        getServices().get(Problems.class),
+                        failure,
+                        CustomEntryProblems.CUSTOM_TEST_REPORTER,
+                        failure.getMessage(),
+                        ImmutableList.of("Remove the custom TestReporter.", "Remove the custom entries of the HTML report.")
+                    );
+                }
                 // Map results for legacy reporting interface
                 reportGenerators.add(new CustomTestReportingGenerator(
                     outputLocation,
@@ -655,7 +672,8 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
                     getServices().get(SerializableTestResult.Codec.class)
                 ));
             } else {
-                reportGenerators.add(getObjectFactory().newInstance(GenericHtmlTestReportGenerator.class, outputLocation.toPath(), Collections.emptyList()));
+                List<IsolatedCustomEntry> customEntries = entries.isolate();
+                reportGenerators.add(getObjectFactory().newInstance(GenericHtmlTestReportGenerator.class, outputLocation.toPath(), customEntries));
             }
         } else {
             getLogger().info("Test report disabled, omitting generation of the HTML test report.");
