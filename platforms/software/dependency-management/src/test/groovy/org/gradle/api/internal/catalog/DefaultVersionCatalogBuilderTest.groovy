@@ -219,7 +219,7 @@ class DefaultVersionCatalogBuilderTest extends AbstractVersionCatalogTest {
         VersionCatalogProblemId.UNDEFINED_ALIAS_REFERENCE
     )
     def "fails building the model if a bundle references a non-existing alias"() {
-        builder.library("guava", "com.google.guava:guava:17.0")
+        builder.library("guava", "com.google.guava:guava:33.8.0-jre")
         builder.bundle("toto", ["foo"])
 
         when:
@@ -238,7 +238,7 @@ class DefaultVersionCatalogBuilderTest extends AbstractVersionCatalogTest {
     }
 
     def "normalizes alias separators to dot"() {
-        builder.library("guava", "com.google.guava:guava:17.0")
+        builder.library("guava", "com.google.guava:guava:33.8.0-jre")
         builder.library("groovy", "org.codehaus.groovy", "groovy").version {
             it.strictly("3.0.5")
         }
@@ -255,7 +255,7 @@ class DefaultVersionCatalogBuilderTest extends AbstractVersionCatalogTest {
         model.getBundle("groovy").components == ["groovy", "groovy.json"]
 
         model.libraryAliases == ["groovy", "groovy.json", "guava"]
-        model.getDependencyData("guava").version.requiredVersion == '17.0'
+        model.getDependencyData("guava").version.requiredVersion == '33.8.0-jre'
         model.getDependencyData("groovy").version.strictVersion == '3.0.5'
         model.getDependencyData("groovy-json").version.strictVersion == ''
         model.getDependencyData("groovy.json").version.strictVersion == ''

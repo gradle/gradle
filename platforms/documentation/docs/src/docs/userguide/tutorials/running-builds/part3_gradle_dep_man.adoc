@@ -50,7 +50,7 @@ For example:
 include::sample[dir="snippets/tutorials/running-builds/dependency-types/kotlin",files="app/build.gradle.kts[tags=dep-types]"]
 include::sample[dir="snippets/tutorials/running-builds/dependency-types/groovy",files="app/build.gradle[tags=dep-types]"]
 ====
-<1> *External dependency* — Gradle resolves `com.google.guava:guava:32.1.2-jre` from your declared repositories and adds it to this project’s compile and runtime classpaths.
+<1> *External dependency* — Gradle resolves `com.google.guava:guava:33.8.0-jre` from your declared repositories and adds it to this project’s compile and runtime classpaths.
 <2> *Project dependency* — The project depends on the sibling project `:utils`. Gradle wires task dependencies so `:utils` is built first and puts its main outputs on this project’s compile and runtime classpaths.
 <3> *Local file dependency* — Adds a local JAR only to the runtime classpath (not available at compile time).
 <4> *External dependency* — `testImplementation` is available only to the test source set (compile + runtime). It is not on the production runtime classpath.
@@ -108,7 +108,7 @@ Let's look at `libs.guava` and `libs.junit.jupiter`:
 
 [cols="10h,~,~,~"]
 |===
-| |Description | com.google.guava:guava:33.3.1-jre | org.junit.jupiter:junit-jupiter-api:5.11.3
+| |Description | com.google.guava:guava:33.8.0-jre | org.junit.jupiter:junit-jupiter-api:6.0.1
 
 |Group
 |identifier of an organization
@@ -122,8 +122,8 @@ Let's look at `libs.guava` and `libs.junit.jupiter`:
 
 |Version
 |version # to import
-|`33.3.1-jre`
-|`5.11.3`
+|`33.8.0-jre`
+|`6.0.1`
 |===
 
 [[rb_part3_step3]]
@@ -154,52 +154,50 @@ Project ':app'
 ...
 
 runtimeClasspath - Runtime classpath of source set 'main'.
-\--- com.google.guava:guava:33.3.1-jre
-     +--- com.google.guava:failureaccess:1.0.2
+\--- com.google.guava:guava:33.8.0-jre
+     +--- com.google.guava:failureaccess:1.0.3
      +--- com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava
-     +--- com.google.code.findbugs:jsr305:3.0.2
-     +--- org.checkerframework:checker-qual:3.43.0
-     +--- com.google.errorprone:error_prone_annotations:2.28.0
-     \--- com.google.j2objc:j2objc-annotations:3.0.0
+     +--- org.jspecify:jspecify:1.0.1
+     +--- com.google.errorprone:error_prone_annotations:2.52.0
+     \--- com.google.j2objc:j2objc-annotations:3.1
 
 testRuntimeClasspath - Runtime classpath of source set 'test'.
-+--- com.google.guava:guava:33.3.1-jre
-|    +--- com.google.guava:failureaccess:1.0.2
++--- com.google.guava:guava:33.8.0-jre
+|    +--- com.google.guava:failureaccess:1.0.3
 |    +--- com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava
-|    +--- com.google.code.findbugs:jsr305:3.0.2
-|    +--- org.checkerframework:checker-qual:3.43.0
-|    +--- com.google.errorprone:error_prone_annotations:2.28.0
-|    \--- com.google.j2objc:j2objc-annotations:3.0.0
-+--- org.junit.jupiter:junit-jupiter:5.11.3
-|    +--- org.junit:junit-bom:5.11.3
-|    |    +--- org.junit.jupiter:junit-jupiter:5.11.3 (c)
-|    |    +--- org.junit.jupiter:junit-jupiter-api:5.11.3 (c)
-|    |    +--- org.junit.jupiter:junit-jupiter-engine:5.11.3 (c)
-|    |    +--- org.junit.jupiter:junit-jupiter-params:5.11.3 (c)
-|    |    +--- org.junit.platform:junit-platform-launcher:1.11.3 (c)
-|    |    +--- org.junit.platform:junit-platform-commons:1.11.3 (c)
-|    |    \--- org.junit.platform:junit-platform-engine:1.11.3 (c)
-|    +--- org.junit.jupiter:junit-jupiter-api:5.11.3
-|    |    +--- org.junit:junit-bom:5.11.3 (*)
-|    |    +--- org.opentest4j:opentest4j:1.3.0
-|    |    \--- org.junit.platform:junit-platform-commons:1.11.3
-|    |         \--- org.junit:junit-bom:5.11.3 (*)
-|    +--- org.junit.jupiter:junit-jupiter-params:5.11.3
-|    |    +--- org.junit:junit-bom:5.11.3 (*)
-|    |    \--- org.junit.jupiter:junit-jupiter-api:5.11.3 (*)
-|    \--- org.junit.jupiter:junit-jupiter-engine:5.11.3
-|         +--- org.junit:junit-bom:5.11.3 (*)
-|         +--- org.junit.platform:junit-platform-engine:1.11.3
-|         |    +--- org.junit:junit-bom:5.11.3 (*)
-|         |    +--- org.opentest4j:opentest4j:1.3.0
-|         |    \--- org.junit.platform:junit-platform-commons:1.11.3 (*)
-|         \--- org.junit.jupiter:junit-jupiter-api:5.11.3 (*)
-\--- org.junit.platform:junit-platform-launcher -> 1.11.3
-     +--- org.junit:junit-bom:5.11.3 (*)
-     \--- org.junit.platform:junit-platform-engine:1.11.3 (*)
+|    +--- org.jspecify:jspecify:1.0.1
+|    +--- com.google.errorprone:error_prone_annotations:2.52.0
+|    \--- com.google.j2objc:j2objc-annotations:3.1
++--- org.junit.jupiter:junit-jupiter:6.0.1
+|    +--- org.junit.jupiter:junit-jupiter-engine:6.0.1
+|    |    +--- org.junit:junit-bom:6.0.1
+|    |    |    +--- org.junit.jupiter:junit-jupiter:6.0.1 (c)
+|    |    |    +--- org.junit.jupiter:junit-jupiter-api:6.0.1 (c)
+|    |    |    +--- org.junit.jupiter:junit-jupiter-engine:6.0.1 (c)
+|    |    |    +--- org.junit.jupiter:junit-jupiter-params:6.0.1 (c)
+|    |    |    +--- org.junit.platform:junit-platform-engine:6.0.1 (c)
+|    |    |    +--- org.junit.platform:junit-platform-launcher:6.0.1 (c)
+|    |    |    \--- org.junit.platform:junit-platform-commons:6.0.1 (c)
+|    |    +--- org.junit.platform:junit-platform-engine:6.0.1
+|    |    |    +--- org.junit:junit-bom:6.0.1 (*)
+|    |    |    +--- org.opentest4j:opentest4j:1.3.0
+|    |    |    \--- org.junit.platform:junit-platform-commons:6.0.1
+|    |    |         \--- org.junit:junit-bom:6.0.1 (*)
+|    |    \--- org.junit.jupiter:junit-jupiter-api:6.0.1
+|    |         +--- org.junit:junit-bom:6.0.1 (*)
+|    |         +--- org.opentest4j:opentest4j:1.3.0
+|    |         \--- org.junit.platform:junit-platform-commons:6.0.1 (*)
+|    +--- org.junit:junit-bom:6.0.1 (*)
+|    +--- org.junit.jupiter:junit-jupiter-api:6.0.1 (*)
+|    \--- org.junit.jupiter:junit-jupiter-params:6.0.1
+|         +--- org.junit:junit-bom:6.0.1 (*)
+|         \--- org.junit.jupiter:junit-jupiter-api:6.0.1 (*)
+\--- org.junit.platform:junit-platform-launcher -> 6.0.1
+     +--- org.junit:junit-bom:6.0.1 (*)
+     \--- org.junit.platform:junit-platform-engine:6.0.1 (*)
 ----
 
-The output clearly depicts that `com.google.guava:guava:33.3.1-jre` has a dependency on `com.google.guava:failureaccess:1.0.2`.
+The output clearly depicts that `com.google.guava:guava:33.8.0-jre` has a dependency on `com.google.guava:failureaccess:1.0.3`.
 
 [[rb_part3_step5]]
 == Step 5. Viewing Dependencies in a Build Scan®
@@ -245,12 +243,12 @@ image::tutorial/build-scan-dependencies.png[]
 
 As expected, we can see the declared dependencies `junit` and `guava` are used by Gradle to compile, run, and test the app.
 
-Expand `com.google.guava:guava:33.3.1-jre` and `org.junit.jupiter:junit-jupiter:5.11.3` in the window:
+Expand `com.google.guava:guava:33.8.0-jre` and `org.junit.jupiter:junit-jupiter:6.0.1` in the window:
 
 image::tutorial/build-scan-trans-dependencies.png[]
 
 There are several transitive dependencies under `junit` and `guava`.
-For example, the `com.google.code.findbugs:jsr305:3.0.2` transitive dependency comes from the `com.google.guava:guava:33.3.1-jre` dependency.
+For example, the `com.google.errorprone:error_prone_annotations:2.52.0` transitive dependency comes from the `com.google.guava:guava:33.8.0-jre` dependency.
 
 [[rb_part3_step6]]
 == Step 6. Updating Project Dependencies
@@ -266,7 +264,7 @@ Change the `guava` dependency in the version catalog to:
 ----
 [versions]
 guava = "30.0-jre"
-junit-jupiter = "5.11.3"
+junit-jupiter = "6.0.1"
 
 [libraries]
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
@@ -295,33 +293,33 @@ testRuntimeClasspath - Runtime classpath of source set 'test'.
 |    +--- org.checkerframework:checker-qual:3.5.0
 |    +--- com.google.errorprone:error_prone_annotations:2.3.4
 |    \--- com.google.j2objc:j2objc-annotations:1.3
-+--- org.junit.jupiter:junit-jupiter:5.11.3
-|    +--- org.junit:junit-bom:5.11.3
-|    |    +--- org.junit.jupiter:junit-jupiter:5.11.3 (c)
-|    |    +--- org.junit.jupiter:junit-jupiter-api:5.11.3 (c)
-|    |    +--- org.junit.jupiter:junit-jupiter-engine:5.11.3 (c)
-|    |    +--- org.junit.jupiter:junit-jupiter-params:5.11.3 (c)
-|    |    +--- org.junit.platform:junit-platform-launcher:1.11.3 (c)
-|    |    +--- org.junit.platform:junit-platform-commons:1.11.3 (c)
-|    |    \--- org.junit.platform:junit-platform-engine:1.11.3 (c)
-|    +--- org.junit.jupiter:junit-jupiter-api:5.11.3
-|    |    +--- org.junit:junit-bom:5.11.3 (*)
-|    |    +--- org.opentest4j:opentest4j:1.3.0
-|    |    \--- org.junit.platform:junit-platform-commons:1.11.3
-|    |         \--- org.junit:junit-bom:5.11.3 (*)
-|    +--- org.junit.jupiter:junit-jupiter-params:5.11.3
-|    |    +--- org.junit:junit-bom:5.11.3 (*)
-|    |    \--- org.junit.jupiter:junit-jupiter-api:5.11.3 (*)
-|    \--- org.junit.jupiter:junit-jupiter-engine:5.11.3
-|         +--- org.junit:junit-bom:5.11.3 (*)
-|         +--- org.junit.platform:junit-platform-engine:1.11.3
-|         |    +--- org.junit:junit-bom:5.11.3 (*)
-|         |    +--- org.opentest4j:opentest4j:1.3.0
-|         |    \--- org.junit.platform:junit-platform-commons:1.11.3 (*)
-|         \--- org.junit.jupiter:junit-jupiter-api:5.11.3 (*)
-\--- org.junit.platform:junit-platform-launcher -> 1.11.3
-     +--- org.junit:junit-bom:5.11.3 (*)
-     \--- org.junit.platform:junit-platform-engine:1.11.3 (*)
++--- org.junit.jupiter:junit-jupiter:6.0.1
+|    +--- org.junit.jupiter:junit-jupiter-engine:6.0.1
+|    |    +--- org.junit:junit-bom:6.0.1
+|    |    |    +--- org.junit.jupiter:junit-jupiter:6.0.1 (c)
+|    |    |    +--- org.junit.jupiter:junit-jupiter-api:6.0.1 (c)
+|    |    |    +--- org.junit.jupiter:junit-jupiter-engine:6.0.1 (c)
+|    |    |    +--- org.junit.jupiter:junit-jupiter-params:6.0.1 (c)
+|    |    |    +--- org.junit.platform:junit-platform-engine:6.0.1 (c)
+|    |    |    +--- org.junit.platform:junit-platform-launcher:6.0.1 (c)
+|    |    |    \--- org.junit.platform:junit-platform-commons:6.0.1 (c)
+|    |    +--- org.junit.platform:junit-platform-engine:6.0.1
+|    |    |    +--- org.junit:junit-bom:6.0.1 (*)
+|    |    |    +--- org.opentest4j:opentest4j:1.3.0
+|    |    |    \--- org.junit.platform:junit-platform-commons:6.0.1
+|    |    |         \--- org.junit:junit-bom:6.0.1 (*)
+|    |    \--- org.junit.jupiter:junit-jupiter-api:6.0.1
+|    |         +--- org.junit:junit-bom:6.0.1 (*)
+|    |         +--- org.opentest4j:opentest4j:1.3.0
+|    |         \--- org.junit.platform:junit-platform-commons:6.0.1 (*)
+|    +--- org.junit:junit-bom:6.0.1 (*)
+|    +--- org.junit.jupiter:junit-jupiter-api:6.0.1 (*)
+|    \--- org.junit.jupiter:junit-jupiter-params:6.0.1
+|         +--- org.junit:junit-bom:6.0.1 (*)
+|         \--- org.junit.jupiter:junit-jupiter-api:6.0.1 (*)
+\--- org.junit.platform:junit-platform-launcher -> 6.0.1
+     +--- org.junit:junit-bom:6.0.1 (*)
+     \--- org.junit.platform:junit-platform-engine:6.0.1 (*)
 ----
 
 It is clear the `guava` dependency has been updated to version `30.0` and the transitive dependencies have changed as well.

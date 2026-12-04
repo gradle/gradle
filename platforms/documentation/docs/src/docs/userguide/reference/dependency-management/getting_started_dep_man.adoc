@@ -37,7 +37,7 @@ Within the `dependencies` block, there are three things to notice when a depende
 ** The configuration: `implementation` is the scope the dependency is applied to
 2. The dependency:
 ** The module ID: `com.google.guava:guava` is made up of a `group` and an artifact `name` which are uniquely identifiable
-** The version: `32.1.2-jre` which is not always required
+** The version: `33.8.0-jre` which is not always required
 
 Dependencies can be local or external.
 To let Gradle know where to find external dependencies, use the `repositories{}` block in the <<build_file_basics.adoc#build_file_basics,Build File>>.

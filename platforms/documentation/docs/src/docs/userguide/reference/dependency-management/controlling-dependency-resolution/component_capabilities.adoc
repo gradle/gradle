@@ -24,10 +24,10 @@ To address this, Gradle introduces the concept of **capability**.
 [[sec:capabilities]]
 == Understanding capabilities
 
-A capability is essentially a way to declare that different components (dependencies) offer the same functionality.
+A capability is a way to declare that variants offer the same functionality, even when they belong to different components.
 
-It’s **illegal** for Gradle to include more than one component providing the same capability in a single dependency graph.
-If Gradle detects two components providing the same capability (e.g., different bindings for a logging framework), it will fail the build with an error, indicating the conflicting modules.
+It’s **illegal** for Gradle to include more than one variant providing the same capability in a single dependency graph.
+If Gradle detects two variants providing the same capability (e.g., different bindings for a logging framework), it will fail the build with an error describing the conflict.
 This ensures that conflicting implementations are resolved, avoiding issues on the classpath.
 
 For instance, suppose you have dependencies on two different libraries for database connection pooling:
@@ -47,9 +47,9 @@ Since only one should be used, Gradle’s resolution strategy allows you to *sel
 
 A **capability** is identified by a `(group, module, version)` triplet.
 
-Every component defines an implicit capability based on its GAV coordinates: group, artifact, and version.
+A variant that does not declare any capability has an implicit capability based on the GAV coordinates of its component: group, artifact, and version.
 
-For instance, the `org.apache.commons:commons-lang3:3.8` module has an implicit capability with the group `org.apache.commons`, name `commons-lang3`, and version `3.8`:
+For instance, if otherwise undeclared, the variants of the `org.apache.commons:commons-lang3:3.8` component have an implicit capability with the group `org.apache.commons`, name `commons-lang3`, and version `3.8`:
 
 [source,kotlin]
 ----
@@ -61,16 +61,16 @@ dependencies {
 It's important to note that capabilities are **versioned**.
 
 [[sec:declaring-component-capabilities]]
-== Declaring component capabilities
+== Declaring capabilities with rules
 
-To detect conflicts early, it's useful to declare *component capabilities* through rules, allowing conflicts to be caught during the build instead of at runtime.
+To detect conflicts early, it's useful to declare capabilities through rules, allowing conflicts to be caught during the build instead of at runtime.
 
 One common scenario is when a component is relocated to different coordinates in a newer release.
 
 For example, the ASM library was published under `asm:asm` until version `3.3.1`, and then relocated to `org.ow2.asm:asm` starting with version `4.0.`
 Including both versions on the classpath is illegal because they provide the same feature, under different coordinates.
 
-Since each component has an implicit capability based on its GAV coordinates, we can address this conflict by using a rule that declares the `asm:asm` module as providing the `org.ow2.asm:asm` capability:
+Since the variants of each component have an implicit capability based on its GAV coordinates, we can address this conflict by using a rule that declares that all variants of the `asm:asm` module also provide the `org.ow2.asm:asm` capability:
 
 ====
 include::sample[dir="snippets/reference/dependency-management/controlling-dependency-resolution/managingTransitiveDependencies-declaringCapabilities/kotlin",files="build.gradle.kts[tags=fix_asm]"]
@@ -84,7 +84,7 @@ NOTE: Gradle won’t resolve the conflict automatically, but this helps you real
 [[sec:declaring-capabilities-external-modules]]
 == Declaring capabilities for external modules
 
-Gradle allows you to declare capabilities not only for components you build but also for external components that don’t define them.
+Gradle allows you to declare capabilities not only for the variants of components you build but also for the variants of external components that don’t define them.
 
 For example, consider the following dependencies in your build file:
 
@@ -96,7 +96,7 @@ include::sample[dir="snippets/reference/dependency-management/controlling-depend
 As it stands, it's not obvious that this setup results in two logging frameworks on the classpath.
 Specifically, `zookeeper` brings in `log4j`, but we want to use `log4j-over-slf4j`.
 
-To proactively detect this conflict, we can define a rule stating that both frameworks provide the same capability:
+To proactively detect this conflict, we can define a rule stating that the variants of both frameworks provide the same capability:
 
 ====
 include::sample[dir="snippets/reference/dependency-management/controlling-dependency-resolution/managingTransitiveDependencies-declaringCapabilities/kotlin",files="build.gradle.kts[tags=declare_capability]"]
@@ -112,8 +112,8 @@ include::sample[dir="snippets/reference/dependency-management/controlling-depend
 [[sec:declaring-additional-capabilities-for-a-local-component]]
 == Declaring capabilities for a local component
 
-Every component has an _implicit capability_ matching its GAV coordinates.
-However, you can also declare additional explicit capabilities, which is useful when a library published under different GAV coordinates serves as an _alternate implementation_ of the same API:
+A variant that does not declare any capability has an _implicit capability_ matching the GAV coordinates of its component.
+However, you can also declare explicit capabilities on a variant, which is useful when a library published under different GAV coordinates serves as an _alternate implementation_ of the same API:
 
 ====
 include::sample[dir="snippets/reference/dependency-management/controlling-dependency-resolution/modelingFeatures-outgoingCapabilities/kotlin",files="build.gradle.kts[tags=declare-outgoing-capabilities]"]
@@ -129,8 +129,8 @@ In this example, we declare two capabilities:
 
 It's important to declare the implicit capability explicitly because once you define any _explicit_ capability, _all_ capabilities must be declared, including the _implicit_ one.
 
-The second capability can either be specific to this library or match a capability provided by an external component.
-If `com.other:module` appears elsewhere in the dependency graph, the build will fail, and consumers <<component_capabilities.adoc#sec:selecting-between-candidates,must choose which module to use>>.
+The second capability can either be specific to this library or match a capability provided by a variant of another component.
+If another variant in the dependency graph provides `com.other:module`, the build will fail, and consumers <<component_capabilities.adoc#sec:selecting-between-candidates,must choose which one to use>>.
 
 Capabilities are published in Gradle Module Metadata but have no equivalent in POM or Ivy metadata files.
 As a result, when publishing such a component, Gradle warns that this feature is only supported for Gradle consumers:
@@ -145,7 +145,7 @@ Maven publication 'maven' contains dependencies that cannot be represented in a 
 [[sec:selecting-between-candidates]]
 == Selecting between candidates
 
-At some point, a dependency graph is going to include either _incompatible modules_, or modules which are _mutually exclusive_.
+At some point, a dependency graph is going to include variants which are _mutually exclusive_.
 
 For example, you may have different logger implementations, and you need to choose one binding.
 <<component_capabilities.adoc#capabilities,Capabilities>> help _understand_ the conflict, then Gradle provides you with tools to solve the conflicts.
@@ -154,7 +154,7 @@ For example, you may have different logger implementations, and you need to choo
 === Selecting between different capability candidates
 
 In the relocation example above, Gradle was able to tell you that you have two versions of the same API on classpath: an "old" module and a "relocated" one.
-We can solve the conflict by automatically choosing the component which has the highest capability version:
+We can solve the conflict by automatically choosing the candidate which has the highest capability version:
 
 ====
 include::sample[dir="snippets/reference/dependency-management/controlling-dependency-resolution/managingTransitiveDependencies-declaringCapabilities/kotlin",files="build.gradle.kts[tags=use_highest_asm]"]
@@ -176,12 +176,12 @@ However, the selected implementation may depend on the configuration being resol
 
 For instance, in testing environments, the lightweight `slf4j-simple` logging implementation might be sufficient, while in production, a more robust solution like `logback` may be preferable.
 
-Resolution can only be made in favor of a module that is found in the dependency graph.
-The `select` method accepts only a module from the current set of candidates.
-If the desired module is not part of the conflict, you can choose not to resolve that particular conflict, effectively leaving it unresolved.
-Another conflict in the graph may have the module you want to select.
+Resolution can only be made in favor of a candidate that is found in the dependency graph.
+The `select` method accepts only one of the current candidates.
+If the desired candidate is not part of the conflict, you can choose not to resolve that particular conflict, effectively leaving it unresolved.
+Another conflict in the graph may have the candidate you want to select.
 
-If no resolution is provided for all conflicts on a given capability, the build will fail because the module chosen for resolution was not found in the graph.
+If no resolution is provided for all conflicts on a given capability, the build will fail because the candidate chosen for resolution was not found in the graph.
 Additionally, calling `select(null)` will result in an error and should be avoided.
 
 For more information, refer to the link:{javadocPath}/org/gradle/api/artifacts/ResolutionStrategy.html#capabilitiesResolution(org.gradle.api.Action)[capabilities resolution API].

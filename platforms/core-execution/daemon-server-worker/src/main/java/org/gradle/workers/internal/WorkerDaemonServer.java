@@ -39,6 +39,7 @@ import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.resources.ReadableResource;
 import org.gradle.api.resources.ResourceHandler;
 import org.gradle.api.resources.TextResourceFactory;
+import org.gradle.api.tasks.VerificationException;
 import org.gradle.cache.UnscopedCacheBuilderFactory;
 import org.gradle.cache.internal.scopes.DefaultBuildTreeScopedCacheBuilderFactory;
 import org.gradle.cache.scopes.BuildTreeScopedCacheBuilderFactory;
@@ -106,7 +107,14 @@ public class WorkerDaemonServer implements RequestHandler<TransportableActionExe
         try {
             try (ManagedServiceRegistry internalServices = WorkerProjectServices.create(this.internalServices, spec.getBaseDir(), spec.getProjectCacheDir())) {
                 RequestHandler<TransportableActionExecutionSpec, DefaultWorkResult> worker = getIsolatedClassloaderWorker(spec.getClassLoaderStructure(), internalServices);
-                return worker.run(spec);
+                DefaultWorkResult workResult = worker.run(spec);
+                Throwable failure = workResult.getException();
+                if (failure instanceof VerificationException) {
+                    // Wrap in our own VerificationException in case a user-provided VerificationException cannot be serialized.
+                    String message = "A failure occurred while executing " + spec.getImplementationClassName();
+                    return new DefaultWorkResult(workResult.getDidWork(), new WorkVerificationException(message, failure));
+                }
+                return workResult;
             }
         } catch (Throwable t) {
             return new DefaultWorkResult(true, t);
