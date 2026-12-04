@@ -19,6 +19,7 @@ package org.gradle.api.tasks.bundling
 import org.gradle.api.problems.Severity
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.archives.TestFileSystemSensitiveArchives
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.test.fixtures.archive.JarTestFixture
 import org.gradle.util.internal.TextUtil
@@ -436,15 +437,15 @@ class JarIntegrationTest extends AbstractIntegrationSpec implements ValidationMe
         fails('jar')
 
         then:
-        // TODO We are producing the wrong message here: this should be a missingNonConfigurableValueMessage
-        //   However, because of the type of the object returned by `getArchiveFile()` is a `Property`,
-        //   we assume it's mutable, even though the _return type_ is `Provider`.
-        //   We will produce the correct message after https://github.com/gradle/gradle/issues/26141 is fixed.
+        // A missing value restored from the configuration cache does not keep where it comes from
+        def expectedDetails = GradleContextualExecuter.isConfigCache()
+            ? "This property isn't marked as optional and its value is missing"
+            : "This property isn't marked as optional and its value is derived from task ':jar' property 'destinationDirectory', which has no value"
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
-            details == 'This property isn\'t marked as optional and no value has been configured'
+            details == expectedDetails
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
             additionalData.asMap == [
                 'typeName': 'org.gradle.api.tasks.bundling.Jar',

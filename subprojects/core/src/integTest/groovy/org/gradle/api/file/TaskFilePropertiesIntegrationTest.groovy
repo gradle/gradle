@@ -244,6 +244,7 @@ class TaskFilePropertiesIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         failure.assertHasDescription("A problem was found with the configuration of task ':myTask' (type 'DefaultTask').")
+        String missing = nested ? "an element of 'inputProp'" : "'inputProp'"
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
@@ -251,22 +252,22 @@ class TaskFilePropertiesIntegrationTest extends AbstractIntegrationSpec {
             contextualLabel == "Property 'inputProp' doesn't have a configured value"
             solutions == [
                 configurable
-                    ? "Assign a value to 'inputProp'"
-                    : "The value of 'inputProp' is calculated, make sure a valid value can be calculated",
+                    ? "Assign a value to " + missing
+                    : "The value of " + missing + " is calculated, make sure a valid value can be calculated",
                 "Mark property 'inputProp' as optional"
             ]
         }
 
         where:
-        description                                | declaration                                                                                  | configurable
-        "inputs.files(fileProperty)"               | 'inputs.files(objects.fileProperty()).withPropertyName("inputProp")'                         | true
-        "inputs.files([fileProperty])"             | 'inputs.files([objects.fileProperty()]).withPropertyName("inputProp")'                       | true
-        "inputs.files(fileProperty, fileProperty)" | 'inputs.files(objects.fileProperty(), objects.fileProperty()).withPropertyName("inputProp")' | true
-        "inputs.files(file, fileProperty)"         | 'inputs.files(file("input.txt"), objects.fileProperty()).withPropertyName("inputProp")'      | true
-        "inputs.files(provider)"                   | 'inputs.files(providers.provider { null }).withPropertyName("inputProp")'                    | false
-        "inputs.files([provider])"                 | 'inputs.files([providers.provider { null }]).withPropertyName("inputProp")'                  | false
-        "inputs.file(fileProperty)"                | 'inputs.file(objects.fileProperty()).withPropertyName("inputProp")'                          | true
-        "inputs.property(property)"                | 'inputs.property("inputProp", objects.property(String))'                                     | true
+        description                                | declaration                                                                                  | configurable | nested
+        "inputs.files(fileProperty)"               | 'inputs.files(objects.fileProperty()).withPropertyName("inputProp")'                         | true         | false
+        "inputs.files([fileProperty])"             | 'inputs.files([objects.fileProperty()]).withPropertyName("inputProp")'                       | true         | true
+        "inputs.files(fileProperty, fileProperty)" | 'inputs.files(objects.fileProperty(), objects.fileProperty()).withPropertyName("inputProp")' | true         | true
+        "inputs.files(file, fileProperty)"         | 'inputs.files(file("input.txt"), objects.fileProperty()).withPropertyName("inputProp")'      | true         | true
+        "inputs.files(provider)"                   | 'inputs.files(providers.provider { null }).withPropertyName("inputProp")'                    | false        | false
+        "inputs.files([provider])"                 | 'inputs.files([providers.provider { null }]).withPropertyName("inputProp")'                  | false        | true
+        "inputs.file(fileProperty)"                | 'inputs.file(objects.fileProperty()).withPropertyName("inputProp")'                          | true         | false
+        "inputs.property(property)"                | 'inputs.property("inputProp", objects.property(String))'                                     | true         | false
     }
 
     @Issue("https://github.com/gradle/gradle/issues/38410")
@@ -311,7 +312,7 @@ class TaskFilePropertiesIntegrationTest extends AbstractIntegrationSpec {
             definition.id.displayName == 'Value not set'
             contextualLabel.endsWith("'inputProp' doesn't have a configured value")
             solutions == [
-                "Assign a value to 'inputProp'",
+                "Assign a value to an element of 'inputProp'",
                 "Mark property 'inputProp' as optional"
             ]
         }
@@ -358,11 +359,11 @@ class TaskFilePropertiesIntegrationTest extends AbstractIntegrationSpec {
         String expectedDetails
         String expectedSolution
         if (configCache && !originKeptWithCc) {
-            expectedDetails = "This property isn't marked as optional and no value has been configured"
-            expectedSolution = "Assign a value to 'inputFiles'"
+            expectedDetails = "This property isn't marked as optional and one of its elements is missing"
+            expectedSolution = "Assign a value to an element of 'inputFiles'"
         } else {
             def derivedFrom = via != null && !configCache ? "$origin (via $via)" : origin
-            expectedDetails = "This property isn't marked as optional and its value is derived from $derivedFrom, which has no value"
+            expectedDetails = "This property isn't marked as optional and one of its elements is derived from $derivedFrom, which has no value"
             expectedSolution = "Assign a value to $origin"
         }
         verifyAll(receivedProblem) {

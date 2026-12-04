@@ -58,34 +58,41 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
         }
     }
 
-    public static void reportValueNotSet(String propertyName, TypeValidationContext context, @Nullable Object value) {
-        @Nullable Object missingValue = value instanceof NestedProvider ? ((NestedProvider) value).provider : value;
-        List<DisplayName> pathToOrigin = missingValue instanceof ProviderInternal
-            ? ((ProviderInternal<?>) missingValue).calculateValue(ValueConsumer.IgnoreUnsafeRead).getPathToOrigin()
-            : Collections.emptyList();
+    private static List<DisplayName> pathToOrigin(@Nullable Object value, @Nullable Object missingValue) {
+        if (!(missingValue instanceof ProviderInternal)) {
+            return Collections.emptyList();
+        }
+        List<DisplayName> pathToOrigin = ((ProviderInternal<?>) missingValue).calculateValue(ValueConsumer.IgnoreUnsafeRead).getPathToOrigin();
         // A property is reported by its own name, which starts its path if it has one, unlike a provider nested in its value
         boolean startsWithOwnName = value instanceof PropertyInternal && ((PropertyInternal<?>) value).hasDeclaredDisplayName();
-        reportValueNotSet(propertyName, context, missingValue, startsWithOwnName ? pathToOrigin.subList(1, pathToOrigin.size()) : pathToOrigin);
+        return startsWithOwnName ? pathToOrigin.subList(1, pathToOrigin.size()) : pathToOrigin;
     }
 
-    private static void reportValueNotSet(String propertyName, TypeValidationContext context, @Nullable Object value, List<DisplayName> pathToOrigin) {
+    public static void reportValueNotSet(String propertyName, TypeValidationContext context, @Nullable Object valueHolder) {
+        boolean nested = valueHolder instanceof NestedProvider;
+        @Nullable Object missingValue = nested ? ((NestedProvider) valueHolder).provider : valueHolder;
+        List<DisplayName> pathToOrigin = pathToOrigin(valueHolder, missingValue);
         context.visitPropertyError(problem -> {
             ProblemSpec problemSpec = problem.forProperty(propertyName)
                 .id(problem.getGradleGroup().getBuildDefinition().problemId("Value not set"))
                 .contextualLabel("doesn't have a configured value")
                 .documentedAt(userManual("validation_problems", VALUE_NOT_SET.toLowerCase(Locale.ROOT)));
+
+            String missingValueName = nested ? "one of its elements" : "its value";
+            String assignee = String.format(nested ? "an element of '%s'" : "'%s'", propertyName);
+
             if (!pathToOrigin.isEmpty()) {
-                problemSpec.details("This property isn't marked as optional and its value is derived from " + describeOrigin(pathToOrigin) + ", which has no value");
-                problemSpec.solution("Assign a value to " + originOf(pathToOrigin));
+                problemSpec.details(String.format("This property isn't marked as optional and %s is derived from %s, which has no value", missingValueName, describeOrigin(pathToOrigin)));
+                problemSpec.solution(String.format("Assign a value to %s", originOf(pathToOrigin)));
             } else {
-                problemSpec.details("This property isn't marked as optional and no value has been configured");
-                if (hasConfigurableValue(value)) {
-                    problemSpec.solution("Assign a value to '" + propertyName + "'");
+                problemSpec.details(String.format("This property isn't marked as optional and %s is missing", missingValueName));
+                if (hasConfigurableValue(missingValue)) {
+                    problemSpec.solution(String.format("Assign a value to %s", assignee));
                 } else {
-                    problemSpec.solution("The value of '" + propertyName + "' is calculated, make sure a valid value can be calculated");
+                    problemSpec.solution(String.format("The value of %s is calculated, make sure a valid value can be calculated", assignee));
                 }
             }
-            problemSpec.solution("Mark property '" + propertyName + "' as optional");
+            problemSpec.solution(String.format("Mark property '%s' as optional", propertyName));
         });
     }
 
