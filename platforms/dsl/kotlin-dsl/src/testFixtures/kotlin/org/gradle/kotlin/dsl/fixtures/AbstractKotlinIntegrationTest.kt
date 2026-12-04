@@ -20,7 +20,6 @@ import org.gradle.integtests.fixtures.AbstractIntegrationTest
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.fixtures.executer.ExecutionFailure
 import org.gradle.integtests.fixtures.executer.ExecutionResult
-import org.gradle.kotlin.dsl.resolver.GradleInstallation
 import org.gradle.kotlin.dsl.support.expectedKotlinDslPluginsVersion
 import org.gradle.test.fixtures.dsl.GradleDsl
 import org.junit.Before
@@ -229,10 +228,6 @@ abstract class AbstractKotlinIntegrationTest : AbstractIntegrationTest() {
 
             $repositoriesBlock
         """
-
-    private
-    fun testGradleInstallation() =
-        GradleInstallation.Local(distribution.gradleHomeDir)
 
     protected
     fun compileKotlin(taskName: String = "classes"): ExecutionResult =

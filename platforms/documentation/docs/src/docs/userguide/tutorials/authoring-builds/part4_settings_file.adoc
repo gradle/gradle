@@ -43,7 +43,7 @@ You use the link:{kotlinDslPath}[Kotlin DSL], link:{groovyDslPath}[Groovy DSL] a
 The methods that can be used within a Gradle script primarily include:
 
 - Gradle APIs - such as `getRootProject()` from the link:{javadocPath}/org/gradle/api/initialization/Settings.html[Settings API]
-- Blocks defined in the DSL - such as the `plugins{}` block from link:{kotlinDslPath}/gradle/org.gradle.kotlin.dsl/-kotlin-settings-script/index.html[KotlinSettingsScript]
+- Blocks defined in the DSL - such as the `plugins{}` block, which configures link:{javadocPath}/org/gradle/plugin/use/PluginDependenciesSpec.html[PluginDependenciesSpec]
 - Extensions defined by Plugins - such as `implementation()` and `api()` provided by the `java` plugin when applied
 
 [[ab_part4_step2]]

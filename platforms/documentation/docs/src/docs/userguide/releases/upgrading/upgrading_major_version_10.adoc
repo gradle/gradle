@@ -71,3 +71,29 @@ Remove any calls to `severity()` and any references to `Severity.ADVICE`.
 Plugins compiled against earlier Gradle versions that call `severity()` keep working: Gradle turns the call into a no-op when it loads the plugin.
 
 The Tooling API keeps its own `Severity.ADVICE`, because Gradle versions before 9.6.0 still report it.
+
+[[removal_of_legacy_kotlin_dsl_script_templates]]
+=== Removal of legacy Kotlin DSL script templates
+
+Gradle 10.0.0 removes these deprecated Kotlin DSL types:
+
+* `org.gradle.kotlin.dsl.InitScriptApi`
+* `org.gradle.kotlin.dsl.KotlinBuildScript`
+* `org.gradle.kotlin.dsl.KotlinInitScript`
+* `org.gradle.kotlin.dsl.KotlinSettingsScript`
+* `org.gradle.kotlin.dsl.SettingsScriptApi`
+* `org.gradle.kotlin.dsl.precompile.PrecompiledScriptDependenciesResolver`
+
+The internal dependency resolvers and delegates behind these types are removed too:
+
+* `org.gradle.kotlin.dsl.resolver.KotlinBuildScriptDependenciesResolver`
+* `org.gradle.kotlin.dsl.support.delegates.GradleDelegate`
+* `org.gradle.kotlin.dsl.support.delegates.ProjectDelegate`
+* `org.gradle.kotlin.dsl.support.delegates.SettingsDelegate`
+
+Precompiled script plugins published with Gradle versions before 6.0 use these types and no longer apply.
+Use a version of the plugin published with Gradle 6.0 or later, as described in <<upgrading_version_8.adoc#kotlin_dsl_precompiled_gradle_lt_6,Applying Kotlin DSL precompiled scripts published with Gradle < 6.0>>.
+
+Older IDE versions used these script templates to support Kotlin DSL scripts.
+Recent IDE versions use `KotlinGradleScriptTemplate`, `KotlinSettingsScriptTemplate` and `KotlinProjectScriptTemplate` instead.
+If your IDE doesn't support Kotlin DSL scripts with Gradle 10.0.0, update it.
