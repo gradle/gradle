@@ -338,7 +338,6 @@
             <trusting group="org.gmetrics"/>
          </trusted-key>
          <trusted-key id="8569C95CADC508B09FE90F3002216ED811210DAA" group="io.github.detekt.sarif4k"/>
-         <trusted-key id="8608E5C5E09DCCE835B50BCD1158D77CDB3A70BB" group="de.rototor.pdfbox" name="graphics2d"/>
          <trusted-key id="8756C4F765C9AC3CB6B85D62379CE192D401AB61">
             <trusting group="com.diffplug.durian"/>
             <trusting group="com.github.javaparser"/>
@@ -380,7 +379,6 @@
          <trusted-key id="A4FD709CC4B0515F2E6AF04E218FA0F6A941A037" group="com.github.kevinstern" name="software-and-algorithms"/>
          <trusted-key id="A55830120AED177E1AA4F66A431B8F80403A7DC1" group="com.github.javaparser"/>
          <trusted-key id="A5BD02B93E7A40482EB1D66A5F69AD087600B22C" group="org.ow2.asm"/>
-         <trusted-key id="A602970FE1BF5C9C8A9491B97A3C9FE21DFDBF44" group="org.apache.pdfbox"/>
          <trusted-key id="A7892505CF1A58076453E52D7999BEFBA1039E8B" group="net.bytebuddy"/>
          <trusted-key id="A7D8BE3D575D6C5040E889331B6E3BDDD4415872" group="net.openhft" name="zero-allocation-hashing"/>
          <trusted-key id="AA417737BD805456DB3CBDDE6601E5C08DCCBB96" group="info.picocli"/>
@@ -424,6 +422,7 @@
          <trusted-key id="C328250FE23A2420814521EC0EB69F76FD171538" group="io.airlift" name="slice"/>
          <trusted-key id="C3EB67E869C31CC00755038F0A07E0E55E45F65B" group="jcifs" name="jcifs"/>
          <trusted-key id="C44A68FD10FF456C91E2757D18088D07854014B3" group="org.scala-lang.modules" name="scala-parallel-collections_2.13"/>
+         <trusted-key id="C5D9B9B0683DBD130CA4B8C7BF3FE5E70418D06D" group="at.yawk.lz4" name="lz4-java"/>
          <trusted-key id="C70B844F002F21F6D2B9C87522E44AC0622B91C3" group="com.beust" name="jcommander"/>
          <trusted-key id="C7BE5BCC9FEC15518CFDA882B0F3710FA64900E7">
             <trusting group="com.google.code.gson" name="gson"/>
@@ -494,7 +493,6 @@
             <trusting group="org.jetbrains.kotlinx"/>
          </trusted-key>
          <trusted-key id="E85AED155021AF8A6C6B7A4A7C7D8456294423BA" group="org.objenesis" name="objenesis"/>
-         <trusted-key id="E870FB6BE4BA46C81520FD6936B9CF3BEB52D771" group="com.openhtmltopdf"/>
          <trusted-key id="E88BF2559874BA889D34357C0555B3BA1CA4ECF9" group="com.typesafe" name="config"/>
          <trusted-key id="EA022560A81E5BD48DB3D18B54AC8E2D98CFEAC6" group="org.ysb33r.gradle"/>
          <trusted-key id="EA0B70B5050192C98CFA7E4F3F36885C24DF4B75" group="org.mozilla" name="rhino"/>
@@ -547,6 +545,7 @@
          <trusted-key id="F4DD59C90148BDC52BEB90A4530AA5F25C25011F">
             <trusting group="commons-codec" name="commons-codec"/>
             <trusting group="commons-io" name="commons-io"/>
+            <trusting group="org.apache.commons" name="commons-lang3"/>
          </trusted-key>
          <trusted-key id="F60DB6893AB3825459528EADCC54B93C018511A4" group="com.beust" name="jcommander"/>
          <trusted-key id="F9514E84AE3708288374BBBE097586CFEA37F9A6" group="org.owasp.encoder" name="encoder"/>
@@ -586,11 +585,6 @@
       <component group="aopalliance" name="aopalliance" version="1.0">
          <artifact name="aopalliance-1.0.jar">
             <sha256 value="0addec670fedcd3f113c5c8091d783280d23f75e3acb841b61a9cdb079376a08" origin="Verified" reason="Artifact is not signed"/>
-         </artifact>
-      </component>
-      <component group="at.yawk.lz4" name="lz4-java" version="1.11.4">
-         <artifact name="lz4-java-1.11.4.jar">
-            <pgp value="C5D9B9B0683DBD130CA4B8C7BF3FE5E70418D06D"/>
          </artifact>
       </component>
       <component group="cglib" name="cglib-nodep" version="2.1_3">
@@ -917,14 +911,14 @@
             <sha256 value="5076611c14107ec0aa057842567db1e1c0c4e54cdad229c6e189b6503bda8b2e" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="org.asciidoctor" name="asciidoctor5-core-plugin" version="5.1.0">
-         <artifact name="asciidoctor5-core-plugin-5.1.0.jar">
-            <sha256 value="e4cf09c8745af456035fd428e03724a2af19603ad3870229a7622e1625aec2a2" origin="Verified" reason="Artifact is not signed"/>
+      <component group="org.asciidoctor" name="asciidoctor5-core-plugin" version="5.2.0">
+         <artifact name="asciidoctor5-core-plugin-5.2.0.jar">
+            <sha256 value="ccc41c4b5988f6f282b47140fb3e113cfa0192c3ba434ef18c6f8c3efc82fd18" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="org.asciidoctor" name="asciidoctor5-jvm-core-plugin" version="5.1.0">
-         <artifact name="asciidoctor5-jvm-core-plugin-5.1.0.jar">
-            <sha256 value="3cf23042271f178b2437aeba15e7b236a85b1f5b4c3bf047505804b3e957b7a5" origin="Verified" reason="Artifact is not signed"/>
+      <component group="org.asciidoctor" name="asciidoctor5-jvm-core-plugin" version="5.2.0">
+         <artifact name="asciidoctor5-jvm-core-plugin-5.2.0.jar">
+            <sha256 value="3fab15173a45f60a8898cdf802a3eca6afab4423097f96f59bf9086be4435527" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.asciidoctor" name="asciidoctorj" version="1.5.8.1">
