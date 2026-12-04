@@ -17,10 +17,13 @@
 package org.gradle.api.internal.artifacts.repositories.maven;
 
 import org.gradle.api.artifacts.ModuleIdentifier;
+import org.gradle.api.internal.artifacts.repositories.resolver.CoordinatePathSyntax;
 import org.gradle.api.internal.artifacts.repositories.resolver.ResourcePattern;
 import org.gradle.api.resources.MissingResourceException;
 import org.gradle.internal.resolve.result.BuildableModuleVersionListingResolveResult;
 import org.gradle.internal.resource.ExternalResourceName;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -28,6 +31,8 @@ import java.util.List;
 import java.util.Set;
 
 public class MavenVersionLister {
+    private static final Logger LOGGER = LoggerFactory.getLogger(MavenVersionLister.class);
+
     private final MavenMetadataLoader mavenMetadataLoader;
 
     public MavenVersionLister(MavenMetadataLoader mavenMetadataLoader) {
@@ -46,7 +51,14 @@ public class MavenVersionLister {
                 result.attempted(metadataLocation);
                 try {
                     MavenMetadata mavenMetaData = mavenMetadataLoader.load(metadataLocation);
-                    versions.addAll(mavenMetaData.versions);
+                    for (String version : mavenMetaData.versions) {
+                        // The repository must not be able to have a dynamic version select a location outside of it
+                        if (CoordinatePathSyntax.isValid(version)) {
+                            versions.add(version);
+                        } else {
+                            LOGGER.debug("Ignoring version '{}' listed in {} as it is not valid in a path.", version, metadataLocation);
+                        }
+                    }
                     hasResult = true;
                 } catch (MissingResourceException e) {
                     // Continue

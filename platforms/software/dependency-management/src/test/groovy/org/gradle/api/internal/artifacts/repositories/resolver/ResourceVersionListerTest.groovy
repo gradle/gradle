@@ -99,6 +99,26 @@ class ResourceVersionListerTest extends Specification {
         result.attempted == ["http://***@host/repo/proj1/"]
     }
 
+    def "ignores listed versions that are not valid in a path"() {
+        def resource = Mock(ExternalResource)
+
+        when:
+        lister.listVersions(module, artifact, [pattern(testPattern)], result)
+
+        then:
+        result.versions == ["1", "..a"] as Set
+
+        and:
+        1 * repo.resource(new ExternalResourceName("/some/")) >> resource
+        1 * resource.list() >> repoResult
+        0 * _
+
+        where:
+        testPattern                | repoResult
+        "/some/[revision]/lib"     | ["1", "..", ".", "a/../../b", "a\\b", "a\nb", "..a"]
+        "/some/lib-[revision].jar" | ["lib-1.jar", "lib-...jar", "lib-..jar", "lib-a/../../b.jar", "lib-a\\b.jar", "lib-..a.jar"]
+    }
+
     def "resolves versions from pattern with '#testPattern'"() {
         def resource = Mock(ExternalResource)
 

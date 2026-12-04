@@ -224,6 +224,34 @@ The same applies to a file added by a <<component_metadata_rules.adoc#component-
 Previously, such a URL could designate any path on the host of the repository, or any local file for a `file:` repository.
 Gradle always publishes the name of the file as its `url`, so metadata published by Gradle is not affected.
 
+[[coordinates_cannot_be_paths]]
+==== Module coordinates and artifact names cannot contain a path
+
+Gradle locates the files of a module in a repository by substituting the coordinates of the module and the name of the artifact into the layout of the repository.
+Each value that the layout uses is now validated before it is used to locate a file.
+The group, the module name, the version, and the name, type, extension and classifier of an artifact cannot:
+
+* contain `/` or `\`,
+* contain an ISO control character,
+* consist only of dots, such as `.` or `..`, including when a `;` follows the dots, as in `..;x`.
+
+In addition, for a Maven repository, and for an Ivy repository whose layout is Maven compatible or uses the `[orgPath]` token, the group cannot start with a dot, end with a dot or contain two consecutive dots.
+
+Resolving a module or an artifact with such a value now fails with an error that names the value, for example `Version '1.0/../lib' cannot contain '/'`.
+Previously, such a value could designate another directory of the repository, or a location outside the repository.
+
+The same rule applies to what a repository provides:
+
+* a version listed by a repository for a dynamic version, such as `1.+`, is ignored when it does not follow the rule,
+* resolving a Maven snapshot fails when the timestamp in its `maven-metadata.xml` does not follow the rule.
+
+Gradle does not publish coordinates that contain `/`, `\` or a control character.
+It does publish a module name or a version that consists only of dots: such a module can no longer be resolved, and publishing it to an Ivy repository now fails.
+The same holds for a group with a leading dot, a trailing dot or consecutive dots, in the repositories where the group rule above applies.
+A repository written by another tool can also be affected, for example an Ivy repository where an organisation or a module name with a `/` was used to get nested directories.
+Such a module can no longer be resolved.
+To get nested directories for an organisation, use dots in the organisation and enable link:{javadocPath}/org/gradle/api/artifacts/repositories/IvyPatternRepositoryLayout.html#setM2compatible(boolean)[`m2compatible`] in the link:{groovyDslPath}/org.gradle.api.artifacts.repositories.IvyArtifactRepository.html#org.gradle.api.artifacts.repositories.IvyArtifactRepository:patternLayout(org.gradle.api.Action)[pattern layout] of the repository.
+
 [[continue_after_verification_failures]]
 ==== Builds continue after verification failures
 
