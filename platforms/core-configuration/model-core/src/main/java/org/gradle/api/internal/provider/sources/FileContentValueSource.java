@@ -49,9 +49,9 @@ public abstract class FileContentValueSource<T> implements ValueSource<T, FileCo
     public String getDisplayName() {
         @Nullable RegularFile regularFile = getParameters().getFile().getOrNull();
         if (regularFile == null) {
-            return "contents of an unset file";
+            return "content of an unset file";
         }
-        return String.format("contents of file '%s'", regularFile.getAsFile());
+        return String.format("content of file '%s'", regularFile.getAsFile());
     }
 
     protected abstract T obtainFrom(File file);

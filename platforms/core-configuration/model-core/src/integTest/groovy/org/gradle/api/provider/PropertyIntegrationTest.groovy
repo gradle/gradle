@@ -1019,7 +1019,7 @@ assert custom.prop.get() == "value 4"
             details == "This property isn't marked as optional and its value is derived from Gradle property 'my', which has no value"
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
             solutions == [
-                "Assign a value to Gradle property 'my'",
+                "Make sure Gradle property 'my' has a value",
                 "Mark property 'strings' as optional",
             ]
             additionalData.asMap == [
@@ -1069,7 +1069,7 @@ assert custom.prop.get() == "value 4"
         verifyAll(receivedProblem) {
             details == "This property isn't marked as optional and its value is derived from $expectedSource, which has no value"
             solutions == [
-                "Assign a value to $expectedSource",
+                "Make sure $expectedSource has a value",
                 "Mark property 'version' as optional",
             ]
         }
@@ -1119,7 +1119,7 @@ assert custom.prop.get() == "value 4"
         verifyAll(receivedProblem) {
             details == "This property isn't marked as optional and its value is derived from environment variable 'ABC'$via, which has no value"
             solutions == [
-                "Assign a value to environment variable 'ABC'",
+                "Make sure environment variable 'ABC' has a value",
                 "Mark property 'version' as optional",
             ]
         }
@@ -1165,7 +1165,7 @@ assert custom.prop.get() == "value 4"
         verifyAll(receivedProblem) {
             details == "This property isn't marked as optional and its value is derived from $expectedOrigin$expectedVia, which has no value"
             solutions == [
-                "Assign a value to $expectedOrigin",
+                "Make sure $expectedOrigin has a value",
                 "Mark property 'version' as optional",
             ]
         }

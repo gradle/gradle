@@ -364,7 +364,7 @@ class TaskFilePropertiesIntegrationTest extends AbstractIntegrationSpec {
         } else {
             def derivedFrom = via != null && !configCache ? "$origin (via $via)" : origin
             expectedDetails = "This property isn't marked as optional and one of its elements is derived from $derivedFrom, which has no value"
-            expectedSolution = "Assign a value to $origin"
+            expectedSolution = "Make sure $origin has a value"
         }
         verifyAll(receivedProblem) {
             contextualLabel == "Type 'MyTask' property 'inputFiles' doesn't have a configured value"
