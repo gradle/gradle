@@ -16,7 +16,6 @@
 
 package org.gradle.java.fixtures
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.resolve.ResolveTestFixture
 import org.gradle.test.fixtures.GradleModuleMetadata
 import org.gradle.test.fixtures.maven.MavenPom
@@ -32,10 +31,8 @@ abstract class AbstractJavaProjectTestFixturesIntegrationTest extends AbstractTe
     def setup() {
         settingsFile << """
             rootProject.name = 'root'
-        """
 
-        buildFile << """
-            allprojects {
+            gradle.lifecycle.beforeProject {
                 apply plugin: '${pluginName}'
 
                 ${mavenCentralRepository()}
@@ -198,7 +195,6 @@ hamcrest-core-1.3.jar
         succeeds 'compileTestJava'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, capabilities are not IP safe")
     def "can consume test fixtures of subproject"() {
         settingsFile << """
             include 'sub'
@@ -226,7 +222,6 @@ hamcrest-core-1.3.jar
         )
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, capabilities are not IP safe")
     def "changing coordinates of subproject doesn't break consumption of fixtures"() {
         settingsFile << """
             include 'sub'

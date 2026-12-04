@@ -17,7 +17,6 @@
 package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
 
@@ -186,99 +185,113 @@ task checkCompileClasspath{
         succeeds('checkImplementation', 'checkCompileOnly', 'checkCompileClasspath')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def "compile only dependencies from project dependency are non transitive"() {
         given:
         mavenRepo.module('org.gradle.test', 'compileOnly', '1.0').publish()
 
         and:
-        createDirs("projectA", "projectB")
-        settingsFile << "include 'projectA', 'projectB'"
+        settingsFile """
+            include 'projectA', 'projectB'
 
-        buildFile << """
-allprojects {
-    apply plugin: 'java-library'
+            gradle.lifecycle.beforeProject {
+                apply plugin: 'java-library'
 
-    repositories {
-        maven { url = '$mavenRepo.uri' }
+                repositories {
+                    maven { url = '$mavenRepo.uri' }
+                }
+            }
+        """
+        buildFile "projectA/build.gradle", """
+            dependencies {
+                compileOnly 'org.gradle.test:compileOnly:1.0'
+            }
+
+            compileJava.doFirst {
+                println "projectA classes: \${destinationDirectory.get().asFile}"
+            }
+        """
+        file("projectA/src/main/java/A.java") << "public class A {}"
+        buildFile "projectB/build.gradle", """
+            dependencies {
+                api project(':projectA')
+            }
+
+            task checkClasspath {
+                def compileClasspathFiles = configurations.compileClasspath.files
+                def projectAJavaDestDir = project(':projectA').isolated.projectDirectory.dir('build/classes/java/main')
+                doLast {
+                    assert compileClasspathFiles == [projectAJavaDestDir.asFile] as Set
+                }
+            }
+        """
+
+        when:
+        succeeds(':projectA:compileJava', 'checkClasspath')
+
+        then:
+        outputContains("projectA classes: ${file('projectA/build/classes/java/main')}")
     }
-}
 
-project(':projectA') {
-    dependencies {
-        compileOnly 'org.gradle.test:compileOnly:1.0'
-    }
-}
-
-project(':projectB') {
-    dependencies {
-        api project(':projectA')
-    }
-
-    task checkClasspath {
-        def compileClasspathFiles = configurations.compileClasspath.files
-        def projectAJavaDestDir = project(':projectA').compileJava.destinationDirectory
-        doLast {
-            assert compileClasspathFiles == [projectAJavaDestDir.get().asFile] as Set
-        }
-    }
-}
-"""
-
-        expect:
-        succeeds('checkClasspath')
-    }
-
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def "correct configurations for compile only project dependency"() {
         given:
-        createDirs("projectA", "projectB")
-        settingsFile << "include 'projectA', 'projectB'"
+        settingsFile """
+            include 'projectA', 'projectB'
 
-        and:
-        buildFile << """
-            allprojects {
+            gradle.lifecycle.beforeProject {
                 apply plugin: 'java-library'
                 repositories {
                     maven { url = '$mavenRepo.uri' }
                 }
             }
+        """
 
-            project(':projectA') {}
-
-            project(':projectB') {
-                configurations {
-                    compileOnlyClasspath {
-                        extendsFrom compileOnly
-                    }
-                    implementationClasspath {
-                        extendsFrom implementation
-                    }
+        and:
+        buildFile "projectA/build.gradle", """
+            compileJava.doFirst {
+                println "projectA classes: \${destinationDirectory.get().asFile}"
+            }
+            jar.doFirst {
+                println "projectA jar: \${archiveFile.get().asFile}"
+            }
+        """
+        file("projectA/src/main/java/A.java") << "public class A {}"
+        buildFile "projectB/build.gradle", """
+            configurations {
+                compileOnlyClasspath {
+                    extendsFrom compileOnly
                 }
-
-                dependencies {
-                    compileOnly project(':projectA')
-                }
-
-                task checkClasspath {
-                    def compileClasspathFiles = configurations.compileClasspath.files
-                    def runtimeClasspathFiles = configurations.runtimeClasspath.files
-                    def compileOnlyClasspathFiles = configurations.compileOnlyClasspath.files
-                    def implementationClasspathFiles = configurations.implementationClasspath.files
-                    def projectAJavaDir = project(':projectA').compileJava.destinationDirectory
-                    def projectAJarArchiveFile = project(':projectA').jar.archiveFile
-                    doLast {
-                        assert compileClasspathFiles == [projectAJavaDir.get().asFile] as Set
-                        assert runtimeClasspathFiles == [] as Set
-                        assert compileOnlyClasspathFiles == [projectAJarArchiveFile.get().asFile] as Set
-                        assert implementationClasspathFiles == [] as Set
-                    }
+                implementationClasspath {
+                    extendsFrom implementation
                 }
             }
-        """.stripIndent()
 
-        expect:
-        succeeds('checkClasspath')
+            dependencies {
+                compileOnly project(':projectA')
+            }
+
+            task checkClasspath {
+                def compileClasspathFiles = configurations.compileClasspath.files
+                def runtimeClasspathFiles = configurations.runtimeClasspath.files
+                def compileOnlyClasspathFiles = configurations.compileOnlyClasspath.files
+                def implementationClasspathFiles = configurations.implementationClasspath.files
+                def projectADir = project(':projectA').isolated.projectDirectory
+                def projectAJavaDir = projectADir.dir('build/classes/java/main')
+                def projectAJarArchiveFile = projectADir.file('build/libs/projectA.jar')
+                doLast {
+                    assert compileClasspathFiles == [projectAJavaDir.asFile] as Set
+                    assert runtimeClasspathFiles == [] as Set
+                    assert compileOnlyClasspathFiles == [projectAJarArchiveFile.asFile] as Set
+                    assert implementationClasspathFiles == [] as Set
+                }
+            }
+        """
+
+        when:
+        succeeds(':projectA:jar', 'checkClasspath')
+
+        then:
+        outputContains("projectA classes: ${file('projectA/build/classes/java/main')}")
+        outputContains("projectA jar: ${file('projectA/build/libs/projectA.jar')}")
     }
 
     def "can compile against compile only dependencies for additional source sets"() {

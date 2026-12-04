@@ -18,12 +18,10 @@ package org.gradle.java
 
 import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.test.fixtures.maven.MavenFileModule
 
 import java.util.stream.Collectors
 
-@ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
 abstract class JavaProjectOutgoingVariantsIntegrationTest extends AbstractIntegrationSpec {
 
     protected abstract boolean publishWithEcosystemKnowledge()
@@ -38,59 +36,56 @@ abstract class JavaProjectOutgoingVariantsIntegrationTest extends AbstractIntegr
         prepModule(repo.module("test", "implementation", "1.0")).publish()
         prepModule(repo.module("test", "runtime-only", "1.0")).publish()
 
-        createDirs("other-java", "java", "consumer")
-        settingsFile << "include 'other-java', 'java', 'consumer'"
-        buildFile << """
-def artifactType = Attribute.of('artifactType', String)
+        settingsFile """
+            include 'other-java', 'java', 'consumer'
 
-allprojects {
-    repositories { maven { url = '${mavenRepo.uri}' } }
-}
-
-project(':other-java') {
-    apply plugin: 'java'
-    java {
-        withJavadocJar()
-        withSourcesJar()
-    }
-}
-
-project(':java') {
-    apply plugin: 'java'
-    java {
-        withJavadocJar()
-        withSourcesJar()
-    }
-    dependencies {
-        implementation project(':other-java')
-        implementation files('file-dep.jar')
-        compileOnly 'test:compile-only:1.0'
-        implementation 'test:implementation:1.0'
-        runtimeOnly 'test:runtime-only:1.0'
-    }
-}
-
-project(':consumer') {
-    configurations { consume }
-    dependencies { consume project(':java') }
-    task resolve {
-        def config = configurations.consume
-        inputs.files config
-        def fileNames = provider {
-            config.files.collect { it.name }
-        }
-        def incomingArtifacts = provider {
-            config.incoming.artifacts.collect {
-                "\$it.id \$it.variant.attributes"
+            dependencyResolutionManagement {
+                repositories { maven { url = '${mavenRepo.uri}' } }
             }
-        }
-        doLast {
-            println "files: " + fileNames.get()
-            incomingArtifacts.get().each { println it }
-        }
-    }
-}
-"""
+        """
+        buildFile "other-java/build.gradle", """
+            apply plugin: 'java'
+            java {
+                withJavadocJar()
+                withSourcesJar()
+            }
+        """
+        buildFile "java/build.gradle", """
+            apply plugin: 'java'
+            java {
+                withJavadocJar()
+                withSourcesJar()
+            }
+            dependencies {
+                implementation project(':other-java')
+                implementation files('file-dep.jar')
+                compileOnly 'test:compile-only:1.0'
+                implementation 'test:implementation:1.0'
+                runtimeOnly 'test:runtime-only:1.0'
+            }
+        """
+        buildFile "consumer/build.gradle", """
+            def artifactType = Attribute.of('artifactType', String)
+
+            configurations { consume }
+            dependencies { consume project(':java') }
+            task resolve {
+                def config = configurations.consume
+                inputs.files config
+                def fileNames = provider {
+                    config.files.collect { it.name }
+                }
+                def incomingArtifacts = provider {
+                    config.incoming.artifacts.collect {
+                        "\$it.id \$it.variant.attributes"
+                    }
+                }
+                doLast {
+                    println "files: " + fileNames.get()
+                    incomingArtifacts.get().each { println it }
+                }
+            }
+        """
     }
 
     private resolve() {
@@ -118,10 +113,8 @@ project(':consumer') {
     }
 
     def "provides runtime JAR as default variant with jvm-ecosystem plugin"() {
-        buildFile << """
-            project(':consumer') {
-                apply plugin: 'jvm-ecosystem'
-            }
+        buildFile "consumer/build.gradle", """
+            apply plugin: 'jvm-ecosystem'
         """
 
         when:
@@ -140,12 +133,10 @@ project(':consumer') {
     }
 
     def "provides API classes variant"() {
-        buildFile << """
-            project(':consumer') {
-                apply plugin: 'jvm-ecosystem'
-                configurations.consume.attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_API))
-                configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.CLASSES))
-            }
+        buildFile "consumer/build.gradle", """
+            apply plugin: 'jvm-ecosystem'
+            configurations.consume.attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_API))
+            configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.CLASSES))
         """
 
         when:
@@ -160,13 +151,11 @@ project(':consumer') {
     }
 
     def "provides runtime variant - requestJarAttribute: #requestJarAttribute"() {
-        buildFile << """
-            project(':consumer') {
-                apply plugin: 'jvm-ecosystem'
-                configurations.consume.attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
-                if ($requestJarAttribute) {
-                    configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
-                }
+        buildFile "consumer/build.gradle", """
+            apply plugin: 'jvm-ecosystem'
+            configurations.consume.attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            if ($requestJarAttribute) {
+                configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
             }
         """
 
@@ -189,12 +178,10 @@ project(':consumer') {
     }
 
     def "provides runtime JAR variant using artifactType"() {
-        buildFile << """
-            project(':consumer') {
-                apply plugin: 'jvm-ecosystem'
-                configurations.consume.attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
-                configurations.consume.attributes.attribute(artifactType, ArtifactTypeDefinition.JAR_TYPE)
-            }
+        buildFile "consumer/build.gradle", """
+            apply plugin: 'jvm-ecosystem'
+            configurations.consume.attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            configurations.consume.attributes.attribute(artifactType, ArtifactTypeDefinition.JAR_TYPE)
         """
 
         when:
@@ -213,12 +200,10 @@ project(':consumer') {
     }
 
     def "provides runtime classes variant"() {
-        buildFile << """
-            project(':consumer') {
-                apply plugin: 'jvm-ecosystem'
-                configurations.consume.attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
-                configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.CLASSES))
-            }
+        buildFile "consumer/build.gradle", """
+            apply plugin: 'jvm-ecosystem'
+            configurations.consume.attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.CLASSES))
         """
 
         when:
@@ -237,12 +222,10 @@ project(':consumer') {
     }
 
     def "provides runtime resources variant"() {
-        buildFile << """
-            project(':consumer') {
-                apply plugin: 'jvm-ecosystem'
-                configurations.consume.attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
-                configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.RESOURCES))
-            }
+        buildFile "consumer/build.gradle", """
+            apply plugin: 'jvm-ecosystem'
+            configurations.consume.attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.RESOURCES))
         """
 
         when:
@@ -261,13 +244,11 @@ project(':consumer') {
     }
 
     def "provides api javadoc variant"() {
-        buildFile << """
-            project(':consumer') {
-                apply plugin: 'jvm-ecosystem'
-                configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
-                configurations.consume.attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.DOCUMENTATION))
-                configurations.consume.attributes.attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType, DocsType.JAVADOC))
-            }
+        buildFile "consumer/build.gradle", """
+            apply plugin: 'jvm-ecosystem'
+            configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+            configurations.consume.attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.DOCUMENTATION))
+            configurations.consume.attributes.attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType, DocsType.JAVADOC))
         """
 
         when:
@@ -282,13 +263,11 @@ project(':consumer') {
     }
 
     def "provides runtime sources variant"() {
-        buildFile << """
-            project(':consumer') {
-                apply plugin: 'jvm-ecosystem'
-                configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
-                configurations.consume.attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.DOCUMENTATION))
-                configurations.consume.attributes.attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType, DocsType.SOURCES))
-            }
+        buildFile "consumer/build.gradle", """
+            apply plugin: 'jvm-ecosystem'
+            configurations.consume.attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+            configurations.consume.attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.DOCUMENTATION))
+            configurations.consume.attributes.attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named(DocsType, DocsType.SOURCES))
         """
 
         when:
