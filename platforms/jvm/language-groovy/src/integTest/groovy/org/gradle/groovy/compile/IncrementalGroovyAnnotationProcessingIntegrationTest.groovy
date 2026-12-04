@@ -26,7 +26,10 @@ import org.gradle.language.fixtures.NonIncrementalProcessorFixture
 import org.gradle.language.fixtures.ServiceRegistryProcessorFixture
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
+import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.test.preconditions.TestExecutionPreconditions
+
+import java.nio.file.Files
 
 class IncrementalGroovyAnnotationProcessingIntegrationTest extends AbstractIntegrationSpec {
 
@@ -354,6 +357,7 @@ class IncrementalGroovyAnnotationProcessingIntegrationTest extends AbstractInteg
         def serviceA = groovySource("ServiceA", "@Service class ServiceA {}")
         def serviceB = groovySource("ServiceB", "@Service class ServiceB {}")
         def unrelated = groovySource("Unrelated", "class Unrelated { int x = 1 }")
+        groovySource("Other", "class Other { int y = 1 }")
 
         outputs.snapshot { succeeds "compileGroovy" }
 
@@ -365,8 +369,8 @@ class IncrementalGroovyAnnotationProcessingIntegrationTest extends AbstractInteg
         succeeds "compileGroovy"
 
         then:
-        // ServiceA and ServiceB are reprocessed from bytecode without recompiling them
-        outputs.recompiledClasses("Unrelated", "ServiceRegistry", "ServiceRegistryResource")
+        // ServiceA and ServiceB are recompiled/re-stubbed for consistent stub processing while Other stays untouched
+        outputs.recompiledClasses("Unrelated", "ServiceA", "ServiceB", "ServiceRegistry", "ServiceRegistryResource")
         groovyClass("ServiceRegistryResource.txt").readLines() as Set == ["ServiceA", "ServiceB"] as Set
 
         when: "one annotated Groovy file is deleted"
@@ -375,7 +379,7 @@ class IncrementalGroovyAnnotationProcessingIntegrationTest extends AbstractInteg
         succeeds "compileGroovy"
 
         then:
-        outputs.recompiledClasses("ServiceRegistry", "ServiceRegistryResource")
+        outputs.recompiledClasses("ServiceB", "ServiceRegistry", "ServiceRegistryResource")
         outputs.deletedClasses("ServiceA")
         groovyClass("ServiceRegistryResource.txt").readLines() as Set == ["ServiceB"] as Set
 
@@ -511,6 +515,7 @@ class IncrementalGroovyAnnotationProcessingIntegrationTest extends AbstractInteg
 
         groovySource("ServiceA", "@Service class ServiceA {}")
         def unrelated = groovySource("Unrelated", "class Unrelated { int x = 1 }")
+        groovySource("Other", "class Other { int y = 1 }")
 
         outputs.snapshot { succeeds "compileGroovy" }
 
@@ -522,7 +527,7 @@ class IncrementalGroovyAnnotationProcessingIntegrationTest extends AbstractInteg
         succeeds "compileGroovy"
 
         then:
-        outputs.recompiledClasses("Unrelated", "ServiceRegistry", "ServiceRegistryResource")
+        outputs.recompiledClasses("Unrelated", "ServiceA", "ServiceRegistry", "ServiceRegistryResource")
         groovyClass("ServiceRegistryResource.txt").readLines() as Set == ["ServiceA"] as Set
     }
 
@@ -583,5 +588,118 @@ class IncrementalGroovyAnnotationProcessingIntegrationTest extends AbstractInteg
         then:
         configurationCache.assertStateLoaded()
         outputs.recompiledClasses("A", "AHelper")
+    }
+
+    @Requires(OsTestPreconditions.NotWindows)
+    def "keeps unrelated files and symlinked directories in a user-configured stubDir"() {
+        given:
+        buildFile << """
+            compileGroovy.groovyOptions.stubDir = file("shared-stubs")
+        """
+        groovySource("A", "class A {}")
+        file("shared-stubs/notes.txt").text = "notes"
+        file("shared-stubs/keep/Keep.java").text = "class Keep {}"
+        file("outside/data.txt").text = "data"
+        Files.createSymbolicLink(file("shared-stubs/link").toPath(), file("outside").toPath())
+
+        when:
+        succeeds "compileGroovy"
+
+        then:
+        file("shared-stubs/notes.txt").exists()
+        file("shared-stubs/keep/Keep.java").exists()
+        file("outside/data.txt").exists()
+    }
+
+    @Requires(OsTestPreconditions.NotWindows)
+    def "does not compile a locked kept stub over an unchanged Groovy class"() {
+        given:
+        withProcessor(new HelperProcessorFixture().withDeclaredType(IncrementalAnnotationProcessorType.ISOLATING))
+        enableGroovyAnnotationProcessing()
+        buildFile << """
+            compileGroovy.groovyOptions.keepStubs = true
+        """
+        file("src/main/groovy/pkg/Widget.groovy").text = """
+            package pkg
+            class Widget {
+                static String compute() { "real-groovy-bytecode" }
+            }
+        """
+        def changing = groovySource("Changing", "class Changing { int x = 1 }")
+        succeeds "compileGroovy"
+
+        def stubPackageDir = file("build/tmp/compileGroovy/groovy-java-stubs/pkg")
+        assert stubPackageDir.file("Widget.java").isFile()
+        assert stubPackageDir.setWritable(false)
+
+        when:
+        changing.text = "class Changing { int x = 2 }"
+        succeeds "compileGroovy"
+
+        then:
+        evaluateCompiled("pkg.Widget.compute()") == "real-groovy-bytecode"
+
+        cleanup:
+        stubPackageDir?.setWritable(true)
+    }
+
+    def "rolls back processor outputs when a new annotated Java class fails to compile"() {
+        given:
+        def processor = new HelperProcessorFixture().withDeclaredType(IncrementalAnnotationProcessorType.ISOLATING)
+        processor.writeResources = true
+        withProcessor(processor)
+
+        jointJavaSource("A", "@Helper public class A {}")
+        groovySource("G", "class G {}")
+        succeeds "compileGroovy"
+
+        when:
+        jointJavaSource("Broken", "@Helper public class Broken { int x = \"no\"; }")
+        fails "compileGroovy"
+
+        then:
+        !groovyClass("BrokenHelper.class").exists()
+        !groovyClass("BrokenHelperResource.txt").exists()
+        !generatedSource("BrokenHelper.java").exists()
+    }
+
+    def "restores previous class files when groovyc fails while writing a new stubbed class"() {
+        given:
+        withProcessor(new HelperProcessorFixture().withDeclaredType(IncrementalAnnotationProcessorType.ISOLATING))
+        enableGroovyAnnotationProcessing()
+
+        def existing = groovySource("Existing", """
+            @Helper
+            class Existing {
+                static class Nested {}
+                static String greeting() { "original" }
+            }
+        """)
+        succeeds "compileGroovy"
+
+        when:
+        existing.text = """
+            @Helper
+            class Existing {
+                static class Nested {}
+                static String greeting() { "changed" }
+            }
+        """
+        groovySource("NewWithClosure", """
+            @Helper
+            class NewWithClosure {
+                static class Nested {}
+                def c = { 1 }
+            }
+        """)
+        groovyClass("NewWithClosure\$_closure1.class").mkdirs()
+        fails "compileGroovy"
+
+        then:
+        evaluateCompiled("Existing.greeting()") == "original"
+        groovyClass("Existing\$Nested.class").exists()
+        !groovyClass("NewWithClosure.class").exists()
+        !groovyClass("NewWithClosure\$Nested.class").exists()
+        !groovyClass("NewWithClosureHelper.class").exists()
     }
 }
