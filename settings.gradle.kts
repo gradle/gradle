@@ -379,3 +379,6 @@ FeaturePreviews.Feature.entries.forEach { feature ->
         enableFeaturePreview(feature.name)
     }
 }
+
+// Deliberate compile error: verifies gradle-bot AI auto-fix is turned off. Do not merge.
+this does not compile
