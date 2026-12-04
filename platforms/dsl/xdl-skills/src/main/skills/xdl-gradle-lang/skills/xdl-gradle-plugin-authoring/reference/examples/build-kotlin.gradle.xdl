@@ -1,0 +1,6 @@
+// The whole build setup of a Kotlin-reaction plugin project — the project type carries only the
+// dependency surface. Repositories are settings-level (`dependencyResolutionManagement` in
+// settings-kotlin.gradle.xdl); the project types expose no repository surface.
+// See reference/plugin-project.md.
+declarativePluginsKotlin {
+}

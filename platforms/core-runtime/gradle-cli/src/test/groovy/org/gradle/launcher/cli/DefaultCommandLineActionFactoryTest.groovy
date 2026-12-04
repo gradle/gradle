@@ -15,11 +15,14 @@
  */
 package org.gradle.launcher.cli
 
+import groovy.transform.PackageScope
 import org.apache.tools.ant.Main
 import org.gradle.api.Action
 import org.gradle.cli.CommandLineArgumentException
 import org.gradle.cli.CommandLineParser
 import org.gradle.initialization.layout.BuildLayoutFactory
+import org.gradle.internal.installation.CurrentGradleInstallation
+import org.gradle.internal.installation.GradleInstallation
 import org.gradle.internal.jvm.Jvm
 import org.gradle.internal.logging.LoggingManagerFactory
 import org.gradle.internal.logging.LoggingManagerInternal
@@ -53,6 +56,7 @@ class DefaultCommandLineActionFactoryTest extends Specification {
     final LoggingManagerInternal loggingManager = Mock()
     final CommandLineActionCreator actionFactory1 = Mock()
     final CommandLineActionCreator actionFactory2 = Mock()
+    GradleInstallation installation = null
     final CommandLineActionFactory factory = new DefaultCommandLineActionFactory() {
         @Override
         protected ServiceRegistry createLoggingServices() {
@@ -68,6 +72,12 @@ class DefaultCommandLineActionFactoryTest extends Specification {
         protected void createBuildActionFactoryActionCreator(ServiceRegistry loggingServices, ServiceRegistry basicServices, List<CommandLineActionCreator> actionCreators) {
             actionCreators.add(actionFactory1)
             actionCreators.add(actionFactory2)
+        }
+
+        @Override
+        @PackageScope
+        CurrentGradleInstallation currentGradleInstallation() {
+            return new CurrentGradleInstallation(installation)
         }
     }
 
@@ -329,5 +339,84 @@ class DefaultCommandLineActionFactoryTest extends Specification {
         ['--show-version'] | false               | 0
         ['-V']             | true                | 1
         ['--show-version'] | true                | 1
+    }
+
+    def "prints the tools directory of the installation and exits"() {
+        given:
+        def toolsDir = tmpDir.createDir("gradle-home/tools")
+        installation = new GradleInstallation(tmpDir.file("gradle-home"))
+
+        when:
+        def commandLineExecution = factory.convert(options + ["-p${tmpDir.getTestDirectory()}".toString()])
+        commandLineExecution.execute(executionListener)
+
+        then:
+        outputs.stdOut == toolsDir.absolutePath + System.lineSeparator()
+        outputs.stdErr.empty
+
+        and:
+        1 * actionFactory1.configureCommandLineParser(!null) >> { CommandLineParser parser -> parser.option('some-option') }
+        0 * actionFactory1.createAction(_, _, _)
+        0 * actionFactory2.createAction(_, _, _)
+        0 * executionListener._
+
+        where:
+        options << [
+            ['--print-tools-path'],
+            ['--print-tools-path', 'build'],
+            ['build', '--some-option', '--print-tools-path'],
+            ['--show-version', '--print-tools-path'],
+        ]
+    }
+
+    def "#option takes precedence over --print-tools-path"() {
+        given:
+        def toolsDir = tmpDir.createDir("gradle-home/tools")
+        installation = new GradleInstallation(tmpDir.file("gradle-home"))
+
+        when:
+        def commandLineExecution = factory.convert([option, '--print-tools-path', "-p${tmpDir.getTestDirectory()}".toString()])
+        commandLineExecution.execute(executionListener)
+
+        then:
+        outputs.stdOut.contains(expectedOutput)
+        !outputs.stdOut.contains(toolsDir.absolutePath)
+        0 * executionListener._
+
+        where:
+        option      | expectedOutput
+        '--help'    | 'USAGE: gradle [option...] [task...]'
+        '--version' | EXPECTED_VERSION_TEXT
+    }
+
+    def "fails when the installation has no tools directory"() {
+        given:
+        def gradleHome = tmpDir.createDir("gradle-home")
+        installation = new GradleInstallation(gradleHome)
+
+        when:
+        def commandLineExecution = factory.convert(['--print-tools-path', "-p${tmpDir.getTestDirectory()}".toString()])
+        commandLineExecution.execute(executionListener)
+
+        then:
+        outputs.stdOut.empty
+        outputs.stdErr == "Cannot print the tools path: the Gradle installation in '${gradleHome.absolutePath}' has no 'tools' directory." + System.lineSeparator()
+        1 * executionListener.onFailure(_)
+        0 * executionListener._
+    }
+
+    def "fails when no installation can be located"() {
+        given:
+        installation = null
+
+        when:
+        def commandLineExecution = factory.convert(['--print-tools-path', "-p${tmpDir.getTestDirectory()}".toString()])
+        commandLineExecution.execute(executionListener)
+
+        then:
+        outputs.stdOut.empty
+        outputs.stdErr == "Cannot print the tools path: the Gradle installation could not be located." + System.lineSeparator()
+        1 * executionListener.onFailure(_)
+        0 * executionListener._
     }
 }

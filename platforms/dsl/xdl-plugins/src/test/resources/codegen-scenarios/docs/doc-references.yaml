@@ -1,0 +1,820 @@
+# See `docs/specs/xdls-doc-references.md` §5.
+
+- name: a reference to each kind of declaration but a transparent alias becomes a two-part javadoc reference
+  schema: |
+    package org.example
+
+    /// Built by [JavaLibrary], with a [Toolchain] and a [Port].
+    /// The [Deps] alias is transparent, so it has no facade and stays literal.
+    record Server with Toolchain {
+      port: Port
+      deps: Deps
+    }
+
+    /// The toolchain capability.
+    trait Toolchain {
+      javaVersion: Int
+    }
+
+    /// A port. Guards [Server].
+    type Port = Int where it > 0
+
+    /// A transparent alias.
+    type Deps = [String]
+
+    /// Ships a [Server]; extended by [HotReload].
+    root JavaLibrary with Toolchain {
+      javaLib {
+        server: Server
+      }
+    }
+
+    /// Reloads a [JavaLibrary].
+    extension HotReload for Toolchain {
+      hotReload {
+        enabled: Bool
+      }
+    }
+  warnings: []
+  java:
+    org/example/Server.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// Built by [JavaLibrary][JavaLibrary], with a [Toolchain][Toolchain] and a [Port][Port].
+      /// The \[Deps] alias is transparent, so it has no facade and stays literal.
+      public interface Server extends Toolchain {
+          Provider<Port> port();
+
+          Provider<List<String>> deps();
+
+          static Server from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Server.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Server {
+              private final Provider<Port> port$;
+              private final Provider<List<String>> deps$;
+              private final Provider<Integer> javaVersion$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Port port$Value = Port.from(node$.field("port"));
+                  this.port$ = providers$.provider(() -> port$Value);
+                  List<String> deps$Value = node$.field("deps").asList(ConfigurationNode::asString);
+                  this.deps$ = providers$.provider(() -> deps$Value);
+                  Integer javaVersion$Value = node$.field("javaVersion").asInt();
+                  this.javaVersion$ = providers$.provider(() -> javaVersion$Value);
+              }
+
+              @Override public Provider<Port> port() { return port$; }
+              @Override public Provider<List<String>> deps() { return deps$; }
+              @Override public Provider<Integer> javaVersion() { return javaVersion$; }
+          }
+      }
+    org/example/Port.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// A port. Guards [Server][Server].
+      public record Port(int value) {
+          public static Port from(ConfigurationNode node$) {
+              return new Port(node$.asInt());
+          }
+      }
+    org/example/JavaLibrary.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      /// Ships a [Server][Server]; extended by [HotReload][HotReload].
+      public interface JavaLibrary extends RootFacade, Toolchain {
+          Server server();
+
+          static JavaLibrary from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new JavaLibrary.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements JavaLibrary {
+              private final Server server$;
+              private final Provider<Integer> javaVersion$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.server$ = Server.from(node$.field("server"), providers$);
+                  Integer javaVersion$Value = node$.field("javaVersion").asInt();
+                  this.javaVersion$ = providers$.provider(() -> javaVersion$Value);
+              }
+
+              @Override public Server server() { return server$; }
+              @Override public Provider<Integer> javaVersion() { return javaVersion$; }
+          }
+      }
+    org/example/HotReload.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.ExtensionFacade;
+
+      /// Reloads a [JavaLibrary][JavaLibrary].
+      public interface HotReload extends ExtensionFacade {
+          Provider<Boolean> enabled();
+
+          static HotReload from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new HotReload.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements HotReload {
+              private final Provider<Boolean> enabled$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Boolean enabled$Value = node$.field("enabled").asBool();
+                  this.enabled$ = providers$.provider(() -> enabled$Value);
+              }
+
+              @Override public Provider<Boolean> enabled() { return enabled$; }
+          }
+      }
+
+- name: a property reference is the own-member form inside its declaration, qualified outside
+  schema: |
+    package org.example
+
+    record Server with Toolchain {
+      /// Pairs with [port], with [Server.port], and with the trait's [javaVersion].
+      host: String
+      port: Int
+    }
+
+    trait Toolchain {
+      /// Also reachable as [Server.javaVersion].
+      javaVersion: Int
+    }
+  warnings: []
+  java:
+    org/example/Server.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public interface Server extends Toolchain {
+          /// Pairs with [port][#port()], with [Server.port][#port()], and with the trait's [javaVersion][#javaVersion()].
+          Provider<String> host();
+
+          Provider<Integer> port();
+
+          static Server from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Server.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Server {
+              private final Provider<String> host$;
+              private final Provider<Integer> port$;
+              private final Provider<Integer> javaVersion$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String host$Value = node$.field("host").asString();
+                  this.host$ = providers$.provider(() -> host$Value);
+                  Integer port$Value = node$.field("port").asInt();
+                  this.port$ = providers$.provider(() -> port$Value);
+                  Integer javaVersion$Value = node$.field("javaVersion").asInt();
+                  this.javaVersion$ = providers$.provider(() -> javaVersion$Value);
+              }
+
+              @Override public Provider<String> host() { return host$; }
+              @Override public Provider<Integer> port() { return port$; }
+              @Override public Provider<Integer> javaVersion() { return javaVersion$; }
+          }
+      }
+    org/example/Toolchain.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Toolchain extends Facade {
+          /// Also reachable as [Server.javaVersion][Server#javaVersion()].
+          Provider<Integer> javaVersion();
+      }
+
+- name: a cross-package reference qualifies the target half and adds no import
+  schemas:
+    consumer.xdls: |
+      package org.consumer
+      import org.shared
+
+      /// Carries a [Toolchain] and its [Toolchain.javaVersion].
+      record Server with Toolchain {
+        port: Int
+      }
+  importedSchemas:
+    shared.xdls: |
+      package org.shared
+
+      trait Toolchain {
+        javaVersion: Int
+      }
+  warnings: []
+  java:
+    org/consumer/Server.java: |
+      package org.consumer;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.shared.Toolchain;
+
+      /// Carries a [Toolchain][org.shared.Toolchain] and its [Toolchain.javaVersion][org.shared.Toolchain#javaVersion()].
+      public interface Server extends Toolchain {
+          Provider<Integer> port();
+
+          static Server from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Server.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Server {
+              private final Provider<Integer> port$;
+              private final Provider<Integer> javaVersion$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer port$Value = node$.field("port").asInt();
+                  this.port$ = providers$.provider(() -> port$Value);
+                  Integer javaVersion$Value = node$.field("javaVersion").asInt();
+                  this.javaVersion$ = providers$.provider(() -> javaVersion$Value);
+              }
+
+              @Override public Provider<Integer> port() { return port$; }
+              @Override public Provider<Integer> javaVersion() { return javaVersion$; }
+          }
+      }
+
+- name: a union branch reference targets the nested wrapper, the record, or the refinement
+  schema: |
+    package org.example
+
+    /// One of [Value.Int], [Value.Named] or [Value.Tag].
+    type Value =
+      /// The [Named] alternative sits beside this one.
+      Int |
+      Named |
+      Tag
+
+    /// A named value; a branch of [Value].
+    record Named {
+      name: String
+    }
+
+    /// A tag; the refinement branch of [Value].
+    type Tag = String where length <= 32
+  warnings: []
+  java:
+    org/example/Value.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// One of [Value.Int][Value.IntValue], [Value.Named][Named] or [Value.Tag][Tag].
+      public sealed interface Value permits Value.IntValue, Named, Tag {
+          /// The [Named][Named] alternative sits beside this one.
+          record IntValue(int value) implements Value {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static Value from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Int" -> Value.IntValue.from(node$);
+                  case "Named" -> Named.from(node$, providers$);
+                  case "Tag" -> Tag.from(node$);
+                  default -> throw new IllegalStateException("unexpected Value branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/Named.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// A named value; a branch of [Value][Value].
+      public non-sealed interface Named extends Facade, Value {
+          Provider<String> name();
+
+          static Named from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Named.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Named {
+              private final Provider<String> name$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String name$Value = node$.field("name").asString();
+                  this.name$ = providers$.provider(() -> name$Value);
+              }
+
+              @Override public Provider<String> name() { return name$; }
+          }
+      }
+    org/example/Tag.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// A tag; the refinement branch of [Value][Value].
+      public record Tag(String value) implements Value {
+          public static Tag from(ConfigurationNode node$) {
+              return new Tag(node$.asString());
+          }
+      }
+
+- name: a structural union branch is addressed by its shape
+  # See `docs/specs/xdls-doc-references.md` §2 for the brackets of a shape.
+  schema: |
+    package org.example
+
+    /// One of [Value.[]], a [by name][Value.[:]], or a [Value.Named].
+    /// A shape the union has not is unresolved: [Only.[:]].
+    type Value =
+      /// Several numbers, in order.
+      [Int] |
+      /// The same numbers, by name.
+      [String: Int] |
+      Named
+
+    /// A named value; a branch of [Value].
+    record Named {
+      name: String
+    }
+
+    /// A union with a list branch and no map branch.
+    type Only = Int | [Int]
+  warnings:
+    - "schema.xdls:4:46:unresolved doc reference 'Only.[:]'; did you mean '[]'?"
+  java:
+    org/example/Value.java: |
+      package org.example;
+
+      import java.util.List;
+      import java.util.Map;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// One of [Value.[]][Value.ListValue], a [by name][Value.MapValue], or a [Value.Named][Named].
+      /// A shape the union has not is unresolved: \[Only.\[:]].
+      public sealed interface Value permits Value.ListValue, Value.MapValue, Named {
+          /// Several numbers, in order.
+          record ListValue(List<Integer> value) implements Value {
+              public static ListValue from(ConfigurationNode node$) {
+                  return new ListValue(node$.asList(ConfigurationNode::asInt));
+              }
+          }
+
+          /// The same numbers, by name.
+          record MapValue(Map<String, Integer> value) implements Value {
+              public static MapValue from(ConfigurationNode node$) {
+                  return new MapValue(node$.asMap(ConfigurationNode::asString, ConfigurationNode::asInt));
+              }
+          }
+
+          static Value from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "[]" -> Value.ListValue.from(node$);
+                  case "[:]" -> Value.MapValue.from(node$);
+                  case "Named" -> Named.from(node$, providers$);
+                  default -> throw new IllegalStateException("unexpected Value branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/Named.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// A named value; a branch of [Value][Value].
+      public non-sealed interface Named extends Facade, Value {
+          Provider<String> name();
+
+          static Named from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Named.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Named {
+              private final Provider<String> name$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String name$Value = node$.field("name").asString();
+                  this.name$ = providers$.provider(() -> name$Value);
+              }
+
+              @Override public Provider<String> name() { return name$; }
+          }
+      }
+
+- name: a kind-prefixed block name reference displays without its prefix
+  schema: |
+    package org.example
+
+    /// Configured under [root:javaLib] and toggled by [extension:hotReload].
+    /// The declared name works under the prefix too: [root:JavaLibrary].
+    record Server {
+      port: Int
+    }
+
+    root JavaLibrary {
+      javaLib {
+        server: Server
+      }
+    }
+
+    extension HotReload for JavaLibrary {
+      hotReload {
+        enabled: Bool
+      }
+    }
+  warnings: []
+  java:
+    org/example/Server.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// Configured under [javaLib][JavaLibrary] and toggled by [hotReload][HotReload].
+      /// The declared name works under the prefix too: [JavaLibrary][JavaLibrary].
+      public interface Server extends Facade {
+          Provider<Integer> port();
+
+          static Server from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Server.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Server {
+              private final Provider<Integer> port$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer port$Value = node$.field("port").asInt();
+                  this.port$ = providers$.provider(() -> port$Value);
+              }
+
+              @Override public Provider<Integer> port() { return port$; }
+          }
+      }
+
+- name: an unresolved reference stays escaped literal text, and warns
+  schema: |
+    package org.example
+
+    /// Takes a [Dependency] and a [T]; see [Server.missing] too.
+    record Server {
+      port: Int
+    }
+  warnings:
+    - "schema.xdls:3:13:unresolved doc reference 'Dependency'"
+    - "schema.xdls:3:32:unresolved doc reference 'T'"
+    - "schema.xdls:3:41:unresolved doc reference 'Server.missing'"
+  java:
+    org/example/Server.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// Takes a \[Dependency] and a \[T]; see \[Server.missing] too.
+      public interface Server extends Facade {
+          Provider<Integer> port();
+
+          static Server from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Server.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Server {
+              private final Provider<Integer> port$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer port$Value = node$.field("port").asInt();
+                  this.port$ = providers$.provider(() -> port$Value);
+              }
+
+              @Override public Provider<Integer> port() { return port$; }
+          }
+      }
+
+- name: an escaped Java name never leaks into the display half
+  schema: |
+    package org.example
+
+    /// Loops with [for], or with [the loop][for].
+    record Uses {
+      x: Int
+    }
+
+    /// A record whose name Java cannot spell. Used by [Uses].
+    record for {
+      y: Int
+    }
+  warnings: []
+  java:
+    org/example/Uses.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// Loops with [for][for_], or with [the loop][for_].
+      public interface Uses extends Facade {
+          Provider<Integer> x();
+
+          static Uses from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Uses.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Uses {
+              private final Provider<Integer> x$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer x$Value = node$.field("x").asInt();
+                  this.x$ = providers$.provider(() -> x$Value);
+              }
+
+              @Override public Provider<Integer> x() { return x$; }
+          }
+      }
+    org/example/for_.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// A record whose name Java cannot spell. Used by [Uses][Uses].
+      ///
+      /// xdl record `for`.
+      public interface for_ extends Facade {
+          Provider<Integer> y();
+
+          static for_ from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new for_.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements for_ {
+              private final Provider<Integer> y$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer y$Value = node$.field("y").asInt();
+                  this.y$ = providers$.provider(() -> y$Value);
+              }
+
+              @Override public Provider<Integer> y() { return y$; }
+          }
+      }
+
+- name: a reference in code, or one the author escaped, is left exactly as written
+  schema: |
+    package org.example
+
+    /// Not here: `[Server]`, nor in
+    /// ```
+    /// [Server]
+    /// ```
+    /// nor in \[Server] — but here: [Server].
+    record Server {
+      port: Int
+    }
+  warnings: []
+  java:
+    org/example/Server.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// Not here: `[Server]`, nor in
+      /// ```
+      /// [Server]
+      /// ```
+      /// nor in \[Server] — but here: [Server][Server].
+      public interface Server extends Facade {
+          Provider<Integer> port();
+
+          static Server from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Server.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Server {
+              private final Provider<Integer> port$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer port$Value = node$.field("port").asInt();
+                  this.port$ = providers$.provider(() -> port$Value);
+              }
+
+              @Override public Provider<Integer> port() { return port$; }
+          }
+      }
+
+- name: references resolve against the joined text — several runs plus the escaped-name note
+  schema: |
+    package org.example
+
+    /// A first run mentioning [Server].
+
+    /// A second run mentioning [for] and [Server.port].
+    record for {
+      z: Int
+    }
+
+    record Server {
+      port: Int
+    }
+  warnings: []
+  java:
+    org/example/for_.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      /// A first run mentioning [Server][Server].
+      /// A second run mentioning [for][for_] and [Server.port][Server#port()].
+      ///
+      /// xdl record `for`.
+      public interface for_ extends Facade {
+          Provider<Integer> z();
+
+          static for_ from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new for_.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements for_ {
+              private final Provider<Integer> z$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer z$Value = node$.field("z").asInt();
+                  this.z$ = providers$.provider(() -> z$Value);
+              }
+
+              @Override public Provider<Integer> z() { return z$; }
+          }
+      }
+
+- name: a reference to a defaults or presets quotation slot is italic, and warns about nothing
+  # See `isQuotationSlot` in `DocReferences.kt`.
+  schema: |
+    package org.example
+
+    /// Ambient rules go in [defaults], named ones in [Settings.presets].
+    /// The [rule host][defaults] has no accessor to link to; [port] still has one.
+    root Settings {
+      settings {
+        port: Int
+        defaults: [default]?
+        presets: [String: default]?
+      }
+    }
+  warnings: []
+  java:
+    org/example/Settings.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      /// Ambient rules go in _defaults (schema only)_, named ones in _Settings.presets (schema only)_.
+      /// The _rule host (schema only)_ has no accessor to link to; [port][#port()] still has one.
+      public interface Settings extends RootFacade {
+          Provider<Integer> port();
+
+          static Settings from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Settings.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Settings {
+              private final Provider<Integer> port$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer port$Value = node$.field("port").asInt();
+                  this.port$ = providers$.provider(() -> port$Value);
+              }
+
+              @Override public Provider<Integer> port() { return port$; }
+          }
+      }
+
+- name: a foreign branch's docs and references land on the wrapper carrying it
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      /// One of [Choice.Rec] or [Choice.Port].
+      type Choice =
+        /// A library record, carried by a wrapper of its own.
+        Rec |
+        Port
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record Rec {
+        on: String
+      }
+
+      type Port = Int where it in 1..65535
+  warnings: []
+  java:
+    org/app/Choice.java: |
+      package org.app;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.lib.Port;
+      import org.lib.Rec;
+
+      /// One of [Choice.Rec][Choice.RecValue] or [Choice.Port][Choice.PortValue].
+      public sealed interface Choice permits Choice.RecValue, Choice.PortValue {
+          /// A library record, carried by a wrapper of its own.
+          record RecValue(Rec value) implements Choice {
+              public static RecValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new RecValue(Rec.from(node$, providers$));
+              }
+          }
+
+          record PortValue(Port value) implements Choice {
+              public static PortValue from(ConfigurationNode node$) {
+                  return new PortValue(Port.from(node$));
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Rec" -> Choice.RecValue.from(node$, providers$);
+                  case "Port" -> Choice.PortValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+
+- name: a branch reached through a transparent alias links the type that is generated
+  # See `named` in `DocReferences.kt`.
+  schema: |
+    package org.example
+
+    type Port = Int where it in 1..65535
+
+    type AP = Port
+
+    /// Carries an [U.AP].
+    type U = AP | String
+  warnings: []
+  java:
+    org/example/U.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      /// Carries an [U.AP][Port].
+      public sealed interface U permits Port, U.StringValue {
+          record StringValue(String value) implements U {
+              public static StringValue from(ConfigurationNode node$) {
+                  return new StringValue(node$.asString());
+              }
+          }
+
+          static U from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "AP" -> Port.from(node$);
+                  case "String" -> U.StringValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected U branch: " + node$.resolvedBranch());
+              };
+          }
+      }

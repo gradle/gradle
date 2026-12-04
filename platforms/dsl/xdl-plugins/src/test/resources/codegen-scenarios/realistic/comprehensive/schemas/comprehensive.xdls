@@ -1,0 +1,60 @@
+package org.example.comprehensive
+
+trait HasName {
+  name: String
+}
+
+type Port = Int where it in 1..65535
+type PackageName = String where it matches r"[a-z]+"
+
+/// How chatty the build is.
+type Level = Symbol where it in [:info, :warn, :for, :log-all]
+
+record StdoutSink {
+  color: Bool
+}
+
+record FileSink {
+  path: String
+  append: Bool
+}
+
+type Sink = StdoutSink | FileSink
+type Scalar = String | Int
+type Verbosity = Level | Int
+
+record Dep {
+  group: String
+  version: String?
+}
+
+record Nested with HasName {
+  child: Nested?
+  port: Port
+  altPort: Port?
+  output: Sink
+  altOutput: Sink?
+  scalar: Scalar
+}
+
+root App with HasName {
+  app {
+    version: Int
+    flags: [String]
+    env: [String: Int]
+    symEnv: [Symbol: String]
+    deps: [Dep]
+    main: Nested
+    pkg: PackageName
+    level: Level
+    altLevel: Level?
+    levels: [Level]
+    verbosity: Verbosity
+  }
+}
+
+extension Logging for HasName {
+  logging {
+    level: Int
+  }
+}

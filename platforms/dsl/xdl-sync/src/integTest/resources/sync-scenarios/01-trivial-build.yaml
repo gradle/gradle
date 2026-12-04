@@ -1,0 +1,16 @@
+# See `platforms/dsl/docs/xdl/xdl-gradle-sync.md` §7.
+- name: trivial build yields one bootstrap-only build-scripts universe
+  files:
+    - path: settings.gradle.xdl
+      content: |
+        settings {
+          rootProject {
+            name "trivial"
+          }
+        }
+  expected: |
+    universe build-scripts build=: project=- rootDir=<buildDir>
+      selector config-scripts <buildDir> **/*.gradle.xdl role=config
+      selector config-scripts <buildDir> build.gradle.xdl role=defaults
+      selector config-scripts <buildDir> settings.gradle.xdl role=defaults
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
