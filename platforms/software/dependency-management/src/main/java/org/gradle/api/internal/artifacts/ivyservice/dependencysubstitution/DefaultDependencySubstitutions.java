@@ -300,18 +300,16 @@ public class DefaultDependencySubstitutions implements DependencySubstitutionsIn
                             substitutionReason = substitutionReason.markAsEquivalentToForce();
                         }
                     }
-                    ComponentSelectionDescriptorInternal selectionReason = substitutionReason;
                     addRule((requested, requestedArtifacts, previousTarget) -> {
                         if (requested instanceof ModuleComponentSelector mcs && moduleId.equals(mcs.getModuleIdentifier())) {
-                            return new DependencySubstitutionRule.Selection(targetMapper.apply(target, requested), selectionReason, artifacts);
+                            return new DependencySubstitutionRule.Selection(targetMapper.apply(target, requested), substitutionReason, artifacts);
                         }
                         return null;
                     }, projectInvolved);
                 } else {
-                    ComponentSelectionDescriptorInternal selectionReason = substitutionReason;
                     addRule((requested, requestedArtifacts, previousTarget) -> {
                         if (substituted.equals(requested)) {
-                            return new DependencySubstitutionRule.Selection(targetMapper.apply(target, requested), selectionReason, artifacts);
+                            return new DependencySubstitutionRule.Selection(targetMapper.apply(target, requested), substitutionReason, artifacts);
                         }
                         return null;
                     }, projectInvolved);

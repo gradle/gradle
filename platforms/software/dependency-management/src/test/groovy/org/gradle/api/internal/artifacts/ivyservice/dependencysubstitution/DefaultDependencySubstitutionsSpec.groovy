@@ -183,6 +183,30 @@ class DefaultDependencySubstitutionsSpec extends Specification {
         result.ruleDescriptors()*.description == ["first", "second", "third"]
     }
 
+    def "substitute uses a reason given after using()"() {
+        given:
+        substitutions.substitute(substitutions.module("org.utils:api")).using(substitutions.module("org:foo:1.0")).because("a reason")
+
+        when:
+        def result = apply(moduleSelector)
+
+        then:
+        result.ruleDescriptors()*.description == ["a reason"]
+    }
+
+    def "substitute of a module with another version of it is equivalent to a force"() {
+        given:
+        substitutions.substitute(substitutions.module("org.utils:api")).using(substitutions.module("org.utils:api:2.0")).because("a reason")
+
+        when:
+        def result = apply(moduleSelector)
+
+        then:
+        result.ruleDescriptors().size() == 1
+        result.ruleDescriptors()[0].equivalentToForce
+        result.ruleDescriptors()[0].description == "a reason"
+    }
+
     def "substitute selects artifacts by classifier"() {
         given:
         def substitution = substitutions.substitute(substitutions.module("org.utils:api")).using(substitutions.module("org:foo:1.0"))

@@ -211,6 +211,48 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
         }
     }
 
+    def "eachDependency useVersion replaces a project dependency with a module and keeps the requested test fixtures capability"() {
+        publishLibraryWithTestFixtures("org", "lib", "2.0")
+
+        settingsFile << """
+            include("lib")
+        """
+        file("lib/build.gradle") << """
+            plugins {
+                id("java-library")
+                id("java-test-fixtures")
+            }
+
+            group = "org"
+        """
+
+        buildFile << """
+            dependencies {
+                implementation(testFixtures(project(":lib")))
+            }
+
+            configurations.runtimeClasspath.resolutionStrategy.eachDependency {
+                if (requested.group == "org" && requested.name == "lib") {
+                    useVersion("2.0")
+                }
+            }
+        """
+
+        when:
+        succeeds(":checkDeps")
+
+        then:
+        resolve.expectGraph {
+            root(":", ":depsub:") {
+                edge("project ':lib'", "org:lib:2.0") {
+                    variant("testFixturesRuntime")
+                    selectedByRule()
+                    artifact(classifier: "test-fixtures")
+                }
+            }
+        }
+    }
+
     def "useModule replaces a project platform dependency with a module and keeps it a platform"() {
         mavenRepo.module("org", "bom", "2.0").hasPackaging("pom").publish()
 

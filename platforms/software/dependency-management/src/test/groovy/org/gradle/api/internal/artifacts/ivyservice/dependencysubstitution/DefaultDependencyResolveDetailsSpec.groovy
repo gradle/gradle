@@ -17,16 +17,27 @@
 package org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution
 
 import com.google.common.collect.ImmutableList
+import com.google.common.collect.ImmutableSet
 import org.gradle.api.artifacts.ModuleVersionSelector
+import org.gradle.api.artifacts.capability.CapabilitySelector
 import org.gradle.api.artifacts.component.ModuleComponentSelector
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.api.internal.artifacts.DefaultModuleVersionIdentifier
 import org.gradle.api.internal.artifacts.DefaultModuleVersionSelector
+import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector
 import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint
+import org.gradle.api.internal.attributes.ImmutableAttributes
+import org.gradle.internal.component.external.model.DefaultImmutableCapability
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector
+import org.gradle.internal.component.local.model.DefaultProjectComponentSelector
+import org.gradle.internal.component.local.model.TestComponentIdentifiers
+import org.gradle.util.AttributeTestUtil
 import spock.lang.Specification
 
 class DefaultDependencyResolveDetailsSpec extends Specification {
+
+    private static final ImmutableAttributes ATTRIBUTES = AttributeTestUtil.attributes(["org.gradle.category": "platform"])
+    private static final ImmutableSet<CapabilitySelector> CAPABILITIES = ImmutableSet.of(new DefaultSpecificCapabilitySelector(new DefaultImmutableCapability("org", "foo-test-fixtures", null)))
 
     def "can specify version to use"() {
         when:
@@ -52,6 +63,27 @@ class DefaultDependencyResolveDetailsSpec extends Specification {
         details.requested == newVersionSelector("org", "foo", "1.0")
         details.target == newVersionSelector("org", "foo", "2.0")
         details.selectedTarget == newComponentSelector("org", "foo", "2.0")
+    }
+
+    def "useVersion keeps the attributes and capabilities of a #targetType target"() {
+        def requested = newComponentSelector("org", "foo", "1.0")
+        def details = new DefaultDependencyResolveDetails(
+            requested,
+            DefaultModuleVersionIdentifier.newId("org", "foo", "1.0"),
+            ImmutableList.of(),
+            previousTarget
+        )
+
+        when:
+        details.useVersion("2.0")
+
+        then:
+        details.selectedTarget == DefaultModuleComponentSelector.newSelector(DefaultModuleIdentifier.newId(group, "foo"), DefaultImmutableVersionConstraint.of("2.0"), ATTRIBUTES, CAPABILITIES)
+
+        where:
+        targetType | group      | previousTarget
+        "module"   | "org.fork" | DefaultModuleComponentSelector.newSelector(DefaultModuleIdentifier.newId("org.fork", "foo"), DefaultImmutableVersionConstraint.of("1.0"), ATTRIBUTES, CAPABILITIES)
+        "project"  | "org"      | DefaultProjectComponentSelector.withAttributesAndCapabilities(TestComponentIdentifiers.newSelector(":foo"), ATTRIBUTES, CAPABILITIES)
     }
 
     def "does not allow null version"() {

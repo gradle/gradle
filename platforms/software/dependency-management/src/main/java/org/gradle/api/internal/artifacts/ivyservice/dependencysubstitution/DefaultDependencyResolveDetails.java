@@ -20,11 +20,13 @@ import com.google.common.collect.ImmutableList;
 import org.gradle.api.Action;
 import org.gradle.api.artifacts.ArtifactSelectionDetails;
 import org.gradle.api.artifacts.DependencyResolveDetails;
+import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.ModuleVersionSelector;
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.internal.artifacts.DefaultModuleVersionSelector;
+import org.gradle.api.internal.artifacts.component.ComponentSelectorInternal;
 import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint;
 import org.gradle.api.internal.artifacts.dsl.ModuleComponentSelectorParsers;
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector;
@@ -74,13 +76,22 @@ public class DefaultDependencyResolveDetails implements DependencyResolveDetails
             throw new IllegalArgumentException("Configuring the dependency resolve details with 'null' version is not allowed.");
         }
 
-        ComponentSelector currentTarget = getCurrentTarget();
-        if (currentTarget instanceof ModuleComponentSelector mcs) {
-            this.selectedTarget = DefaultModuleComponentSelector.newSelector(mcs.getModuleIdentifier(), DefaultImmutableVersionConstraint.of(version), mcs.getAttributes(), mcs.getCapabilitySelectors());
+        ModuleIdentifier targetModule;
+        ComponentSelectorInternal currentTargetInternal = (ComponentSelectorInternal) getCurrentTarget();
+        if (currentTargetInternal instanceof ModuleComponentSelector mcs) {
+            targetModule = mcs.getModuleIdentifier();
         } else {
-            // If the target is a project component, it must be unmodified from the requested.
-            this.selectedTarget = DefaultModuleComponentSelector.newSelector(requested.getModule(), DefaultImmutableVersionConstraint.of(version));
+            // The current target is not a module component.
+            // Using the module of the requested dependency is the best we can do.
+            targetModule = requested.getModule();
         }
+
+        this.selectedTarget = DefaultModuleComponentSelector.newSelector(
+            targetModule,
+            DefaultImmutableVersionConstraint.of(version),
+            currentTargetInternal.getAttributes(),
+            currentTargetInternal.getCapabilitySelectors()
+        );
     }
 
     @Override
