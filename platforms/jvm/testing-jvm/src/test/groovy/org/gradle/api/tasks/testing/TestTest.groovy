@@ -36,6 +36,7 @@ import org.gradle.api.internal.tasks.testing.TestStartEvent
 import org.gradle.api.internal.tasks.testing.junit.JUnitTestFramework
 import org.gradle.api.internal.tasks.testing.junit.result.TestResultsProvider
 import org.gradle.api.internal.tasks.testing.report.TestReporter
+import org.gradle.api.internal.tasks.testing.source.DefaultNoSource
 import org.gradle.api.tasks.AbstractConventionTaskTest
 import org.gradle.api.tasks.util.PatternSet
 import org.gradle.integtests.fixtures.AvailableJavaHomes
@@ -365,8 +366,10 @@ class TestTest extends AbstractConventionTaskTest {
         suiteDescriptor.composite >> true
         suiteDescriptor.name >> "suite"
         suiteDescriptor.displayName >> "suite"
+        suiteDescriptor.source >> DefaultNoSource.getInstance()
 
         testDescriptor.id >> "test"
+        testDescriptor.source >> DefaultNoSource.getInstance()
         testDescriptor.parent >> suiteDescriptor
         testDescriptor.composite >> false
         testDescriptor.className >> "class"

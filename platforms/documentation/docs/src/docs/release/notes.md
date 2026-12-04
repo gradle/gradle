@@ -114,6 +114,75 @@ To stop at the first failing test, run the build with `--no-continue`.
 
 See the [Task failures](userguide/controlling_task_execution.html#sec:task_failures) section in the Gradle User Manual for more details.
 
+#### Custom entries in HTML test reports
+
+You can now add your own entries to the HTML test report.
+Each entry is shown as an extra tab for a test, next to built-in tabs like the standard output, and can show anything specific to your test system, such as screenshots, logs or links.
+
+Each entry has a name, and a `TestReportEntryContributor` that provides its content.
+Entries are registered on the reports of a `Test` task, or on a `TestReport` task:
+
+```kotlin
+tasks.test {
+    reports {
+        customHtmlReportEntries.register("owner", OwnerContributor::class.java) {
+            team = "Team Testing"
+        }
+    }
+}
+
+tasks.register<TestReport>("testReport") {
+    // ...
+    customHtmlReportEntries.register("owner", OwnerContributor::class.java) {
+        team = "Team Testing"
+    }
+}
+```
+
+To add custom entries to the report of a custom test task that uses the [Test Event Reporting API](userguide/test_reporting_api.html), the test task should declare a `CustomHtmlReportEntries` managed property and pass it to the spec of the reporter:
+
+```java
+@Nested
+public abstract CustomHtmlReportEntries getCustomHtmlReportEntries();
+
+@TaskAction
+void runTests() {
+    getTestEventReporterFactory().createTestEventReporter(
+        "root",
+        getLayout().getBuildDirectory().dir("test-results/custom-test").get(),
+        getLayout().getBuildDirectory().dir("reports/tests/custom-test").get(),
+        spec -> spec.getCustomHtmlReportEntries().set(getCustomHtmlReportEntries())
+    );
+    // ...
+}
+```
+
+The contributor writes the HTML of the entry for each test:
+
+```java
+public abstract class OwnerContributor implements TestReportEntryContributor<OwnerContributor.Parameters> {
+    public interface Parameters extends TestReportEntryContributorParameters {
+        @Input
+        Property<String> getTeam();
+    }
+
+    @Override
+    public TestReportEntryContribution contributionFor(TestReportEntryContext context) {
+        return TestReportEntryContribution.html(html ->
+            html.append("<p>Owned by ")
+                .append(getParameters().getTeam().get())
+                .append("</p>")
+        );
+    }
+}
+```
+
+The entry is shown as a tab on the page of each test:
+
+![Test page with a custom owner entry](release-notes-assets/custom-test-report-entry.png)
+
+See the [Writing custom entries for the HTML test report](userguide/test_reporting_api.html#sec:custom_test_report_entries) section in the Gradle User Manual for more details.
+
 ### CLI, logging, and problem reporting
 Gradle provides an intuitive [command-line interface](userguide/command_line_interface.html), detailed [logs](userguide/logging.html), and a structured [problems report](userguide/reporting_problems.html#sec:generated_html_report) that helps developers quickly identify and resolve build issues.
 

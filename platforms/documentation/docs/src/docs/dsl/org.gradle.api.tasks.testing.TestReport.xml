@@ -13,6 +13,9 @@
             <tr>
                 <td>testResults</td>
             </tr>
+            <tr>
+                <td>customHtmlReportEntries</td>
+            </tr>
         </table>
     </section>
     <section>

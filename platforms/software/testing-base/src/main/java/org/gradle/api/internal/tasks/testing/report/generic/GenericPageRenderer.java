@@ -15,7 +15,9 @@
  */
 package org.gradle.api.internal.tasks.testing.report.generic;
 
+import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
+import com.google.common.collect.ListMultimap;
 import com.google.common.io.Resources;
 import com.google.common.net.UrlEscapers;
 import org.gradle.api.internal.tasks.testing.results.serializable.OutputEntry;
@@ -34,11 +36,38 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
-final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
+public final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
     private static final URL STYLE_URL = Resources.getResource(GenericPageRenderer.class, "style.css");
+
+    private enum BuiltInTab {
+        SUMMARY("summary"),
+        STANDARD_OUTPUT("standard output"),
+        ERROR_OUTPUT("error output"),
+        DATA("data"),
+        ATTACHMENTS("attachments");
+
+        private final String tabName;
+
+        BuiltInTab(String tabName) {
+            this.tabName = tabName;
+        }
+
+        String getTabName() {
+            return tabName;
+        }
+    }
+
+    /**
+     * Names of the tabs rendered by Gradle.
+     */
+    public static final ImmutableSet<String> BUILT_IN_TAB_NAMES = Arrays.stream(BuiltInTab.values())
+        .map(BuiltInTab::getTabName)
+        .collect(ImmutableSet.toImmutableSet());
 
     public static String getUrlTo(
         boolean shrink,
@@ -65,15 +94,21 @@ final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
     private final boolean shrink;
     private final List<TestOutputReader> outputReaders;
     private final List<String> rootDisplayNames;
+    private final ListMultimap<PerRootInfo, IsolatedCustomEntry.Renderer> customEntryRenderers;
+    private final Predicate<TestTreeModel> hasPage;
 
     GenericPageRenderer(
         boolean shrink,
         List<TestOutputReader> outputReaders,
-        List<String> rootDisplayNames
+        List<String> rootDisplayNames,
+        ListMultimap<PerRootInfo, IsolatedCustomEntry.Renderer> customEntryRenderers,
+        Predicate<TestTreeModel> hasPage
     ) {
         this.shrink = shrink;
         this.outputReaders = outputReaders;
         this.rootDisplayNames = rootDisplayNames;
+        this.customEntryRenderers = customEntryRenderers;
+        this.hasPage = hasPage;
     }
 
     private void renderBreadcrumbs(SimpleHtmlWriter htmlWriter) throws IOException {
@@ -150,7 +185,7 @@ final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
                 PerRootInfo info = infos.get(perRootInfoIndex);
 
                 final TabsRenderer<TestTreeModel> perRootInfoTabsRenderer = new TabsRenderer<>();
-                perRootInfoTabsRenderer.add("summary", new PerRootTabRenderer.ForSummary(shrink, rootIndex, perRootInfoIndex));
+                perRootInfoTabsRenderer.add(BuiltInTab.SUMMARY.getTabName(), new PerRootTabRenderer.ForSummary(shrink, hasPage, rootIndex, perRootInfoIndex));
                 TestOutputReader outputReader = outputReaders.get(rootIndex);
                 boolean hasStdout = false;
                 boolean hasStderr = false;
@@ -168,17 +203,20 @@ final class GenericPageRenderer extends TabbedPageRenderer<TestTreeModel> {
                     }
                 }
                 if (hasStdout) {
-                    perRootInfoTabsRenderer.add("standard output", new PerRootTabRenderer.ForOutput(rootIndex, perRootInfoIndex, outputReader, TestOutputEvent.Destination.StdOut));
+                    perRootInfoTabsRenderer.add(BuiltInTab.STANDARD_OUTPUT.getTabName(), new PerRootTabRenderer.ForOutput(rootIndex, perRootInfoIndex, outputReader, TestOutputEvent.Destination.StdOut));
                 }
                 if (hasStderr) {
-                    perRootInfoTabsRenderer.add("error output", new PerRootTabRenderer.ForOutput(rootIndex, perRootInfoIndex, outputReader, TestOutputEvent.Destination.StdErr));
+                    perRootInfoTabsRenderer.add(BuiltInTab.ERROR_OUTPUT.getTabName(), new PerRootTabRenderer.ForOutput(rootIndex, perRootInfoIndex, outputReader, TestOutputEvent.Destination.StdErr));
                 }
                 // TODO: This should be handled differently so that the renders know what to expect vs the GenericPageRenderer doing something special
                 if (Iterables.any(info.getMetadatas(), event -> event instanceof TestKeyValueDataEvent)) {
-                    perRootInfoTabsRenderer.add("data", new PerRootTabRenderer.ForKeyValues(rootIndex, perRootInfoIndex));
+                    perRootInfoTabsRenderer.add(BuiltInTab.DATA.getTabName(), new PerRootTabRenderer.ForKeyValues(rootIndex, perRootInfoIndex));
                 }
                 if (Iterables.any(info.getMetadatas(), event -> event instanceof TestFileAttachmentDataEvent)) {
-                    perRootInfoTabsRenderer.add("attachments", new PerRootTabRenderer.ForFileAttachments(rootIndex, perRootInfoIndex));
+                    perRootInfoTabsRenderer.add(BuiltInTab.ATTACHMENTS.getTabName(), new PerRootTabRenderer.ForFileAttachments(rootIndex, perRootInfoIndex));
+                }
+                for (IsolatedCustomEntry.Renderer entryRenderer : customEntryRenderers.get(info)) {
+                    perRootInfoTabsRenderer.add(entryRenderer.getName(), entryRenderer);
                 }
 
                 perRootInfoTabsRenderers.add(perRootInfoTabsRenderer);

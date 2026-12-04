@@ -275,6 +275,21 @@ This validation rarely protected against improper dependency graphs and caused m
 Gradle no longer performs this check and selects both variants.
 Builds that failed with this error now resolve.
 
+[[test_event_reporter_close_throws_overload_removed]]
+==== Incubating `createTestEventReporter` overload with `closeThrowsOnTestFailures` removed
+
+The incubating link:{javadocPath}/org/gradle/api/tasks/testing/TestEventReporterFactory.html[`TestEventReporterFactory`] method `createTestEventReporter(String, Directory, Directory, boolean)` was removed.
+Options for a reporter are now configured with a link:{javadocPath}/org/gradle/api/tasks/testing/TestEventReporterSpec.html[`TestEventReporterSpec`] instead:
+
+[source,java]
+----
+// Before
+getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, false);
+
+// After
+getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, spec -> spec.getCloseThrowsOnTestFailures().set(false));
+----
+
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]

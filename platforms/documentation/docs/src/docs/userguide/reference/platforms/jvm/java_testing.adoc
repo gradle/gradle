@@ -392,6 +392,22 @@ Enabling the `mergeReruns` option does not add any retry/rerun functionality to 
 Rerunning can be enabled by the test execution framework (e.g. JUnit's link:https://junit.org/junit5/docs/current/user-guide/#writing-tests-repeated-tests[@RepeatedTest]),
 or via the separate link:https://github.com/gradle/test-retry-gradle-plugin[Test Retry Gradle plugin].
 
+[[sec:custom_test_report_entries_for_test]]
+=== Adding custom entries to the HTML test report
+
+You can add custom entries to the HTML test report of a `Test` task, which are shown as extra tabs next to the built-in ones, like the standard output.
+Each entry has a name, and a link:{javadocPath}/org/gradle/api/tasks/testing/TestReportEntryContributor.html[`TestReportEntryContributor`] that provides its content.
+Entries are registered on the `customHtmlReportEntries` of the `reports` of the `Test` task.
+A `TestReport` task doesn't use the entries of the tasks that produced the test results, so register the entries on any `TestReport` tasks too:
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/testReportEntries/kotlin",files="build.gradle.kts[tags=test-report-entries]"]
+include::sample[dir="snippets/reference/platforms/jvm/testReportEntries/groovy",files="build.gradle[tags=test-report-entries]"]
+====
+
+The entries, including their contributors and parameters, are inputs of the task, so changing them runs the task again, including the tests of a `Test` task.
+See <<test_reporting_api.adoc#sec:custom_test_report_entries,Writing custom entries for the HTML test report>> for how to write a contributor.
+
 [[sec:test_detection]]
 == Test detection
 
