@@ -75,7 +75,7 @@ The Tooling API keeps its own `Severity.ADVICE`, because Gradle versions before 
 [[removal_of_pmd_target_jdk]]
 === Removal of `targetJdk` on the PMD plugin
 
-Gradle 10.0.0 removes the `targetJdk` property from the PMD plugin, which was <<upgrading_version_9.adoc#deprecated_pmd_target_jdk,deprecated in Gradle 9>>.
+Gradle 10.0.0 removes the `targetJdk` property from the PMD plugin, which was <<upgrading_version_9.adoc#deprecated_pmd_target_jdk,deprecated in Gradle 9.6.0>>
 This removes:
 
 - `Pmd.getTargetJdk()` and `Pmd.setTargetJdk(TargetJdk)`
