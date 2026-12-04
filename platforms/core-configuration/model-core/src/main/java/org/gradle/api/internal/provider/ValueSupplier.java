@@ -610,8 +610,6 @@ public interface ValueSupplier {
         <S> Value<S> asType();
 
         Value<T> pushWhenMissing(@Nullable DisplayName displayName);
-
-        Value<T> addPathsFrom(Value<?> rightValue);
     }
 
     class Present<T> implements Value<T> {
@@ -693,11 +691,6 @@ public interface ValueSupplier {
 
         @Override
         public List<DisplayName> getPathToOrigin() {
-            throw new IllegalStateException();
-        }
-
-        @Override
-        public Value<T> addPathsFrom(Value<?> rightValue) {
             throw new IllegalStateException();
         }
 
@@ -786,21 +779,6 @@ public interface ValueSupplier {
             ImmutableList.Builder<DisplayName> builder = ImmutableList.builderWithExpectedSize(path.size() + 1);
             builder.add(displayName);
             builder.addAll(path);
-            return new Missing<>(builder.build());
-        }
-
-        @Override
-        public Value<T> addPathsFrom(Value<?> rightValue) {
-            if (path.isEmpty()) {
-                return rightValue.asType();
-            }
-            Missing<?> other = (Missing<?>) rightValue;
-            if (other.path.isEmpty()) {
-                return this;
-            }
-            ImmutableList.Builder<DisplayName> builder = ImmutableList.builderWithExpectedSize(path.size() + other.path.size());
-            builder.addAll(path);
-            builder.addAll(other.path);
             return new Missing<>(builder.build());
         }
 
