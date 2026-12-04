@@ -18,6 +18,7 @@ package org.gradle.api.file
 
 import org.gradle.api.problems.Severity
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import spock.lang.Issue
 
 import static org.gradle.integtests.fixtures.executer.TaskOrderSpecs.any
@@ -314,5 +315,72 @@ class TaskFilePropertiesIntegrationTest extends AbstractIntegrationSpec {
                 "Mark property 'inputProp' as optional"
             ]
         }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "required annotated InputFiles #inputFiles with an absent provider is reported with its source (setup: '#setup', ENV: #envValue)"() {
+        buildFile """
+            interface SomeExtension {
+                RegularFileProperty getFile()
+            }
+
+            abstract class MyTask extends DefaultTask {
+                @InputFiles
+                @PathSensitive(PathSensitivity.ABSOLUTE)
+                List<Object> inputFiles = []
+
+                @TaskAction
+                void executeTask() {}
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            def env = providers.environmentVariable('ENV')
+            def envFile = layout.projectDirectory.file(env)
+            $setup
+
+            tasks.register("myTask", MyTask) {
+                inputFiles = $inputFiles
+            }
+        """
+        if (envValue != null) {
+            executer.withEnvironmentVars(ENV: envValue)
+        }
+
+        enableProblemsApiCheck()
+
+        when:
+        fails "myTask"
+
+        then:
+        // The configuration cache does not keep the properties a missing value comes from (https://github.com/gradle/gradle/issues/36637),
+        // so the origin is lost when the missing value is an unset property
+        def configCache = GradleContextualExecuter.isConfigCache()
+        String expectedDetails
+        String expectedSolution
+        if (configCache && !originKeptWithCc) {
+            expectedDetails = "This property isn't marked as optional and no value has been configured"
+            expectedSolution = "Assign a value to 'inputFiles'"
+        } else {
+            def derivedFrom = via != null && !configCache ? "$origin (via $via)" : origin
+            expectedDetails = "This property isn't marked as optional and its value is derived from $derivedFrom, which has no value"
+            expectedSolution = "Assign a value to $origin"
+        }
+        verifyAll(receivedProblem) {
+            contextualLabel == "Type 'MyTask' property 'inputFiles' doesn't have a configured value"
+            details == expectedDetails
+            solutions == [
+                expectedSolution,
+                "Mark property 'inputFiles' as optional"
+            ]
+        }
+
+        where:
+        inputFiles           | setup                             | envValue    | origin                               | via                                  | originKeptWithCc
+        "[custom.file]"      | ""                                | null        | "extension 'custom' property 'file'" | null                                 | false
+        "[custom.file]"      | "custom.file = envFile"           | null        | "environment variable 'ENV'"         | "extension 'custom' property 'file'" | true
+        "[envFile]"          | ""                                | null        | "environment variable 'ENV'"         | null                                 | true
+        "[custom.file, env]" | "custom.file = file('input.txt')" | null        | "environment variable 'ENV'"         | null                                 | true
+        "[custom.file, env]" | ""                                | "input.txt" | "extension 'custom' property 'file'" | null                                 | false
+        "[custom.file, env]" | ""                                | null        | "extension 'custom' property 'file'" | null                                 | false
     }
 }

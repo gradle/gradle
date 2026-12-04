@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.tasks.properties;
 
+import org.gradle.api.internal.provider.PropertyInternal;
 import org.gradle.api.internal.provider.ProviderInternal;
 import org.gradle.api.internal.provider.ValueSupplier.ValueConsumer;
 import org.gradle.api.problems.ProblemSpec;
@@ -27,6 +28,7 @@ import org.gradle.internal.reflect.validation.TypeValidationContext;
 import org.gradle.util.internal.DeferredUtil;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -48,16 +50,31 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
 
     private static final String VALUE_NOT_SET = "VALUE_NOT_SET";
 
+    static final class NestedProvider {
+        private final Provider<?> provider;
+
+        NestedProvider(Provider<?> provider) {
+            this.provider = provider;
+        }
+    }
+
     public static void reportValueNotSet(String propertyName, TypeValidationContext context, @Nullable Object value) {
-        @Nullable List<DisplayName> pathToOrigin = value instanceof ProviderInternal
-            ? ((ProviderInternal<?>) value).calculatePathToMissingValueOrigin(ValueConsumer.IgnoreUnsafeRead)
-            : null;
+        @Nullable Object missingValue = value instanceof NestedProvider ? ((NestedProvider) value).provider : value;
+        List<DisplayName> pathToOrigin = missingValue instanceof ProviderInternal
+            ? ((ProviderInternal<?>) missingValue).calculateValue(ValueConsumer.IgnoreUnsafeRead).getPathToOrigin()
+            : Collections.emptyList();
+        // A property is reported by its own name, which starts its path if it has one, unlike a provider nested in its value
+        boolean startsWithOwnName = value instanceof PropertyInternal && ((PropertyInternal<?>) value).hasDeclaredDisplayName();
+        reportValueNotSet(propertyName, context, missingValue, startsWithOwnName ? pathToOrigin.subList(1, pathToOrigin.size()) : pathToOrigin);
+    }
+
+    private static void reportValueNotSet(String propertyName, TypeValidationContext context, @Nullable Object value, List<DisplayName> pathToOrigin) {
         context.visitPropertyError(problem -> {
             ProblemSpec problemSpec = problem.forProperty(propertyName)
                 .id(problem.getGradleGroup().getBuildDefinition().problemId("Value not set"))
                 .contextualLabel("doesn't have a configured value")
                 .documentedAt(userManual("validation_problems", VALUE_NOT_SET.toLowerCase(Locale.ROOT)));
-            if (pathToOrigin != null) {
+            if (!pathToOrigin.isEmpty()) {
                 problemSpec.details("This property isn't marked as optional and its value is derived from " + describeOrigin(pathToOrigin) + ", which has no value");
                 problemSpec.solution("Assign a value to " + originOf(pathToOrigin));
             } else {
