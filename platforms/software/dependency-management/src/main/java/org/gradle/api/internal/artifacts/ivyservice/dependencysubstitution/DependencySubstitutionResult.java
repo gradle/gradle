@@ -24,24 +24,17 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Represents the result of successfully applying substitution rules to a dependency metadata.
+ *
+ * @param target the new target component selector, or null if a new target selector was not configured
+ * @param artifacts the new target artifacts, or null if no new target artifacts were configured
+ * @param ruleDescriptors descriptors describing the substitution rules that produced this result
  */
-public interface SubstitutionResult {
+public record DependencySubstitutionResult(
+    @Nullable ComponentSelector target,
+    @Nullable ImmutableList<IvyArtifactName> artifacts,
+    ImmutableList<ComponentSelectionDescriptorInternal> ruleDescriptors
+) {
 
-    /**
-     * The new target component selector, or null if a new target selector was not configured.
-     */
-    @Nullable
-    ComponentSelector getTarget();
-
-    /**
-     * The new target artifacts, or null if no new target artifacts were configured.
-     */
-    @Nullable
-    ImmutableList<IvyArtifactName> getArtifacts();
-
-    /**
-     * Descriptors describing the substitution rules that produced this result.
-     */
-    ImmutableList<ComponentSelectionDescriptorInternal> getRuleDescriptors();
+    public static final DependencySubstitutionResult NO_OP = new DependencySubstitutionResult(null, null, ImmutableList.of());
 
 }

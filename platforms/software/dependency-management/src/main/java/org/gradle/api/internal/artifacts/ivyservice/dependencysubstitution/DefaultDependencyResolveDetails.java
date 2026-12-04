@@ -16,46 +16,51 @@
 
 package org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution;
 
+import com.google.common.collect.ImmutableList;
 import org.gradle.api.Action;
 import org.gradle.api.artifacts.ArtifactSelectionDetails;
 import org.gradle.api.artifacts.DependencyResolveDetails;
-import org.gradle.api.artifacts.DependencySubstitution;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.ModuleVersionSelector;
-import org.gradle.api.artifacts.VersionConstraint;
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
-import org.gradle.api.internal.artifacts.DefaultModuleIdentifier;
 import org.gradle.api.internal.artifacts.DefaultModuleVersionSelector;
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal;
-import org.gradle.api.internal.artifacts.dependencies.DefaultMutableVersionConstraint;
+import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint;
 import org.gradle.api.internal.artifacts.dsl.ModuleComponentSelectorParsers;
-import org.gradle.internal.Actions;
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector;
+import org.gradle.internal.component.model.IvyArtifactName;
 import org.gradle.internal.typeconversion.NotationParser;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 
+/**
+ * The details passed to one execution of an {@code eachDependency} rule, which records what the rule selects.
+ */
 public class DefaultDependencyResolveDetails implements DependencyResolveDetails {
 
     private static final NotationParser<Object, ModuleComponentSelector> USE_TARGET_NOTATION_PARSER = ModuleComponentSelectorParsers.parser("useTarget()");
 
-    private final DependencySubstitution delegate;
+    private final ComponentSelector requestedSelector;
     private final ModuleVersionIdentifier requested;
+    private final ImmutableList<IvyArtifactName> requestedArtifacts;
+    private final ComponentSelector previousTarget;
 
-    private @Nullable String customDescription;
-    private @Nullable VersionConstraint useVersion;
-    private @Nullable ModuleComponentSelector useSelector;
-    private ComponentSelector target;
-    private Action<ArtifactSelectionDetails> artifactSelectionAction = Actions.doNothing();
-    private boolean dirty;
+    private @Nullable ModuleComponentSelector selectedTarget;
+    private @Nullable String reason;
+    private @Nullable DefaultArtifactSelectionDetails artifactSelection;
 
     @Inject
-    public DefaultDependencyResolveDetails(DependencySubstitutionInternal delegate, ModuleVersionIdentifier requested) {
-        this.delegate = delegate;
+    public DefaultDependencyResolveDetails(
+        ComponentSelector requestedSelector,
+        ModuleVersionIdentifier requested,
+        ImmutableList<IvyArtifactName> requestedArtifacts,
+        ComponentSelector previousTarget
+    ) {
+        this.requestedSelector = requestedSelector;
         this.requested = requested;
-        this.target = delegate.getConfiguredTargetSelector() != null ? delegate.getConfiguredTargetSelector() : delegate.getRequested();
+        this.requestedArtifacts = requestedArtifacts;
+        this.previousTarget = previousTarget;
     }
 
     @Override
@@ -68,80 +73,79 @@ public class DefaultDependencyResolveDetails implements DependencyResolveDetails
         if (version == null) {
             throw new IllegalArgumentException("Configuring the dependency resolve details with 'null' version is not allowed.");
         }
-        useSelector = null;
-        useVersion = new DefaultMutableVersionConstraint(version);
-        dirty = true;
-   }
+
+        ComponentSelector currentTarget = getCurrentTarget();
+        if (currentTarget instanceof ModuleComponentSelector mcs) {
+            this.selectedTarget = DefaultModuleComponentSelector.newSelector(mcs.getModuleIdentifier(), DefaultImmutableVersionConstraint.of(version), mcs.getAttributes(), mcs.getCapabilitySelectors());
+        } else {
+            // If the target is a project component, it must be unmodified from the requested.
+            this.selectedTarget = DefaultModuleComponentSelector.newSelector(requested.getModule(), DefaultImmutableVersionConstraint.of(version));
+        }
+    }
 
     @Override
     public void useTarget(Object notation) {
-        useVersion = null;
-        useSelector = USE_TARGET_NOTATION_PARSER.parseNotation(notation);
-        dirty = true;
+        this.selectedTarget = USE_TARGET_NOTATION_PARSER.parseNotation(notation);
     }
 
     @Override
     public DependencyResolveDetails because(String description) {
-        customDescription = description;
-        dirty = true;
+        this.reason = description;
         return this;
     }
 
     @Override
     public DependencyResolveDetails artifactSelection(Action<? super ArtifactSelectionDetails> configurationAction) {
-        artifactSelectionAction = Actions.composite(artifactSelectionAction, configurationAction);
-        dirty = true;
+        if (artifactSelection == null) {
+            this.artifactSelection = new DefaultArtifactSelectionDetails(requestedArtifacts);
+        }
+        configurationAction.execute(artifactSelection);
         return this;
     }
 
     @Override
     public ModuleVersionSelector getTarget() {
-        complete();
-
-        if (target.equals(delegate.getRequested())) {
+        ComponentSelector target = getCurrentTarget();
+        if (target.equals(requestedSelector)) {
             return DefaultModuleVersionSelector.newSelector(requested);
         }
         // The target may already be modified from the original requested
-        if (target instanceof ModuleComponentSelector) {
-            return DefaultModuleVersionSelector.newSelector((ModuleComponentSelector) target);
+        if (target instanceof ModuleComponentSelector mcs) {
+            return DefaultModuleVersionSelector.newSelector(mcs);
         }
-        // If the target is a project component, it has not been modified from the requested
+        // If the target is not a module component, it has not been modified from the requested
         return DefaultModuleVersionSelector.newSelector(requested);
     }
 
-    public void complete() {
-        if (!dirty) {
-            return;
-        }
-
-        if (useSelector != null) {
-            useTarget(useSelector);
-        } else if (useVersion != null) {
-            if (target instanceof ModuleComponentSelector) {
-                ModuleComponentSelector moduleSelector = (ModuleComponentSelector) target;
-                if (!useVersion.equals(moduleSelector.getVersionConstraint())) {
-                    useTarget(DefaultModuleComponentSelector.newSelector(moduleSelector.getModuleIdentifier(), useVersion, moduleSelector.getAttributes(), moduleSelector.getCapabilitySelectors()));
-                } else {
-                    // Still 'updated' with reason when version remains the same.
-                    useTarget(target);
-                }
-            } else {
-                // If the current target is a project component, it must be unmodified from the requested
-                ModuleComponentSelector newTarget = DefaultModuleComponentSelector.newSelector(DefaultModuleIdentifier.newId(requested.getGroup(), requested.getName()), useVersion);
-                useTarget(newTarget);
-            }
-        }
-
-        delegate.artifactSelection(artifactSelectionAction);
-        dirty = false;
+    /**
+     * The target selected by this rule, or by the rules before it if this one selected none.
+     */
+    private ComponentSelector getCurrentTarget() {
+        return selectedTarget != null ? selectedTarget : previousTarget;
     }
 
-    private void useTarget(ModuleComponentSelector selector) {
-        this.target = selector;
-        if (customDescription != null) {
-            delegate.useTarget(selector, customDescription);
-        } else {
-            delegate.useTarget(selector);
-        }
+    /**
+     * The target selected by the rule, if any.
+     */
+    public @Nullable ModuleComponentSelector getSelectedTarget() {
+        return selectedTarget;
     }
+
+    /**
+     * The reason given for the target, if any.
+     */
+    public @Nullable String getReason() {
+        return reason;
+    }
+
+    /**
+     * The artifacts selected by the rule, if any.
+     */
+    public DependencySubstitutionRule.@Nullable ArtifactSelection getArtifactSelection() {
+        if (artifactSelection == null) {
+            return null;
+        }
+        return artifactSelection.toSelection();
+    }
+
 }

@@ -17,7 +17,6 @@ package org.gradle.api.internal.artifacts.ivyservice.resolveengine
 
 import com.google.common.collect.ImmutableList
 import com.google.common.collect.ImmutableSet
-import org.gradle.api.Action
 import org.gradle.api.artifacts.ModuleVersionIdentifier
 import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.component.ComponentSelector
@@ -33,7 +32,7 @@ import org.gradle.api.internal.artifacts.configurations.ConflictResolution
 import org.gradle.api.internal.artifacts.dependencies.DefaultMutableVersionConstraint
 import org.gradle.api.internal.artifacts.dsl.ImmutableModuleReplacements
 import org.gradle.api.internal.artifacts.ivyservice.ResolutionParameters
-import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DefaultDependencySubstitutionApplicator
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionApplicator
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.DefaultVersionComparator
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.DefaultVersionSelectorScheme
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionParser
@@ -115,12 +114,6 @@ class DependencyGraphBuilderTest extends Specification {
             args[0].execute(queue)
         }
     }
-    def dependencySubstitutionApplicator = new DefaultDependencySubstitutionApplicator(
-        DependencyManagementTestUtil.componentSelectionDescriptorFactory(),
-        Mock(Action),
-        TestUtil.instantiatorFactory(),
-        TestUtil.inMemoryCacheFactory()
-    )
     def componentSelectorConverter = Mock(ComponentSelectorConverter) {
         getModuleVersionId(_) >> { ComponentSelector selector ->
             DefaultModuleIdentifier.newId(selector.group, selector.module, selector.version)
@@ -169,7 +162,7 @@ class DependencyGraphBuilderTest extends Specification {
             idResolver,
             metaDataResolver,
             moduleReplacements,
-            dependencySubstitutionApplicator,
+            DependencySubstitutionApplicator.NO_OP,
             conflictResolver,
             ImmutableList.of(),
             ResolutionParameters.SortOrder.BFS,

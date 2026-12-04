@@ -19,7 +19,6 @@ package org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.api.Action;
-import org.gradle.api.artifacts.ArtifactSelectionDetails;
 import org.gradle.api.artifacts.DependencyArtifactSelector;
 import org.gradle.api.artifacts.DependencyResolveDetails;
 import org.gradle.api.artifacts.DependencySubstitution;
@@ -27,25 +26,20 @@ import org.gradle.api.artifacts.DependencySubstitutions;
 import org.gradle.api.artifacts.ModuleDependencyCapabilitiesHandler;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
-import org.gradle.api.artifacts.MutableVersionConstraint;
 import org.gradle.api.artifacts.VariantSelectionDetails;
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.artifacts.component.ProjectComponentSelector;
+import org.gradle.api.artifacts.result.ComponentSelectionCause;
 import org.gradle.api.artifacts.result.ComponentSelectionDescriptor;
 import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.api.attributes.Category;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.ComponentSelectorConverter;
-import org.gradle.api.internal.artifacts.DefaultModuleIdentifier;
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal;
-import org.gradle.api.internal.artifacts.ImmutableVersionConstraint;
-import org.gradle.api.internal.artifacts.component.ComponentSelectorInternal;
 import org.gradle.api.internal.artifacts.configurations.MutationValidator;
-import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint;
 import org.gradle.api.internal.artifacts.dependencies.DefaultMutableModuleDependencyCapabilitiesHandler;
-import org.gradle.api.internal.artifacts.dependencies.DefaultMutableVersionConstraint;
 import org.gradle.api.internal.artifacts.dependencies.ModuleDependencyCapabilitiesInternal;
+import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorFactory;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorInternal;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons;
 import org.gradle.api.internal.attributes.AttributeContainerInternal;
@@ -53,15 +47,12 @@ import org.gradle.api.internal.attributes.AttributesFactory;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.api.internal.catalog.parser.StrictVersionParser;
 import org.gradle.api.internal.project.ProjectIdentity;
-import org.gradle.api.model.ObjectFactory;
-import org.gradle.internal.Actions;
 import org.gradle.internal.Describables;
-import org.gradle.internal.ImmutableActionSet;
 import org.gradle.internal.build.BuildState;
-import org.gradle.internal.build.IncludedBuildState;
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector;
 import org.gradle.internal.component.local.model.DefaultProjectComponentSelector;
 import org.gradle.internal.exceptions.DiagnosticsVisitor;
+import org.gradle.internal.instantiation.InstanceFactory;
 import org.gradle.internal.reflect.Instantiator;
 import org.gradle.internal.typeconversion.NotationConvertResult;
 import org.gradle.internal.typeconversion.NotationConverter;
@@ -72,147 +63,153 @@ import org.gradle.util.Path;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
-import java.util.function.Supplier;
+import java.util.function.BinaryOperator;
 
 public class DefaultDependencySubstitutions implements DependencySubstitutionsInternal {
-    private final NotationParser<Object, ComponentSelector> moduleSelectorNotationParser;
-    private final NotationParser<Object, ComponentSelector> projectSelectorNotationParser;
+
     private final ComponentSelectionDescriptor reason;
+
+    /**
+     * Returns the target to use for a requested dependency matched by a {@code substitute(...).using(...)} rule,
+     * given the target declared with {@link Substitution#using(ComponentSelector)}.
+     */
+    private final BinaryOperator<ComponentSelector> targetMapper;
+
     private final Instantiator instantiator;
-    private final ObjectFactory objectFactory;
-    private final AttributesFactory attributesFactory;
-    private final NotationParser<Object, Capability> capabilityNotationParser;
+    private final InstanceFactory<DefaultDependencySubstitution> substitutionFactory;
     private final StrictVersionParser versionParser;
+    private final AttributesFactory attributesFactory;
+    private final ComponentSelectionDescriptorFactory componentSelectionDescriptorFactory;
+    private final NotationParser<Object, Capability> capabilityNotationParser;
+    private final NotationParser<Object, ComponentSelector> moduleSelectorNotationParser;
+    private final NotationParser<Object, ProjectComponentSelector> projectSelectorNotationParser;
 
+    private DependencySubstitutionRules substitutionRules;
     private MutationValidator mutationValidator = MutationValidator.IGNORE;
-    private ImmutableActionSet<DependencySubstitution> substitutionRules;
-    private boolean rulesMayAddProjectDependency;
 
-    public static DefaultDependencySubstitutions forResolutionStrategy(
+    public static DefaultDependencySubstitutions create(
         BuildState build,
-        NotationParser<Object, ComponentSelector> moduleSelectorNotationParser,
+        ComponentSelectionDescriptor reason,
+        BinaryOperator<ComponentSelector> targetMapper,
         Instantiator instantiator,
-        ObjectFactory objectFactory,
+        InstanceFactory<DefaultDependencySubstitution> substitutionFactory,
+        StrictVersionParser versionParser,
         AttributesFactory attributesFactory,
+        ComponentSelectionDescriptorFactory componentSelectionDescriptorFactory,
         NotationParser<Object, Capability> capabilityNotationParser,
-        StrictVersionParser versionParser
+        NotationParser<Object, ComponentSelector> moduleSelectorNotationParser
     ) {
-        NotationParser<Object, ComponentSelector> projectSelectorNotationParser = notationParserFor(build);
+        NotationParser<Object, ProjectComponentSelector> projectSelectorNotationParser = NotationParserBuilder
+            .toType(ProjectComponentSelector.class)
+            .fromCharSequence(new ProjectPathConverter(build))
+            .toComposite();
 
         return instantiator.newInstance(
             DefaultDependencySubstitutions.class,
-            ComponentSelectionReasons.SELECTED_BY_RULE,
-            projectSelectorNotationParser,
-            moduleSelectorNotationParser,
+            reason,
+            targetMapper,
+            DependencySubstitutionRules.EMPTY,
             instantiator,
-            objectFactory,
+            substitutionFactory,
+            versionParser,
             attributesFactory,
+            componentSelectionDescriptorFactory,
             capabilityNotationParser,
-            versionParser
-        );
-    }
-
-    public static DefaultDependencySubstitutions forIncludedBuild(
-        IncludedBuildState build,
-        Instantiator instantiator,
-        ObjectFactory objectFactory,
-        AttributesFactory attributesFactory,
-        NotationParser<Object, ComponentSelector> moduleSelectorNotationParser,
-        NotationParser<Object, Capability> capabilityNotationParser,
-        StrictVersionParser versionParser
-    ) {
-        NotationParser<Object, ComponentSelector> projectSelectorNotationParser = notationParserFor(build);
-
-        return instantiator.newInstance(
-            CompositeBuildAwareSubstitutions.class,
-            projectSelectorNotationParser,
             moduleSelectorNotationParser,
-            instantiator,
-            objectFactory,
-            attributesFactory,
-            capabilityNotationParser,
-            versionParser
+            projectSelectorNotationParser
         );
-    }
-
-    private static NotationParser<Object, ComponentSelector> notationParserFor(BuildState build) {
-        return NotationParserBuilder
-            .toType(ComponentSelector.class)
-            .fromCharSequence(new ProjectPathConverter(build))
-            .toComposite();
     }
 
     @Inject
-    public DefaultDependencySubstitutions(ComponentSelectionDescriptor reason,
-                                          NotationParser<Object, ComponentSelector> projectSelectorNotationParser,
-                                          NotationParser<Object, ComponentSelector> moduleSelectorNotationParser,
-                                          Instantiator instantiator,
-                                          ObjectFactory objectFactory,
-                                          AttributesFactory attributesFactory,
-                                          NotationParser<Object, Capability> capabilityNotationParser,
-                                          StrictVersionParser versionParser) {
-        this(reason, ImmutableActionSet.empty(), moduleSelectorNotationParser, projectSelectorNotationParser, instantiator, objectFactory, attributesFactory, capabilityNotationParser, versionParser);
-    }
-
-    private DefaultDependencySubstitutions(ComponentSelectionDescriptor reason,
-                                           ImmutableActionSet<DependencySubstitution> substitutionRules,
-                                           NotationParser<Object, ComponentSelector> moduleSelectorNotationParser,
-                                           NotationParser<Object, ComponentSelector> projectSelectorNotationParser,
-                                           Instantiator instantiator,
-                                           ObjectFactory objectFactory,
-                                           AttributesFactory attributesFactory,
-                                           NotationParser<Object, Capability> capabilityNotationParser,
-                                           StrictVersionParser versionParser) {
+    public DefaultDependencySubstitutions(
+        ComponentSelectionDescriptor reason,
+        BinaryOperator<ComponentSelector> targetMapper,
+        DependencySubstitutionRules substitutionRules,
+        Instantiator instantiator,
+        InstanceFactory<DefaultDependencySubstitution> substitutionFactory,
+        StrictVersionParser versionParser,
+        AttributesFactory attributesFactory,
+        ComponentSelectionDescriptorFactory componentSelectionDescriptorFactory,
+        NotationParser<Object, Capability> capabilityNotationParser,
+        NotationParser<Object, ComponentSelector> moduleSelectorNotationParser,
+        NotationParser<Object, ProjectComponentSelector> projectSelectorNotationParser
+    ) {
         this.reason = reason;
+        this.targetMapper = targetMapper;
         this.substitutionRules = substitutionRules;
+        this.instantiator = instantiator;
+        this.substitutionFactory = substitutionFactory;
+        this.versionParser = versionParser;
+        this.attributesFactory = attributesFactory;
+        this.componentSelectionDescriptorFactory = componentSelectionDescriptorFactory;
+        this.capabilityNotationParser = capabilityNotationParser;
         this.moduleSelectorNotationParser = moduleSelectorNotationParser;
         this.projectSelectorNotationParser = projectSelectorNotationParser;
-        this.instantiator = instantiator;
-        this.objectFactory = objectFactory;
-        this.attributesFactory = attributesFactory;
-        this.capabilityNotationParser = capabilityNotationParser;
-        this.versionParser = versionParser;
     }
 
     @Override
     public void discard() {
-        substitutionRules = ImmutableActionSet.empty();
-        rulesMayAddProjectDependency = false;
+        substitutionRules = DependencySubstitutionRules.EMPTY;
     }
 
     @Override
-    public boolean rulesMayAddProjectDependency() {
-        return rulesMayAddProjectDependency;
-    }
-
-    @Override
-    public Action<DependencySubstitution> getRuleAction() {
+    public DependencySubstitutionRules getRules() {
         return substitutionRules;
     }
 
-    protected void addSubstitution(Action<? super DependencySubstitution> rule, boolean projectInvolved) {
-        addRule(rule);
-        if (projectInvolved) {
-            rulesMayAddProjectDependency = true;
-        }
-    }
-
-    private void addRule(Action<? super DependencySubstitution> rule) {
+    private void addRule(DependencySubstitutionRule rule, boolean mayAddProjectDependency) {
         mutationValidator.validateMutation(MutationValidator.MutationType.STRATEGY);
-        substitutionRules = substitutionRules.add(rule);
+        substitutionRules = substitutionRules.add(rule, mayAddProjectDependency);
     }
 
     @Override
     public DependencySubstitutions all(Action<? super DependencySubstitution> rule) {
-        addRule(rule);
-        rulesMayAddProjectDependency = true;
+        addRule((requested, requestedArtifacts, previousTarget) -> {
+            DefaultDependencySubstitution details = substitutionFactory.newInstance(
+                requested,
+                requestedArtifacts,
+                projectSelectorNotationParser,
+                versionParser
+            );
+            rule.execute(details);
+            return toSelection(details.getTarget(), details.getReason(), details.getArtifactSelection());
+        }, true);
         return this;
     }
 
     @Override
     public DependencySubstitutions allWithDependencyResolveDetails(Action<? super DependencyResolveDetails> rule, ComponentSelectorConverter componentSelectorConverter) {
-        addRule(new DependencyResolveDetailsWrapperAction(rule, componentSelectorConverter, Actions::doNothing, instantiator));
+        addRule((requested, requestedArtifacts, previousTarget) -> {
+            ModuleVersionIdentifier requestedId = componentSelectorConverter.getModuleVersionId(requested);
+            DefaultDependencyResolveDetails details = instantiator.newInstance(
+                DefaultDependencyResolveDetails.class,
+                requested,
+                requestedId,
+                requestedArtifacts,
+                previousTarget
+            );
+            rule.execute(details);
+            return toSelection(details.getSelectedTarget(), details.getReason(), details.getArtifactSelection());
+        }, false);
         return this;
+    }
+
+    private DependencySubstitutionRule.@Nullable Selection toSelection(
+        @Nullable ComponentSelector target,
+        @Nullable String reason,
+        DependencySubstitutionRule.@Nullable ArtifactSelection artifacts
+    ) {
+        if (target == null) {
+            if (artifacts == null) {
+                return null;
+            }
+            return new DependencySubstitutionRule.Selection(null, null, artifacts);
+        }
+
+        ComponentSelectionDescriptorInternal descriptor = reason != null
+            ? componentSelectionDescriptorFactory.newDescriptor(ComponentSelectionCause.SELECTED_BY_RULE, reason)
+            : ComponentSelectionReasons.SELECTED_BY_RULE;
+        return new DependencySubstitutionRule.Selection(target, descriptor, artifacts);
     }
 
     @Override
@@ -222,46 +219,7 @@ public class DefaultDependencySubstitutions implements DependencySubstitutionsIn
 
     @Override
     public ProjectComponentSelector project(final String path) {
-        return (ProjectComponentSelector) projectSelectorNotationParser.parseNotation(path);
-    }
-
-    @Override
-    public ComponentSelector withModule(ComponentSelector selector, String group, String name, String version) {
-        return withModule(selector, group, name, toVersionConstraint(versionParser.parse(version)));
-    }
-
-    private static ImmutableVersionConstraint toVersionConstraint(StrictVersionParser.RichVersion version) {
-        if (version.strictly == null) {
-            return DefaultImmutableVersionConstraint.of(version.require);
-        }
-        return DefaultImmutableVersionConstraint.of(version.prefer, version.strictly, version.strictly, ImmutableList.of());
-    }
-
-    @Override
-    public ComponentSelector withModule(ComponentSelector selector, String group, String name, Action<? super MutableVersionConstraint> version) {
-        DefaultMutableVersionConstraint versionConstraint = new DefaultMutableVersionConstraint("");
-        version.execute(versionConstraint);
-        return withModule(selector, group, name, versionConstraint.asImmutable());
-    }
-
-    private static ComponentSelector withModule(ComponentSelector selector, String group, String name, ImmutableVersionConstraint version) {
-        ComponentSelectorInternal internalSelector = (ComponentSelectorInternal) selector;
-        return DefaultModuleComponentSelector.newSelector(
-            DefaultModuleIdentifier.newId(group, name),
-            version,
-            internalSelector.getAttributes(),
-            internalSelector.getCapabilitySelectors()
-        );
-    }
-
-    @Override
-    public ComponentSelector withProject(ComponentSelector selector, String path) {
-        ComponentSelectorInternal internalSelector = (ComponentSelectorInternal) selector;
-        return DefaultProjectComponentSelector.withAttributesAndCapabilities(
-            project(path),
-            internalSelector.getAttributes(),
-            internalSelector.getCapabilitySelectors()
-        );
+        return projectSelectorNotationParser.parseNotation(path);
     }
 
     @Override
@@ -273,7 +231,7 @@ public class DefaultDependencySubstitutions implements DependencySubstitutionsIn
     public ComponentSelector variant(ComponentSelector selector, Action<? super VariantSelectionDetails> detailsAction) {
         DefaultVariantSelectionDetails details = instantiator.newInstance(DefaultVariantSelectionDetails.class,
             attributesFactory,
-            objectFactory,
+            instantiator,
             capabilityNotationParser,
             selector);
         detailsAction.execute(details);
@@ -283,9 +241,9 @@ public class DefaultDependencySubstitutions implements DependencySubstitutionsIn
     @Override
     public Substitution substitute(final ComponentSelector substituted) {
         return new Substitution() {
-            Action<? super ArtifactSelectionDetails> artifactAction = Actions.doNothing();
 
             ComponentSelectionDescriptorInternal substitutionReason = (ComponentSelectionDescriptorInternal) reason;
+            DependencySubstitutionRule.@Nullable ArtifactSelection artifacts;
 
             @Override
             public Substitution because(String description) {
@@ -295,40 +253,68 @@ public class DefaultDependencySubstitutions implements DependencySubstitutionsIn
 
             @Override
             public Substitution withClassifier(String classifier) {
-                artifactAction = Actions.composite(artifactAction, new SetClassifier(classifier));
+                // TODO: The current implementation does not match the interface description. It adds an artifact to those
+                //  added by withClassifier, rather than replacing existing artifacts that were added.
+                addArtifact(new DefaultDependencyArtifactSelector("jar", null, classifier));
                 return this;
             }
 
             @Override
             public Substitution withoutClassifier() {
-                artifactAction = Actions.composite(artifactAction, NoClassifier.INSTANCE);
+                // TODO: The current implementation does not match the interface description. It adds an artifact
+                //  without a classifier to those added by withClassifier, instead of removing them.
+                addArtifact(new DefaultDependencyArtifactSelector("jar", null, null));
                 return this;
+            }
+
+            private void addArtifact(DependencyArtifactSelector selector) {
+                if (artifacts == null) {
+                    artifacts = new DependencySubstitutionRule.ArtifactSelection(false, ImmutableList.of(selector));
+                } else {
+                    ImmutableList<DependencyArtifactSelector> selectors = ImmutableList.<DependencyArtifactSelector>builder()
+                        .addAll(artifacts.selectors())
+                        .add(selector)
+                        .build();
+                    artifacts = new DependencySubstitutionRule.ArtifactSelection(artifacts.replacesPrevious(), selectors);
+                }
             }
 
             @Override
             public Substitution withoutArtifactSelectors() {
-                artifactAction = Actions.composite(artifactAction, NoArtifactSelector.INSTANCE);
+                artifacts = new DependencySubstitutionRule.ArtifactSelection(true, ImmutableList.of());
                 return this;
             }
 
             @Override
-            public Substitution using(ComponentSelector notation) {
-                DefaultDependencySubstitution.validateTarget(notation);
+            public Substitution using(ComponentSelector target) {
+                DefaultDependencySubstitution.validateTarget(target);
 
                 // A project is involved, need to be aware of it
-                boolean projectInvolved = substituted instanceof ProjectComponentSelector || notation instanceof ProjectComponentSelector;
+                boolean projectInvolved = substituted instanceof ProjectComponentSelector || target instanceof ProjectComponentSelector;
 
                 if (substituted instanceof UnversionedModuleComponentSelector) {
                     final ModuleIdentifier moduleId = ((UnversionedModuleComponentSelector) substituted).getModuleIdentifier();
-                    if (notation instanceof ModuleComponentSelector) {
-                        if (((ModuleComponentSelector) notation).getModuleIdentifier().equals(moduleId)) {
+                    if (target instanceof ModuleComponentSelector) {
+                        if (((ModuleComponentSelector) target).getModuleIdentifier().equals(moduleId)) {
                             // This substitution is effectively a force
                             substitutionReason = substitutionReason.markAsEquivalentToForce();
                         }
                     }
-                    addSubstitution(new ModuleMatchDependencySubstitutionAction(substitutionReason, moduleId, notation, () -> artifactAction), projectInvolved);
+                    ComponentSelectionDescriptorInternal selectionReason = substitutionReason;
+                    addRule((requested, requestedArtifacts, previousTarget) -> {
+                        if (requested instanceof ModuleComponentSelector mcs && moduleId.equals(mcs.getModuleIdentifier())) {
+                            return new DependencySubstitutionRule.Selection(targetMapper.apply(target, requested), selectionReason, artifacts);
+                        }
+                        return null;
+                    }, projectInvolved);
                 } else {
-                    addSubstitution(new ExactMatchDependencySubstitutionAction(substitutionReason, substituted, notation, () -> artifactAction), projectInvolved);
+                    ComponentSelectionDescriptorInternal selectionReason = substitutionReason;
+                    addRule((requested, requestedArtifacts, previousTarget) -> {
+                        if (substituted.equals(requested)) {
+                            return new DependencySubstitutionRule.Selection(targetMapper.apply(target, requested), selectionReason, artifacts);
+                        }
+                        return null;
+                    }, projectInvolved);
                 }
                 return this;
             }
@@ -344,14 +330,17 @@ public class DefaultDependencySubstitutions implements DependencySubstitutionsIn
     public DependencySubstitutionsInternal copy() {
         return new DefaultDependencySubstitutions(
             reason,
+            targetMapper,
             substitutionRules,
-            moduleSelectorNotationParser,
-            projectSelectorNotationParser,
             instantiator,
-            objectFactory,
+            substitutionFactory,
+            versionParser,
             attributesFactory,
+            componentSelectionDescriptorFactory,
             capabilityNotationParser,
-            versionParser);
+            moduleSelectorNotationParser,
+            projectSelectorNotationParser
+        );
     }
 
     private static class ProjectPathConverter implements NotationConverter<String, ProjectComponentSelector> {
@@ -374,201 +363,21 @@ public class DefaultDependencySubstitutions implements DependencySubstitutionsIn
         }
     }
 
-    private static class CompositeBuildSubstitutionAction implements Action<DependencySubstitution> {
-        private final Action<? super DependencySubstitution> delegate;
-
-        private CompositeBuildSubstitutionAction(Action<? super DependencySubstitution> delegate) {
-            this.delegate = delegate;
-        }
-
-        @Override
-        public void execute(DependencySubstitution dependencySubstitution) {
-            DependencySubstitutionInternal ds = (DependencySubstitutionInternal) dependencySubstitution;
-            delegate.execute(new DependencySubstitutionInternal() {
-                @Override
-                public @Nullable ComponentSelector getConfiguredTargetSelector() {
-                    return ds.getConfiguredTargetSelector();
-                }
-
-                @Override
-                public @Nullable ImmutableList<ComponentSelectionDescriptorInternal> getRuleDescriptors() {
-                    return ds.getRuleDescriptors();
-                }
-
-                @Override
-                public @Nullable ImmutableList<DependencyArtifactSelector> getConfiguredArtifactSelectors() {
-                    return ds.getConfiguredArtifactSelectors();
-                }
-
-                @Override
-                public ComponentSelector getRequested() {
-                    return ds.getRequested();
-                }
-
-                // Implicitly set the substituted dependency attributes as the target dependency attributes
-                private Object addImplicitRequestAttributesAndCapabilities(Object notation) {
-                    if (notation instanceof ProjectComponentSelector) {
-                        ProjectComponentSelector projectSelector = (ProjectComponentSelector) notation;
-
-                        ComponentSelector requested = getRequested();
-                        return DefaultProjectComponentSelector.withAttributesAndCapabilities(
-                            projectSelector,
-                            ((AttributeContainerInternal) requested.getAttributes()).asImmutable(),
-                            ImmutableSet.copyOf(requested.getCapabilitySelectors())
-                        );
-                    }
-                    return notation;
-                }
-
-                @Override
-                public void useTarget(Object notation, ComponentSelectionDescriptor ruleDescriptor) {
-                    ds.useTarget(addImplicitRequestAttributesAndCapabilities(notation), ruleDescriptor);
-                }
-
-                @Override
-                public void useTarget(Object notation) {
-                    ds.useTarget(addImplicitRequestAttributesAndCapabilities(notation));
-                }
-
-                @Override
-                public void useTarget(Object notation, String reason) {
-                    ds.useTarget(addImplicitRequestAttributesAndCapabilities(notation), reason);
-                }
-
-                @Override
-                public void artifactSelection(Action<? super ArtifactSelectionDetails> action) {
-                    ds.artifactSelection(action);
-                }
-            });
-        }
-    }
-
-    private abstract static class AbstractDependencySubstitutionAction implements Action<DependencySubstitution> {
-        private final Supplier<Action<? super ArtifactSelectionDetails>> artifactSelectionAction;
-
-        protected AbstractDependencySubstitutionAction(Supplier<Action<? super ArtifactSelectionDetails>> artifactSelectionAction) {
-            this.artifactSelectionAction = artifactSelectionAction;
-        }
-
-        @Override
-        public void execute(DependencySubstitution dependencySubstitution) {
-            dependencySubstitution.artifactSelection(artifactSelectionAction.get());
-        }
-    }
-
-    private static class ExactMatchDependencySubstitutionAction extends AbstractDependencySubstitutionAction {
-        private final ComponentSelectionDescriptorInternal selectionReason;
-        private final ComponentSelector substituted;
-        private final ComponentSelector substitute;
-
-        public ExactMatchDependencySubstitutionAction(ComponentSelectionDescriptorInternal selectionReason, ComponentSelector substituted, ComponentSelector substitute, Supplier<Action<? super ArtifactSelectionDetails>> artifactSelectionAction) {
-            super(artifactSelectionAction);
-            this.selectionReason = selectionReason;
-            this.substituted = substituted;
-            this.substitute = substitute;
-        }
-
-        @Override
-        public void execute(DependencySubstitution dependencySubstitution) {
-            if (substituted.equals(dependencySubstitution.getRequested())) {
-                super.execute(dependencySubstitution);
-                ((DependencySubstitutionInternal) dependencySubstitution).useTarget(substitute, selectionReason);
-            }
-        }
-
-    }
-
-    private static class ModuleMatchDependencySubstitutionAction extends AbstractDependencySubstitutionAction {
-        private final ComponentSelectionDescriptorInternal selectionReason;
-        private final ModuleIdentifier moduleId;
-        private final ComponentSelector substitute;
-
-        public ModuleMatchDependencySubstitutionAction(ComponentSelectionDescriptorInternal selectionReason, ModuleIdentifier moduleId, ComponentSelector substitute, Supplier<Action<? super ArtifactSelectionDetails>> artifactSelectionAction) {
-            super(artifactSelectionAction);
-            this.selectionReason = selectionReason;
-            this.moduleId = moduleId;
-            this.substitute = substitute;
-        }
-
-        @Override
-        public void execute(DependencySubstitution dependencySubstitution) {
-            if (dependencySubstitution.getRequested() instanceof ModuleComponentSelector) {
-                ModuleComponentSelector requested = (ModuleComponentSelector) dependencySubstitution.getRequested();
-                if (moduleId.equals(requested.getModuleIdentifier())) {
-                    super.execute(dependencySubstitution);
-                    ((DependencySubstitutionInternal) dependencySubstitution).useTarget(substitute, selectionReason);
-                }
-            }
-        }
-    }
-
-    private static class DependencyResolveDetailsWrapperAction extends AbstractDependencySubstitutionAction {
-        private final Action<? super DependencyResolveDetails> delegate;
-        private final ComponentSelectorConverter componentSelectorConverter;
-        private final Instantiator instantiator;
-
-        public DependencyResolveDetailsWrapperAction(Action<? super DependencyResolveDetails> delegate, ComponentSelectorConverter componentSelectorConverter, Supplier<Action<? super ArtifactSelectionDetails>> artifactSelectionAction, Instantiator instantiator) {
-            super(artifactSelectionAction);
-            this.delegate = delegate;
-            this.componentSelectorConverter = componentSelectorConverter;
-            this.instantiator = instantiator;
-        }
-
-        @Override
-        public void execute(DependencySubstitution substitution) {
-            super.execute(substitution);
-            ModuleVersionIdentifier requested = componentSelectorConverter.getModuleVersionId(substitution.getRequested());
-            DefaultDependencyResolveDetails details = instantiator.newInstance(DefaultDependencyResolveDetails.class, substitution, requested);
-            delegate.execute(details);
-            details.complete();
-        }
-    }
-
-    private static class SetClassifier implements Action<ArtifactSelectionDetails> {
-        private final String classifier;
-
-        public SetClassifier(String classifier) {
-            this.classifier = classifier;
-        }
-
-        @Override
-        public void execute(ArtifactSelectionDetails artifactSelectionDetails) {
-            artifactSelectionDetails.selectArtifact("jar", null, classifier);
-        }
-    }
-
-    private static class NoClassifier implements Action<ArtifactSelectionDetails> {
-        private static final NoClassifier INSTANCE = new NoClassifier();
-
-        @Override
-        public void execute(ArtifactSelectionDetails artifactSelectionDetails) {
-            artifactSelectionDetails.selectArtifact("jar", null, null);
-        }
-    }
-
-    private static class NoArtifactSelector implements Action<ArtifactSelectionDetails> {
-        private static final NoArtifactSelector INSTANCE = new NoArtifactSelector();
-
-        @Override
-        public void execute(ArtifactSelectionDetails artifactSelectionDetails) {
-            artifactSelectionDetails.withoutArtifactSelectors();
-        }
-    }
-
     public static class DefaultVariantSelectionDetails implements VariantSelectionDetails {
         private final AttributesFactory attributesFactory;
-        private final ObjectFactory objectFactory;
+        private final Instantiator instantiator;
         private final NotationParser<Object, Capability> capabilityNotationParser;
         private ComponentSelector selector;
 
         @Inject
         public DefaultVariantSelectionDetails(
             AttributesFactory attributesFactory,
-            ObjectFactory objectFactory,
+            Instantiator instantiator,
             NotationParser<Object, Capability> capabilityNotationParser,
-            ComponentSelector selector) {
+            ComponentSelector selector
+        ) {
             this.attributesFactory = attributesFactory;
-            this.objectFactory = objectFactory;
+            this.instantiator = instantiator;
             this.capabilityNotationParser = capabilityNotationParser;
             this.selector = selector;
         }
@@ -617,7 +426,7 @@ public class DefaultDependencySubstitutions implements DependencySubstitutionsIn
 
         @Override
         public void capabilities(Action<? super ModuleDependencyCapabilitiesHandler> configurationAction) {
-            ModuleDependencyCapabilitiesInternal handler = objectFactory.newInstance(DefaultMutableModuleDependencyCapabilitiesHandler.class,
+            ModuleDependencyCapabilitiesInternal handler = instantiator.newInstance(DefaultMutableModuleDependencyCapabilitiesHandler.class,
                 capabilityNotationParser
             );
             configurationAction.execute(handler);
@@ -629,17 +438,4 @@ public class DefaultDependencySubstitutions implements DependencySubstitutionsIn
         }
     }
 
-    public static class CompositeBuildAwareSubstitutions extends DefaultDependencySubstitutions {
-
-        @Inject
-        public CompositeBuildAwareSubstitutions(NotationParser<Object, ComponentSelector> projectSelectorNotationParser, NotationParser<Object, ComponentSelector> moduleIdentifierFactory, Instantiator instantiator, ObjectFactory objectFactory, AttributesFactory attributesFactory, NotationParser<Object, Capability> capabilityNotationParser, StrictVersionParser versionParser) {
-            super(ComponentSelectionReasons.COMPOSITE_BUILD, projectSelectorNotationParser, moduleIdentifierFactory, instantiator, objectFactory, attributesFactory, capabilityNotationParser, versionParser);
-        }
-
-        @Override
-        protected void addSubstitution(Action<? super DependencySubstitution> rule, boolean projectInvolved) {
-            CompositeBuildSubstitutionAction decorated = new CompositeBuildSubstitutionAction(rule);
-            super.addSubstitution(decorated, projectInvolved);
-        }
-    }
 }

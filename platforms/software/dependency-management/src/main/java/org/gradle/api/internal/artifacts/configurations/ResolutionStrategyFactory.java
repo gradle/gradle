@@ -17,6 +17,7 @@
 package org.gradle.api.internal.artifacts.configurations;
 
 import org.gradle.StartParameter;
+import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.ComponentSelectorConverter;
 import org.gradle.api.internal.artifacts.GlobalDependencyResolutionRules;
@@ -24,19 +25,26 @@ import org.gradle.api.internal.artifacts.ImmutableModuleIdentifierFactory;
 import org.gradle.api.internal.artifacts.dsl.CapabilityNotationParserFactory;
 import org.gradle.api.internal.artifacts.dsl.dependencies.DependencyLockingProvider;
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.ComponentSelectorNotationConverter;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DefaultDependencySubstitution;
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DefaultDependencySubstitutions;
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionsInternal;
 import org.gradle.api.internal.artifacts.ivyservice.resolutionstrategy.CapabilitiesResolutionInternal;
 import org.gradle.api.internal.artifacts.ivyservice.resolutionstrategy.DefaultCachePolicy;
 import org.gradle.api.internal.artifacts.ivyservice.resolutionstrategy.DefaultCapabilitiesResolution;
 import org.gradle.api.internal.artifacts.ivyservice.resolutionstrategy.DefaultResolutionStrategy;
+import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorFactory;
+import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons;
 import org.gradle.api.internal.attributes.AttributesFactory;
 import org.gradle.api.internal.catalog.parser.StrictVersionParser;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.problems.Problems;
 import org.gradle.internal.Factory;
 import org.gradle.internal.build.BuildState;
+import org.gradle.internal.instantiation.InstanceFactory;
+import org.gradle.internal.instantiation.InstantiatorFactory;
+import org.gradle.internal.instantiation.InstantiationScheme;
 import org.gradle.internal.reflect.Instantiator;
+import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.internal.typeconversion.NotationParser;
@@ -44,6 +52,7 @@ import org.gradle.util.internal.SimpleMapInterner;
 import org.gradle.vcs.internal.VcsResolver;
 
 import javax.inject.Inject;
+import java.util.function.BinaryOperator;
 
 /**
  * Creates fully initialized {@link ResolutionStrategyInternal} instances.
@@ -53,6 +62,7 @@ public class ResolutionStrategyFactory implements Factory<ResolutionStrategyInte
 
     private final BuildState currentBuild;
     private final Instantiator instantiator;
+    private final InstanceFactory<DefaultDependencySubstitution> substitutionFactory;
     private final GlobalDependencyResolutionRules globalDependencySubstitutionRules;
     private final VcsResolver vcsResolver;
     private final AttributesFactory attributesFactory;
@@ -64,11 +74,13 @@ public class ResolutionStrategyFactory implements Factory<ResolutionStrategyInte
     private final StartParameter startParameter;
     private final NotationParser<Object, Capability> capabilityNotationParser;
     private final StrictVersionParser versionParser;
+    private final ComponentSelectionDescriptorFactory componentSelectionDescriptorFactory;
 
     @Inject
     public ResolutionStrategyFactory(
         BuildState currentBuild,
-        Instantiator instantiator,
+        InstantiatorFactory instantiatorFactory,
+        ServiceRegistry services,
         GlobalDependencyResolutionRules globalDependencySubstitutionRules,
         VcsResolver vcsResolver,
         AttributesFactory attributesFactory,
@@ -79,10 +91,14 @@ public class ResolutionStrategyFactory implements Factory<ResolutionStrategyInte
         ObjectFactory objectFactory,
         StartParameter startParameter,
         SimpleMapInterner stringInterner,
-        Problems problems
+        Problems problems,
+        ComponentSelectionDescriptorFactory componentSelectionDescriptorFactory
     ) {
+        InstantiationScheme instantiationScheme = instantiatorFactory.decorateScheme().withServices(services);
+
         this.currentBuild = currentBuild;
-        this.instantiator = instantiator;
+        this.instantiator = instantiationScheme.instantiator();
+        this.substitutionFactory = instantiationScheme.forType(DefaultDependencySubstitution.class);
         this.globalDependencySubstitutionRules = globalDependencySubstitutionRules;
         this.vcsResolver = vcsResolver;
         this.attributesFactory = attributesFactory;
@@ -94,6 +110,7 @@ public class ResolutionStrategyFactory implements Factory<ResolutionStrategyInte
         this.startParameter = startParameter;
         this.capabilityNotationParser = new CapabilityNotationParserFactory(false).create();
         this.versionParser = StrictVersionParser.forDependencyNotation(stringInterner, problems);
+        this.componentSelectionDescriptorFactory = componentSelectionDescriptorFactory;
     }
 
     @Override
@@ -103,8 +120,18 @@ public class ResolutionStrategyFactory implements Factory<ResolutionStrategyInte
             capabilityNotationParser
         );
 
-        DependencySubstitutionsInternal dependencySubstitutions = DefaultDependencySubstitutions.forResolutionStrategy(
-            currentBuild, moduleSelectorNotationParser, instantiator, objectFactory, attributesFactory, capabilityNotationParser, versionParser
+        BinaryOperator<ComponentSelector> targetMapper = (target, requested) -> target;
+        DependencySubstitutionsInternal dependencySubstitutions = DefaultDependencySubstitutions.create(
+            currentBuild,
+            ComponentSelectionReasons.SELECTED_BY_RULE,
+            targetMapper,
+            instantiator,
+            substitutionFactory,
+            versionParser,
+            attributesFactory,
+            componentSelectionDescriptorFactory,
+            capabilityNotationParser,
+            moduleSelectorNotationParser
         );
 
         CachePolicy cachePolicy = createCachePolicy(startParameter);

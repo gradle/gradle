@@ -140,6 +140,7 @@ import org.gradle.internal.locking.DefaultDependencyLockingProvider;
 import org.gradle.internal.locking.NoOpDependencyLockingProvider;
 import org.gradle.internal.management.DependencyResolutionManagementInternal;
 import org.gradle.internal.model.CalculatedValueContainerFactory;
+import org.gradle.internal.model.DomainObjectContext;
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter;
 import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.reflect.Instantiator;
@@ -157,7 +158,6 @@ import java.io.File;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import org.gradle.internal.model.DomainObjectContext;
 
 public class DefaultDependencyManagementServices implements DependencyManagementServices {
 
@@ -516,7 +516,7 @@ public class DefaultDependencyManagementServices implements DependencyManagement
                 context,
                 instanceIdentity,
                 params.getDependencyLockingPrefix(),
-                globalDependencyResolutionRules.getDependencySubstitutionRules(),
+                globalDependencyResolutionRules.getDependencySubstitutionRuleProvider(),
                 propertyFactory,
                 filePropertyFactory,
                 fileResourceListener,

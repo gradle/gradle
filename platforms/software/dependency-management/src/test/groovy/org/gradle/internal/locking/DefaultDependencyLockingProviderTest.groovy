@@ -17,13 +17,14 @@
 package org.gradle.internal.locking
 
 import org.gradle.StartParameter
-import org.gradle.api.Action
-import org.gradle.api.artifacts.DependencySubstitution
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.dsl.LockMode
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.api.internal.artifacts.DependencyManagementInstanceIdentity
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRule
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRuleProvider
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRules
+import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons
 import org.gradle.api.internal.file.FilePropertyFactory
 import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.file.TestFiles
@@ -35,6 +36,7 @@ import org.gradle.api.internal.provider.PropertyHost
 import org.gradle.internal.Describables
 import org.gradle.internal.DisplayName
 import org.gradle.internal.component.external.model.DefaultModuleComponentIdentifier
+import org.gradle.internal.component.external.model.DefaultModuleComponentSelector
 import org.gradle.internal.model.DomainObjectContext
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.internal.resource.local.FileResourceListener
@@ -64,7 +66,9 @@ class DefaultDependencyLockingProviderTest extends Specification {
         getIdentity() >> ProjectIdentity.forRootProject(Path.ROOT, "root")
     }
     DependencyManagementInstanceIdentity instanceIdentity = new DependencyManagementInstanceIdentity(Describables.of("root project 'root'"))
-    DependencySubstitutionRules dependencySubstitutionRules = Mock()
+    DependencySubstitutionRuleProvider dependencySubstitutionRuleProvider = Mock() {
+        getRules() >> DependencySubstitutionRules.EMPTY
+    }
     FileResourceListener listener = Mock()
     TestBuildOperationRunner buildOperationRunner = new TestBuildOperationRunner()
     PropertyFactory propertyFactory = new DefaultPropertyFactory(Stub(PropertyHost))
@@ -188,13 +192,14 @@ empty=
 
     def 'can filter lock entries impacted by dependency substitutions'() {
         given:
-        dependencySubstitutionRules.rulesMayAddProjectDependency() >> true
-        Action< DependencySubstitution> substitutionAction = Mock()
-        dependencySubstitutionRules.ruleAction >> substitutionAction
-        substitutionAction.execute(_ as DependencySubstitution) >> { DependencySubstitution ds ->
-            if (ds.requested.displayName.contains('foo')) {
-                ds.useTarget(null)
+        DependencySubstitutionRule substitutionRule = { requested, artifacts, previousTarget ->
+            if (requested.displayName.contains('foo')) {
+                return new DependencySubstitutionRule.Selection(DefaultModuleComponentSelector.newSelector(DefaultModuleIdentifier.newId('org', 'foo'), '2.0'), ComponentSelectionReasons.SELECTED_BY_RULE, null)
             }
+            return null
+        }
+        dependencySubstitutionRuleProvider = Stub(DependencySubstitutionRuleProvider) {
+            getRules() >> DependencySubstitutionRules.EMPTY.add(substitutionRule, true)
         }
         provider = newProvider()
         writeLockFile(['org:bar:1.1', 'org:foo:1.1'], true)
@@ -286,7 +291,7 @@ empty=
     }
 
     private DefaultDependencyLockingProvider newProvider() {
-        new DefaultDependencyLockingProvider(resolver, startParameter, context, instanceIdentity, "", dependencySubstitutionRules, propertyFactory, filePropertyFactory, listener, buildOperationRunner)
+        new DefaultDependencyLockingProvider(resolver, startParameter, context, instanceIdentity, "", dependencySubstitutionRuleProvider, propertyFactory, filePropertyFactory, listener, buildOperationRunner)
     }
 
     def writeLockFile(List<String> modules, boolean unique = true, String lockFileId = 'conf') {

@@ -16,21 +16,22 @@
 
 package org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution
 
+import com.google.common.collect.ImmutableList
 import org.gradle.api.Action
 import org.gradle.api.InvalidUserDataException
 import org.gradle.api.artifacts.component.ComponentSelector
+import org.gradle.api.artifacts.result.ComponentSelectionCause
 import org.gradle.api.internal.artifacts.ComponentSelectorConverter
 import org.gradle.api.internal.artifacts.DefaultImmutableModuleIdentifierFactory
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.api.internal.artifacts.DefaultModuleVersionIdentifier
 import org.gradle.api.internal.artifacts.DefaultModuleVersionSelector
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal
+import org.gradle.api.internal.artifacts.DependencyManagementTestUtil
 import org.gradle.api.internal.artifacts.configurations.MutationValidator
 import org.gradle.api.internal.artifacts.dependencies.DefaultMutableVersionConstraint
 import org.gradle.api.internal.catalog.parser.StrictVersionParser
 import org.gradle.api.internal.project.ProjectIdentity
 import org.gradle.api.internal.project.ProjectState
-import org.gradle.internal.Actions
 import org.gradle.internal.build.BuildProjectRegistry
 import org.gradle.internal.build.BuildState
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector
@@ -42,6 +43,8 @@ import org.gradle.util.Path
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.SimpleMapInterner
 import spock.lang.Specification
+
+import java.util.function.BinaryOperator
 
 import static org.gradle.api.internal.artifacts.configurations.MutationValidator.MutationType.STRATEGY
 import static org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons.SELECTED_BY_RULE
@@ -59,120 +62,76 @@ class DefaultDependencySubstitutionsSpec extends Specification {
         }
     }
 
-    DependencySubstitutionsInternal substitutions
-    NotationParser moduleNotationParser = NotationParserBuilder.builder(Object, ComponentSelector).converter(new ModuleSelectorStringNotationConverter(new DefaultImmutableModuleIdentifierFactory())).toComposite()
+    NotationParser moduleNotationParser = NotationParserBuilder.builder(Object, ComponentSelector)
+        .converter(new ModuleSelectorStringNotationConverter(new DefaultImmutableModuleIdentifierFactory()))
+        .toComposite()
 
-    def setup() {
-        substitutions = DefaultDependencySubstitutions.forResolutionStrategy(currentBuild, moduleNotationParser, TestUtil.instantiatorFactory().decorateScheme().instantiator(), TestUtil.objectFactory(), AttributeTestUtil.attributesFactory(), Stub(NotationParser), StrictVersionParser.forDependencyNotation(SimpleMapInterner.notThreadSafe(), TestUtil.problemsService()))
-    }
+    DependencySubstitutionsInternal substitutions = DefaultDependencySubstitutions.create(
+        currentBuild,
+        SELECTED_BY_RULE,
+        { substitute, requested -> substitute } as BinaryOperator,
+        TestUtil.instantiatorFactory().decorateScheme().withServices(TestUtil.services()).instantiator(),
+        TestUtil.instantiatorFactory().decorateScheme().forType(DefaultDependencySubstitution),
+        StrictVersionParser.forDependencyNotation(SimpleMapInterner.notThreadSafe(), TestUtil.problemsService()),
+        AttributeTestUtil.attributesFactory(),
+        DependencyManagementTestUtil.componentSelectionDescriptorFactory(),
+        Stub(NotationParser),
+        moduleNotationParser
+    )
+
+    def moduleSelector = DefaultModuleComponentSelector.newSelector(DefaultModuleIdentifier.newId("org.utils", "api"), new DefaultMutableVersionConstraint("1.5"))
+    def projectSelector = TestComponentIdentifiers.newSelector(":api")
 
     def "provides no op resolve rule when no rules or forced modules configured"() {
-        given:
-        def details = Mock(DependencySubstitutionInternal)
-
-        when:
-        substitutions.ruleAction.execute(details)
-
-        then:
-        0 * details._
+        expect:
+        apply(moduleSelector) == DependencySubstitutionResult.NO_OP
     }
 
     def "all() matches modules and projects"() {
         given:
-        def action = Mock(Action)
-        substitutions.all(action)
-
-        def moduleDetails = Mock(DependencySubstitutionInternal)
+        def seen = []
+        substitutions.all { seen << it.requested }
 
         when:
-        substitutions.ruleAction.execute(moduleDetails)
+        apply(moduleSelector)
+        apply(projectSelector)
 
         then:
-        _ * moduleDetails.requested >> DefaultModuleComponentSelector.newSelector(DefaultModuleIdentifier.newId("org.utils", "api"), new DefaultMutableVersionConstraint("1.5"))
-        1 * action.execute(moduleDetails)
-        0 * _
-
-        def projectDetails = Mock(DependencySubstitutionInternal)
-
-        when:
-        substitutions.ruleAction.execute(projectDetails)
-
-        then:
-        _ * projectDetails.requested >> TestComponentIdentifiers.newSelector(":api")
-        1 * action.execute(projectDetails)
-        0 * _
+        seen.size() == 2
+        seen[0].is(moduleSelector)
+        seen[1].is(projectSelector)
     }
 
     def "allWithDependencyResolveDetails() wraps substitution in legacy format"() {
         given:
-        def action = Mock(Action)
-        def componentSelectorConverter = Mock(ComponentSelectorConverter)
-        substitutions.allWithDependencyResolveDetails(action, componentSelectorConverter)
-
-        def mid = DefaultModuleIdentifier.newId("org.utils", "api")
-        def moduleOldRequested = DefaultModuleVersionIdentifier.newId(mid, "1.5")
-        def moduleTarget = DefaultModuleComponentSelector.newSelector(moduleOldRequested.module, moduleOldRequested.version)
-        def moduleDetails = Mock(DependencySubstitutionInternal)
+        def oldRequested = DefaultModuleVersionIdentifier.newId(DefaultModuleIdentifier.newId("org.utils", "api"), "1.5")
+        def componentSelectorConverter = Stub(ComponentSelectorConverter) {
+            getModuleVersionId(_) >> oldRequested
+        }
+        def seen = []
+        substitutions.allWithDependencyResolveDetails({ seen << it.requested } as Action, componentSelectorConverter)
 
         when:
-        substitutions.ruleAction.execute(moduleDetails)
+        apply(moduleSelector)
+        apply(projectSelector)
 
         then:
-        _ * moduleDetails.configuredTargetSelector >> moduleTarget
-        _ * moduleDetails.requested >> moduleTarget
-        1 * componentSelectorConverter.getModuleVersionId(moduleTarget) >> moduleOldRequested
-        1 * action.execute({ DefaultDependencyResolveDetails details ->
-            details.requested == DefaultModuleVersionSelector.newSelector(moduleOldRequested)
-        })
-        1 * moduleDetails.artifactSelection(Actions.doNothing())
-        0 * _
-
-        def projectOldRequested = DefaultModuleVersionIdentifier.newId(mid, "1.5")
-        def projectTarget = TestComponentIdentifiers.newSelector(":api")
-        def projectDetails = Mock(DependencySubstitutionInternal)
-
-        when:
-        substitutions.ruleAction.execute(projectDetails)
-
-        then:
-        _ * projectDetails.configuredTargetSelector >> projectTarget
-        _ * projectDetails.requested >> projectTarget
-        1 * componentSelectorConverter.getModuleVersionId(projectTarget) >> projectOldRequested
-        1 * action.execute({ DefaultDependencyResolveDetails details ->
-            details.requested.module == projectOldRequested.module && details.requested.version == projectOldRequested.version
-        })
-        1 * projectDetails.artifactSelection(Actions.doNothing())
-        0 * _
+        seen == [DefaultModuleVersionSelector.newSelector(oldRequested), DefaultModuleVersionSelector.newSelector(oldRequested)]
     }
 
     def "substitute module() matches only given module: #matchingModule"() {
-        def mid = DefaultModuleIdentifier.newId("org.utils", "api")
-
         given:
-        def matchingSubstitute = Mock(ComponentSelector)
-        def nonMatchingSubstitute = Mock(ComponentSelector)
-        def moduleDetails = Mock(DependencySubstitutionInternal)
+        def matchingSubstitute = substitutions.module("org:matching:1.0")
+        def nonMatchingSubstitute = substitutions.module("org:non-matching:1.0")
 
         with(substitutions) {
             substitute module(matchingModule) using matchingSubstitute
             substitute module(nonMatchingModule) using nonMatchingSubstitute
         }
 
-        when:
-        substitutions.ruleAction.execute(moduleDetails)
-
-        then:
-        _ * moduleDetails.requested >> DefaultModuleComponentSelector.newSelector(mid, new DefaultMutableVersionConstraint("1.5"))
-        1 * moduleDetails.useTarget(matchingSubstitute, SELECTED_BY_RULE)
-        1 * moduleDetails.artifactSelection(Actions.doNothing())
-        0 * _
-
-        when:
-        substitutions.ruleAction.execute(moduleDetails)
-
-        then:
-        _ * moduleDetails.requested >> TestComponentIdentifiers.newSelector(":api")
-        0 * _
+        expect:
+        apply(moduleSelector) == new DependencySubstitutionResult(matchingSubstitute, null, ImmutableList.of(SELECTED_BY_RULE))
+        apply(projectSelector) == DependencySubstitutionResult.NO_OP
 
         where:
         matchingModule      | nonMatchingModule
@@ -193,31 +152,17 @@ class DefaultDependencySubstitutionsSpec extends Specification {
 
     def "substitute project() matches only given project: #matchingProject"() {
         given:
-        def matchingSubstitute = Mock(ComponentSelector)
-        def nonMatchingSubstitute = Mock(ComponentSelector)
+        def matchingSubstitute = substitutions.module("org:matching:1.0")
+        def nonMatchingSubstitute = substitutions.module("org:non-matching:1.0")
 
         with(substitutions) {
             substitute project(matchingProject) using matchingSubstitute
             substitute project(nonMatchingProject) using nonMatchingSubstitute
         }
 
-        def projectDetails = Mock(DependencySubstitutionInternal)
-
-        when:
-        substitutions.ruleAction.execute(projectDetails)
-
-        then:
-        _ * projectDetails.requested >> TestComponentIdentifiers.newSelector(":api")
-        1 * projectDetails.useTarget(matchingSubstitute, SELECTED_BY_RULE)
-        1 * projectDetails.artifactSelection(Actions.doNothing())
-        0 * _
-
-        when:
-        substitutions.ruleAction.execute(projectDetails)
-
-        then:
-        _ * projectDetails.requested >> DefaultModuleComponentSelector.newSelector(DefaultModuleIdentifier.newId("org.utils", "api"), new DefaultMutableVersionConstraint("1.5"))
-        0 * _
+        expect:
+        apply(projectSelector) == new DependencySubstitutionResult(matchingSubstitute, null, ImmutableList.of(SELECTED_BY_RULE))
+        apply(moduleSelector) == DependencySubstitutionResult.NO_OP
 
         where:
         matchingProject | nonMatchingProject
@@ -226,21 +171,53 @@ class DefaultDependencySubstitutionsSpec extends Specification {
 
     def "provides dependency substitution rule that orderly aggregates user specified rules"() {
         given:
-        substitutions.all({ it.useTarget("1.0") } as Action)
-        substitutions.all({ it.useTarget("2.0") } as Action)
-        substitutions.all({ it.useTarget("3.0") } as Action)
-        def details = Mock(DependencySubstitutionInternal)
+        substitutions.all { it.useTarget("org:foo:1.0", "first") }
+        substitutions.all { it.useTarget("org:foo:2.0", "second") }
+        substitutions.all { it.useTarget("org:foo:3.0", "third") }
 
         when:
-        substitutions.ruleAction.execute(details)
+        def result = apply(moduleSelector)
 
         then:
-        1 * details.useTarget("1.0")
+        result.target().toString() == "org:foo:3.0"
+        result.ruleDescriptors()*.description == ["first", "second", "third"]
+    }
+
+    def "substitute selects artifacts by classifier"() {
+        given:
+        def substitution = substitutions.substitute(substitutions.module("org.utils:api")).using(substitutions.module("org:foo:1.0"))
+        calls.each { it(substitution) }
+
+        when:
+        def result = apply(moduleSelector)
+
         then:
-        1 * details.useTarget("2.0")
+        result.artifacts()*.classifier == classifiers
+
+        where:
+        calls                                                                  | classifiers
+        // Tests actual behavior, not desired behavior
+        [{ it.withClassifier("a") }, { it.withClassifier("b") }]               | ["a", "b"]
+        [{ it.withClassifier("a") }, { it.withoutClassifier() }]               | ["a", null]
+        [{ it.withoutClassifier() }, { it.withClassifier("b") }]               | [null, "b"]
+        [{ it.withClassifier("a") }, { it.withoutArtifactSelectors() }]        | []
+        [{ it.withoutArtifactSelectors() }, { it.withClassifier("b") }]        | ["b"]
+    }
+
+    def "eachDependency selects a target with its reason"() {
+        given:
+        def componentSelectorConverter = Stub(ComponentSelectorConverter) {
+            getModuleVersionId(_) >> DefaultModuleVersionIdentifier.newId(DefaultModuleIdentifier.newId("org.utils", "api"), "1.5")
+        }
+        substitutions.allWithDependencyResolveDetails({ it.useVersion("2.0"); it.because("a reason") } as Action, componentSelectorConverter)
+
+        when:
+        def result = apply(moduleSelector)
+
         then:
-        1 * details.useTarget("3.0")
-        0 * details._
+        result.target().toString() == "org.utils:api:2.0"
+        result.ruleDescriptors()*.cause == [ComponentSelectionCause.SELECTED_BY_RULE]
+        result.ruleDescriptors()*.description == ["a reason"]
     }
 
     def "mutations trigger lenient validation"() {
@@ -289,7 +266,7 @@ class DefaultDependencySubstitutionsSpec extends Specification {
         substitutions.all(action)
 
         then:
-        substitutions.rulesMayAddProjectDependency()
+        substitutions.rules.mayAddProjectDependency()
     }
 
     def "registering a substitute rule with (#from, #to) causes hasRule #result"() {
@@ -301,13 +278,17 @@ class DefaultDependencySubstitutionsSpec extends Specification {
         substitutions.substitute(fromComponent).using(toComponent)
 
         then:
-        substitutions.rulesMayAddProjectDependency() == result
+        substitutions.rules.mayAddProjectDependency() == result
 
         where:
         from       | to             | result
         "org:test" | ":foo"         | true
         ":bar"     | "org:test:1.0" | true
         "org:test" | "org:foo:1.0"  | false
+    }
+
+    private DependencySubstitutionResult apply(ComponentSelector requested) {
+        return DefaultDependencySubstitutionApplicator.applyRules(substitutions.rules, requested, ImmutableList.of())
     }
 
     ComponentSelector createComponent(String componentNotation) {

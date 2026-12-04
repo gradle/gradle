@@ -22,7 +22,7 @@ import org.gradle.test.fixtures.dsl.GradleDsl
 import spock.lang.Issue
 
 /**
- * Tests for {@code DependencySubstitutions.withModule} and {@code DependencySubstitutions.withProject},
+ * Tests for {@code DependencySubstitution.useModule} and {@code DependencySubstitution.useProject},
  * which change the target of a substitution while keeping the attributes and capabilities of the request.
  */
 class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegrationSpec {
@@ -63,7 +63,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
                 all {
                     if (requested instanceof ModuleComponentSelector && branchGroups.containsKey(requested.group)) {
-                        useTarget(withModule(requested, branchGroups[requested.group], requested.module, "1.0-branch"))
+                        useModule(branchGroups[requested.group], requested.module, "1.0-branch")
                     }
                 }
             }
@@ -99,7 +99,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
         }
     }
 
-    def "withModule keeps a platform dependency a platform"() {
+    def "useModule keeps a platform dependency a platform"() {
         mavenRepo.module(group, "bom", "2.0").hasPackaging("pom").publish()
 
         buildFile << """
@@ -110,7 +110,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
                 all {
                     if (requested instanceof ModuleComponentSelector && requested.module == "bom") {
-                        useTarget(withModule(requested, "${group}", "bom", "2.0"))
+                        useModule("${group}", "bom", "2.0")
                     }
                 }
             }
@@ -134,7 +134,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
         group << ["org", "other"]
     }
 
-    def "withModule keeps the requested test fixtures capability"() {
+    def "useModule keeps the requested test fixtures capability"() {
         publishLibraryWithTestFixtures(group, "lib", "2.0")
 
         buildFile << """
@@ -145,7 +145,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
                 all {
                     if (requested instanceof ModuleComponentSelector && requested.module == "lib") {
-                        useTarget(withModule(requested, "${group}", "lib", "2.0"))
+                        useModule("${group}", "lib", "2.0")
                     }
                 }
             }
@@ -169,7 +169,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
         group << ["org", "other"]
     }
 
-    def "withModule replaces a project dependency with a module and keeps the requested test fixtures capability"() {
+    def "useModule replaces a project dependency with a module and keeps the requested test fixtures capability"() {
         publishLibraryWithTestFixtures("org", "lib", "2.0")
 
         settingsFile << """
@@ -190,7 +190,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
                 all {
                     if (requested instanceof ProjectComponentSelector) {
-                        useTarget(withModule(requested, "org", "lib", "2.0"))
+                        useModule("org", "lib", "2.0")
                     }
                 }
             }
@@ -211,7 +211,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
         }
     }
 
-    def "withModule replaces a project platform dependency with a module and keeps it a platform"() {
+    def "useModule replaces a project platform dependency with a module and keeps it a platform"() {
         mavenRepo.module("org", "bom", "2.0").hasPackaging("pom").publish()
 
         settingsFile << """
@@ -231,7 +231,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
                 all {
                     if (requested instanceof ProjectComponentSelector) {
-                        useTarget(withModule(requested, "org", "bom", "2.0"))
+                        useModule("org", "bom", "2.0")
                     }
                 }
             }
@@ -252,7 +252,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
         }
     }
 
-    def "withModule interprets the version as in dependency notation: #version"() {
+    def "useModule interprets the version as in dependency notation: #version"() {
         ["1.0", "2.0", "2.5", "3.0"].each {
             mavenRepo.module("org", "lib", it).publish()
         }
@@ -267,27 +267,37 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
                 all {
                     if (requested instanceof ModuleComponentSelector && requested.module == "lib" && requested.version == "1.0") {
-                        useTarget(withModule(requested, "org", "lib", "${version}"))
+                        useModule("org", "lib", "${version}")
                     }
                 }
             }
         """
 
         when:
-        succeeds(":dependencies", "--configuration", "runtimeClasspath")
+        succeeds(":checkDeps")
 
         then:
-        outputContains("org:lib:1.0 -> ${selected}")
+        resolve.expectGraph {
+            root(":", ":depsub:") {
+                edge("org:lib:1.0", "org:lib:${selected}") {
+                    selectedByRule()
+                    reasons(delegate)
+                }
+                module("org:consumer:1.0") {
+                    edge("org:lib:3.0", "org:lib:${selected}")
+                }
+            }
+        }
 
         where:
-        version            | selected
-        "2.0"              | "3.0"
-        "2.0!!"            | "2.0"
-        "[2.0, 3.0)!!"     | "2.5"
-        "[2.0, 3.0)!!2.0"  | "2.0"
+        version            | selected | reasons
+        "2.0"              | "3.0"    | { it.byConflictResolution("between versions 3.0 and 2.0") }
+        "2.0!!"            | "2.0"    | { it.byAncestor() }
+        "[2.0, 3.0)!!"     | "2.5"    | { it.notRequested().byReason("didn't match version 3.0").byAncestor() }
+        "[2.0, 3.0)!!2.0"  | "2.0"    | { it.byAncestor() }
     }
 
-    def "withModule accepts a rich version"() {
+    def "useModule accepts a rich version"() {
         ["1.0", "2.0", "3.0"].each {
             mavenRepo.module("org", "lib", it).publish()
         }
@@ -302,23 +312,71 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
                 all {
                     if (requested instanceof ModuleComponentSelector && requested.module == "lib" && requested.version == "1.0") {
-                        useTarget(withModule(requested, "org", "lib") {
+                        useModule("org", "lib") {
                             strictly("[2.0, 3.0)")
                             prefer("2.0")
-                        })
+                        }
                     }
                 }
             }
         """
 
         when:
-        succeeds(":dependencies", "--configuration", "runtimeClasspath")
+        succeeds(":checkDeps")
 
         then:
-        outputContains("org:lib:1.0 -> 2.0")
+        resolve.expectGraph {
+            root(":", ":depsub:") {
+                edge("org:lib:1.0", "org:lib:2.0") {
+                    selectedByRule()
+                    byAncestor()
+                }
+                module("org:consumer:1.0") {
+                    edge("org:lib:3.0", "org:lib:2.0")
+                }
+            }
+        }
     }
 
-    def "withModule accepts a rich version in the Kotlin DSL"() {
+    def "useModule keeps the strict version of the requested dependency when given its version constraint"() {
+        ["2.0", "3.0"].each {
+            mavenRepo.module("fork", "lib", it).publish()
+        }
+        mavenRepo.module("org", "consumer", "1.0").dependsOn("fork", "lib", "3.0").publish()
+
+        buildFile << """
+            dependencies {
+                implementation("org:lib:2.0!!")
+                implementation("org:consumer:1.0")
+            }
+
+            configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
+                all {
+                    if (requested instanceof ModuleComponentSelector && requested.group == "org" && requested.module == "lib") {
+                        useModule("fork", requested.module, requested.versionConstraint)
+                    }
+                }
+            }
+        """
+
+        when:
+        succeeds(":checkDeps")
+
+        then:
+        resolve.expectGraph {
+            root(":", ":depsub:") {
+                edge("org:lib:{strictly 2.0}", "fork:lib:2.0") {
+                    selectedByRule()
+                    byAncestor()
+                }
+                module("org:consumer:1.0") {
+                    edge("fork:lib:3.0", "fork:lib:2.0")
+                }
+            }
+        }
+    }
+
+    def "useModule accepts a rich version in the Kotlin DSL"() {
         ["1.0", "2.0", "3.0"].each {
             mavenRepo.module("org", "lib", it).publish()
         }
@@ -340,25 +398,39 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath {
                 resolutionStrategy.dependencySubstitution {
                     all {
-                        val module = requested
-                        if (module is ModuleComponentSelector && module.module == "lib" && module.version == "1.0") {
-                            useTarget(withModule(module, "org", "lib") {
-                                strictly("2.0")
-                            })
+                        requested.let {
+                            if (it is ModuleComponentSelector && it.module == "lib" && it.version == "1.0") {
+                                useModule("org", "lib") {
+                                    strictly("2.0")
+                                }
+                            }
                         }
                     }
                 }
             }
+
+            apply(from = "resolve.gradle")
         """
+        file("resolve.gradle") << resolve.configureProject("runtimeClasspath")
 
         when:
-        succeeds(":dependencies", "--configuration", "runtimeClasspath")
+        succeeds(":checkDeps")
 
         then:
-        outputContains("org:lib:1.0 -> 2.0")
+        resolve.expectGraph {
+            root(":", ":depsub:") {
+                edge("org:lib:1.0", "org:lib:2.0") {
+                    selectedByRule()
+                    byAncestor()
+                }
+                module("org:consumer:1.0") {
+                    edge("org:lib:3.0", "org:lib:2.0")
+                }
+            }
+        }
     }
 
-    def "withProject replaces a platform dependency with a project and keeps it a platform"() {
+    def "useProject replaces a platform dependency with a project and keeps it a platform"() {
         settingsFile << """
             include("platform")
         """
@@ -376,7 +448,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
                 all {
                     if (requested instanceof ModuleComponentSelector && requested.module == "bom") {
-                        useTarget(withProject(requested, ":platform"))
+                        useProject(":platform")
                     }
                 }
             }
@@ -397,7 +469,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
         }
     }
 
-    def "withProject replaces a module dependency with a project and keeps the requested test fixtures capability"() {
+    def "useProject replaces a module dependency with a project and keeps the requested test fixtures capability"() {
         settingsFile << """
             include("lib")
         """
@@ -416,7 +488,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
                 all {
                     if (requested instanceof ModuleComponentSelector && requested.module == "lib") {
-                        useTarget(withProject(requested, ":lib"))
+                        useProject(":lib")
                     }
                 }
             }
@@ -441,7 +513,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
         }
     }
 
-    def "withProject replaces a project platform dependency with another project and keeps it a platform"() {
+    def "useProject replaces a project platform dependency with another project and keeps it a platform"() {
         settingsFile << """
             include("old")
             include("new")
@@ -465,7 +537,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
                 all {
                     if (requested instanceof ProjectComponentSelector && requested.projectPath == ":old") {
-                        useTarget(withProject(requested, ":new"))
+                        useProject(":new")
                     }
                 }
             }
@@ -486,7 +558,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
         }
     }
 
-    def "withProject replaces a project dependency with another project and keeps the requested test fixtures capability"() {
+    def "useProject replaces a project dependency with another project and keeps the requested test fixtures capability"() {
         settingsFile << """
             include("old")
             include("new")
@@ -512,7 +584,7 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
             configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
                 all {
                     if (requested instanceof ProjectComponentSelector && requested.projectPath == ":old") {
-                        useTarget(withProject(requested, ":new"))
+                        useProject(":new")
                     }
                 }
             }
@@ -532,6 +604,107 @@ class DependencySubstitutionKeepingVariantIntegrationTest extends AbstractIntegr
                         variant("runtimeElements")
                         artifact(name: "new")
                     }
+                }
+            }
+        }
+    }
+
+    def "because sets the reason of the target selected by the rule (#description)"() {
+        mavenRepo.module("org", "lib", "2.0").publish()
+
+        buildFile << """
+            dependencies {
+                implementation("org:lib:1.0")
+            }
+
+            configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
+                ${rules}
+            }
+        """
+
+        when:
+        succeeds(":checkDeps")
+
+        then:
+        resolve.expectGraph {
+            root(":", ":depsub:") {
+                edge("org:lib:1.0", "org:lib:2.0") {
+                    if (reason) {
+                        selectedByRule(reason)
+                    } else {
+                        selectedByRule()
+                    }
+                }
+            }
+        }
+
+        where:
+        description                           | rules                                                                                     | reason
+        "after the target"                    | 'all { useModule("org", "lib", "2.0"); because("after") }'                                | "after"
+        "before the target"                   | 'all { because("before"); useModule("org", "lib", "2.0") }'                               | "before"
+        "after the reason of useTarget"       | 'all { useTarget("org:lib:2.0", "first"); because("second") }'                            | "second"
+        "before the reason of useTarget"      | 'all { because("first"); useTarget("org:lib:2.0", "second") }'                            | "second"
+        "in a rule that selects no target"    | 'all { useModule("org", "lib", "2.0"); because("first") }\n all { because("ignored") }'   | "first"
+        "before the target of another rule"   | 'all { because("ignored") }\n all { useModule("org", "lib", "2.0") }'                     | null
+    }
+
+    def "useProject selects the project of the build the rule was added for"() {
+        settingsFile << """
+            include("lib")
+            includeBuild("included") {
+                dependencySubstitution {
+                    all {
+                        if (requested instanceof ModuleComponentSelector && requested.module == "from-included") {
+                            useProject(":lib")
+                        }
+                    }
+                }
+            }
+        """
+        file("lib/build.gradle") << """
+            plugins {
+                id("java-library")
+            }
+            group = "org.root"
+            version = "1.0"
+        """
+        file("included/settings.gradle") << """
+            rootProject.name = "included"
+            include("lib")
+        """
+        file("included/lib/build.gradle") << """
+            plugins {
+                id("java-library")
+            }
+            group = "org.included"
+            version = "1.0"
+        """
+        buildFile << """
+            dependencies {
+                implementation("org:from-root:1.0")
+                implementation("org:from-included:1.0")
+            }
+
+            configurations.runtimeClasspath.resolutionStrategy.dependencySubstitution {
+                all {
+                    if (requested instanceof ModuleComponentSelector && requested.module == "from-root") {
+                        useProject(":lib")
+                    }
+                }
+            }
+        """
+
+        when:
+        succeeds(":checkDeps")
+
+        then:
+        resolve.expectGraph {
+            root(":", ":depsub:") {
+                edge("org:from-root:1.0", ":lib", "org.root:lib:1.0") {
+                    selectedByRule()
+                }
+                edge("org:from-included:1.0", ":included:lib", "org.included:lib:1.0") {
+                    selectedByRule()
                 }
             }
         }

@@ -20,11 +20,11 @@ import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.dsl.CapabilityNotationParserFactory;
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.ComponentSelectorNotationConverter;
 import org.gradle.api.internal.artifacts.ivyservice.projectmodule.BuildTreeLocalComponentProvider;
+import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorFactory;
 import org.gradle.api.internal.attributes.AttributesFactory;
 import org.gradle.api.internal.catalog.parser.StrictVersionParser;
 import org.gradle.api.internal.composite.CompositeBuildContext;
 import org.gradle.api.internal.project.HoldsProjectState;
-import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.problems.Problems;
 import org.gradle.composite.internal.plugins.CompositeBuildPluginResolverContributor;
 import org.gradle.internal.build.BuildStateRegistry;
@@ -33,10 +33,12 @@ import org.gradle.internal.buildtree.BuildModelParameters;
 import org.gradle.internal.buildtree.GlobalDependencySubstitutionRegistry;
 import org.gradle.internal.composite.BuildIncludeListener;
 import org.gradle.internal.event.ListenerManager;
-import org.gradle.internal.reflect.Instantiator;
+import org.gradle.internal.instantiation.InstantiationScheme;
+import org.gradle.internal.instantiation.InstantiatorFactory;
 import org.gradle.internal.service.Provides;
 import org.gradle.internal.service.ServiceRegistration;
 import org.gradle.internal.service.ServiceRegistrationProvider;
+import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.service.scopes.AbstractGradleModuleServices;
 import org.gradle.internal.service.scopes.BrokenBuildsCapturingListener;
 import org.gradle.internal.typeconversion.NotationParser;
@@ -87,21 +89,32 @@ public class CompositeBuildServices extends AbstractGradleModuleServices {
         @Provides
         public GlobalDependencySubstitutionRegistry createGlobalDependencySubstitutionRegistry(
             CompositeBuildContext context,
-            Instantiator instantiator,
-            ObjectFactory objectFactory,
+            InstantiatorFactory instantiatorFactory,
+            ServiceRegistry services,
             ComponentSelectorNotationConverter componentSelectorNotationParser,
             AttributesFactory attributesFactory,
             SimpleMapInterner stringInterner,
-            Problems problems
+            Problems problems,
+            ComponentSelectionDescriptorFactory componentSelectionDescriptorFactory
         ) {
+            InstantiationScheme instantiationScheme = instantiatorFactory.decorateScheme().withServices(services);
             NotationParser<Object, Capability> capabilityNotationParser = new CapabilityNotationParserFactory(false).create();
             StrictVersionParser versionParser = StrictVersionParser.forDependencyNotation(stringInterner, problems);
-            return new IncludedBuildDependencySubstitutionsBuilder(context, instantiator, objectFactory, attributesFactory, componentSelectorNotationParser, capabilityNotationParser, versionParser);
+            return new IncludedBuildDependencySubstitutionsBuilder(
+                context,
+                instantiationScheme,
+                attributesFactory,
+                componentSelectorNotationParser,
+                capabilityNotationParser,
+                versionParser,
+                componentSelectionDescriptorFactory
+            );
         }
 
         @Provides
         public CompositeBuildContext createCompositeBuildContext() {
             return new DefaultBuildableCompositeBuildContext();
         }
-        }
+    }
+
 }
