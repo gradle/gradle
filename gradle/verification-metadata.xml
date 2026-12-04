@@ -545,6 +545,7 @@
          <trusted-key id="F4DD59C90148BDC52BEB90A4530AA5F25C25011F">
             <trusting group="commons-codec" name="commons-codec"/>
             <trusting group="commons-io" name="commons-io"/>
+            <trusting group="org.apache.commons" name="commons-lang3"/>
          </trusted-key>
          <trusted-key id="F60DB6893AB3825459528EADCC54B93C018511A4" group="com.beust" name="jcommander"/>
          <trusted-key id="F9514E84AE3708288374BBBE097586CFEA37F9A6" group="org.owasp.encoder" name="encoder"/>
