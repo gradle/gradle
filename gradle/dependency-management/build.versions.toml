@@ -11,7 +11,7 @@ javaPoet = "1.13.0"
 javaparser = "3.18.0"
 junit = "6.0.3"
 log4j="2.26.1" # CVE-2026-34477/34478/34480 on lower versions
-mockitoKotlin = "6.3.0"
+mockitoKotlin = "6.4.0"
 objenesis = "3.6"
 spock = "2.4-groovy-4.0"
 
