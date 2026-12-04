@@ -19,13 +19,17 @@ package org.gradle.process.internal;
 import org.gradle.api.Action;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.file.FileCollectionFactory;
+import org.gradle.api.internal.provider.OwnerProvidedSupport;
+import org.gradle.api.internal.provider.views.ListPropertyListView;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.file.PathToFileResolver;
 import org.gradle.internal.jvm.Jvm;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.JavaDebugOptions;
 import org.gradle.process.JavaForkOptions;
+import org.gradle.process.JavaForkParameters;
 import org.gradle.process.internal.JvmDebugSpec.JavaDebugOptionsBackedSpec;
 import org.jspecify.annotations.Nullable;
 
@@ -231,6 +235,24 @@ public class DefaultJavaForkOptions extends DefaultProcessForkOptions implements
     protected Map<String, ?> getInheritableEnvironment() {
         // Filter out any environment variables that should not be inherited.
         return Jvm.getInheritableEnvironmentVariables(super.getInheritableEnvironment());
+    }
+
+    /**
+     * Stores the options in the given parameters object from now on. The current values become its conventions.
+     * The debug options object of these options is handed over to the parameters object.
+     */
+    public void attach(JavaForkParameters parameters) {
+        attach(parameters.getExecutable(), parameters.getEnvironment(), parameters.getWorkingDirectory());
+        options.attach(
+            parameters.getJvmArgs(), parameters.getSystemProperties(), parameters.getMinHeapSize(), parameters.getMaxHeapSize(),
+            parameters.getEnableAssertions(), parameters.getDefaultCharacterEncoding(), parameters.getBootstrapClasspath()
+        );
+        ListProperty<CommandLineArgumentProvider> providers = parameters.getJvmArgumentProviders();
+        if (jvmArgumentProviders != null) {
+            providers.convention(new ArrayList<>(jvmArgumentProviders));
+        }
+        jvmArgumentProviders = new ListPropertyListView<>(providers);
+        OwnerProvidedSupport.handOver(parameters, "debugOptions", debugOptions);
     }
 
     @Override

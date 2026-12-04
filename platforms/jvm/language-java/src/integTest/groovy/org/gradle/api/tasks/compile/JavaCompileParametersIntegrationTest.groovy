@@ -604,7 +604,7 @@ class JavaCompileParametersIntegrationTest extends AbstractIntegrationSpec {
                 def walker = gradle.services.get(org.gradle.internal.properties.bean.PropertyWalker)
                 def names = new TreeSet()
                 def visitor = java.lang.reflect.Proxy.newProxyInstance(getClass().classLoader, [org.gradle.internal.properties.PropertyVisitor] as Class[]) { proxy, method, args ->
-                    if (method.name.startsWith('visit') && args && args[0] instanceof String) {
+                    if (method.name.startsWith('visit') && method.name != 'visitIgnoredLazyBackedProperty' && args && args[0] instanceof String) {
                         names << (method.name + ' ' + args[0])
                     }
                     null

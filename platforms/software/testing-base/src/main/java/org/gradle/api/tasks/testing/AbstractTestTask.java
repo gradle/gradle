@@ -26,6 +26,7 @@ import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.internal.ConventionTask;
 import org.gradle.api.internal.exceptions.MarkedVerificationException;
+import org.gradle.api.internal.provider.OwnerProvidedSupport;
 import org.gradle.api.internal.tasks.testing.DefaultTestTaskReports;
 import org.gradle.api.internal.tasks.testing.FailFastTestListenerInternal;
 import org.gradle.api.internal.tasks.testing.GeneratedTestReport;
@@ -76,6 +77,7 @@ import org.gradle.internal.dispatch.Dispatch;
 import org.gradle.internal.dispatch.MethodInvocation;
 import org.gradle.internal.event.ListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.logging.ConsoleRenderer;
 import org.gradle.internal.logging.progress.ProgressLogger;
@@ -176,14 +178,11 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     }
 
     private final DefaultTestFilter filter;
-    private final TestTaskReports reports;
     private final BroadcastSubscriptions<TestListener> testListenerSubscriptions;
     private final BroadcastSubscriptions<TestOutputListener> testOutputListenerSubscriptions;
     private final BroadcastSubscriptions<TestMetadataListener> testMetadataListenerSubscriptions;
     private final TestLoggingContainer testLogging;
     private TestReporter testReporter;
-    private boolean ignoreFailures;
-    private boolean failFast;
 
     /**
      * Creates a new {@code AbstractTestTask}.
@@ -193,18 +192,33 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     @SuppressWarnings("this-escape")
     public AbstractTestTask() {
         ObjectFactory objectFactory = getObjectFactory();
-        testLogging = objectFactory.newInstance(DefaultTestLoggingContainer.class);
+        AbstractTestTaskParameters parameters = getParameters();
+        testLogging = objectFactory.newInstance(DefaultTestLoggingContainer.class, parameters.getTestLogging());
         testListenerSubscriptions = new BroadcastSubscriptions<>(TestListener.class);
         testOutputListenerSubscriptions = new BroadcastSubscriptions<>(TestOutputListener.class);
         testMetadataListenerSubscriptions = new BroadcastSubscriptions<>(TestMetadataListener.class);
 
-        reports = getObjectFactory().newInstance(DefaultTestTaskReports.class, Describables.quoted("Task", getIdentityPath()));
+        TestTaskReports reports = getObjectFactory().newInstance(DefaultTestTaskReports.class, Describables.quoted("Task", getIdentityPath()));
         reports.getJunitXml().getRequired().set(true);
         reports.getHtml().getRequired().set(true);
+        OwnerProvidedSupport.handOver(parameters, "reports", reports);
 
         filter = objectFactory.newInstance(DefaultTestFilter.class);
-        getFailOnNoDiscoveredTests().convention(true);
+        DefaultTestFilter.applyDefaults(parameters.getFilter());
+        filter.attach(parameters.getFilter());
+        parameters.getFailOnNoDiscoveredTests().convention(true);
+        parameters.getIgnoreFailures().convention(false);
+        parameters.getFailFast().convention(false);
     }
+
+    /**
+     * The lazy form of the configurable state of this task. The eager getters and setters of the task read and write it.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public abstract AbstractTestTaskParameters getParameters();
 
     @Inject
     protected abstract ProgressLoggerFactory getProgressLoggerFactory();
@@ -294,7 +308,9 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      * @since 4.4
      */
     @OutputDirectory
-    public abstract DirectoryProperty getBinaryResultsDirectory();
+    public DirectoryProperty getBinaryResultsDirectory() {
+        return getParameters().getBinaryResultsDirectory();
+    }
 
     /**
      * Registers a test listener with this task. Consider also the following handy methods for quicker hooking into test execution: {@link #beforeTest(Closure)}, {@link
@@ -380,8 +396,9 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     @Internal
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.ignoreFailures")
     public boolean getIgnoreFailures() {
-        return ignoreFailures;
+        return getParameters().getIgnoreFailures().get();
     }
 
     /**
@@ -389,7 +406,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Override
     public void setIgnoreFailures(boolean ignoreFailures) {
-        this.ignoreFailures = ignoreFailures;
+        getParameters().getIgnoreFailures().set(ignoreFailures);
     }
 
     private TestExceptionFormatter getExceptionFormatter(TestLogging testLogging) {
@@ -616,7 +633,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
             // This wrapper does not guarantee correctness from other parts of the system, but it restores previous behavior.
             // It is recommended that plugins handle synchronization themselves and migrate to the new TestEventReporter APIs.
             TestListenerInternal resultProcessorDelegate = new SynchronizedTestListenerInternal(reporterAsListener);
-            if (failFast) {
+            if (getFailFast()) {
                 resultProcessorDelegate = new FailFastTestListenerInternal(testExecuter, resultProcessorDelegate);
             }
 
@@ -643,6 +660,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     private TestReportGenerator createReportGenerator() {
         List<TestReportGenerator> reportGenerators = new ArrayList<>();
 
+        TestTaskReports reports = getReports();
         DirectoryReport html = reports.getHtml();
         File outputLocation = html.getOutputLocation().get().getAsFile();
         if (html.getRequired().get()) {
@@ -763,12 +781,13 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     }
 
     @Internal
+    @BackedByLazyProperty("parameters.failFast")
     boolean getFailFast() {
-        return failFast;
+        return getParameters().getFailFast().get();
     }
 
     void setFailFast(boolean failFast) {
-        this.failFast = failFast;
+        getParameters().getFailFast().set(failFast);
     }
 
     /**
@@ -779,7 +798,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     @Override
     @Nested
     public TestTaskReports getReports() {
-        return reports;
+        return getParameters().getReports();
     }
 
     /**
@@ -801,6 +820,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Override
     public TestTaskReports reports(Action<? super TestTaskReports> configureAction) {
+        TestTaskReports reports = getReports();
         configureAction.execute(reports);
         return reports;
     }
@@ -822,7 +842,9 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      * @since 9.0.0
      */
     @Input
-    abstract public Property<Boolean> getFailOnNoDiscoveredTests();
+    public Property<Boolean> getFailOnNoDiscoveredTests() {
+        return getParameters().getFailOnNoDiscoveredTests();
+    }
 
     /**
      * Handles test failures based on the {@link #getIgnoreFailures()} property.

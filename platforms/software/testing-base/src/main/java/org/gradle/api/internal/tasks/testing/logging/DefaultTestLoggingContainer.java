@@ -20,11 +20,15 @@ import com.google.common.collect.Maps;
 import org.gradle.api.Action;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat;
 import org.gradle.api.tasks.testing.logging.TestLogEvent;
 import org.gradle.api.tasks.testing.logging.TestLogging;
 import org.gradle.api.tasks.testing.logging.TestLoggingContainer;
+import org.gradle.api.tasks.testing.logging.TestLoggingContainerParameters;
+import org.gradle.api.tasks.testing.logging.TestLoggingParameters;
 import org.gradle.api.tasks.testing.logging.TestStackTraceFilter;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 
 import javax.inject.Inject;
 import java.util.EnumSet;
@@ -34,22 +38,58 @@ import java.util.Set;
 public class DefaultTestLoggingContainer implements TestLoggingContainer {
     private final Map<LogLevel, TestLogging> perLevelTestLogging = Maps.newEnumMap(LogLevel.class);
 
-    @SuppressWarnings("this-escape")
+    private final TestLoggingContainerParameters parameters;
+
     @Inject
-    public DefaultTestLoggingContainer(ObjectFactory objectFactory) {
+    public DefaultTestLoggingContainer(TestLoggingContainerParameters parameters, ObjectFactory objectFactory) {
+        this.parameters = parameters;
         for (LogLevel level: LogLevel.values()) {
-            perLevelTestLogging.put(level, objectFactory.newInstance(DefaultTestLogging.class));
+            perLevelTestLogging.put(level, objectFactory.newInstance(DefaultTestLogging.class, parametersOf(level)));
         }
 
-        setEvents(EnumSet.of(TestLogEvent.FAILED));
-        setExceptionFormat(TestExceptionFormat.SHORT);
+        DefaultTestLogging.setDefault(parameters.getEvents(), EnumSet.of(TestLogEvent.FAILED));
+        parameters.getExceptionFormat().convention(TestExceptionFormat.SHORT);
 
-        getInfo().setEvents(EnumSet.of(TestLogEvent.FAILED, TestLogEvent.SKIPPED, TestLogEvent.STANDARD_OUT, TestLogEvent.STANDARD_ERROR));
-        getInfo().setStackTraceFilters(EnumSet.of(TestStackTraceFilter.TRUNCATE));
+        TestLoggingParameters info = parameters.getInfo();
+        DefaultTestLogging.setDefault(info.getEvents(), EnumSet.of(TestLogEvent.FAILED, TestLogEvent.SKIPPED, TestLogEvent.STANDARD_OUT, TestLogEvent.STANDARD_ERROR));
+        DefaultTestLogging.setDefault(info.getStackTraceFilters(), EnumSet.of(TestStackTraceFilter.TRUNCATE));
 
-        getDebug().setEvents(EnumSet.allOf(TestLogEvent.class));
-        getDebug().setMinGranularity(0);
-        getDebug().setStackTraceFilters(EnumSet.noneOf(TestStackTraceFilter.class));
+        TestLoggingParameters debug = parameters.getDebug();
+        DefaultTestLogging.setDefault(debug.getEvents(), EnumSet.allOf(TestLogEvent.class));
+        debug.getMinGranularity().convention(0);
+        DefaultTestLogging.setDefault(debug.getStackTraceFilters(), EnumSet.noneOf(TestStackTraceFilter.class));
+    }
+
+    private TestLoggingParameters parametersOf(LogLevel level) {
+        switch (level) {
+            case DEBUG:
+                return parameters.getDebug();
+            case INFO:
+                return parameters.getInfo();
+            case LIFECYCLE:
+                return parameters.getLifecycle();
+            case WARN:
+                return parameters.getWarn();
+            case QUIET:
+                return parameters.getQuiet();
+            case ERROR:
+                return parameters.getError();
+            default:
+                throw new IllegalArgumentException("Unknown log level: " + level);
+        }
+    }
+
+    // The parameters object is the storage of every level, so a replacing setter writes the values of the given object into it
+    private void replace(LogLevel level, TestLogging logging) {
+        TestLogging current = perLevelTestLogging.get(level);
+        if (current != logging) {
+            ((DefaultTestLogging) current).copyFrom(logging);
+        }
+    }
+
+    @Internal
+    public TestLoggingContainerParameters getParameters() {
+        return parameters;
     }
 
     @Override
@@ -59,7 +99,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
 
     @Override
     public void setDebug(TestLogging logging) {
-        perLevelTestLogging.put(LogLevel.DEBUG, logging);
+        replace(LogLevel.DEBUG, logging);
     }
 
     @Override
@@ -74,7 +114,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
 
     @Override
     public void setInfo(TestLogging logging) {
-        perLevelTestLogging.put(LogLevel.INFO, logging);
+        replace(LogLevel.INFO, logging);
     }
 
     @Override
@@ -89,7 +129,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
 
     @Override
     public void setLifecycle(TestLogging logging) {
-        perLevelTestLogging.put(LogLevel.LIFECYCLE, logging);
+        replace(LogLevel.LIFECYCLE, logging);
     }
 
     @Override
@@ -104,7 +144,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
 
     @Override
     public void setWarn(TestLogging logging) {
-        perLevelTestLogging.put(LogLevel.WARN, logging);
+        replace(LogLevel.WARN, logging);
     }
 
     @Override
@@ -119,7 +159,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
 
     @Override
     public void setQuiet(TestLogging logging) {
-        perLevelTestLogging.put(LogLevel.QUIET, logging);
+        replace(LogLevel.QUIET, logging);
     }
 
     @Override
@@ -134,7 +174,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
 
     @Override
     public void setError(TestLogging logging) {
-        perLevelTestLogging.put(LogLevel.ERROR, logging);
+        replace(LogLevel.ERROR, logging);
     }
 
     @Override
@@ -143,6 +183,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
+    @BackedByLazyProperty("parameters.events")
     public Set<TestLogEvent> getEvents() {
         return getDefaultTestLogging().getEvents();
     }
@@ -163,6 +204,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
+    @BackedByLazyProperty("parameters.minGranularity")
     public int getMinGranularity() {
         return getDefaultTestLogging().getMinGranularity();
     }
@@ -173,6 +215,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
+    @BackedByLazyProperty("parameters.maxGranularity")
     public int getMaxGranularity() {
         return getDefaultTestLogging().getMaxGranularity();
     }
@@ -183,6 +226,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
+    @BackedByLazyProperty("parameters.displayGranularity")
     public int getDisplayGranularity() {
         return getDefaultTestLogging().getDisplayGranularity();
     }
@@ -193,6 +237,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
+    @BackedByLazyProperty("parameters.showExceptions")
     public boolean getShowExceptions() {
         return getDefaultTestLogging().getShowExceptions();
     }
@@ -203,6 +248,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
+    @BackedByLazyProperty("parameters.showCauses")
     public boolean getShowCauses() {
         return getDefaultTestLogging().getShowCauses();
     }
@@ -213,6 +259,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
+    @BackedByLazyProperty("parameters.showStackTraces")
     public boolean getShowStackTraces() {
         return getDefaultTestLogging().getShowStackTraces();
     }
@@ -223,6 +270,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
+    @BackedByLazyProperty("parameters.exceptionFormat")
     public TestExceptionFormat getExceptionFormat() {
         return getDefaultTestLogging().getExceptionFormat();
     }
@@ -238,6 +286,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
+    @BackedByLazyProperty("parameters.stackTraceFilters")
     public Set<TestStackTraceFilter> getStackTraceFilters() {
         return getDefaultTestLogging().getStackTraceFilters();
     }
