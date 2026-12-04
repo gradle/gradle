@@ -1125,6 +1125,65 @@ assert custom.prop.get() == "value 4"
         }
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing input value is reported with its sources when combined with orElse: #versionExpression"() {
+        enableProblemsApiCheck()
+
+        buildFile """
+            interface SomeExtension {
+                Property<String> getA()
+                Property<String> getB()
+            }
+
+            abstract class MyTask extends DefaultTask {
+                @Input
+                abstract Property<String> getVersion()
+
+                @TaskAction
+                def action() {}
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            def env = providers.environmentVariable('ENV')
+            def gp = providers.gradleProperty('gp')
+            def sp = providers.systemProperty('sp')
+            $setup
+
+            tasks.register("myTask", MyTask) {
+                version = $versionExpression
+            }
+        """
+
+        when:
+        fails 'myTask'
+
+        then:
+        // The configuration cache does not keep the intermediate properties of a missing value
+        // https://github.com/gradle/gradle/issues/36637
+        def expectedOrigin = GradleContextualExecuter.isConfigCache() && originWithCc != null ? originWithCc : origin
+        def expectedVia = GradleContextualExecuter.isConfigCache() || via.isEmpty() ? "" : " (via $via)"
+        verifyAll(receivedProblem) {
+            details == "This property isn't marked as optional and its value is derived from $expectedOrigin$expectedVia, which has no value"
+            solutions == [
+                "Assign a value to $expectedOrigin",
+                "Mark property 'version' as optional",
+            ]
+        }
+
+        where:
+        versionExpression                         | setup                           | origin                                                                       | via                               | originWithCc
+        "env.orElse(gp)"                          | ""                              | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
+        "env.orElse(gp).orElse(sp)"               | ""                              | "environment variable 'ENV' or Gradle property 'gp' or system property 'sp'" | ""                                | null
+        "env.orElse(gp.orElse(sp))"               | ""                              | "environment variable 'ENV' or Gradle property 'gp' or system property 'sp'" | ""                                | null
+        "env.map { it }.orElse(gp.map { it })"    | ""                              | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
+        "env.orElse(providers.provider { null })" | ""                              | "environment variable 'ENV'"                                                 | ""                                | null
+        "providers.provider { null }.orElse(env)" | ""                              | "environment variable 'ENV'"                                                 | ""                                | null
+        "custom.a.orElse(env)"                    | ""                              | "extension 'custom' property 'a' or environment variable 'ENV'"              | ""                                | "environment variable 'ENV'"
+        "custom.a.orElse(gp)"                     | "custom.a = env"                | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
+        "custom.a"                                | "custom.a = env.orElse(gp)"     | "environment variable 'ENV' or Gradle property 'gp'"                         | "extension 'custom' property 'a'" | null
+        "custom.a.orElse(custom.b)"               | "custom.a = env; custom.b = gp" | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
+    }
+
     def "filter is evaluated lazily"() {
         buildKotlinFile << """
             tasks.register("printer") {
