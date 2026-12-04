@@ -36,7 +36,7 @@ flexmarkAnchorLink = { module = "com.vladsch.flexmark:flexmark-ext-anchorlink", 
 flexmarkTables = { module = "com.vladsch.flexmark:flexmark-ext-tables", version.ref = "flexmark" }
 foojayConventions = { module = "org.gradle.toolchains.foojay-resolver-convention:org.gradle.toolchains.foojay-resolver-convention.gradle.plugin", version = "1.0.0" }
 groovy = { module = "org.apache.groovy:groovy", version.ref = "groovy" }
-gson = { module = "com.google.code.gson:gson", version = "2.14.0" }
+gson = { module = "com.google.code.gson:gson", version = "2.15.0" }
 guava = { module = "com.google.guava:guava", version = "33.8.0-jre" }
 hamcrest = { group = "org.hamcrest", name = "hamcrest", version.ref = "hamcrest" }
 ideaExtPlugin = { module = "gradle.plugin.org.jetbrains.gradle.plugin.idea-ext:gradle-idea-ext", version = "1.3" }
