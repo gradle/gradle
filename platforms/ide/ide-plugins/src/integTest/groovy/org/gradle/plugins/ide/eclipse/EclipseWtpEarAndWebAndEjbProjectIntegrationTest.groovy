@@ -53,7 +53,7 @@ class EclipseWtpEarAndWebAndEjbProjectIntegrationTest extends AbstractEclipseInt
                 apply plugin: 'java'
 
                 dependencies {
-                    implementation 'com.google.guava:guava:18.0'
+                    implementation 'com.google.guava:guava:33.8.0-jre'
                     implementation files('foo')
                     implementation 'javax.servlet:javax.servlet-api:3.1.0'
                     testImplementation "junit:junit:4.13"

@@ -21,6 +21,6 @@ tasks.test {
 
 dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter:5.9.3") // <3>
-    api("com.google.guava:guava:23.0") // <4>
+    api("com.google.guava:guava:33.8.0-jre") // <4>
 }
 // end::avoid-this[]

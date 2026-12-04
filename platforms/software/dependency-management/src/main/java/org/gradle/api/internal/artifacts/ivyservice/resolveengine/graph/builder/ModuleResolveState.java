@@ -33,7 +33,6 @@ import org.gradle.api.internal.attributes.AttributesFactory;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.internal.component.model.DependencyMetadata;
 import org.gradle.internal.component.model.ForcingDependencyMetadata;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.resolve.resolver.ComponentMetaDataResolver;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -309,12 +308,13 @@ public class ModuleResolveState implements CandidateModule {
         // In Gradle 10, attempting to resolve the root component using its old module coordinates will no
         // longer resolve the project component of the project performing resolution, but will
         // instead attempt to resolve the component from external repositories.
-        if (componentIdentifier instanceof ModuleComponentIdentifier && componentState.isRoot()) {
-            DeprecationLogger.deprecateAction("Depending on the resolving project's module coordinates")
-                .withAdvice("Use a project dependency instead.")
-                .willBecomeAnErrorInGradle10()
-                .withUpgradeGuideSection(9, "module_identity_for_root_component")
-                .nagUser();
+        if (componentState.isRoot()) {
+            if (componentIdentifier instanceof ModuleComponentIdentifier) {
+                RootComponentDeprecations.nagDependingOnRootCoordinates();
+            } else if (componentIdentifier instanceof ProjectComponentIdentifier pId && !componentIdentifier.equals(componentState.getComponentId())) {
+                // Another project with the same coordinates and version is aliased to the root component
+                RootComponentDeprecations.nagDependingOnProjectWithRootCoordinates(pId);
+            }
         }
 
         return componentState;

@@ -72,4 +72,57 @@ class ConfigurationCacheProjectLayoutIntegrationTest extends AbstractConfigurati
         'dir'  | 'dir(computedDirName).map { it.file("answer.txt") }'
         'file' | 'file(computedDirName.map { "$it/answer.txt" })'
     }
+
+    def "#desc derived from a build property can be used as a value source parameter"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        // Same-named files in the root and the subproject, so resolving against the wrong base directory is detectable
+        settingsFile """
+            include 'sub'
+        """
+        file(contentFile).text = 'root'
+        file("sub/$contentFile").text = 'sub'
+        buildFile "sub/build.gradle", """
+            abstract class LocationContent implements ValueSource<String, Parameters> {
+                interface Parameters extends ValueSourceParameters {
+                    Property<FileSystemLocation> getLocation()
+                }
+                @Override String obtain() {
+                    def location = parameters.location.get()
+                    def file = location.asFile.isDirectory() ? location.file('content.txt').asFile : location.asFile
+                    return file.text
+                }
+            }
+
+            def location = layout.$provider
+            def locationContent = providers.of(LocationContent) {
+                parameters.location = location
+            }
+
+            tasks.register('answer') {
+                doLast {
+                    println("content: " + locationContent.get())
+                }
+            }
+        """
+
+        when:
+        configurationCacheRun ':sub:answer'
+
+        then:
+        configurationCache.assertStateStored()
+        outputContains "content: sub"
+
+        when:
+        configurationCacheRun ':sub:answer'
+
+        then:
+        configurationCache.assertStateLoaded()
+        outputContains "content: sub"
+
+        where:
+        desc   | provider                                                                              | contentFile
+        'file' | 'file(providers.gradleProperty("location").orElse("input.txt").map { new File(it) })' | 'input.txt'
+        'dir'  | 'dir(providers.gradleProperty("location").orElse("input-dir").map { new File(it) })'  | 'input-dir/content.txt'
+    }
 }

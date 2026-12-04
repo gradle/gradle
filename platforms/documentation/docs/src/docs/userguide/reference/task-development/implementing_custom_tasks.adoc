@@ -178,14 +178,14 @@ Archive:  ./app/build/dist/myApplication.zip
        42  01-31-2024 14:16   run.sh
         0  01-31-2024 14:22   libs/
       847  01-31-2024 14:22   libs/app.jar
-  3041591  01-29-2024 14:20   libs/guava-32.1.2-jre.jar
-     4617  01-29-2024 14:15   libs/failureaccess-1.0.1.jar
+  3070217  01-29-2024 14:20   libs/guava-33.8.0-jre.jar
+    10763  01-29-2024 14:15   libs/failureaccess-1.0.3.jar
      2199  01-29-2024 14:15   libs/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar
-    19936  01-29-2024 14:15   libs/jsr305-3.0.2.jar
-   223979  01-31-2024 14:16   libs/checker-qual-3.33.0.jar
-    16017  01-31-2024 14:16   libs/error_prone_annotations-2.18.0.jar
+     3064  01-29-2024 14:15   libs/jspecify-1.0.1.jar
+    20729  01-31-2024 14:16   libs/error_prone_annotations-2.52.0.jar
+    16762  01-31-2024 14:16   libs/j2objc-annotations-3.1.jar
 ---------                     -------
-  3309228                     9 files
+  3124623                     9 files
 ----
 
 Actionable tasks should be wired to lifecycle tasks so that a developer only needs to run lifecycle tasks.

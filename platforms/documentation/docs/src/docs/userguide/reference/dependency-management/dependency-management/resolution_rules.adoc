@@ -206,7 +206,7 @@ include::sample[dir="snippets/reference/dependency-management/dependency-managem
 include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-attributeSubstitutionRule/groovy",files="lib/build.gradle[tags=dependencies]"]
 ====
 
-In this example, the substitution rule targets the platform version of `com.google.guava:guava` and replaces it with the regular library version:
+In this example, the substitution rule targets the platform version of `org.apache.commons:commons-lang3` and replaces it with the regular library version:
 
 ====
 include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-attributeSubstitutionRule/kotlin",files="consumer/build.gradle.kts[tags=substitution_rule]"]

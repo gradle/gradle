@@ -291,7 +291,7 @@ However, converting this information to Ivy or Maven metadata formats is lossy.
 The highest level of version declaration—`strictly` or `require` over `prefer`—will be published, and any `reject` will be ignored.
 ====
 
-TIP: Rich versions — including `strictly`, `require`, `prefer`, and `reject` — can also be declared in a <<version_catalogs.adoc#sec:version-catalog-declaration,version catalog>> using the rich-version TOML object, for example: `guava = { strictly = "[33.0, 34.0[", prefer = "33.0.0-jre" }`.
+TIP: Rich versions — including `strictly`, `require`, `prefer`, and `reject` — can also be declared in a <<version_catalogs.adoc#sec:version-catalog-declaration,version catalog>> using the rich-version TOML object, for example: `guava = { strictly = "[33.0, 34.0[", prefer = "33.8.0-jre" }`.
 This does not apply to `[plugins]` entries, which only use the required version and where other constraints are <<upgrading_version_9.adoc#version_catalog_plugin_non_required_versions,deprecated>>.
 
 [[sec:rich-version-examples]]
@@ -400,7 +400,7 @@ include::sample[dir="snippets/dependencyManagement/richVersionsDirectDependencie
 include::sample[dir="snippets/dependencyManagement/richVersionsDirectDependencies/groovy",files="build.gradle[tags=reject-multiple-versions]"]
 ====
 
-This resolves to the highest available version in the `[32.0, 33.0[` range that is neither `32.1.1-jre` nor `32.1.2-jre`.
+This resolves to the highest available version in the `[33.0, 33.8.0-jre]` range that is neither `33.7.1-jre` nor `33.7.2-jre`.
 
 [[sec:strictly-in-constraints]]
 ==== Use `strictly` in dependency constraints to actually constrain
