@@ -21,13 +21,20 @@ import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.jvm.toolchain.internal.InstallationLocation;
 import org.jspecify.annotations.NullMarked;
 
+import java.io.File;
 import java.util.List;
+import java.util.Optional;
 
 
 @NullMarked
 @ServiceScope({ Scope.Build.class, Scope.Global.class })
 public interface JavaInstallationRegistry {
     List<JvmToolchainMetadata> toolchains();
+
+    /**
+     * Probes the installation at the given Java home, if registered.
+     */
+    Optional<JvmToolchainMetadata> findToolchain(File javaHome);
 
     void addInstallation(InstallationLocation downloadedInstallation);
 }

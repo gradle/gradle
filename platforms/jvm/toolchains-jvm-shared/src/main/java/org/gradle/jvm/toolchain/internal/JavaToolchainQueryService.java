@@ -206,15 +206,22 @@ public class JavaToolchainQueryService {
 
     private Optional<JavaToolchain> findInstalledToolchain(JavaToolchainSpec spec, Set<JavaInstallationCapability> requiredCapabilities) {
         Predicate<JvmInstallationMetadata> matcher = new JvmInstallationMetadataMatcher(spec, requiredCapabilities);
+        Predicate<JvmToolchainMetadata> matches = result -> result.metadata.isValidInstallation() && matcher.test(result.metadata);
 
-        return registry.toolchains().stream()
-            .filter(result -> result.metadata.isValidInstallation())
-            .filter(result -> matcher.test(result.metadata))
-            .min(Comparator.comparing(result -> result.metadata, new JvmInstallationMetadataComparator(currentJavaHome)))
-            .map(result -> {
-                warnIfAutoProvisionedToolchainUsedWithoutRepositoryDefinitions(result);
-                return new JavaToolchain(result.metadata, fileFactory, new JavaToolchainInput(spec), false);
-            });
+        // The current JVM always wins if it matches the requested toolchain.
+        Optional<JvmToolchainMetadata> selected = registry.findToolchain(currentJavaHome)
+            .filter(matches)
+            .filter(result -> result.metadata.getJavaHome().toFile().equals(currentJavaHome));
+        if (!selected.isPresent()) {
+            selected = registry.toolchains().stream()
+                .filter(matches)
+                .min(Comparator.comparing(result -> result.metadata, new JvmInstallationMetadataComparator(currentJavaHome)));
+        }
+
+        return selected.map(result -> {
+            warnIfAutoProvisionedToolchainUsedWithoutRepositoryDefinitions(result);
+            return new JavaToolchain(result.metadata, fileFactory, new JavaToolchainInput(spec), false);
+        });
     }
 
     private void warnIfAutoProvisionedToolchainUsedWithoutRepositoryDefinitions(JvmToolchainMetadata candidate) {

@@ -280,6 +280,30 @@ class JavaToolchainQueryServiceTest extends Specification {
         toolchain.getInstallationPath().toString() == systemSpecificAbsolutePath("/path/17")
     }
 
+    def "probes other toolchains only when the current JVM lacks the required capabilities"() {
+        given:
+        def current = locationFor("17")
+        def otherJdk = locationFor("17-jdk")
+        def registry = Mock(JavaInstallationRegistry)
+        def queryService = createQueryService(registry, newJvmMetadataDetector(), createProvisioningService(), current.location)
+        def filter = createSpec()
+        filter.languageVersion.set(JavaLanguageVersion.of(17))
+
+        when:
+        def toolchain = queryService.findMatchingToolchain(filter, capabilities).get()
+
+        then:
+        1 * registry.findToolchain(current.location) >> Optional.of(new JvmToolchainMetadata(newMetadata(current, "17"), current))
+        otherProbes * registry.toolchains() >> [new JvmToolchainMetadata(newMetadata(otherJdk, "17"), otherJdk)]
+        toolchain.installationPath.asFile == locationFor(expected).location
+        !toolchain.fallbackToolchain
+
+        where:
+        capabilities           | otherProbes | expected
+        [] as Set              | 0           | "17"
+        [JAVA_COMPILER] as Set | 1           | "17-jdk"
+    }
+
     /**
      * This test validates that caching of toolchains works correctly,
      * i.e. that a cached toolchain for the current JVM does not get returned for a non-configured case.
@@ -513,6 +537,7 @@ class JavaToolchainQueryServiceTest extends Specification {
 
         def registry = Stub(JavaInstallationRegistry)
         registry.toolchains() >> installations
+        registry.findToolchain(_ as File) >> { File home -> Optional.ofNullable(installations.find { it.location.location == home }) }
         registry
     }
 
