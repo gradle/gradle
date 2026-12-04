@@ -17,8 +17,9 @@
 package org.gradle.integtests.resolve.api
 
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
+import org.gradle.integtests.fixtures.ArtifactlessPrimaryVariantFixture
 
-class ResolvedFilesApiIntegrationTest extends AbstractHttpDependencyResolutionTest {
+class ResolvedFilesApiIntegrationTest extends AbstractHttpDependencyResolutionTest implements ArtifactlessPrimaryVariantFixture {
 
     // These methods return Set<File>, and do not carry task dependencies
     private static final List<String> FILE_EXPRESSION_LIST = [
@@ -199,6 +200,8 @@ class ResolvedFilesApiIntegrationTest extends AbstractHttpDependencyResolutionTe
         """
 
         expect:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':b:compile'")
         succeeds("show")
         output.contains("files: [a-free.jar, b-paid.jar]")
         if (FILE_COLLECTION_EXPRESSION_LIST.contains(expression)) {
@@ -268,6 +271,8 @@ class ResolvedFilesApiIntegrationTest extends AbstractHttpDependencyResolutionTe
         """
 
         expect:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':b:compile'")
         succeeds("show")
         output.contains("files: [a-free.jar, b-paid.jar]")
         if (FILE_COLLECTION_EXPRESSION_LIST.contains(expression)) {
@@ -279,6 +284,11 @@ class ResolvedFilesApiIntegrationTest extends AbstractHttpDependencyResolutionTe
     }
 
     def "reports failure when there is more than one compatible variant"() {
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':b:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':a'", "configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':b'", "configuration ':b:compile'")
         settingsFile << """
             include 'a', 'b'
         """
@@ -394,6 +404,11 @@ class ResolvedFilesApiIntegrationTest extends AbstractHttpDependencyResolutionTe
         """
 
         expect:
+        // The primary variants of :a and :b have no artifacts and are compatible with the request, but ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':b:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':a'", "configuration ':a:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':b'", "configuration ':b:compile'")
         fails("show")
         failure.assertHasCause("""No variants of project ':a' match the consumer attributes:
   - Configuration ':a:compile' variant 'free' declares attribute 'usage' with value 'compile':
@@ -543,6 +558,8 @@ class ResolvedFilesApiIntegrationTest extends AbstractHttpDependencyResolutionTe
     }
 
     def "reports multiple failures to resolve artifacts when files are queried using #expression"() {
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantDeprecation("project ':a'", "configuration ':a:compile'")
         settingsFile << """
             include 'a'
             dependencyResolutionManagement {

@@ -17,12 +17,13 @@
 package org.gradle.integtests.resolve
 
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
+import org.gradle.integtests.fixtures.ArtifactlessPrimaryVariantFixture
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.fixtures.extensions.FluidDependenciesResolveTest
 import org.gradle.integtests.fixtures.resolve.ResolveFailureTestFixture
 
 @FluidDependenciesResolveTest
-class ArtifactSelectionIntegrationTest extends AbstractHttpDependencyResolutionTest {
+class ArtifactSelectionIntegrationTest extends AbstractHttpDependencyResolutionTest implements ArtifactlessPrimaryVariantFixture {
     def setup() {
         settingsFile << """
             rootProject.name = 'root'
@@ -176,6 +177,7 @@ class ArtifactSelectionIntegrationTest extends AbstractHttpDependencyResolutionT
         m1.getArtifact(name: 'some-jar', type: 'jar').expectGet()
 
         expect:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
         succeeds "resolve"
         // Currently builds all file dependencies
         executed ":lib:jar", ":lib:utilClasses", ":lib:utilDir", ":lib:utilJar", ":ui:jar", ":app:resolve"
@@ -283,6 +285,7 @@ class ArtifactSelectionIntegrationTest extends AbstractHttpDependencyResolutionT
         m2.getArtifact(name: 'some-classes', type: 'classes').expectGet()
 
         expect:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
         succeeds "resolve"
         // Currently builds all file dependencies
         executed ":lib:classes", ":lib:utilClasses", ":lib:utilDir", ":lib:utilJar", ":ui:classes", ":app:resolve"
@@ -381,6 +384,7 @@ class ArtifactSelectionIntegrationTest extends AbstractHttpDependencyResolutionT
         """
 
         when:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
         run 'show'
 
         then:
@@ -477,6 +481,7 @@ class ArtifactSelectionIntegrationTest extends AbstractHttpDependencyResolutionT
         """
 
         when:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
         run 'show'
 
         then:
@@ -565,6 +570,7 @@ class ArtifactSelectionIntegrationTest extends AbstractHttpDependencyResolutionT
         """
 
         when:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
         run 'show'
 
         then:
@@ -657,6 +663,9 @@ class ArtifactSelectionIntegrationTest extends AbstractHttpDependencyResolutionT
     }
 
     def "result includes consumer-provided variants"() {
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':lib'", "configuration ':lib:compile'", ["flavor=one", "artifactType=jar"])
         def m1 = ivyHttpRepo.module("org", "test", "1.0").publish()
 
         buildFile << """
@@ -849,6 +858,7 @@ class ArtifactSelectionIntegrationTest extends AbstractHttpDependencyResolutionT
         m2.getArtifact(name: 'some-classes', type: 'classes').expectGet()
 
         expect:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
         succeeds "resolve"
         // Currently builds all file dependencies
         executed ":lib:classes", ":lib:utilClasses", ":lib:utilDir", ":lib:utilJar", ":ui:classes", ":app:resolve"
@@ -912,6 +922,7 @@ class ArtifactSelectionIntegrationTest extends AbstractHttpDependencyResolutionT
         """
 
         expect:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
         succeeds "resolve"
         result.assertTasksScheduled(":lib:classes", ":app:resolve")
     }

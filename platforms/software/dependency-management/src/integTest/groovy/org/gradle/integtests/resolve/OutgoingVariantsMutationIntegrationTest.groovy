@@ -17,12 +17,13 @@
 package org.gradle.integtests.resolve
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.ArtifactlessPrimaryVariantFixture
 import spock.lang.Issue
 
 /**
  * Tests the behavior of {@link org.gradle.api.artifacts.ConfigurationPublications#getVariants()}.
  */
-class OutgoingVariantsMutationIntegrationTest extends AbstractIntegrationSpec {
+class OutgoingVariantsMutationIntegrationTest extends AbstractIntegrationSpec implements ArtifactlessPrimaryVariantFixture {
 
     def setup() {
         buildFile << """
@@ -76,6 +77,8 @@ class OutgoingVariantsMutationIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
+        // The primary variant of elements has no artifacts, but its classes variant does
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':elements'")
         fails("resolve")
 
         then:
