@@ -26,6 +26,7 @@ import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.internal.properties.GradleProperties
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.internal.classloader.ClassLoaderUtils
+import org.gradle.internal.classloader.ClasspathHasher
 import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.internal.classpath.InPlaceClasspathBuilder
@@ -36,21 +37,16 @@ import org.gradle.internal.execution.Identity
 import org.gradle.internal.execution.ImmutableUnitOfWork
 import org.gradle.internal.execution.InputFingerprinter
 import org.gradle.internal.execution.InputVisitor
-import org.gradle.internal.execution.InputVisitor.InputFileValueSupplier
 import org.gradle.internal.execution.OutputVisitor
 import org.gradle.internal.execution.OutputVisitor.OutputFileValueSupplier
 import org.gradle.internal.execution.WorkOutput
 import org.gradle.internal.execution.caching.CachingDisabledReason
 import org.gradle.internal.execution.history.OverlappingOutputs
-import org.gradle.internal.execution.model.InputNormalizer
 import org.gradle.internal.file.TreeType.FILE
 import org.gradle.internal.fingerprint.CurrentFileCollectionFingerprint
-import org.gradle.internal.fingerprint.DirectorySensitivity
-import org.gradle.internal.fingerprint.LineEndingSensitivity
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.hash.Hasher
 import org.gradle.internal.hash.Hashing
-import org.gradle.internal.properties.InputBehavior.NON_INCREMENTAL
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.service.scopes.ServiceScope
 import org.gradle.internal.snapshot.ValueSnapshot
@@ -91,6 +87,7 @@ class ProjectAccessorsClassPathGenerator @Inject internal constructor(
     private val executionEngine: ExecutionEngine,
     private val inputFingerprinter: InputFingerprinter,
     private val workspaceProvider: KotlinDslWorkspaceProvider,
+    private val classpathHasher: ClasspathHasher,
     internalOptions: InternalOptions,
 ) {
 
@@ -125,6 +122,7 @@ class ProjectAccessorsClassPathGenerator @Inject internal constructor(
                     fileCollectionFactory,
                     inputFingerprinter,
                     workspaceProvider,
+                    classpathHasher,
                     isDclEnabledForScriptTarget(scriptTarget),
                     accessorCachingDisabledReason,
                 )
@@ -164,6 +162,13 @@ internal val GradleProperties.isDclEnabled: Boolean
 
 const val DCL_ENABLED_PROPERTY_NAME = "org.gradle.kotlin.dsl.dcl"
 
+/**
+ * Generates the type-safe accessors for the schema of a script target.
+ *
+ * @param classpathHasher hashes [classPath] for the identity of the generated accessors. Generation reads only class-level ABI from
+ * the classpath, such as visibility, type parameters and annotations, so the ABI-based hasher also used for script compilation lets
+ * implementation-only changes, for example in `buildSrc`, reuse the accessors.
+ */
 internal
 class GenerateProjectAccessors(
     private val scriptTarget: Any,
@@ -172,6 +177,7 @@ class GenerateProjectAccessors(
     private val fileCollectionFactory: FileCollectionFactory,
     private val inputFingerprinter: InputFingerprinter,
     private val workspaceProvider: KotlinDslWorkspaceProvider,
+    private val classpathHasher: ClasspathHasher,
     private val isDclEnabled: Boolean,
     private val cachingDisabledReason: CachingDisabledReason? = null
 ) : ImmutableUnitOfWork {
@@ -218,7 +224,7 @@ class GenerateProjectAccessors(
         val hasher = Hashing.newHasher()
         requireNotNull(scalarInputs[TARGET_SCHEMA_INPUT_PROPERTY]).appendToHasher(hasher)
         requireNotNull(scalarInputs[DCL_ENABLED_INPUT_PROPERTY]).appendToHasher(hasher)
-        hasher.putHash(requireNotNull(fileInputs[CLASSPATH_INPUT_PROPERTY]).hash)
+        requireNotNull(scalarInputs[CLASSPATH_INPUT_PROPERTY]).appendToHasher(hasher)
         val identityHash = hasher.hash().toString()
         return Identity { identityHash }
     }
@@ -232,16 +238,7 @@ class GenerateProjectAccessors(
     override fun visitImmutableInputs(visitor: InputVisitor) {
         visitor.visitInputProperty(TARGET_SCHEMA_INPUT_PROPERTY) { hashCodeFor(scriptTargetSchema) }
         visitor.visitInputProperty(DCL_ENABLED_INPUT_PROPERTY) { isDclEnabled }
-        visitor.visitInputFileProperty(
-            CLASSPATH_INPUT_PROPERTY,
-            NON_INCREMENTAL,
-            InputFileValueSupplier(
-                classPath,
-                InputNormalizer.RUNTIME_CLASSPATH,
-                DirectorySensitivity.IGNORE_DIRECTORIES,
-                LineEndingSensitivity.DEFAULT,
-            ) { fileCollectionFactory.fixed(classPath.asFiles) }
-        )
+        visitor.visitInputProperty(CLASSPATH_INPUT_PROPERTY) { classpathHasher.hash(classPath) }
     }
 
     override fun visitOutputs(workspace: File, visitor: OutputVisitor) {
