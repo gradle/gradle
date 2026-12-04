@@ -17,11 +17,16 @@
 package org.gradle.internal.component.resolution.failure.describer;
 
 import org.gradle.api.artifacts.capability.CapabilitySelector;
+import org.gradle.api.artifacts.capability.FeatureCapabilitySelector;
+import org.gradle.api.internal.artifacts.capability.DefaultFeatureCapabilitySelector;
 import org.gradle.internal.component.resolution.failure.ResolutionCandidateAssessor;
 import org.gradle.internal.component.resolution.failure.exception.VariantSelectionByAttributesException;
 import org.gradle.internal.component.resolution.failure.formatting.CapabilitiesDescriber;
 import org.gradle.internal.component.resolution.failure.type.NoVariantsWithMatchingCapabilitiesFailure;
+import org.gradle.util.internal.TextUtil;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,8 +38,35 @@ public abstract class NoVariantsWithMatchingCapabilitiesFailureDescriber extends
     @Override
     public VariantSelectionByAttributesException describeFailure(NoVariantsWithMatchingCapabilitiesFailure failure) {
         String message = buildFailureMsg(failure);
-        List<String> resolutions = buildResolutions(suggestReviewAlgorithm());
+        List<String> resolutions = new ArrayList<>(suggestKebabCaseFeatureNames(failure));
+        resolutions.add(suggestReviewAlgorithm());
         return new VariantSelectionByAttributesException(message, failure, resolutions);
+    }
+
+    /**
+     * Suggests the kebab case form of a requested feature name, like 'test-fixtures' for 'testFixtures',
+     * when a candidate provides that feature.
+     */
+    private static Set<String> suggestKebabCaseFeatureNames(NoVariantsWithMatchingCapabilitiesFailure failure) {
+        Set<String> suggestions = new LinkedHashSet<>();
+        for (CapabilitySelector selector : failure.getCapabilitySelectors()) {
+            if (!(selector instanceof FeatureCapabilitySelector featureSelector)) {
+                continue;
+            }
+            String requestedFeatureName = featureSelector.getFeatureName();
+            String kebabCaseName = TextUtil.camelToKebabCase(requestedFeatureName);
+            if (kebabCaseName.equals(requestedFeatureName)) {
+                continue;
+            }
+            DefaultFeatureCapabilitySelector suggested = new DefaultFeatureCapabilitySelector(kebabCaseName);
+            boolean provided = failure.getCandidates().stream()
+                .flatMap(candidate -> candidate.getCandidateCapabilities().asSet().stream())
+                .anyMatch(capability -> suggested.matches(capability.getGroup(), capability.getName(), failure.getImplicitCapability()));
+            if (provided) {
+                suggestions.add("Did you mean to require the feature '" + kebabCaseName + "'?");
+            }
+        }
+        return suggestions;
     }
 
     private static String buildFailureMsg(NoVariantsWithMatchingCapabilitiesFailure failure) {

@@ -108,6 +108,16 @@ class DefaultProjectDependencyTest extends Specification {
         projectDependency.requestedCapabilities[1].version == '1.2'
     }
 
+    def "requested capability of a feature uses the feature name as given"() {
+        when:
+        projectDependency.capabilities {
+            it.requireFeature('myFeature')
+        }
+
+        then:
+        projectDependency.requestedCapabilities*.name == ['test-project-myFeature']
+    }
+
     private createProjectDependency() {
         def out = new DefaultProjectDependency(projectState)
         out.addArtifact(new DefaultDependencyArtifact("name", "type", "ext", "classifier", "url"))

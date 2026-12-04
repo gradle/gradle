@@ -48,4 +48,29 @@ class JavaPlatformPluginIntegrationTest extends AbstractIntegrationSpec {
         ]
     }
 
+    def "enforced platform capability uses the group and version set after the plugin is applied"() {
+        given:
+        settingsFile("""
+            rootProject.name = "plat"
+        """)
+        buildFile("""
+            plugins {
+                id("java-platform")
+            }
+
+            group = "org.example"
+            version = "1.0"
+
+            configurations.enforcedApiElements.outgoing.capabilities.each {
+                println("capability: \${it.group}:\${it.name}:\${it.version}")
+            }
+        """)
+
+        when:
+        succeeds("help")
+
+        then:
+        outputContains("capability: org.example:plat-derived-enforced-platform:1.0")
+    }
+
 }

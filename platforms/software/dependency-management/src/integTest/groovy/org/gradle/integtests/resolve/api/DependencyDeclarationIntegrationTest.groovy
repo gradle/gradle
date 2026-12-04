@@ -366,4 +366,43 @@ test = { module = 'org:test', version = '1.0' }
         """
     }
 
+    def "can inspect capability selectors of #type dependency"() {
+        createDirs("other")
+        settingsFile << """
+            include("other")
+        """
+        buildFile << """
+            configurations.dependencyScope("implementation")
+
+            dependencies {
+                implementation($notation) {
+                    capabilities {
+                        requireFeature("my-feature")
+                        requireCapability("org:my-capability:1.0")
+                    }
+                }
+            }
+
+            configurations.implementation.dependencies.collectMany { it.capabilitySelectors }.each { selector ->
+                if (selector instanceof FeatureCapabilitySelector) {
+                    println("feature: \${selector.featureName}")
+                } else if (selector instanceof SpecificCapabilitySelector) {
+                    println("specific: \${selector.group}:\${selector.name}")
+                }
+            }
+        """
+
+        when:
+        succeeds("help")
+
+        then:
+        outputContains("feature: my-feature")
+        outputContains("specific: org:my-capability")
+
+        where:
+        type       | notation
+        "external" | "'org:foo:1.0'"
+        "project"  | "project(':other')"
+    }
+
 }

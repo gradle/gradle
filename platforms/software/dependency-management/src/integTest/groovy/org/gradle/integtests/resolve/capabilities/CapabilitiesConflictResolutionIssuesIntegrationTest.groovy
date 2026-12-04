@@ -276,7 +276,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
                     capability('o', 'n', 'e')
                     capability('g', 'one', 'v')
                 }
-                registerFeature('onePreferred') {
+                registerFeature('one-preferred') {
                     usingSourceSet(sourceSets.onePref)
                     capability('o', 'n', 'e')
                     capability('g', 'one-preferred', 'v')
@@ -287,7 +287,7 @@ class CapabilitiesConflictResolutionIssuesIntegrationTest extends AbstractIntegr
                     capability('t', 'w', 'o')
                     capability('g', 'two', 'v')
                 }
-                registerFeature('twoPreferred') {
+                registerFeature('two-preferred') {
                     usingSourceSet(sourceSets.twoPref)
                     capability('t', 'w', 'o')
                     capability('g', 'two-preferred', 'v')

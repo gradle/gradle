@@ -182,7 +182,7 @@ class DefaultJvmSoftwareComponentIntegrationTest extends AbstractIntegrationSpec
             }
 
             java {
-                registerFeature("myFeature") {
+                registerFeature("my-feature") {
                     usingSourceSet(sourceSets["custom"])
                 }
             }
