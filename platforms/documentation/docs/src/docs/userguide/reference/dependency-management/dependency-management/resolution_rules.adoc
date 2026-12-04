@@ -424,7 +424,7 @@ Historically, excludes have also been used as a workaround for limitations in ot
 [[sec:conflict-resolution-strategy]]
 == 7. Force Failed Resolution Strategies
 
-You can make resolution fail when certain conditions occur, instead of letting Gradle resolve them silently.
+You can configure the resolution strategy to fail the build on version conflicts, dynamic versions, or changing versions, instead of resolving them silently.
 
 `failOnVersionConflict()` fails the build when conflicting versions of the same dependency are found, instead of selecting the highest version:
 
@@ -434,8 +434,8 @@ include::sample[dir="snippets/reference/dependency-management/dependency-managem
 ====
 
 `failOnDynamicVersions()` fails the build when a <<dependency_versions.adoc#sec:declaring-dependency-with-dynamic-version,dynamic version>> is used.
-A version range is allowed only if a static version also accepts the selected version.
-Prefix versions such as `1.+`, `latest.*` versions, and strict ranges are never allowed:
+A version range is allowed only if the same module also has a static version that matches the selected version.
+Prefix versions such as `1.+`, `latest.*` versions, strict ranges, and versions that reject a range are never allowed:
 
 ====
 include::sample[dir="snippets/reference/dependency-management/dependency-management/managingTransitiveDependencies-resolutionStrategy/kotlin",files="build.gradle.kts[tags=fail-on-dynamic]"]
