@@ -16,17 +16,14 @@
 
 package org.gradle.tooling.internal.adapter
 
-import spock.lang.Specification
+import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 import spock.lang.Timeout
 
 import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.CyclicBarrier
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
 
-
-class WeakIdentityHashMapTest extends Specification {
+class WeakIdentityHashMapTest extends ConcurrentSpec {
 
     def "can put a value to map"() {
         Thing thing = new Thing("thing")
@@ -175,67 +172,29 @@ class WeakIdentityHashMapTest extends Specification {
         waitForConditionAfterGC { !weakKey1.equals(weakKey2) }
     }
 
-    @Timeout(value = 15, unit = TimeUnit.SECONDS)
     def "computeIfAbsent is thread-safe (provider executed once, all threads observe same value)"() {
-        given:
-        int threads = Math.max(8, Runtime.runtime.availableProcessors() * 2)
-        int attempts = 200
+        def gate = new ContentionGate()
+        def map = new WeakIdentityHashMap<Object, Object>()
+        def key = new Object()
+        def results = new ConcurrentLinkedQueue<Object>()
+        def provider = new WeakIdentityHashMap.AbsentValueProvider<Object>() {
+            @Override
+            Object provide() {
+                // unique object identity -> easy to detect multiple computations
+                return gate.hold { new Object() }
+            }
+        }
 
         when:
-        for (int a = 0; a < attempts; a++) {
-            def map = new WeakIdentityHashMap<Object, Object>()
-            def key = new Object()
-
-            def computedCount = new AtomicInteger(0)
-            def results = new ConcurrentLinkedQueue<Object>()
-
-            def barrier = new CyclicBarrier(threads)
-            def pool = Executors.newFixedThreadPool(threads)
-            try {
-                (0..<threads).each {
-                    pool.submit {
-                        barrier.await() // start all threads together
-
-                        Object v = map.computeIfAbsent(key, new WeakIdentityHashMap.AbsentValueProvider<Object>() {
-                            @Override
-                            Object provide() {
-                                computedCount.incrementAndGet()
-
-                                // widen the race window a bit
-                                Thread.yield()
-                                try {
-                                    Thread.sleep(2)
-                                } catch (InterruptedException ignored) {
-                                    Thread.currentThread().interrupt()
-                                }
-
-                                // unique object identity -> easy to detect multiple computations
-                                return new Object()
-                            }
-                        })
-
-                        results.add(v)
-                        return null
-                    }
-                }
-
-                pool.shutdown()
-                assert pool.awaitTermination(10, TimeUnit.SECONDS)
-            } finally {
-                pool.shutdownNow()
-            }
-
-            // If computeIfAbsent is thread-safe, provider runs once and everyone gets same instance
-            assert computedCount.get() == 1 : "Race detected on attempt=$a: provider executed ${computedCount.get()} times"
-
-            Object first = results.peek()
-            assert first != null
-            boolean allSameInstance = results.every { it.is(first) }
-            assert allSameInstance : "Race detected on attempt=$a: not all threads observed the same value instance"
+        async {
+            2.times { start { results << map.computeIfAbsent(key, provider) } }
+            gate.awaitContention()
         }
 
         then:
-        noExceptionThrown()
+        gate.entries == 1
+        results.size() == 2
+        results.every { it.is(results.peek()) }
     }
 
     class Thing {
