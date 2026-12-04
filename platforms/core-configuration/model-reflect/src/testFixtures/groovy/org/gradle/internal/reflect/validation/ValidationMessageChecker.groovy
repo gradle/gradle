@@ -203,8 +203,8 @@ trait ValidationMessageChecker {
         def config = display(MissingAnnotation, 'missing_annotation', spec)
         config.description("is missing ${config.kind}")
             .reason("Properties must be annotated so that Gradle knows how to handle them during up-to-date checking")
-            .solution("Add ${config.kind}")
-            .solution("Mark it as @Internal")
+        config.missingAnnotationSolutions.each { config.solution(it) }
+        config
     }
 
     String ignoredAnnotationOnField(@DelegatesTo(value = IgnoredAnnotationOnField, strategy = Closure.DELEGATE_FIRST) Closure<?> spec = {}) {
@@ -747,6 +747,7 @@ trait ValidationMessageChecker {
 
     static class MissingAnnotation extends ValidationMessageDisplayConfiguration<MissingAnnotation> {
         String kind
+        List<String> missingAnnotationSolutions = ["Add ${-> kind}", "Mark it as @Internal"]
 
         MissingAnnotation(ValidationMessageChecker checker) {
             super(checker)
@@ -762,6 +763,11 @@ trait ValidationMessageChecker {
 
         MissingAnnotation kind(String kind) {
             this.kind = kind
+            this
+        }
+
+        MissingAnnotation solutions(String... solutions) {
+            this.missingAnnotationSolutions = solutions.toList()
             this
         }
     }

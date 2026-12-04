@@ -508,7 +508,7 @@ class ArtifactTransformValuesInjectionIntegrationTest extends AbstractDependency
             definition.id.displayName == 'Missing annotation'
             contextualLabel == "Property 'extension' is missing an input annotation"
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
-            solutions == ['Add an input annotation', 'Mark it as @Internal']
+            solutions == ['Annotate it with @Input', 'Mark it as @Internal']
             additionalData.asMap == ['propertyName': 'extension']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#missing_annotation"
         }
@@ -518,7 +518,7 @@ class ArtifactTransformValuesInjectionIntegrationTest extends AbstractDependency
             definition.id.displayName == 'Missing annotation'
             contextualLabel == "Property 'nested.stringProperty' is missing an input annotation"
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
-            solutions == ['Add an input annotation', 'Mark it as @Internal']
+            solutions == ['Annotate it with @Input', 'Mark it as @Internal']
             additionalData.asMap == ['propertyName': 'stringProperty', 'parentPropertyName': 'nested']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#missing_annotation"
         }
@@ -849,7 +849,7 @@ class ArtifactTransformValuesInjectionIntegrationTest extends AbstractDependency
             definition.id.displayName == 'Missing annotation'
             contextualLabel == "Property 'notAnnotated' is missing an input annotation"
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
-            solutions == ['Add an input annotation', 'Mark it as @Internal']
+            solutions == ['Add an input annotation']
             additionalData.asMap == ['propertyName': 'notAnnotated']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#missing_annotation"
         }
