@@ -310,8 +310,9 @@ Incremental Groovy compilation supports Java annotation processors configured on
 Also see <<java_plugin.adoc#sec:incremental_compilation_known_issues,Known issues for incremental Java compilation>>.
 
 * Changes to resources won't trigger a recompilation, this might result in some incorrectness — for example https://mrhaki.blogspot.com/2013/01/groovy-goodness-adding-extra-methods.html[Extension Modules].
-* When using an aggregating annotation processor with `groovyOptions.javaAnnotationProcessing = true`, Gradle passes generated Java stubs to the processor on full builds and for modified Groovy files, but reprocesses unchanged annotated Groovy classes from their compiled Groovy bytecode on incremental builds.
-  Processors that rely on synthetic Groovy members (such as `GroovyObject` methods) may observe structural differences between Java stubs and compiled Groovy bytecode.
+* When an annotation processor inspects an unchanged Groovy type that is not being recompiled (for example, a Groovy superclass of an annotated Java class in default mode, or an unchanged Groovy superclass of an annotated Groovy class), `javac` reads its compiled `.class` file incrementally rather than its stub as in a full build.
+  Processors that rely on members that differ between Java stubs and compiled Groovy bytecode may observe structural differences between clean and incremental builds in those cases.
+  Under `groovyOptions.javaAnnotationProcessing = true`, annotated Groovy types that must be reprocessed by an aggregating processor are recompiled so processors consistently see their stubs.
 
 [[sec:groovy_cross_compilation]]
 == Compiling and testing for Java 6 or Java 7
