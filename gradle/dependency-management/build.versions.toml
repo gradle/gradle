@@ -1,7 +1,7 @@
 # some versions are in shared-versions.properties
 [versions]
 asciidoctor = "3.0.1"
-bytebuddy = "1.18.11"
+bytebuddy = "1.18.17"
 checkstyle = "13.8.0"
 develocity = "4.6.1"
 flexmark = "0.64.8"
@@ -12,7 +12,7 @@ javaparser = "3.18.0"
 junit = "6.0.3"
 log4j="2.26.1" # CVE-2026-34477/34478/34480 on lower versions
 mockitoKotlin = "6.3.0"
-objenesis = "3.5"
+objenesis = "3.6"
 spock = "2.4-groovy-4.0"
 
 [libraries]
