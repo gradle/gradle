@@ -83,7 +83,7 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
 
             if (!pathToOrigin.isEmpty()) {
                 problemSpec.details(String.format("This property isn't marked as optional and %s is derived from %s, which has no value", missingValueName, describeOrigin(pathToOrigin)));
-                problemSpec.solution(String.format("Assign a value to %s", originOf(pathToOrigin)));
+                problemSpec.solution(String.format("Make sure %s has a value", originOf(pathToOrigin)));
             } else {
                 problemSpec.details(String.format("This property isn't marked as optional and %s is missing", missingValueName));
                 if (hasConfigurableValue(missingValue)) {
