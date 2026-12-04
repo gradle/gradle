@@ -81,9 +81,6 @@
                 <td>removeListener</td>
             </tr>
             <tr>
-                <td>useLogger</td>
-            </tr>
-            <tr>
                 <td>rootProject</td>
             </tr>
             <tr>

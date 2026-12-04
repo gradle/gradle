@@ -275,17 +275,6 @@ class CrossProjectConfigurationReportingGradle(
         delegate.addBuildListener(buildListener)
     }
 
-    @Suppress("DEPRECATION")
-    @Deprecated("Deprecated in Java")
-    override fun useLogger(logger: Any) {
-        // Like `addListener`, the logger may implement listeners broadcast during configuration
-        // (e.g. ProjectEvaluationListener, TaskExecutionGraphListener). Unlike `buildFinished`, the effect
-        // is not confined to execution time, so it can couple projects before the build fails - hence we report it.
-        // It also replaces the per-type logger last-writer-wins, mutating build-scope state.
-        onMutableStateAccess("useLogger")
-        delegate.useLogger(logger)
-    }
-
     override fun getExtensions(): ExtensionContainer =
         CrossProjectConfigurationReportingGradleExtensionsContainer(
             delegate.extensions as ExtensionContainerInternal,

@@ -407,7 +407,7 @@ Registering listeners or callbacks, applying plugins, or mutating extensions on 
 ----
 
 Examples of restricted members (not exhaustive)::
-* Listeners: `addListener`, `removeListener`, `addBuildListener`, `useLogger`
+* Listeners: `addListener`, `removeListener`, `addBuildListener`
 * Project-evaluation callbacks: `addProjectEvaluationListener`, `removeProjectEvaluationListener`, `beforeProject`, `afterProject`, `lifecycle`
 * Plugins: `apply`, `plugins`, `pluginManager`
 * Extensions: `extensions`

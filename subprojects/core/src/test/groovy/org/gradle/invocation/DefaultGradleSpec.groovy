@@ -368,17 +368,6 @@ class DefaultGradleSpec extends Specification {
         1 * action.execute(_)
     }
 
-    def "uses specified logger"() {
-        given:
-        def logger = new Object()
-
-        when:
-        gradle.useLogger(logger)
-
-        then:
-        1 * listenerManager.useLogger(logger)
-    }
-
     def "get settings throws exception when settings is not available"() {
         given:
         // Allow toString() to work
