@@ -18,10 +18,12 @@ package org.gradle.internal.service
 
 
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 
 class ServiceRegistryConcurrencyTest extends ConcurrentSpec {
 
     def "multiple threads can locate services"() {
+        def gate = new ContentionGate()
         def registry = new DefaultServiceRegistry()
         registry.addProvider(new ServiceRegistrationProvider() {
             @Provides
@@ -31,7 +33,7 @@ class ServiceRegistryConcurrencyTest extends ConcurrentSpec {
 
             @Provides
             Integer createInteger() {
-                return 12
+                return gate.hold { 12 }
             }
 
             @Provides
@@ -45,16 +47,23 @@ class ServiceRegistryConcurrencyTest extends ConcurrentSpec {
             }
         })
 
-        expect:
-        10.times {
-            start {
-                assert registry.get(String) == "12"
-                assert registry.get(Long) == 123
+        when:
+        async {
+            2.times {
+                start {
+                    assert registry.get(String) == "12"
+                    assert registry.get(Long) == 123
+                }
             }
+            gate.awaitContention()
         }
+
+        then:
+        gate.entries == 1
     }
 
     def "multiple threads can locate all services"() {
+        def gate = new ContentionGate()
         def registry = new DefaultServiceRegistry()
         registry.addProvider(new ServiceRegistrationProvider() {
             @Provides
@@ -64,7 +73,7 @@ class ServiceRegistryConcurrencyTest extends ConcurrentSpec {
 
             @Provides
             Integer createInteger() {
-                return 12
+                return gate.hold { 12 }
             }
 
             @Provides
@@ -78,13 +87,19 @@ class ServiceRegistryConcurrencyTest extends ConcurrentSpec {
             }
         })
 
-        expect:
-        10.times {
-            start {
-                assert registry.getAll(Number).sort() == [12, 123]
-                assert registry.getAll(String).sort() == ["12", "123"]
+        when:
+        async {
+            2.times {
+                start {
+                    assert registry.getAll(Number).sort() == [12, 123]
+                    assert registry.getAll(String).sort() == ["12", "123"]
+                }
             }
+            gate.awaitContention()
         }
+
+        then:
+        gate.entries == 1
     }
 
     def "cannot look up services while closing"() {

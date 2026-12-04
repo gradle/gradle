@@ -19,6 +19,7 @@ package org.gradle.cache.internal
 import org.gradle.internal.event.DefaultListenerManager
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.function.Function
@@ -78,7 +79,10 @@ abstract class AbstractCrossBuildInMemoryCacheTest<K> extends ConcurrentSpec {
 
     def "entry is created once when multiple threads attempt to create the same entry"() {
         def a = new Object()
-        def function = Mock(Function)
+        def gate = new ContentionGate()
+        def function = Stub(Function) {
+            apply("a") >> { gate.hold { a } }
+        }
 
         given:
         def cache = newCache()
@@ -86,26 +90,13 @@ abstract class AbstractCrossBuildInMemoryCacheTest<K> extends ConcurrentSpec {
         when:
         def values = new CopyOnWriteArrayList()
         async {
-            start {
-                values << cache.get("a", function)
-            }
-            start {
-                values << cache.get("a", function)
-            }
-            start {
-                values << cache.get("a", function)
-            }
-            start {
-                values << cache.get("a", function)
-            }
+            2.times { start { values << cache.get("a", function) } }
+            gate.awaitContention()
         }
 
         then:
+        gate.entries == 1
         values.unique() == [a]
-
-        and:
-        1 * function.apply("a") >> a
-        0 * function._
     }
 
     def "can get entries"() {
