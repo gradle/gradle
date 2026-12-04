@@ -359,6 +359,21 @@ text2
 text3</para></section>'''
     }
 
+    def "heading with an id is the target of a link to that id"() {
+        _ * classMetaData.rawCommentText >> '''
+<h2 id="anchor">section1</h2>
+See <a href="#anchor">here</a>
+'''
+        _ * classMetaData.className >> 'org.gradle.Class'
+
+        when:
+        def result = parser.parse(classMetaData, listener)
+
+        then:
+        format(result.docbook) == '''<section id="org.gradle.Class.anchor"><title>section1</title><para>
+See <link linkend="org.gradle.Class.anchor">here</link></para></section>'''
+    }
+
     def convertsTable() {
         _ * classMetaData.rawCommentText >> '''
 <table>
