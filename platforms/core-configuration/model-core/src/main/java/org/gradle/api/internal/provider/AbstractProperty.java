@@ -29,7 +29,6 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ConcurrentModificationException;
-import java.util.List;
 
 /**
  * The base implementation for all properties in Gradle.
@@ -108,6 +107,11 @@ public abstract class AbstractProperty<T, S extends ValueSupplier> extends Abstr
     }
 
     @Override
+    public boolean hasDeclaredDisplayName() {
+        return displayName != null;
+    }
+
+    @Override
     protected DisplayName getTypedDisplayName() {
         return DEFAULT_DISPLAY_NAME;
     }
@@ -161,12 +165,6 @@ public abstract class AbstractProperty<T, S extends ValueSupplier> extends Abstr
             beforeReadNoProducer(context, consumer);
             return doCalculateValue(context, consumer);
         }
-    }
-
-    @Override
-    public @Nullable List<DisplayName> calculatePathToMissingValueOrigin(ValueConsumer consumer) {
-        // A property is reported by its own name, so it is not part of its path
-        return pathToMissingValueOrigin(calculateOwnValue(consumer));
     }
 
     @Override
