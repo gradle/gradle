@@ -31,8 +31,8 @@ import java.util.concurrent.TimeUnit
  *
  * <p>The main test thread cannot define instants, except within an {@link #async} block.
  *
- * <p>NOTE: Be careful when using this class with Spock mock objects, as these mocks perform some synchronisation of their own. This means that you may not be testing
- * what you think you are testing.
+ * <p>NOTE: Each call to a Spock mock object is matched under a lock that the mock shares across threads, and its response runs outside of that lock.
+ * Writes made before calls to the same mock are therefore visible across threads, so a missing {@code volatile} can go unnoticed, but the responses still run in parallel.
  */
 @Timeout(60)
 class ConcurrentSpec extends Specification {
