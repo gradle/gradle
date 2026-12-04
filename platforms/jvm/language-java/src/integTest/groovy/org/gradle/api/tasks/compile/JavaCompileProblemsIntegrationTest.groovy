@@ -220,17 +220,22 @@ class JavaCompileProblemsIntegrationTest extends AbstractIntegrationSpec impleme
         result.error.contains("4 warnings\n")
     }
 
-    def "only failures are received when a multi-file compilation failure and warning happens"() {
+    def "warnings keep their severity when a multi-file compilation failure and warning happens"() {
         given:
-        possibleFileLocations.put(writeJavaCausingTwoCompilationErrorsAndTwoWarnings("Foo").absolutePath, 2)
-        possibleFileLocations.put(writeJavaCausingTwoCompilationErrorsAndTwoWarnings("Bar").absolutePath, 2)
+        // Errors and warnings must be in separate files: when a file has a parse
+        // error, javac does not report the warnings in that same file.
+        possibleFileLocations.put(writeJavaCausingTwoCompilationErrors("Foo").absolutePath, 2)
+        possibleFileLocations.put(writeJavaCausingTwoCompilationWarnings("Bar").absolutePath, 2)
 
         when:
         def result = fails("compileJava")
 
         then:
-        (0..3).each { verifyErrorProblem(receivedProblem(it)) }
-        result.error.contains("4 errors\n")
+        // Received problems are ordered by their id, so the errors come first
+        (0..1).each { verifyErrorProblem(receivedProblem(it)) }
+        (2..3).each { verifyRedundantCastProblem(receivedProblem(it)) }
+        result.error.contains("2 errors\n")
+        result.error.contains("2 warnings\n")
     }
 
     def "problems are received when two separate compilation task is executed"() {
@@ -494,15 +499,6 @@ class JavaCompileProblemsIntegrationTest extends AbstractIntegrationSpec impleme
     TestFile writeJavaCausingOneNoteCompilationWarnings(String className) {
         def generator = new ProblematicClassGenerator(testDirectory, className)
         generator.addNotable()
-        return generator.save()
-    }
-
-    TestFile writeJavaCausingTwoCompilationErrorsAndTwoWarnings(String className) {
-        def generator = new ProblematicClassGenerator(testDirectory, className)
-        generator.addError()
-        generator.addError()
-        generator.addWarning()
-        generator.addWarning()
         return generator.save()
     }
 
