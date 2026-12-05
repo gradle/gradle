@@ -16,7 +16,7 @@
 
 package org.gradle.integtests.tooling.m8
 
-
+import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
 import org.gradle.tooling.model.GradleProject
 import org.gradle.tooling.model.build.BuildEnvironment
@@ -84,6 +84,7 @@ assert System.getProperty('some-prop') == 'BBB'
         model != null
     }
 
+    @IntegrationTestTimeout(300)
     def "customized java args are reflected in the inputArguments and the build model"() {
         given:
         file('build.gradle') <<
