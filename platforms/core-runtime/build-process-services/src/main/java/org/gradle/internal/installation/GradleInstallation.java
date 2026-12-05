@@ -17,19 +17,23 @@ package org.gradle.internal.installation;
 
 import java.io.File;
 import java.io.FileFilter;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.FileSystemLoopException;
+import java.nio.file.FileVisitOption;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 
 public class GradleInstallation {
 
-    public static final FileFilter DIRECTORY_FILTER = new FileFilter() {
-        @Override
-        public boolean accept(File pathname) {
-            return pathname.isDirectory();
-        }
-    };
+    public static final FileFilter DIRECTORY_FILTER = File::isDirectory;
 
     private final File dir;
     private final List<File> libDirs;
@@ -52,18 +56,59 @@ public class GradleInstallation {
     }
 
     private static List<File> findLibDirs(File dir) {
+        File libDir = new File(dir, "lib");
         List<File> libDirAndSubdirs = new ArrayList<File>();
-        collectWithSubdirectories(new File(dir, "lib"), libDirAndSubdirs);
+        if (File.separatorChar == '\\') {
+            walkLibDirs(libDir, libDirAndSubdirs);
+        } else {
+            collectLibDirs(libDir, libDirAndSubdirs);
+        }
         return libDirAndSubdirs;
     }
 
-    private static void collectWithSubdirectories(File root, Collection<File> collection) {
-        collection.add(root);
-        File[] subDirs = root.listFiles(DIRECTORY_FILTER);
-        if (subDirs != null) {
-            for (File subdirectory : subDirs) {
-                collectWithSubdirectories(subdirectory, collection);
+    private static void collectLibDirs(File root, List<File> libDirs) {
+        libDirs.add(root);
+        File[] children = root.listFiles(DIRECTORY_FILTER);
+        if (children != null) {
+            for (File child : children) {
+                collectLibDirs(child, libDirs);
             }
+        }
+    }
+
+    /**
+     * Collects library directories using the attributes returned by directory enumeration on Windows.
+     * Unreadable directories remain in the search path when they can still be identified as directories.
+     * Links to ancestor directories are skipped.
+     */
+    private static void walkLibDirs(File libDir, List<File> libDirAndSubdirs) {
+        Path root = libDir.toPath();
+        libDirAndSubdirs.add(libDir);
+        try {
+            Files.walkFileTree(root, EnumSet.of(FileVisitOption.FOLLOW_LINKS), Integer.MAX_VALUE, new SimpleFileVisitor<Path>() {
+                @Override
+                public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
+                    if (!directory.equals(root)) {
+                        libDirAndSubdirs.add(directory.toFile());
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFileFailed(Path file, IOException error) {
+                    if (!file.equals(root) && !(error instanceof FileSystemLoopException) && file.toFile().isDirectory()) {
+                        libDirAndSubdirs.add(file.toFile());
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult postVisitDirectory(Path directory, IOException error) {
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
