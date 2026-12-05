@@ -63,6 +63,7 @@ configurations.runtimeClasspath {
 // end::denying_version[]
 
 tasks.register("showResolution") {
+    dependsOn(":each-dependency:showResolution")
     val root = configurations.runtimeClasspath.flatMap { it.incoming.resolutionResult.rootComponent }
     doLast {
         root.get().dependencies.filterIsInstance<ResolvedDependencyResult>().forEach {
