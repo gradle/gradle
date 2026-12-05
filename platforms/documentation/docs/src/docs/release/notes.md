@@ -88,6 +88,10 @@ Gradle provides a flexible [dependency management](userguide/getting_started_dep
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.
 
+#### Faster Java toolchain resolution
+
+When the JVM running Gradle matches the requested toolchain, Gradle selects it without running metadata probes for other installed JDKs. This reduces the cost of resolving toolchains on machines with multiple Java installations.
+
 ### Core plugin and plugin authoring enhancements
 Gradle provides a comprehensive plugin system, including built-in [Core Plugins](userguide/plugin_reference.html) for standard tasks and powerful APIs for creating custom plugins.
 
