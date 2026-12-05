@@ -317,7 +317,7 @@ class PrecompiledScriptPluginAccessorsTest : AbstractPrecompiledScriptPluginTest
 
     @Issue("https://github.com/gradle/gradle/issues/14437")
     @Test
-    fun `raises a deprecation warning with help message for plugin spec with apply false`() {
+    fun `fails the build with help message for plugin spec with apply false`() {
 
         withDefaultSettings().appendText(
             """
@@ -341,18 +341,19 @@ class PrecompiledScriptPluginAccessorsTest : AbstractPrecompiledScriptPluginTest
             """
         )
 
-        executer.expectDocumentedDeprecationWarning(
-            "'apply false' in precompiled script plugins has been deprecated. This will fail with an error in Gradle 10. " +
-                "'apply false' does not do anything as the plugin will already be added to the classpath when added as a dependency to the precompiled script plugin's build file. " +
-                "Remove 'apply false' from the plugin request for 'a.plugin' in 'src/main/kotlin/invalid-plugin.gradle.kts'. " +
-                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate_apply_false_in_precompiled_script_plugins"
+        assertThat(
+            buildFailureOutput("assemble"),
+            containsMultiLineString(
+                """
+                Invalid plugin request [id: 'a.plugin', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request and declare the module containing the plugin 'a.plugin' as an implementation dependency of root project 'invalid-plugin'.
+                """
+            )
         )
-        build("assemble")
     }
 
     @Issue("https://github.com/gradle/gradle/issues/17246")
     @Test
-    fun `raises a deprecation warning with help message for plugin spec with apply false in settings plugin`() {
+    fun `fails the build with help message for plugin spec with apply false in settings plugin`() {
 
         withDefaultSettings().appendText(
             """
@@ -376,13 +377,14 @@ class PrecompiledScriptPluginAccessorsTest : AbstractPrecompiledScriptPluginTest
             """
         )
 
-        executer.expectDocumentedDeprecationWarning(
-            "'apply false' in precompiled script plugins has been deprecated. This will fail with an error in Gradle 10. " +
-                "'apply false' does not do anything as the plugin will already be added to the classpath when added as a dependency to the precompiled script plugin's build file. " +
-                "Remove 'apply false' from the plugin request for 'a.plugin' in 'src/main/kotlin/invalid-plugin.settings.gradle.kts'. " +
-                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate_apply_false_in_precompiled_script_plugins"
+        assertThat(
+            buildFailureOutput("assemble"),
+            containsMultiLineString(
+                """
+                Invalid plugin request [id: 'a.plugin', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request and declare the module containing the plugin 'a.plugin' as an implementation dependency of root project 'invalid-plugin'.
+                """
+            )
         )
-        build("assemble")
     }
 
     @Test
