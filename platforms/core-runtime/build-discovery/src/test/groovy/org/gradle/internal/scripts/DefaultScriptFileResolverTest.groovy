@@ -31,9 +31,10 @@ class DefaultScriptFileResolverTest extends Specification {
      * Please review the tests in this file, and add the new extension to the list below.
      */
     def "list of extensions are what we expect"() {
+        expect:
         ScriptingLanguages.all().collect { it.extension } == [
-            ".gradle",
             ".gradle.kts",
+            ".gradle",
             ".gradle.dcl"
         ]
     }
@@ -67,14 +68,14 @@ class DefaultScriptFileResolverTest extends Specification {
 
         where:
         createFiles                                  | expectedSelectedCandidate | expectedNotifiedFiles
-        []                                           | null                      | ["a.gradle", "a.gradle.kts", "a.gradle.dcl"]
-        ["a.gradle"]                                 | "a.gradle"                | ["a.gradle"]
-        ["a.gradle.kts"]                             | "a.gradle.kts"            | ["a.gradle", "a.gradle.kts"]
-        ["a.gradle.dcl"]                             | "a.gradle.dcl"            | ["a.gradle", "a.gradle.kts", "a.gradle.dcl"]
-        ["a.gradle", "a.gradle.kts"]                 | "a.gradle"                | ["a.gradle"]
-        ["a.gradle", "a.gradle.dcl"]                 | "a.gradle"                | ["a.gradle"]
-        ["a.gradle.kts", "a.gradle.dcl"]             | "a.gradle.kts"            | ["a.gradle", "a.gradle.kts"]
-        ["a.gradle", "a.gradle.kts", "a.gradle.dcl"] | "a.gradle"                | ["a.gradle"]
+        []                                           | null                      | ["a.gradle.kts", "a.gradle", "a.gradle.dcl"]
+        ["a.gradle.kts"]                             | "a.gradle.kts"            | ["a.gradle.kts"]
+        ["a.gradle"]                                 | "a.gradle"                | ["a.gradle.kts", "a.gradle"]
+        ["a.gradle.dcl"]                             | "a.gradle.dcl"            | ["a.gradle.kts", "a.gradle", "a.gradle.dcl"]
+        ["a.gradle", "a.gradle.kts"]                 | "a.gradle.kts"            | ["a.gradle.kts"]
+        ["a.gradle", "a.gradle.dcl"]                 | "a.gradle"                | ["a.gradle.kts", "a.gradle"]
+        ["a.gradle.kts", "a.gradle.dcl"]             | "a.gradle.kts"            | ["a.gradle.kts"]
+        ["a.gradle", "a.gradle.kts", "a.gradle.dcl"] | "a.gradle.kts"            | ["a.gradle.kts"]
     }
 
     /**

@@ -28,11 +28,15 @@ public final class ScriptingLanguages {
 
     private static final ScriptingLanguage GROOVY = scriptingLanguage(".gradle", "org.gradle.configuration.GroovyScriptPluginFactory");
 
+    /**
+     * All scripting languages, in the order in which Gradle looks for a script with a given name.
+     * When a directory contains more than one script with the same name, Gradle runs the first one in this order.
+     */
     private static final List<ScriptingLanguage> ALL =
         Collections.unmodifiableList(
             Arrays.asList(
-                GROOVY,
                 scriptingLanguage(".gradle.kts", "org.gradle.kotlin.dsl.provider.KotlinScriptPluginFactory"),
+                GROOVY,
                 scriptingLanguage(".gradle.dcl", "org.gradle.internal.declarativedsl.provider.DeclarativeDslScriptPluginFactory")
             )
         );
