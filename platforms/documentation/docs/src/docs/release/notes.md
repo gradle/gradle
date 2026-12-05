@@ -100,6 +100,10 @@ Gradle provides [Tooling APIs](userguide/third_party_integration.html) that faci
 ### Performance improvements
 Gradle continuously improves [build performance](userguide/performance.html) through caching, parallelism, and reduced overhead across all phases of the build.
 
+#### Reused type-safe accessors after editing precompiled script plugins
+
+Editing the body of a [precompiled script plugin](userguide/implementing_gradle_plugins_precompiled.html) written in the Kotlin DSL no longer regenerates its type-safe accessors. Gradle regenerates them when the `plugins {}` block, the script's file name, or its package changes.
+
 ### General improvements
 Gradle provides various incremental updates and optimizations to ensure the continued reliability of the build ecosystem.
 

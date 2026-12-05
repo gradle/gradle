@@ -68,6 +68,24 @@ class PrecompiledScriptPluginAccessorsIntegrationTest : AbstractKotlinIntegratio
         build("help").apply {
             assertThat(output, containsString("base"))
             assertThat(output, containsString("modified"))
+            assertOutputContains(":buildSrc:generatePrecompiledScriptPluginAccessors UP-TO-DATE")
+        }
+
+        myPluginScript.writeText(
+            """
+            plugins { java }
+
+            java {
+                sourceCompatibility = JavaVersion.VERSION_11
+            }
+
+            println("schema-changed-java-plugin")
+            """.trimIndent()
+        )
+
+        build("help").apply {
+            assertTaskExecuted(":buildSrc:generatePrecompiledScriptPluginAccessors")
+            assertThat(output, containsString("schema-changed-java-plugin"))
         }
     }
 
