@@ -483,8 +483,7 @@ class IvyFileModule extends AbstractModule implements IvyModule {
             attributes + ['org.gradle.status': status]
         )
 
-        def moduleFile = moduleDir.file("$module-${revision}.module")
-        publish(moduleFile) {
+        publish(moduleMetadataFile) {
             adapter.publishTo(it, publishCount)
         }
     }
