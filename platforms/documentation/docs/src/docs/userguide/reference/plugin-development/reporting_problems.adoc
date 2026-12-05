@@ -184,6 +184,13 @@ include::sample[dir="snippets/reference/plugin-development/reportingProblems/gro
 
 See link:{javaDocPath}/org/gradle/api/problems/ProblemSpec.html[`ProblemSpec`] for all available fields.
 
+[[sec:writing_problem_solutions]]
+==== Writing solutions
+
+On the console and in build failures, Gradle shows solutions as they are given, and adds a period at the end unless the solution already ends with one.
+Write each solution as a full sentence that starts with an upper-case character, such as `Set a value for the recipient property`.
+When a solution starts with code, such as a command or a property name, keep the case of the code, as in `gradlew help --task greet`.
+
 [[sec:predefined_problem_groups]]
 == Predefined Problem Groups
 

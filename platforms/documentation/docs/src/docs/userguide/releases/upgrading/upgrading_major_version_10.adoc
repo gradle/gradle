@@ -57,6 +57,19 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[api_changes_10]]
+== API changes
+
+[[problem_solutions_keep_their_case]]
+=== Problem solutions are no longer capitalized
+
+Gradle 9.6.0 and later 9.x versions change the first character of every problem solution to upper case when they show it on the console or in a build failure.
+Gradle 10.0.0 shows solutions as they are given to `ProblemSpec.solution()`, and adds a period at the end unless the solution already ends with one.
+This keeps solutions that start with code, such as the command `gradlew help --task test`, as they are.
+
+If your plugin reports solutions that start with a lower-case character and are not code, start them with an upper-case character.
+See <<reporting_problems.adoc#sec:writing_problem_solutions,Writing solutions>> for the convention.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 
