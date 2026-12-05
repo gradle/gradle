@@ -57,6 +57,48 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[task_changes_10]]
+== Task changes
+
+[[provider_factory_task_dependencies]]
+=== Providers from `ProviderFactory` carry the task dependencies of their arguments
+
+Providers returned by some link:{javadocPath}/org/gradle/api/provider/ProviderFactory.html[`ProviderFactory`] methods now carry the task dependencies of their lazy arguments, as the providers returned by `map`, `flatMap` and `zip` already do.
+This applies to the following methods:
+
+* link:{javadocPath}/org/gradle/api/provider/ProviderFactory.html#fileContents(org.gradle.api.provider.Provider)[`fileContents(...)`]
+* `environmentVariable(...)`, `environmentVariablesPrefixedBy(...)`, `systemProperty(...)` and `systemPropertiesPrefixedBy(...)`, when given a `Provider<String>`
+* link:{javadocPath}/org/gradle/api/provider/ProviderFactory.html#of(java.lang.Class,org.gradle.api.Action)[`of(...)`], through the parameters of the `ValueSource`
+
+When you derive the arguments of such a provider from a task output, and use the provider as a task input or pass it to `dependsOn`, Gradle runs the tasks that produce those arguments first and computes the value after they complete.
+Gradle computes the value only once.
+If the build queries the provider earlier, for example by calling `get()` during configuration, Gradle uses the value computed at that point.
+Previously, Gradle ignored these dependencies, so it could compute the value before the producing task ran and read a missing or outdated file:
+
+[source,kotlin]
+.build.gradle.kts
+----
+tasks.register<ValuePrinter>("b") {
+    // Now runs `producer` before `b` and reads the file it produces
+    value = providers.fileContents(producer.flatMap { it.outputFile }).asText
+}
+----
+
+A build where a task reads a file that the same task produces, directly or through other tasks, now fails with a circular dependency.
+For example, a task can no longer use `fileContents` to read its own output file from a previous run:
+
+[source,kotlin]
+.build.gradle.kts
+----
+tasks.register<ValueTask>("a") {
+    outFile = layout.buildDirectory.file("out.txt")
+    // Fails with "Circular dependency between the following tasks"
+    value = providers.fileContents(outFile).asText.orElse("initial")
+}
+----
+
+To read such a file without depending on the task that produces it, pass `fileContents` a location that is not derived from the task output, such as `layout.buildDirectory.file("out.txt")`, or read the file in the task action.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 
