@@ -16,6 +16,7 @@
 package org.gradle.api.internal.artifacts.repositories.resolver;
 
 import com.google.common.base.Strings;
+import com.google.common.collect.ImmutableSet;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
@@ -28,11 +29,20 @@ import org.jspecify.annotations.Nullable;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 abstract class AbstractResourcePattern implements ResourcePattern {
     public static final String CLASSIFIER_KEY = "classifier";
     private static final Pattern PATH_PARAMETERS = Pattern.compile(";[^/]*");
+    private static final Set<String> MODULE_VERSION_TOKENS = ImmutableSet.of(
+        PatternHelper.ORGANISATION_KEY,
+        PatternHelper.ORGANISATION_KEY2,
+        PatternHelper.ORGANISATION_PATH_KEY,
+        PatternHelper.MODULE_KEY,
+        PatternHelper.ARTIFACT_KEY,
+        PatternHelper.REVISION_KEY
+    );
     private final ExternalResourceName pattern;
     private final boolean revisionIsOptional;
     private final boolean organisationIsOptional;
@@ -46,7 +56,6 @@ abstract class AbstractResourcePattern implements ResourcePattern {
 
     public AbstractResourcePattern(String pattern) {
         this(new ExternalResourceName(pattern));
-
     }
 
     public AbstractResourcePattern(URI baseUri, String pattern) {
@@ -169,6 +178,66 @@ abstract class AbstractResourcePattern implements ResourcePattern {
         return groupIsSplitIntoPath;
     }
 
+    /**
+     * Returns the directory that holds the files of a module version, that is, the pattern up to its last {@code /}.
+     *
+     * <p>The last {@code /} only separates a directory from a file name when the file name part names a file of the module,
+     * so it must contain a non-optional {@code [artifact]} or {@code [module]} token.
+     * In the directory part, {@code [artifact]} stands for the module name.
+     *
+     * @throws UnsupportedOperationException when this pattern cannot address a module version directory
+     */
+    @Override
+    public ExternalResourceName toModuleVersionPath(ModuleComponentIdentifier componentIdentifier) {
+        String path = pattern.getPath();
+        int lastSlash = path.lastIndexOf('/');
+        if (lastSlash < 0
+            || isInOptionalPart(path, lastSlash)
+            || !(hasRequiredToken(path, lastSlash + 1, PatternHelper.ARTIFACT_KEY) || hasRequiredToken(path, lastSlash + 1, PatternHelper.MODULE_KEY))) {
+            throw new UnsupportedOperationException("Cannot determine the module version directory for " + this
+                + ": the file name part of the pattern must contain a non-optional "
+                + PatternHelper.getTokenString(PatternHelper.ARTIFACT_KEY) + " or " + PatternHelper.getTokenString(PatternHelper.MODULE_KEY) + " token.");
+        }
+        String directoryPattern = path.substring(0, lastSlash);
+        String undefinedToken = findUndefinedRequiredToken(directoryPattern);
+        if (undefinedToken != null) {
+            throw new UnsupportedOperationException("Cannot determine the module version directory for " + this
+                + ": the directory part of the pattern contains the " + undefinedToken + " token, which a module version does not define.");
+        }
+        Map<String, String> attributes = toAttributes(componentIdentifier);
+        attributes.put(PatternHelper.ARTIFACT_KEY, componentIdentifier.getModule());
+        return locate(directoryPattern, attributes);
+    }
+
+    /**
+     * Returns the first non-optional token of the given directory pattern that a module version does not define, if any.
+     * Such a token would otherwise be left as it is in the directory.
+     */
+    @Nullable
+    private static String findUndefinedRequiredToken(String directoryPattern) {
+        for (int start = directoryPattern.indexOf('['); start >= 0; start = directoryPattern.indexOf('[', start + 1)) {
+            int end = directoryPattern.indexOf(']', start);
+            if (end < 0) {
+                return null;
+            }
+            String token = directoryPattern.substring(start + 1, end);
+            if (!MODULE_VERSION_TOKENS.contains(token) && !isInOptionalPart(directoryPattern, start)) {
+                return PatternHelper.getTokenString(token);
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasRequiredToken(String path, int fromIndex, String token) {
+        String tokenString = PatternHelper.getTokenString(token);
+        for (int i = path.indexOf(tokenString, fromIndex); i >= 0; i = path.indexOf(tokenString, i + 1)) {
+            if (!isInOptionalPart(path, i)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     protected String substituteTokens(String pattern, Map<String, String> attributes) {
         return PatternHelper.substituteTokens(pattern, attributes);
     }
@@ -255,8 +324,12 @@ abstract class AbstractResourcePattern implements ResourcePattern {
             return true;
         }
 
+        return isInOptionalPart(patternString, tokenIndex);
+    }
+
+    private static boolean isInOptionalPart(String patternString, int index) {
         int optionalOpen = 0;
-        for (int i = 0; i < tokenIndex; i++) {
+        for (int i = 0; i < index; i++) {
             char nextChar = patternString.charAt(i);
             if (nextChar == '(') {
                 optionalOpen++;
