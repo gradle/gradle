@@ -38,7 +38,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
             }
         """
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -86,7 +86,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
             }
         """
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -142,7 +142,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
             }
         """
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -187,7 +187,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
             }
         """
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -231,7 +231,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
             }
         """
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -285,7 +285,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
             }
         """
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -345,7 +345,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
             }
         """
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -520,7 +520,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
             }
         """
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -648,7 +648,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
             }
         """
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         repositoryInteractions {
@@ -967,7 +967,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
             }
         """
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {

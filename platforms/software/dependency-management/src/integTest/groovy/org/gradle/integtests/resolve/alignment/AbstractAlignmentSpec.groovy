@@ -183,7 +183,14 @@ abstract class AbstractAlignmentSpec extends AbstractModuleDependencyResolveTest
 
     }
 
-    protected void "a rule which infers module set from group and version"(boolean virtual = true) {
+    /**
+     * Adds a component metadata rule that makes every module belong to the platform
+     * {@code <group>:platform:<version>}, derived from the module's own group and version.
+     * Modules sharing a group are thereby aligned to the same version.
+     *
+     * @param virtual whether the platform is virtual; if {@code false}, it must be published
+     */
+    protected void alignAllModulesToGroupPlatform(boolean virtual = true) {
         buildFile << """
             dependencies {
                 components.all(InferModuleSetFromGroupAndVersion)
