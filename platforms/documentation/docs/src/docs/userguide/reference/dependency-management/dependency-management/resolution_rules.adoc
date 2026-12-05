@@ -62,9 +62,9 @@ Here are the key resolution strategies in Gradle:
 |Disabling Transitive Dependencies
 |Dependencies are transitive by default, but you can disable this behavior for individual dependencies.
 
-|<<sec:dependency-resolve-rules,9>>
-|Dependency Resolve Rules and Other Conditionals
-|Transform or filter dependencies directly as they are resolved and other corner case scenarios.
+|<<sec:lazily_influencing_resolved_dependencies,9>>
+|Lazily Influencing Resolved Dependencies
+|Add dependencies or preferred versions lazily, based on conditions evaluated late.
 |===
 
 [[sec:forcing-dep-versions]]
@@ -136,6 +136,60 @@ Explanation:
 Without substitution rules, Gradle assumes that external module dependencies don’t reference project dependencies, simplifying dependency traversal.
 With substitution rules, this assumption no longer holds, so Gradle must fully resolve the configuration to determine project dependencies.
 
+[[sec:changing-coordinates]]
+=== Changing the coordinates of a dependency incubating-label:[]
+
+A substitution rule can change which component a dependency resolves to while keeping its other criteria.
+`useModule` and `useProject` change the target component, but keep the attributes and capabilities of the requested dependency that determine the variant Gradle selects.
+A `platform(...)` dependency still resolves as a platform, and a `testFixtures(...)` dependency still resolves to the test fixtures of the new target.
+
+For example, a company might publish a patched fork of a library under its own group.
+The following rule makes every dependency on the `org.example` group, including transitive ones, use the fork instead:
+
+====
+include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-changingCoordinates/kotlin",files="substitution/build.gradle.kts[tags=relocation]"]
+include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-changingCoordinates/groovy",files="substitution/build.gradle[tags=relocation]"]
+====
+
+This rule only applies to `runtimeClasspath`. Add it to each configuration you resolve, such as `compileClasspath`, so that your code also compiles against the fork.
+
+- `useModule` takes the group, name and version of the new target. The version is interpreted as in dependency notation, so `1.0!!` is a strict version. Overloads accept an action that configures a rich version, or a version constraint, such as the requested one, as in the example above.
+- `useProject` takes the path of the new target project, as `project(path)` does. In a rule added to the dependency substitutions of an included build, the path is resolved relative to that build.
+- `because` sets the reason for the substitution, shown in diagnostics such as the `dependencyInsight` report.
+- Feature capabilities, such as the one `testFixtures(...)` requests, follow the new target. Capabilities requested by explicit coordinates stay unchanged.
+
+`useTarget` replaces the requested dependency entirely, including its attributes and capabilities.
+A `platform(...)` dependency then no longer resolves as a platform, and a `testFixtures(...)` dependency resolves to the main variant of the new target.
+Use it when you want to choose the variant yourself, as in <<#sec:variant-aware-substitutions,Substituting a dependency with another variant>>.
+
+[[sec:dependency-resolve-rules]]
+*Dependency resolve rules*, declared with link:{groovyDslPath}/org.gradle.api.artifacts.ResolutionStrategy.html#org.gradle.api.artifacts.ResolutionStrategy:eachDependency(org.gradle.api.Action)[`eachDependency`], are a non-incubating but legacy alternative that works only for module dependencies.
+They change the version of a dependency with `useVersion`, which also keeps its attributes and capabilities.
+They cannot change the group or module while keeping attributes and capabilities, and cannot change the target to a project.
+Their `useTarget` method works like dependency substitution's `useTarget`.
+
+Refer to the link:{javadocPath}/org/gradle/api/artifacts/DependencySubstitution.html[DependencySubstitution API] for details.
+
+[[sec:custom-versioning-scheme]]
+=== Providing versions for dependencies declared without one incubating-label:[]
+
+A dependency declared without a version usually gets its version from a <<platforms.adoc#platforms,platform>> or from <<dependency_constraints.adoc#dependency-constraints,dependency constraints>>.
+To enforce that a component resolves to a specific version, <<dependency_versions.adoc#sec:strict-version,strict version>> constraints are the preferred solution, as they take part in conflict resolution and are published with your component.
+
+Substitution rules are another option to enforce that dependencies declared without a version resolve to a specific version:
+
+====
+include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-changingCoordinates/kotlin",files="substitution/build.gradle.kts[tags=custom-versioning-scheme]"]
+include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-changingCoordinates/groovy",files="substitution/build.gradle[tags=custom-versioning-scheme]"]
+====
+
+With a <<#sec:dependency-resolve-rules,dependency resolve rule>>, the same rule uses `useVersion`:
+
+====
+include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-changingCoordinates/kotlin",files="each-dependency/build.gradle.kts[tags=custom-versioning-scheme]"]
+include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-changingCoordinates/groovy",files="each-dependency/build.gradle[tags=custom-versioning-scheme]"]
+====
+
 [[sec:module-to-project-substitution]]
 === Substituting an external module dependency with a project dependency
 
@@ -180,6 +234,7 @@ include::sample[dir="snippets/reference/dependency-management/dependency-managem
 
 - The substitution only occurs if a local project matching the dependency name is found.
 - The local project must already be included in the multi-project build (via `settings.gradle`).
+- `useProject` keeps the attributes and capabilities of the requested dependency, so a `platform(...)` dependency still resolves as a platform, and a `testFixtures(...)` dependency still resolves to its test fixtures. See <<#sec:changing-coordinates,Changing the coordinates of a dependency>>.
 
 [[sec:variant-aware-substitutions]]
 === Substituting a dependency with another variant
@@ -303,6 +358,34 @@ For more detailed information, refer to:
 - Artifact selection via the link:{javadocPath}/org/gradle/api/artifacts/DependencySubstitutions.Substitution.html[Substitution DSL]
 - Artifact selection via the link:{javadocPath}/org/gradle/api/artifacts/DependencySubstitution.html#artifactSelection(org.gradle.api.Action)[DependencySubstitution API]
 - Artifact selection via the link:{javadocPath}/org/gradle/api/artifacts/ResolutionStrategy.html#dependencySubstitution(org.gradle.api.Action)[ResolutionStrategy API]
+
+[[sec:denying-version]]
+=== Replacing unwanted dependency versions incubating-label:[]
+
+Dependency substitution rules can be used to block specific versions of a dependency and substitute them with an alternative.
+
+This is particularly useful when a specific version is known to be problematic—such as a version that introduces bugs or relies on a library that isn’t available in public repositories.
+By defining a substitution rule, you can automatically replace a problematic version with a stable one.
+
+Consider a scenario where version `1.2` of a library is broken, but version `1.2.1` contains important fixes and should always be used instead.
+With a substitution rule, you can enforce this substitution: "anytime version `1.2` is requested, it will be replaced with `1.2.1`.
+Unlike forcing a version, this rule only affects the specific version `1.2`, leaving other versions unaffected:
+
+====
+include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-changingCoordinates/kotlin",files="substitution/build.gradle.kts[tags=denying_version]"]
+include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-changingCoordinates/groovy",files="substitution/build.gradle[tags=denying_version]"]
+====
+
+With a <<#sec:dependency-resolve-rules,dependency resolve rule>>, the same rule uses `useVersion`:
+
+====
+include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-changingCoordinates/kotlin",files="each-dependency/build.gradle.kts[tags=denying_version]"]
+include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-changingCoordinates/groovy",files="each-dependency/build.gradle[tags=denying_version]"]
+====
+
+If version `1.3` is also present in the dependency graph, then even with this rule, Gradle’s default conflict resolution strategy would select `1.3` as the latest version.
+
+**Difference from Rich Version Constraints:** Using <<dependency_versions.adoc#sec:rich-version-constraints,rich version>> constraints, you can reject certain versions outright, causing the build to fail or select a non-rejected version if a dynamic dependency is used. In contrast, a substitution rule like the one shown here manipulates the version being requested, replacing it with a known good version when a rejected one is found. This approach is a *solution* for handling rejected versions, while rich version constraints are about expressing the intent to avoid certain versions.
 
 [[sec:component-selection-rules]]
 == 4. Component Selection Rules
@@ -470,71 +553,8 @@ Be aware that this may require you to manually declare any transitive dependenci
 
 For more information, see link:{javadocPath}/org/gradle/api/artifacts/Configuration.html#setTransitive(boolean)[Configuration.setTransitive(boolean)].
 
-[[sec:dependency-resolve-rules]]
-== 9. Dependency Resolve Rules and Other Conditionals
-
-Dependency resolve rules are executed for each dependency as it's being resolved, providing a powerful API to modify a dependency's attributes—such as group, name, or version—before the resolution is finalized.
-
-This allows for advanced control over dependency resolution, enabling you to substitute one module for another during the resolution process.
-
-This feature is particularly useful for implementing advanced dependency management patterns.
-With *dependency resolve rules*, you can redirect dependencies to specific versions or even different modules entirely, allowing you to enforce consistent versions across a project or override problematic dependencies:
-
-====
-include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-resolutionStrategy/kotlin",files="build.gradle.kts[tags=resolve-rules]"]
-include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-resolutionStrategy/groovy",files="build.gradle[tags=resolve-rules]"]
-====
-
-In this example, if a dependency on `com.example:old-library` is requested, it will be substituted with `com.example:new-library:1.0.0` during resolution.
-
-For more advanced usage and additional examples, refer to the link:{groovyDslPath}/org.gradle.api.artifacts.ResolutionStrategy.html[ResolutionStrategy] class in the API documentation.
-
-[[sec:custom-versioning-scheme]]
-=== Implementing a custom versioning scheme
-
-In some corporate environments, module versions in Gradle builds are maintained and audited externally.
-*Dependency resolve rules* offer an effective way to implement this:
-
-- Developers declare dependencies in the build script using the module’s group and name, but specify a placeholder version like `default`.
-- A dependency resolve rule then resolves the `default` version to an approved version, which is retrieved from a corporate catalog of sanctioned modules.
-
-This approach ensures that only approved versions are used, while allowing developers to work with a simplified and consistent versioning scheme.
-
-The rule implementation can be encapsulated in a corporate plugin, making it easy to apply across all projects within the organization:
-
-====
-include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-resolutionStrategy/kotlin",files="build.gradle.kts[tags=custom-versioning-scheme]"]
-include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-resolutionStrategy/groovy",files="build.gradle[tags=custom-versioning-scheme]"]
-====
-
-In this setup, whenever a developer specifies `default` as the version, the resolve rule replaces it with the approved version from the corporate catalog.
-
-This strategy ensures compliance with corporate policies while providing flexibility and ease of use for developers.
-Encapsulating this logic in a plugin also ensures consistency across multiple projects.
-
-[[sec:denying-version]]
-=== Replacing unwanted dependency versions
-
-*Dependency resolve rules* offer a powerful mechanism for blocking specific versions of a dependency and substituting them with an alternative.
-
-This is particularly useful when a specific version is known to be problematic—such as a version that introduces bugs or relies on a library that isn’t available in public repositories.
-By defining a resolve rule, you can automatically replace a problematic version with a stable one.
-
-Consider a scenario where version `1.2` of a library is broken, but version `1.2.1` contains important fixes and should always be used instead.
-With a resolve rule, you can enforce this substitution: "anytime version `1.2` is requested, it will be replaced with `1.2.1`.
-Unlike forcing a version, this rule only affects the specific version `1.2`, leaving other versions unaffected:
-
-====
-include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-resolutionStrategy/kotlin",files="build.gradle.kts[tags=denying_version]"]
-include::sample[dir="snippets/reference/dependency-management/dependency-management/customizingResolution-resolutionStrategy/groovy",files="build.gradle[tags=denying_version]"]
-====
-
-If version `1.3` is also present in the dependency graph, then even with this rule, Gradle’s default conflict resolution strategy would select `1.3` as the latest version.
-
-**Difference from Rich Version Constraints:** Using <<dependency_versions.adoc#sec:rich-version-constraints,rich version>> constraints, you can reject certain versions outright, causing the build to fail or select a non-rejected version if a dynamic dependency is used. In contrast, a dependency resolve rule like the one shown here manipulates the version being requested, replacing it with a known good version when a rejected one is found. This approach is a *solution* for handling rejected versions, while rich version constraints are about expressing the intent to avoid certain versions.
-
 [[sec:lazily_influencing_resolved_dependencies]]
-=== Lazily influencing resolved dependencies
+== 9. Lazily Influencing Resolved Dependencies
 
 Plugins can lazily influence dependencies by adding them conditionally or setting preferred versions when no version is specified by the user.
 

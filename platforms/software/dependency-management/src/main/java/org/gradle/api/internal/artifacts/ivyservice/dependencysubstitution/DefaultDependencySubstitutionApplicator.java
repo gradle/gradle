@@ -16,18 +16,14 @@
 package org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution;
 
 import com.google.common.collect.ImmutableList;
-import org.gradle.api.Action;
 import org.gradle.api.artifacts.DependencyArtifactSelector;
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal;
-import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorFactory;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorInternal;
+import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionReasons;
 import org.gradle.internal.Try;
 import org.gradle.internal.component.model.DefaultIvyArtifactName;
 import org.gradle.internal.component.model.IvyArtifactName;
-import org.gradle.internal.instantiation.InstanceFactory;
-import org.gradle.internal.instantiation.InstantiatorFactory;
 import org.gradle.internal.model.InMemoryCacheFactory;
 import org.gradle.internal.model.InMemoryLoadingCache;
 import org.jspecify.annotations.Nullable;
@@ -35,49 +31,95 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 /**
- * Default implementation of {@link DependencySubstitutionApplicator}, which caches results of
- * executing substitution rules.
+ * Applies dependency substitution rules to each requested dependency, and caches the results.
  */
 public class DefaultDependencySubstitutionApplicator implements DependencySubstitutionApplicator {
 
-    private final InMemoryLoadingCache<SubstitutionCacheKey, Try<SubstitutionResult>> cache;
+    private final InMemoryLoadingCache<SubstitutionCacheKey, Try<DependencySubstitutionResult>> cache;
 
-    public DefaultDependencySubstitutionApplicator(
-        ComponentSelectionDescriptorFactory componentSelectionDescriptorFactory,
-        Action<? super DependencySubstitutionInternal> rule,
-        InstantiatorFactory instantiatorFactory,
-        InMemoryCacheFactory cacheFactory
-    ) {
-        InstanceFactory<DefaultDependencySubstitution> substitutionFactory =
-            instantiatorFactory.decorateScheme().forType(DefaultDependencySubstitution.class);
-
-        this.cache = cacheFactory.create(key -> Try.ofFailable(() -> executeSubstitutionRule(
-            substitutionFactory,
-            componentSelectionDescriptorFactory,
-            key,
-            rule
-        )));
+    public DefaultDependencySubstitutionApplicator(DependencySubstitutionRules rules, InMemoryCacheFactory cacheFactory) {
+        this.cache = cacheFactory.create(key -> Try.ofFailable(() -> applyRules(rules, key.target, key.artifacts)));
     }
 
     @Override
-    public Try<SubstitutionResult> applySubstitutions(ComponentSelector selector, ImmutableList<IvyArtifactName> artifacts) {
+    public Try<DependencySubstitutionResult> applySubstitutions(ComponentSelector selector, ImmutableList<IvyArtifactName> artifacts) {
         return cache.get(new SubstitutionCacheKey(selector, artifacts));
     }
 
-    private static SubstitutionResult executeSubstitutionRule(
-        InstanceFactory<DefaultDependencySubstitution> substitutionFactory,
-        ComponentSelectionDescriptorFactory componentSelectionDescriptorFactory,
-        SubstitutionCacheKey requested,
-        Action<? super DependencySubstitutionInternal> rule
+    /**
+     * Applies the given rules to a requested dependency, in order.
+     * <p>
+     * The target selected by the last rule that selects one is used. The reasons of all rules that
+     * select a target are kept, including those whose target a later rule replaced. The artifacts
+     * selected by a rule are added to those selected by the rules before it, unless the later rule
+     * replaces them.
+     */
+    public static DependencySubstitutionResult applyRules(
+        DependencySubstitutionRules rules,
+        ComponentSelector requested,
+        ImmutableList<IvyArtifactName> requestedArtifacts
     ) {
-        DependencySubstitutionInternal details = substitutionFactory.newInstance(
-            componentSelectionDescriptorFactory,
-            requested.target,
-            requested.artifacts
-        );
-        rule.execute(details);
+        ComponentSelector selectedTarget = null;
+        ImmutableList.Builder<ComponentSelectionDescriptorInternal> reasons = ImmutableList.builder();
+        ImmutableList.@Nullable Builder<DependencyArtifactSelector> artifacts = null;
 
-        return DefaultSubstitutionResult.of(requested, details);
+        for (DependencySubstitutionRule rule : rules.getRules()) {
+            ComponentSelector previousTarget = selectedTarget != null ? selectedTarget : requested;
+            DependencySubstitutionRule.Selection selection = rule.apply(requested, requestedArtifacts, previousTarget);
+            if (selection == null) {
+                continue;
+            }
+            if (selection.target() != null) {
+                selectedTarget = selection.target();
+                ComponentSelectionDescriptorInternal reason = selection.reason();
+                assert reason != null;
+                reasons.add(reason);
+            }
+            DependencySubstitutionRule.ArtifactSelection artifactSelection = selection.artifacts();
+            if (artifactSelection != null) {
+                if (artifacts == null || artifactSelection.replacesPrevious()) {
+                    artifacts = ImmutableList.builder();
+                }
+                artifacts.addAll(artifactSelection.selectors());
+            }
+        }
+
+        if (selectedTarget == null && artifacts == null) {
+            return DependencySubstitutionResult.NO_OP;
+        }
+        if (artifacts == null) {
+            return new DependencySubstitutionResult(selectedTarget, null, reasons.build());
+        }
+
+        // Selecting artifacts is a reason of its own.
+        reasons.add(ComponentSelectionReasons.SELECTED_BY_RULE);
+        ComponentSelector target = selectedTarget != null ? selectedTarget : requested;
+        return new DependencySubstitutionResult(selectedTarget, toIvyArtifactNames(target, artifacts.build()), reasons.build());
+    }
+
+    private static ImmutableList<IvyArtifactName> toIvyArtifactNames(ComponentSelector target, ImmutableList<DependencyArtifactSelector> artifacts) {
+        if (artifacts.isEmpty()) {
+            return ImmutableList.of();
+        }
+
+        String targetModuleName = getModuleName(target);
+        ImmutableList.Builder<IvyArtifactName> artifactsBuilder = ImmutableList.builderWithExpectedSize(artifacts.size());
+        for (DependencyArtifactSelector das : artifacts) {
+            artifactsBuilder.add(new DefaultIvyArtifactName(
+                targetModuleName,
+                das.getType(),
+                das.getExtension() != null ? das.getExtension() : das.getType(),
+                das.getClassifier()
+            ));
+        }
+        return artifactsBuilder.build();
+    }
+
+    private static String getModuleName(ComponentSelector target) {
+        if (!(target instanceof ModuleComponentSelector)) {
+            throw new IllegalStateException("Substitution with artifacts for something else than a module is not supported");
+        }
+        return ((ModuleComponentSelector) target).getModule();
     }
 
     /**
@@ -115,94 +157,6 @@ public class DefaultDependencySubstitutionApplicator implements DependencySubsti
             int result = selector.hashCode();
             result = 31 * result + artifacts.hashCode();
             return result;
-        }
-
-    }
-
-    public static class DefaultSubstitutionResult implements SubstitutionResult {
-
-        public static final SubstitutionResult NO_OP = new DefaultSubstitutionResult(null, null, ImmutableList.of());
-
-        private final @Nullable ComponentSelector target;
-        private final @Nullable ImmutableList<IvyArtifactName> artifacts;
-        private final ImmutableList<ComponentSelectionDescriptorInternal> ruleDescriptors;
-
-        public DefaultSubstitutionResult(
-            @Nullable ComponentSelector target,
-            @Nullable ImmutableList<IvyArtifactName> artifacts,
-            ImmutableList<ComponentSelectionDescriptorInternal> ruleDescriptors
-        ) {
-            this.target = target;
-            this.artifacts = artifacts;
-            this.ruleDescriptors = ruleDescriptors;
-        }
-
-        @Override
-        public @Nullable ComponentSelector getTarget() {
-            return target;
-        }
-
-        @Override
-        public @Nullable ImmutableList<IvyArtifactName> getArtifacts() {
-            return artifacts;
-        }
-
-        @Override
-        public ImmutableList<ComponentSelectionDescriptorInternal> getRuleDescriptors() {
-            return ruleDescriptors;
-        }
-
-        /**
-         * Given a substitution details that has been configured by the user action, creates a
-         * substitution result representing the configured results of the action.
-         */
-        private static SubstitutionResult of(SubstitutionCacheKey requested, DependencySubstitutionInternal details) {
-            ComponentSelector target = details.getConfiguredTargetSelector();
-            ImmutableList<DependencyArtifactSelector> artifacts = details.getConfiguredArtifactSelectors();
-
-            if (target == null && artifacts == null) {
-                return DefaultSubstitutionResult.NO_OP;
-            }
-
-            ImmutableList<ComponentSelectionDescriptorInternal> descriptors = details.getRuleDescriptors();
-            assert descriptors != null && !descriptors.isEmpty();
-
-            ImmutableList<IvyArtifactName> artifactNames = null;
-            if (artifacts != null) {
-                artifactNames = toIvyArtifactNames(target, requested.target, artifacts);
-            }
-
-            return new DefaultSubstitutionResult(target, artifactNames, descriptors);
-        }
-
-        private static ImmutableList<IvyArtifactName> toIvyArtifactNames(
-            @Nullable ComponentSelector configuredTarget,
-            ComponentSelector requestedTarget,
-            ImmutableList<DependencyArtifactSelector> artifacts
-        ) {
-            if (artifacts.isEmpty()) {
-                return ImmutableList.of();
-            }
-
-            ComponentSelector actualTarget = configuredTarget != null ? configuredTarget : requestedTarget;
-            String targetModuleName = getModuleName(actualTarget);
-            ImmutableList.Builder<IvyArtifactName> artifactsBuilder = ImmutableList.builderWithExpectedSize(artifacts.size());
-            for (DependencyArtifactSelector das : artifacts) {
-                artifactsBuilder.add(new DefaultIvyArtifactName(
-                    targetModuleName,
-                    das.getType(),
-                    das.getExtension() != null ? das.getExtension() : das.getType(),
-                    das.getClassifier()
-                ));
-            }
-            return artifactsBuilder.build();
-        }
-
-        private static String getModuleName(ComponentSelector target) {
-            if (!(target instanceof ModuleComponentSelector)) {
-                throw new IllegalStateException("Substitution with artifacts for something else than a module is not supported");
-            }
-            return ((ModuleComponentSelector) target).getModule();
         }
 
     }
