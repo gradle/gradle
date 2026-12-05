@@ -16,7 +16,6 @@
 
 package org.gradle.api.internal.tasks.compile;
 
-import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.api.tasks.WorkResult;
 import org.gradle.language.base.internal.compile.Compiler;
@@ -27,13 +26,11 @@ import java.util.List;
 
 public class DaemonSideCompiler implements org.gradle.language.base.internal.compile.Compiler<GroovyJavaJointCompileSpec> {
 
-    private final ObjectFactory objectFactory;
     private final List<File> javaCompilerPlugins;
     private final ProblemsInternal problemsService;
 
     @Inject
-    public DaemonSideCompiler(ObjectFactory objectFactory, List<File> javaCompilerPlugins, ProblemsInternal problemsService) {
-        this.objectFactory = objectFactory;
+    public DaemonSideCompiler(List<File> javaCompilerPlugins, ProblemsInternal problemsService) {
         this.javaCompilerPlugins = javaCompilerPlugins;
         this.problemsService = problemsService;
     }
@@ -41,7 +38,7 @@ public class DaemonSideCompiler implements org.gradle.language.base.internal.com
     @Override
     public WorkResult execute(GroovyJavaJointCompileSpec spec) {
         org.gradle.language.base.internal.compile.Compiler<JavaCompileSpec> javaCompiler = new JdkJavaCompiler(new JavaHomeBasedJavaCompilerFactory(javaCompilerPlugins), problemsService);
-        Compiler<GroovyJavaJointCompileSpec> groovyCompiler = new ApiGroovyCompiler(javaCompiler, objectFactory);
+        Compiler<GroovyJavaJointCompileSpec> groovyCompiler = new ApiGroovyCompiler(javaCompiler);
         return groovyCompiler.execute(spec);
     }
 

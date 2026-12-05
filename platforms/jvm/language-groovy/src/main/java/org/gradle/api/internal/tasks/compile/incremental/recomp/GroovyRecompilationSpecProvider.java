@@ -75,6 +75,21 @@ public class GroovyRecompilationSpecProvider extends AbstractRecompilationSpecPr
     }
 
     @Override
+    protected boolean shouldRecompileInsteadOfReprocess(JavaCompileSpec spec, String typeToReprocess, SourceFileClassNameConverter sourceFileClassNameConverter) {
+        if (super.shouldRecompileInsteadOfReprocess(spec, typeToReprocess, sourceFileClassNameConverter)) {
+            return true;
+        }
+        if (spec instanceof GroovyJavaJointCompileSpec && ((GroovyJavaJointCompileSpec) spec).getGroovyCompileOptions().isJavaAnnotationProcessing()) {
+            for (String sourcePath : sourceFileClassNameConverter.getRelativeSourcePathsThatExist(typeToReprocess)) {
+                if (sourcePath.endsWith(".groovy")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    @Override
     protected Set<String> getFileExtensions() {
         return SUPPORTED_FILE_EXTENSIONS;
     }

@@ -111,4 +111,20 @@ public class AnnotationProcessingResult implements Serializable {
     public List<AnnotationProcessorResult> getAnnotationProcessorResults() {
         return annotationProcessorResults;
     }
+
+    public void mergeFrom(AnnotationProcessingResult other) {
+        other.generatedTypesByOrigin.forEach((origin, generated) ->
+            generatedTypesByOrigin.computeIfAbsent(origin, k -> new LinkedHashSet<>()).addAll(generated)
+        );
+        other.generatedResourcesByOrigin.forEach((origin, generated) ->
+            generatedResourcesByOrigin.computeIfAbsent(origin, k -> new LinkedHashSet<>()).addAll(generated)
+        );
+        aggregatedTypes.addAll(other.aggregatedTypes);
+        generatedTypesDependingOnAllOthers.addAll(other.generatedTypesDependingOnAllOthers);
+        getGeneratedResourcesDependingOnAllOthers.addAll(other.getGeneratedResourcesDependingOnAllOthers);
+        annotationProcessorResults.addAll(other.annotationProcessorResults);
+        if (other.fullRebuildCause != null && fullRebuildCause == null) {
+            fullRebuildCause = other.fullRebuildCause;
+        }
+    }
 }
