@@ -19,6 +19,7 @@ package org.gradle.api.file
 import groovy.test.NotYetImplemented
 import org.gradle.api.tasks.TasksWithInputsAndOutputs
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import spock.lang.Issue
 
 class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec implements TasksWithInputsAndOutputs {
     def "UPGRADED task #annotation configurable file collection is LENIENTLY implicitly finalized when task starts execution UNTIL NEXT MAJOR"() {
@@ -389,6 +390,134 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
         then:
         outputContains("finalize failed with: Cannot finalize the value of extension 'thing' property 'prop' because configuration of root project 'broken' has not completed yet.")
         output.count("value = [${file('some-file')}]") == 2
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes upstream file collection when strict property derived from it is read"() {
+        given:
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getFiles()
+                ListProperty<String> getNames()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.names.disallowUnsafeRead()
+            thing.names = thing.files.elements.map { elements -> elements.collect { it.asFile.name } }
+            thing.files.from("a")
+
+            gradle.taskGraph.whenReady {
+                thing.names.get()
+                thing.files.from("b")
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property 'files' is final and cannot be changed any further.")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes upstream file collection when strict file collection is read using #method"() {
+        given:
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getStrict()
+                ConfigurableFileCollection getFiles()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.strict.disallowUnsafeRead()
+            thing.strict.from(thing.files)
+            thing.files.from("a")
+
+            gradle.taskGraph.whenReady {
+                thing.strict.${method}
+                thing.files.from("b")
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property 'files' is final and cannot be changed any further.")
+
+        where:
+        method                | _
+        "getFiles()"          | _
+        "getElements().get()" | _
+        "finalizeValue()"     | _
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes upstream property when strict file collection is read using #method"() {
+        given:
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getStrict()
+                ConfigurableFileCollection getFiles()
+                RegularFileProperty getFile()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.strict.disallowUnsafeRead()
+            thing.strict.from(thing.files)
+            thing.files.from(thing.file)
+            thing.file = layout.projectDirectory.file("a")
+
+            gradle.taskGraph.whenReady {
+                thing.strict.${method}
+                thing.file = layout.projectDirectory.file("b")
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property 'file' is final and cannot be changed any further.")
+
+        where:
+        method                | _
+        "getFiles()"          | _
+        "getElements().get()" | _
+        "finalizeValue()"     | _
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "strict file collection reports upstream property with no value"() {
+        given:
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getStrict()
+                RegularFileProperty getFile()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.strict.disallowUnsafeRead()
+            thing.strict.from(thing.file)
+
+            gradle.taskGraph.whenReady {
+                thing.strict.files
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("Cannot query the value of extension 'thing' property 'file' because it has no value available.")
     }
 
     @NotYetImplemented
