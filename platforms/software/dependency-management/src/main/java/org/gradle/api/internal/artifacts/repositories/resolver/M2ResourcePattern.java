@@ -17,7 +17,6 @@
 package org.gradle.api.internal.artifacts.repositories.resolver;
 
 import org.gradle.api.artifacts.ModuleIdentifier;
-import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.internal.artifacts.repositories.PatternHelper;
 import org.gradle.internal.component.external.model.ModuleComponentArtifactMetadata;
 import org.gradle.internal.component.model.IvyArtifactName;
@@ -74,15 +73,6 @@ public class M2ResourcePattern extends AbstractResourcePattern {
         return getBase().getRoot().resolve(substituteTokens(metaDataPattern, toAttributes(module)));
     }
 
-    @Override
-    public ExternalResourceName toModuleVersionPath(ModuleComponentIdentifier componentIdentifier) {
-        String pattern = getBase().getPath();
-        if (!pattern.endsWith(MavenPattern.M2_PATTERN)) {
-            throw new UnsupportedOperationException("Cannot locate module version for non-maven layout.");
-        }
-        String metaDataPattern = pattern.substring(0, pattern.length() - MavenPattern.M2_PER_MODULE_VERSION_PATTERN.length() - 1);
-        return getBase().getRoot().resolve(substituteTokens(metaDataPattern, toAttributes(componentIdentifier)));
-    }
 
     @Override
     protected String substituteTokens(String pattern, Map<String, String> attributes) {
