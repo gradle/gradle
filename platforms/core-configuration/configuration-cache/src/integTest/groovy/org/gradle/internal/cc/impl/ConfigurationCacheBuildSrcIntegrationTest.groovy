@@ -20,6 +20,7 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.TaskAction
+import spock.lang.Issue
 
 class ConfigurationCacheBuildSrcIntegrationTest extends AbstractConfigurationCacheIntegrationTest {
     def "can use task types defined in buildSrc"() {
@@ -73,5 +74,61 @@ class ConfigurationCacheBuildSrcIntegrationTest extends AbstractConfigurationCac
         result.assertTasksScheduled(":greeting") // buildSrc tasks are not executed
         outputContains("yo configuration cache")
         configurationCache.assertStateLoaded()
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/40034")
+    def "uses the included build's buildSrc class loader for a task action from the included build's buildSrc after the included build ran standalone"() {
+        given:
+        def library = file("library")
+        library.file("settings.gradle") << """
+            rootProject.name = 'library'
+        """
+        library.file("build.gradle") << """
+            tasks.register('demo') {
+                doLast(new example.LibraryAction())
+            }
+        """
+        library.file("buildSrc/src/main/java/example/LibraryAction.java") << """
+            package example;
+
+            import org.gradle.api.Action;
+            import org.gradle.api.Task;
+
+            public class LibraryAction implements Action<Task> {
+                @Override
+                public void execute(Task task) {
+                    System.out.println("Library action ran");
+                }
+            }
+        """
+        def outer = file("outer")
+        outer.file("settings.gradle") << """
+            rootProject.name = 'outer'
+            includeBuild('../library')
+        """
+        outer.file("build.gradle") << """
+            tasks.register('demo') {
+                dependsOn gradle.includedBuild('library').task(':demo')
+            }
+        """
+        outer.file("buildSrc/src/main/java/example/OuterMarker.java") << """
+            package example;
+
+            public class OuterMarker {}
+        """
+
+        when: "the included build runs standalone first"
+        executer.inDirectory(library)
+        configurationCacheRun("demo")
+
+        then:
+        outputContains("Library action ran")
+
+        when: "the outer build runs next on the same daemon and includes the library build"
+        executer.inDirectory(outer)
+        configurationCacheRun("demo")
+
+        then:
+        outputContains("Library action ran")
     }
 }
