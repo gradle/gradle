@@ -21,6 +21,8 @@ import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.internal.component.external.model.DefaultModuleComponentArtifactMetadata;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Optional;
 
 /**
@@ -41,6 +43,22 @@ public interface ComponentArtifactMetadata {
      * Returns this artifact as an Ivy artifact. This method is here to allow the artifact to be exposed in a backward-compatible way.
      */
     IvyArtifactName getName();
+
+    /**
+     * Returns the type of this artifact. Same as {@code getName().getType()}, but implementations may answer
+     * without computing the full name, which can be expensive for lazily configured artifacts.
+     */
+    default String getType() {
+        return getName().getType();
+    }
+
+    /**
+     * Returns the extension of this artifact. Same as {@code getName().getExtension()}, but implementations may answer
+     * without computing the full name, which can be expensive for lazily configured artifacts.
+     */
+    default @Nullable String getExtension() {
+        return getName().getExtension();
+    }
 
     /**
      * Collects the build dependencies of this artifact, which are required to build this artifact
