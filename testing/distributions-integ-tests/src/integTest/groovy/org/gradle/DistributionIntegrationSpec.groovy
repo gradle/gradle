@@ -56,7 +56,6 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "ant",
         "ant-api",
         "base-asm",
-        "base-diagnostics",
         "base-services",
         "base-services-groovy",
         "build-cache",
