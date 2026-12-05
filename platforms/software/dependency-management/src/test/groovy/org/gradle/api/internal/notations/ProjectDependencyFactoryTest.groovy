@@ -20,8 +20,10 @@ import org.gradle.api.internal.artifacts.DefaultProjectDependencyFactory
 import org.gradle.api.internal.artifacts.dsl.CapabilityNotationParserFactory
 import org.gradle.api.internal.artifacts.dsl.dependencies.ProjectFinder
 import org.gradle.api.internal.project.ProjectIdentity
+import org.gradle.api.internal.project.ProjectPathSuggester
 import org.gradle.api.internal.project.ProjectState
 import org.gradle.api.internal.project.ProjectStateLookup
+import org.gradle.api.problems.internal.ExceptionProblemRegistry
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
@@ -48,7 +50,8 @@ class ProjectDependencyFactoryTest extends Specification {
         TestUtil.objectFactory(),
         AttributeTestUtil.attributesFactory(),
         projectStateLookup,
-        projectFinder
+        projectFinder,
+        new ProjectPathSuggester(TestUtil.problemsService(), new ExceptionProblemRegistry())
     )
     def factory = new ProjectDependencyFactory(depFactory)
 
