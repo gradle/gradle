@@ -16,8 +16,7 @@
 
 package org.gradle.internal.component.resolution.failure.interfaces;
 
-import org.gradle.internal.component.model.ComponentGraphResolveMetadata;
-import org.gradle.internal.component.model.VariantGraphResolveMetadata;
+import org.gradle.api.artifacts.component.ComponentIdentifier;
 
 import java.util.Set;
 
@@ -27,21 +26,28 @@ import java.util.Set;
  * When this failure occurs, we have always selected a component, as the entire graph has been resolved and
  * all components are selected.
  *
+ * @implNote Failures are attached to reported problems as additional data, and the build operation trace
+ * serializes that data as a bean, walking every getter. So these methods return identifiers and names rather
+ * than {@link org.gradle.internal.component.model.ComponentGraphResolveMetadata} and
+ * {@link org.gradle.internal.component.model.VariantGraphResolveMetadata}. Metadata for project components
+ * happens to serialize, but metadata for external module components holds decorated Gradle objects whose
+ * properties refer back to themselves, so serializing it never terminates and the trace cannot be read back.
+ * Add plain values to expose more detail instead of returning metadata.
  * @implSpec This interface is meant only to be extended by other interfaces, it should not
  * be implemented directly.
  */
 public interface GraphNodesValidationFailure extends GraphValidationFailure {
     /**
-     * Gets the metadata for the component state in the graph for the component for which nodes validation failed.
+     * Gets the id of the component containing the nodes that failed validation.
      *
-     * @return the component resolve state for the component containing the nodes failing validation
+     * @return the id of the component containing the nodes failing validation
      */
-    ComponentGraphResolveMetadata getFailingComponent();
+    ComponentIdentifier getFailingComponentId();
 
     /**
-     * Gets the metadata for the resolve states of the nodes in the graph that failed validation.
+     * Gets the names of the nodes in the graph that failed validation.
      *
-     * @return the set of resolve states for the nodes that failed validation
+     * @return the names of the nodes that failed validation
      */
-    Set<VariantGraphResolveMetadata> getFailingNodes();
+    Set<String> getFailingNodeNames();
 }
