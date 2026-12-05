@@ -221,6 +221,11 @@ public class DefaultProblemBuilder implements ProblemBuilderInternal {
     }
 
     @Override
+    public ProblemBuilderInternal severity(Severity severity) {
+        return internalSeverity(severity);
+    }
+
+    @Override
     public ProblemBuilderInternal internalSeverity(Severity severity) {
         this.severity = severity;
         return this;

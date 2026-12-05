@@ -30,6 +30,7 @@ import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.ProblemSpec;
 import org.gradle.api.problems.Problems;
 import org.gradle.api.problems.SecondLevelProblemGroup;
+import org.gradle.api.problems.Severity;
 import org.gradle.api.problems.internal.ProblemReporterInternal;
 import org.gradle.api.problems.internal.ProblemSpecInternal;
 
@@ -192,6 +193,7 @@ public class DiagnosticToProblemListener implements DiagnosticListener<JavaFileO
 
     @VisibleForTesting
     void buildProblem(Diagnostic<? extends JavaFileObject> diagnostic, ProblemSpecInternal spec) {
+        spec.severity(severityFor(diagnostic.getKind()));
         maybeAddSolution(diagnostic, spec);
         addLocations(diagnostic, spec);
 
@@ -225,6 +227,17 @@ public class DiagnosticToProblemListener implements DiagnosticListener<JavaFileO
 
     private static void addDetails(String formattedMessage, ProblemSpec spec) {
         spec.details(formattedMessage);
+    }
+
+    /**
+     * Maps a javac diagnostic kind to a problem severity.
+     * <p>
+     * Only real errors are errors. Warnings, mandatory warnings and notes are warnings:
+     * there is no lower severity, and reporting them as warnings matches what is reported
+     * when the compilation succeeds.
+     */
+    private static Severity severityFor(Diagnostic.Kind kind) {
+        return kind == Diagnostic.Kind.ERROR ? Severity.ERROR : Severity.WARNING;
     }
 
     private static void maybeAddSolution(Diagnostic<? extends JavaFileObject> diagnostic, ProblemSpec spec) {
