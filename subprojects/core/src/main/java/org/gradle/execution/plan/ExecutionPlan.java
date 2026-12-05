@@ -18,6 +18,7 @@ package org.gradle.execution.plan;
 
 import org.gradle.api.Describable;
 import org.gradle.api.Task;
+import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.api.specs.Spec;
 
 import javax.annotation.concurrent.NotThreadSafe;
@@ -32,22 +33,30 @@ import java.util.function.Consumer;
  */
 @NotThreadSafe
 public interface ExecutionPlan extends Describable, Closeable {
-    void addFilter(Spec<? super Task> filter);
 
-    void setContinueOnFailure(boolean continueOnFailure);
+    void addFilter(Spec<? super Task> filter);
 
     void setScheduledWork(ScheduledWork work);
 
     /**
      * Adds an entry task to the execution plan. If called multiple times then execution plan follows the method invocation order.
-     *
      */
     void addEntryTask(Task task);
+
+    /**
+     * Adds an entry node to the execution plan. If called multiple times then execution plan follows the method invocation order.
+     */
+    void addEntryNode(Node node);
 
     /**
      * Adds entry tasks to the execution plan. No ordering can be assumed between the elements of the target collection. If called multiple times then execution plan follows the method invocation order.
      */
     void addEntryTasks(Collection<? extends Task> tasks);
+
+    /**
+     * Adds the work specified by the given task dependency container as entry nodes to this execution plan.
+     */
+    void addEntryWork(TaskDependencyContainer dependencies);
 
     /**
      * Returns a snapshot of the current contents of this plan. Note that this plan is mutable, so the contents may later change.
@@ -61,8 +70,15 @@ public interface ExecutionPlan extends Describable, Closeable {
 
     /**
      * Finalizes this plan once all nodes have been added. Must be called after {@link #determineExecutionPlan()}.
+     *
+     * @param continueOnFailure If true, continues executing work after any node fails.
+     * @param continueOnVerificationFailure If true, continues executing work after a node fails with a
+     * {@link org.gradle.api.tasks.VerificationException}, even when {@code continueOnFailure} is not set.
      */
-    FinalizedExecutionPlan finalizePlan();
+    FinalizedExecutionPlan finalizePlan(
+        boolean continueOnFailure,
+        boolean continueOnVerificationFailure
+    );
 
     /**
      * Invokes the given action when a task completes (as per {@link Node#isComplete()}). Does nothing for tasks that have already completed.
@@ -74,4 +90,5 @@ public interface ExecutionPlan extends Describable, Closeable {
      */
     @Override
     void close();
+
 }

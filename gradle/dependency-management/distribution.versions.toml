@@ -1,22 +1,22 @@
 # some versions are in shared-versions.properties
 [versions]
 ant = "1.10.17!!"
-awsS3 = "1.12.780!!"
-bouncycastle = "1.84!!"
+awsS3 = "2.57.12!!"
+bouncycastle = "1.86!!"
 commonsCodec = "1.18.0!!"
 commonsCompress = "1.28.0!!"
 commonsHttpclient = "4.5.14!!"
 commonsIo = "2.20.0!!"
 commonsLang = "3.20.0!!"
-configurationCacheReport = "1.34!!"
+configurationCacheReport = "1.36!!"
 fastutil = "8.5.2!!"
-gcs = "v1-rev20220705-1.32.1!!"
-googleApiClient = "1.34.0!!" # our GCS version requires 1.34.0
+googleApiClient = "1.34.0!!" # our googleApiServicesStorage version requires 1.34.0
+googleApiServicesStorage = "v1-rev20220705-1.32.1!!"
 googleHttpClient = "1.42.2!!" # Covers googleHttpClient, googleHttpClientGson, googleHttpClientApacheV2, our Google API Client version requires it
 googleOauthClient = "1.34.1!!" # our Google API Client version requires 1.34.1
 gradleFileEvents = "0.2.8!!"
-gson = "2.13.1!!"
-guava = "33.4.6-jre"
+gson = "2.14.0!!"
+guava = "33.8.0-jre!!"
 httpcore = "4.4.16!!"
 inject = "1!!"
 ivy = "2.5.3!!"
@@ -32,24 +32,32 @@ jnr = "0.10.4!!"
 joda = "2.14.0!!"
 jquery = "3.7.1!!" # used in resoures
 jsch = "0.2.16!!"
-jsoup = "1.22.2!!"
+jsoup = "1.23.2!!"
 jspecify = "1.0.0!!"
 jsr305 = "3.0.2!!"
-kotlin = "2.4.10!!"
+kotlin = "2.4.21!!"
 kotlinxSerialization = "1.11.0!!"
 kryo = "2.24.0!!"
 minlog = "1.2!!"
-nativePlatform = "0.22-milestone-29!!"
+nativePlatform = "0.22-milestone-31!!"
 objenesis = "2.6!!" # transitive dependency of kryo
 plexusCipher = "2.0!!"
 plexusInterpolation = "1.26!!"
 plexusSecDispatcher = "2.0!!"
 plexusUtils = "3.6.1!!"
-plist = "1.27!!"
+plist = "1.31!!"
 slf4j = "2.0.17!!"
 snakeyaml = "2.6!!"
-sshd = "2.15.0!!"
+sshd = "2.20.1!!"
 tomlj = "1.0.0!!"
+
+
+# The version of the kotlin-dsl plugins that the built distribution requests, for example in plugins { `kotlin-dsl` }.
+# It must be a published version that uses the kotlin version above.
+# It is not the version that this checkout publishes (see platforms/dsl/kotlin-dsl-plugins), nor the one that this build uses (see the wrapper).
+# Most tests use the locally built plugins instead. Gradleception uses this version, and fails while it is not published.
+# See platforms/dsl/kotlin-dsl-plugins/README.md.
+kotlinDslPlugins = "6.7.13!!"
 
 [libraries]
 ant = { group = "org.apache.ant", name = "ant", version.ref = "ant" }
@@ -57,10 +65,19 @@ antLauncher = { group = "org.apache.ant", name = "ant-launcher", version.ref = "
 asm = { group = "org.ow2.asm", name = "asm", version.ref = "asm" }
 asmCommons = { group = "org.ow2.asm", name = "asm-commons", version.ref = "asm" }
 asmTree = { group = "org.ow2.asm", name = "asm-tree", version.ref = "asm" }
-awsS3Core = { group = "com.amazonaws", name = "aws-java-sdk-core", version.ref = "awsS3" }
-awsS3Kms = { group = "com.amazonaws", name = "aws-java-sdk-kms", version.ref = "awsS3" }
-awsS3S3 = { group = "com.amazonaws", name = "aws-java-sdk-s3", version.ref = "awsS3" }
-awsS3Sts = { group = "com.amazonaws", name = "aws-java-sdk-sts", version.ref = "awsS3" }
+awsApacheHttpClient = { group = "software.amazon.awssdk", name = "apache-client", version.ref = "awsS3" }
+awsS3S3 = { group = "software.amazon.awssdk", name = "s3", version.ref = "awsS3" }
+awsS3Sso = { group = "software.amazon.awssdk", name = "sso", version.ref = "awsS3" }
+awsS3SsoOidc = { group = "software.amazon.awssdk", name = "ssooidc", version.ref = "awsS3" }
+awsS3Sts = { group = "software.amazon.awssdk", name = "sts", version.ref = "awsS3" }
+awsSdkAuth = { group = "software.amazon.awssdk", name = "auth", version.ref = "awsS3" }
+awsSdkAwsCore = { group = "software.amazon.awssdk", name = "aws-core", version.ref = "awsS3" }
+awsSdkCore = { group = "software.amazon.awssdk", name = "sdk-core", version.ref = "awsS3" }
+awsSdkHttpClientSpi = { group = "software.amazon.awssdk", name = "http-client-spi", version.ref = "awsS3" }
+awsSdkProfiles = { group = "software.amazon.awssdk", name = "profiles", version.ref = "awsS3" }
+awsSdkRegions = { group = "software.amazon.awssdk", name = "regions", version.ref = "awsS3" }
+awsSdkRetries = { group = "software.amazon.awssdk", name = "retries", version.ref = "awsS3" }
+awsSdkRetriesSpi = { group = "software.amazon.awssdk", name = "retries-spi", version.ref = "awsS3" }
 bouncycastlePgp = { group = "org.bouncycastle", name = "bcpg-jdk18on", version.ref = "bouncycastle" }
 bouncycastleProvider = { group = "org.bouncycastle", name = "bcprov-jdk18on", version.ref = "bouncycastle" }
 commonsCodec = { group = "commons-codec", name = "commons-codec", version.ref = "commonsCodec" }
@@ -69,10 +86,11 @@ commonsHttpclient = { group = "org.apache.httpcomponents", name = "httpclient", 
 commonsIo = { group = "commons-io", name = "commons-io", version.ref = "commonsIo" }
 commonsLang = { group = "org.apache.commons", name = "commons-lang3", version.ref = "commonsLang" }
 configurationCacheReport = { group = "org.gradle.buildtool.internal", name = "configuration-cache-report", version.ref = "configurationCacheReport" }
+configurationCacheReportFixtures = { group = "org.gradle.buildtool.internal", name = "configuration-cache-report-fixtures", version.ref = "configurationCacheReport" }
 errorProneAnnotations = { group = "com.google.errorprone", name = "error_prone_annotations", version.ref = "errorProne" }
 fastutil = { group = "it.unimi.dsi", name = "fastutil", version.ref = "fastutil" }
-gcs = { group = "com.google.apis", name = "google-api-services-storage", version.ref = "gcs" }
 googleApiClient = { group = "com.google.api-client", name = "google-api-client", version.ref = "googleApiClient" }
+googleApiServicesStorage = { group = "com.google.apis", name = "google-api-services-storage", version.ref = "googleApiServicesStorage" }
 googleHttpClient = { group = "com.google.http-client", name = "google-http-client", version.ref = "googleHttpClient" }
 googleHttpClientApacheV2 = { group = "com.google.http-client", name = "google-http-client-apache-v2", version.ref = "googleHttpClient" }
 googleHttpClientGson = { group = "com.google.http-client", name = "google-http-client-gson", version.ref = "googleHttpClient" }
@@ -123,8 +141,10 @@ kotlinAssignmentCompilerEmbeddable = { group = "org.jetbrains.kotlin", name = "k
 kotlinBuildToolsApi = { group = "org.jetbrains.kotlin", name = "kotlin-build-tools-api", version.ref = "kotlin" }
 kotlinBuildToolsImpl = { group = "org.jetbrains.kotlin", name = "kotlin-build-tools-impl", version.ref = "kotlin" }
 kotlinCompilerEmbeddable = { group = "org.jetbrains.kotlin", name = "kotlin-compiler-embeddable", version.ref = "kotlin" }
+kotlinCompilerRunner = { group = "org.jetbrains.kotlin", name = "kotlin-compiler-runner", version.ref = "kotlin" }
 kotlinGradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlinGradlePluginApi = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin-api", version.ref = "kotlin" }
+kotlinGradlePluginAnnotations = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin-annotations", version.ref = "kotlin" }
 kotlinMetadataJvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlin" }
 kotlinReflect = { group = "org.jetbrains.kotlin", name = "kotlin-reflect", version.ref = "kotlin" }
 kotlinSamWithReceiver = { group = "org.jetbrains.kotlin", name = "kotlin-sam-with-receiver", version.ref = "kotlin" }
@@ -136,6 +156,7 @@ kotlinScriptingCompilerImplEmbeddable = { group = "org.jetbrains.kotlin", name =
 kotlinScriptingJvm = { group = "org.jetbrains.kotlin", name = "kotlin-scripting-jvm", version.ref = "kotlin" }
 kotlinScriptingJvmHost = { group = "org.jetbrains.kotlin", name = "kotlin-scripting-jvm-host", version.ref = "kotlin" }
 kotlinStdlib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib", version.ref = "kotlin" }
+kotlinToolingCore = { group = "org.jetbrains.kotlin", name = "kotlin-tooling-core", version.ref = "kotlin" }
 kotlinxCoroutinesJvm = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core-jvm", version.ref = "kotlinCoroutines" }
 kotlinxSerializationCore = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 kotlinxSerializationJson = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
@@ -148,13 +169,14 @@ maven3SettingsBuilder = { group = "org.apache.maven", name = "maven-settings-bui
 minlog = { group = "com.esotericsoftware.minlog", name = "minlog", version.ref = "minlog" }
 nativePlatform = { group = "net.rubygrapefruit", name = "native-platform", version.ref = "nativePlatform" }
 objenesis = { group = "org.objenesis", name = "objenesis", version.ref = "objenesis" }
-plexusCipher = { group = "org.sonatype.plexus", name = "plexus-cipher", version.ref = "plexusCipher" }
+plexusCipher = { group = "org.codehaus.plexus", name = "plexus-cipher", version.ref = "plexusCipher" }
 plexusInterpolation = { group = "org.codehaus.plexus", name = "plexus-interpolation", version.ref = "plexusInterpolation" }
 plexusSecDispatcher = { group = "org.codehaus.plexus", name = "plexus-sec-dispatcher", version.ref = "plexusSecDispatcher" }
 plexusUtils = { group = "org.codehaus.plexus", name = "plexus-utils", version.ref = "plexusUtils" }
 plist = { group = "com.googlecode.plist", name = "dd-plist", version.ref = "plist" }
 slf4jApi = { group = "org.slf4j", name = "slf4j-api", version.ref = "slf4j" }
 snakeyaml = { group = "org.yaml", name = "snakeyaml", version.ref = "snakeyaml" }
+sshdCommon = { group = "org.apache.sshd", name = "sshd-common", version.ref = "sshd" }
 sshdCore = { group = "org.apache.sshd", name = "sshd-core", version.ref = "sshd" }
 sshdOsgi = { group = "org.apache.sshd", name = "sshd-osgi", version.ref = "sshd" } # It contains sshd-core and sshd-common classes
 sshdScp = { group = "org.apache.sshd", name = "sshd-scp", version.ref = "sshd" }

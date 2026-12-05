@@ -17,6 +17,7 @@
 package org.gradle.internal.build.event.types;
 
 import org.gradle.tooling.internal.protocol.events.InternalScriptPluginIdentifier;
+import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 import java.net.URI;
@@ -42,7 +43,7 @@ public class DefaultScriptPluginIdentifier implements InternalScriptPluginIdenti
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

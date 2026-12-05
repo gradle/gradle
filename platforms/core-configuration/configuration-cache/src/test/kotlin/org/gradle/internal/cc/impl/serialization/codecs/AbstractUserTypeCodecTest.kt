@@ -37,10 +37,11 @@ import org.gradle.internal.reflection.access.ObjectOpener
 import org.gradle.internal.serialize.FlushableEncoder
 import org.gradle.internal.serialize.beans.services.DefaultBeanStateWriterLookup
 import org.gradle.internal.serialize.beans.services.test.beanStateReaderLookupForTesting
-import org.gradle.internal.serialize.codecs.core.jos.JavaSerializationEncodingLookup
+import org.gradle.internal.serialize.codecs.core.jos.JavaObjectSerializationCodec
 import org.gradle.internal.serialize.graph.Codec
 import org.gradle.internal.serialize.graph.DefaultReadContext
 import org.gradle.internal.serialize.graph.DefaultWriteContext
+import org.gradle.internal.serialize.graph.IsolateOwner
 import org.gradle.internal.serialize.graph.MutableIsolateContext
 import org.gradle.internal.serialize.graph.runReadOperation
 import org.gradle.internal.serialize.graph.runWriteOperation
@@ -70,8 +71,8 @@ abstract class AbstractUserTypeCodecTest {
                         problems += problem
                     }
 
-                    override fun onError(trace: PropertyTrace, error: Exception, message: StructuredMessageBuilder) {
-                        onProblem(PropertyProblem(trace, StructuredMessage.build(message), error))
+                    override fun onError(trace: PropertyTrace, name: String, error: Exception, message: StructuredMessageBuilder) {
+                        onProblem(PropertyProblem(trace, name, StructuredMessage.build(message), error))
                     }
 
                     override fun onExecutionTimeProblem(problem: PropertyProblem) {
@@ -85,10 +86,11 @@ abstract class AbstractUserTypeCodecTest {
     fun <T : Any> configurationCacheRoundtripOf(
         graph: T,
         codec: Codec<Any?> = userTypesCodec(),
-        integrityCheck: Boolean = false
+        integrityCheck: Boolean = false,
+        readIsolateOwner: IsolateOwner = IsolateOwners.OwnerGradle(mock())
     ): T =
         writeToByteArray(graph, codec, integrityCheck)
-            .let { readFromByteArray(it, codec, integrityCheck)!! }
+            .let { readFromByteArray(it, codec, integrityCheck, readIsolateOwner)!! }
             .uncheckedCast()
 
     internal
@@ -126,18 +128,24 @@ abstract class AbstractUserTypeCodecTest {
     }
 
     internal
-    fun readFromByteArray(bytes: ByteArray, codec: Codec<Any?>, integrityCheck: Boolean = false) =
-        readFrom(ByteArrayInputStream(bytes), codec, loggingProblemsListener(), integrityCheck)
+    fun readFromByteArray(
+        bytes: ByteArray,
+        codec: Codec<Any?>,
+        integrityCheck: Boolean = false,
+        isolateOwner: IsolateOwner = IsolateOwners.OwnerGradle(mock())
+    ) =
+        readFrom(ByteArrayInputStream(bytes), codec, loggingProblemsListener(), integrityCheck, isolateOwner)
 
     private
     fun readFrom(
         inputStream: ByteArrayInputStream,
         codec: Codec<Any?>,
         problemsListener: ProblemsListener,
-        integrityCheck: Boolean = false
+        integrityCheck: Boolean,
+        isolateOwner: IsolateOwner
     ) =
         readContextFor(inputStream, codec, problemsListener, integrityCheck).run {
-            withIsolateMock(codec) {
+            withIsolate(isolateOwner, codec) {
                 runReadOperation {
                     read()
                 }
@@ -190,7 +198,7 @@ abstract class AbstractUserTypeCodecTest {
             println(problem)
         }
 
-        override fun onError(trace: PropertyTrace, error: Exception, message: StructuredMessageBuilder) {
+        override fun onError(trace: PropertyTrace, name: String, error: Exception, message: StructuredMessageBuilder) {
             throw ConfigurationCacheError(StructuredMessage.build(message).render(), error)
         }
 
@@ -217,6 +225,7 @@ abstract class AbstractUserTypeCodecTest {
         fileSystemOperations = mock(),
         inputFingerprinter = mock(),
         buildOperationRunner = mock(),
+        buildOperationExecutor = mock(),
         classLoaderHierarchyHasher = mock(),
         isolatableFactory = mock(),
         managedFactoryRegistry = mock(),
@@ -229,10 +238,9 @@ abstract class AbstractUserTypeCodecTest {
         patternSetFactory = mock(),
         fileOperations = mock(),
         fileFactory = mock(),
-        includedTaskGraph = mock(),
         buildStateRegistry = mock(),
         documentationRegistry = mock(),
-        javaSerializationEncodingLookup = JavaSerializationEncodingLookup(ObjectOpener.agentless()),
+        javaObjectSerializationCodec = JavaObjectSerializationCodec(ObjectOpener.agentless()),
         transformStepNodeFactory = mock(),
         problems = mock(),
         taskDependencyFactory = mock(),

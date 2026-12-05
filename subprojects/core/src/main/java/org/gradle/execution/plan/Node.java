@@ -19,9 +19,11 @@ package org.gradle.execution.plan;
 import com.google.common.annotations.VisibleForTesting;
 import org.gradle.api.Action;
 import org.gradle.api.internal.project.ProjectInternal;
+import org.gradle.api.internal.tasks.NodeExecutionContext;
 import org.gradle.api.tasks.VerificationException;
 import org.gradle.execution.plan.edges.DependencyNodesSet;
 import org.gradle.execution.plan.edges.DependentNodesSet;
+import org.gradle.internal.exceptions.MultiCauseException;
 import org.gradle.internal.resources.ResourceLock;
 import org.jspecify.annotations.Nullable;
 
@@ -251,10 +253,30 @@ public abstract class Node {
     /**
      * Whether this node failed with a verification failure.
      *
-     * @return true if failed and threw {@link VerificationException}, false otherwise
+     * @return true if failed and threw only {@link VerificationException}s, false otherwise
      */
     public boolean isVerificationFailure() {
-        return getNodeFailure() != null && getNodeFailure().getCause() instanceof VerificationException;
+        Throwable failure = getNodeFailure();
+        return failure != null && isVerificationFailure(failure.getCause());
+    }
+
+    private static boolean isVerificationFailure(@Nullable Throwable failure) {
+        if (failure instanceof VerificationException) {
+            return true;
+        }
+        if (!(failure instanceof MultiCauseException)) {
+            return false;
+        }
+        List<? extends Throwable> causes = ((MultiCauseException) failure).getCauses();
+        if (causes.isEmpty()) {
+            return false;
+        }
+        for (Throwable cause : causes) {
+            if (!isVerificationFailure(cause)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public boolean isFailed() {
@@ -281,6 +303,8 @@ public abstract class Node {
      */
     @Nullable
     public abstract Throwable getNodeFailure();
+
+    public abstract void execute(NodeExecutionContext context);
 
     public void startExecution(Consumer<Node> nodeStartAction) {
         assert state == ExecutionState.SHOULD_RUN && allDependenciesComplete() && allDependenciesSuccessful();
@@ -605,16 +629,16 @@ public abstract class Node {
     }
 
     /**
-     * Returns the project state that this node requires mutable access to, if any.
+     * Returns the resource that this node requires to be acquired before executing, if any.
      */
     @Nullable
-    public ResourceLock getProjectToLock() {
+    public ResourceLock getResourceToLock() {
         return null;
     }
 
     /**
      * Returns the project which this node belongs to, and requires access to the execution services of.
-     * Returning non-null does not imply that the project must be locked when this node executes. Use {@link #getProjectToLock()} instead for that.
+     * Returning non-null does not imply that the project must be locked when this node executes. Use {@link #getResourceToLock()} instead for that.
      *
      * TODO - this should return some kind of abstract 'action context' instead of a mutable project.
      */
@@ -634,7 +658,14 @@ public abstract class Node {
         return Collections.emptyList();
     }
 
+    /**
+     * The display name of this node for use in user-facing messages.
+     */
+    public abstract String getDisplayName();
+
     @Override
-    public abstract String toString();
+    public String toString() {
+        return getDisplayName();
+    }
 
 }

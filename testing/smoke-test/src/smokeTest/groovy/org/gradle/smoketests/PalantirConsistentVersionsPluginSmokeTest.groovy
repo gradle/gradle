@@ -43,7 +43,7 @@ class PalantirConsistentVersionsPluginSmokeTest extends AbstractSmokeTest {
                 implementation("com.google.guava:guava")
             }
         """
-        file("versions.props") << "com.google.guava:guava = 17.0"
+        file("versions.props") << "com.google.guava:guava = 33.8.0-jre"
 
         when:
         runner('--write-locks').build()
@@ -55,7 +55,7 @@ class PalantirConsistentVersionsPluginSmokeTest extends AbstractSmokeTest {
         def result = runner("other:dependencies").build()
 
         then:
-        result.output.contains("com.google.guava:guava -> 17.0")
+        result.output.contains("com.google.guava:guava -> 33.8.0-jre")
     }
 
     @Override
@@ -64,6 +64,14 @@ class PalantirConsistentVersionsPluginSmokeTest extends AbstractSmokeTest {
             .expectDeprecationWarning(
                 "Using a Project object as a dependency notation has been deprecated. This will fail with an error in Gradle 10. Please use the project(String) method on DependencyHandler or the createProjectDependency(String) method on DependencyFactory instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#dependency_project_notation",
                 "https://github.com/palantir/gradle-consistent-versions/issues/1637"
+            )
+            // The deprecation warning is expected until https://github.com/palantir/gradle-consistent-versions/issues/1700 is fixed
+            .expectDeprecationWarning(
+                "The Configuration.setVisible(boolean) method has been deprecated. " +
+                    "This is scheduled to be removed in Gradle 11. " +
+                    "Consult the upgrading guide for further information: " +
+                    "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate-visible-property",
+                "https://github.com/palantir/gradle-consistent-versions/issues/1700"
             )
     }
 }

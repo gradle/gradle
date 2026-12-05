@@ -22,10 +22,15 @@ import org.gradle.execution.plan.ExecutionPlanFactory;
 import org.gradle.execution.plan.FinalizedExecutionPlan;
 import org.gradle.execution.taskgraph.TaskExecutionGraphInternal;
 import org.gradle.internal.execution.BuildOutputCleanupRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.function.Consumer;
 
 public class DefaultBuildWorkPreparer implements BuildWorkPreparer {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(DefaultBuildWorkPreparer.class);
+
     private final ExecutionPlanFactory executionPlanFactory;
 
     public DefaultBuildWorkPreparer(ExecutionPlanFactory executionPlanFactory) {
@@ -46,13 +51,20 @@ public class DefaultBuildWorkPreparer implements BuildWorkPreparer {
     @Override
     public FinalizedExecutionPlan finalizeWorkGraph(GradleInternal gradle, ExecutionPlan plan) {
         TaskExecutionGraphInternal taskGraph = gradle.getTaskGraph();
-        if (gradle.getStartParameter().isContinueOnFailure()) {
-            plan.setContinueOnFailure(true);
+        FinalizedExecutionPlan finalizedExecutionPlan = plan.finalizePlan(
+            gradle.getStartParameter().isContinueOnFailure(),
+            gradle.getStartParameter().isContinueOnVerificationFailure()
+        );
+
+        if (LOGGER.isInfoEnabled()) {
+            LOGGER.info("Tasks to be executed: {}", plan.getContents().getTasks());
+            LOGGER.info("Tasks that were excluded: {}", plan.getContents().getFilteredTasks());
         }
-        FinalizedExecutionPlan finalizedExecutionPlan = plan.finalizePlan();
+
         taskGraph.populate(finalizedExecutionPlan);
         BuildOutputCleanupRegistry buildOutputCleanupRegistry = gradle.getServices().get(BuildOutputCleanupRegistry.class);
         buildOutputCleanupRegistry.resolveOutputs();
         return finalizedExecutionPlan;
     }
+
 }

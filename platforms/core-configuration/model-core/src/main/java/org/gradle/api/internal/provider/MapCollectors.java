@@ -20,6 +20,7 @@ import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableMap;
 import org.gradle.api.internal.lambdas.SerializableLambdas;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
 
@@ -63,7 +64,7 @@ public class MapCollectors {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

@@ -15,6 +15,7 @@ dependencies {
     compileOnly(projects.reporting)
     compileOnly(libs.groovy)
     compileOnly(projects.codeQuality)
+    compileOnly(projects.problemsApi)
 
     compileOnly(libs.jspecify)
 

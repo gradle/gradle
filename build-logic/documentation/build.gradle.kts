@@ -11,17 +11,20 @@ dependencies {
 
     implementation(projects.buildUpdateUtils)
 
-    implementation(buildLibs.gradleGuidesPlugin)
     implementation(buildLibs.javaParserCore)
     implementation(buildLibs.guava)
     implementation(buildLibs.jhighlight) {
         exclude(module = "servlet-api")
     }
     implementation(buildLibs.flexmark)
+    implementation(buildLibs.flexmarkAnchorLink)
+    implementation(buildLibs.flexmarkTables)
     implementation(buildLibs.gson)
+    implementation(buildLibs.jsoup)
     implementation(buildLibs.commonsLang3)
     implementation(buildLibs.asciidoctor)
     implementation(buildLibs.asciidoctorJvm)
+    implementation(platform(buildLibs.nettyBom))
     implementation(buildLibs.dokkaPlugin)
     implementation(buildLibs.jspecify)
 
@@ -33,6 +36,10 @@ gradlePlugin {
         register("gradleDocumentation") {
             id = "gradlebuild.documentation"
             implementationClass = "gradlebuild.docs.GradleBuildDocumentationPlugin"
+        }
+        register("gradleSnippetsTesting") {
+            id = "gradlebuild.docs-snippets-testing"
+            implementationClass = "gradlebuild.docs.GradleSnippetsTestingPlugin"
         }
     }
 }

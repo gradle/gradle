@@ -17,6 +17,7 @@
 package org.gradle.model.internal.type;
 
 import com.google.common.collect.ImmutableList;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Array;
 
@@ -54,7 +55,7 @@ class GenericArrayTypeWrapper implements TypeWrapper {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o instanceof GenericArrayTypeWrapper) {
             GenericArrayTypeWrapper that = (GenericArrayTypeWrapper) o;
             return this == that || componentType.equals(that.componentType);

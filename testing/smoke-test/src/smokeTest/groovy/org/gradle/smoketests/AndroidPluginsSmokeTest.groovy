@@ -47,6 +47,7 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
 
         and:
         def abiChange = androidLibraryAndApplicationBuild(agpVersion)
+        def expectSetVisible = VersionNumber.parse(agpVersion).baseVersion < VersionNumber.parse("9.6.0")
 
         and:
         def runner = agpRunner(agpVersion,
@@ -58,6 +59,7 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
         def result = runner
             .deprecations(AndroidDeprecations) {
                 expectProjectDependencyNotationDeprecationIf(VersionNumber.parse(agpVersion).baseVersion < VersionNumber.parse("9.3.0"))
+                expectSetVisibleDeprecationIf(expectSetVisible)
             }
             .build()
 
@@ -78,6 +80,7 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
         result = runner
             .deprecations(AndroidDeprecations) {
                 expectProjectDependencyNotationDeprecationIf(GradleContextualExecuter.isNotConfigCache() && VersionNumber.parse(agpVersion).baseVersion < VersionNumber.parse("9.3.0"))
+                expectSetVisibleDeprecationIf(expectSetVisible && GradleContextualExecuter.isNotConfigCache())
             }
             .build()
 
@@ -97,6 +100,7 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
         result = runner
             .deprecations(AndroidDeprecations) {
                 expectProjectDependencyNotationDeprecationIf(GradleContextualExecuter.isNotConfigCache() && VersionNumber.parse(agpVersion).baseVersion < VersionNumber.parse("9.3.0"))
+                expectSetVisibleDeprecationIf(expectSetVisible && GradleContextualExecuter.isNotConfigCache())
             }
             .build()
 
@@ -115,11 +119,13 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
         agpRunner(agpVersion, 'clean')
             .deprecations(AndroidDeprecations) {
                 expectProjectDependencyNotationDeprecationIf(VersionNumber.parse(agpVersion).baseVersion < VersionNumber.parse("9.3.0"))
+                expectSetVisibleDeprecationIf(expectSetVisible)
             }
             .build()
         result = runner
             .deprecations(AndroidDeprecations) {
                 expectProjectDependencyNotationDeprecationIf(GradleContextualExecuter.isNotConfigCache() && VersionNumber.parse(agpVersion).baseVersion < VersionNumber.parse("9.3.0"))
+                expectSetVisibleDeprecationIf(expectSetVisible && GradleContextualExecuter.isNotConfigCache())
             }.build()
 
         then:
@@ -198,7 +204,7 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
                 repositories {
                     ${googleRepository()}
                     ${mavenCentralRepository()}
-                    gradlePluginPortal()
+                    ${gradlePluginRepositoryDefinition()}
                 }
             }
             dependencyResolutionManagement {
@@ -367,8 +373,8 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
         settingsFile << """
             pluginManagement {
                 repositories {
-                    gradlePluginPortal()
-                    google()
+                    ${gradlePluginRepositoryDefinition()}
+                    ${googleRepositoryDefinition()}
                 }
                 resolutionStrategy.eachPlugin {
                     if (pluginRequest.id.id.startsWith('com.android')) {

@@ -32,7 +32,6 @@ import org.gradle.api.plugins.ExtensionAware;
 import org.gradle.api.plugins.PluginAware;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.services.BuildServiceRegistry;
-import org.gradle.api.services.GradleService;
 import org.gradle.internal.HasInternalProtocol;
 import org.gradle.internal.accesscontrol.ForExternalUse;
 import org.gradle.internal.service.scopes.Scope;
@@ -235,6 +234,9 @@ public interface Gradle extends PluginAware, ExtensionAware {
      * The settings object is fully configured and is ready to use to load the build projects. The
      * {@link org.gradle.api.initialization.Settings} object is passed to the closure as a parameter.
      *
+     * <p>If you call this method within a <code>settingsEvaluated</code> closure, the passed closure executes after
+     * all previously added <code>settingsEvaluated</code> closures finish executing.</p>
+     *
      * @param closure The closure to execute.
      * @since 0.9
      */
@@ -244,6 +246,9 @@ public interface Gradle extends PluginAware, ExtensionAware {
      * Adds an action to be called when the build settings have been loaded and evaluated.
      *
      * The settings object is fully configured and is ready to use to load the build projects.
+     *
+     * <p>If you call this method within a <code>settingsEvaluated</code> action, the passed action executes after
+     * all previously added <code>settingsEvaluated</code> actions finish executing.</p>
      *
      * @param action The action to execute.
      * @since 3.4
@@ -441,21 +446,4 @@ public interface Gradle extends PluginAware, ExtensionAware {
      */
     @Incubating
     ProviderFactory getProviders();
-
-    /**
-     * Looks up a service provided by Gradle for use in init scripts and {@link Gradle} plugins.
-     *
-     * <p>The services available for lookup are the Gradle types that implement {@link GradleService}.</p>
-     *
-     * <p>This method does not provide access to {@link org.gradle.api.services.BuildService shared build services};
-     * use {@link #getSharedServices()} to access those.</p>
-     *
-     * @param serviceType the type of the service to look up
-     * @param <T> the service type
-     * @return the service instance. Never returns null.
-     * @throws org.gradle.api.InvalidUserDataException when the given type is not one of the services available in this scope
-     * @since 9.8.0
-     */
-    @Incubating
-    <T extends GradleService> T service(Class<T> serviceType);
 }

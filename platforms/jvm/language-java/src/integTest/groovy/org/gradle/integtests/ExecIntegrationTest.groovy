@@ -26,8 +26,10 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.daemon.DaemonClientFixture
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
+import org.gradle.process.ShellScript
 import org.gradle.process.TestExecHttpServer
 import org.gradle.process.TestJavaMain
+import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
@@ -328,6 +330,34 @@ class ExecIntegrationTest extends AbstractIntegrationSpec {
         ]
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/38787")
+    def "execOperations.exec can redirect error output to the default standard output"() {
+        given:
+        def script = ShellScript.builder()
+            .printTextToStdErr("Written to stderr by the process")
+            .writeTo(testDirectory, "stderr-only")
+
+        buildFile << """
+            def execOperations = services.get(ExecOperations)
+            tasks.register("run") {
+                doLast {
+                    execOperations.exec {
+                        it.commandLine(${ShellScript.cmdToVarargLiterals(script.commandLine)})
+                        it.errorOutput = it.standardOutput
+                    }
+                }
+            }
+        """
+
+        when:
+        succeeds("run")
+
+        then:
+        // The script writes to stderr only, so this text reaches stdout only if the redirect worked.
+        outputContains("Written to stderr by the process")
+        !result.hasErrorOutput("Written to stderr by the process")
+    }
+
     @Issue("https://github.com/gradle/gradle/issues/31282")
     @Requires(OsTestPreconditions.NotWindows)
     def "running multiple tasks that fork processes is multi-thread safe"() {
@@ -474,11 +504,18 @@ class ExecIntegrationTest extends AbstractIntegrationSpec {
 
         when:
         client.kill()
-        callGet("http://127.0.0.1:$port/test")
 
         then:
-        def e = thrown(ConnectException)
-        e.message.contains("Connection refused")
+        // The daemon notices the client disconnect, cancels the build and stops the child
+        // process asynchronously after the client has exited, so wait for the server to go away.
+        ConcurrentTestUtil.poll(30) {
+            try {
+                callGet("http://127.0.0.1:$port/test")
+                assert false: "Process started by execOperations.$method is still running after the build was cancelled"
+            } catch (ConnectException e) {
+                assert e.message.contains("Connection refused")
+            }
+        }
 
         where:
         method     | configuration

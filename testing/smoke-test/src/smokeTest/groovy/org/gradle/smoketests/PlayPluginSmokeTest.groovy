@@ -46,7 +46,7 @@ class PlayPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
             dependencies {
                 implementation "com.typesafe.play:play-guice_2.12:2.6.15"
                 implementation 'commons-lang:commons-lang:2.6'
-                testImplementation "com.google.guava:guava:17.0"
+                testImplementation "com.google.guava:guava:33.8.0-jre"
                 testImplementation "org.scalatestplus.play:scalatestplus-play_2.12:3.1.2"
                 implementation "ch.qos.logback:logback-classic:1.2.3"
             }
@@ -86,5 +86,18 @@ class PlayPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
     @Override
     List<String> getSubprojectExtensionDeprecations(String testedPluginId, String version) {
         [parentMethodInvocationDeprecation('play')]
+    }
+
+    @Override
+    SmokeTestGradleRunner runner(String... tasks) {
+        // The playframework plugin calls the deprecated Configuration.setVisible(boolean) method
+        return super.runner(tasks)
+            .expectDeprecationWarning(
+                "The Configuration.setVisible(boolean) method has been deprecated. " +
+                    "This is scheduled to be removed in Gradle 11. " +
+                    "Consult the upgrading guide for further information: " +
+                    "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate-visible-property",
+                "https://github.com/gradle/playframework/issues/218"
+            )
     }
 }

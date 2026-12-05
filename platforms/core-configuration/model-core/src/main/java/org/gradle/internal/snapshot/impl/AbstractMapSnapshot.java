@@ -19,6 +19,7 @@ package org.gradle.internal.snapshot.impl;
 import com.google.common.collect.ImmutableList;
 import org.gradle.internal.hash.Hashable;
 import org.gradle.internal.hash.Hasher;
+import org.jspecify.annotations.Nullable;
 
 class AbstractMapSnapshot<T extends Hashable> implements Hashable {
     protected final ImmutableList<MapEntrySnapshot<T>> entries;
@@ -42,7 +43,7 @@ class AbstractMapSnapshot<T extends Hashable> implements Hashable {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

@@ -38,6 +38,7 @@ import org.gradle.model.internal.manage.schema.StructSchema;
 import org.gradle.model.internal.manage.schema.extract.ScalarCollectionModelView;
 import org.gradle.model.internal.type.ModelType;
 import org.gradle.util.internal.ClosureBackedAction;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -103,7 +104,7 @@ public class ManagedModelProjection<M> extends TypeCompatibilityModelProjectionS
                 }
 
                 @Override
-                public boolean equals(Object obj) {
+                public boolean equals(@Nullable Object obj) {
                     if (obj == this) {
                         return true;
                     }

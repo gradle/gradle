@@ -3,6 +3,7 @@ plugins {
     id("gradlebuild.kotlin-dsl-sam-with-receiver")
     id("gradlebuild.kotlin-experimental-contracts")
     id("gradlebuild.cross-version-tests")
+    id("gradlebuild.kotlin-dsl-plugin-bundle-integ-tests")
 }
 
 description = "Configuration cache implementation"
@@ -29,6 +30,7 @@ dependencies {
     api(projects.coreApi)
     api(projects.processServices)
     api(projects.dependencyManagement)
+    api(projects.dependencyManagementResources)
     api(projects.fileTemp)
     api(projects.graphSerialization)
     api(projects.loggingApi)
@@ -53,6 +55,7 @@ dependencies {
     implementation(projects.classpath)
     implementation(projects.coreFlowServicesApi)
     implementation(projects.coreKotlinExtensions)
+    implementation(projects.daemonServices)
     implementation(projects.dependencyManagementSerializationCodecs)
     implementation(projects.encryptionServices)
     implementation(projects.enterpriseOperations)
@@ -80,6 +83,9 @@ dependencies {
     implementation(projects.stdlibSerializationCodecs)
     implementation(projects.toolingApi)
 
+    implementation(libs.configurationCacheReport) {
+        because("The configuration cache report summary is handed to the report writer here")
+    }
     implementation(libs.guava)
     implementation(libs.fastutil)
     implementation(libs.kryo)
@@ -107,6 +113,7 @@ dependencies {
     }
 
     integTestImplementation(projects.cli)
+    integTestImplementation(projects.groovyDsl)
     integTestImplementation(projects.ide)
     integTestImplementation(projects.jvmServices)
     integTestImplementation(projects.launcher)

@@ -1,13 +1,10 @@
 plugins {
     id("gradlebuild.distribution.api-java")
     id("gradlebuild.cross-version-tests")
+    id("gradlebuild.kotlin-dsl-plugin-bundle-integ-tests")
 }
 
 description = "Public and internal 'core' Gradle APIs with implementation"
-
-configurations {
-    register("reports")
-}
 
 dependencies {
     api(projects.ant)
@@ -233,6 +230,7 @@ dependencies {
     testImplementation(testFixtures(projects.logging))
     testImplementation(testFixtures(projects.baseServices))
     testImplementation(testFixtures(projects.baseDiagnostics))
+    testImplementation(projects.helpPlugin)
     testImplementation(testFixtures(projects.processServices))
     testImplementation(testFixtures(projects.snapshots))
     testImplementation(testFixtures(projects.execution))
@@ -247,6 +245,7 @@ dependencies {
     integTestImplementation(projects.launcher)
     integTestImplementation(projects.war)
     integTestImplementation(projects.daemonServices)
+    integTestImplementation(projects.groovyDsl)
     integTestImplementation(libs.jansi)
     integTestImplementation(libs.jetbrainsAnnotations)
     integTestImplementation(testLibs.littleproxy)

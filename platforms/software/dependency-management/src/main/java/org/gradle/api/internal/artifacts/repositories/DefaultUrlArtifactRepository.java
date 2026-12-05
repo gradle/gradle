@@ -21,6 +21,7 @@ import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.artifacts.repositories.UrlArtifactRepository;
 import org.gradle.api.internal.file.FileResolver;
 import org.gradle.internal.deprecation.Documentation;
+import org.gradle.internal.uri.UriDisplay;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.internal.verifier.HttpRedirectVerifier;
@@ -95,10 +96,9 @@ public class DefaultUrlArtifactRepository {
     }
 
     private void throwExceptionDueToInsecureProtocol() throws InvalidUserCodeException {
-        throw new InsecureProtocolException(
+        throw insecureProtocolFailure(
             "Using insecure protocols with repositories, without explicit opt-in, is unsupported.",
-            String.format("Switch %s repository '%s' to redirect to a secure protocol (like HTTPS) or allow insecure protocols.", repositoryType, displayNameSupplier.get()),
-            Documentation.dslReference(UrlArtifactRepository.class, "allowInsecureProtocol").getConsultDocumentationMessage()
+            String.format("Switch %s repository '%s' to redirect to a secure protocol (like HTTPS) or allow insecure protocols.", repositoryType, displayNameSupplier.get())
         );
     }
 
@@ -107,22 +107,35 @@ public class DefaultUrlArtifactRepository {
         if (redirectFrom != null) {
             contextualAdvice = String.format(
                 " '%s' is redirecting to '%s'. ",
-                redirectFrom,
-                redirectLocation
+                UriDisplay.maskUserInfo(redirectFrom),
+                UriDisplay.maskUserInfo(redirectLocation)
             );
         } else {
             contextualAdvice = "";
         }
-        throw new InsecureProtocolException(
+        throw insecureProtocolFailure(
             "Redirecting from secure protocol to insecure protocol, without explicit opt-in, is unsupported." + contextualAdvice,
-            String.format("Switch %s repository '%s' to redirect to a secure protocol (like HTTPS) or allow insecure protocols. ", repositoryType, displayNameSupplier.get()),
-            Documentation.dslReference(UrlArtifactRepository.class, "allowInsecureProtocol").getConsultDocumentationMessage()
+            String.format("Switch %s repository '%s' to redirect to a secure protocol (like HTTPS) or allow insecure protocols. ", repositoryType, displayNameSupplier.get())
         );
     }
 
+    private static InvalidUserCodeException insecureProtocolFailure(String message, String firstResolution) {
+        InvalidUserCodeException failure = new InvalidUserCodeException(message);
+        failure.addResolution(firstResolution);
+        failure.addResolution(Documentation.dslReference(UrlArtifactRepository.class, "allowInsecureProtocol").getConsultDocumentationMessage());
+        return failure;
+    }
+
     HttpRedirectVerifier createRedirectVerifier() {
-        @Nullable
-        URI uri = getUrl();
+        return createRedirectVerifier(getUrl());
+    }
+
+    /**
+     * Builds the verifier against a specific URL rather than the declared one, for repositories
+     * whose requests go somewhere else — a Maven mirror rewrites the URL, and it is the URL
+     * actually contacted that has to be secure.
+     */
+    HttpRedirectVerifier createRedirectVerifier(@Nullable URI uri) {
         return HttpRedirectVerifierFactory
             .create(
                 uri,

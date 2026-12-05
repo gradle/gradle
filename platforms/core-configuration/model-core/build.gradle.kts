@@ -1,6 +1,7 @@
 plugins {
     id("gradlebuild.distribution.api-java")
     id("gradlebuild.jmh")
+    id("gradlebuild.kotlin-dsl-plugin-bundle-integ-tests")
 }
 
 description = "Implementation of configuration model types and annotation metadata handling (Providers, software model, conventions)"
@@ -57,6 +58,7 @@ dependencies {
     testImplementation(projects.resources)
     testImplementation(testFixtures(projects.coreApi))
     testImplementation(testFixtures(projects.languageGroovy))
+    testImplementation(testFixtures(projects.logging))
     testImplementation(testFixtures(projects.modelReflect))
 
     integTestImplementation(projects.platformBase)

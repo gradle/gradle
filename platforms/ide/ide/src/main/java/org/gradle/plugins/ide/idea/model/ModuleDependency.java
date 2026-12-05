@@ -18,6 +18,7 @@ package org.gradle.plugins.ide.idea.model;
 import com.google.common.base.Objects;
 import com.google.common.base.Strings;
 import groovy.util.Node;
+import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -107,11 +108,11 @@ public class ModuleDependency implements Dependency {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
-        if (!getClass().equals(o.getClass())) {
+        if (o == null || !getClass().equals(o.getClass())) {
             return false;
         }
         ModuleDependency that = (ModuleDependency) o;

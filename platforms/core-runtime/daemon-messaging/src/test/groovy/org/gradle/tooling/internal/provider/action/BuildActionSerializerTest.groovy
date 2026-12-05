@@ -16,8 +16,12 @@
 
 package org.gradle.tooling.internal.provider.action
 
+import org.gradle.internal.classloader.SystemClassLoaderSpec
+import org.gradle.tooling.internal.provider.serialization.ClassLoaderDetails
 import org.gradle.api.internal.StartParameterInternal
 import org.gradle.internal.build.event.BuildEventSubscriptions
+import org.gradle.internal.buildoption.Option
+import org.gradle.internal.deprecation.DeprecationLogger
 import org.gradle.internal.serialize.SerializerSpec
 import org.gradle.tooling.events.OperationType
 import org.gradle.tooling.events.test.internal.DefaultDebugOptions
@@ -48,7 +52,8 @@ class BuildActionSerializerTest extends SerializerSpec {
     def "serializes #buildOptionName boolean build option"() {
         def startParameter = new StartParameterInternal()
         boolean expectedValue = !startParameter."${buildOptionName}"
-        startParameter."${buildOptionName}" = expectedValue
+        // setBuildCacheEnabled is deprecated
+        DeprecationLogger.whileDisabled({ startParameter."${buildOptionName}" = expectedValue } as Runnable)
         def action = new ExecuteBuildAction(startParameter)
 
         expect:
@@ -62,6 +67,28 @@ class BuildActionSerializerTest extends SerializerSpec {
             .findAll { it.propertyType == boolean }
             .findAll { p -> StartParameterInternal.methods.find { m -> m.name == "set" + p.name.capitalize() && m.parameterCount == 1 && m.parameterTypes[0] == Boolean.TYPE } }
             .collect { it.name }
+    }
+
+    def "serializes #buildOptionName explicit build option as #value"() {
+        def startParameter = new StartParameterInternal()
+        startParameter."${buildOptionName}" = value
+        def action = new ExecuteBuildAction(startParameter)
+
+        expect:
+        def result = serialize(action, BuildActionSerializer.create())
+        result instanceof ExecuteBuildAction
+        def deserialized = result.startParameter."${buildOptionName}"
+        deserialized.explicit == value.explicit
+        deserialized.get() == value.get()
+
+        where:
+        [buildOptionName, value] << [
+            // Check all Option.Value-typed properties
+            Introspector.getBeanInfo(StartParameterInternal).propertyDescriptors
+                .findAll { it.propertyType == Option.Value && it.writeMethod != null }
+                .collect { it.name },
+            [Option.Value.defaultValue(false), Option.Value.value(false), Option.Value.value(true)]
+        ].combinations()
     }
 
     def "serializes BuildModelAction"() {
@@ -81,13 +108,14 @@ class BuildActionSerializerTest extends SerializerSpec {
     def "serializes ClientProvidedBuildAction"() {
         def startParameter = new StartParameterInternal()
         startParameter.taskNames = ['a', 'b']
-        def action = new ClientProvidedBuildAction(startParameter, new SerializedPayload("12", []), true, new BuildEventSubscriptions([OperationType.TASK] as Set))
+        def action = new ClientProvidedBuildAction(startParameter, new SerializedPayload(sampleHeader(), []), true, new BuildEventSubscriptions([OperationType.TASK] as Set))
 
         expect:
         def result = serialize(action, BuildActionSerializer.create())
         result instanceof ClientProvidedBuildAction
         result.startParameter.taskNames == ['a', 'b']
-        result.action.header == "12"
+        result.action.header instanceof Map
+        result.action.header.size() == 1
         result.runTasks
         result.clientSubscriptions.operationTypes == [OperationType.TASK] as Set
     }
@@ -95,13 +123,14 @@ class BuildActionSerializerTest extends SerializerSpec {
     def "serializes ClientProvidedPhasedAction"() {
         def startParameter = new StartParameterInternal()
         startParameter.taskNames = ['a', 'b']
-        def action = new ClientProvidedPhasedAction(startParameter, new SerializedPayload("12", []), true, new BuildEventSubscriptions([OperationType.TASK] as Set))
+        def action = new ClientProvidedPhasedAction(startParameter, new SerializedPayload(sampleHeader(), []), true, new BuildEventSubscriptions([OperationType.TASK] as Set))
 
         expect:
         def result = serialize(action, BuildActionSerializer.create())
         result instanceof ClientProvidedPhasedAction
         result.startParameter.taskNames == ['a', 'b']
-        result.phasedAction.header == "12"
+        result.phasedAction.header instanceof Map
+        result.phasedAction.header.size() == 1
         result.runTasks
         result.clientSubscriptions.operationTypes == [OperationType.TASK] as Set
     }
@@ -114,5 +143,9 @@ class BuildActionSerializerTest extends SerializerSpec {
         def result = serialize(action, BuildActionSerializer.create())
         result instanceof TestExecutionRequestAction
         result.clientSubscriptions.operationTypes == [OperationType.TASK] as Set
+    }
+
+    private static Map<Short, ClassLoaderDetails> sampleHeader() {
+        [(1 as short): new ClassLoaderDetails(UUID.randomUUID(), SystemClassLoaderSpec.INSTANCE)]
     }
 }

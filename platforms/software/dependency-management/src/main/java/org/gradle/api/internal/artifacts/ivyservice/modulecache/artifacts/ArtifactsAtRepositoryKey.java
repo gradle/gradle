@@ -16,6 +16,7 @@
 package org.gradle.api.internal.artifacts.ivyservice.modulecache.artifacts;
 
 import org.gradle.api.artifacts.component.ComponentIdentifier;
+import org.jspecify.annotations.Nullable;
 
 class ArtifactsAtRepositoryKey {
     final String repositoryId;
@@ -29,7 +30,7 @@ class ArtifactsAtRepositoryKey {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

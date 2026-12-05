@@ -17,6 +17,7 @@
 package org.gradle.api.internal.artifacts.capability;
 
 import org.gradle.api.internal.capabilities.ImmutableCapability;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Default implementation of {@link SpecificCapabilitySelector}.
@@ -69,7 +70,7 @@ public final class DefaultSpecificCapabilitySelector implements CapabilitySelect
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

@@ -17,6 +17,7 @@
 import gradlebuild.basics.PublicApiVariants
 import gradlebuild.configureAsApiElements
 import gradlebuild.configureAsRuntimeJarClasspath
+import gradlebuild.identity.registerPomPropertiesTask
 import gradlebuild.packaging.support.ArtifactViewHelper.lenientProjectArtifactReselection
 import gradlebuild.packaging.support.FileLinesValueSource
 import gradlebuild.packaging.support.includePublicApiAbiStubs
@@ -45,15 +46,15 @@ val externalRuntimeOnly = configurations.dependencyScope("externalRuntimeOnly") 
     dependencies.add(project.dependencies.create(project.dependencies.platform(project(":distributions-dependencies"))))
 }
 val externalRuntimeClasspath = configurations.resolvable("externalRuntimeClasspath") {
-    extendsFrom(externalApi.get())
-    extendsFrom(externalRuntimeOnly.get())
+    extendsFrom(externalApi)
+    extendsFrom(externalRuntimeOnly)
     configureAsRuntimeJarClasspath(objects)
 }
 
 // The legacy variant inherits everything in the public API, minus the relocated impldeps qdox and javaparser-core.
 val legacyExternalApi = configurations.dependencyScope("legacyExternalApi") {
     description = "External dependencies that the legacy public Gradle API depends on"
-    extendsFrom(externalApi.get())
+    extendsFrom(externalApi)
     exclude(module = "qdox")
     exclude(module = "javaparser-core")
 }
@@ -61,8 +62,8 @@ val legacyExternalRuntimeOnly = configurations.dependencyScope("legacyExternalRu
     dependencies.add(project.dependencies.create(project.dependencies.platform(project(":distributions-dependencies"))))
 }
 val legacyExternalRuntimeClasspath = configurations.resolvable("legacyExternalRuntimeClasspath") {
-    extendsFrom(legacyExternalApi.get())
-    extendsFrom(legacyExternalRuntimeOnly.get())
+    extendsFrom(legacyExternalApi)
+    extendsFrom(legacyExternalRuntimeOnly)
     configureAsRuntimeJarClasspath(objects)
 }
 
@@ -72,22 +73,27 @@ val legacyBaseName = gradleModule.identity.baseName.map { "$it${PublicApiVariant
 // Stub source produced by gradlebuild.public-api-jar; reused for the internal jar and the sources jar.
 val distributionClasspath = configurations.named<ResolvableConfiguration>("distributionClasspath")
 
+// Identify the jar by its published coordinates (org.gradle.experimental:gradle-public-api),
+// not the -internal capability name it carries in Gradle module metadata.
+val apiPomProperties = registerPomPropertiesTask("generateGradleApiPomProperties", gradleModule.identity.baseName.get())
+
 val apiJarTask = tasks.register<Jar>("jarGradleApi") {
     includePublicApiAbiStubs(publicApiAbiStubs(distributionClasspath))
     archiveBaseName = internalBaseName
     destinationDirectory = layout.buildDirectory.dir("public-api/gradle-api")
+    from(apiPomProperties)
 }
 
 // The consumable configuration containing the public Gradle API artifact and its external dependencies.
 val gradleApiElements = configurations.consumable("gradleApiElements") {
-    extendsFrom(externalApi.get())
+    extendsFrom(externalApi)
     outgoing.artifact(apiJarTask)
     outgoing.capability(internalBaseName.map { "$group:$it:$version" })
     configureAsApiElements(objects)
 }
 
 val legacyGradleApiElements = configurations.consumable("legacyGradleApiElements") {
-    extendsFrom(legacyExternalApi.get())
+    extendsFrom(legacyExternalApi)
     outgoing.artifact(tasks.named("jarGradleApiLegacy"))
     outgoing.capability(legacyBaseName.map { "$group:$it:$version" })
     configureAsApiElements(objects)

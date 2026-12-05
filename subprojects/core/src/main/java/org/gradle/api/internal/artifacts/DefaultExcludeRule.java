@@ -16,6 +16,7 @@
 package org.gradle.api.internal.artifacts;
 
 import org.gradle.api.artifacts.ExcludeRule;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultExcludeRule implements ExcludeRule {
     private String group;
@@ -48,7 +49,7 @@ public class DefaultExcludeRule implements ExcludeRule {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

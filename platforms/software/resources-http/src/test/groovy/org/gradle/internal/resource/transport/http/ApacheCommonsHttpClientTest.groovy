@@ -26,8 +26,10 @@ import org.apache.http.impl.client.HttpClientBuilder
 import org.apache.http.protocol.HttpContext
 import org.apache.http.ssl.SSLContexts
 import org.gradle.api.internal.DocumentationRegistry
+import org.gradle.internal.resource.HttpErrorStatusCodeException
 import org.gradle.util.SetSystemProperties
 import org.junit.Rule
+import spock.lang.Issue
 import spock.lang.Specification
 
 class ApacheCommonsHttpClientTest extends Specification {
@@ -90,19 +92,6 @@ class ApacheCommonsHttpClientTest extends Specification {
         e.cause instanceof HttpErrorStatusCodeException
         1 * response.close()
         1 * response.entity.content.close()
-    }
-
-    def "stripping user credentials removes username and password"() {
-        given:
-        def uri = new URI("https", "admin:password", "foo.example", 80, null, null, null)
-
-        when:
-        def strippedUri = ApacheCommonsHttpClient.stripUserCredentials(uri)
-
-        then:
-        strippedUri.userInfo == null
-        strippedUri.scheme == "https"
-        strippedUri.host == "foo.example"
     }
 
     def "parseRFC9457Response extracts detail field"() {
@@ -188,6 +177,23 @@ class ApacheCommonsHttpClientTest extends Specification {
 
         then:
         result == Optional.of("Weird casing but still problem+json")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/39412")
+    def "extractErrorDetail does not read the body of a HEAD response"() {
+        given:
+        def response = Mock(HttpClient.Response) {
+            getMethod() >> "HEAD"
+            getHeader("Content-Type") >> "application/problem+json"
+            getStatusReason() >> "Forbidden"
+        }
+
+        when:
+        def result = client.extractErrorDetail(response)
+
+        then:
+        result == Optional.of("Forbidden")
+        0 * response.getContent()
     }
 
     def "extractErrorDetail falls back to reason phrase for non-RFC9457 responses"() {

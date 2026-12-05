@@ -17,6 +17,7 @@
 package org.gradle.external.javadoc;
 
 import com.google.common.base.Objects;
+import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 
@@ -58,7 +59,7 @@ public class JavadocOfflineLink implements Serializable {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

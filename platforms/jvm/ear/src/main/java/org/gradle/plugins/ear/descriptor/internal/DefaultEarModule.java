@@ -20,6 +20,7 @@ import groovy.namespace.QName;
 import groovy.util.Node;
 import org.apache.commons.lang3.StringUtils;
 import org.gradle.plugins.ear.descriptor.EarModule;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultEarModule implements EarModule {
 
@@ -78,7 +79,7 @@ public class DefaultEarModule implements EarModule {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

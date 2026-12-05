@@ -30,6 +30,14 @@ dependencies {
         // Gradle distribution - minify: remove unused transitive dependencies
         applyRule<DependencyRemovalByNameRule>("com.amazonaws:aws-java-sdk-core", setOf("jackson-dataformat-cbor"))
         applyRule<DependencyRemovalByGroupRule>("org.eclipse.jgit:org.eclipse.jgit", setOf("com.googlecode.javaewah"))
+        // The SDK's service modules inherit apache5-client and netty-nio-client as default HTTP clients.
+        // S3 repositories use apache-client only, which reuses the httpclient 4 that Gradle already ships.
+        applyRule<DependencyRemovalByNameRule>("software.amazon.awssdk:s3", setOf("apache5-client", "crt-core", "netty-nio-client"))
+        applyRule<DependencyRemovalByNameRule>("software.amazon.awssdk:sso", setOf("apache5-client", "netty-nio-client"))
+        applyRule<DependencyRemovalByNameRule>("software.amazon.awssdk:ssooidc", setOf("apache5-client", "netty-nio-client"))
+        applyRule<DependencyRemovalByNameRule>("software.amazon.awssdk:sts", setOf("apache5-client", "netty-nio-client"))
+        // Marker annotations only, and the module name collides with org.jetbrains:annotations in the distribution
+        all(RemoveAwsSdkAnnotationsRule::class.java)
 
         // We don't need the extra annotations provided by j2objc
         applyRule<DependencyRemovalByNameRule>("com.google.http-client:google-http-client", setOf("j2objc-annotations"))
@@ -55,6 +63,11 @@ dependencies {
         applyRule<DependencyRemovalByNameRule>("org.gradle:sample-discovery", setOf("asciidoctorj", "asciidoctorj-api"))
 
         withModule<RemoveXmlApisRule>("jaxen:jaxen")
+        // The synthetic project used to generate precompiled script plugin accessors has no version catalogs
+        if (project.name != "gradle-kotlin-dsl-accessors") {
+            val lz4Fork = versionCatalogs.named("testLibs").findLibrary("lz4").get().get()
+            applyRule<ReplaceLz4WithMaintainedForkRule>("org.openjdk.jmc:common", "${lz4Fork.group}:${lz4Fork.name}:${lz4Fork.versionConstraint.requiredVersion}")
+        }
         withModule<RemoveXmlApisRule>("jdom:jdom")
         withModule<RemoveXmlApisRule>("xalan:xalan")
         withModule<RemoveXmlApisRule>("jaxen:jaxen")
@@ -271,6 +284,22 @@ fun <reified T : ComponentMetadataRule> ComponentMetadataHandler.applyRule(modul
 
 
 /**
+ * Removes the AWS SDK's `annotations` jar from the runtime classpath.
+ * It holds marker annotations only, and its module name collides with org.jetbrains:annotations in the distribution.
+ */
+abstract class RemoveAwsSdkAnnotationsRule : ComponentMetadataRule {
+    override fun execute(context: ComponentMetadataContext) {
+        if (context.details.id.group == "software.amazon.awssdk") {
+            context.details.withVariant("runtime") {
+                withDependencies {
+                    removeAll { it.group == "software.amazon.awssdk" && it.name == "annotations" }
+                }
+            }
+        }
+    }
+}
+
+/**
  * Lowers the JVM version Groovy publishes so that Java 8 consumers can resolve it.
  *
  * Groovy 5 is built for Java 11, but Gradle's client and worker code targets Java 8, so
@@ -293,6 +322,21 @@ abstract class GroovyTargetJvmVersionRule : ComponentMetadataRule {
     }
 }
 
+
+// org.lz4:lz4-java is abandoned and has unfixed CVEs; at.yawk.lz4 is its maintained drop-in fork
+abstract class ReplaceLz4WithMaintainedForkRule @Inject constructor(
+    private val forkCoordinates: String
+) : ComponentMetadataRule {
+    override fun execute(context: ComponentMetadataContext) {
+        context.details.allVariants {
+            withDependencies {
+                if (removeAll { it.group == "org.lz4" && it.name == "lz4-java" }) {
+                    add(forkCoordinates)
+                }
+            }
+        }
+    }
+}
 
 /**
  * The JDK now provides these.

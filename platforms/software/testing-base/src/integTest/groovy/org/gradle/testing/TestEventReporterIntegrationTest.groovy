@@ -436,6 +436,56 @@ Custom test root > My Suite > another failing test FAILED
         failure.assertHasCause("Metadata value can not be null!")
     }
 
+    def "metadata maps with #description aren't allowed"() {
+        given:
+        buildFile("""
+            import java.time.Instant
+
+            abstract class CustomTestTask extends DefaultTask {
+                @Inject
+                abstract TestEventReporterFactory getTestEventReporterFactory()
+
+                @Inject
+                abstract ProjectLayout getLayout()
+
+                @TaskAction
+                void runTests() {
+                    try (def reporter = testEventReporterFactory.createTestEventReporter(
+                        "Custom test root",
+                        getLayout().getBuildDirectory().dir("test-results/Custom test root").get(),
+                        getLayout().getBuildDirectory().dir("reports/tests/Custom test root").get()
+                    )) {
+                       reporter.started(Instant.now())
+                       try (def mySuite = reporter.reportTestGroup("My Suite")) {
+                            mySuite.started(Instant.now())
+                            try (def myTest = mySuite.reportTest("MyTestInternal", "My test!")) {
+                                 myTest.started(Instant.now())
+                                 myTest.metadata(Instant.now(), $metadata)
+                                 myTest.succeeded(Instant.now())
+                            }
+                            mySuite.succeeded(Instant.now())
+                       }
+                       reporter.succeeded(Instant.now())
+                   }
+                }
+            }
+
+            tasks.register("customTest", CustomTestTask)
+        """)
+
+        expect:
+        fails "customTest"
+
+        and:
+        failure.assertHasCause(message)
+
+        where:
+        description         | metadata         | message
+        "non-string values" | '[count: 3]'     | "Metadata value for key 'count' must be a string, got java.lang.Integer"
+        "non-string keys"   | '[(1): "value"]' | "Metadata keys must be strings, got 1"
+        "null values"       | '[key: null]'    | "Metadata value can not be null!"
+    }
+
     def "metadata events can reuse test start time"() {
         given:
         buildFile("""

@@ -18,7 +18,6 @@ package org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -44,11 +43,8 @@ import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflict
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.Conflict;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.ModuleConflictHandler;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.VersionConflictException;
-import org.gradle.api.internal.attributes.AttributeDesugaring;
 import org.gradle.api.internal.attributes.AttributeSchemaServices;
 import org.gradle.api.internal.attributes.AttributesFactory;
-import org.gradle.api.internal.attributes.immutable.ImmutableAttributesSchema;
-import org.gradle.api.internal.attributes.matching.AttributeMatcher;
 import org.gradle.api.specs.Spec;
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveState;
 import org.gradle.internal.component.local.model.LocalVariantGraphResolveState;
@@ -56,9 +52,7 @@ import org.gradle.internal.component.model.ComponentGraphResolveMetadata;
 import org.gradle.internal.component.model.ComponentIdGenerator;
 import org.gradle.internal.component.model.DependencyMetadata;
 import org.gradle.internal.component.model.GraphVariantSelector;
-import org.gradle.internal.component.model.VariantGraphResolveMetadata;
 import org.gradle.internal.component.resolution.failure.ResolutionFailureHandler;
-import org.gradle.internal.component.resolution.failure.exception.AbstractResolutionFailureException;
 import org.gradle.internal.operations.BuildOperationExecutor;
 import org.gradle.internal.resolve.ModuleVersionResolveException;
 import org.gradle.internal.resolve.resolver.ComponentMetaDataResolver;
@@ -73,12 +67,10 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 @ServiceScope(Scope.Project.class)
 public class DependencyGraphBuilder {
@@ -88,7 +80,6 @@ public class DependencyGraphBuilder {
     private final ModuleExclusions moduleExclusions;
     private final AttributesFactory attributesFactory;
     private final AttributeSchemaServices attributeSchemaServices;
-    private final AttributeDesugaring attributeDesugaring;
     private final VersionSelectorScheme versionSelectorScheme;
     private final VersionComparator versionComparator;
     private final ComponentIdGenerator idGenerator;
@@ -101,7 +92,6 @@ public class DependencyGraphBuilder {
         ModuleExclusions moduleExclusions,
         AttributesFactory attributesFactory,
         AttributeSchemaServices attributeSchemaServices,
-        AttributeDesugaring attributeDesugaring,
         VersionSelectorScheme versionSelectorScheme,
         VersionComparator versionComparator,
         ComponentIdGenerator idGenerator,
@@ -112,7 +102,6 @@ public class DependencyGraphBuilder {
         this.moduleExclusions = moduleExclusions;
         this.attributesFactory = attributesFactory;
         this.attributeSchemaServices = attributeSchemaServices;
-        this.attributeDesugaring = attributeDesugaring;
         this.versionSelectorScheme = versionSelectorScheme;
         this.versionComparator = versionComparator;
         this.idGenerator = idGenerator;
@@ -151,7 +140,6 @@ public class DependencyGraphBuilder {
             componentSelectorConverter,
             attributesFactory,
             attributeSchemaServices,
-            attributeDesugaring,
             dependencySubstitutionApplicator,
             versionSelectorScheme,
             versionComparator,
@@ -181,9 +169,13 @@ public class DependencyGraphBuilder {
         ModuleConflictHandler moduleConflictHandler = resolveState.getModuleConflictHandler();
         CapabilitiesConflictHandler capabilitiesConflictHandler = resolveState.getCapabilitiesConflictHandler();
 
-        while (resolveState.peek() != null || moduleConflictHandler.hasConflicts() || capabilitiesConflictHandler.hasConflicts()) {
-            if (resolveState.peek() != null) {
-                final NodeState node = resolveState.pop();
+        while (true) {
+            NodeState node = resolveState.pollStrictVersionReset();
+            if (node != null) {
+                // Process resets before visits to prevent computing strict versions from stale state
+                node.resetAncestorsStrictVersions();
+            } else if (resolveState.peek() != null) {
+                node = resolveState.pop();
 
                 if (!node.shouldBuildSubgraph()) {
                     node.removeOutgoingEdges();
@@ -201,13 +193,14 @@ public class DependencyGraphBuilder {
                 edges.clear();
                 node.visitOutgoingDependenciesAndCollectEdges(edges);
                 resolveEdges(node, edges, resolveState);
-            } else {
+                node.updateInheritableStrictVersions();
+            } else if (moduleConflictHandler.hasConflicts()) {
                 // We have some batched up conflicts. Resolve the first, and continue traversing the graph
-                if (moduleConflictHandler.hasConflicts()) {
-                    moduleConflictHandler.resolveNextConflict();
-                } else {
-                    capabilitiesConflictHandler.resolveNextConflict();
-                }
+                moduleConflictHandler.resolveNextConflict();
+            } else if (capabilitiesConflictHandler.hasConflicts()) {
+                capabilitiesConflictHandler.resolveNextConflict();
+            } else {
+                break;
             }
         }
     }
@@ -315,7 +308,6 @@ public class DependencyGraphBuilder {
         ConflictResolution conflictResolution,
         ResolutionParameters.FailureResolutions failureResolutions
     ) {
-        ImmutableAttributesSchema consumerSchema = resolveState.getConsumerSchema();
         for (ModuleResolveState module : resolveState.getModules()) {
             ComponentState selected = module.getSelected();
             if (selected != null) {
@@ -335,8 +327,6 @@ public class DependencyGraphBuilder {
                     }
                     if (module.isVirtualPlatform()) {
                         attachMultipleForceOnPlatformFailureToEdges(module);
-                    } else if (selected.hasMoreThanOneSelectedNodeUsingVariantAwareResolution()) {
-                        validateMultipleNodeSelection(consumerSchema, module, selected, resolutionFailureHandler, resolveState.getAttributeSchemaServices());
                     }
                     if (denyDynamicSelectors) {
                         validateDynamicSelectors(selected);
@@ -409,6 +399,31 @@ public class DependencyGraphBuilder {
                 }
             }
         }
+
+        // Walk all nodes reachable from the root. This differs from above, where we walk all nodes
+        // ever created, even those which are no longer present or are potentially trapped in a
+        // detached subgraph.
+        Set<NodeState> seen = new HashSet<>();
+        Deque<NodeState> queue = new ArrayDeque<>();
+        queue.add(resolveState.getRoot());
+        while (!queue.isEmpty()) {
+            NodeState node = queue.poll();
+            if (seen.add(node)) {
+                validateReachableNode(node);
+                for (EdgeState edge : node.getOutgoingEdges()) {
+                    queue.addAll(edge.getTargetNodes());
+                }
+            }
+        }
+    }
+
+    private static void validateReachableNode(NodeState node) {
+        if (!node.hasKnownAncestorsStrictVersions()) {
+            throw new IllegalStateException(String.format(
+                "Node %s is reachable from the root, but does not know the strict versions it inherits.",
+                node.getDisplayName()
+            ));
+        }
     }
 
     public static boolean areAssertsEnabled() {
@@ -439,7 +454,7 @@ public class DependencyGraphBuilder {
     }
 
     private static void checkIfDynamicVersionAllowed(ComponentState selected, List<SelectorState> selectors) {
-        String version = selected.getId().getVersion();
+        String version = selected.getVersion();
         // There must be at least one non dynamic selector agreeing with the selection
         // for the resolution result to be stable
         // and for dynamic selectors, only the "stable" ones work, which is currently
@@ -467,7 +482,7 @@ public class DependencyGraphBuilder {
         for (NodeState node : cs.getNodes()) {
             List<EdgeState> incomingEdges = node.getIncomingEdges();
             for (EdgeState incomingEdge : incomingEdges) {
-                ComponentSelector selector = incomingEdge.getSelector().getSelector();
+                ComponentSelector selector = incomingEdge.getSelector().getComponentSelector();
                 incomingEdge.failWith(new ModuleVersionResolveException(selector, () ->
                     String.format("Could not resolve %s: Resolution strategy disallows usage of dynamic versions", selector)));
             }
@@ -481,7 +496,7 @@ public class DependencyGraphBuilder {
             List<EdgeState> incomingEdges = node.getIncomingEdges();
             for (EdgeState incomingEdge : incomingEdges) {
                 if (moduleIsChanging || incomingEdge.getDependencyMetadata().isChanging()) {
-                    ComponentSelector selector = incomingEdge.getSelector().getSelector();
+                    ComponentSelector selector = incomingEdge.getSelector().getComponentSelector();
                     incomingEdge.failWith(new ModuleVersionResolveException(selector, () ->
                         String.format("Could not resolve %s: Resolution strategy disallows usage of changing versions", selector)));
                 }
@@ -515,60 +530,12 @@ public class DependencyGraphBuilder {
     }
 
     private static Pair<Conflict, List<String>> buildConflictResolutions(ComponentState selected, ResolutionParameters.FailureResolutions failureResolutions) {
-        ImmutableList<Conflict.Participant> participants = selected.getModule().getAllVersions().stream()
-            .map(component -> new Conflict.Participant(component.getId().getVersion(), component.getComponentId()))
-            .collect(ImmutableList.toImmutableList());
-
         Conflict conflict = new Conflict(
-            participants,
-            selected.getModuleVersion().getModule(),
+            selected.getModule().getId(),
             selected.getSelectionReason()
         );
 
         return new ImmutablePair<>(conflict, failureResolutions.forVersionConflict(conflict));
-    }
-
-    /**
-     * Validates that all selected nodes of a single component have compatible attributes,
-     * when using variant aware resolution.
-     */
-    private static void validateMultipleNodeSelection(
-        ImmutableAttributesSchema consumerSchema,
-        ModuleResolveState module,
-        ComponentState selected,
-        ResolutionFailureHandler resolutionFailureHandler,
-        AttributeSchemaServices attributeSchemaServices
-    ) {
-        Set<NodeState> selectedNodes = selected.getNodes().stream()
-            .filter(n -> n.isSelected() && !n.isAttachedToVirtualPlatform() && !n.hasShadowedCapability() && !n.isRejectedForCapabilityConflict())
-            .collect(Collectors.toSet());
-
-        if (selectedNodes.size() < 2) {
-            return;
-        }
-
-        Set<Set<NodeState>> combinations = Sets.combinations(selectedNodes, 2);
-        Set<NodeState> incompatibleNodes = new HashSet<>();
-
-        AttributeMatcher matcher = attributeSchemaServices.getMatcher(consumerSchema, selected.getMetadata().getAttributesSchema());
-        for (Set<NodeState> combination : combinations) {
-            Iterator<NodeState> it = combination.iterator();
-            NodeState first = it.next();
-            NodeState second = it.next();
-
-            if (!matcher.areMutuallyCompatible(first.getMetadata().getAttributes(), second.getMetadata().getAttributes())) {
-                incompatibleNodes.add(first);
-                incompatibleNodes.add(second);
-            }
-        }
-
-        if (!incompatibleNodes.isEmpty()) {
-            Set<VariantGraphResolveMetadata> incompatibleNodeMetadatas = incompatibleNodes.stream()
-                .map(NodeState::getMetadata)
-                .collect(Collectors.toSet());
-            AbstractResolutionFailureException variantsSelectionException = resolutionFailureHandler.incompatibleMultipleNodesValidationFailure(matcher, selected.getMetadata(), incompatibleNodeMetadatas);
-            module.visitIncomingEdges(edge -> edge.failWith(variantsSelectionException));
-        }
     }
 
     private static void attachMultipleForceOnPlatformFailureToEdges(ModuleResolveState module) {
@@ -583,7 +550,7 @@ public class DependencyGraphBuilder {
                     for (EdgeState incomingEdge : nodeState.getIncomingEdges()) {
                         SelectorState selector = incomingEdge.getSelector();
                         if (isPlatformForcedEdge(selector)) {
-                            ComponentSelector componentSelector = selector.getSelector();
+                            ComponentSelector componentSelector = selector.getComponentSelector();
                             if (componentSelector instanceof ModuleComponentSelector) {
                                 ModuleComponentSelector mcs = (ModuleComponentSelector) componentSelector;
                                 if (!incomingEdge.getFrom().getComponent().getModule().equals(module)) {

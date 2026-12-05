@@ -14,13 +14,11 @@
  * limitations under the License.
  */
 
-import com.gradle.develocity.agent.gradle.internal.test.PredictiveTestSelectionConfigurationInternal
 import com.gradle.develocity.agent.gradle.internal.test.TestDistributionConfigurationInternal
 import com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration
 import gradlebuild.basics.BuildEnvironment
 import gradlebuild.basics.FlakyTestStrategy
 import gradlebuild.basics.accessors.kotlinMainSourceSet
-import gradlebuild.basics.develocityServerUrl
 import gradlebuild.basics.flakyTestStrategy
 import gradlebuild.basics.maxParallelForks
 import gradlebuild.basics.maxTestDistributionLocalExecutors
@@ -40,6 +38,7 @@ import gradlebuild.identity.extension.GradleModuleExtension
 import gradlebuild.identity.extension.DEFAULT_TARGET_JVM_VERSION
 import gradlebuild.jvm.JvmCompileExtension
 import gradlebuild.jvm.argumentproviders.CiEnvironmentProvider
+import gradlebuild.testing.configureFlakyTestSelection
 import org.gradle.internal.jvm.JpmsConfiguration
 import org.gradle.internal.os.OperatingSystem
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -78,6 +77,7 @@ configureCompileDefaults()
 addCompileAllTasks()
 configureSourcesVariant()
 configureTests()
+configureFlakyTestSelection()
 
 tasks.registerCITestDistributionLifecycleTasks()
 
@@ -101,7 +101,8 @@ fun configureSourcesVariant() {
     configurations.create("transitiveSourcesElements") {
         isCanBeResolved = false
         isCanBeConsumed = true
-        extendsFrom(configurations.implementation.get())
+        extendsFrom(configurations.implementation)
+        extendsFrom(configurations.runtimeOnly)
         attributes {
             attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
             attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
@@ -157,15 +158,17 @@ fun addDependencies() {
         testRuntimeOnly(testLibs.findLibrary("junitPlatform").get())
 
         // use a separate configuration for the platform dependency that does not get published as part of 'apiElements' or 'runtimeElements'
-        val platformImplementation = configurations.create("platformImplementation")
+        val platformImplementation = configurations.dependencyScope("platformImplementation")
         configurations["compileClasspath"].extendsFrom(platformImplementation)
         configurations["runtimeClasspath"].extendsFrom(platformImplementation)
         configurations["testCompileClasspath"].extendsFrom(platformImplementation)
         configurations["testRuntimeClasspath"].extendsFrom(platformImplementation)
         // use lazy API to not attempt to find platform project during script compilation
-        platformImplementation.dependencies.addLater(provider {
-            project.dependencies.platform(project.dependencies.create(project(":distributions-dependencies")))
-        })
+        platformImplementation.configure {
+            dependencies.addLater(provider {
+                project.dependencies.platform(project.dependencies.create(project(":distributions-dependencies")))
+            })
+        }
     }
 }
 
@@ -218,14 +221,12 @@ fun Test.runWithJavaVersion(testJvmVersion: JavaLanguageVersion) {
         }
     }
 
-    if (testJvmVersion.canCompileOrRun(9)) {
-        val argProvider = objects.newInstance(AddOpensArgumentProvider::class.java).apply {
-            jvmVersion = testJvmVersion.asInt()
-            unitTest = provider { isUnitTest() }
-            embedded = provider { usesEmbeddedExecuter() }
-        }
-        jvmArgumentProviders.add(argProvider)
+    val argProvider = objects.newInstance(AddOpensArgumentProvider::class.java).apply {
+        jvmVersion = javaLauncher.map { it.metadata.languageVersion.asInt() }
+        unitTest = provider { isUnitTest() }
+        embedded = provider { usesEmbeddedExecuter() }
     }
+    jvmArgumentProviders.add(argProvider)
 }
 
 internal
@@ -342,13 +343,7 @@ fun configureTests() {
         }
 
         if (project.supportsPredictiveTestSelection() && !isUnitTest()) {
-            // Falling back to https://ge.gradle.org when absent (e.g. GitHub actions for contributor PRs,
-            // which use a public Build Scan instance).
-            // Don't move this line into the lambda as it may cause config cache problems
-            val ptsServerUrl = project.develocityServerUrl.getOrElse("https://ge.gradle.org")
             extensions.findByType<DevelocityTestConfiguration>()?.predictiveTestSelection {
-                this as PredictiveTestSelectionConfigurationInternal
-                server = uri(ptsServerUrl)
                 enabled.convention(project.predictiveTestSelectionEnabled)
             }
         }

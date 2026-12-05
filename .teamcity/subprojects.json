@@ -204,14 +204,14 @@
   },
   {
     "name": "build-operations",
-    "path": "platforms/core-runtime/build-operations",
+    "path": "platforms/observability/build-operations",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "build-operations-trace",
-    "path": "platforms/core-runtime/build-operations-trace",
+    "path": "platforms/observability/build-operations-trace",
     "unitTests": false,
     "functionalTests": true,
     "crossVersionTests": false
@@ -282,7 +282,7 @@
   {
     "name": "code-quality-workers",
     "path": "platforms/jvm/code-quality-workers",
-    "unitTests": true,
+    "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
   },
@@ -399,6 +399,13 @@
     "crossVersionTests": false
   },
   {
+    "name": "daemon-main",
+    "path": "platforms/core-runtime/daemon-main",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
     "name": "daemon-messaging",
     "path": "platforms/core-runtime/daemon-messaging",
     "unitTests": true,
@@ -435,42 +442,42 @@
   },
   {
     "name": "declarative-dsl-api",
-    "path": "platforms/core-configuration/declarative-dsl-api",
+    "path": "platforms/dsl/declarative-dsl-api",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-core",
-    "path": "platforms/core-configuration/declarative-dsl-core",
+    "path": "platforms/dsl/declarative-dsl-core",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-evaluator",
-    "path": "platforms/core-configuration/declarative-dsl-evaluator",
+    "path": "platforms/dsl/declarative-dsl-evaluator",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-provider",
-    "path": "platforms/core-configuration/declarative-dsl-provider",
+    "path": "platforms/dsl/declarative-dsl-provider",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-tooling-builders",
-    "path": "platforms/core-configuration/declarative-dsl-tooling-builders",
+    "path": "platforms/dsl/declarative-dsl-tooling-builders",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": true
   },
   {
     "name": "declarative-dsl-tooling-models",
-    "path": "platforms/core-configuration/declarative-dsl-tooling-models",
+    "path": "platforms/dsl/declarative-dsl-tooling-models",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
@@ -481,6 +488,13 @@
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": true
+  },
+  {
+    "name": "dependency-management-resources",
+    "path": "platforms/software/dependency-management-resources",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
   },
   {
     "name": "dependency-management-serialization-codecs",
@@ -721,6 +735,20 @@
     "crossVersionTests": false
   },
   {
+    "name": "groovy-dsl",
+    "path": "platforms/dsl/groovy-dsl",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "groovy-dsl-plugins",
+    "path": "platforms/dsl/groovy-dsl-plugins",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": true
+  },
+  {
     "name": "groovy-loader",
     "path": "platforms/core-runtime/groovy-loader",
     "unitTests": false,
@@ -753,6 +781,13 @@
     "path": "platforms/core-execution/hashing-services",
     "unitTests": true,
     "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "help-plugin",
+    "path": "platforms/essential-plugins/help-plugin",
+    "unitTests": true,
+    "functionalTests": true,
     "crossVersionTests": false
   },
   {
@@ -807,7 +842,7 @@
   {
     "name": "instrumentation-agent-services",
     "path": "platforms/core-runtime/instrumentation-agent-services",
-    "unitTests": false,
+    "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
@@ -974,49 +1009,49 @@
   },
   {
     "name": "kotlin-dsl",
-    "path": "platforms/core-configuration/kotlin-dsl",
+    "path": "platforms/dsl/kotlin-dsl",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "kotlin-dsl-integ-tests",
-    "path": "platforms/core-configuration/kotlin-dsl-integ-tests",
+    "path": "platforms/dsl/kotlin-dsl-integ-tests",
     "unitTests": false,
     "functionalTests": true,
     "crossVersionTests": true
   },
   {
     "name": "kotlin-dsl-plugins",
-    "path": "platforms/core-configuration/kotlin-dsl-plugins",
+    "path": "platforms/dsl/kotlin-dsl-plugins",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "kotlin-dsl-provider-plugins",
-    "path": "platforms/core-configuration/kotlin-dsl-provider-plugins",
+    "path": "platforms/dsl/kotlin-dsl-provider-plugins",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "kotlin-dsl-tooling-builders",
-    "path": "platforms/core-configuration/kotlin-dsl-tooling-builders",
+    "path": "platforms/dsl/kotlin-dsl-tooling-builders",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": true
   },
   {
     "name": "kotlin-dsl-tooling-model-impls",
-    "path": "platforms/core-configuration/kotlin-dsl-tooling-model-impls",
+    "path": "platforms/dsl/kotlin-dsl-tooling-model-impls",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "kotlin-dsl-tooling-models",
-    "path": "platforms/core-configuration/kotlin-dsl-tooling-models",
+    "path": "platforms/dsl/kotlin-dsl-tooling-models",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
@@ -1058,14 +1093,14 @@
   },
   {
     "name": "logging",
-    "path": "platforms/core-runtime/logging",
+    "path": "platforms/observability/logging",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "logging-api",
-    "path": "platforms/core-runtime/logging-api",
+    "path": "platforms/observability/logging-api",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
@@ -1170,14 +1205,14 @@
   },
   {
     "name": "plugin-development",
-    "path": "platforms/extensibility/plugin-development",
+    "path": "platforms/plugin-dev/plugin-development",
     "unitTests": true,
     "functionalTests": true,
-    "crossVersionTests": true
+    "crossVersionTests": false
   },
   {
     "name": "plugin-use",
-    "path": "platforms/extensibility/plugin-use",
+    "path": "platforms/core-configuration/plugin-use",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1268,35 +1303,35 @@
   },
   {
     "name": "problems",
-    "path": "platforms/ide/problems",
+    "path": "platforms/observability/problems",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "problems-api",
-    "path": "platforms/ide/problems-api",
+    "path": "platforms/observability/problems-api",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "problems-impl",
-    "path": "platforms/ide/problems-impl",
+    "path": "platforms/observability/problems-impl",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "problems-rendering",
-    "path": "platforms/ide/problems-rendering",
+    "path": "platforms/observability/problems-rendering",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "problems-reporting",
-    "path": "platforms/ide/problems-reporting",
+    "path": "platforms/observability/problems-reporting",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
@@ -1380,14 +1415,14 @@
   },
   {
     "name": "report-rendering",
-    "path": "platforms/core-runtime/report-rendering",
+    "path": "platforms/observability/report-rendering",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "reporting",
-    "path": "platforms/software/reporting",
+    "path": "platforms/reporting-plugins/reporting",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1583,7 +1618,7 @@
   },
   {
     "name": "test-kit",
-    "path": "platforms/extensibility/test-kit",
+    "path": "platforms/plugin-dev/test-kit",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1688,7 +1723,7 @@
   },
   {
     "name": "unit-test-fixtures",
-    "path": "platforms/extensibility/unit-test-fixtures",
+    "path": "platforms/plugin-dev/unit-test-fixtures",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1748,6 +1783,13 @@
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": true
+  },
+  {
+    "name": "wrapper-plugin",
+    "path": "platforms/essential-plugins/wrapper-plugin",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
   },
   {
     "name": "wrapper-shared",

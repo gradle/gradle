@@ -22,6 +22,7 @@ import org.gradle.internal.hash.HashCode;
 import org.gradle.internal.hash.Hasher;
 import org.gradle.internal.hash.Hashing;
 import org.gradle.internal.snapshot.ValueSnapshot;
+import org.jspecify.annotations.Nullable;
 
 class TransformWorkspaceIdentity implements Identity {
     private final ValueSnapshot secondaryInputsSnapshot;
@@ -42,7 +43,7 @@ class TransformWorkspaceIdentity implements Identity {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

@@ -40,9 +40,7 @@ import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflict
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.DefaultCapabilitiesConflictHandler;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.DefaultModuleConflictHandler;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.ModuleConflictHandler;
-import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.selectors.ComponentStateFactory;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.selectors.SelectorStateResolver;
-import org.gradle.api.internal.attributes.AttributeDesugaring;
 import org.gradle.api.internal.attributes.AttributeSchemaServices;
 import org.gradle.api.internal.attributes.AttributesFactory;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
@@ -50,7 +48,6 @@ import org.gradle.api.internal.attributes.immutable.ImmutableAttributesSchema;
 import org.gradle.api.specs.Spec;
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveState;
 import org.gradle.internal.component.local.model.LocalVariantGraphResolveState;
-import org.gradle.internal.component.model.ComponentGraphResolveState;
 import org.gradle.internal.component.model.ComponentGraphSpecificResolveState;
 import org.gradle.internal.component.model.ComponentIdGenerator;
 import org.gradle.internal.component.model.DependencyMetadata;
@@ -74,7 +71,7 @@ import java.util.Map;
  * Global resolution state.
  */
 @SuppressWarnings("this-escape")
-public class ResolveState implements ComponentStateFactory<ComponentState> {
+public class ResolveState {
     private final Spec<? super DependencyMetadata> edgeFilter;
     private final Map<ModuleIdentifier, ModuleResolveState> modules;
     private final Map<VariantIdentifier, NodeState> nodes;
@@ -84,6 +81,10 @@ public class ResolveState implements ComponentStateFactory<ComponentState> {
     private final DependencyToComponentIdResolver idResolver;
     private final ComponentMetaDataResolver metaDataResolver;
     private final Deque<NodeState> queue;
+    /**
+     * Nodes whose inherited strict versions must be reset before the next node is visited.
+     */
+    private final Deque<NodeState> strictVersionResets = new ArrayDeque<>();
     private final ConflictResolution conflictResolution;
     private final ImmutableAttributes consumerAttributes;
     private final ImmutableAttributesSchema consumerSchema;
@@ -98,7 +99,6 @@ public class ResolveState implements ComponentStateFactory<ComponentState> {
     private final SelectorStateResolver<ComponentState> selectorStateResolver;
     private final ResolveOptimizations resolveOptimizations;
     private final Map<VersionConstraint, ResolvedVersionConstraint> resolvedVersionConstraints = new HashMap<>();
-    private final AttributeDesugaring attributeDesugaring;
     private final ModuleConflictHandler moduleConflictHandler;
     private final CapabilitiesConflictHandler capabilitiesConflictHandler;
     private final GraphVariantSelector variantSelector;
@@ -114,7 +114,6 @@ public class ResolveState implements ComponentStateFactory<ComponentState> {
         ComponentSelectorConverter componentSelectorConverter,
         AttributesFactory attributesFactory,
         AttributeSchemaServices attributeSchemaServices,
-        AttributeDesugaring attributeDesugaring,
         DependencySubstitutionApplicator dependencySubstitutionApplicator,
         VersionSelectorScheme versionSelectorScheme,
         VersionComparator versionComparator,
@@ -140,13 +139,12 @@ public class ResolveState implements ComponentStateFactory<ComponentState> {
         this.versionParser = versionParser;
         this.conflictResolution = conflictResolution;
         this.resolveOptimizations = new ResolveOptimizations();
-        this.attributeDesugaring = attributeDesugaring;
         this.variantSelector = variantSelector;
 
-        this.moduleConflictHandler = new DefaultModuleConflictHandler(moduleConflictResolver, moduleReplacements, this);
-        this.capabilitiesConflictHandler = new DefaultCapabilitiesConflictHandler(capabilityResolutionRules, this);
+        this.moduleConflictHandler = new DefaultModuleConflictHandler(moduleReplacements, this);
+        this.capabilitiesConflictHandler = new DefaultCapabilitiesConflictHandler(capabilityResolutionRules, this.versionComparator, versionParser, this);
 
-        ModuleVersionIdentifier rootModuleVersionId = rootComponentState.getModuleVersionId();
+        ModuleVersionIdentifier rootModuleVersionId = rootComponentState.getMetadata().getModuleVersionId();
         ComponentIdentifier rootComponentId = rootComponentState.getId();
         this.consumerAttributes = rootVariant.getAttributes();
         this.consumerSchema = rootComponentState.getMetadata().getAttributesSchema();
@@ -159,12 +157,12 @@ public class ResolveState implements ComponentStateFactory<ComponentState> {
 
         // Create root component and module
         ModuleResolveState rootModule = getModule(rootModuleVersionId.getModule(), true);
-        ComponentState rootComponent = rootModule.getVersion(rootModuleVersionId, rootComponentId);
+        ComponentState rootComponent = rootModule.getVersion(rootComponentId, rootModuleVersionId.getVersion());
         rootComponent.setRoot();
         rootComponent.setState(rootComponentState, ComponentGraphSpecificResolveState.EMPTY_STATE);
         rootModule.select(rootComponent);
 
-        this.selectorStateResolver = new SelectorStateResolver<>(moduleConflictHandler.getResolver(), this, rootComponent, resolveOptimizations, this.versionComparator, versionParser);
+        this.selectorStateResolver = new SelectorStateResolver<>(moduleConflictResolver, rootComponent, resolveOptimizations, this.versionComparator, versionParser);
         rootModule.setSelectorStateResolver(selectorStateResolver);
 
         // Create root node
@@ -213,15 +211,6 @@ public class ResolveState implements ComponentStateFactory<ComponentState> {
         return modules.computeIfAbsent(id, mid -> new ModuleResolveState(this, id, metaDataResolver, attributesFactory, versionComparator, versionParser, selectorStateResolver, resolveOptimizations, rootModule, conflictResolution));
     }
 
-    @Override
-    public ComponentState getRevision(ComponentIdentifier componentIdentifier, ModuleVersionIdentifier id, ComponentGraphResolveState state, ComponentGraphSpecificResolveState graphState) {
-        ComponentState componentState = getModule(id.getModule()).getVersion(id, componentIdentifier);
-        if (!componentState.alreadyResolved()) {
-            componentState.setState(state, graphState);
-        }
-        return componentState;
-    }
-
     public Collection<NodeState> getNodes() {
         return nodes.values();
     }
@@ -238,14 +227,18 @@ public class ResolveState implements ComponentStateFactory<ComponentState> {
         return selectors.values();
     }
 
-    public SelectorState computeSelectorFor(DependencyState dependencyState, boolean ignoreVersion) {
-        boolean isVirtualPlatformEdge = dependencyState.getDependency() instanceof LenientPlatformDependencyMetadata;
-        SelectorState selectorState = selectors.computeIfAbsent(new SelectorCacheKey(dependencyState.getRequested(), ignoreVersion, isVirtualPlatformEdge), req -> {
-            ModuleIdentifier moduleIdentifier = dependencyState.getModuleIdentifier(getComponentSelectorConverter());
-            return new SelectorState(dependencyState, idResolver, this, moduleIdentifier, ignoreVersion);
+    public SelectorState computeSelectorFor(ComponentSelector selector, boolean ignoreVersion) {
+        return selectors.computeIfAbsent(new SelectorCacheKey(selector, ignoreVersion), req -> {
+            ModuleIdentifier moduleIdentifier = getModuleIdentifier(selector);
+            return new SelectorState(selector, idResolver, this, moduleIdentifier, ignoreVersion);
         });
-        selectorState.update(dependencyState);
-        return selectorState;
+    }
+
+    private ModuleIdentifier getModuleIdentifier(ComponentSelector selector) {
+        if (selector instanceof ModuleComponentSelector) {
+            return ((ModuleComponentSelector) selector).getModuleIdentifier();
+        }
+        return getComponentSelectorConverter().getModuleVersionId(selector).getModule();
     }
 
     @Nullable
@@ -277,6 +270,21 @@ public class ResolveState implements ComponentStateFactory<ComponentState> {
         if (node.enqueue()) {
             queue.addFirst(node);
         }
+    }
+
+    /**
+     * Called when a change may make the strict versions a node inherits from its ancestors larger.
+     * Queues the node to have them reset before the next node is visited.
+     */
+    public void resetStrictVersions(NodeState node) {
+        strictVersionResets.addLast(node);
+    }
+
+    /**
+     * Takes the next node queued by {@link #resetStrictVersions(NodeState)}, or returns null if there is none.
+     */
+    public @Nullable NodeState pollStrictVersionReset() {
+        return strictVersionResets.pollFirst();
     }
 
     public ImmutableAttributes getConsumerAttributes() {
@@ -319,14 +327,6 @@ public class ResolveState implements ComponentStateFactory<ComponentState> {
         return resolvedVersionConstraints.computeIfAbsent(vc, key -> new DefaultResolvedVersionConstraint(key, versionSelectorScheme));
     }
 
-    ComponentSelector desugarSelector(ComponentSelector requested) {
-        return attributeDesugaring.desugarSelector(requested);
-    }
-
-    AttributeDesugaring getAttributeDesugaring() {
-        return attributeDesugaring;
-    }
-
     ResolveOptimizations getResolveOptimizations() {
         return resolveOptimizations;
     }
@@ -339,33 +339,28 @@ public class ResolveState implements ComponentStateFactory<ComponentState> {
 
         private final ComponentSelector componentSelector;
         private final boolean ignoreVersion;
-        private final boolean virtualPlatformEdge;
         private final int hashCode;
 
         private SelectorCacheKey(
             ComponentSelector componentSelector,
-            boolean ignoreVersion,
-            boolean virtualPlatformEdge
+            boolean ignoreVersion
         ) {
             this.componentSelector = componentSelector;
             this.ignoreVersion = ignoreVersion;
-            this.virtualPlatformEdge = virtualPlatformEdge;
-            this.hashCode = computeHashCode(componentSelector, ignoreVersion, virtualPlatformEdge);
+            this.hashCode = computeHashCode(componentSelector, ignoreVersion);
         }
 
         private static int computeHashCode(
             ComponentSelector componentSelector,
-            boolean ignoreVersion,
-            boolean virtualPlatformEdge
+            boolean ignoreVersion
         ) {
             int result = componentSelector.hashCode();
             result = 31 * result + Boolean.hashCode(ignoreVersion);
-            result = 31 * result + Boolean.hashCode(virtualPlatformEdge);
             return result;
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -374,7 +369,6 @@ public class ResolveState implements ComponentStateFactory<ComponentState> {
             }
             SelectorCacheKey that = (SelectorCacheKey) o;
             return ignoreVersion == that.ignoreVersion &&
-                virtualPlatformEdge == that.virtualPlatformEdge &&
                 componentSelector.equals(that.componentSelector);
         }
 

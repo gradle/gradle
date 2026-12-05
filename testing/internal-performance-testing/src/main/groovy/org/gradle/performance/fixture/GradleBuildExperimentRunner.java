@@ -18,6 +18,7 @@ package org.gradle.performance.fixture;
 
 import com.google.common.collect.ImmutableList;
 import groovy.transform.CompileStatic;
+import org.gradle.integtests.fixtures.RepoScriptBlockUtil;
 import org.gradle.integtests.fixtures.executer.GradleDistribution;
 import org.gradle.integtests.fixtures.executer.IntegrationTestBuildContext;
 import org.gradle.internal.UncheckedException;
@@ -228,7 +229,7 @@ public class GradleBuildExperimentRunner extends AbstractBuildExperimentRunner {
             cleanTasks.isEmpty()
                 ? BuildAction.NO_OP
                 : new RunTasksAction(cleanTasks),
-            invocationSpec.getArgs(),
+            withExtraRepositories(invocationSpec.getArgs(), gradleDistribution.getVersion().equals(IntegrationTestBuildContext.INSTANCE.getVersion())),
             invocationSettings.getSystemProperties(),
             collectMutators(invocationSettings, experimentSpec),
             invocationSettings.getWarmUpCount(),
@@ -238,6 +239,19 @@ public class GradleBuildExperimentRunner extends AbstractBuildExperimentRunner {
             invocationSettings.getBuildOperationMeasurements(),
             invocationSettings.isBuildOperationsTrace()
         );
+    }
+
+    private static List<String> withExtraRepositories(List<String> args, boolean versionUnderTest) {
+        ImmutableList.Builder<String> result = ImmutableList.<String>builder().addAll(args);
+        File initScript = RepoScriptBlockUtil.extraRepositoriesInitScriptFile();
+        if (initScript != null) {
+            result.add("--init-script=" + initScript.getAbsolutePath());
+        }
+        // Only the Gradle version under development expects the locally built Kotlin DSL plugins
+        if (versionUnderTest) {
+            result.addAll(RepoScriptBlockUtil.locallyBuiltKotlinDslPluginsArguments());
+        }
+        return result.build();
     }
 
     private static List<BuildMutator> collectMutators(InvocationSettings invocationSettings, GradleBuildExperimentSpec experimentSpec) {

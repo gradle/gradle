@@ -1,5 +1,5 @@
 [versions]
-guava = "32.1.2-jre"
+guava = "33.8.0-jre"
 juneau = "8.2.0"
 
 [libraries]

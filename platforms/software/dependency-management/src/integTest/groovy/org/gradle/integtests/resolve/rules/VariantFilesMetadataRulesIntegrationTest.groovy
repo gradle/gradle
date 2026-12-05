@@ -23,10 +23,10 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
 
     private Map<String, ?> expectedJavaLibraryAttributes(boolean hasJavaLibraryVariants) {
         if (hasJavaLibraryVariants) {
-            ['org.gradle.jvm.version': 8, 'org.gradle.status': useIvy() ? 'integration' : 'release', 'org.gradle.usage': 'java-runtime', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library']
+            ['org.gradle.jvm.version': "8", 'org.gradle.status': useIvy() ? 'integration' : 'release', 'org.gradle.usage': 'java-runtime', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library']
         } else {
             // for ivy, we do not derive any variant attributes
-            ['org.gradle.jvm.version': 8, 'org.gradle.status': 'integration']
+            ['org.gradle.jvm.version': "8", 'org.gradle.status': 'integration']
         }
     }
 
@@ -190,7 +190,7 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
 
         then:
         succeeds 'checkDep'
-        def expectedLibraryAttributes = ['org.gradle.jvm.version': 8, 'org.gradle.status': useIvy() ? 'integration' : 'release'] // the Java library attributes are not transferred
+        def expectedLibraryAttributes = ['org.gradle.jvm.version': "8", 'org.gradle.status': useIvy() ? 'integration' : 'release'] // the Java library attributes are not transferred
         resolve.expectGraph {
             root(':', ':test:') {
                 module('org.test:moduleA:1.0') {
@@ -393,6 +393,113 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
                 }
             }
         }
+    }
+
+    def "cannot add file located outside the repository using url '#url'"() {
+        given:
+        repository {
+            'org.test:moduleA:1.0'()
+        }
+
+        when:
+        buildFile << """
+            dependencies {
+                conf("org.test:moduleA:1.0") {
+                    if (${!useMaven() && !gradleMetadataPublished}) {
+                        targetConfiguration = "runtime" // explicit configuration selection for pure ivy
+                    }
+                }
+                components {
+                    withModule('org.test:moduleA', MissingFileRule) { params('-extraFeature', 'jar', '$url') }
+                }
+            }
+        """
+        // No other request is expected, in particular none for the location the URL designates
+        repositoryInteractions {
+            'org.test:moduleA:1.0' {
+                expectGetMetadata()
+                expectGetArtifact()
+            }
+        }
+
+        then:
+        fails 'checkDep'
+        failure.assertHasCause("Could not download moduleA-1.0-extraFeature.jar (org.test:moduleA:1.0)")
+        failure.assertHasCause("Cannot locate file 'moduleA-1.0-extraFeature.jar' of org.test:moduleA:1.0 as its URL '$url' designates a location outside the repository.")
+
+        where:
+        url << [
+            "/outside/some.jar",
+            "../../../../../outside/some.jar",
+            "../../../../../../../../some.jar"
+        ]
+    }
+
+    def "cannot add file using a url with a backslash"() {
+        given:
+        repository {
+            'org.test:moduleA:1.0'()
+        }
+
+        when:
+        buildFile << """
+            dependencies {
+                conf("org.test:moduleA:1.0") {
+                    if (${!useMaven() && !gradleMetadataPublished}) {
+                        targetConfiguration = "runtime" // explicit configuration selection for pure ivy
+                    }
+                }
+                components {
+                    withModule('org.test:moduleA', MissingFileRule) { params('-extraFeature', 'jar', '..\\\\..\\\\some.jar') }
+                }
+            }
+        """
+        repositoryInteractions {
+            'org.test:moduleA:1.0' {
+                expectGetMetadata()
+            }
+        }
+
+        then:
+        fails 'checkDep'
+        failure.assertHasCause("Cannot add file moduleA-1.0-extraFeature.jar (url: ..\\..\\some.jar) because its url must use '/' as separator")
+    }
+
+    @RequiredFeature(feature = GradleMetadataResolveRunner.REPOSITORY_TYPE, value = "maven")
+    def "can add file located in another directory of the repository"() {
+        given:
+        repository {
+            'org.test:moduleA:1.0'()
+        }
+        def otherVersion = mavenHttpRepo.module('org.test', 'moduleA', '1.0-extra')
+        def extraFile = otherVersion.getArtifact("moduleA-1.0-extra.jar")
+        extraFile.file.parentFile.mkdirs()
+        extraFile.file << "extra"
+
+        when:
+        buildFile << """
+            dependencies {
+                conf("org.test:moduleA:1.0")
+                components {
+                    withModule('org.test:moduleA', MissingFileRule) { params('-extraFeature', 'jar', '../1.0-extra/moduleA-1.0-extra.jar') }
+                }
+            }
+            tasks.register('printFiles') {
+                def files = configurations.conf
+                doLast { println files*.name }
+            }
+        """
+        repositoryInteractions {
+            'org.test:moduleA:1.0' {
+                expectGetMetadata()
+                expectGetArtifact()
+            }
+        }
+        extraFile.expectGet()
+
+        then:
+        succeeds 'printFiles'
+        outputContains("[moduleA-1.0.jar, moduleA-1.0-extraFeature.jar]")
     }
 
     def "cannot add file with the same name multiple times"() {
@@ -715,7 +822,6 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
         repositoryInteractions {
             'org.test:moduleA:1.0' {
                 expectGetMetadata()
-                expectHeadArtifact(type: 'notJar')
                 expectGetArtifact(type: 'notJar')
             }
         }

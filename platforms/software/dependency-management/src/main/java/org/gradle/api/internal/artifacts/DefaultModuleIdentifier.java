@@ -59,7 +59,7 @@ public class DefaultModuleIdentifier implements ModuleIdentifier {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

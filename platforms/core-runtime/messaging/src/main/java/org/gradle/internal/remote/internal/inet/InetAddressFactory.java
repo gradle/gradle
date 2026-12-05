@@ -16,6 +16,7 @@
 package org.gradle.internal.remote.internal.inet;
 
 import com.google.common.annotations.VisibleForTesting;
+import org.gradle.api.InvalidUserDataException;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.jspecify.annotations.Nullable;
@@ -24,9 +25,12 @@ import org.slf4j.LoggerFactory;
 
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.net.UnknownHostException;
 import java.util.Set;
+
+import static java.util.Objects.requireNonNull;
 
 /**
  * Provides information on how two processes on this machine can communicate via IP addresses
@@ -35,9 +39,9 @@ import java.util.Set;
 public class InetAddressFactory {
     private final Logger logger = LoggerFactory.getLogger(getClass());
     private final Object lock = new Object();
-    private InetAddress localBindingAddress;
-    private InetAddress wildcardBindingAddress;
-    private InetAddresses inetAddresses;
+    private @Nullable InetAddress localBindingAddress;
+    private @Nullable InetAddress wildcardBindingAddress;
+    private @Nullable InetAddresses inetAddresses;
     private boolean initialized;
 
     public InetAddressFactory() {
@@ -52,18 +56,39 @@ public class InetAddressFactory {
      * Determines if the IP address can be used for communication with this machine
      */
     public boolean isCommunicationAddress(InetAddress address) {
-        return getLocalBindingAddress().equals(address);
+        //TODO IllegalStateException might be a better option here. In the interest of not changing the behavior, we keep this
+        return requireNonNull(getLocalBindingAddress()).equals(address);
     }
 
     /**
-     * Local communication address for this machine
+     * Determines if the IP address belongs to this machine: a loopback or wildcard address, or an address of one of its network interfaces.
+     * Unlike {@link #isCommunicationAddress(InetAddress)}, it does not depend on this process's bind address configuration,
+     * so it also accepts the address of a daemon that was started with a different one.
      */
+    public static boolean isLocalAddress(InetAddress address) {
+        if (address.isLoopbackAddress() || address.isAnyLocalAddress()) {
+            return true;
+        }
+        try {
+            return NetworkInterface.getByInetAddress(address) != null;
+        } catch (SocketException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Local communication address for this machine.
+     * Returns null when a previous call failed to determine the address.
+     */
+    @Nullable
     public InetAddress getLocalBindingAddress() {
         try {
             synchronized (lock) {
                 init();
                 return localBindingAddress;
             }
+        } catch (InvalidUserDataException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException("Could not determine a usable local IP for this machine.", e);
         }
@@ -76,8 +101,10 @@ public class InetAddressFactory {
         try {
             synchronized (lock) {
                 init();
-                return wildcardBindingAddress;
+                return requireNonNull(wildcardBindingAddress);
             }
+        } catch (InvalidUserDataException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException("Could not determine a usable wildcard IP for this machine.", e);
         }
@@ -143,7 +170,7 @@ public class InetAddressFactory {
             logger.debug("Environment variable {} detected. Using bind address {}.", envVarName, address);
             return InetAddress.getByName(address);
         } catch (UnknownHostException e) {
-            throw new RuntimeException(String.format("Invalid bind address '%s' specified in environment variable '%s'.", address, envVarName), e);
+            throw new InvalidUserDataException(String.format("Invalid bind address '%s' specified in environment variable '%s'.", address, envVarName), e);
         }
     }
 

@@ -17,6 +17,7 @@ package org.gradle.nativeplatform.platform.internal;
 
 import org.gradle.internal.os.OperatingSystem;
 import org.gradle.nativeplatform.OperatingSystemFamily;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultOperatingSystem implements OperatingSystemInternal {
     private static final OperatingSystem CURRENT_OS = OperatingSystem.current();
@@ -99,7 +100,7 @@ public class DefaultOperatingSystem implements OperatingSystemInternal {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

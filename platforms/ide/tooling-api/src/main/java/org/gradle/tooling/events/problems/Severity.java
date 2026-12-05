@@ -27,7 +27,7 @@ import org.gradle.tooling.events.problems.internal.DefaultSeverity;
 @Incubating
 public interface Severity {
 
-    // Note: the static fields must be in sync with entries from org.gradle.api.problems.Severity.
+    // Note: the static fields cover every severity that any supported Gradle version sends, including ADVICE from versions before 9.6.
     /**
      * Advice-level severity. Only emitted by Gradle versions &lt; 9.6.
      *

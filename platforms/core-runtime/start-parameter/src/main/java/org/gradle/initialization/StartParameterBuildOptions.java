@@ -36,6 +36,7 @@ import org.gradle.internal.buildoption.Option;
 import org.gradle.internal.buildoption.Origin;
 import org.gradle.internal.buildoption.StringBuildOption;
 import org.gradle.internal.watch.registry.WatchMode;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -45,6 +46,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@NullMarked
 public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInternal> {
 
     private static final List<BuildOption<StartParameterInternal>> OPTIONS = Arrays.asList(
@@ -64,6 +66,7 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
         new ConfigureOnDemandOption(),
         new BuildCacheOption(),
         new BuildCacheDebugLoggingOption(),
+        new SharedMavenMirrorSettingsOption(),
         new WatchFileSystemOption(),
         new VfsVerboseLoggingOption(),
         new BuildScanOption(),
@@ -166,8 +169,8 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
                 PROPERTY_NAME,
                 BooleanCommandLineOptionConfiguration.create(
                     LONG_OPTION,
-                    "Continues task execution after a task failure.",
-                    "Stops task execution after a task failure."
+                    "Continues task execution after any task failure.",
+                    "Stops task execution after any task failure, including failing tests."
                 )
             );
         }
@@ -175,6 +178,8 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
         @Override
         public void applyTo(boolean value, StartParameterInternal settings, Origin origin) {
             settings.setContinueOnFailure(value);
+            // An explicit --no-continue also stops on verification failures
+            settings.setContinueOnVerificationFailure(value);
         }
 
         @Override
@@ -368,7 +373,7 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
 
         @Override
         public void applyTo(boolean value, StartParameterInternal settings, Origin origin) {
-            settings.setBuildCacheEnabled(value);
+            settings.setBuildCacheEnabledInternal(value, false);
         }
 
         @Override
@@ -392,6 +397,27 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
         @Override
         protected OptionCategory getCategory() {
             return OptionCategory.LOGGING;
+        }
+    }
+
+    /**
+     * Opts the build in to the mirrors and server entries declared in the local Maven settings.xml.
+     */
+    public static class SharedMavenMirrorSettingsOption extends BooleanBuildOption<StartParameterInternal> {
+        public static final String GRADLE_PROPERTY = "org.gradle.mirror.maven.settings";
+
+        public SharedMavenMirrorSettingsOption() {
+            super(GRADLE_PROPERTY);
+        }
+
+        @Override
+        public void applyTo(boolean value, StartParameterInternal settings, Origin origin) {
+            settings.setSharedMavenMirrorSettings(value);
+        }
+
+        @Override
+        protected OptionCategory getCategory() {
+            return OptionCategory.CONFIGURATION;
         }
     }
 
@@ -771,6 +797,13 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
         }
     }
 
+    /**
+     * Restores the pre-8.4 behavior where configuration inputs read while the task graph is being serialized
+     * are not tracked.
+     *
+     * <p>Deprecated since Gradle 9.9 and scheduled for removal in Gradle 11, see
+     * <a href="https://github.com/gradle/gradle/issues/39168">gradle/gradle#39168</a>.
+     */
     public static class ConfigurationCacheIgnoreInputsDuringStore extends BooleanBuildOption<StartParameterInternal> {
 
         public static final String PROPERTY_NAME = "org.gradle.configuration-cache.inputs.unsafe.ignore.in-serialization";
@@ -781,12 +814,15 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
 
         @Override
         public void applyTo(boolean value, StartParameterInternal settings, Origin origin) {
-            settings.setConfigurationCacheIgnoreInputsDuringStore(value);
+            settings.setConfigurationCacheIgnoreInputsDuringStore(Option.Value.value(value));
         }
     }
 
     /**
      * Suppresses Configuration Cache problems for unsupported listeners registered in {@code BuildEventsListenersRegistry}.
+     *
+     * <p>Deprecated since Gradle 9.9 and scheduled for removal in Gradle 11, see
+     * <a href="https://github.com/gradle/gradle/issues/39169">gradle/gradle#39169</a>.
      *
      * @since 9.0.0
      */
@@ -800,7 +836,7 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
 
         @Override
         public void applyTo(boolean value, StartParameterInternal settings, Origin origin) {
-            settings.setConfigurationCacheIgnoreUnsupportedBuildEventsListeners(value);
+            settings.setConfigurationCacheIgnoreUnsupportedBuildEventsListeners(Option.Value.value(value));
         }
     }
 
@@ -808,6 +844,9 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
      * Skips serialization of the standard output/error listeners registered on a task's logging manager during
      * configuration. When enabled, these listeners are not stored in the Configuration Cache, restoring the previous
      * behavior where they were silently dropped on a cache hit, so unsupported listeners no longer cause problems.
+     *
+     * <p>Deprecated since Gradle 9.9 and scheduled for removal in Gradle 11, see
+     * <a href="https://github.com/gradle/gradle/issues/39170">gradle/gradle#39170</a>.
      *
      * @since 9.8.0
      */
@@ -821,7 +860,7 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
 
         @Override
         public void applyTo(boolean value, StartParameterInternal settings, Origin origin) {
-            settings.setConfigurationCacheSkipTaskLoggingListenersSerialization(value);
+            settings.setConfigurationCacheSkipTaskLoggingListenersSerialization(Option.Value.value(value));
         }
     }
 
@@ -842,6 +881,12 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
 
     }
 
+    /**
+     * Excludes file system checks such as {@code File.exists()} on the listed paths from configuration input tracking.
+     *
+     * <p>Deprecated since Gradle 9.9 and scheduled for removal in Gradle 11, see
+     * <a href="https://github.com/gradle/gradle/issues/39167">gradle/gradle#39167</a>.
+     */
     public static class ConfigurationCacheIgnoredFileSystemCheckInputs extends StringBuildOption<StartParameterInternal> {
 
         public static final String PROPERTY_NAME = "org.gradle.configuration-cache.inputs.unsafe.ignore.file-system-checks";

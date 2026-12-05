@@ -19,27 +19,28 @@ package org.gradle.process.internal;
 import com.google.common.io.CharStreams;
 import net.rubygrapefruit.platform.ProcessLauncher;
 import org.apache.commons.lang3.StringUtils;
-import org.gradle.api.JavaVersion;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.internal.operations.BuildOperationRef;
 import org.gradle.internal.operations.CurrentBuildOperationRef;
 import org.gradle.internal.os.OperatingSystem;
-import org.gradle.process.internal.streams.StreamsHandler;
+import org.gradle.process.internal.jvm.JvmProcessSupport;
+import org.gradle.process.internal.streams.FinishNotifyingStreamsHandler;
+import org.jspecify.annotations.Nullable;
 
 import java.io.InputStreamReader;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.util.Iterator;
+import java.util.Optional;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.stream.Stream;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static java.util.Objects.requireNonNull;
 
 public class ExecHandleRunner implements Runnable {
     private static final Logger LOGGER = Logging.getLogger(ExecHandleRunner.class);
+    private static final long DESTROY_TIMEOUT_MILLIS = 10_000;
 
     private final ProcessBuilderFactory processBuilderFactory;
     private final DefaultExecHandle execHandle;
@@ -47,14 +48,14 @@ public class ExecHandleRunner implements Runnable {
     private final ProcessLauncher processLauncher;
     private final Executor executor;
 
-    private Process process;
-    private boolean aborted;
-    private final StreamsHandler streamsHandler;
-    private volatile BuildOperationRef associatedBuildOperation;
+    private volatile @Nullable Process process;
+    private volatile boolean aborted;
+    private final FinishNotifyingStreamsHandler streamsHandler;
+    private volatile @Nullable BuildOperationRef associatedBuildOperation;
 
     public ExecHandleRunner(
-        DefaultExecHandle execHandle, StreamsHandler streamsHandler, ProcessLauncher processLauncher, Executor executor,
-        BuildOperationRef associatedBuildOperation
+        DefaultExecHandle execHandle, FinishNotifyingStreamsHandler streamsHandler, ProcessLauncher processLauncher, Executor executor,
+        @Nullable BuildOperationRef associatedBuildOperation
     ) {
         if (execHandle == null) {
             throw new IllegalArgumentException("execHandle == null!");
@@ -77,7 +78,7 @@ public class ExecHandleRunner implements Runnable {
                 throw new IllegalStateException("Cannot send signal " + signal + ": the process has not started yet");
             }
             try {
-                long pid = getProcessId(process);
+                long pid = JvmProcessSupport.pid(process);
                 String[] command = {"kill", "-" + signal, String.valueOf(pid)};
                 Process kill = new ProcessBuilder(command)
                     .redirectErrorStream(true)
@@ -98,16 +99,12 @@ public class ExecHandleRunner implements Runnable {
         }
     }
 
-    private static long getProcessId(Process process) throws Exception {
-        try {
-            // Java 9+: Process.pid()
-            return (Long) Process.class.getMethod("pid").invoke(process);
-        } catch (NoSuchMethodException e) {
-            // Java 8 fallback: UNIXProcess exposes a private 'pid' int field
-            java.lang.reflect.Field pidField = process.getClass().getDeclaredField("pid");
-            pidField.setAccessible(true);
-            return ((Number) pidField.get(process)).longValue();
+    Optional<Integer> getProcessExitValue() {
+        Process process = this.process;
+        if (process == null || process.isAlive()) {
+            return Optional.empty();
         }
+        return Optional.of(process.exitValue());
     }
 
     public void abortProcess() {
@@ -117,10 +114,11 @@ public class ExecHandleRunner implements Runnable {
                 return;
             }
             aborted = true;
+            Process process = this.process;
             if (process != null) {
                 streamsHandler.disconnect();
                 LOGGER.debug("Abort requested. Destroying process: {}.", execHandle.getDisplayName());
-                destroyProcessTree();
+                destroyProcessTree(process);
             }
         } finally {
             lock.unlock();
@@ -131,56 +129,43 @@ public class ExecHandleRunner implements Runnable {
      * Destroys the process of this runner and its known (grand)children.
      * Falls back to only destroying the main process if the code runs on Java 8 or lower, which is the Gradle 8 or lower behavior.
      */
-    private void destroyProcessTree() {
-        if (JavaVersion.current().isJava9Compatible()) {
-            destroyDescendants();
-        }
+    private static void destroyProcessTree(Process process) {
+        JvmProcessSupport.destroyDescendants(process);
         process.destroy();
-    }
-
-    private void destroyDescendants() {
-        try {
-            @SuppressWarnings("unchecked")
-            Stream<Object> descendants = (Stream<Object>) Process.class.getMethod("descendants").invoke(process);
-            Method destroyMethod = Class.forName("java.lang.ProcessHandle").getMethod("destroy");
-            Iterator<Object> it = descendants.iterator();
-            while (it.hasNext()) {
-                destroyMethod.invoke(it.next());
-            }
-        } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException | ClassNotFoundException e) {
-            throw new RuntimeException("Failed to destroy descendants of process: " + execHandle.getDisplayName(), e);
-        }
     }
 
     @Override
     public void run() {
-        // Split the `with` operation so that the `associatedBuildOperation` can be discarded when we wait in `process.waitFor()`
-        try {
-            CurrentBuildOperationRef.instance().with(this.associatedBuildOperation, () -> {
+        CurrentBuildOperationRef.instance().with(this.associatedBuildOperation, () -> {
+            try {
                 startProcess();
 
                 execHandle.started();
 
                 LOGGER.debug("waiting until streams are handled...");
                 streamsHandler.start();
-            });
 
-            if (execHandle.isDaemon()) {
-                CurrentBuildOperationRef.instance().with(this.associatedBuildOperation, () -> {
+                if (execHandle.isDaemon()) {
                     streamsHandler.stop();
                     detached();
-                });
-            } else {
-                int exitValue = process.waitFor();
-                CurrentBuildOperationRef.instance().with(this.associatedBuildOperation, () -> {
-                    streamsHandler.stop();
-                    completed(exitValue);
-                });
-            }
-        } catch (Throwable t) {
-            CurrentBuildOperationRef.instance().with(this.associatedBuildOperation, () -> {
+                } else {
+                    streamsHandler.whenStreamsFinished(this::completeProcess);
+                }
+            } catch (Throwable t) {
                 execHandle.failed(t);
+            }
+        });
+    }
+
+    private void completeProcess() {
+        try {
+            int exitValue = requireNonNull(process, "Process has not been started").waitFor();
+            CurrentBuildOperationRef.instance().with(this.associatedBuildOperation, () -> {
+                streamsHandler.stop();
+                completed(exitValue);
             });
+        } catch (Throwable t) {
+            CurrentBuildOperationRef.instance().with(this.associatedBuildOperation, () -> execHandle.failed(t));
         }
     }
 
@@ -200,8 +185,22 @@ public class ExecHandleRunner implements Runnable {
             }
             ProcessBuilder processBuilder = processBuilderFactory.createProcessBuilder(execHandle);
             Process process = processLauncher.start(processBuilder);
-            streamsHandler.connectStreams(process, execHandle.getDisplayName(), executor);
             this.process = process;
+            try {
+                streamsHandler.connectStreams(process, execHandle.getDisplayName(), executor);
+            } catch (Throwable t) {
+                try {
+                    destroyProcessTree(process);
+                    if (!process.waitFor(DESTROY_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
+                        process.destroyForcibly().waitFor(DESTROY_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
+                    }
+                } catch (Throwable cleanupFailure) {
+                    t.addSuppressed(cleanupFailure);
+                } finally {
+                    this.process = null;
+                }
+                throw t;
+            }
         } finally {
             lock.unlock();
         }

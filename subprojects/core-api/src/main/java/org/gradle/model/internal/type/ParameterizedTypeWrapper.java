@@ -131,7 +131,7 @@ class ParameterizedTypeWrapper implements TypeWrapper {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o instanceof ParameterizedTypeWrapper) {
             ParameterizedTypeWrapper that = (ParameterizedTypeWrapper) o;
             if (this == that) {

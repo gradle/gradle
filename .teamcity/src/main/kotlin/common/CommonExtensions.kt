@@ -20,8 +20,6 @@ import common.KillProcessMode.KILL_ALL_GRADLE_PROCESSES
 import configurations.CompileAll
 import configurations.FunctionalTest
 import configurations.branchesFilterExcluding
-import configurations.checkCleanDirUnixLike
-import configurations.checkCleanDirWindows
 import configurations.enablePullRequestFeature
 import jetbrains.buildServer.configs.kotlin.AbsoluteId
 import jetbrains.buildServer.configs.kotlin.BuildStep
@@ -95,15 +93,6 @@ fun Requirements.requiresNotEc2Agent() {
     doesNotContain("teamcity.agent.name", "ec2")
     // US region agents have name "EC2-XXX"
     doesNotContain("teamcity.agent.name", "EC2")
-}
-
-/**
- * We have some "shared" host where a Linux build agent and a Windows build agent
- * both run on the same bare metal. Some builds require exclusive access to the
- * hardware resources (e.g. performance test).
- */
-fun Requirements.requiresNotSharedHost() {
-    doesNotContain("agent.host.type", "shared")
 }
 
 /**
@@ -212,38 +201,11 @@ fun BuildType.paramsForBuildToolBuild(
     }
 }
 
-fun BuildSteps.checkCleanM2AndAndroidUserHome(
-    os: Os = Os.LINUX,
-    buildType: BuildType? = null,
-) {
-    script {
-        name = "CHECK_CLEAN_M2_ANDROID_USER_HOME"
-        executionMode = BuildStep.ExecutionMode.ALWAYS
-        scriptContent =
-            if (os == Os.WINDOWS) {
-                checkCleanDirWindows("%teamcity.agent.jvm.user.home%\\.m2\\repository") +
-                    checkCleanDirWindows("%teamcity.agent.jvm.user.home%\\.m2\\.gradle-enterprise") +
-                    checkCleanDirWindows("%teamcity.agent.jvm.user.home%\\.m2\\.develocity") +
-                    checkCleanDirWindows(
-                        "%teamcity.agent.jvm.user.home%\\.android",
-                        false,
-                    )
-            } else {
-                checkCleanDirUnixLike("%teamcity.agent.jvm.user.home%/.m2/repository") +
-                    checkCleanDirUnixLike("%teamcity.agent.jvm.user.home%/.m2/.gradle-enterprise") +
-                    checkCleanDirUnixLike("%teamcity.agent.jvm.user.home%/.m2/.develocity") +
-                    checkCleanDirUnixLike(
-                        "%teamcity.agent.jvm.user.home%/.android",
-                        false,
-                    )
-            }
-        skipConditionally(buildType)
-    }
-}
+const val RETRY_REQUESTED_PARAMETER = "retry.requested"
 
-fun BuildStep.onlyRunOnGitHubMergeQueueBranch() {
+fun BuildStep.onlyRunWhenRetryRequested() {
     conditions {
-        matches("teamcity.build.branch", "gh-readonly-queue/.*")
+        equals(RETRY_REQUESTED_PARAMETER, "true")
     }
 }
 
@@ -341,7 +303,7 @@ fun promotionBuildParameters(
         "\"-PgitUserName=$gitUserName\"",
         "\"-PgitUserEmail=$gitUserEmail\"",
         PLUGINS_PORTAL_URL_OVERRIDE,
-        "-DenablePredictiveTestSelection=false",
+        "-PenablePredictiveTestSelection=false",
         "%additional.gradle.parameters%",
     ).joinToString(" ")
 
@@ -375,7 +337,7 @@ fun BuildSteps.killProcessStep(
             }
         skipConditionally(buildType)
         if (mode == KILL_ALL_GRADLE_PROCESSES && buildType is FunctionalTest) {
-            onlyRunOnGitHubMergeQueueBranch()
+            onlyRunWhenRetryRequested()
         }
     }
 }

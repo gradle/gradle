@@ -27,10 +27,9 @@ import org.gradle.api.internal.artifacts.DependencyManagementTestUtil
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.parser.GradleModuleMetadataParser
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.parser.MetaDataParser
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionParser
+import org.gradle.api.internal.artifacts.mvnsettings.MavenMirrorResolver
 import org.gradle.api.internal.artifacts.repositories.metadata.MavenMutableModuleMetadataFactory
 import org.gradle.api.internal.artifacts.repositories.resolver.MavenResolver
-import org.gradle.api.internal.artifacts.repositories.transport.RepositoryTransport
-import org.gradle.api.internal.artifacts.repositories.transport.RepositoryTransportFactory
 import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.filestore.DefaultArtifactIdentifierFileStore
 import org.gradle.api.provider.ProviderFactory
@@ -38,6 +37,8 @@ import org.gradle.internal.resource.ExternalResourceRepository
 import org.gradle.internal.resource.cached.DefaultExternalResourceFileStore
 import org.gradle.internal.resource.local.FileResourceRepository
 import org.gradle.internal.resource.local.LocallyAvailableResourceFinder
+import org.gradle.internal.resource.transport.RepositoryTransport
+import org.gradle.internal.resource.transport.RepositoryTransportFactory
 import org.gradle.test.fixtures.ExpectDeprecation
 import org.gradle.util.SnapshotTestUtil
 import org.gradle.util.TestUtil
@@ -66,7 +67,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         def file = new File('repo')
         def uri = file.toURI()
         _ * resolver.resolveUri('repo-dir') >> uri
-        transportFactory.createTransport('file', 'repo', _, _) >> transport()
+        transportFactory.createTransport({ it == ['file'] as Set }, 'repo', _, _, _) >> transport()
 
         and:
         repository.name = 'repo'
@@ -84,7 +85,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         given:
         def uri = new URI("https://localhost:9090/repo")
         _ * resolver.resolveUri('repo-dir') >> uri
-        transportFactory.createTransport('https', 'repo', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'repo', _, _, _) >> transport()
 
         and:
         repository.name = 'repo'
@@ -107,7 +108,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         _ * resolver.resolveUri('repo-dir') >> uri
         _ * resolver.resolveUri('repo1') >> uri1
         _ * resolver.resolveUri('repo2') >> uri2
-        transportFactory.createTransport('https', 'repo', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'repo', _, _, _) >> transport()
 
         and:
         repository.name = 'repo'
@@ -133,7 +134,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         def uri1 = new URI("https://localhost:9090/repo1")
         _ * resolver.resolveUri('repo-dir') >> uri
         _ * resolver.resolveUri(uri1) >> uri1
-        transportFactory.createTransport('https', 'repo', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'repo', _, _, _) >> transport()
 
         and:
         repository.name = 'repo'
@@ -157,7 +158,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         def uri1 = new URI("https://localhost:9090/repo1")
         _ * resolver.resolveUri('repo-dir') >> uri
         _ * resolver.resolveUri('repo1') >> uri1
-        transportFactory.createTransport('https', 'repo', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'repo', _, _, _) >> transport()
 
         and:
         repository.name = 'repo'
@@ -178,7 +179,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         given:
         def uri = new URI("s3://localhost:9090/repo")
         _ * resolver.resolveUri(_) >> uri
-        transportFactory.createTransport(_, 'repo', _, _) >> transport()
+        transportFactory.createTransport(_, 'repo', _, _, _) >> transport()
 
         and:
         repository.name = 'repo'
@@ -206,7 +207,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         given:
         def uri = new URI("https://localhost:9090/repo")
         _ * resolver.resolveUri(_) >> uri
-        transportFactory.createTransport(_, 'repo', _, _) >> transport()
+        transportFactory.createTransport(_, 'repo', _, _, _) >> transport()
 
         and:
         repository.name = 'repo'
@@ -224,7 +225,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         repository.name = 'name'
         repository.url = 'https://host'
         resolver.resolveUri('https://host') >> new URI('https://host/')
-        transportFactory.createTransport('https', 'name', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'name', _, _, _) >> transport()
 
         given:
         repository.setMetadataSupplier(CustomMetadataSupplier)
@@ -242,7 +243,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         repository.name = 'name'
         repository.url = 'https://host'
         resolver.resolveUri('https://host') >> new URI('https://host/')
-        transportFactory.createTransport('https', 'name', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'name', _, _, _) >> transport()
 
         given:
         repository.setMetadataSupplier(CustomMetadataSupplierWithParams) { it.params("a", 12, [1, 2, 3]) }
@@ -260,7 +261,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         repository.name = 'name'
         repository.url = 'https://host'
         resolver.resolveUri('https://host') >> new URI('https://host/')
-        transportFactory.createTransport('https', 'name', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'name', _, _, _) >> transport()
 
         given:
         repository.setComponentVersionsLister(CustomVersionLister)
@@ -277,7 +278,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         repository.name = 'name'
         repository.url = 'https://host'
         resolver.resolveUri('https://host') >> new URI('https://host/')
-        transportFactory.createTransport('https', 'name', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'name', _, _, _) >> transport()
 
         given:
         repository.setComponentVersionsLister(CustomVersionListerWithParams) { it.params("a", 12, [1, 2, 3]) }
@@ -294,7 +295,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         repository.name = 'name'
         repository.url = 'https://host'
         resolver.resolveUri('https://host') >> new URI('https://host/')
-        transportFactory.createTransport('https', 'name', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'name', _, _, _) >> transport()
 
         given:
         repository.metadataSources(new Action<MavenArtifactRepository.MetadataSources>() {
@@ -409,7 +410,8 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
             resolver, transportFactory, locallyAvailableResourceFinder, TestUtil.instantiatorFactory(),
             artifactIdentifierFileStore, pomParser, metadataParser, authenticationContainer, externalResourceFileStore,
             Mock(FileResourceRepository), mavenMetadataFactory, SnapshotTestUtil.isolatableFactory(),
-            TestUtil.objectFactory(), urlArtifactRepositoryFactory, TestUtil.checksumService, providerFactory, new VersionParser())
+            TestUtil.objectFactory(), urlArtifactRepositoryFactory, TestUtil.checksumService, providerFactory, new VersionParser(),
+            Mock(MavenMirrorResolver) { mirrorFor(_, _) >> Optional.empty() })
         repo.name = 'repo'
         repo.allowInsecureContinueWhenDisabled.convention(false)
         return repo

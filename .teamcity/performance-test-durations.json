@@ -1,353 +1,327 @@
 [ {
-  "scenario" : "org.gradle.performance.experiment.declarativedsl.DeclarativeDslConfigurationPerformanceTest.configure",
-  "durations" : [ {
-    "testProject" : "largeEmptyMultiProjectDeclarativeDsl",
-    "linux" : 350,
-    "windows" : 731,
-    "macOs" : 229
-  } ]
-}, {
-  "scenario" : "org.gradle.performance.experiment.declarativedsl.DeclarativeDslFirstUsePerformanceTest.clean checkout",
-  "durations" : [ {
-    "testProject" : "largeEmptyMultiProjectDeclarativeDsl",
-    "linux" : 451
-  } ]
-}, {
-  "scenario" : "org.gradle.performance.experiment.declarativedsl.DeclarativeDslFirstUsePerformanceTest.cold daemon",
-  "durations" : [ {
-    "testProject" : "largeEmptyMultiProjectDeclarativeDsl",
-    "linux" : 433
-  } ]
-}, {
-  "scenario" : "org.gradle.performance.experiment.declarativedsl.DeclarativeDslFirstUsePerformanceTest.first use",
-  "durations" : [ {
-    "testProject" : "largeEmptyMultiProjectDeclarativeDsl",
-    "linux" : 984
-  } ]
-}, {
   "scenario" : "org.gradle.performance.regression.android.AndroidIncrementalExecutionPerformanceTest.abi change",
   "durations" : [ {
     "testProject" : "nowInAndroidBuild",
-    "linux" : 390,
-    "windows" : 565,
+    "linux" : 397,
+    "windows" : 575,
     "macOs" : 266
   }, {
     "testProject" : "santaTrackerAndroidBuild",
     "linux" : 764,
-    "windows" : 947,
-    "macOs" : 500
+    "windows" : 949,
+    "macOs" : 498
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.android.AndroidIncrementalExecutionPerformanceTest.abi change with configuration caching",
   "durations" : [ {
     "testProject" : "nowInAndroidBuild",
-    "linux" : 365,
-    "windows" : 514,
-    "macOs" : 272
+    "linux" : 364,
+    "windows" : 486,
+    "macOs" : 269
   }, {
     "testProject" : "santaTrackerAndroidBuild",
-    "linux" : 673,
-    "windows" : 783,
-    "macOs" : 497
+    "linux" : 675,
+    "windows" : 784,
+    "macOs" : 495
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.android.AndroidIncrementalExecutionPerformanceTest.non-abi change",
   "durations" : [ {
     "testProject" : "nowInAndroidBuild",
-    "linux" : 387,
-    "windows" : 542,
-    "macOs" : 270
+    "linux" : 391,
+    "windows" : 574,
+    "macOs" : 277
   }, {
     "testProject" : "santaTrackerAndroidBuild",
-    "linux" : 580,
-    "windows" : 753,
-    "macOs" : 336
+    "linux" : 583,
+    "windows" : 755,
+    "macOs" : 333
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.android.AndroidIncrementalExecutionPerformanceTest.non-abi change with configuration caching",
   "durations" : [ {
     "testProject" : "nowInAndroidBuild",
-    "linux" : 390,
-    "windows" : 543,
-    "macOs" : 286
+    "linux" : 384,
+    "windows" : 544,
+    "macOs" : 290
   }, {
     "testProject" : "santaTrackerAndroidBuild",
-    "linux" : 427,
-    "windows" : 596,
+    "linux" : 425,
+    "windows" : 594,
     "macOs" : 329
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.android.RealLifeAndroidBuildPerformanceTest.calculate task graph with test finalizer",
   "durations" : [ {
     "testProject" : "largeAndroidBuild",
-    "linux" : 448
+    "linux" : 447
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.android.RealLifeAndroidBuildPerformanceTest.clean assembleDebug with clean transforms cache",
   "durations" : [ {
     "testProject" : "largeAndroidBuild",
-    "linux" : 1416
+    "linux" : 1441
   }, {
     "testProject" : "nowInAndroidBuild",
-    "linux" : 3749
+    "linux" : 3645
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.android.RealLifeAndroidBuildPerformanceTest.clean phthalic:assembleDebug with clean transforms cache",
   "durations" : [ {
     "testProject" : "largeAndroidBuild",
-    "linux" : 1295
+    "linux" : 1284
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.android.RealLifeAndroidBuildPerformanceTest.run assembleDebug",
   "durations" : [ {
     "testProject" : "largeAndroidBuild",
-    "linux" : 744
+    "linux" : 757
   }, {
     "testProject" : "nowInAndroidBuild",
-    "linux" : 1758
+    "linux" : 1866
   }, {
     "testProject" : "santaTrackerAndroidBuild",
-    "linux" : 536
+    "linux" : 538
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.android.RealLifeAndroidBuildPerformanceTest.run clean phthalic:assembleDebug",
   "durations" : [ {
     "testProject" : "largeAndroidBuild",
-    "linux" : 355
+    "linux" : 353
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.android.RealLifeAndroidBuildPerformanceTest.run help",
   "durations" : [ {
     "testProject" : "largeAndroidBuild",
-    "linux" : 426
+    "linux" : 417
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.android.RealLifeAndroidStudioPerformanceTest.run Android Studio sync",
   "durations" : [ {
     "testProject" : "largeAndroidBuild",
-    "linux" : 809
+    "linux" : 835
   }, {
     "testProject" : "nowInAndroidBuild",
-    "linux" : 1160
+    "linux" : 1181
   }, {
     "testProject" : "santaTrackerAndroidBuild",
-    "linux" : 589
+    "linux" : 602
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.buildcache.TaskOutputCachingJavaPerformanceTest.clean assemble for abi change with local cache",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 929
+    "linux" : 913
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.buildcache.TaskOutputCachingJavaPerformanceTest.clean assemble for non-abi change with local cache",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 989
+    "linux" : 963
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.buildcache.TaskOutputCachingJavaPerformanceTest.clean assemble with empty local cache",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 1178
+    "linux" : 1220
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 1284
+    "linux" : 1289
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.buildcache.TaskOutputCachingJavaPerformanceTest.clean assemble with empty remote http cache",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 1095
+    "linux" : 1114
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 1266
+    "linux" : 1268
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.buildcache.TaskOutputCachingJavaPerformanceTest.clean assemble with local cache",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 910
+    "linux" : 914
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 1436
+    "linux" : 1435
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.buildcache.TaskOutputCachingJavaPerformanceTest.clean assemble with remote http cache",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 806
+    "linux" : 838
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 628
+    "linux" : 608
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.buildcache.TaskOutputCachingJavaPerformanceTest.clean assemble with remote https cache",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 797
+    "linux" : 841
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 631
+    "linux" : 621
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.buildcache.TaskOutputCachingJavaPerformanceTest.clean check on ephemeral ci with remote http cache",
   "durations" : [ {
     "testProject" : "smallJavaMultiProjectManyExternalDependencies",
-    "linux" : 555
+    "linux" : 574
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.buildcache.TaskOutputCachingNativePerformanceTest.clean assemble with local cache (native project)",
   "durations" : [ {
     "testProject" : "bigCppApp",
-    "linux" : 263
+    "linux" : 268
   }, {
     "testProject" : "bigCppMulti",
-    "linux" : 504
+    "linux" : 502
   }, {
     "testProject" : "bigNative",
-    "linux" : 265
+    "linux" : 266
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.buildcache.TaskOutputCachingSwiftPerformanceTest.clean assemble with local cache (swift)",
   "durations" : [ {
     "testProject" : "bigSwiftApp",
-    "linux" : 352
+    "linux" : 362
   }, {
     "testProject" : "mediumSwiftMulti",
-    "linux" : 1097
+    "linux" : 1082
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.ArchiveTreePerformanceTest.compressing tar",
   "durations" : [ {
     "testProject" : "archivePerformanceProject",
-    "linux" : 164
+    "linux" : 173
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.ArchiveTreePerformanceTest.compressing zip",
   "durations" : [ {
     "testProject" : "archivePerformanceProject",
-    "linux" : 179
+    "linux" : 174
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.ArchiveTreePerformanceTest.packing tar",
   "durations" : [ {
     "testProject" : "archivePerformanceProject",
-    "linux" : 167
+    "linux" : 161
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.ArchiveTreePerformanceTest.visiting gzip tar trees",
   "durations" : [ {
     "testProject" : "archivePerformanceProject",
-    "linux" : 394
+    "linux" : 401
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.ArchiveTreePerformanceTest.visiting tar trees",
   "durations" : [ {
     "testProject" : "archivePerformanceProject",
-    "linux" : 411
+    "linux" : 415
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.ArchiveTreePerformanceTest.visiting zip trees",
   "durations" : [ {
     "testProject" : "archivePerformanceProject",
-    "linux" : 778
+    "linux" : 789
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.DeprecationCreationPerformanceTest.create many deprecation warnings",
   "durations" : [ {
     "testProject" : "generateDiverseDeprecationWarnings",
-    "linux" : 139
+    "linux" : 138
   }, {
     "testProject" : "generateLotsOfDeprecationWarnings",
-    "linux" : 140
+    "linux" : 132
   }, {
     "testProject" : "largeJavaMultiProjectDeprecations",
-    "linux" : 524
+    "linux" : 540
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.DeprecationCreationPerformanceTest.create many deprecation warnings with all warnings shown",
   "durations" : [ {
     "testProject" : "generateDiverseDeprecationWarnings",
-    "linux" : 280
+    "linux" : 181
   }, {
     "testProject" : "generateLotsOfDeprecationWarnings",
-    "linux" : 191
+    "linux" : 169
   }, {
     "testProject" : "largeJavaMultiProjectDeprecations",
-    "linux" : 583
+    "linux" : 483
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.ExcludeRuleMergingPerformanceTest.merge exclude rules",
   "durations" : [ {
     "testProject" : "excludeRuleMergingBuild",
-    "linux" : 295
+    "linux" : 307
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.ExcludeRuleMergingPerformanceTest.merge exclude rules (parallel)",
   "durations" : [ {
     "testProject" : "excludeRuleMergingBuild",
-    "linux" : 249
+    "linux" : 255
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.IdeIntegrationPerformanceTest.eclipse",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 534
+    "linux" : 536
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 224
+    "linux" : 226
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.IdeIntegrationPerformanceTest.idea",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 527
+    "linux" : 520
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 217
+    "linux" : 219
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.LargeDependencyGraphPerformanceTest.resolve large dependency graph (parallel = false, locking = false)",
   "durations" : [ {
     "testProject" : "excludeRuleMergingBuild",
-    "linux" : 250
+    "linux" : 252
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.LargeDependencyGraphPerformanceTest.resolve large dependency graph (parallel = false, locking = true)",
   "durations" : [ {
     "testProject" : "excludeRuleMergingBuild",
-    "linux" : 237
+    "linux" : 243
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.LargeDependencyGraphPerformanceTest.resolve large dependency graph (parallel = true, locking = false)",
   "durations" : [ {
     "testProject" : "excludeRuleMergingBuild",
-    "linux" : 245
+    "linux" : 253
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.LargeDependencyGraphPerformanceTest.resolve large dependency graph (parallel = true, locking = true)",
   "durations" : [ {
     "testProject" : "excludeRuleMergingBuild",
-    "linux" : 250
+    "linux" : 257
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.LargeDependencyGraphPerformanceTest.resolve large dependency graph from file repo",
   "durations" : [ {
     "testProject" : "excludeRuleMergingBuild",
-    "linux" : 454
+    "linux" : 447
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.ParallelDownloadsPerformanceTest.resolves dependencies from external repository",
   "durations" : [ {
     "testProject" : "springBootApp",
-    "linux" : 1040
+    "linux" : 1021
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.ParallelDownloadsPerformanceTest.resolves dependencies from external repository (parallel)",
   "durations" : [ {
     "testProject" : "springBootApp",
-    "linux" : 710
+    "linux" : 711
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.RichConsolePerformanceTest.clean assemble with rich console",
@@ -356,52 +330,52 @@
     "linux" : 166
   }, {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 789
+    "linux" : 799
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 1282
+    "linux" : 1286
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.RichConsolePerformanceTest.cleanTest test with rich console",
   "durations" : [ {
     "testProject" : "withVerboseJUnit",
-    "linux" : 75
+    "linux" : 76
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.TaskCreationPerformanceTest.create many tasks",
   "durations" : [ {
     "testProject" : "createLotsOfTasks",
-    "linux" : 184
+    "linux" : 188
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.corefeature.VerboseTestOutputPerformanceTest.cleanTest test with verbose test output",
   "durations" : [ {
     "testProject" : "withVerboseJUnit",
-    "linux" : 213
+    "linux" : 218
   }, {
     "testProject" : "withVerboseTestNG",
-    "linux" : 210
+    "linux" : 217
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.inception.BuildSrcApiChangePerformanceTest.buildSrc abi change",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 639
+    "linux" : 645
   }, {
     "testProject" : "largeJavaMultiProjectKotlinDsl",
-    "linux" : 2318
+    "linux" : 2283
   }, {
     "testProject" : "mediumMonolithicJavaProject",
-    "linux" : 258
+    "linux" : 259
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.inception.BuildSrcApiChangePerformanceTest.buildSrc non-abi change",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 639
+    "linux" : 643
   }, {
     "testProject" : "largeJavaMultiProjectKotlinDsl",
-    "linux" : 459
+    "linux" : 457
   }, {
     "testProject" : "mediumMonolithicJavaProject",
     "linux" : 258
@@ -410,28 +384,28 @@
   "scenario" : "org.gradle.performance.regression.java.JavaCleanAssemblePerformanceTest.clean assemble",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 559
+    "linux" : 560
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 827
+    "linux" : 844
   }, {
     "testProject" : "mediumJavaCompositeBuild",
     "linux" : 366
   }, {
     "testProject" : "mediumJavaPredefinedCompositeBuild",
-    "linux" : 372
+    "linux" : 376
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaConfigurationCachePerformanceTest.assemble loading configuration cache state with cold daemon",
   "durations" : [ {
     "testProject" : "largeJavaMultiProjectNoBuildSrc",
-    "linux" : 779
+    "linux" : 769
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaConfigurationCachePerformanceTest.assemble loading configuration cache state with hot daemon",
   "durations" : [ {
     "testProject" : "largeJavaMultiProjectNoBuildSrc",
-    "linux" : 665
+    "linux" : 637
   }, {
     "testProject" : "smallJavaMultiProject",
     "linux" : 234
@@ -440,13 +414,13 @@
   "scenario" : "org.gradle.performance.regression.java.JavaConfigurationCachePerformanceTest.assemble storing configuration cache state with cold daemon",
   "durations" : [ {
     "testProject" : "largeJavaMultiProjectNoBuildSrc",
-    "linux" : 1402
+    "linux" : 1397
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaConfigurationCachePerformanceTest.assemble storing configuration cache state with hot daemon",
   "durations" : [ {
     "testProject" : "largeJavaMultiProjectNoBuildSrc",
-    "linux" : 881
+    "linux" : 900
   }, {
     "testProject" : "smallJavaMultiProject",
     "linux" : 244
@@ -455,10 +429,10 @@
   "scenario" : "org.gradle.performance.regression.java.JavaConfigurationPerformanceTest.configure",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 506
+    "linux" : 510
   }, {
     "testProject" : "largeJavaMultiProjectKotlinDsl",
-    "linux" : 830
+    "linux" : 855
   }, {
     "testProject" : "largeMonolithicJavaProject",
     "linux" : 227
@@ -467,171 +441,171 @@
   "scenario" : "org.gradle.performance.regression.java.JavaDependencyReportPerformanceTest.generate dependency report",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 437
+    "linux" : 434
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 221
+    "linux" : 224
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaFirstUsePerformanceTest.clean checkout",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 1622
+    "linux" : 1613
   }, {
     "testProject" : "largeJavaMultiProjectKotlinDsl",
-    "linux" : 1541
+    "linux" : 1529
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 717
+    "linux" : 701
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaFirstUsePerformanceTest.cold daemon",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 1524
+    "linux" : 1536
   }, {
     "testProject" : "largeJavaMultiProjectKotlinDsl",
-    "linux" : 1480
+    "linux" : 1515
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 618
+    "linux" : 599
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaFirstUsePerformanceTest.first use",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 908
+    "linux" : 933
   }, {
     "testProject" : "largeJavaMultiProjectKotlinDsl",
-    "linux" : 1521
+    "linux" : 1565
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 503
+    "linux" : 514
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIDEModelPerformanceTest.get IDE model for Eclipse",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 999
+    "linux" : 991
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIDEModelPerformanceTest.get IDE model for IDEA",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 1143
+    "linux" : 1140
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIDETaskExecutionPerformanceTest.run compileJava via Tooling API",
   "durations" : [ {
     "testProject" : "largeAndroidBuild",
-    "linux" : 1285
+    "linux" : 1277
   }, {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 740
+    "linux" : 717
   }, {
     "testProject" : "largeJavaMultiProjectHierarchy",
-    "linux" : 2509
+    "linux" : 2604
   }, {
     "testProject" : "nowInAndroidBuild",
-    "linux" : 391
+    "linux" : 385
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIncrementalExecutionPerformanceTest.assemble for abi change",
   "durations" : [ {
     "testProject" : "largeGroovyMultiProject",
-    "linux" : 781
+    "linux" : 758
   }, {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 534,
-    "windows" : 1040,
-    "macOs" : 250
+    "linux" : 544,
+    "windows" : 1048,
+    "macOs" : 251
   }, {
     "testProject" : "largeMonolithicGroovyProject",
-    "linux" : 2366
+    "linux" : 2399
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 1499
+    "linux" : 1492
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIncrementalExecutionPerformanceTest.assemble for abi change with configuration caching",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 399,
-    "windows" : 844,
-    "macOs" : 263
+    "linux" : 383,
+    "windows" : 864,
+    "macOs" : 285
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIncrementalExecutionPerformanceTest.assemble for non-abi change",
   "durations" : [ {
     "testProject" : "largeGroovyMultiProject",
-    "linux" : 674
+    "linux" : 652
   }, {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 518,
-    "windows" : 1002,
-    "macOs" : 251
+    "linux" : 517,
+    "windows" : 1009,
+    "macOs" : 253
   }, {
     "testProject" : "largeMonolithicGroovyProject",
-    "linux" : 2488
+    "linux" : 2447
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 1589
+    "linux" : 1541
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIncrementalExecutionPerformanceTest.assemble for non-abi change with configuration caching",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 353,
-    "windows" : 749,
-    "macOs" : 262
+    "linux" : 342,
+    "windows" : 753,
+    "macOs" : 269
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIncrementalExecutionPerformanceTest.assemble for non-abi change with file system sensitive archives",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 530,
-    "windows" : 1001,
-    "macOs" : 250
+    "linux" : 541,
+    "windows" : 1008,
+    "macOs" : 251
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 1623
+    "linux" : 1551
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIncrementalExecutionPerformanceTest.test for non-abi change",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 555
+    "linux" : 560
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 1398
+    "linux" : 1414
   }, {
     "testProject" : "mediumJavaMultiProjectWithTestNG",
-    "linux" : 259
+    "linux" : 292
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIncrementalExecutionPerformanceTest.up-to-date assemble (parallel false)",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 712
+    "linux" : 702
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 326
+    "linux" : 350
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIncrementalExecutionPerformanceTest.up-to-date assemble (parallel true)",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 524,
-    "windows" : 1013
+    "linux" : 515,
+    "windows" : 1020
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIncrementalExecutionPerformanceTest.up-to-date assemble with local build cache enabled (parallel false)",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 685
+    "linux" : 698
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 329
+    "linux" : 342
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaIncrementalExecutionPerformanceTest.up-to-date assemble with local build cache enabled (parallel true)",
@@ -643,43 +617,43 @@
   "scenario" : "org.gradle.performance.regression.java.JavaTasksPerformanceTest.tasks",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 477
+    "linux" : 464
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 220
+    "linux" : 218
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.java.JavaTasksPerformanceTest.tasks --all",
   "durations" : [ {
     "testProject" : "largeJavaMultiProject",
-    "linux" : 594
+    "linux" : 587
   }, {
     "testProject" : "largeMonolithicJavaProject",
-    "linux" : 226
+    "linux" : 222
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.kotlindsl.KotlinDslAccessorsPerformanceTest.generate accessors",
   "durations" : [ {
     "testProject" : "kotlinDslManyAccessors",
-    "linux" : 433
+    "linux" : 435
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.nativeplatform.NativeBuildDependentsPerformanceTest.run libA0:buildDependentsLibA00",
   "durations" : [ {
     "testProject" : "nativeDependents",
-    "linux" : 920
+    "linux" : 940
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.nativeplatform.NativeBuildDependentsPerformanceTest.run libA0:dependentComponents",
   "durations" : [ {
     "testProject" : "nativeDependents",
-    "linux" : 1019
+    "linux" : 977
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.nativeplatform.NativeBuildPerformanceTest.assemble with header file change",
   "durations" : [ {
     "testProject" : "bigCppApp",
-    "linux" : 328
+    "linux" : 315
   }, {
     "testProject" : "bigCppMulti",
     "linux" : 251
@@ -706,64 +680,64 @@
   "scenario" : "org.gradle.performance.regression.nativeplatform.NativeCleanBuildPerformanceTest.clean assemble (native, parallel)",
   "durations" : [ {
     "testProject" : "manyProjectsNative",
-    "linux" : 751
+    "linux" : 741
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.nativeplatform.NativeCleanBuildPerformanceTest.clean assemble (native)",
   "durations" : [ {
     "testProject" : "bigCppApp",
-    "linux" : 532
+    "linux" : 537
   }, {
     "testProject" : "bigCppMulti",
-    "linux" : 1433
+    "linux" : 1414
   }, {
     "testProject" : "bigNative",
     "linux" : 646
   }, {
     "testProject" : "mediumCppApp",
-    "linux" : 238
+    "linux" : 237
   }, {
     "testProject" : "mediumCppAppWithMacroIncludes",
-    "linux" : 238
+    "linux" : 244
   }, {
     "testProject" : "mediumCppMulti",
-    "linux" : 476
+    "linux" : 473
   }, {
     "testProject" : "mediumCppMultiWithMacroIncludes",
-    "linux" : 476
+    "linux" : 473
   }, {
     "testProject" : "mediumNative",
-    "linux" : 264
+    "linux" : 266
   }, {
     "testProject" : "multiNative",
-    "linux" : 1652
+    "linux" : 1556
   }, {
     "testProject" : "smallCppApp",
-    "linux" : 332
+    "linux" : 320
   }, {
     "testProject" : "smallCppMulti",
-    "linux" : 332
+    "linux" : 335
   }, {
     "testProject" : "smallNative",
-    "linux" : 338
+    "linux" : 339
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.nativeplatform.RealWorldNativePluginPerformanceTest.build with 0 parallel workers",
   "durations" : [ {
     "testProject" : "nativeMonolithic",
-    "linux" : 1285
+    "linux" : 1301
   }, {
     "testProject" : "nativeMonolithicOverlapping",
-    "linux" : 1393
+    "linux" : 1364
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.nativeplatform.RealWorldNativePluginPerformanceTest.build with 12 parallel workers",
   "durations" : [ {
     "testProject" : "nativeMonolithic",
-    "linux" : 670
+    "linux" : 659
   }, {
     "testProject" : "nativeMonolithicOverlapping",
-    "linux" : 670
+    "linux" : 671
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.nativeplatform.RealWorldNativePluginPerformanceTest.build with build file change",
@@ -775,46 +749,46 @@
   "scenario" : "org.gradle.performance.regression.nativeplatform.RealWorldNativePluginPerformanceTest.build with header file change",
   "durations" : [ {
     "testProject" : "mediumNativeMonolithic",
-    "linux" : 364
+    "linux" : 367
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.nativeplatform.RealWorldNativePluginPerformanceTest.build with source file change",
   "durations" : [ {
     "testProject" : "mediumNativeMonolithic",
-    "linux" : 340
+    "linux" : 335
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.nativeplatform.SwiftBuildPerformanceTest.incremental compile",
   "durations" : [ {
     "testProject" : "bigSwiftApp",
-    "linux" : 334
+    "linux" : 335
   }, {
     "testProject" : "mediumSwiftMulti",
-    "linux" : 1401
+    "linux" : 1462
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.nativeplatform.SwiftBuildPerformanceTest.up-to-date assemble (swift)",
   "durations" : [ {
     "testProject" : "bigSwiftApp",
-    "linux" : 177
+    "linux" : 178
   }, {
     "testProject" : "mediumSwiftMulti",
-    "linux" : 325
+    "linux" : 328
   } ]
 }, {
   "scenario" : "org.gradle.performance.regression.nativeplatform.SwiftCleanBuildPerformanceTest.clean assemble (swift)",
   "durations" : [ {
     "testProject" : "bigSwiftApp",
-    "linux" : 1551
+    "linux" : 1557
   }, {
     "testProject" : "mediumSwiftMulti",
-    "linux" : 3160
+    "linux" : 3094
   } ]
 }, {
   "scenario" : "org.gradle.performance.crossbuild.ip.IsolatedProjectsAndroidSyncPerformanceComparisonTest.sync Studio after build logic ABI change",
   "durations" : [ {
     "testProject" : "android100Kts",
-    "linux" : 1150
+    "linux" : 1142
   } ]
 }, {
   "scenario" : "org.gradle.performance.crossbuild.TaskAvoidancePerformanceTest.help with lazy and eager tasks",
