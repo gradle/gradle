@@ -30,6 +30,12 @@ public interface PropertyVisitor {
 
     default void visitInputProperty(String propertyName, PropertyValue value, boolean optional) {}
 
+    /**
+     * Visits a getter that is not an input or output, for example {@code @Internal}, and that is backed by a lazy property.
+     * The lazy property can still carry task dependencies.
+     */
+    default void visitIgnoredLazyBackedProperty(String propertyName, PropertyValue value) {}
+
     default void visitOutputFileProperty(String propertyName, boolean optional, PropertyValue value, OutputFilePropertyType filePropertyType) {}
 
     default void visitDestroyableProperty(Object value) {}

@@ -64,10 +64,19 @@ public class SupportedManagedTypesTest {
         }
     };
 
+    // The lazy form of a core task, or of a nested object of it, is created by Gradle like the managed types above.
+    // It is not a general-purpose managed type, so it is not listed in the documentation.
+    private static final DescribedPredicate<JavaClass> A_TASK_PARAMETERS_TYPE = new DescribedPredicate<>("a task parameters type") {
+        @Override
+        public boolean test(JavaClass javaClass) {
+            return javaClass.isInterface() && javaClass.getSimpleName().endsWith("Parameters");
+        }
+    };
+
     @ArchTest
     public static final ArchRule annotated_managed_types_are_known = classes()
         .that(are(annotatedWith(ManagedType.class)))
-        .should(be(A_KNOWN_MANAGED_TYPE));
+        .should(be(A_KNOWN_MANAGED_TYPE.or(A_TASK_PARAMETERS_TYPE)));
 
     @ArchTest
     public static final ArchRule known_managed_types_are_annotated = classes()

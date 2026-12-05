@@ -397,7 +397,7 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
         // TODO: Gradle 8.1+: Deprecate `getLibsDirectory` in BasePluginExtension and move it to `JavaPluginExtension`
         BasePluginExtension basePluginExtension = project.getExtensions().getByType(BasePluginExtension.class);
 
-        project.getTasks().withType(Jar.class).configureEach(task -> task.getDestinationDirectory().convention(basePluginExtension.getLibsDirectory()));
+        project.getTasks().withType(Jar.class).configureEach(task -> task.getParameters().getDestinationDirectory().convention(basePluginExtension.getLibsDirectory()));
     }
 
     private void configureTest(final Project project, final JavaPluginExtension javaPluginExtension) {

@@ -18,6 +18,7 @@ package org.gradle.api.tasks.compile;
 
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableList;
+import org.gradle.api.Incubating;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
@@ -58,7 +59,6 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.WorkResult;
 import org.gradle.internal.file.Deleter;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
-import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.internal.jvm.JavaModuleDetector;
 import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.jvm.toolchain.JavaCompiler;
@@ -97,7 +97,6 @@ import java.util.concurrent.Callable;
 public abstract class JavaCompile extends AbstractCompile implements HasCompileOptions {
 
     private final FileCollection stableSources;
-    private final ModularitySpec modularity;
     private File previousCompilationDataFile;
 
     /**
@@ -109,7 +108,8 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
     public JavaCompile() {
         ObjectFactory objectFactory = getObjectFactory();
         this.stableSources = objectFactory.fileCollection().from((Callable<FileTree>) this::getSource);
-        this.modularity = objectFactory.newInstance(DefaultModularitySpec.class);
+        getParameters().getModularity().getInferModulePath().convention(true);
+        CompileOptions.attachToTask(getOptions(), getParameters().getOptions());
 
         JavaToolchainService javaToolchainService = getJavaToolchainService();
         Provider<JavaCompiler> javaCompilerConvention = getProviderFactory()
@@ -123,6 +123,16 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
         getOptions().getIncrementalAfterFailure().convention(true);
         CompilerForkUtils.doNotCacheIfForkingViaExecutable(getOptions(), getOutputs());
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract JavaCompileParameters getParameters();
 
     /**
      * {@inheritDoc}
@@ -141,7 +151,9 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
      * @since 6.7
      */
     @Nested
-    public abstract Property<JavaCompiler> getJavaCompiler();
+    public Property<JavaCompiler> getJavaCompiler() {
+        return getParameters().getJavaCompiler();
+    }
 
     /**
      * Compile the sources, taking into account the changes reported by inputs.
@@ -338,7 +350,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
      */
     @Nested
     public ModularitySpec getModularity() {
-        return modularity;
+        return getParameters().getModularity();
     }
 
     /**
