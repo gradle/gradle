@@ -134,6 +134,8 @@ class InterpreterTest : TestWithTempFiles() {
         val testIncrementalCompilationCache = sharedTestIncrementalCompilationCache
         val host = mock<Interpreter.Host> {
 
+            on { corePluginIds } doReturn testCorePluginIds
+
             on { serviceRegistryFor(any(), any()) } doReturn mockServiceRegistry
 
             on { startCompilerOperation(any()) } doReturn compilerOperation
@@ -462,6 +464,9 @@ class InterpreterTest : TestWithTempFiles() {
         val testIncrementalCompilationCache = sharedTestIncrementalCompilationCache
 
         val host = mock<Interpreter.Host> {
+
+            on { corePluginIds } doReturn testCorePluginIds
+
             on { cachedClassFor(any()) } doAnswer { invocation ->
                 val programId = invocation.getArgument<ProgramId>(0)
                 programCache[programId]

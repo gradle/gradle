@@ -76,6 +76,20 @@ class BuildOperationsAssertions(buildOperationsFixture: BuildOperationsFixture, 
         )
     }
 
+    fun assertBuildScriptClasspathCompiled(): BuildOperationsAssertions {
+        if (classpathCompileOperations.isNotEmpty()) {
+            return this
+        }
+        throw AssertionError("Expected build script classpath blocks to be compiled, but they weren't.")
+    }
+
+    fun assertBuildScriptClasspathCompilationAvoided(): BuildOperationsAssertions {
+        if (classpathCompileOperations.isEmpty()) {
+            return this
+        }
+        throw AssertionError("Expected build script classpath blocks not to be compiled, but they were: $classpathCompileOperations")
+    }
+
     fun assertOutputContains(expectedOutput: String): BuildOperationsAssertions {
         MatcherAssert.assertThat(output, CoreMatchers.containsString(expectedOutput))
         return this

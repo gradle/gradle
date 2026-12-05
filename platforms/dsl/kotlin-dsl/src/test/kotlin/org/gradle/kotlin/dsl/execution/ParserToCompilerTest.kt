@@ -121,6 +121,6 @@ class ParserToCompilerTest : TestWithCompiler() {
         programTarget: ProgramTarget = ProgramTarget.Project
     ): ResidualProgram {
         val program = ProgramParser.parse(source, programKind, programTarget)
-        return PartialEvaluator(programKind, programTarget).reduce(program.document)
+        return PartialEvaluator(programKind, programTarget, testCorePluginIds).reduce(program.document)
     }
 }
