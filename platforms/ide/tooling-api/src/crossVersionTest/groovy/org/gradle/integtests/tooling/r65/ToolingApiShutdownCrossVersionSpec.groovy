@@ -37,7 +37,7 @@ class ToolingApiShutdownCrossVersionSpec extends CancellationSpec {
 
     def setup() {
         waitFor = new PollingConditions(timeout: 60, initialDelay: 0, factor: 1.25)
-        toolingApi.requireIsolatedDaemons()
+        toolingApi.requireIsolatedToolingApi()
     }
 
     @TargetGradleVersion(">=6.5")
