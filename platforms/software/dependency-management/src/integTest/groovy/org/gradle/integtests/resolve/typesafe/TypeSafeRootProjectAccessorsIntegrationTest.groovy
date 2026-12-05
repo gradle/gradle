@@ -73,4 +73,29 @@ class TypeSafeRootProjectAccessorsIntegrationTest extends AbstractTypeSafeProjec
         'conventionMapping' | GROOVY
         'extensions'        | KOTLIN
     }
+
+    @Issue("https://github.com/gradle/gradle/issues/22095")
+    def "regenerates type-safe accessors when the root project is renamed"() {
+        given:
+        settingsFile << """
+            rootProject.name = 'first'
+        """
+        buildFile << """
+            println('Dependency path: [' + projects.first.path + ']')
+        """
+
+        when:
+        succeeds 'help'
+
+        then:
+        outputContains 'Dependency path: [:]'
+
+        when:
+        settingsFile.text = settingsFile.text.replace("rootProject.name = 'first'", "rootProject.name = 'second'")
+        buildFile.text = buildFile.text.replace("projects.first", "projects.second")
+        succeeds 'help'
+
+        then:
+        outputContains 'Dependency path: [:]'
+    }
 }
