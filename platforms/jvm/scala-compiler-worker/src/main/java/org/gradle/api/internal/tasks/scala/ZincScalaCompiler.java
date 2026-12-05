@@ -75,12 +75,12 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class ZincScalaCompiler implements Compiler<ScalaJavaJointCompileSpec> {
     private static final Logger LOGGER = Logging.getLogger(ZincScalaCompiler.class);
+    private static final String PROJECT_ROOT = "BASE";
+    private static final String GRADLE_USER_HOME_ROOT = "GRADLE_USER_HOME";
 
     private final ScalaInstance scalaInstance;
     private final ScalaCompiler scalaCompiler;
     private final AnalysisStoreProvider analysisStoreProvider;
-    private static final String PROJECT_ROOT = "BASE";
-    private static final String GRADLE_USER_HOME_ROOT = "GRADLE_USER_HOME";
 
     private final MapBackedCache<VirtualFile, DefinesClass> definesClassCache = new MapBackedCache<>(new ConcurrentHashMap<>());
 

@@ -22,6 +22,7 @@ import xsbti.compile.MiniOptions;
 import xsbti.compile.MiniSetup;
 
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
@@ -66,11 +67,7 @@ final class RelocatableOptionsAnalysisStore implements AnalysisStore {
     }
 
     private static String[] mapAll(String[] options, UnaryOperator<String> mapper) {
-        String[] mapped = new String[options.length];
-        for (int i = 0; i < options.length; i++) {
-            mapped[i] = mapper.apply(options[i]);
-        }
-        return mapped;
+        return Arrays.stream(options).map(mapper).toArray(String[]::new);
     }
 
     private String withRootNames(String option) {
