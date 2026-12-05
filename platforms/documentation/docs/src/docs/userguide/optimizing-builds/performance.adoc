@@ -160,6 +160,15 @@ Parallel builds can significantly improve build times, but the impact depends on
 If a single subproject dominates execution time or there are many dependencies between subprojects, the benefits will be minimal.
 However, most multi-project builds see a noticeable reduction in build time.
 
+[WARNING]
+====
+Parallel execution assumes that projects are decoupled.
+Tasks that access shared mutable state across project boundaries can race and produce unreliable results.
+Only enable `--parallel` when your multi-project build satisfies this requirement.
+
+For builds that support it, <<enable_configuration_cache,enabling the configuration cache>> is a recommended alternative because it also enables parallel task execution within subprojects.
+====
+
 When the parallel flag is used on our reference project, the build (`./gradlew clean build --parallel`) time is *7 seconds*:
 
 image::performance/performance-3.png[]
