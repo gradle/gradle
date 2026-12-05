@@ -16,6 +16,8 @@
 
 package org.gradle.integtests.resolve.verification
 
+import org.gradle.api.attributes.Category
+import org.gradle.api.attributes.Usage
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.security.fixtures.SigningFixtures
 import org.gradle.security.internal.Fingerprint
@@ -71,6 +73,63 @@ class DependencyVerificationSignatureWriteIntegTest extends AbstractSignatureVer
    <components/>
 </verification-metadata>
 """
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/39881")
+    def "generates trusted PGP key configuration for variant artifact with multiple extensions (#artifactName)"() {
+        createMetadataFile {
+            keyServer(keyServerFixture.uri)
+        }
+
+        given:
+        javaLibrary()
+        uncheckedModule("org", "foo", "1.0") {
+            withSignature {
+                signAsciiArmored(it)
+            }
+            withoutDefaultVariants()
+            withVariant("archive") {
+                attribute(Usage.USAGE_ATTRIBUTE.name, "archive")
+                attribute(Category.CATEGORY_ATTRIBUTE.name, Category.LIBRARY)
+                useDefaultArtifacts = false
+                artifact(artifactName, artifactName)
+            }
+        }.withModuleMetadata().publish()
+        buildFile << """
+            dependencies {
+                implementation("org:foo:1.0") {
+                    attributes {
+                        attribute(Attribute.of(Usage.USAGE_ATTRIBUTE.name, String), "archive")
+                    }
+                }
+            }
+        """
+
+        when:
+        serveValidKey()
+        writeVerificationMetadata()
+
+        succeeds ":help"
+
+        then:
+        assertXmlContents """<?xml version="1.0" encoding="UTF-8"?>
+<verification-metadata>
+   <configuration>
+      <verify-metadata>true</verify-metadata>
+      <verify-signatures>true</verify-signatures>
+      <key-servers>
+         <key-server uri="${keyServerFixture.uri}"/>
+      </key-servers>
+      <trusted-keys>
+         <trusted-key id="${SigningFixtures.validPublicKeyHexString}" group="org" name="foo" version="1.0"/>
+      </trusted-keys>
+   </configuration>
+   <components/>
+</verification-metadata>
+"""
+
+        where:
+        artifactName << ["foo-1.0.tar.gz", "foo-1.0.kar.xz", "foo-1.0-linuxX64.kar.xz"]
     }
 
     @Issue("https://github.com/gradle/gradle/issues/37538")

@@ -1911,6 +1911,50 @@ This can indicate that a dependency has been compromised. Please carefully verif
         succeeds ":compileJava"
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/39881")
+    def "verifies signature for variant artifact with multiple extensions (#artifactName)"() {
+        createMetadataFile {
+            keyServer(keyServerFixture.uri)
+            verifySignatures()
+            addTrustedKey("org:foo:1.0", validPublicKeyHexString, "pom", "pom")
+            addTrustedKey("org:foo:1.0", validPublicKeyHexString, "module", "module")
+            addTrustedKeyByFileName("org:foo:1.0", artifactName, validPublicKeyHexString)
+        }
+
+        given:
+        javaLibrary()
+        uncheckedModule("org", "foo", "1.0") {
+            withSignature {
+                signAsciiArmored(it)
+            }
+            withoutDefaultVariants()
+            withVariant("archive") {
+                attribute(Usage.USAGE_ATTRIBUTE.name, "archive")
+                attribute(Category.CATEGORY_ATTRIBUTE.name, Category.LIBRARY)
+                useDefaultArtifacts = false
+                artifact(artifactName, artifactName)
+            }
+        }.withModuleMetadata().publish()
+        buildFile << """
+            dependencies {
+                implementation("org:foo:1.0") {
+                    attributes {
+                        attribute(Attribute.of(Usage.USAGE_ATTRIBUTE.name, String), "archive")
+                    }
+                }
+            }
+        """
+
+        when:
+        serveValidKey()
+
+        then:
+        succeeds ":compileJava"
+
+        where:
+        artifactName << ["foo-1.0.tar.gz", "foo-1.0.kar.xz", "foo-1.0-linuxX64.kar.xz"]
+    }
+
     def "fails verification if a per artifact trusted key is not a fingerprint"() {
         createMetadataFile {
             keyServer(keyServerFixture.uri)
