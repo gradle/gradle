@@ -1426,30 +1426,36 @@ legacy after"""
     }
 
     @Requires(value = TestExecutionPreconditions.NotConfigCached, reason = "the configuration cache reports this access as a problem instead")
-    def "listener accessing Task.project in #method is deprecated"() {
+    def "listener accessing Task.#property in #method is deprecated"() {
         buildFile """
-            abstract class ProjectAccessingListener implements TaskLifecycleListener<Task> {
+            abstract class AccessingListener implements TaskLifecycleListener<Task> {
                 void $method {
-                    println "listener sees project \${task.project.name}"
+                    println "listener read \${task.$expression}"
                 }
             }
 
             tasks.register("foo") {
-                addLifecycleListener(ProjectAccessingListener)
+                extensions.extraProperties.set("label", "configured")
+                addLifecycleListener(AccessingListener)
             }
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning("Invocation of Task.project at execution time has been deprecated. " +
+        executer.expectDocumentedDeprecationWarning("Invocation of Task.$property at execution time has been deprecated. " +
             "This will fail with an error in Gradle 10. " +
             "This API is incompatible with the configuration cache, which will become the only mode supported by Gradle in a future release. " +
-            "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_7.html#task_project")
+            "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/$upgradeGuideSection")
         run "foo"
 
         then:
-        outputContains("listener sees project ")
+        outputContains("listener read $value")
 
         where:
+        property     | expression                                | value        | upgradeGuideSection
+        "project"    | "project.path"                            | ":"          | "upgrading_version_7.html#task_project"
+        "extensions" | "extensions.extraProperties.get('label')" | "configured" | "upgrading_version_9.html#task_extensions"
+
+        combined:
         method << ["beforeExecution(Task task)", "afterExecution(Task task, TaskState state)"]
     }
 

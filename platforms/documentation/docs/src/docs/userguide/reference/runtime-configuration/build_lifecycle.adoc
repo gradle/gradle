@@ -568,6 +568,15 @@ Keep state shared between task executions in a build service, not in the listene
 The Configuration Cache stores only the listener types.
 Gradle creates the listeners again when the tasks execute, on both cache hits and cache misses.
 
+[[task_lifecycle_listeners_values]]
+==== Passing values to listeners
+
+Gradle creates the listeners, so you can't configure a listener with values the way you configure a task.
+A listener can read the properties of the task it is registered with.
+It must not use `Task.project`, or `Task.extensions`, which also holds the extra properties of the task.
+Listeners run when the task executes, and these aren't supported at that time with the Configuration Cache.
+To pass other values to a listener, register a build service with parameters, and reference the service from the listener with `@ServiceReference`.
+
 To migrate from `TaskExecutionListener`, `TaskActionListener`, or `gradle.taskGraph.beforeTask` and `afterTask`, see <<configuration_cache_requirements.adoc#config_cache:requirements:task_lifecycle_listeners,Replacing `taskGraph.beforeTask`, `TaskExecutionListener`, and `TaskActionListener` with a Task Lifecycle Listener>>.
 
 [[flow_actions]]

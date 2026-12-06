@@ -18,16 +18,17 @@ package org.gradle.internal.cc.impl
 
 class ConfigurationCacheTaskLifecycleListenerIntegrationTest extends AbstractConfigurationCacheIntegrationTest {
 
-    def "listener accessing Task.project in #method is reported as a problem"() {
+    def "listener accessing Task.#property in #method is reported as a problem"() {
         buildFile """
-            abstract class ProjectAccessingListener implements TaskLifecycleListener<Task> {
+            abstract class AccessingListener implements TaskLifecycleListener<Task> {
                 void $method {
-                    println "listener sees project \${task.project.name}"
+                    println "listener read \${task.$expression}"
                 }
             }
 
             tasks.register("foo") {
-                addLifecycleListener(ProjectAccessingListener)
+                extensions.extraProperties.set("label", "configured")
+                addLifecycleListener(AccessingListener)
             }
         """
 
@@ -36,12 +37,17 @@ class ConfigurationCacheTaskLifecycleListenerIntegrationTest extends AbstractCon
 
         then:
         // The access fails the task, so the problem is reported without failing the build a second time
-        failure.assertHasCause("Invocation of 'Task.project' by task ':foo' at execution time is unsupported with the configuration cache.")
+        failure.assertHasCause("Invocation of 'Task.$property' by task ':foo' at execution time is unsupported with the configuration cache.")
         problems.assertResultHasProblems(failure) {
-            withProblem("Build file 'build.gradle': line 4: invocation of 'Task.project' at execution time is unsupported with the configuration cache.")
+            withProblem("Build file 'build.gradle': line 4: invocation of 'Task.$property' at execution time is unsupported with the configuration cache.")
         }
 
         where:
+        property     | expression
+        "project"    | "project.path"
+        "extensions" | "extensions.extraProperties.get('label')"
+
+        combined:
         method << ["beforeExecution(Task task)", "afterExecution(Task task, TaskState state)"]
     }
 

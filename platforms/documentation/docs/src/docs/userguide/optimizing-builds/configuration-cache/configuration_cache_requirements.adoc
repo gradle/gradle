@@ -604,6 +604,9 @@ Only abstract properties to be implemented by Gradle need an annotation:
 * `@ServiceReference` to obtain a shared build service.
 * `@Inject` to obtain `ProviderFactory`, `FileSystemOperations`, `ArchiveOperations`, `ExecOperations`, `ProjectLayout`, and `Problems`.
 
+Listeners run when the task executes, so they must not use `Task.project` or `Task.extensions`, which are not supported with the Configuration Cache.
+A listener can read the properties of the task. To pass other values to it, use a build service.
+
 [[config_cache:requirements:task_lifecycle_listeners_plain_inputs]]
 ==== Setting task inputs that are not lazy properties
 

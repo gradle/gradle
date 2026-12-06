@@ -61,6 +61,10 @@ import org.gradle.api.Task;
  *     <li>{@link org.gradle.api.problems.Problems}</li>
  * </ul>
  *
+ * <p>Listeners run when the task executes, so they must not use the project of the task or the extensions of the task,
+ * via {@link Task#getProject()} or {@link Task#getExtensions()}. These are not supported with the configuration cache.
+ * A listener can read the properties of the task. Other values can be passed to it via a build service.</p>
+ *
  * <p>Listeners must not produce task outputs.</p>
  *
  * @param <T> the type of task this listener can be registered with
