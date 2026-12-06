@@ -571,15 +571,15 @@ include::sample[dir="snippets/optimizing-builds/configuration-cache/taskLifecycl
 <5> Registering the listener on a typed task collection. On a single `Exec` task, use the `addLifecycleListener(ExecFailureDetails::class)` extension in Kotlin, or `Task.addLifecycleListener(task, ExecFailureDetails.class)` in Java.
 
 A listener can reference build services with `@ServiceReference`.
-The task uses these services as if it referenced them itself, so they honor `maxParallelUsages`.
+These references count toward `maxParallelUsages` as if the task had declared them, and they can limit how many tasks run in parallel.
 
 Only the listener types are stored in the Configuration Cache, and the listeners are created again when the tasks execute, on both cache hits and cache misses.
 
 [IMPORTANT]
 ====
 The legacy listeners were notified one task at a time.
-Task lifecycle listeners are called synchronously as part of the task execution, so the listeners of tasks executing in parallel are notified concurrently.
-When migrating, make sure that state shared between task executions, such as data recorded in a build service, is thread-safe.
+Task lifecycle listeners are called synchronously as part of the task execution, so the listeners of tasks executing in parallel run at the same time.
+Each listener instance is used by a single task execution, so its fields need no synchronization, but state shared between listeners, like data in a build service, must be thread-safe.
 ====
 
 The listener methods are called as follows:
