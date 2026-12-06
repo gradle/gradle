@@ -33,6 +33,10 @@ import org.gradle.internal.service.scopes.Scope;
  *     <li>{@code afterExecution} is called after the task outputs are recorded, so it must not write to them, while {@link #afterActions(Task)} is called before.</li>
  * </ul>
  *
+ * <p>Code that should only run together with the actions of a task can also be added to the task as an action,
+ * with {@link Task#doFirst(org.gradle.api.Action)} or {@link Task#doLast(org.gradle.api.Action)}.
+ * Such an action runs in order with the other actions of the task, so it depends on when the other actions are added.</p>
+ *
  * @see org.gradle.api.tasks.TaskLifecycleListener
  * @deprecated This type is not supported when configuration caching is enabled.
  * @since 0.9

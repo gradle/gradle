@@ -28,12 +28,13 @@ import org.gradle.internal.service.scopes.Scope;
  * <p>You can add a {@code TaskExecutionListener} to a build using {@link org.gradle.api.execution.TaskExecutionGraph#addTaskExecutionListener}
  *
  * <p>This listener type is not supported when the configuration cache
- * is enabled. To receive task completion events in a compatible way,
- * use a {@link org.gradle.api.services.BuildService BuildService} that
+ * is enabled. To run code synchronously right before and after a task executes,
+ * use a {@link org.gradle.api.tasks.TaskLifecycleListener} instead.
+ * To only receive task completion events, you can also use a
+ * {@link org.gradle.api.services.BuildService BuildService} that
  * implements {@link org.gradle.tooling.events.OperationCompletionListener}
  * and register it via {@link org.gradle.build.event.BuildEventsListenerRegistry}.
- * To run code synchronously right before and after it executes,
- * use a {@link org.gradle.api.tasks.TaskLifecycleListener}.
+ * It is notified asynchronously, after the task has finished.
  *
  * @see org.gradle.api.tasks.TaskLifecycleListener
  * @deprecated This type is not supported when configuration caching is enabled.
