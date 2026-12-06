@@ -178,7 +178,7 @@ public class DefaultTaskNodeExecutor implements TaskNodeExecutor {
         }
 
         TaskStateInternal state = task.getState();
-        ExecutionEngine.@Nullable Result result = executeWithLifecycleListeners(node);
+        ExecutionEngine.Result result = executeWithLifecycleListeners(node);
         ExecuteTaskBuildOperationResult operationResult = toOperationResult(state, result);
 
         try {
@@ -226,7 +226,7 @@ public class DefaultTaskNodeExecutor implements TaskNodeExecutor {
         }
 
         // The task is already failed when a listener could not be created or failed before execution
-        ExecutionEngine.@Nullable Result result = beforeExecutionFailed ? null : executeWithFallbackOperationId(node);
+        ExecutionEngine.Result result = beforeExecutionFailed ? null : executeWithFallbackOperationId(node);
 
         state.setNotifyingLifecycleListeners(true);
         try {
