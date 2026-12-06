@@ -112,15 +112,24 @@ public class TaskLifecycleListenerClassInfoStore {
 
     private static ImmutableList<Class<?>> acceptedTaskTypesOf(Class<?> listenerType) {
         Type acceptedType = TypeToken.of(listenerType).resolveType(TaskLifecycleListener.class.getTypeParameters()[0]).getType();
-        if (acceptedType instanceof TypeVariable) {
-            // A generic listener, or one declared without type arguments, accepts the tasks that match the bounds of its type variable
-            ImmutableList.Builder<Class<?>> bounds = ImmutableList.builder();
-            for (Type bound : ((TypeVariable<?>) acceptedType).getBounds()) {
-                bounds.add(TypeToken.of(bound).getRawType());
+        ImmutableList.Builder<Class<?>> acceptedTypes = ImmutableList.builder();
+        addBoundsOf(acceptedType, acceptedTypes);
+        return acceptedTypes.build();
+    }
+
+    /**
+     * A generic listener, or one declared without type arguments, accepts the tasks that match the bounds of its type variable.
+     * A bound can itself be a type variable, such as {@code U} in {@code <U extends Foo & Exec, T extends U>},
+     * whose raw type would only be its first bound.
+     */
+    private static void addBoundsOf(Type type, ImmutableList.Builder<Class<?>> bounds) {
+        if (type instanceof TypeVariable) {
+            for (Type bound : ((TypeVariable<?>) type).getBounds()) {
+                addBoundsOf(bound, bounds);
             }
-            return bounds.build();
+        } else {
+            bounds.add(TypeToken.of(type).getRawType());
         }
-        return ImmutableList.of(TypeToken.of(acceptedType).getRawType());
     }
 
     /**

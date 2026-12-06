@@ -1532,6 +1532,41 @@ legacy after"""
         assertFailedAtListenerRegistration(":foo", "Cannot add lifecycle listener GenericListener to task ':foo': the listener accepts tasks of type CopyTask, but the task is of type org.gradle.api.DefaultTask.")
     }
 
+    def "generic listener accepts only the tasks that match every bound of a type variable used as a bound"() {
+        buildFile """
+            interface Reporting {}
+
+            abstract class CopyTask extends DefaultTask {}
+            abstract class ReportingCopyTask extends CopyTask implements Reporting {}
+
+            // The raw type of U is only its first bound
+            abstract class GenericListener<U extends CopyTask & Reporting, T extends U> implements TaskLifecycleListener<T> {
+                void beforeExecution(T task) {
+                    println "before \${task.path}"
+                }
+            }
+
+            tasks.register("reportingCopy", ReportingCopyTask) {
+                addLifecycleListener(GenericListener)
+            }
+            tasks.register("copy", CopyTask) {
+                addLifecycleListener(GenericListener)
+            }
+        """
+
+        when:
+        run "reportingCopy"
+
+        then:
+        outputContains("before :reportingCopy")
+
+        when:
+        fails "copy"
+
+        then:
+        assertFailedAtListenerRegistration(":copy", "Cannot add lifecycle listener GenericListener to task ':copy': the listener accepts tasks of type Reporting, but the task is of type CopyTask.")
+    }
+
     def "listener declared without a task type accepts any task"() {
         buildFile """
             abstract class RawListener implements TaskLifecycleListener {
