@@ -725,6 +725,35 @@ first after"""
         outputContains("after :foo failure=Lifecycle listener FailingListener failed in afterExecution.")
     }
 
+    def "failure in afterExecution stops the tasks that depend on the task"() {
+        buildFile """
+            abstract class FailingListener implements TaskLifecycleListener<Task> {
+                void afterExecution(Task task, TaskState state) {
+                    throw new RuntimeException("after failure")
+                }
+            }
+
+            tasks.register("foo") {
+                addLifecycleListener(FailingListener)
+                doLast { println "foo ran" }
+            }
+            tasks.register("bar") {
+                dependsOn("foo")
+                doLast { println "bar ran" }
+            }
+        """
+
+        when:
+        fails "bar"
+
+        then:
+        failure.assertHasDescription("Execution failed for task ':foo'")
+        failure.assertHasCause("after failure")
+        failure.assertTasksExecuted(":foo")
+        outputContains("foo ran")
+        outputDoesNotContain("bar ran")
+    }
+
     def "afterExecution receives task action failure"() {
         buildFile """
             abstract class PrintingListener implements TaskLifecycleListener<Task> {

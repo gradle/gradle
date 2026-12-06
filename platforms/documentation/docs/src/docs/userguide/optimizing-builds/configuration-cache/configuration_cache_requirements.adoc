@@ -591,7 +591,8 @@ The new value is fingerprinted, but no task dependencies are added for it.
 It must not change the task's outputs, including values that determine which outputs exist, such as whether a report is enabled.
 It cannot change the task in other ways, such as adding dependencies or actions.
 * If `beforeExecution` fails, the task fails without running its actions. `afterExecution` is still called on listeners whose `beforeExecution` already completed. The same applies when a listener cannot be created.
-* `afterExecution` is called after the task outputs are recorded. If it fails, the task fails in the current build, but later builds can still consider the task up-to-date or load it from the build cache. Listeners must not produce task outputs.
+* `afterExecution` is called after the task outputs are recorded. If it fails, the task fails in the current build, so the tasks that depend on it do not run, but later builds can still consider the task up-to-date or load it from the build cache.
+* Listeners must not produce or modify task outputs. Only the task actions produce them.
 * `beforeExecution` is called in the order the listeners were registered, and `afterExecution` in the reverse order, so the listener registered first is notified first before the task executes and last after it.
 
 Unlike a `TaskActionListener`, a task lifecycle listener is also called for tasks whose actions do not run, such as up-to-date tasks or tasks loaded from the build cache.

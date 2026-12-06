@@ -545,8 +545,8 @@ Gradle fingerprints the new value, but doesn't add task dependencies for it.
 `afterExecution` runs after Gradle records the task outputs, regardless of the task's outcome:
 
 * Gradle calls it on every listener whose `beforeExecution` completed, even if a later listener's `beforeExecution` failed.
-* If it throws an exception, the task fails in the current build. Later builds can still consider the task up-to-date or load it from the build cache.
-* Listeners must not produce task outputs.
+* If it throws an exception, the task fails in the current build, so the tasks that depend on it don't run. Later builds can still consider the task up-to-date or load it from the build cache.
+* Listeners must not produce or modify task outputs. Only the task actions produce them.
 
 [[task_lifecycle_listeners_services]]
 ==== Services and state

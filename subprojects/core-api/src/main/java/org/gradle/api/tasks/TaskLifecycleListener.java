@@ -65,7 +65,7 @@ import org.gradle.api.Task;
  * via {@link Task#getProject()} or {@link Task#getExtensions()}. These are not supported with the configuration cache.
  * A listener can read the properties of the task. Other values can be passed to it via a build service.</p>
  *
- * <p>Listeners must not produce task outputs.</p>
+ * <p>Listeners must not create or modify the outputs of the task. Only the task actions produce them.</p>
  *
  * @param <T> the type of task this listener can be registered with
  * @since 9.10.0
@@ -99,8 +99,11 @@ public interface TaskLifecycleListener<T extends Task> {
      * Called after the task has been executed, regardless of its outcome.
      * This includes a task that was not executed because another listener failed in {@link #beforeExecution(Task)}.
      *
-     * <p>The outputs of the task have already been recorded at this point.
-     * Throwing an exception fails the task in this build, but does not affect up-to-date checks or the build cache in later builds.
+     * <p>The outputs of the task have already been recorded at this point and must not be altered.
+     * Changes made here are not stored in the build cache, and make the task out-of-date in the next build.</p>
+     *
+     * <p>Throwing an exception fails the task in this build, so the tasks that depend on it do not run.
+     * It does not affect up-to-date checks or the build cache in later builds.
      * The other listeners are still notified, and see this failure in the task state.</p>
      *
      * @param task the executed task
