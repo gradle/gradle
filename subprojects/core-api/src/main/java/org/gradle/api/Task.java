@@ -526,11 +526,11 @@ public interface Task extends Comparable<Task>, ExtensionAware, Named {
      *
      * <p>The listener must accept any task. To register a listener for a specific type of task, use
      * {@link #addLifecycleListener(Task, Class)}, or {@link org.gradle.api.tasks.TaskCollection#addLifecycleListener(Class)}
-     * on a typed collection, such as {@code tasks.withType(Copy)}.
-     * The type of task the listener is declared for is also checked when the listener is registered,
-     * for callers that the compiler does not check, such as Groovy build scripts.</p>
+     * on a typed collection, such as {@code tasks.withType(Copy)}.</p>
      *
      * @param listenerType The type of the listener.
+     * @throws InvalidUserDataException when the listener does not accept the type of this task.
+     * The compiler does not check this for some callers, such as Groovy build scripts.
      * @see TaskLifecycleListener
      * @since 9.10.0
      */
