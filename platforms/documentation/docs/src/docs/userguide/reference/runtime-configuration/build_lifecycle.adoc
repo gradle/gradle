@@ -497,8 +497,9 @@ Task lifecycle listeners are compatible with the <<configuration_cache.adoc#conf
 You register a listener by type, using link:{javadocPath}/org/gradle/api/Task.html#addLifecycleListener(java.lang.Class)[`Task.addLifecycleListener(Class)`] or link:{javadocPath}/org/gradle/api/tasks/TaskCollection.html#addLifecycleListener(java.lang.Class)[`TaskCollection.addLifecycleListener(Class)`].
 Gradle creates a new instance of the listener for each task execution and calls `beforeExecution` and `afterExecution` on that instance.
 
-When an `Exec` task fails, the failure names only the executable.
-This example prints the full command line, the working directory, and the error output of the process for every `Exec` task that fails:
+For example, when an `Exec` task fails, the failure names only the executable.
+A listener can add the details that are missing.
+This one prints the full command line, the working directory, and how long the task ran for every `Exec` task that fails:
 
 ====
 include::sample[dir="snippets/optimizing-builds/configuration-cache/taskLifecycleListeners/kotlin",files="build.gradle.kts[tags=task-lifecycle-listeners]"]
@@ -506,7 +507,7 @@ include::sample[dir="snippets/optimizing-builds/configuration-cache/taskLifecycl
 ====
 <1> The type parameter declares that the listener accepts only `Exec` tasks, so its methods receive an `Exec` task.
 <2> Instance fields carry state from `beforeExecution` to `afterExecution`, because each task execution gets its own listener instance.
-<3> `beforeExecution` runs before the task actions. The listener copies the error output of the process, and still writes it to `System.err`, which Gradle shows in the console. This replaces an error output configured on the task.
+<3> `beforeExecution` runs before the task actions. The listener records when the task starts.
 <4> `afterExecution` receives the `TaskState`, which holds the failure, if the task failed. The printed lines appear with the output of the failed task.
 <5> `TaskCollection.addLifecycleListener` registers the listener with every `Exec` task.
 

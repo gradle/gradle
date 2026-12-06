@@ -558,15 +558,15 @@ Some use cases need code that runs synchronously right before and after the task
 
 For these, register a link:{javadocPath}/org/gradle/api/tasks/TaskLifecycleListener.html[`TaskLifecycleListener`] with the task.
 A listener is registered by type, using `Task.addLifecycleListener(Class)` or `TaskCollection.addLifecycleListener(Class)`.
-For example, this listener prints the full command line, the working directory, and the error output of the process for every `Exec` task that fails, as the failure names only the executable:
+For example, this listener prints the full command line, the working directory, and how long the task ran for every `Exec` task that fails, as the failure names only the executable:
 
 ====
 include::sample[dir="snippets/optimizing-builds/configuration-cache/taskLifecycleListeners/kotlin",files="build.gradle.kts[tags=task-lifecycle-listeners]"]
 include::sample[dir="snippets/optimizing-builds/configuration-cache/taskLifecycleListeners/groovy",files="build.gradle[tags=task-lifecycle-listeners]"]
 ====
 <1> The listener accepts only `Exec` tasks, so its methods receive an `Exec` task.
-<2> Gradle creates a new listener instance for each task execution, so instance fields carry state from `beforeExecution` to `afterExecution`.
-<3> `beforeExecution` runs before the task actions. The listener copies the error output of the process, and still writes it to `System.err`, which Gradle shows in the console. This replaces an error output configured on the task.
+<2> Gradle creates a new listener instance for each task execution and calls all methods on it, so instance fields carry state from `beforeExecution` to `afterExecution`.
+<3> `beforeExecution` runs before the task actions. The listener records when the task starts.
 <4> `afterExecution` is called regardless of the outcome of the task, with the failure, if any, available from the `TaskState`.
 <5> Registering the listener on a typed task collection. On a single `Exec` task, use the `addLifecycleListener(ExecFailureDetails::class)` extension in Kotlin, or `Task.addLifecycleListener(task, ExecFailureDetails.class)` in Java.
 
