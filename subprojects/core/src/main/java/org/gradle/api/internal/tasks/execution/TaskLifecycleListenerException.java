@@ -22,8 +22,8 @@ import org.gradle.api.tasks.TaskLifecycleListener;
 import org.gradle.internal.exceptions.Contextual;
 
 @Contextual
-public class TaskLifecycleListenerFailure extends GradleException {
-    public TaskLifecycleListenerFailure(TaskLifecycleListener<?> listener, String method, Throwable cause) {
+public class TaskLifecycleListenerException extends GradleException {
+    public TaskLifecycleListenerException(TaskLifecycleListener<?> listener, String method, Throwable cause) {
         super(String.format("Lifecycle listener %s failed in %s.", GeneratedSubclasses.unpackType(listener).getName(), method), cause);
     }
 }

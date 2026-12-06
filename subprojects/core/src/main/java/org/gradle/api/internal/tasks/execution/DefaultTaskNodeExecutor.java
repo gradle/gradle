@@ -234,7 +234,7 @@ public class DefaultTaskNodeExecutor implements TaskNodeExecutor {
                 try {
                     listener.afterExecution(task, state);
                 } catch (Throwable t) {
-                    state.addFailure(new TaskExecutionException(task, new TaskLifecycleListenerFailure(listener, "afterExecution", t)));
+                    state.addFailure(new TaskExecutionException(task, new TaskLifecycleListenerException(listener, "afterExecution", t)));
                 }
             }
         } finally {
@@ -247,7 +247,7 @@ public class DefaultTaskNodeExecutor implements TaskNodeExecutor {
         try {
             listener.beforeExecution(task);
         } catch (Throwable t) {
-            throw new TaskLifecycleListenerFailure(listener, "beforeExecution", t);
+            throw new TaskLifecycleListenerException(listener, "beforeExecution", t);
         }
     }
 
