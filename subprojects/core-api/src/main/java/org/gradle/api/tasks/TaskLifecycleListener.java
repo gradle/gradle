@@ -26,7 +26,9 @@ import org.gradle.api.Task;
  * or {@link TaskCollection#addLifecycleListener(Class)}. Gradle creates a new instance of the listener
  * for every execution of a task it is registered with. Both methods of a single task execution are called
  * on the same instance, so instance fields can be used to carry state from {@link #beforeExecution(Task)}
- * to {@link #afterExecution(Task, TaskState)}.</p>
+ * to {@link #afterExecution(Task, TaskState)}.
+ * Registering the same listener type with a task more than once has no effect, and does not change the position
+ * of the listener among the listeners of the task.</p>
  *
  * <p>When several listeners are registered with a task, {@link #beforeExecution(Task)} is called in the order
  * the listeners were registered, and {@link #afterExecution(Task, TaskState)} is called in the reverse order.

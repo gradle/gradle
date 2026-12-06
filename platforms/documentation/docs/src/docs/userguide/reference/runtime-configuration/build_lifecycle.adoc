@@ -522,7 +522,7 @@ Gradle also checks it when you register the listener, for build scripts the comp
 
 `TaskCollection.addLifecycleListener` registers the listener with tasks lazily, as they are configured, in the same way as `configureEach`.
 So the position of the listener among the listeners of a task is decided when the task is configured, not when `TaskCollection.addLifecycleListener` is called.
-Registering the same listener type with a task more than once has no effect.
+Registering the same listener type with a task more than once has no effect, and doesn't change the position of the listener.
 
 [[task_lifecycle_listeners_calls]]
 ==== When listeners are called
