@@ -551,17 +551,18 @@ Gradle fingerprints the new value, but doesn't add task dependencies for it.
 [[task_lifecycle_listeners_services]]
 ==== Services and state
 
-A listener can be an abstract class or an interface.
-It can reference build services with `@ServiceReference`, and inject the following services with `@Inject`:
+Unlike tasks, listeners have no inputs or outputs, so their properties must not be annotated with `@Nested`, `@Internal`, `@Input`, `@OutputFile`, and the like.
+Only abstract properties to be implemented by Gradle need an annotation:
 
-* `ProviderFactory`
-* `FileSystemOperations`
-* `ArchiveOperations`
-* `ExecOperations`
-* `ProjectLayout`
-* `Problems`
+* `@ServiceReference` to reference a shared build service.
+* `@Inject` to inject one of the following services:
+** `ProviderFactory`
+** `FileSystemOperations`
+** `ArchiveOperations`
+** `ExecOperations`
+** `ProjectLayout`
+** `Problems`
 
-Unlike tasks, listeners cannot have `@Nested` properties.
 Keep state shared between task executions in a build service, not in the listener.
 
 The Configuration Cache stores only the listener types.

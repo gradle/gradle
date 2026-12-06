@@ -598,8 +598,11 @@ Unlike a `TaskActionListener`, a task lifecycle listener is also called for task
 `TaskState.skipped` tells whether the actions ran.
 `beforeExecution` is called before the task inputs are snapshotted, while `beforeActions` was called after, and `afterExecution` is called after the task outputs are recorded, while `afterActions` was called before.
 
-Listeners can inject `ProviderFactory`, `FileSystemOperations`, `ArchiveOperations`, `ExecOperations`, `ProjectLayout`, and `Problems` via `@Inject`.
-Unlike tasks, listeners cannot have `@Nested` properties.
+Unlike tasks, listeners have no inputs or outputs, so their properties must not be annotated with `@Nested`, `@Internal`, `@Input`, `@OutputFile`, and the like.
+Only abstract properties to be implemented by Gradle need an annotation:
+
+* `@ServiceReference` to obtain a shared build service.
+* `@Inject` to obtain `ProviderFactory`, `FileSystemOperations`, `ArchiveOperations`, `ExecOperations`, `ProjectLayout`, and `Problems`.
 
 [[config_cache:requirements:task_lifecycle_listeners_plain_inputs]]
 ==== Setting task inputs that are not lazy properties

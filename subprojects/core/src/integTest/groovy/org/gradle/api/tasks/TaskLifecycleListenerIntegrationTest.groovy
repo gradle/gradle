@@ -1587,7 +1587,7 @@ legacy after"""
         outputContains("before :foo")
     }
 
-    def "cannot register listener with #annotations property"() {
+    def "cannot register listener with nested bean property annotated with #annotations"() {
         buildFile """
             import org.gradle.api.services.BuildService
             import org.gradle.api.services.BuildServiceParameters
@@ -1622,6 +1622,28 @@ legacy after"""
         annotations         | problem
         "@Nested"           | "Type 'NestedListener' property 'greeting' is annotated with invalid property type @Nested."
         "@Internal @Nested" | "Type 'NestedListener' property 'greeting' annotated with @Internal should not be also annotated with @Nested."
+    }
+
+    def "cannot register listener with #getter getter annotated with #annotation"() {
+        buildFile """
+            abstract class AnnotatedListener implements TaskLifecycleListener<Task> {
+                $annotation
+                ${getter == "abstract" ? "abstract Property<String> getValue()" : "String getValue() { 'value' }"}
+            }
+
+            tasks.register("foo") {
+                addLifecycleListener(AnnotatedListener)
+            }
+        """
+
+        when:
+        fails "foo"
+
+        then:
+        assertFailedAtListenerRegistration(":foo", "Type 'AnnotatedListener' property 'value' is annotated with invalid property type ${annotation}.")
+
+        where:
+        [annotation, getter] << [["@Input", "@Internal", "@OutputFile"], ["abstract", "concrete"]].combinations()
     }
 
     def "listener can have concrete getters"() {
@@ -1768,6 +1790,100 @@ legacy after"""
             "org.gradle.api.services.BuildServiceRegistry",
             "org.gradle.internal.instantiation.managed.ManagedObjectRegistry"
         ]
+    }
+
+    def "listener can have a no-argument constructor"() {
+        buildFile """
+            abstract class ConstructedListener implements TaskLifecycleListener<Task> {
+                private final String label
+
+                ConstructedListener() {
+                    label = "constructed"
+                }
+
+                void beforeExecution(Task task) {
+                    println "\${label} \${task.path}"
+                }
+            }
+
+            tasks.register("foo") {
+                addLifecycleListener(ConstructedListener)
+            }
+        """
+
+        when:
+        run "foo"
+
+        then:
+        outputContains("constructed :foo")
+    }
+
+    def "listener can inject a service via its constructor"() {
+        buildFile """
+            import javax.inject.Inject
+
+            abstract class ConstructedListener implements TaskLifecycleListener<Task> {
+                private final ProviderFactory providers
+
+                @Inject
+                ConstructedListener(ProviderFactory providers) {
+                    this.providers = providers
+                }
+
+                void beforeExecution(Task task) {
+                    println "injected \${providers.provider { task.path }.get()}"
+                }
+            }
+
+            tasks.register("foo") {
+                addLifecycleListener(ConstructedListener)
+            }
+        """
+
+        when:
+        run "foo"
+
+        then:
+        outputContains("injected :foo")
+    }
+
+    def "listener that injects a service not available to listeners via its constructor is rejected at registration"() {
+        buildFile """
+            import javax.inject.Inject
+
+            abstract class ConstructedListener implements TaskLifecycleListener<Task> {
+                @Inject
+                ConstructedListener(ObjectFactory objects) {}
+            }
+
+            tasks.register("foo") {
+                addLifecycleListener(ConstructedListener)
+            }
+        """
+
+        when:
+        fails "foo"
+
+        then:
+        assertFailedAtListenerRegistration(":foo", "Cannot use lifecycle listener ConstructedListener: it injects a service of type org.gradle.api.model.ObjectFactory, which is not available to lifecycle listeners.")
+    }
+
+    def "listener with constructor parameters that is not annotated with @Inject is rejected at registration"() {
+        buildFile """
+            abstract class ConstructedListener implements TaskLifecycleListener<Task> {
+                ConstructedListener(ProviderFactory providers) {}
+            }
+
+            tasks.register("foo") {
+                addLifecycleListener(ConstructedListener)
+            }
+        """
+
+        when:
+        fails "foo"
+
+        then:
+        assertFailedAtListenerRegistration(":foo", "The constructor for type ConstructedListener should be annotated with @Inject (javax.inject.Inject) for dependency injection.")
     }
 
     def "listener with service reference of type #type is rejected at registration"() {

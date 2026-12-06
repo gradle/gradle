@@ -33,7 +33,7 @@ import org.gradle.api.Task;
  * The listener registered first is notified first before the execution and last after it.
  * {@code afterExecution} is called on every listener whose {@code beforeExecution} completed, and only on those.</p>
  *
- * <p>Implementations can be abstract classes or interfaces. They can receive shared build services via
+ * <p>A listener can receive shared build services via
  * {@link org.gradle.api.services.ServiceReference @ServiceReference}. A build service referenced this way is used
  * by the task the listener is registered with, as if the task referenced it itself.
  * Shared state between task executions must be kept in a build service, not in the listener itself.</p>
@@ -48,10 +48,10 @@ import org.gradle.api.Task;
  * {@link org.gradle.build.event.BuildEventsListenerRegistry#onTaskCompletion(org.gradle.api.provider.Provider)},
  * which is notified asynchronously.</p>
  *
- * <p>Unlike tasks, listeners cannot have {@link Nested @Nested} properties.
- * Build services must be referenced via {@code @ServiceReference} properties of the listener itself.</p>
- *
- * <p>The following services can be injected via {@code @Inject}:</p>
+ * <p>Unlike tasks, listeners have no inputs or outputs, so their properties must not be annotated with
+ * {@link Input @Input}, {@link OutputFile @OutputFile}, {@link Internal @Internal}, {@link Nested @Nested} and the like.
+ * Only the abstract getters that Gradle implements are annotated: with {@code @ServiceReference} to reference
+ * a build service, or with {@code @Inject} to inject one of the following services:</p>
  * <ul>
  *     <li>{@link org.gradle.api.provider.ProviderFactory}</li>
  *     <li>{@link org.gradle.api.file.FileSystemOperations}</li>
