@@ -233,6 +233,67 @@ class CompositeBuildTaskExcludeIntegrationTest extends AbstractCompositeBuildTas
         }
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40149")
+    def "excluding a task of an included build does not skip requested root build tasks"() {
+        given: "a composite build where the root project depends on a substituted included build project"
+        createDirs("app", "lib-build")
+        settingsFile << """
+            includeBuild('lib-build')
+            include 'app'
+        """
+        buildFile("app/build.gradle", """
+            plugins {
+                id 'java'
+            }
+
+            dependencies {
+                implementation 'demo:lib:1.0'
+            }
+        """)
+        file("app/src/main/java/demo/App.java") << """
+            package demo;
+
+            public class App {
+                public static void main(String[] args) {
+                    System.out.println(Lib.NAME);
+                }
+            }
+        """
+        file("lib-build/settings.gradle") << """
+            include 'lib'
+        """
+        file("lib-build/lib/build.gradle") << """
+            plugins {
+                id 'java-library'
+            }
+
+            group = 'demo'
+            version = '1.0'
+        """
+        file("lib-build/lib/src/main/java/demo/Lib.java") << """
+            package demo;
+
+            public class Lib {
+                public static final String NAME = "lib";
+            }
+        """
+
+        when: "the build runs once so the included build outputs exist"
+        succeeds(":app:jar")
+
+        then:
+        file("app/build/libs/app.jar").assertExists()
+
+        when: "the app output is removed and the included build task is excluded"
+        file("app/build").deleteDir()
+        succeeds(":app:jar", "-x", ":lib-build:lib:compileJava")
+
+        then: "the requested root tasks run and only the excluded task is skipped"
+        result.assertTasksScheduled(":app:compileJava", ":app:processResources", ":app:classes", ":app:jar")
+        result.assertTasksNotScheduled(":lib-build:lib:compileJava")
+        file("app/build/libs/app.jar").assertExists()
+    }
+
     @Issue("https://github.com/gradle/gradle/issues/21708")
     def "can exclude task from included build that requires a project plugin from another build"() {
         setup:
