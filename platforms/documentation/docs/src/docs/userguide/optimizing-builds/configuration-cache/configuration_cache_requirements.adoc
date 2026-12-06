@@ -629,6 +629,9 @@ include::sample[dir="snippets/optimizing-builds/configuration-cache/taskLifecycl
 Gradle doesn't add task dependencies for a value set in `beforeExecution`.
 If the value comes from files produced by another task, declare that dependency when you configure the task.
 
+A `doFirst` action cannot replace the listener here.
+It runs after Gradle has fingerprinted the task inputs, so the value it sets is not part of up-to-date checks or the build cache key.
+
 === Replacing `buildFinished` with a Dataflow Action
 
 For end-of-build logic that does *not* need to observe each task's outcome, use a <<dataflow_actions.adoc#dataflow_action, dataflow action>> instead. Dataflow actions are the supported replacement for plain `gradle.buildFinished` callbacks and they fire on both cache hits and cache misses.
