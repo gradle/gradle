@@ -181,10 +181,10 @@
           "build-discovery",
           "build-init-specs",
           "classloaders",
-          "code-quality-workers",
           "collections",
           "daemon-messaging",
           "groovy-compiler-worker",
+          "help-plugin",
           "plugin-use",
           "problems-reporting",
           "start-parameter",
@@ -217,6 +217,7 @@
           "file-collections",
           "file-watching",
           "language-native",
+          "plugins-jvm-test-suite",
           "plugins-version-catalog",
           "reporting",
           "resources-sftp",
@@ -254,7 +255,6 @@
       },
       {
         "subprojects": [
-          "groovy-dsl",
           "groovy-dsl-plugins",
           "integ-test",
           "project-features",
@@ -269,13 +269,14 @@
         "subprojects": [
           "build-cache",
           "build-init",
+          "domain-object-collections",
           "instrumentation-reporting",
           "model-groovy",
-          "plugins-jvm-test-suite",
           "resources-gcs",
           "signing",
           "testing-native",
-          "war"
+          "war",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -287,6 +288,7 @@
           "core-api",
           "declarative-dsl-core",
           "enterprise",
+          "groovy-dsl",
           "ide-native",
           "ide-plugins",
           "normalization",
@@ -301,7 +303,6 @@
       {
         "subprojects": [
           "build-profile",
-          "domain-object-collections",
           "java-platform",
           "platform-base",
           "platform-native",
@@ -317,7 +318,7 @@
       {
         "subprojects": [
           "build-cache-local",
-          "declarative-dsl-tooling-builders",
+          "ear",
           "flow-services",
           "ivy",
           "jacoco",
@@ -336,7 +337,6 @@
           "base-diagnostics",
           "build-cache-http",
           "declarative-dsl-provider",
-          "ear",
           "ide",
           "instrumentation-agent-services",
           "messaging",
@@ -351,6 +351,7 @@
         "subprojects": [
           "antlr",
           "build-cache-core",
+          "declarative-dsl-tooling-builders",
           "execution-e2e-tests",
           "language-jvm",
           "plugin-development",
@@ -374,7 +375,7 @@
           "dependency-management"
         ],
         "parallelizationMethod": {
-          "numberOfBatches": 6,
+          "numberOfBatches": 7,
           "name": "TeamCityParallelTests"
         }
       },
@@ -606,7 +607,6 @@
         "subprojects": [
           "build-discovery",
           "classloaders",
-          "code-quality-workers",
           "collections",
           "daemon-messaging",
           "groovy-compiler-worker",
@@ -614,7 +614,8 @@
           "plugins-groovy",
           "problems-reporting",
           "process-services-base",
-          "start-parameter"
+          "start-parameter",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "numberOfBatches": 1,
@@ -766,6 +767,7 @@
           "plugins-jvm-test-suite",
           "problems-api",
           "reporting",
+          "resources-s3",
           "software-diagnostics"
         ],
         "parallelizationMethod": {
@@ -778,8 +780,7 @@
           "classpath",
           "file-collections",
           "ide",
-          "integ-test",
-          "resources-s3"
+          "integ-test"
         ],
         "parallelizationMethod": {
           "numberOfBatches": 1,
@@ -791,6 +792,7 @@
           "antlr",
           "declarative-dsl-tooling-builders",
           "file-watching",
+          "help-plugin",
           "language-native",
           "signing",
           "testing-native"
@@ -1053,9 +1055,11 @@
           "build-configuration",
           "code-quality",
           "core-api",
-          "public-api-tests",
+          "groovy-dsl-plugins",
+          "ide",
           "samples",
-          "testing-native"
+          "testing-native",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -1066,11 +1070,11 @@
           "build-discovery",
           "build-init",
           "classloaders",
-          "code-quality-workers",
           "collections",
           "credentials-impl",
           "daemon-messaging",
           "functional",
+          "help-plugin",
           "internal-distribution-testing",
           "internal-testing",
           "service-registry-builder"
@@ -1090,7 +1094,6 @@
       {
         "subprojects": [
           "file-collections",
-          "groovy-dsl-plugins",
           "logging",
           "plugin-development",
           "workers"
@@ -1107,6 +1110,7 @@
           "execution-e2e-tests",
           "jacoco",
           "model-groovy",
+          "plugins-jvm-test-suite",
           "plugins-version-catalog",
           "project-features",
           "test-kit"
@@ -1121,10 +1125,10 @@
           "classpath",
           "declarative-dsl-core",
           "groovy-dsl",
-          "ide",
           "ivy",
           "maven",
           "plugins-application",
+          "public-api-tests",
           "resources-s3",
           "software-diagnostics",
           "wrapper-main"
@@ -1135,6 +1139,7 @@
       },
       {
         "subprojects": [
+          "ant-impl",
           "base-diagnostics",
           "declarative-dsl-tooling-builders",
           "file-watching",
@@ -1142,7 +1147,6 @@
           "integ-test",
           "language-groovy",
           "plugins-java-library",
-          "plugins-jvm-test-suite",
           "signing",
           "toolchains-jvm"
         ],
@@ -1152,7 +1156,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "build-cache-http",
           "enterprise",
           "ide-plugins",
@@ -1365,10 +1368,10 @@
           "build-discovery",
           "build-init",
           "build-operations",
-          "code-quality-workers",
           "concurrent",
           "daemon-server-worker",
           "functional",
+          "help-plugin",
           "internal-testing",
           "kotlin-dsl-plugins",
           "stdlib-kotlin-extensions"
@@ -1540,10 +1543,12 @@
       },
       {
         "subprojects": [
+          "base-diagnostics",
           "classpath",
           "normalization",
           "test-kit",
-          "toolchains-jvm"
+          "toolchains-jvm",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "numberOfBatches": 1,
@@ -1603,7 +1608,6 @@
       {
         "subprojects": [
           "antlr",
-          "base-diagnostics",
           "integ-test",
           "plugins-java-library",
           "testing-native"
@@ -1834,8 +1838,10 @@
           "composite-builds",
           "groovy-dsl",
           "groovy-dsl-plugins",
+          "help-plugin",
           "test-kit",
-          "wrapper-main"
+          "wrapper-main",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -2042,9 +2048,11 @@
           "antlr",
           "build-configuration",
           "classpath",
+          "help-plugin",
           "ide-plugins",
           "kotlin-dsl",
-          "toolchains-jvm"
+          "toolchains-jvm",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -2252,7 +2260,8 @@
           "ide-plugins",
           "plugin-development",
           "toolchains-jvm",
-          "version-control"
+          "version-control",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -2324,7 +2333,6 @@
         "subprojects": [
           "classpath",
           "code-quality",
-          "groovy-dsl",
           "language-native",
           "maven"
         ],
@@ -2335,6 +2343,8 @@
       {
         "subprojects": [
           "enterprise",
+          "groovy-dsl",
+          "help-plugin",
           "integ-test",
           "ivy",
           "kotlin-dsl",
@@ -2496,9 +2506,7 @@
           "core-api",
           "language-native",
           "model-groovy",
-          "normalization",
           "plugins-java-library",
-          "plugins-jvm-test-suite",
           "signing",
           "toolchains-jvm"
         ],
@@ -2524,8 +2532,10 @@
         "subprojects": [
           "code-quality",
           "domain-object-collections",
+          "help-plugin",
           "launcher",
           "logging",
+          "plugins-jvm-test-suite",
           "scala"
         ],
         "parallelizationMethod": {
@@ -2534,11 +2544,12 @@
       },
       {
         "subprojects": [
-          "groovy-dsl-plugins",
+          "normalization",
           "plugin-development",
           "plugin-use",
           "plugins-groovy",
-          "project-features"
+          "project-features",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -2546,6 +2557,7 @@
       },
       {
         "subprojects": [
+          "groovy-dsl-plugins",
           "integ-test",
           "kotlin-dsl",
           "language-groovy",
@@ -2611,7 +2623,7 @@
           "core"
         ],
         "parallelizationMethod": {
-          "numberOfBatches": 6,
+          "numberOfBatches": 7,
           "name": "TeamCityParallelTests"
         }
       },
@@ -2884,7 +2896,8 @@
         "subprojects": [
           "groovy-dsl-plugins",
           "ide",
-          "ide-plugins"
+          "ide-plugins",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "numberOfBatches": 1,
@@ -2895,6 +2908,7 @@
         "subprojects": [
           "file-collections",
           "groovy-dsl",
+          "help-plugin",
           "tooling-api"
         ],
         "parallelizationMethod": {
@@ -3170,10 +3184,12 @@
       },
       {
         "subprojects": [
+          "help-plugin",
           "integ-test",
           "ivy",
           "model-core",
-          "samples"
+          "samples",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -3385,7 +3401,6 @@
           "persistent-cache",
           "platform-base",
           "platform-jvm",
-          "platform-native",
           "plugin-development",
           "plugin-use",
           "plugins-application",
@@ -3438,7 +3453,10 @@
         "subprojects": [
           "groovy-dsl",
           "groovy-dsl-plugins",
-          "ide-native"
+          "help-plugin",
+          "ide-native",
+          "platform-native",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -3637,7 +3655,9 @@
         "subprojects": [
           "groovy-dsl",
           "groovy-dsl-plugins",
-          "testing-native"
+          "help-plugin",
+          "testing-native",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "numberOfBatches": 1,
@@ -3654,7 +3674,7 @@
           "dependency-management"
         ],
         "parallelizationMethod": {
-          "numberOfBatches": 2,
+          "numberOfBatches": 3,
           "name": "TeamCityParallelTests"
         }
       },
@@ -3746,9 +3766,9 @@
         "subprojects": [
           "build-operations",
           "classloaders",
-          "code-quality-workers",
           "collections",
           "daemon-messaging",
+          "help-plugin",
           "java-api-extractor",
           "language-java",
           "logging-api",
@@ -3915,7 +3935,6 @@
       },
       {
         "subprojects": [
-          "base-diagnostics",
           "build-configuration",
           "declarative-dsl-provider",
           "domain-object-collections",
@@ -3950,6 +3969,7 @@
       },
       {
         "subprojects": [
+          "base-diagnostics",
           "integ-test",
           "plugins-application",
           "workers",
@@ -3965,7 +3985,6 @@
           "antlr",
           "enterprise",
           "file-collections",
-          "groovy-dsl",
           "maven",
           "testing-native",
           "version-control"
@@ -3981,7 +4000,6 @@
           "file-watching",
           "ide-native",
           "jacoco",
-          "normalization",
           "plugin-development",
           "project-features",
           "scala",
@@ -3995,6 +4013,7 @@
       {
         "subprojects": [
           "execution-e2e-tests",
+          "groovy-dsl",
           "groovy-dsl-plugins",
           "ivy",
           "plugins-java",
@@ -4013,8 +4032,10 @@
           "core-api",
           "ide",
           "language-groovy",
+          "normalization",
           "persistent-cache",
-          "toolchains-jvm"
+          "toolchains-jvm",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "numberOfBatches": 1,
@@ -4040,7 +4061,7 @@
           "core"
         ],
         "parallelizationMethod": {
-          "numberOfBatches": 3,
+          "numberOfBatches": 2,
           "name": "TeamCityParallelTests"
         }
       },
@@ -4067,6 +4088,7 @@
         "subprojects": [
           "code-quality",
           "file-watching",
+          "ide-plugins",
           "jacoco",
           "maven"
         ],
@@ -4081,9 +4103,7 @@
           "composite-builds",
           "declarative-dsl-provider",
           "file-collections",
-          "ide-plugins",
-          "project-features",
-          "samples"
+          "project-features"
         ],
         "parallelizationMethod": {
           "numberOfBatches": 1,
@@ -4150,8 +4170,11 @@
       {
         "subprojects": [
           "build-init",
+          "domain-object-collections",
           "language-java",
-          "precondition-tester"
+          "precondition-tester",
+          "samples",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "numberOfBatches": 1,
@@ -4217,13 +4240,11 @@
       },
       {
         "subprojects": [
-          "domain-object-collections",
           "execution-e2e-tests",
-          "integ-test",
+          "help-plugin",
           "ivy",
           "language-groovy",
           "plugins-java",
-          "testing-jvm",
           "version-control"
         ],
         "parallelizationMethod": {
@@ -4253,8 +4274,18 @@
       {
         "subprojects": [
           "enterprise",
+          "integ-test",
           "plugins-groovy",
           "workers"
+        ],
+        "parallelizationMethod": {
+          "numberOfBatches": 1,
+          "name": "TeamCityParallelTests"
+        }
+      },
+      {
+        "subprojects": [
+          "testing-jvm"
         ],
         "parallelizationMethod": {
           "numberOfBatches": 1,
@@ -4271,7 +4302,7 @@
           "dependency-management"
         ],
         "parallelizationMethod": {
-          "numberOfBatches": 12,
+          "numberOfBatches": 13,
           "name": "TeamCityParallelTests"
         }
       },
@@ -4289,7 +4320,7 @@
           "testing-jvm"
         ],
         "parallelizationMethod": {
-          "numberOfBatches": 1,
+          "numberOfBatches": 4,
           "name": "TeamCityParallelTests"
         }
       },
@@ -4436,7 +4467,7 @@
           "build-operations-trace",
           "domain-object-collections",
           "flow-services",
-          "internal-performance-testing",
+          "help-plugin",
           "java-platform",
           "platform-native",
           "plugins-java-base",
@@ -4515,7 +4546,6 @@
       },
       {
         "subprojects": [
-          "declarative-dsl-core",
           "execution-e2e-tests",
           "public-api-tests",
           "resources-gcs",
@@ -4546,6 +4576,7 @@
       {
         "subprojects": [
           "build-cache-core",
+          "declarative-dsl-core",
           "file-watching",
           "instrumentation-agent-services",
           "persistent-cache",
@@ -4599,10 +4630,12 @@
           "ear",
           "ide",
           "instrumentation-reporting",
+          "internal-performance-testing",
           "plugins-jvm-test-fixtures",
           "plugins-version-catalog",
           "reporting",
-          "unit-test-fixtures"
+          "unit-test-fixtures",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "numberOfBatches": 1,
@@ -4634,7 +4667,9 @@
           "domain-object-collections",
           "ear",
           "groovy-dsl",
-          "groovy-dsl-plugins"
+          "groovy-dsl-plugins",
+          "help-plugin",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -5006,9 +5041,12 @@
       {
         "subprojects": [
           "groovy-dsl",
+          "help-plugin",
           "kotlin-dsl",
+          "plugins-application",
           "samples",
-          "wrapper-main"
+          "wrapper-main",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -5054,6 +5092,7 @@
         "subprojects": [
           "build-configuration",
           "classpath",
+          "groovy-dsl-plugins",
           "ide",
           "ide-native",
           "maven",
@@ -5068,9 +5107,7 @@
         "subprojects": [
           "enterprise",
           "integ-test",
-          "plugins-application",
           "plugins-java",
-          "test-kit",
           "testing-native"
         ],
         "parallelizationMethod": {
@@ -5098,7 +5135,8 @@
       {
         "subprojects": [
           "language-native",
-          "plugins-groovy"
+          "plugins-groovy",
+          "test-kit"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -5133,7 +5171,6 @@
       {
         "subprojects": [
           "code-quality",
-          "groovy-dsl-plugins",
           "tooling-api",
           "workers"
         ],
@@ -5154,7 +5191,9 @@
           "domain-object-collections",
           "ear",
           "groovy-dsl",
-          "groovy-dsl-plugins"
+          "groovy-dsl-plugins",
+          "help-plugin",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -5446,7 +5485,6 @@
       {
         "subprojects": [
           "ivy",
-          "jacoco",
           "language-native",
           "plugins-java"
         ],
@@ -5574,6 +5612,7 @@
           "build-cache-local",
           "build-configuration",
           "ide-plugins",
+          "normalization",
           "plugins-application",
           "signing",
           "toolchains-jvm",
@@ -5587,7 +5626,7 @@
         "subprojects": [
           "execution-e2e-tests",
           "file-watching",
-          "ide",
+          "groovy-dsl-plugins",
           "plugin-development",
           "scala",
           "testing-native"
@@ -5630,9 +5669,11 @@
         "subprojects": [
           "enterprise",
           "groovy-dsl",
-          "groovy-dsl-plugins",
+          "help-plugin",
+          "jacoco",
           "language-groovy",
-          "plugins-groovy"
+          "plugins-groovy",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistribution"
@@ -5642,7 +5683,6 @@
         "subprojects": [
           "composite-builds",
           "maven",
-          "normalization",
           "test-kit"
         ],
         "parallelizationMethod": {
@@ -5653,6 +5693,7 @@
         "subprojects": [
           "build-cache-core",
           "declarative-dsl-provider",
+          "ide",
           "logging",
           "project-features",
           "samples"
@@ -5690,7 +5731,8 @@
           "base-services-groovy",
           "build-cache",
           "build-cache-base",
-          "build-cache-core"
+          "build-cache-core",
+          "software-diagnostics"
         ],
         "parallelizationMethod": {
           "name": "TestDistributionAlpine"
@@ -5722,7 +5764,8 @@
           "internal-integ-testing",
           "internal-performance-testing",
           "internal-testing",
-          "io"
+          "io",
+          "messaging"
         ],
         "parallelizationMethod": {
           "name": "TestDistributionAlpine"
@@ -5790,6 +5833,7 @@
       },
       {
         "subprojects": [
+          "help-plugin",
           "language-java",
           "stdlib-kotlin-extensions",
           "test-kit",
@@ -5871,7 +5915,6 @@
           "cli",
           "client-services",
           "code-quality",
-          "code-quality-workers",
           "collections",
           "concurrent",
           "configuration-problems-base"
@@ -5907,7 +5950,9 @@
           "ide-native",
           "ide-plugins",
           "input-tracking",
-          "instrumentation-agent-services"
+          "instrumentation-agent-services",
+          "model-groovy",
+          "snapshots"
         ],
         "parallelizationMethod": {
           "name": "TestDistributionAlpine"
@@ -5920,7 +5965,8 @@
           "plugins-java-base",
           "plugins-java-library",
           "plugins-jvm-test-fixtures",
-          "plugins-jvm-test-suite"
+          "plugins-jvm-test-suite",
+          "signing"
         ],
         "parallelizationMethod": {
           "name": "TestDistributionAlpine"
@@ -5937,7 +5983,8 @@
           "problems-impl",
           "problems-rendering",
           "problems-reporting",
-          "worker-process-services"
+          "worker-process-services",
+          "wrapper-plugin"
         ],
         "parallelizationMethod": {
           "name": "TestDistributionAlpine"
@@ -5967,9 +6014,6 @@
           "serialization",
           "service-registry-builder",
           "service-registry-impl",
-          "signing",
-          "snapshots",
-          "software-diagnostics",
           "start-parameter",
           "stdlib-java-extensions"
         ],
@@ -6025,9 +6069,7 @@
           "language-jvm",
           "language-native",
           "logging",
-          "logging-api",
-          "messaging",
-          "model-groovy"
+          "logging-api"
         ],
         "parallelizationMethod": {
           "name": "TestDistributionAlpine"
