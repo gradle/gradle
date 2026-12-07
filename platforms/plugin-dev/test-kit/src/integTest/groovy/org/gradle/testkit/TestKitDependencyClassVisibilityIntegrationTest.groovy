@@ -62,7 +62,7 @@ class TestKitDependencyClassVisibilityIntegrationTest extends AbstractIntegratio
             ${mavenCentralRepository()}
             dependencies {
                 testImplementation gradleTestKit()
-                testImplementation 'com.google.guava:guava-jdk5:13.0'
+                testImplementation 'com.google.guava:guava:33.7.2-jre'
             }
         """
 

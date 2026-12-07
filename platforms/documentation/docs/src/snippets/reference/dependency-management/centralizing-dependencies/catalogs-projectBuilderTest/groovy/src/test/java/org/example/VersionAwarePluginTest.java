@@ -29,7 +29,7 @@ public class VersionAwarePluginTest {
         when(module.getName()).thenReturn("guava");
 
         VersionConstraint versionConstraint = mock(VersionConstraint.class);
-        when(versionConstraint.getRequiredVersion()).thenReturn("33.4.0-jre");
+        when(versionConstraint.getRequiredVersion()).thenReturn("33.8.0-jre");
 
         MinimalExternalModuleDependency guavaDependency = mock(MinimalExternalModuleDependency.class);
         when(guavaDependency.getModule()).thenReturn(module);
@@ -49,7 +49,7 @@ public class VersionAwarePluginTest {
 
         String description = project.getTasks().getByName("printGuavaVersion").getDescription();
         assertEquals(
-            "Prints the resolved guava dependency notation: com.google.guava:guava:33.4.0-jre",
+            "Prints the resolved guava dependency notation: com.google.guava:guava:33.8.0-jre",
             description
         );
     }

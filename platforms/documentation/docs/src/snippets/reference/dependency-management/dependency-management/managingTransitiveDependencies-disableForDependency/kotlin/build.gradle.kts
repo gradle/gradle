@@ -8,7 +8,7 @@ repositories {
 
 // tag::transitive-per-dependency[]
 dependencies {
-    implementation("com.google.guava:guava:23.0") {
+    implementation("com.google.guava:guava:33.8.0-jre") {
         isTransitive = false
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright 2016 the original author or authors.
+ * Copyright 2026 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,15 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.gradle.api.internal.artifacts;
 
-import org.gradle.api.artifacts.type.ArtifactTypeDefinition;
-import org.gradle.api.attributes.Attribute;
+/**
+ * Bytecode upgrades that put removed public API members back into plugins compiled against them.
+ */
+@NullMarked
+package org.gradle.internal.instrumentation.api.upgrades;
 
-public abstract class ArtifactAttributes {
-    /**
-     * @deprecated use public {@link ArtifactTypeDefinition#ARTIFACT_TYPE_ATTRIBUTE} instead.
-     */
-    @Deprecated
-    public static final Attribute<String> ARTIFACT_FORMAT = ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE;
-}
+import org.jspecify.annotations.NullMarked;

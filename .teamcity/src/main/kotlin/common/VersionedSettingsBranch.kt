@@ -15,6 +15,8 @@ val DslContext.uuidPrefix: String
 
 data class VersionedSettingsBranch(
     val branchName: String,
+    // from the optional "mergeTargetBranch" context parameter; null means no merge promotion job
+    val mergeTargetBranch: String? = null,
 ) {
     companion object {
         private const val MASTER_BRANCH = "master"
@@ -31,7 +33,11 @@ data class VersionedSettingsBranch(
 
         private val OLD_RELEASE_PATTERN = "release(\\d+)x".toRegex()
 
-        fun fromDslContext(): VersionedSettingsBranch = VersionedSettingsBranch(DslContext.getParameter("branch"))
+        fun fromDslContext(): VersionedSettingsBranch =
+            VersionedSettingsBranch(
+                DslContext.getParameter("branch"),
+                DslContext.getParameter("mergeTargetBranch", "").ifBlank { null },
+            )
     }
 
     val isMainBranch: Boolean

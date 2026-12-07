@@ -17,8 +17,11 @@
 package org.gradle.integtests.resolve
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
+import org.gradle.integtests.fixtures.resolve.ResolveTestFixture
 import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.util.internal.ToBeImplemented
+import spock.lang.Issue
 
 /**
  * Tests interactions a Configuration's root component during resolution.
@@ -26,6 +29,8 @@ import org.gradle.util.internal.ToBeImplemented
  * ensuring the configuration can select other variants in the same component.
  */
 class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
+    ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
+
     def setup() {
         settingsFile << "rootProject.name = 'root'"
     }
@@ -241,7 +246,7 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
         """
 
         expect:
-        executer.expectDocumentedDeprecationWarning("Depending on the resolving project's module coordinates has been deprecated. This will fail with an error in Gradle 10. Use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
+        executer.expectDocumentedDeprecationWarning("Depending on the current project by its module coordinates has been deprecated. Starting with Gradle 10, this dependency will be resolved from repositories instead. To continue resolving to the current project, use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
         succeeds("resolve")
     }
 
@@ -280,8 +285,137 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
         """
 
         expect:
-        executer.expectDocumentedDeprecationWarning("Depending on the resolving project's module coordinates has been deprecated. This will fail with an error in Gradle 10. Use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
+        executer.expectDocumentedDeprecationWarning("Depending on the current project by its module coordinates has been deprecated. Starting with Gradle 10, this dependency will be resolved from repositories instead. To continue resolving to the current project, use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
         succeeds(":dependencies", "--configuration", "runtimeClasspath")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/847")
+    def "a dependency on another project with the same coordinates and version resolves to the resolving project"() {
+        settingsFile << """
+            include("a:foo")
+            include("b:foo")
+        """
+        file("a/foo/build.gradle") << """
+            ${libraryConfigurations()}
+            group = "org.test"
+            dependencies {
+                deps(project(":b:foo"))
+            }
+            ${resolve.configureProject("classpath")}
+        """
+        file("b/foo/build.gradle") << """
+            ${libraryConfigurations()}
+            group = "org.test"
+        """
+
+        when:
+        def times = GradleContextualExecuter.configCache ? 2 : 1 // With CC, the second resolution has a build script location, so its warning is not deduplicated
+        times.times { executer.expectDocumentedDeprecationWarning("Depending on another project with the same module coordinates as the current project has been deprecated. Starting with Gradle 10, this dependency will resolve to the other project instead of the current project. The dependency is on project ':b:foo'. Give each project distinct module coordinates. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component") }
+        succeeds(":a:foo:checkDeps")
+
+        then:
+        resolve.expectGraph(":a:foo") {
+            root(":a:foo", "org.test:foo:unspecified") {
+                variant("classpath")
+                edge("project ':b:foo'", ":a:foo", "org.test:foo:unspecified") {
+                    variant("elements")
+                    noArtifacts()
+                    edge("project ':b:foo'", ":a:foo", "org.test:foo:unspecified") {
+                        variant("elements")
+                    }
+                }
+            }
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/847")
+    def "a dependency on another project with the same coordinates and a lower version resolves to the resolving project"() {
+        settingsFile << """
+            include("a:foo")
+            include("b:foo")
+        """
+        file("a/foo/build.gradle") << """
+            ${libraryConfigurations()}
+            group = "org.test"
+            version = "2"
+            dependencies {
+                deps(project(":b:foo"))
+            }
+            ${resolve.configureProject("classpath")}
+        """
+        file("b/foo/build.gradle") << """
+            ${libraryConfigurations()}
+            group = "org.test"
+            version = "1"
+        """
+
+        when:
+        def times = GradleContextualExecuter.configCache ? 2 : 1 // With CC, the second resolution has a build script location, so its warning is not deduplicated
+        times.times { executer.expectDocumentedDeprecationWarning("Depending on another project with the same module coordinates as the current project has been deprecated. Starting with Gradle 10, this dependency will resolve to the other project instead of the current project. The dependency is on project ':b:foo'. Give each project distinct module coordinates. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component") }
+        succeeds(":a:foo:checkDeps")
+
+        then:
+        resolve.expectGraph(":a:foo") {
+            root(":a:foo", "org.test:foo:2") {
+                variant("classpath")
+                edge("project ':b:foo'", ":a:foo", "org.test:foo:2") {
+                    variant("elements")
+                    noArtifacts()
+                    edge("project ':b:foo'", ":a:foo", "org.test:foo:2") {
+                        variant("elements")
+                    }
+                }
+            }
+        }
+    }
+
+    def "a dependency on another project with the same coordinates and a higher version resolves to that project"() {
+        settingsFile << """
+            include("a:foo")
+            include("b:foo")
+        """
+        file("a/foo/build.gradle") << """
+            ${libraryConfigurations()}
+            group = "org.test"
+            version = "1"
+            dependencies {
+                deps(project(":b:foo"))
+            }
+            ${resolve.configureProject("classpath")}
+        """
+        file("b/foo/build.gradle") << """
+            ${libraryConfigurations()}
+            group = "org.test"
+            version = "2"
+        """
+
+        when:
+        succeeds(":a:foo:checkDeps")
+
+        then:
+        resolve.expectGraph(":a:foo") {
+            root(":a:foo", "org.test:foo:1") {
+                project(":b:foo", "org.test:foo:2") {
+                    variant("elements")
+                    byConflictResolution("between versions 2 and 1")
+                    noArtifacts()
+                }
+            }
+        }
+    }
+
+    static String libraryConfigurations() {
+        """
+            def depsScope = configurations.dependencyScope("deps")
+            configurations.resolvable("classpath") {
+                extendsFrom(depsScope.get())
+                attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+            }
+            configurations.consumable("elements") {
+                extendsFrom(depsScope.get())
+                attributes.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+            }
+        """
     }
 
 }

@@ -16,6 +16,8 @@
 
 package org.gradle.internal.collect;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Iterator;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -84,7 +86,7 @@ final class PersistentArray1<T> implements PersistentArray<T> {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

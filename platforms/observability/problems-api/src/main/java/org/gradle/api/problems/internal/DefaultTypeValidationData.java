@@ -70,7 +70,7 @@ public class DefaultTypeValidationData implements TypeValidationData, Serializab
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof DefaultTypeValidationData)) {
             return false;
         }

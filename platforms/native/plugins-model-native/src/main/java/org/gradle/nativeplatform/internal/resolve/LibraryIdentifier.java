@@ -16,6 +16,8 @@
 
 package org.gradle.nativeplatform.internal.resolve;
 
+import org.jspecify.annotations.Nullable;
+
 public class LibraryIdentifier {
     private final String projectPath;
     private final String libraryName;
@@ -39,7 +41,7 @@ public class LibraryIdentifier {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

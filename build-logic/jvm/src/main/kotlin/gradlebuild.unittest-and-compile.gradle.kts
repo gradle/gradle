@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-import com.gradle.develocity.agent.gradle.internal.test.PredictiveTestSelectionConfigurationInternal
 import com.gradle.develocity.agent.gradle.internal.test.TestDistributionConfigurationInternal
 import com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration
 import gradlebuild.basics.BuildEnvironment
@@ -26,7 +25,6 @@ import gradlebuild.basics.maxTestDistributionLocalExecutors
 import gradlebuild.basics.maxTestDistributionPartitionSecond
 import gradlebuild.basics.maxTestDistributionRemoteExecutors
 import gradlebuild.basics.predictiveTestSelectionEnabled
-import gradlebuild.basics.predictiveTestSelectionServerUrl
 import gradlebuild.basics.rerunAllTests
 import gradlebuild.basics.testDistributionDogfoodingTag
 import gradlebuild.basics.testDistributionEnabled
@@ -342,15 +340,6 @@ fun configureTests() {
                     requirements = listOf(dogfoodingTag)
                 }
             }
-        }
-
-        // Set on every test task, not only the PTS-enabled ones: the selection server is shared per
-        // build invocation, so tasks that disagree fail with "Client was already created for a
-        // different server".
-        // Don't move this line into the lambda as it may cause config cache problems
-        val ptsServerUrl = project.predictiveTestSelectionServerUrl.getOrElse("https://develocity.gradle.org")
-        extensions.findByType<DevelocityTestConfiguration>()?.predictiveTestSelection {
-            (this as PredictiveTestSelectionConfigurationInternal).server = uri(ptsServerUrl)
         }
 
         if (project.supportsPredictiveTestSelection() && !isUnitTest()) {

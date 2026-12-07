@@ -30,7 +30,7 @@ public interface ClassLoaderScopeId {
     String getName();
 
     @Override
-    boolean equals(Object other);
+    boolean equals(@Nullable Object other);
 
     @Override
     int hashCode();

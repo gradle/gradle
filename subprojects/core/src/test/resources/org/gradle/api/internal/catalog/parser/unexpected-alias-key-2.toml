@@ -1,4 +1,4 @@
 [libraries.guava]
 group = "com.google.guava"
 name = "guava"
-invalid = '18'
+invalid = '33.8.0-jre'

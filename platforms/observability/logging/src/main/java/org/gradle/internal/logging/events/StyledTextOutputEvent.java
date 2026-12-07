@@ -101,7 +101,7 @@ public class StyledTextOutputEvent extends RenderableOutputEvent implements org.
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (obj == this) {
                 return true;
             }

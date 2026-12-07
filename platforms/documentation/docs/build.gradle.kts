@@ -83,14 +83,8 @@ dependencies {
     integTestLocalRepository(project(":kotlin-dsl-plugins"))
 
     constraints {
-        "dokkaHtmlGeneratorRuntime"(buildLibs.jsoup) {
-            because("Bump version brought in transitively by Dokka, to resolve CVE-2026-71497")
-        }
         docsTestImplementation(libs.commonsLang) {
             because("Bump version brought in transitively by Exemplar, to resolve CVE-2025-48924")
-        }
-        "dokkaHtmlGeneratorRuntime"(buildLibs.freemarker) {
-            because("Bump version brought in transitively by Dokka, to resolve CVE-2026-84939")
         }
     }
 }

@@ -16,7 +16,7 @@
 
 = Upgrading within Gradle 9.x.y
 
-This chapter provides the information you need to migrate your Gradle 9.x.y builds to the latest.
+This chapter provides the information you need to migrate your Gradle 9.x.y builds to Gradle {gradleVersion9}.
 For migrating to Gradle 9.0.0, see the <<upgrading_major_version_9.adoc#upgrading_major_version_9, older migration guide>> first.
 
 NOTE: As soon as Gradle 11.0.0 ships, no security or bug fixes will be made on any release of Gradle 9.
@@ -36,7 +36,7 @@ Alternatively, you can run `gradle help --warning-mode=all` to see the deprecati
 Some plugins will break with this new version of Gradle because they use internal APIs that have been removed or changed.
 The previous step will help you identify potential problems by issuing deprecation warnings when a plugin tries to use a deprecated part of the API.
 +
-. Run `gradle :wrapper --gradle-version {gradleVersion}` to update the project to {gradleVersion}.
+. Run `gradle :wrapper --gradle-version {gradleVersion9}` to update the project to {gradleVersion9}.
 . Try to run the project and debug any errors using the <<troubleshooting.adoc#troubleshooting, Troubleshooting Guide>>.
 
 [[changes_9.10.0]]
@@ -80,6 +80,14 @@ Gradle keeps ignoring the endpoint settings of the AWS SDK, such as the `AWS_END
 Use the <<supported_repository_protocols.adoc#sec:s3-configuration-properties,`org.gradle.s3.endpoint` system property>> to change the endpoint.
 
 The `aws.java.v1.disableDeprecationAnnouncement` system property no longer has any effect and can be removed.
+
+[[project_builder_repository_transports]]
+==== `ProjectBuilder` tests can't transfer files with S3, GCS or SFTP repositories
+
+Tests that run a build with `ProjectBuilder` can no longer resolve from or publish to `s3://`, `gcs://` or `sftp://` repositories.
+They fail with a "Not a supported repository protocol" error.
+Declaring these repositories still works, including with `AwsImAuthentication`.
+To test a build that transfers files with these repositories, use <<test_kit.adoc#test_kit,TestKit>>.
 
 [[derived_task_output_providers_execution_time]]
 ==== Transformations after `asFile`, `dir`, `file` and `zip` on task outputs are deferred
@@ -196,6 +204,89 @@ Gradle also detects whether a toolchain archive is a zip or a tar.gz file from i
 Previously, Gradle relied on the file extension: it unpacked a `.zip` file as a zip archive and any other file as a tar.gz archive.
 An archive whose extension does not match its content now unpacks correctly.
 An archive that is neither a zip nor a tar.gz file fails with `Unsupported JDK archive format`.
+
+[[module_metadata_file_url_location]]
+==== Files of a module must be located in its repository
+
+The `url` of a file declared in <<publishing_gradle_module_metadata.adoc#sec:understanding-gradle-module-md,Gradle Module Metadata>> must now be a relative path.
+Gradle fails to parse a `.module` file that declares a file with:
+
+* an absolute path, such as `/other-repo/lib.jar`,
+* a URL with a scheme, such as `https://example.com/lib.jar`,
+* a path that contains a backslash.
+
+Gradle also refuses to generate module metadata with such a URL.
+
+The `url` is resolved against the directory of the module version and can still designate another directory of the repository through `..` segments, such as `../other-version/lib.jar`.
+Resolving a file whose URL designates a location outside the repository the module comes from now fails.
+The same applies to a file added by a <<component_metadata_rules.adoc#component-metadata-rules,component metadata rule>> through link:{javadocPath}/org/gradle/api/artifacts/MutableVariantFilesMetadata.html#addFile(java.lang.String,java.lang.String)[`addFile(name, url)`], which also rejects a URL that contains a backslash.
+
+Previously, such a URL could designate any path on the host of the repository, or any local file for a `file:` repository.
+Gradle always publishes the name of the file as its `url`, so metadata published by Gradle is not affected.
+
+[[continue_after_verification_failures]]
+==== Builds continue after verification failures
+
+Gradle now keeps executing tasks after a <<custom_tasks.adoc#sec:verification_failures,verification failure>>, such as failing tests or code quality violations, as if `--continue` were used for these failures only.
+Before, the first failure of any kind stopped the build.
+The build still fails, and reports every failure at the end.
+The <<controlling_task_execution.adoc#sec:task_failures,Task failures>> section describes how tasks behave after failures.
+
+A failing build may now take longer and report more failures than before.
+A task that is requested with a test task and has no relation to it, as in `gradle test publish`, now runs after failing tests.
+To prevent it, make the task depend on the test task, for example with `tasks.publish { dependsOn(tasks.test) }`, or run the build with `--no-continue`.
+Ordering rules such as `mustRunAfter` do not prevent this.
+With the Configuration Cache, or with `--parallel` when the tasks are in different projects, `publish` could already run concurrently with `test` and publish before the tests failed.
+
+A `Test` task that finds no tests to run still stops the build.
+Its failure is not a verification failure anymore, so with `--continue`, tasks that consume the outputs of the test task no longer run after it.
+
+To stop at the first failure as before, run the build with `--no-continue`, or set `org.gradle.continue=false` in `gradle.properties`.
+Before, these were the same as the default.
+Now they also stop the build at the first verification failure.
+
+[[attribute_rules_multiple_candidates]]
+==== Attribute rules apply to attribute values requested in published metadata
+
+A component published via Gradle Module Metadata can request attribute values directly on a declared dependency.
+Gradle reads the values of the declared attributes as strings.
+When the consumer declares the same attribute with a richer type, such as a `Named` type, Gradle converts the requested value to that type so the attribute's <<variant_attributes.adoc#sec:abm-compatibility-rules,compatibility rules>> and <<variant_attributes.adoc#sec:abm-disambiguation-rules,disambiguation rules>> apply.
+
+Previously, Gradle applied these rules only when a single candidate variant was available.
+With several candidates, it compared the raw values and ignored the rules.
+Gradle now applies the rules in both cases.
+
+As a result, resolution can select a different variant than before, or succeed where it previously failed with `No matching variant`.
+
+[[multiple_variants_attribute_validation_removed]]
+==== Variants of the same component no longer need compatible attributes
+
+A dependency graph can contain several variants of the same component as long as those variants provide different <<component_capabilities.adoc#capabilities,capabilities>>.
+Gradle previously checked that the attributes of these variants were compatible with each other, and failed resolution when they were not:
+
+[source,text]
+----
+Multiple incompatible variants of org:test:1.0 were selected:
+   - Variant api1 has attributes {custom=c1, org.gradle.status=release}
+   - Variant runtime2 has attributes {custom=c2, org.gradle.status=release}
+----
+
+This validation rarely protected against improper dependency graphs and caused more friction than benefit.
+Gradle no longer performs this check and selects both variants.
+Builds that failed with this error now resolve.
+
+=== Deprecations
+
+[[module_identity_for_root_component_9_10]]
+==== Deprecation of resolving more dependencies to the current project by its module coordinates
+
+Since Gradle 9.3.0, <<module_identity_for_root_component,resolving dependencies to the current project by its module coordinates>> is deprecated.
+Gradle 9.10.0 extends this deprecation to two more cases:
+
+* Resolving dependencies on other projects that share the same `group` and `name` as the current project
+* Resolving a dependency on a lower version of the current project's module coordinates
+
+See <<module_identity_for_root_component,the original deprecation>> for examples and how to update your build.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
@@ -2850,7 +2941,7 @@ NOTE: Not all the functionality of the plugins is being deprecated, *only* the t
 [[deprecated_pmd_target_jdk]]
 ==== Deprecation of `targetJdk` on the PMD plugin
 
-The `targetJdk` property on link:{javadocPath}/org/gradle/api/plugins/quality/Pmd.html[`Pmd`] and link:{javadocPath}/org/gradle/api/plugins/quality/PmdExtension.html[`PmdExtension`], along with the link:{javadocPath}/org/gradle/api/plugins/quality/TargetJdk.html[`TargetJdk`] enum, are deprecated and will be removed in Gradle 10.
+The `targetJdk` property on link:{javadocPath}/org/gradle/api/plugins/quality/Pmd.html[`Pmd`] and link:{javadocPath}/org/gradle/api/plugins/quality/PmdExtension.html[`PmdExtension`], along with the `TargetJdk` enum, are deprecated and will be removed in Gradle 10.
 
 This includes:
 
@@ -3401,12 +3492,13 @@ Starting with Gradle 10, this automatic mapping will no longer occur when legacy
 To maintain backward compatibility for already published modules, Gradle will continue translating legacy `Usage` values found in published Gradle Module Metadata.
 
 [[module_identity_for_root_component]]
-==== Deprecation of using module coordinates to depend on the current project
+==== Deprecation of resolving dependencies to the current project by its module coordinates
 
-Starting with Gradle 10, declaring a dependency on the current project using module coordinates (`group`, `name`, `version`) will no longer resolve to that project.
+Starting with Gradle 10, the configuration being resolved will no longer be identified by its owning project's module coordinates (`group`, `name`, `version`).
+This affects two cases:
+
+First, a dependency on the current project's module coordinates will no longer resolve to that project.
 Instead, Gradle will attempt to resolve that dependency from a repository.
-
-The example below demonstrates the change in behavior:
 
 .my-project/build.gradle.kts
 [source,kotlin]
@@ -3439,9 +3531,27 @@ To continue depending on the current project, use a `project` dependency:
 dependencies {
     // Declare a dependency on the current project to continue resolving
     // to the current project.
-    deps(project)
+    deps(project())
 }
 ----
+
+Second, a dependency on another project with the same `group` and `name` as the current project will no longer resolve to the current project.
+Instead, it will resolve to the other project.
+In the following example, projects `:a:foo` and `:b:foo` share the same `group` and `name`:
+
+.a/foo/build.gradle.kts
+[source,kotlin]
+----
+group = "com.example"
+
+dependencies {
+    // In Gradle 9.x, this dependency resolves to `:a:foo` itself.
+    // In Gradle 10, it will resolve to `:b:foo`.
+    implementation(project(":b:foo"))
+}
+----
+
+To avoid the change in behavior, give each project distinct module coordinates, for example by giving them different names or groups.
 
 [[deprecate_moduleversionselector_to_modulecomponentselector]]
 ==== Deprecation of `ModuleVersionSelector` to `ModuleComponentSelector` conversion

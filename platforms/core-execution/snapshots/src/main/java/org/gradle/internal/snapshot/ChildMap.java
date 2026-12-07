@@ -16,6 +16,8 @@
 
 package org.gradle.internal.snapshot;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -119,7 +121,7 @@ public interface ChildMap<T> {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

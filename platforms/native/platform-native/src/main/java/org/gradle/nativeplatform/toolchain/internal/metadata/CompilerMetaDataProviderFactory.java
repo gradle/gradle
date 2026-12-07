@@ -25,6 +25,7 @@ import org.gradle.nativeplatform.toolchain.internal.swift.metadata.SwiftcMetadat
 import org.gradle.nativeplatform.toolchain.internal.swift.metadata.SwiftcMetadataProvider;
 import org.gradle.platform.base.internal.toolchain.SearchResult;
 import org.gradle.process.internal.ExecActionFactory;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.List;
@@ -97,7 +98,7 @@ public class CompilerMetaDataProviderFactory {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (!(obj instanceof Key)) {
                 return false;
             }

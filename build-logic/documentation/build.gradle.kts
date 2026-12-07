@@ -17,7 +17,10 @@ dependencies {
         exclude(module = "servlet-api")
     }
     implementation(buildLibs.flexmark)
+    implementation(buildLibs.flexmarkAnchorLink)
+    implementation(buildLibs.flexmarkTables)
     implementation(buildLibs.gson)
+    implementation(buildLibs.jsoup)
     implementation(buildLibs.commonsLang3)
     implementation(buildLibs.asciidoctor)
     implementation(buildLibs.asciidoctorJvm)

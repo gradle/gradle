@@ -19,6 +19,7 @@ package org.gradle.api.problems.internal;
 import com.google.common.base.Objects;
 import org.gradle.api.problems.FileLocation;
 import org.gradle.api.problems.LineInFileLocation;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultLineInFileLocation extends DefaultFileLocation implements LineInFileLocation {
 
@@ -61,7 +62,7 @@ public class DefaultLineInFileLocation extends DefaultFileLocation implements Li
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof DefaultLineInFileLocation)) {
             return false;
         }

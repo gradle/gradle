@@ -136,12 +136,6 @@ class DelegatingProblemBuilder implements ProblemBuilderInternal {
     }
 
     @Override
-    @Deprecated
-    public ProblemBuilderInternal severity(Severity severity) {
-        return validateDelegate(delegate.severity(severity));
-    }
-
-    @Override
     public ProblemBuilderInternal internalSeverity(Severity severity) {
         return validateDelegate(delegate.internalSeverity(severity));
     }
