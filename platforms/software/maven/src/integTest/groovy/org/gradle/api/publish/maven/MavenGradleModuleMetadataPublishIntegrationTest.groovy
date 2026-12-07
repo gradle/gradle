@@ -18,7 +18,6 @@ package org.gradle.api.publish.maven
 
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class MavenGradleModuleMetadataPublishIntegrationTest extends AbstractMavenPublishIntegTest {
     def setup() {
@@ -52,9 +51,7 @@ class TestCapability implements Capability {
     String version
 }
 
-    allprojects {
-        configurations { implementation }
-    }
+    configurations { implementation }
 
     def testAttributes = project.services.get(org.gradle.api.internal.attributes.AttributesFactory)
          .mutable()
@@ -425,26 +422,17 @@ class TestCapability implements Capability {
         true    | true
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "maps project dependencies"() {
         given:
-        createDirs("a", "b")
-        settingsFile << """rootProject.name = 'root'
+        settingsFile """
+            rootProject.name = 'root'
             include 'a', 'b'
-"""
-        buildFile << """
-            allprojects {
-                apply plugin: 'maven-publish'
+        """
+        buildFile """
+            apply plugin: 'maven-publish'
 
-                group = 'group'
-                version = '1.0'
-
-                publishing {
-                    repositories {
-                        maven { url = "${mavenRepo.uri}" }
-                    }
-                }
-            }
+            group = 'group'
+            version = '1.0'
 
             def comp = new TestComponent()
             comp.usages.add(new TestUsage(
@@ -459,32 +447,54 @@ class TestCapability implements Capability {
             }
 
             publishing {
+                repositories {
+                    maven { url = "${mavenRepo.uri}" }
+                }
                 publications {
                     maven(MavenPublication) {
                         from comp
                     }
                 }
             }
+        """
+        buildFile "a/build.gradle", """
+            apply plugin: 'maven-publish'
 
-            project(':a') {
-                publishing {
-                    publications {
-                        maven(MavenPublication) {
-                            groupId = 'group.a'
-                            artifactId = 'lib_a'
-                            version = '4.5'
-                        }
+            group = 'group'
+            version = '1.0'
+
+            configurations { implementation }
+
+            publishing {
+                repositories {
+                    maven { url = "${mavenRepo.uri}" }
+                }
+                publications {
+                    maven(MavenPublication) {
+                        groupId = 'group.a'
+                        artifactId = 'lib_a'
+                        version = '4.5'
                     }
                 }
             }
-            project(':b') {
-                publishing {
-                    publications {
-                        maven(MavenPublication) {
-                            groupId = 'group.b'
-                            artifactId = 'utils'
-                            version = '0.01'
-                        }
+        """
+        buildFile "b/build.gradle", """
+            apply plugin: 'maven-publish'
+
+            group = 'group'
+            version = '1.0'
+
+            configurations { implementation }
+
+            publishing {
+                repositories {
+                    maven { url = "${mavenRepo.uri}" }
+                }
+                publications {
+                    maven(MavenPublication) {
+                        groupId = 'group.b'
+                        artifactId = 'utils'
+                        version = '0.01'
                     }
                 }
             }

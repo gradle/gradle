@@ -104,7 +104,7 @@ class SamplesMavenPublishIntegrationTest extends AbstractSampleIntegrationTest {
     }
 
     @UsesSample("integration-tests/maven-publish/customize-identity")
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
+    @ToBeFixedForIsolatedProjects(because = "The sample publishes to rootProject.layout.buildDirectory, which reads another project's model")
     def "customize publication identity with #dsl dsl"() {
         given:
         def sampleDir = sampleProject.dir.file(dsl)

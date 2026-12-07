@@ -16,7 +16,6 @@
 package org.gradle.api.publish.maven
 
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class MavenPublishWarProjectIntegTest extends AbstractMavenPublishIntegTest {
     void "publishes war and meta-data for web component with external dependencies"() {
@@ -71,15 +70,12 @@ class MavenPublishWarProjectIntegTest extends AbstractMavenPublishIntegTest {
         resolveArtifacts(webModule) { expectFiles "project1-1.9.war" }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     void "publishes war and meta-data for web component with project dependencies"() {
         given:
-        createDirs("projectWeb", "depProject1", "depProject2")
-        settingsFile << "include 'projectWeb', 'depProject1', 'depProject2'"
+        settingsFile "include 'projectWeb', 'depProject1', 'depProject2'"
 
         and:
-        buildFile << """
-        subprojects {
+        def publishedWar = """
             apply plugin: 'war'
             apply plugin: 'maven-publish'
 
@@ -91,9 +87,10 @@ class MavenPublishWarProjectIntegTest extends AbstractMavenPublishIntegTest {
                     maven { url = "${mavenRepo.uri}" }
                 }
             }
-        }
+        """
+        buildFile "projectWeb/build.gradle", """
+            ${publishedWar}
 
-        project(":projectWeb") {
             dependencies {
                 implementation project(":depProject1")
                 implementation project(":depProject2")
@@ -106,9 +103,10 @@ class MavenPublishWarProjectIntegTest extends AbstractMavenPublishIntegTest {
                     }
                 }
             }
-         }
+        """
+        buildFile "depProject1/build.gradle", """
+            ${publishedWar}
 
-        project(":depProject1") {
             publishing {
                 publications {
                     maven(MavenPublication) {
@@ -116,9 +114,10 @@ class MavenPublishWarProjectIntegTest extends AbstractMavenPublishIntegTest {
                     }
                 }
             }
-        }
+        """
+        buildFile "depProject2/build.gradle", """
+            ${publishedWar}
 
-        project(":depProject2") {
             publishing {
                 publications {
                     maven(MavenPublication) {
@@ -126,8 +125,7 @@ class MavenPublishWarProjectIntegTest extends AbstractMavenPublishIntegTest {
                     }
                 }
             }
-        }
-"""
+        """
 
         when:
         run "publish"
