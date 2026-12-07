@@ -20,7 +20,6 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.FileSystemWatchingHelper
 import org.gradle.integtests.fixtures.TestBuildCache
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
-import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
@@ -1402,9 +1401,11 @@ first after"""
             }
         """
         file("input.txt").text = "input"
-        // On Windows, the file system event for the change made by the listener can arrive after the next build has started,
-        // which then uses the outputs retained from the previous build
-        def args = OperatingSystem.current().windows ? [FileSystemWatchingHelper.disableFsWatchingArgument] : []
+        // With file system watching, Gradle ignores file system events during a build for locations the build has written.
+        // If the event for the change made by the listener arrives before the build finishes, the next build
+        // uses the state of the outputs retained from this build and doesn't notice the change.
+        // Without file system watching, the next build always reads the outputs from disk.
+        def args = [FileSystemWatchingHelper.disableFsWatchingArgument]
 
         when:
         run(["copy"] + args)
@@ -1413,6 +1414,9 @@ first after"""
         executedAndNotSkipped(":copy")
         file("build/output.txt").text == "input changed"
 
+        // The task executing again shows that Gradle recorded the outputs before afterExecution changed them.
+        // Gradle recorded "input", the file on disk now contains "input changed", so the outputs changed since the last execution.
+        // Had afterExecution run before the outputs were recorded, Gradle would have recorded "input changed" and the task would be up-to-date.
         when: "the change made by the listener is detected as an output change"
         run(["copy"] + args)
 
