@@ -17,13 +17,14 @@
 package org.gradle.ide.visualstudio
 
 import groovy.test.NotYetImplemented
+import org.apache.commons.io.FilenameUtils
 import org.gradle.ide.visualstudio.fixtures.AbstractVisualStudioIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.nativeplatform.fixtures.app.CppAppWithLibrary
 import org.gradle.nativeplatform.fixtures.app.CppHelloWorldApp
 import org.gradle.nativeplatform.fixtures.app.ExeWithLibraryUsingLibraryHelloWorldApp
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
+import spock.lang.Issue
 
 class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegrationSpec {
     def app = new CppHelloWorldApp()
@@ -32,21 +33,22 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         settingsFile << """
             rootProject.name = 'app'
         """
-        buildFile << """
-            allprojects {
-                apply plugin: 'visual-studio'
-            }
+        buildFile """
+            apply plugin: 'visual-studio'
         """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Visual Studio uses allprojects/subprojects")
     def "create visual studio solution for build without any C++ components"() {
         when:
-        createDirs("one", "two", "three")
         settingsFile << """
             rootProject.name = 'app'
             include 'one', 'two', 'three'
         """
+        ["one", "two", "three"].each {
+            buildFile "$it/build.gradle", """
+                apply plugin: 'visual-studio'
+            """
+        }
 
         and:
         run ":visualStudio"
@@ -59,23 +61,25 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         mainSolution.assertHasProjects()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Visual Studio uses allprojects/subprojects")
     def "includes a visual studio project for every project with a C++ component"() {
         when:
-        createDirs("one", "two", "three")
         settingsFile << """
             rootProject.name = 'app'
             include 'one', 'two', 'three'
         """
-        buildFile << """
+        buildFile """
             apply plugin: 'cpp-application'
-
-            project(':one') {
-                apply plugin: 'cpp-application'
-            }
-            project(':two') {
-                apply plugin: 'cpp-library'
-            }
+        """
+        buildFile "one/build.gradle", """
+            apply plugin: 'visual-studio'
+            apply plugin: 'cpp-application'
+        """
+        buildFile "two/build.gradle", """
+            apply plugin: 'visual-studio'
+            apply plugin: 'cpp-library'
+        """
+        buildFile "three/build.gradle", """
+            apply plugin: 'visual-studio'
         """
 
         and:
@@ -100,24 +104,25 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         mainSolution.assertReferencesProject(twoProject, projectConfigurations)
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Visual Studio uses allprojects/subprojects")
+    @Issue("https://github.com/gradle/gradle/issues/40163")
     def "create visual studio solution for executable that depends on a library in another project"() {
         when:
         app.executable.writeSources(file("exe/src/main"))
         app.library.writeSources(file("lib/src/main"))
 
-        createDirs("exe", "lib")
         settingsFile << """
             include ':exe', ':lib'
         """
-        file("exe", "build.gradle") << """
+        buildFile "exe/build.gradle", """
+            apply plugin: 'visual-studio'
             apply plugin: 'cpp-application'
 
             dependencies {
                 implementation project(':lib')
             }
         """
-        file("lib", "build.gradle") << """
+        buildFile "lib/build.gradle", """
+            apply plugin: 'visual-studio'
             apply plugin: 'cpp-library'
         """
 
@@ -136,7 +141,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         exeProject.projectConfigurations.keySet() == projectConfigurations
         exeProject.projectConfigurations.values().each {
             assert it.includePath == filePath("src/main/headers", "../lib/src/main/public")
-            assert it.buildCommand.endsWith("gradle\" -p \"..\" :exe:install${it.name.capitalize()}")
+            assert it.buildCommand == "\"${distributionGradleCommand}\" -p \"..\" :exe:install${it.name.capitalize()}"
         }
 
         and:
@@ -145,7 +150,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         dllProject.projectConfigurations.keySet() == projectConfigurations
         dllProject.projectConfigurations.values().each {
             assert it.includePath == filePath("src/main/public", "src/main/headers")
-            assert it.buildCommand.endsWith("gradle\" -p \"..\" :lib:link${it.name.capitalize()}")
+            assert it.buildCommand == "\"${distributionGradleCommand}\" -p \"..\" :lib:link${it.name.capitalize()}"
         }
 
         and:
@@ -155,32 +160,25 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         mainSolution.assertReferencesProject(dllProject, projectConfigurations)
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root in multi-project Cpp build")
     def "visual studio solution does not reference the components of a project if it does not have visual studio plugin applied"() {
         when:
         app.executable.writeSources(file("exe/src/main"))
         app.library.writeSources(file("lib/src/main"))
         app.library.writeSources(file("other/src/main"))
 
-        createDirs("exe", "lib", "other")
         settingsFile << """
             include ':exe', ':lib', ':other'
         """
-        buildFile.text = """
-            allprojects {
-                if (name != 'other') {
-                    apply plugin: 'visual-studio'
-                }
-            }
-        """
-        file("exe", "build.gradle") << """
+        buildFile "exe/build.gradle", """
+            apply plugin: 'visual-studio'
             apply plugin: 'cpp-application'
 
             dependencies {
                 implementation project(':lib')
             }
         """
-        file("lib", "build.gradle") << """
+        buildFile "lib/build.gradle", """
+            apply plugin: 'visual-studio'
             apply plugin: 'cpp-library'
         """
         file("other", "build.gradle") << """
@@ -224,38 +222,37 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         file("other").listFiles().every { !(it.name.endsWith(".vcxproj") || it.name.endsWith(".vcxproj.filters")) }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root in multi-project Cpp build")
     def "create visual studio solution for executable that transitively depends on multiple projects"() {
         given:
         def app = new ExeWithLibraryUsingLibraryHelloWorldApp()
         app.writeSources(file("exe/src/main"), file("lib/src/main"), file("greet/src/main"))
 
         and:
-        createDirs("exe", "lib", "greet")
         settingsFile << """
             include ':exe', ':lib', ':greet'
         """
-        buildFile << """
-            project(":exe") {
-                apply plugin: "cpp-application"
+        buildFile "exe/build.gradle", """
+            apply plugin: "visual-studio"
+            apply plugin: "cpp-application"
 
-                dependencies {
-                    implementation project(':lib')
-                }
+            dependencies {
+                implementation project(':lib')
             }
-            project(":lib") {
-                apply plugin: "cpp-library"
+        """
+        buildFile "lib/build.gradle", """
+            apply plugin: "visual-studio"
+            apply plugin: "cpp-library"
 
-                dependencies {
-                    implementation project(':greet')
-                }
+            dependencies {
+                implementation project(':greet')
             }
-            project(":greet") {
-                apply plugin: "cpp-library"
+        """
+        buildFile "greet/build.gradle", """
+            apply plugin: "visual-studio"
+            apply plugin: "cpp-library"
 
-                library {
-                    linkage = [Linkage.STATIC]
-                }
+            library {
+                linkage = [Linkage.STATIC]
             }
         """
 
@@ -287,38 +284,37 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         greetLibProject.projectConfigurations['debug'].includePath == filePath("src/main/public", "src/main/headers")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Visual Studio uses allprojects/subprojects")
     def "create visual studio solution for executable with a transitive api dependency"() {
         given:
         def app = new ExeWithLibraryUsingLibraryHelloWorldApp()
         app.writeSources(file("exe/src/main"), file("lib/src/main"), file("greet/src/main"))
 
         and:
-        createDirs("exe", "lib", "greet")
         settingsFile << """
             include ':exe', ':lib', ':greet'
         """
-        buildFile << """
-            project(":exe") {
-                apply plugin: "cpp-application"
+        buildFile "exe/build.gradle", """
+            apply plugin: "visual-studio"
+            apply plugin: "cpp-application"
 
-                dependencies {
-                    implementation project(':lib')
-                }
+            dependencies {
+                implementation project(':lib')
             }
-            project(":lib") {
-                apply plugin: "cpp-library"
+        """
+        buildFile "lib/build.gradle", """
+            apply plugin: "visual-studio"
+            apply plugin: "cpp-library"
 
-                dependencies {
-                    api project(':greet')
-                }
+            dependencies {
+                api project(':greet')
             }
-            project(":greet") {
-                apply plugin: "cpp-library"
+        """
+        buildFile "greet/build.gradle", """
+            apply plugin: "visual-studio"
+            apply plugin: "cpp-library"
 
-                library {
-                    linkage = [Linkage.STATIC]
-                }
+            library {
+                linkage = [Linkage.STATIC]
             }
         """
 
@@ -362,14 +358,16 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         settingsFile << """
             include ':exe', ':lib'
         """
-        file("exe", "build.gradle") << """
+        buildFile "exe/build.gradle", """
+            apply plugin: 'visual-studio'
             apply plugin: 'cpp-application'
 
             dependencies {
                 implementation project(':lib')
             }
         """
-        file("lib", "build.gradle") << """
+        buildFile "lib/build.gradle", """
+            apply plugin: 'visual-studio'
             apply plugin: 'cpp-library'
 
             library {
@@ -400,18 +398,19 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         app.greeter.writeToProject(file("lib"))
         app.main.writeToProject(file("exe"))
 
-        createDirs("exe", "lib")
         settingsFile << """
             include ':exe', ':lib'
         """
-        file("exe", "build.gradle") << """
+        buildFile "exe/build.gradle", """
+            apply plugin: 'visual-studio'
             apply plugin: 'cpp-application'
 
             dependencies {
                 implementation project(':lib')
             }
         """
-        file("lib", "build.gradle") << """
+        buildFile "lib/build.gradle", """
+            apply plugin: 'visual-studio'
             apply plugin: 'cpp-library'
 
             library {
@@ -454,28 +453,28 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         app.writeSources(file("exe/src/main"), file("some/lib/src/main"), file("other/lib/src/main"))
 
         and:
-        createDirs("exe", "some", "some/lib", "other", "other/lib")
         settingsFile << """
             include ':exe', ':some:lib', ':other:lib'
         """
-        buildFile << """
-            project(":exe") {
-                apply plugin: "cpp-application"
+        buildFile "exe/build.gradle", """
+            apply plugin: "visual-studio"
+            apply plugin: "cpp-application"
 
-                dependencies {
-                    implementation project(':some:lib')
-                }
+            dependencies {
+                implementation project(':some:lib')
             }
-            project(":some:lib") {
-                apply plugin: "cpp-library"
+        """
+        buildFile "some/lib/build.gradle", """
+            apply plugin: "visual-studio"
+            apply plugin: "cpp-library"
 
-                dependencies {
-                    implementation project(':other:lib')
-                }
+            dependencies {
+                implementation project(':other:lib')
             }
-            project(":other:lib") {
-                apply plugin: "cpp-library"
-            }
+        """
+        buildFile "other/lib/build.gradle", """
+            apply plugin: "visual-studio"
+            apply plugin: "cpp-library"
         """
 
         when:
@@ -497,5 +496,9 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         exeProject.projectConfigurations['debug'].includePath == filePath("src/main/headers", "../some/lib/src/main/public")
         someLibProject.projectConfigurations['debug'].includePath == filePath("src/main/public", "src/main/headers", "../other/lib/src/main/public")
         otherLibProject.projectConfigurations['debug'].includePath == filePath("src/main/public", "src/main/headers")
+    }
+
+    private String getDistributionGradleCommand() {
+        FilenameUtils.separatorsToUnix(executer.distribution.gradleHomeDir.file("bin/gradle").canonicalPath)
     }
 }

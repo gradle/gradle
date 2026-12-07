@@ -17,32 +17,32 @@
 package org.gradle.ide.visualstudio
 
 import org.gradle.ide.visualstudio.fixtures.AbstractVisualStudioIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class VisualStudioCompositeBuildIntegrationTest extends AbstractVisualStudioIntegrationSpec {
-    @ToBeFixedForIsolatedProjects(because = "Visual Studio uses allprojects/subprojects")
     def "includes a visual studio project for every project in build with a C++ component"() {
         when:
-        createDirs("one", "two", "three", "util", "other")
         settingsFile << """
             rootProject.name = 'app'
             include 'one', 'two', 'three'
             includeBuild "util"
             includeBuild "other"
         """
-        buildFile << """
-            allprojects {
-                apply plugin: 'visual-studio'
+        buildFile """
+            apply plugin: 'visual-studio'
+        """
+        buildFile "one/build.gradle", """
+            apply plugin: 'visual-studio'
+            apply plugin: 'cpp-application'
+        """
+        buildFile "two/build.gradle", """
+            apply plugin: 'visual-studio'
+            apply plugin: 'cpp-library'
+            dependencies {
+                implementation "test:util:1.3"
             }
-            project(':one') {
-                apply plugin: 'cpp-application'
-            }
-            project(':two') {
-                apply plugin: 'cpp-library'
-                dependencies {
-                    implementation "test:util:1.3"
-                }
-            }
+        """
+        buildFile "three/build.gradle", """
+            apply plugin: 'visual-studio'
         """
 
         buildTestFixture.withBuildInSubDir()

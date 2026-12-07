@@ -61,9 +61,9 @@ public abstract class IdePlugin implements Plugin<Project> {
         Gradle gradle = project.getGradle();
         Optional<String> gradleWrapperPath = Optional.absent();
 
-        Project rootProject = project.getRootProject();
+        // TODO: read from the settings directory after https://github.com/gradle/gradle/issues/40173
         String gradlewExtension = OperatingSystem.current().isWindows() ? ".bat" : "";
-        File gradlewFile = rootProject.file("gradlew" + gradlewExtension);
+        File gradlewFile = new File(project.getRootDir(), "gradlew" + gradlewExtension);
         if (gradlewFile.exists()) {
             gradleWrapperPath = Optional.of(gradlewFile.getAbsolutePath());
         }
