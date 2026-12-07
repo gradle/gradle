@@ -280,11 +280,13 @@ Builds that failed with this error now resolve.
 [[module_identity_for_root_component_9_10]]
 ==== Deprecation of resolving more dependencies to the current project by its module coordinates
 
-Since Gradle 9.3.0, <<module_identity_for_root_component,resolving dependencies to the current project by its module coordinates>> is deprecated.
-Gradle 9.10.0 extends this deprecation to two more cases:
+Gradle 9.3.0 deprecated <<module_identity_for_root_component,resolving dependencies to the current project by its module coordinates>>, but only warned when a dependency requested the current project's exact version.
+Gradle 9.10.0 also warns in two more cases where a dependency resolves to the current project:
 
-* Resolving dependencies on other projects that share the same `group` and `name` as the current project
-* Resolving a dependency on a lower version of the current project's module coordinates
+* A dependency on a lower version of the current project's module coordinates
+* A dependency on another project with the same `group` and `name` as the current project
+
+A dependency that resolves to something else, such as a higher version from a repository or the other project, already behaves as it will in Gradle 10, and Gradle does not warn about it.
 
 See <<module_identity_for_root_component,the original deprecation>> for examples and how to update your build.
 
@@ -3537,6 +3539,7 @@ dependencies {
 
 Second, a dependency on another project with the same `group` and `name` as the current project will no longer resolve to the current project.
 Instead, it will resolve to the other project.
+If the dependency already resolves to the other project, nothing changes, and Gradle does not warn.
 In the following example, projects `:a:foo` and `:b:foo` share the same `group` and `name`:
 
 .a/foo/build.gradle.kts
