@@ -26,6 +26,7 @@ import org.gradle.api.plugins.JavaPluginExtension;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.ProblemReporter;
 import org.gradle.api.problems.Problems;
+import org.gradle.api.problems.internal.DefaultProblemId;
 import org.gradle.api.problems.internal.ProblemInternal;
 import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.api.provider.Property;
@@ -41,6 +42,7 @@ import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.SkipWhenEmpty;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.deprecation.Documentation;
 import org.gradle.internal.execution.WorkValidationException;
 import org.gradle.internal.execution.WorkValidationUtils;
@@ -169,6 +171,7 @@ public abstract class ValidatePlugins extends DefaultTask {
         );
         List<? extends ProblemInternal> warnings = parsedProblems.getWarnings();
         List<? extends ProblemInternal> errors = parsedProblems.getErrors();
+        nagAboutFutureErrors(parsedProblems.getFutureErrors());
 
         if (errors.isEmpty() && warnings.isEmpty()) {
             getLogger().info("Plugin validation finished without warnings.");
@@ -188,6 +191,19 @@ public abstract class ValidatePlugins extends DefaultTask {
             getLogger().warn("Plugin validation finished with warnings:{}{}",
                 System.lineSeparator(),
                 renderProblems(warnings, errors));
+        }
+    }
+
+    /**
+     * Nags about the problems that only stricter validation fails on in Gradle 9. Gradle 10 fails on them in all plugin builds.
+     */
+    private static void nagAboutFutureErrors(List<? extends ProblemInternal> futureErrors) {
+        for (ProblemInternal problem : WorkValidationUtils.deduplicate(futureErrors)) {
+            DeprecationLogger.deprecateBehaviour(WorkValidationUtils.singleLineWarning(problem) + ".")
+                .withProblemName(DefaultProblemId.displayNameOf(problem.getDefinition().getId()))
+                .willBecomeAnErrorInGradle10()
+                .withUpgradeGuideSection(9, "deprecated_plugin_validation_without_stricter_checks")
+                .nagUser();
         }
     }
 
