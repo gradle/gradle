@@ -100,9 +100,12 @@ Gradle provides [Tooling APIs](userguide/third_party_integration.html) that faci
 ### Performance improvements
 Gradle continuously improves [build performance](userguide/performance.html) through caching, parallelism, and reduced overhead across all phases of the build.
 
-#### Reused Kotlin DSL accessors after implementation changes in build logic
+#### Fewer Kotlin DSL accessor regenerations after build logic changes
 
-Changing only the implementation of build logic, for example a method body in `buildSrc`, no longer regenerates the [type-safe accessors](userguide/kotlin_dsl.html#type-safe-accessors) of Kotlin DSL build scripts. Gradle regenerates them when the ABI of the build script classpath changes.
+Changing only the implementation of build logic, for example a method body in `buildSrc`, no longer regenerates the [type-safe accessors](userguide/kotlin_dsl.html#type-safe-accessors) of Kotlin DSL build scripts.
+Gradle regenerates them only when the ABI of the build script classpath changes, such as when you add or change a public type or method.
+
+See the [Type-safe model accessors](userguide/kotlin_dsl.html#type-safe-accessors) section in the Gradle User Manual for more details.
 
 ### General improvements
 Gradle provides various incremental updates and optimizations to ensure the continued reliability of the build ecosystem.
