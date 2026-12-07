@@ -57,13 +57,63 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
-[[removed_apis_and_features_10]]
-== Removed APIs and features
+[[runtime_requirements_and_dsl_changes_10]]
+== Runtime requirements and DSL changes
 
 [[kotlin_2_5_0]]
 === Upgrade to Kotlin 2.5.0
 
-The embedded Kotlin has been upgraded from 2.4.21 to link:https://github.com/JetBrains/kotlin/releases/tag/v2.5.0[Kotlin 2.5.0].
+Gradle now embeds Kotlin 2.5.0, upgrading from the previously embedded version 2.4.21.
+
+For full details and potential breaking changes, consult the link:https://github.com/JetBrains/kotlin/releases/tag/v2.5.0[Kotlin release notes].
+
+[[kotlin_dsl_and_plugins_use_the_kotlin_language_version_2_5]]
+=== Kotlin DSL and plugins use the Kotlin language version 2.5
+
+The Kotlin DSL now uses link:https://kotlinlang.org/docs/whatsnew25.html[Kotlin] language version 2.5 across the entire toolchain.
+This marks a shift from Gradle 9.x, which embedded Kotlin 2.2 to 2.4 but continued using Kotlin language version 2.2.
+
+This change impacts not only Kotlin DSL scripts (`.gradle.kts`) but also build logic and plugins written in Kotlin (both classic and convention plugins).
+Users should review their code for compatibility with link:https://kotlinlang.org/docs/compatibility-guide-25.html[Kotlin 2.5], as link:https://kotlinlang.org/docs/compatibility-guide-23.html[Kotlin 2.3] and link:https://kotlinlang.org/docs/compatibility-guide-24.html[Kotlin 2.4] also introduced breaking language changes.
+
+This upgrade also includes an important change for build-logic and plugin authors: support for Kotlin language versions 2.0 and 2.1 has been removed, and Kotlin language version 2.2 is deprecated.
+
+[[plugin_changes_10]]
+== Plugin changes
+
+[[plugins_written_with_the_kotlin_dsl_require_gradle_9_7]]
+=== Plugins written with the Kotlin DSL require Gradle >= 9.7.0
+
+When building and publishing plugins using the Kotlin DSL on Gradle 10.x, those plugins are only usable on Gradle 9.7.0 or newer.
+This is because Gradle 9.7.0 is the first release that embeds Kotlin 2.4, which is required to read code compiled for Kotlin language version 2.5.
+
+If your plugin must support Gradle versions older than 9.7.0, target an earlier Kotlin language version.
+For example, to support Gradle 9.0.0 and newer, target Kotlin 2.3:
+
+.build.gradle.kts
+[source,kotlin]
+----
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
+plugins {
+    `kotlin-dsl`
+}
+
+tasks.withType<KotlinCompile>().configureEach {
+    compilerOptions {
+        languageVersion = KotlinVersion.KOTLIN_2_3
+        apiVersion = KotlinVersion.KOTLIN_2_3
+    }
+}
+----
+
+Refer to Gradle’s link:compatibility.html#kotlin[compatibility matrix] for details on which Kotlin version is embedded in each Gradle release.
+
+NOTE: Plugins written using the Kotlin DSL and published with Gradle 9.x remain compatible with Gradle 9.0.0 and newer.
+
+[[removed_apis_and_features_10]]
+== Removed APIs and features
 
 [[removal_of_problem_spec_severity]]
 === Removal of `ProblemSpec.severity()` and `Severity.ADVICE`
