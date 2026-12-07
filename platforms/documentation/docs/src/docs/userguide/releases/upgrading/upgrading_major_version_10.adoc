@@ -63,7 +63,7 @@ Breaking changes and removals are added to this chapter as they are made.
 [[problem_solutions_keep_their_case]]
 === Problem solutions are no longer capitalized
 
-Gradle 9.6.0 and later 9.x versions change the first character of every problem solution to upper case when they show it on the console or in a build failure.
+In Gradle 9.6.0 and later 9.x releases, Gradle capitalizes the first character of every problem solution it shows on the console or in a build failure.
 Gradle 10.0.0 shows solutions as they are given to `ProblemSpec.solution()`, and adds a period at the end unless the solution already ends with one.
 This keeps solutions that start with code, such as the command `gradlew help --task test`, as they are.
 
