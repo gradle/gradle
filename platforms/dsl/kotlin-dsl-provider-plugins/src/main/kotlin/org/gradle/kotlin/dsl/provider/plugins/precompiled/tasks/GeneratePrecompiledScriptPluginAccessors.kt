@@ -62,7 +62,6 @@ import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.internal.component.local.model.OpaqueComponentIdentifier
 import org.gradle.internal.concurrent.CompositeStoppable.stoppable
-import org.gradle.internal.deprecation.DeprecationLogger
 import org.gradle.internal.exceptions.LocationAwareException
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.project.DefaultImmutableProjectDescriptor
@@ -287,7 +286,7 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
 
     private
     fun validatePluginRequestsOf(plugin: PrecompiledScriptPlugin, requests: PluginRequests) {
-        val validationErrors = requests.flatMap { validationErrorsFor(plugin, it) }
+        val validationErrors = requests.flatMap { validationErrorsFor(it) }
         if (validationErrors.isNotEmpty()) {
             throw LocationAwareException(
                 IllegalArgumentException(validationErrors.joinToString("\n")),
@@ -298,26 +297,17 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
     }
 
     private
-    fun validationErrorsFor(plugin: PrecompiledScriptPlugin, pluginRequest: PluginRequestInternal): List<String> = buildList {
+    fun validationErrorsFor(pluginRequest: PluginRequestInternal): List<String> = buildList {
         if (pluginRequest.version != null) {
-            if (plugin.scriptType == KotlinScriptType.PROJECT) {
-                add(buildString {
-                    append("Invalid plugin request $pluginRequest. Plugin requests from precompiled scripts must not include a version number. ")
-                    if (pluginRequest.id.id == "org.gradle.kotlin.kotlin-dsl") {
-                        append("If you have been using the `kotlin-dsl` helper function, then simply replace it by 'id(\"org.gradle.kotlin.kotlin-dsl\")'. ")
-                    } else {
-                        append("Please remove the version from the offending request. ")
-                    }
-                    append("Make sure the module containing the requested plugin '${pluginRequest.id}' is an implementation dependency of $projectDesc.")
-                })
-            } else {
-                DeprecationLogger.deprecateIndirectUsage("Using 'version' in precompiled settings script plugins")
-                    .withAdvice("Remove 'version' from the plugin request for '${pluginRequest.id}' in '${projectRelativePathOf(plugin)}'.")
-                    .withContext("The version of the plugin is determined by the dependency in the precompiled script plugin's build file.")
-                    .willBecomeAnErrorInGradle10()
-                    .withUpgradeGuideSection(9, "deprecate_version_in_precompiled_settings_script_plugins")
-                    .nagUser()
-            }
+            add(buildString {
+                append("Invalid plugin request $pluginRequest. Plugin requests from precompiled scripts must not include a version number. ")
+                if (pluginRequest.id.id == "org.gradle.kotlin.kotlin-dsl") {
+                    append("If you have been using the `kotlin-dsl` helper function, then simply replace it by 'id(\"org.gradle.kotlin.kotlin-dsl\")'. ")
+                } else {
+                    append("Please remove the version from the offending request. ")
+                }
+                append("Make sure the module containing the requested plugin '${pluginRequest.id}' is an implementation dependency of $projectDesc.")
+            })
         }
         if (!pluginRequest.isApply) {
             add(
