@@ -132,10 +132,12 @@ class JacocoAggregationIntegrationTest extends AbstractIntegrationSpec {
             """
         }
         settingsFile """
-            gradle.lifecycle.beforeProject { project ->
-                project.repositories {
+            dependencyResolutionManagement {
+                repositories {
                     ${mavenCentralRepository()}
                 }
+            }
+            gradle.lifecycle.beforeProject { project ->
                 project.plugins.withId('java') {
                     project.testing {
                         suites {

@@ -45,8 +45,6 @@ class JacocoKotlinJvmPluginAggregationTest extends AbstractIntegrationSpec {
                     id("jacoco-report-aggregation")
                 }
 
-                ${mavenCentralRepository()}
-
                 dependencies {
                     jacocoAggregation project(":direct")
                 }
@@ -65,8 +63,6 @@ class JacocoKotlinJvmPluginAggregationTest extends AbstractIntegrationSpec {
                     id 'java-library'
                     id 'jacoco'
                 }
-
-                ${mavenCentralRepository()}
 
                 testing {
                     suites {
@@ -119,8 +115,6 @@ class JacocoKotlinJvmPluginAggregationTest extends AbstractIntegrationSpec {
                     id 'org.jetbrains.kotlin.jvm' version '$kotlinVersion'
                 }
 
-                ${mavenCentralRepository()}
-
                 testing {
                     suites {
                         test {
@@ -139,6 +133,13 @@ class JacocoKotlinJvmPluginAggregationTest extends AbstractIntegrationSpec {
                 }
             """
         }
+        settingsFile """
+            dependencyResolutionManagement {
+                repositories {
+                    ${mavenCentralRepository()}
+                }
+            }
+        """
     }
 
     def "can aggregate jacoco execution data from a subproject with kotlin-dsl and no tests"() {
