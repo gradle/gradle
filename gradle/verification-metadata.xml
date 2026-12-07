@@ -389,6 +389,7 @@
          <trusted-key id="A7D8BE3D575D6C5040E889331B6E3BDDD4415872" group="net.openhft" name="zero-allocation-hashing"/>
          <trusted-key id="AA417737BD805456DB3CBDDE6601E5C08DCCBB96" group="info.picocli"/>
          <trusted-key id="AA972E7C1C029DD2C26D5733C5A45F8BA3C75B32" group="io.undertow" name="undertow-core"/>
+         <trusted-key id="AC0DEC49536DBA0E75C27D56E3BA60ACAC1A05AE" group="com.mysql" name="mysql-connector-j"/>
          <trusted-key id="AC6A8BC1BA5426F13D93060E806E7D417A281864" group="com.google.guava" name="guava-jdk5"/>
          <trusted-key id="ACF39CCDED38E2C6F0898BF28F7F6C0451967B84" group="org.scala-lang"/>
          <trusted-key id="AD296CA014321485EB6780FF8B8E0CB0F6A7657E" group="org.asciidoctor"/>
@@ -434,7 +435,6 @@
             <trusting group="com.google.code.gson" name="gson"/>
             <trusting group="^com[.]google[.]auto($|([.].*))" regex="true"/>
          </trusted-key>
-         <trusted-key id="C8D37E9675158FF5B29B6D6452FC3551DA8DC57E" group="com.mysql" name="mysql-connector-j"/>
          <trusted-key id="C9A503282182EC4ECDB914EA102E05D8DA6C286D" group="com.sun.xml.bind"/>
          <trusted-key id="CACFBD4755A2FC78709BDD92BE096E29EDB8D141">
             <trusting group="com.guardsquare"/>
