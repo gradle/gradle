@@ -30,6 +30,7 @@ import org.gradle.util.internal.VersionNumber;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.annotation.concurrent.GuardedBy;
 import java.io.File;
 import java.io.FileFilter;
 import java.util.ArrayList;
@@ -50,9 +51,12 @@ public abstract class AbstractWindowsKitComponentLocator<T extends WindowsKitIns
 
     private static final String USER_PROVIDED = "User-provided";
     private static final Logger LOGGER = LoggerFactory.getLogger(AbstractWindowsKitComponentLocator.class);
+    @GuardedBy("this")
     private final SetMultimap<File, T> foundComponents = HashMultimap.create();
-    private final Set<File> brokenComponents = new LinkedHashSet<File>();
+    @GuardedBy("this")
+    private final Set<File> brokenComponents = new LinkedHashSet<>();
     private final WindowsRegistry windowsRegistry;
+    @GuardedBy("this")
     private boolean initialised;
 
     protected enum DiscoveryType {REGISTRY, USER}
@@ -78,7 +82,7 @@ public abstract class AbstractWindowsKitComponentLocator<T extends WindowsKitIns
     }
 
     @Override
-    public SearchResult<T> locateComponent(File candidate) {
+    public synchronized SearchResult<T> locateComponent(File candidate) {
         initializeComponents();
 
         if (candidate != null) {
@@ -89,12 +93,13 @@ public abstract class AbstractWindowsKitComponentLocator<T extends WindowsKitIns
     }
 
     @Override
-    public List<T> locateAllComponents() {
+    public synchronized List<T> locateAllComponents() {
         initializeComponents();
 
         return Lists.newArrayList(foundComponents.values());
     }
 
+    @GuardedBy("this")
     private void initializeComponents() {
         if (!initialised) {
             locateComponentsInRegistry();
@@ -102,30 +107,34 @@ public abstract class AbstractWindowsKitComponentLocator<T extends WindowsKitIns
         }
     }
 
+    @GuardedBy("this")
     private SearchResult<T> locateDefaultComponent() {
         T selected = getBestComponent();
         if (selected != null) {
-            return new ComponentFound<T>(selected);
+            return new ComponentFound<>(selected);
         }
         if (brokenComponents.isEmpty()) {
-            return new ComponentNotFound<T>("Could not locate a " + getDisplayName() + " installation using the Windows registry.");
+            return new ComponentNotFound<>("Could not locate a " + getDisplayName() + " installation using the Windows registry.");
         }
-        return new ComponentNotFound<T>("Could not locate a " + getDisplayName() + " installation. None of the following locations contain a valid installation",
+        return new ComponentNotFound<>("Could not locate a " + getDisplayName() + " installation. None of the following locations contain a valid installation",
             CollectionUtils.collect(brokenComponents, File::getAbsolutePath));
     }
 
+    @GuardedBy("this")
     private T getBestComponent() {
-        final SortedSet<T> candidates = new TreeSet<T>(new DescendingComponentVersionComparator());
+        final SortedSet<T> candidates = new TreeSet<>(new DescendingComponentVersionComparator());
         candidates.addAll(foundComponents.values());
         return candidates.isEmpty() ? null : candidates.iterator().next();
     }
 
+    @GuardedBy("this")
     private void locateComponentsInRegistry() {
         for (String baseKey : REGISTRY_BASEPATHS) {
             locateComponentsInRegistry(baseKey);
         }
     }
 
+    @GuardedBy("this")
     private void locateComponentsInRegistry(String baseKey) {
         try {
             File windowsKitDir = FileUtils.canonicalize(new File(windowsRegistry.getStringValue(WindowsRegistry.Key.HKEY_LOCAL_MACHINE, baseKey + REGISTRY_ROOTPATH_KIT, REGISTRY_KIT_10)));
@@ -163,6 +172,7 @@ public abstract class AbstractWindowsKitComponentLocator<T extends WindowsKitIns
         return found;
     }
 
+    @GuardedBy("this")
     private SearchResult<T> locateUserSpecifiedComponent(File candidate) {
         File windowsKitDir = FileUtils.canonicalize(candidate);
         Set<T> candidates = foundComponents.get(windowsKitDir);
@@ -170,12 +180,12 @@ public abstract class AbstractWindowsKitComponentLocator<T extends WindowsKitIns
             candidates = findIn(windowsKitDir, DiscoveryType.USER);
         }
         if (candidates.isEmpty()) {
-            return new ComponentNotFound<T>(String.format("The specified installation directory '%s' does not appear to contain a %s installation.", candidate, getDisplayName()));
+            return new ComponentNotFound<>(String.format("The specified installation directory '%s' does not appear to contain a %s installation.", candidate, getDisplayName()));
         }
 
-        Set<T> found = new TreeSet<T>(new DescendingComponentVersionComparator());
+        Set<T> found = new TreeSet<>(new DescendingComponentVersionComparator());
         found.addAll(candidates);
-        return new ComponentFound<T>(found.iterator().next());
+        return new ComponentFound<>(found.iterator().next());
     }
 
     private String[] getComponentVersionDirs(File candidate) {
