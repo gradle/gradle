@@ -36,7 +36,6 @@ import org.gradle.api.artifacts.DependencyConstraintSet;
 import org.gradle.api.artifacts.DependencyResolutionListener;
 import org.gradle.api.artifacts.DependencySet;
 import org.gradle.api.artifacts.ExcludeRule;
-import org.gradle.api.artifacts.ProjectDependency;
 import org.gradle.api.artifacts.PublishArtifact;
 import org.gradle.api.artifacts.PublishArtifactSet;
 import org.gradle.api.artifacts.ResolutionStrategy;
@@ -83,7 +82,6 @@ import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
-import org.gradle.api.tasks.TaskDependency;
 import org.gradle.internal.Cast;
 import org.gradle.internal.Describables;
 import org.gradle.internal.DisplayName;
@@ -845,27 +843,6 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
     @Override
     public void visitDependencies(TaskDependencyResolveContext context) {
         context.add(getIntrinsicFiles());
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    @Deprecated
-    @SuppressWarnings("deprecation")
-    public TaskDependency getTaskDependencyFromProjectDependency(final boolean useDependedOn, final String taskName) {
-        DeprecationLogger.deprecateMethod(Configuration.class, "getTaskDependencyFromProjectDependency(boolean, String)")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "deprecate_getTaskDependencyFromProjectDependency")
-            .nagUser();
-
-        if (useDependedOn) {
-            return new TasksFromProjectDependencies(taskName, () -> {
-                return getAllDependencies().withType(ProjectDependency.class);
-            }, taskDependencyFactory, configurationServices.getProjectStateRegistry());
-        } else {
-            return new TasksFromDependentProjects(taskName, getName(), taskDependencyFactory);
-        }
     }
 
     @Override

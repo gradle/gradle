@@ -23,7 +23,6 @@ import org.gradle.api.internal.attributes.AttributeDesugaring;
 import org.gradle.api.internal.attributes.AttributesFactory;
 import org.gradle.api.internal.collections.DomainObjectCollectionFactory;
 import org.gradle.api.internal.file.FileCollectionFactory;
-import org.gradle.api.internal.project.ProjectStateRegistry;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.problems.internal.ProblemsInternal;
@@ -45,7 +44,6 @@ import org.gradle.internal.service.scopes.ServiceScope;
 @ServiceScope(Scope.Project.class)
 public interface ConfigurationServicesBundle {
     BuildOperationRunner getBuildOperationRunner();
-    ProjectStateRegistry getProjectStateRegistry();
     AttributesFactory getAttributesFactory();
     ObjectFactory getObjectFactory();
     TaskDependencyFactory getTaskDependencyFactory();

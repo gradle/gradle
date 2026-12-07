@@ -34,7 +34,6 @@ import org.gradle.api.internal.artifacts.dsl.PublishArtifactNotationParserFactor
 import org.gradle.api.internal.attributes.AttributeDesugaring
 import org.gradle.api.internal.attributes.AttributesFactory
 import org.gradle.api.internal.file.TestFiles
-import org.gradle.api.internal.project.ProjectStateRegistry
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.Provider
 import org.gradle.api.specs.Spec
@@ -60,7 +59,6 @@ class DefaultConfigurationContainerTest extends Specification {
     private ListenerManager listenerManager = Stub(ListenerManager.class)
     private DependencyMetaDataProvider metaDataProvider = Mock(DependencyMetaDataProvider.class)
     private BuildOperationRunner buildOperationRunner = Mock(BuildOperationRunner)
-    private ProjectStateRegistry projectStateRegistry = Mock(ProjectStateRegistry)
     private CollectionCallbackActionDecorator callbackActionDecorator = Mock(CollectionCallbackActionDecorator) {
         decorateSpec(_) >> { Spec spec -> spec }
         decorate(_ as Action) >> { it[0] }
@@ -72,7 +70,6 @@ class DefaultConfigurationContainerTest extends Specification {
 
     ConfigurationServicesBundle configurationServices = new DefaultConfigurationServicesBundle(
         buildOperationRunner,
-        projectStateRegistry,
         calculatedValueContainerFactory,
         objectFactory,
         TestFiles.fileCollectionFactory(),

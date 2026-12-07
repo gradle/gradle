@@ -275,23 +275,6 @@ public interface Configuration extends FileCollection, HasConfigurableAttributes
     TaskDependency getBuildDependencies();
 
     /**
-     * Returns a TaskDependency object containing dependencies on all tasks with the specified name from project
-     * dependencies related to this configuration or one of its super configurations.  These other projects may be
-     * projects this configuration depends on or projects with a similarly named configuration that depend on this one
-     * based on the useDependOn argument.
-     *
-     * @param useDependedOn if true, add tasks from project dependencies in this configuration, otherwise use projects
-     *                      from configurations with the same name that depend on this one.
-     * @param taskName name of task to depend on
-     * @return the populated TaskDependency object
-     *
-     * @deprecated This method will be removed in Gradle 10.
-     * @since 0.8
-     */
-    @Deprecated
-    TaskDependency getTaskDependencyFromProjectDependency(boolean useDependedOn, final String taskName);
-
-    /**
      * Gets the set of declared dependencies directly contained in this configuration
      * (ignoring superconfigurations).
      * <p>

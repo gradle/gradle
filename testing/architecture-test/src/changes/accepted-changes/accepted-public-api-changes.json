@@ -1,6 +1,14 @@
 {
     "acceptedApiChanges": [
         {
+            "type": "org.gradle.api.artifacts.Configuration",
+            "member": "Method org.gradle.api.artifacts.Configuration.getTaskDependencyFromProjectDependency(boolean,java.lang.String)",
+            "acceptation": "Removed deprecated method (deprecated in 9.6, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.api.plugins.JavaBasePlugin",
             "member": "Field BUILD_DEPENDENTS_TASK_NAME",
             "acceptation": "Removed deprecated constant (deprecated in 9.6, removed in 10.0)",

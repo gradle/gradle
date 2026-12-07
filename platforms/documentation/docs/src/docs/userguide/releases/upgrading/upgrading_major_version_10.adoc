@@ -97,3 +97,12 @@ Builds and plugins that look up either task by name, for example with `tasks.nam
 To replace `buildNeeded`, run the specific task you need and let Gradle resolve its task dependencies, or use <<test_report_aggregation_plugin.adoc#test_report_aggregation_plugin,test report aggregation>> to run the tests of all projects that a project depends on.
 There is no direct replacement for `buildDependents`.
 For most workflows, run a task in all projects, for example `./gradlew test`, and rely on up-to-date checks and the build cache to skip work for unaffected projects.
+
+[[removal_of_getTaskDependencyFromProjectDependency]]
+=== Removal of `Configuration.getTaskDependencyFromProjectDependency()`
+
+Gradle 10.0.0 removes the `Configuration.getTaskDependencyFromProjectDependency(boolean, String)` method, which was <<upgrading_version_9.adoc#deprecate_getTaskDependencyFromProjectDependency,deprecated in Gradle 9.6.0>>.
+It existed to support the `buildNeeded` and `buildDependents` tasks, which are <<removal_of_build_needed_build_dependents_tasks,also removed>>.
+
+There is no direct replacement.
+To depend on the outputs of other projects, use <<artifact_views.adoc#artifact-views,Artifact Views>> to select their artifacts and let Gradle add the task dependencies.
