@@ -143,6 +143,22 @@
             "changes": [
                 "Method has been removed"
             ]
+        },
+        {
+            "type": "org.gradle.jvm.application.tasks.CreateStartScripts",
+            "member": "Method org.gradle.jvm.application.tasks.CreateStartScripts.getExitEnvironmentVar()",
+            "acceptation": "Removed deprecated method (deprecated in 9.5, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.jvm.application.tasks.CreateStartScripts",
+            "member": "Method org.gradle.jvm.application.tasks.CreateStartScripts.setExitEnvironmentVar(java.lang.String)",
+            "acceptation": "Removed deprecated method (deprecated in 9.5, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
         }
     ]
 }

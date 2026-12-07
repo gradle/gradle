@@ -85,3 +85,15 @@ This removes:
 
 The property had no effect for any supported PMD version, since PMD 5.0 and later infer the language version from the rule sets.
 Remove any `targetJdk` configuration from your build.
+
+[[removal_of_exit_environment_var]]
+=== Removal of `exitEnvironmentVar` on `CreateStartScripts`
+
+Gradle 10.0.0 removes `CreateStartScripts.getExitEnvironmentVar()` and `CreateStartScripts.setExitEnvironmentVar(String)`, which were <<upgrading_version_9.adoc#deprecate_exit_environment_var,deprecated in Gradle 9.5.0>>.
+The default Windows start script has not used an exit environment variable since that release.
+
+Remove any `exitEnvironmentVar` configuration from your `CreateStartScripts` tasks.
+
+Custom start script templates that reference `exitEnvironmentVar` keep working, but the name can no longer be configured.
+It is always derived from the application name: for example, `MY_APP_EXIT_CONSOLE` for an application named `myApp`.
+If you configured a different name, write it directly in your template.
