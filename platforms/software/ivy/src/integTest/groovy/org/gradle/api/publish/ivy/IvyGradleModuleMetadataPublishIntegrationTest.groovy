@@ -454,8 +454,6 @@ class TestCapability implements Capability {
             group = 'group'
             version = '1.0'
 
-            configurations { implementation }
-
             publishing {
                 repositories {
                     ivy { url = "${ivyRepo.uri}" }
@@ -474,8 +472,6 @@ class TestCapability implements Capability {
 
             group = 'group'
             version = '1.0'
-
-            configurations { implementation }
 
             publishing {
                 repositories {

@@ -463,8 +463,6 @@ class TestCapability implements Capability {
             group = 'group'
             version = '1.0'
 
-            configurations { implementation }
-
             publishing {
                 repositories {
                     maven { url = "${mavenRepo.uri}" }
@@ -483,8 +481,6 @@ class TestCapability implements Capability {
 
             group = 'group'
             version = '1.0'
-
-            configurations { implementation }
 
             publishing {
                 repositories {
