@@ -135,8 +135,8 @@ jdks:
     os: "windows"
     arch: "amd64"
     vendor: "temurin"
-    version: "jdk-27.0.1.0.2+1"
-    sha256: "5fac419f00d2256941a6b1253a827bb8b904da215a1ec0667035e5592811c1dc"
+    version: "jdk-27.0.1.1+4"
+    sha256: "e3e9ac4d0f9213ae8b79021063bcfe3111aabf42b94b9a28e836fe75e719fd87"
   - params:
       - "macos.java8.openjdk.64bit"
     os: "macos"
