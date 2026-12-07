@@ -300,9 +300,9 @@ Note that there are several differences from Java incremental compilation:
 
 Incremental Groovy compilation supports Java annotation processors configured on `annotationProcessorPath`:
 
-* When `groovyOptions.javaAnnotationProcessing` is `false` (the default), pure Groovy source sets with no joint-compiled `.java` files do not invoke Java annotation processors and remain incremental even if a non-incremental processor is configured on `annotationProcessorPath` for `compileJava`.
+* When `groovyOptions.javaAnnotationProcessing` is `false` (the default) and the source set has no `.java` files, Gradle doesn't run Java annotation processors, so Groovy compilation stays incremental even if a non-incremental processor is on `annotationProcessorPath`.
 * When joint-compiled `.java` files are present (with `groovyOptions.javaAnnotationProcessing = false`) or when Groovy stub annotation processing is enabled (`groovyOptions.javaAnnotationProcessing = true`), Gradle uses the same isolating, aggregating, and dynamic processor model as <<java_plugin.adoc#sec:incremental_annotation_processing,incremental Java annotation processing>>.
-  If a non-incremental processor executes, Gradle cleanly falls back to a full recompilation on subsequent builds.
+  If a non-incremental processor runs, Gradle falls back to a full recompilation on the next build.
 
 [[sec:incremental_groovy_compilation_known_issues]]
 === Known issues
@@ -312,7 +312,7 @@ Also see <<java_plugin.adoc#sec:incremental_compilation_known_issues,Known issue
 * Changes to resources won't trigger a recompilation, this might result in some incorrectness — for example https://mrhaki.blogspot.com/2013/01/groovy-goodness-adding-extra-methods.html[Extension Modules].
 * When an annotation processor inspects an unchanged Groovy type that is not being recompiled (for example, a Groovy superclass of an annotated Java class in default mode, or an unchanged Groovy superclass of an annotated Groovy class), `javac` reads its compiled `.class` file incrementally rather than its stub as in a full build.
   Processors that rely on members that differ between Java stubs and compiled Groovy bytecode may observe structural differences between clean and incremental builds in those cases.
-  Under `groovyOptions.javaAnnotationProcessing = true`, annotated Groovy types that must be reprocessed by an aggregating processor are recompiled so processors consistently see their stubs.
+  Under `groovyOptions.javaAnnotationProcessing = true`, Gradle recompiles annotated Groovy types that an aggregating processor must reprocess, so processors always see their stubs.
 
 [[sec:groovy_cross_compilation]]
 == Compiling and testing for Java 6 or Java 7

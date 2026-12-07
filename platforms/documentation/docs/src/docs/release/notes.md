@@ -88,18 +88,20 @@ Gradle provides a flexible [dependency management](userguide/getting_started_dep
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.
 
-### Core plugin and plugin authoring enhancements
-Gradle provides a comprehensive plugin system, including built-in [Core Plugins](userguide/plugin_reference.html) for standard tasks and powerful APIs for creating custom plugins.
-
 #### Incremental Groovy compilation with Java annotation processors
 
 Gradle now supports [incremental Groovy compilation](userguide/groovy_plugin.html#sec:incremental_groovy_compilation) when Java annotation processors are configured on `annotationProcessorPath` ([#9871](https://github.com/gradle/gradle/issues/9871)).
 Previously, enabling incremental compilation on `GroovyCompile` failed whenever any Java annotation processor was configured.
 
-Both joint-compiled Java sources (with `groovyOptions.javaAnnotationProcessing = false`) and Groovy stub annotation processing (with `groovyOptions.javaAnnotationProcessing = true`) now participate in [incremental annotation processing](userguide/java_plugin.html#sec:incremental_annotation_processing) for isolating, aggregating, and dynamic processors, falling back cleanly to a full recompilation when a non-incremental processor executes.
+Incremental annotation processing now works for joint-compiled Java sources and for Groovy stubs when `groovyOptions.javaAnnotationProcessing = true`.
+Isolating, aggregating, and dynamic processors are supported, as for [Java](userguide/java_plugin.html#sec:incremental_annotation_processing).
+If a non-incremental processor runs, Gradle recompiles everything on the next build.
 Pure Groovy compilation without joint Java sources remains incremental even when a non-incremental Java annotation processor is present on `annotationProcessorPath` for `compileJava`.
 
-See the [Incremental Groovy compilation](userguide/groovy_plugin.html#sec:incremental_groovy_compilation) section in the Gradle User Manual for more details.
+See the [Incremental Groovy compilation with Java annotation processors](userguide/groovy_plugin.html#sec:incremental_groovy_annotation_processing) section in the Gradle User Manual for more details.
+
+### Core plugin and plugin authoring enhancements
+Gradle provides a comprehensive plugin system, including built-in [Core Plugins](userguide/plugin_reference.html) for standard tasks and powerful APIs for creating custom plugins.
 
 ### Security and infrastructure
 Gradle provides robust [security features and underlying infrastructure](userguide/security.html) to ensure that builds are secure, reproducible, and easy to maintain.
