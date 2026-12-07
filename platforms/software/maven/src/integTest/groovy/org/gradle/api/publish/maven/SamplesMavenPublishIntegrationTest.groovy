@@ -21,7 +21,6 @@ import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
 import org.junit.Rule
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class SamplesMavenPublishIntegrationTest extends AbstractSampleIntegrationTest {
     @Rule
@@ -104,7 +103,6 @@ class SamplesMavenPublishIntegrationTest extends AbstractSampleIntegrationTest {
     }
 
     @UsesSample("integration-tests/maven-publish/customize-identity")
-    @ToBeFixedForIsolatedProjects(because = "The sample publishes to rootProject.layout.buildDirectory, which reads another project's model")
     def "customize publication identity with #dsl dsl"() {
         given:
         def sampleDir = sampleProject.dir.file(dsl)
