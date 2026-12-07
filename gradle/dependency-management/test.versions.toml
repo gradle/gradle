@@ -4,7 +4,7 @@ aircompressor = "2.0.3!!" # CVE-2025-67721
 ansiControl = "0.3!!"
 archunit = "1.4.2!!"
 assertj = "3.27.7!!"
-awaitility = "3.1.6!!"
+awaitility = "4.4.0!!"
 bytebuddy = "1.18.17!!"
 cglib = "3.3.0!!"
 commonsMath = "3.6.1!!"
@@ -77,6 +77,7 @@ junitBom = { group = "org.junit", name = "junit-bom", version.ref = "junit5ForTe
 junitJupiter = { group = "org.junit.jupiter", name = "junit-jupiter", version.ref = "junit5ForTests" }
 junitPlatform = { group = "org.junit.platform", name = "junit-platform-launcher", version.ref = "junitPlatformForTests" }
 junitPlatformEngine = { group = "org.junit.platform", name = "junit-platform-engine", version.ref = "junitPlatformForTests" }
+kotlinTestJunit = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit", version.ref = "kotlin" }
 kotlinxCoroutinesDebug = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-debug", version.ref = "kotlinCoroutines" }
 littleproxy = { group = "io.github.littleproxy", name = "littleproxy", version.ref = "littleproxy" }
 lz4 = { group = "at.yawk.lz4", name = "lz4-java", version.ref = "lz4" }
