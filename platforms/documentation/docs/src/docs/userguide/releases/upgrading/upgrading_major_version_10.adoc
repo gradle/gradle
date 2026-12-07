@@ -60,6 +60,11 @@ Breaking changes and removals are added to this chapter as they are made.
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 
+[[kotlin_2_5_0]]
+=== Upgrade to Kotlin 2.5.0
+
+The embedded Kotlin has been upgraded from 2.4.21 to link:https://github.com/JetBrains/kotlin/releases/tag/v2.5.0[Kotlin 2.5.0].
+
 [[removal_of_problem_spec_severity]]
 === Removal of `ProblemSpec.severity()` and `Severity.ADVICE`
 
