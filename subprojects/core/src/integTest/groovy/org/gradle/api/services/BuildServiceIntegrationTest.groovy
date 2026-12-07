@@ -507,12 +507,13 @@ service: closed with value 10001
         }
     }
 
-    def "injection by name fails validation if required service is not found, even if not used"() {
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "injection #injection fails validation if required service is not found, even if not used"() {
         given:
         serviceImplementation()
         buildFile """
             abstract class Consumer extends DefaultTask {
-                @${ServiceReference.name}('counter')
+                @${ServiceReference.name}$reference
                 abstract Property<CountingService> getCounter()
 
                 @TaskAction
@@ -534,13 +535,22 @@ service: closed with value 10001
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
-            details == "This property isn't marked as optional and its value is missing"
+            details == "This property isn't marked as optional and its value is derived from $service, which has no value"
+            solutions == [
+                "Make sure $service has a value",
+                "Mark property 'counter' as optional"
+            ]
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
             additionalData.asMap == [
                 'typeName': 'Consumer',
                 'propertyName': 'counter',
             ]
         }
+
+        where:
+        injection | reference     | service
+        "by name" | "('counter')" | "build service 'counter'"
+        "by type" | ""            | "build service of type 'CountingService'"
     }
 
     def "injection by name does not fail validation if service is not found but property marked as @Optional"() {
@@ -594,7 +604,9 @@ service: closed with value 10001
 
         then:
         failure.assertHasDescription("Execution failed for task ':missingService' (registered in build file 'build.gradle').")
-        failure.assertHasCause("Cannot query the value of task ':missingService' property 'counter' because it has no value available.")
+        failure.assertHasCause("""Cannot query the value of task ':missingService' property 'counter' because it has no value available.
+The value of this property is derived from:
+  - build service 'oneCounter'""")
     }
 
     def "@ServiceReference property must implement BuildService"() {
