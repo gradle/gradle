@@ -40,7 +40,7 @@ val nullawayStatusDataFiles = configurations.resolvable("nullawayStatusDataPath"
 
 tasks.register<NullawayStatusReportTask>("nullawayStatus") {
     group = LifecycleBasePlugin.BUILD_GROUP
-    description = "Reports the status of NullAway adoption across all projects. The full report is written in CSV format."
+    description = "Reports the status of NullAway adoption across all projects, or of a single one with --project. The full report is written in CSV format."
     projectData.from(nullawayStatusDataFiles)
     csvReportFile = layout.buildDirectory.file("reports/nullaway/nullaway-status.csv")
 }

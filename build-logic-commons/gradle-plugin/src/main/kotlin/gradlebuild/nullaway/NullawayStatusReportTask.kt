@@ -21,16 +21,21 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.UntrackedTask
+import org.gradle.api.tasks.options.Option
 import java.io.File
 
 /**
  * Aggregates the NullAway status of all projects into a CSV report and prints a summary with a link to it.
+ * With [selectedProject] set, prints the status of that project instead of the summary. The CSV report still covers all projects.
  */
 @UntrackedTask(because = "Prints the report to the console, so it must run every time")
 internal abstract class NullawayStatusReportTask : DefaultTask() {
@@ -44,6 +49,14 @@ internal abstract class NullawayStatusReportTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val projectData: ConfigurableFileCollection
 
+    /**
+     * The path of the project to print the status of, instead of the summary for all projects. Set by `--project`.
+     */
+    @get:Input
+    @get:Optional
+    @get:Option(option = "project", description = "Prints the NullAway status of the given project instead of the summary, e.g. `--project :core`.")
+    abstract val selectedProject: Property<String>
+
     /** The CSV report file, written on every run. */
     @get:OutputFile
     abstract val csvReportFile: RegularFileProperty
@@ -56,13 +69,20 @@ internal abstract class NullawayStatusReportTask : DefaultTask() {
 
     @TaskAction
     fun action() {
-        val rows = computeRows(readProjects())
+        val projects = readProjects()
+        // Projects with NullAway disabled that are reachable through compile dependencies, transitively.
+        val blockers = projects.mapValues { (_, project) -> transitiveBlockers(project, projects) }
+        val rows = computeRows(projects, blockers)
 
-        printSummary(rows)
-
+        // Write the full report first, so it is available even if the selected project is not found.
         val reportFile = csvReportFile.get().asFile
         reportFile.bufferedWriter().use { output ->
             writeAsCsv(rows, output)
+        }
+
+        when (val selected = selectedProject.orNull) {
+            null -> printSummary(rows)
+            else -> printProjectStatus(selected, rows, blockers)
         }
 
         println("Full report: ${reportFile.toURI()}")
@@ -91,10 +111,7 @@ internal abstract class NullawayStatusReportTask : DefaultTask() {
 
     private fun readProjectData(gson: Gson, file: File): NullawayProjectData = file.reader().use { gson.fromJson(it, NullawayProjectData::class.java) }
 
-    private fun computeRows(projects: Map<String, NullawayProjectData>): List<Row> {
-        // Projects with NullAway disabled that are reachable through compile dependencies, transitively.
-        val blockers = projects.mapValues { (_, project) -> transitiveBlockers(project, projects) }
-
+    private fun computeRows(projects: Map<String, NullawayProjectData>, blockers: Map<String, Set<String>>): List<Row> {
         val blockedCount = mutableMapOf<String, Int>()
         // How many times we see each project in the list of blockers.
         blockers.values.forEach { projectBlockers ->
@@ -172,6 +189,31 @@ internal abstract class NullawayStatusReportTask : DefaultTask() {
             count(Status.ENABLED) == rows.size -> println("All projects have NullAway enabled.")
         }
         println(delimiter)
+    }
+
+    private fun printProjectStatus(selected: String, rows: List<Row>, blockers: Map<String, Set<String>>) {
+        val path = if (selected.startsWith(":")) selected else ":$selected"
+        val rowsByProject = rows.associateBy { it.project }
+        val row = rowsByProject[path]
+            ?: throw GradleException("No NullAway status was collected for project '$path'. Only Java library projects report it.")
+
+        when (row.status) {
+            Status.ENABLED -> println("NullAway is enabled in $path.")
+            Status.READY -> println("NullAway is not enabled in $path, but all its compile dependencies have it enabled, so it is ready to be worked on.")
+            Status.BLOCKED -> {
+                val projectBlockers = blockers.getValue(path).map { rowsByProject.getValue(it) }
+                println("NullAway is not enabled in $path. It is blocked by ${projectBlockers.size} ${projectS(projectBlockers.size)}:")
+                val width = projectBlockers.maxOf { it.project.length }
+                projectBlockers.sortedWith(compareBy<Row> { it.blockedBy }.thenBy { it.project }).forEach {
+                    val status = if (it.status == Status.READY) "${Status.READY}" else "blocked by ${it.blockedBy}"
+                    println("  * ${it.project.padEnd(width)}  $status")
+                }
+            }
+        }
+
+        if (row.blocks > 0) {
+            println("It blocks ${row.blocks} ${projectS(row.blocks)}.")
+        }
     }
 
     private fun projectS(num: Int) = if (num == 1) "project" else "projects"
