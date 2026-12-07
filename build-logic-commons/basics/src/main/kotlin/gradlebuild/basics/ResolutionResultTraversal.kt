@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package gradlebuild
+package gradlebuild.basics
 
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
