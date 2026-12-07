@@ -313,7 +313,8 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
             add(
                 "Invalid plugin request $pluginRequest. Plugin requests from precompiled scripts must not use 'apply false'. " +
                     "To apply the plugin, remove 'apply false'. " +
-                    "To only put the plugin on the classpath, remove the request and declare the module containing the plugin '${pluginRequest.id}' as an implementation dependency of $projectDesc."
+                    "To only put the plugin on the classpath, remove the request. " +
+                    "If the plugin comes from another module, declare that module as an implementation dependency of $projectDesc."
             )
         }
     }

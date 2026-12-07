@@ -291,17 +291,19 @@ class PrecompiledScriptPluginAccessorsTest : AbstractPrecompiledScriptPluginTest
             """
         )
 
+        val output = buildFailureOutput("assemble")
+        assertThat(output, containsString(existing("src/main/kotlin/invalid-plugin.gradle.kts").path))
         assertThat(
-            buildFailureOutput("assemble"),
+            output,
             containsMultiLineString(
                 """
-                Invalid plugin request [id: 'a.plugin', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request and declare the module containing the plugin 'a.plugin' as an implementation dependency of root project 'invalid-plugin'.
+                Invalid plugin request [id: 'a.plugin', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request. If the plugin comes from another module, declare that module as an implementation dependency of root project 'invalid-plugin'.
                 """
             )
         )
     }
 
-    @Issue("https://github.com/gradle/gradle/issues/17246")
+    @Issue("https://github.com/gradle/gradle/issues/14437")
     @Test
     fun `fails the build with help message for plugin spec with apply false in settings plugin`() {
 
@@ -327,11 +329,45 @@ class PrecompiledScriptPluginAccessorsTest : AbstractPrecompiledScriptPluginTest
             """
         )
 
+        val output = buildFailureOutput("assemble")
+        assertThat(output, containsString(existing("src/main/kotlin/invalid-plugin.settings.gradle.kts").path))
+        assertThat(
+            output,
+            containsMultiLineString(
+                """
+                Invalid plugin request [id: 'a.plugin', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request. If the plugin comes from another module, declare that module as an implementation dependency of root project 'invalid-plugin'.
+                """
+            )
+        )
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/14437")
+    @Test
+    fun `reports version and apply false of the same plugin request in order`() {
+
+        withDefaultSettings().appendText(
+            """
+            rootProject.name = "invalid-plugin"
+            """
+        )
+
+        withKotlinDslPlugin()
+
+        withPrecompiledKotlinScript(
+            "invalid-plugin.gradle.kts",
+            """
+            plugins {
+                id("a.plugin") version "1.0" apply false
+            }
+            """
+        )
+
         assertThat(
             buildFailureOutput("assemble"),
             containsMultiLineString(
                 """
-                Invalid plugin request [id: 'a.plugin', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request and declare the module containing the plugin 'a.plugin' as an implementation dependency of root project 'invalid-plugin'.
+                Invalid plugin request [id: 'a.plugin', version: '1.0', apply: false]. Plugin requests from precompiled scripts must not include a version number. Please remove the version from the offending request. Make sure the module containing the requested plugin 'a.plugin' is an implementation dependency of root project 'invalid-plugin'.
+                Invalid plugin request [id: 'a.plugin', version: '1.0', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request. If the plugin comes from another module, declare that module as an implementation dependency of root project 'invalid-plugin'.
                 """
             )
         )

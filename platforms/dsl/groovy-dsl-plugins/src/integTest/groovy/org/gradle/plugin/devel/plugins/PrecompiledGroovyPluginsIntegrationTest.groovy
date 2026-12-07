@@ -659,7 +659,8 @@ class PrecompiledGroovyPluginsIntegrationTest extends AbstractIntegrationSpec {
         fails("help")
 
         then:
-        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request and declare the module containing the plugin 'some-plugin' as an implementation dependency")
+        failure.assertHasFileName("Script '${file("buildSrc/src/main/groovy/plugins/foo.gradle")}'")
+        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request. If the plugin comes from another module, declare that module as an implementation dependency of this project.")
     }
 
     @Issue("https://github.com/gradle/gradle/issues/14437")
@@ -686,7 +687,36 @@ class PrecompiledGroovyPluginsIntegrationTest extends AbstractIntegrationSpec {
         fails("help")
 
         then:
-        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request and declare the module containing the plugin 'some-plugin' as an implementation dependency")
+        failure.assertHasFileName("Script '${file("build-logic/src/main/groovy/plugins/foo.settings.gradle")}'")
+        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request. If the plugin comes from another module, declare that module as an implementation dependency of this project.")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/14437")
+    def "reports version and apply false of the same plugin request in order"() {
+        given:
+        enablePrecompiledPluginsInBuildSrc()
+        file("buildSrc/src/main/groovy/plugins/foo.gradle") << """
+            plugins {
+                id 'some-plugin' version '42.0' apply false
+            }
+        """
+
+        buildFile << """
+            plugins {
+                id 'foo'
+            }
+        """
+
+        when:
+        fails("help")
+
+        then:
+        failure.assertHasFileName("Script '${file("buildSrc/src/main/groovy/plugins/foo.gradle")}'")
+        failureDescriptionContains(
+            "Invalid plugin request [id: 'some-plugin', version: '42.0', apply: false]. Plugin requests from precompiled scripts must not include a version number. " +
+                "Please remove the version from the offending request. Make sure the module containing the requested plugin 'some-plugin' is an implementation dependency\n" +
+                "Invalid plugin request [id: 'some-plugin', version: '42.0', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'."
+        )
     }
 
     def "can use classes from project sources"() {

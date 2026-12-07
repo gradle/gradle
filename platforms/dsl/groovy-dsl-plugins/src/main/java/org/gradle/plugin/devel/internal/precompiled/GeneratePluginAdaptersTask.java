@@ -51,7 +51,7 @@ import java.io.PrintWriter;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 @CacheableTask
@@ -113,7 +113,7 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
     }
 
     private void validatePluginRequests(PrecompiledGroovyScript scriptPlugin, PluginRequests pluginRequests) {
-        Set<String> validationErrors = new HashSet<>();
+        Set<String> validationErrors = new LinkedHashSet<>();
         for (PluginRequestInternal pluginRequest : pluginRequests) {
             if (pluginRequest.getVersion() != null) {
                 String advice;
@@ -132,8 +132,9 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
                 validationErrors.add(String.format("Invalid plugin request %s. " +
                         "Plugin requests from precompiled scripts must not use 'apply false'. " +
                         "To apply the plugin, remove 'apply false'. " +
-                        "To only put the plugin on the classpath, remove the request and declare the module containing the plugin '%s' as an implementation dependency",
-                    pluginRequest, pluginRequest.getId()));
+                        "To only put the plugin on the classpath, remove the request. " +
+                        "If the plugin comes from another module, declare that module as an implementation dependency of this project.",
+                    pluginRequest));
             }
         }
         if (!validationErrors.isEmpty()) {
