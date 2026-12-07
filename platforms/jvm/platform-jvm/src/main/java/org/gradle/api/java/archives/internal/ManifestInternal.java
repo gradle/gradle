@@ -45,16 +45,6 @@ public interface ManifestInternal extends Manifest {
     @Nullable Provider<String> getContentCharsetProvider();
 
     /**
-     * Returns the character set used to decode the manifest content, if known.
-     *
-     * This method is deprecated and will be removed in Gradle 10.0.0. Use {@link #getContentCharsetProvider()} instead.
-     */
-    @Deprecated
-    @Nullable default String getContentCharset() {
-        return getContentCharsetProvider().get();
-    }
-
-    /**
      * Writes the manifest into a stream.
      *
      * The manifest will be encoded using the character set implicit in the manifest itself.
