@@ -1,6 +1,22 @@
 {
     "acceptedApiChanges": [
         {
+            "type": "org.gradle.api.plugins.JavaBasePlugin",
+            "member": "Field BUILD_DEPENDENTS_TASK_NAME",
+            "acceptation": "Removed deprecated constant (deprecated in 9.6, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.plugins.JavaBasePlugin",
+            "member": "Field BUILD_NEEDED_TASK_NAME",
+            "acceptation": "Removed deprecated constant (deprecated in 9.6, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.api.plugins.quality.Pmd",
             "member": "Method org.gradle.api.plugins.quality.Pmd.getTargetJdk()",
             "acceptation": "Removed deprecated method (deprecated in 9.6, removed in 10.0)",

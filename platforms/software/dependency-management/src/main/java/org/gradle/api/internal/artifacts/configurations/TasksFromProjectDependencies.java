@@ -31,7 +31,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 @Deprecated
-public class TasksFromProjectDependencies implements TaskDependencyInternal {
+class TasksFromProjectDependencies implements TaskDependencyInternal {
 
     private final TaskDependencyInternal taskDependencyDelegate;
 

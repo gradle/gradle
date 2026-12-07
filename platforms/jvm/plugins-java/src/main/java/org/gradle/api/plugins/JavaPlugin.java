@@ -19,21 +19,15 @@ package org.gradle.api.plugins;
 import org.gradle.api.NamedDomainObjectProvider;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
-import org.gradle.api.Task;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.ConfigurationContainer;
 import org.gradle.api.artifacts.Dependency;
-import org.gradle.api.artifacts.ProjectDependency;
 import org.gradle.api.attributes.Usage;
 import org.gradle.api.file.FileCollection;
-import org.gradle.api.internal.artifacts.configurations.TasksFromDependentProjects;
-import org.gradle.api.internal.artifacts.configurations.TasksFromProjectDependencies;
 import org.gradle.api.internal.component.SoftwareComponentContainerInternal;
 import org.gradle.api.internal.plugins.DslObject;
 import org.gradle.api.internal.project.ProjectInternal;
-import org.gradle.api.internal.project.ProjectStateRegistry;
 import org.gradle.api.internal.tasks.JvmConstants;
-import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.plugins.internal.JavaConfigurationVariantMapping;
 import org.gradle.api.plugins.jvm.JvmTestSuite;
@@ -49,7 +43,6 @@ import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.TaskCollection;
 import org.gradle.api.tasks.TaskContainer;
-import org.gradle.api.tasks.TaskDependency;
 import org.gradle.api.tasks.bundling.Jar;
 import org.gradle.api.tasks.diagnostics.DependencyInsightReportTask;
 import org.gradle.api.tasks.testing.Test;
@@ -294,7 +287,6 @@ public abstract class JavaPlugin implements Plugin<Project> {
 
         configureTestTaskOrdering(project.getTasks());
         configureDiagnostics(project, javaComponent.getMainFeature());
-        configureBuild(project);
     }
 
     private static JvmFeatureInternal createMainFeature(ProjectInternal project, SourceSetContainer sourceSets) {
@@ -406,38 +398,4 @@ public abstract class JavaPlugin implements Plugin<Project> {
             new DslObject(task).getConventionMapping().map("configuration", mainFeature::getCompileClasspathConfiguration);
         });
     }
-
-    @SuppressWarnings("deprecation")
-    private static void configureBuild(Project project) {
-        project.getTasks().named(JavaBasePlugin.BUILD_NEEDED_TASK_NAME, task ->
-            task.dependsOn(buildNeededTaskDependency(task))
-        );
-        project.getTasks().named(JavaBasePlugin.BUILD_DEPENDENTS_TASK_NAME, task ->
-            task.dependsOn(buildDependentsTaskDependency(task))
-        );
-    }
-
-    @Deprecated
-    private static TaskDependency buildDependentsTaskDependency(Task task) {
-        ProjectInternal project = (ProjectInternal) task.getProject();
-        Configuration configuration = project.getConfigurations().getByName(JvmConstants.TEST_RUNTIME_CLASSPATH_CONFIGURATION_NAME);
-        return new TasksFromDependentProjects(
-            JavaBasePlugin.BUILD_DEPENDENTS_TASK_NAME,
-            configuration.getName(),
-            project.getServices().get(TaskDependencyFactory.class)
-        );
-    }
-
-    @Deprecated
-    private static TaskDependency buildNeededTaskDependency(Task task) {
-        ProjectInternal project = (ProjectInternal) task.getProject();
-        final Configuration configuration = project.getConfigurations().getByName(JvmConstants.TEST_RUNTIME_CLASSPATH_CONFIGURATION_NAME);
-        return new TasksFromProjectDependencies(
-            JavaBasePlugin.BUILD_NEEDED_TASK_NAME,
-            () -> configuration.getAllDependencies().withType(ProjectDependency.class),
-            project.getServices().get(TaskDependencyFactory.class),
-            project.getServices().get(ProjectStateRegistry.class)
-        );
-    }
-
 }

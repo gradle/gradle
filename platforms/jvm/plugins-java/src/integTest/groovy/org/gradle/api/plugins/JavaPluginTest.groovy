@@ -32,7 +32,6 @@ import org.gradle.internal.jvm.Jvm
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.test.fixtures.AbstractProjectBuilderSpec
 import org.gradle.test.fixtures.file.TestFile
-import org.gradle.util.TestUtil
 
 import static org.gradle.api.file.FileCollectionMatchers.sameCollection
 import static org.gradle.api.tasks.TaskDependencyMatchers.dependsOn
@@ -370,20 +369,6 @@ class JavaPluginTest extends AbstractProjectBuilderSpec {
         then:
         task instanceof DefaultTask
         task dependsOn(BasePlugin.ASSEMBLE_TASK_NAME, JavaBasePlugin.CHECK_TASK_NAME)
-
-        when:
-        task = project.tasks[JavaBasePlugin.BUILD_NEEDED_TASK_NAME]
-
-        then:
-        task instanceof DefaultTask
-        task dependsOn(JavaBasePlugin.BUILD_TASK_NAME)
-
-        when:
-        task = project.tasks[JavaBasePlugin.BUILD_DEPENDENTS_TASK_NAME]
-
-        then:
-        task instanceof DefaultTask
-        task dependsOn(JavaBasePlugin.BUILD_TASK_NAME)
     }
 
     def "configures test task"() {
@@ -420,108 +405,6 @@ class JavaPluginTest extends AbstractProjectBuilderSpec {
         task.modularity.inferModulePath.get() == true
         project.java.modularity.inferModulePath.set(false)
         task.modularity.inferModulePath.get() == false
-    }
-
-    def "build other projects"() {
-        given:
-        def commonProject = TestUtil.createChildProject(project, "common")
-        def middleProject = TestUtil.createChildProject(project, "middle")
-        def appProject = TestUtil.createChildProject(project, "app")
-
-        when:
-        project.pluginManager.apply(JavaPlugin)
-        commonProject.pluginManager.apply(JavaPlugin)
-        middleProject.pluginManager.apply(JavaPlugin)
-        appProject.pluginManager.apply(JavaPlugin)
-
-        appProject.dependencies {
-            implementation middleProject
-        }
-        middleProject.dependencies {
-            implementation commonProject
-        }
-
-        and:
-        def task = middleProject.tasks['buildNeeded']
-
-        then:
-        task.taskDependencies.getDependencies(task)*.path as Set == [':middle:build', ':common:buildNeeded'] as Set
-
-        when:
-        task = middleProject.tasks['buildDependents']
-
-        then:
-        task.taskDependencies.getDependencies(task)*.path as Set == [':middle:build', ':app:buildDependents'] as Set
-    }
-
-    def "build other projects with cyclic dependencies"() {
-        given:
-        def commonProject = TestUtil.createChildProject(project, "common")
-        def middleProject = TestUtil.createChildProject(project, "middle")
-        def appProject = TestUtil.createChildProject(project, "app")
-
-        when:
-        project.pluginManager.apply(JavaPlugin)
-        commonProject.pluginManager.apply(JavaPlugin)
-        commonProject.group = "group"
-        commonProject.extensions.configure(JavaPluginExtension) { java ->
-            java.sourceSets.create("other")
-            java.registerFeature("other") {
-                it.usingSourceSet(java.sourceSets.other)
-            }
-        }
-        middleProject.pluginManager.apply(JavaPlugin)
-        middleProject.group = "group"
-        middleProject.extensions.configure(JavaPluginExtension) { java ->
-            java.sourceSets.create("other")
-            java.registerFeature("other") {
-                it.usingSourceSet(java.sourceSets.other)
-            }
-        }
-        appProject.pluginManager.apply(JavaPlugin)
-        appProject.group = "group"
-        appProject.extensions.configure(JavaPluginExtension) { java ->
-            java.sourceSets.create("other")
-            java.registerFeature("other") {
-                it.usingSourceSet(java.sourceSets.other)
-            }
-        }
-
-        appProject.dependencies {
-            implementation middleProject
-            implementation(appProject) {
-                capabilities {
-                    requireCapability("group:appProject-other")
-                }
-            }
-        }
-        middleProject.dependencies {
-            implementation commonProject
-            implementation(middleProject) {
-                capabilities {
-                    requireCapability("group:middleProject-other")
-                }
-            }
-        }
-        commonProject.dependencies {
-            implementation(commonProject) {
-                capabilities {
-                    requireCapability("group:commonProject-other")
-                }
-            }
-        }
-
-        and:
-        def task = middleProject.tasks['buildNeeded']
-
-        then:
-        task.taskDependencies.getDependencies(task)*.path as Set == [':middle:build', ':common:buildNeeded'] as Set
-
-        when:
-        task = middleProject.tasks['buildDependents']
-
-        then:
-        task.taskDependencies.getDependencies(task)*.path as Set == [':middle:build', ':app:buildDependents'] as Set
     }
 
     def "wires toolchain for sourceset if toolchain is configured"() {

@@ -19,7 +19,6 @@ package org.gradle.integtests
 import org.gradle.api.internal.tasks.compile.CompilationFailedException
 import org.gradle.integtests.fixtures.AbstractIntegrationTest
 import org.gradle.integtests.fixtures.executer.ExecutionFailure
-import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 import org.gradle.test.fixtures.Flaky
 import org.gradle.test.fixtures.file.TestFile
 import org.junit.Test
@@ -152,93 +151,6 @@ class JavaProjectIntegrationTest extends AbstractIntegrationTest {
         result = executer.withTasks("testClasses").run()
         //then
         result.output.contains(":generateTestResource")
-    }
-
-    @Test
-    @UnsupportedWithIsolatedProjects(because = "buildDependents looks up tasks of every project through the root project, which Isolated Projects does not allow; the task is deprecated for removal")
-    @Category(Flaky.class) // https://github.com/gradle/gradle-private/issues/4442
-    void "can recursively build dependent and dependee projects"() {
-        createDirs("a", "b", "c")
-        testFile("settings.gradle") << "include 'a', 'b', 'c'"
-        testFile("build.gradle") << """
-            allprojects { apply plugin: 'java-library' }
-
-            project(':a') {
-                dependencies { api project(':b') }
-            }
-
-            project(':b') {
-                dependencies { api project(':c') }
-            }
-
-            project(':c') {
-            }
-        """
-
-        def result = inTestDirectory().withTasks('c:buildDependents')
-            .expectDocumentedDeprecationWarning("The buildDependents task has been deprecated. This is scheduled to be removed in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate_build_needed_build_dependents_tasks")
-            .run()
-
-        assert result.assertTaskScheduled(':a:build')
-        assert result.assertTaskScheduled(':a:jar')
-        assert result.assertTaskScheduled(':b:build')
-        assert result.assertTaskScheduled(':b:jar')
-        assert result.assertTaskScheduled(':c:build')
-        assert result.assertTaskScheduled(':c:jar')
-
-        result = inTestDirectory().withTasks('b:buildDependents')
-            .expectDocumentedDeprecationWarning("The buildDependents task has been deprecated. This is scheduled to be removed in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate_build_needed_build_dependents_tasks")
-            .run()
-
-        assert result.assertTaskScheduled(':a:build')
-        assert result.assertTaskScheduled(':a:jar')
-        assert result.assertTaskScheduled(':b:build')
-        assert result.assertTaskScheduled(':b:jar')
-        assert result.assertTasksNotScheduled(':c:build')
-        assert result.assertTaskScheduled(':c:jar')
-
-        result = inTestDirectory().withTasks('a:buildDependents')
-            .expectDocumentedDeprecationWarning("The buildDependents task has been deprecated. This is scheduled to be removed in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate_build_needed_build_dependents_tasks")
-            .run()
-
-        assert result.assertTaskScheduled(':a:build')
-        assert result.assertTaskScheduled(':a:jar')
-        assert result.assertTasksNotScheduled(':b:build')
-        assert result.assertTaskScheduled(':b:jar')
-        assert result.assertTasksNotScheduled(':c:build')
-        assert result.assertTaskScheduled(':c:jar')
-
-        result = inTestDirectory().withTasks('a:buildNeeded')
-            .expectDocumentedDeprecationWarning("The buildNeeded task has been deprecated. This is scheduled to be removed in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate_build_needed_build_dependents_tasks")
-            .run()
-
-        assert result.assertTaskScheduled(':a:build')
-        assert result.assertTaskScheduled(':a:jar')
-        assert result.assertTaskScheduled(':b:build')
-        assert result.assertTaskScheduled(':b:jar')
-        assert result.assertTaskScheduled(':c:build')
-        assert result.assertTaskScheduled(':c:jar')
-
-        result = inTestDirectory().withTasks('b:buildNeeded')
-            .expectDocumentedDeprecationWarning("The buildNeeded task has been deprecated. This is scheduled to be removed in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate_build_needed_build_dependents_tasks")
-            .run()
-
-        assert result.assertTasksNotScheduled(':a:build')
-        assert result.assertTasksNotScheduled(':a:jar')
-        assert result.assertTaskScheduled(':b:build')
-        assert result.assertTaskScheduled(':b:jar')
-        assert result.assertTaskScheduled(':c:build')
-        assert result.assertTaskScheduled(':c:jar')
-
-        result = inTestDirectory().withTasks(':c:buildNeeded')
-            .expectDocumentedDeprecationWarning("The buildNeeded task has been deprecated. This is scheduled to be removed in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate_build_needed_build_dependents_tasks")
-            .run()
-
-        assert result.assertTasksNotScheduled(':a:build')
-        assert result.assertTasksNotScheduled(':a:jar')
-        assert result.assertTasksNotScheduled(':b:build')
-        assert result.assertTasksNotScheduled(':b:jar')
-        assert result.assertTaskScheduled(':c:build')
     }
 
     @Test

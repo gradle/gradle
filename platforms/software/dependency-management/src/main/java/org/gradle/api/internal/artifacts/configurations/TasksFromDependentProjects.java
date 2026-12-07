@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Set;
 
 @Deprecated
-public class TasksFromDependentProjects implements TaskDependencyInternal {
+class TasksFromDependentProjects implements TaskDependencyInternal {
 
     private final String taskName;
     private final String configurationName;

@@ -50,7 +50,7 @@ You can also add a Gradle step manually by selecting *Gradle* as the runner type
 | Path to a local Gradle installation. Ignored when the Wrapper is enabled. Falls back to the agent's `GRADLE_HOME` environment variable.
 
 | *Incremental Building*
-| Detects changed modules via VCS and runs `:buildDependents` only for affected projects. Available for classic build configurations.
+| Detects changed modules via VCS and runs `:buildDependents` only for affected projects. Available for classic build configurations. Requires Gradle 9 or earlier, because Gradle 10 <<upgrading_major_version_10.adoc#removal_of_build_needed_build_dependents_tasks,removed the `buildDependents` task>>.
 
 | *Debug / Stacktrace*
 | Toggle `-d` or `-s` flags. Debug logging may expose sensitive information in the build log.
