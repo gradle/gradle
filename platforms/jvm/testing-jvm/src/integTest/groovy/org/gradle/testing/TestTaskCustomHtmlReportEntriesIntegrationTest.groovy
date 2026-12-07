@@ -472,6 +472,39 @@ class TestTaskCustomHtmlReportEntriesIntegrationTest extends AbstractIntegration
         }
     }
 
+    def "JUnit XML report is written when a contributor #scenario"() {
+        given:
+        buildFile """
+            $CONTRIBUTOR_IMPORTS
+            ${javaProject()}
+
+            abstract class BrokenContributor implements TestReportEntryContributor<TestReportEntryContributorParameters.None> {
+                TestReportEntryContribution contributionFor(TestReportEntryContext context) {
+                    $contributionFor
+                }
+            }
+
+            tasks.named("test", Test) {
+                reports {
+                    customHtmlReportEntries.register("broken", BrokenContributor)
+                }
+            }
+        """
+
+        when:
+        fails("test")
+
+        then:
+        failure.assertHasCause("Could not render custom test report entry 'broken' with BrokenContributor.")
+        file("build/test-results/test/TEST-example.MyTest.xml").assertIsFile()
+
+        where:
+        scenario                | contributionFor
+        "throws"                | 'throw new RuntimeException("broken contributor")'
+        "returns null"          | 'return null'
+        "writes a template tag" | 'return TestReportEntryContribution.html { htmlOut -> htmlOut.append("<template>") }'
+    }
+
     def "TestReport task contains an entry registered on it"() {
         given:
         buildFile """
