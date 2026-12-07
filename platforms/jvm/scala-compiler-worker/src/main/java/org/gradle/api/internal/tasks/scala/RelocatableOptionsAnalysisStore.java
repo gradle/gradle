@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.tasks.scala;
 
+import org.jspecify.annotations.NullMarked;
 import xsbti.compile.AnalysisContents;
 import xsbti.compile.AnalysisStore;
 import xsbti.compile.MiniOptions;
@@ -33,6 +34,7 @@ import java.util.function.UnaryOperator;
  * Zinc recompiles everything when the options differ from the ones in the analysis, and options like {@code -s} contain absolute paths.
  * The options read from the analysis are only compared to the current ones, so an option that is mapped wrongly costs a full recompilation at most.
  */
+@NullMarked
 final class RelocatableOptionsAnalysisStore implements AnalysisStore {
     private final AnalysisStore delegate;
     private final Map<String, Path> roots;
