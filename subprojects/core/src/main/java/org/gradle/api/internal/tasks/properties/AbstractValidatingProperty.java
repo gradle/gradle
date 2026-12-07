@@ -20,7 +20,6 @@ import org.gradle.api.internal.provider.PropertyInternal;
 import org.gradle.api.internal.provider.ProviderInternal;
 import org.gradle.api.internal.provider.ValueSupplier.ValueConsumer;
 import org.gradle.api.problems.ProblemSpec;
-import org.gradle.api.provider.HasConfigurableValue;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.DisplayName;
 import org.gradle.internal.properties.PropertyValue;
@@ -68,7 +67,7 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
         return startsWithOwnName ? pathToOrigin.subList(1, pathToOrigin.size()) : pathToOrigin;
     }
 
-    public static void reportValueNotSet(String propertyName, TypeValidationContext context, @Nullable Object valueHolder) {
+    public static void reportValueNotSet(String propertyName, TypeValidationContext context, @Nullable Object valueHolder, boolean assignable) {
         boolean nested = valueHolder instanceof NestedProvider;
         @Nullable Object missingValue = nested ? ((NestedProvider) valueHolder).provider : valueHolder;
         List<DisplayName> pathToOrigin = pathToOrigin(valueHolder, missingValue);
@@ -86,7 +85,7 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
                 problemSpec.solution(String.format("Make sure %s has a value", originOf(pathToOrigin)));
             } else {
                 problemSpec.details(String.format("This property isn't marked as optional and %s is missing", missingValueName));
-                if (hasConfigurableValue(missingValue)) {
+                if (assignable) {
                     problemSpec.solution(String.format("Assign a value to %s", assignee));
                 } else {
                     problemSpec.solution(String.format("The value of %s is calculated, make sure a valid value can be calculated", assignee));
@@ -120,7 +119,7 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
             validationAction.validate(propertyName, () -> unnested, context);
         } else {
             if (!optional) {
-                reportValueNotSet(propertyName, context, unnested);
+                reportValueNotSet(propertyName, context, unnested, value.isAssignable());
             }
         }
     }
@@ -131,14 +130,6 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
             return ((Provider<?>) value).isPresent();
         }
         return value != null;
-    }
-
-    static boolean hasConfigurableValue(@Nullable Object value) {
-        // TODO We should check the type of the property here, not its value
-        //   With the current code we'd assume a `Provider<String>` to be configurable when
-        //   the getter returns `null`. The property type is not currently available in this
-        //   context, though.
-        return value == null || HasConfigurableValue.class.isAssignableFrom(value.getClass());
     }
 
     @Override

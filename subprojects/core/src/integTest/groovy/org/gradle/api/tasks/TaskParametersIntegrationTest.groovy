@@ -16,9 +16,9 @@
 
 package org.gradle.api.tasks
 
+import org.gradle.api.file.FileCollection
 import org.gradle.api.problems.Severity
 import org.gradle.api.problems.internal.TaskLocation
-import org.gradle.api.file.FileCollection
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
@@ -31,7 +31,6 @@ import org.gradle.internal.Actions
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.gradle.util.internal.ToBeImplemented
 import spock.lang.Issue
 
 class TaskParametersIntegrationTest extends AbstractIntegrationSpec implements ValidationMessageChecker {
@@ -592,8 +591,10 @@ task someTask(type: SomeTask) {
         "${MapProperty.name}<String, Number>" | "objects.mapProperty(String, Number); v.set([a: 12])" | "objects.mapProperty(String, Number); v.set([a: 10])"        | null
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/36576")
     def "null input properties registered via TaskInputs.property are not allowed"() {
         expectReindentedValidationMessage()
+        enableProblemsApiCheck()
         buildFile << """
             task test {
                 inputs.property("input", { null })
@@ -603,6 +604,45 @@ task someTask(type: SomeTask) {
         expect:
         fails "test"
         failure.assertHasDescription("A problem was found with the configuration of task ':test' (type 'DefaultTask').")
+        verifyAll(receivedProblem) {
+            details == "This property isn't marked as optional and its value is missing"
+            solutions == [
+                "The value of 'input' is calculated, make sure a valid value can be calculated",
+                "Mark property 'input' as optional",
+            ]
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36576")
+    def "missing annotated input declared as #declaration is reported by how it is declared"() {
+        enableProblemsApiCheck()
+        buildFile << """
+            abstract class MyTask extends DefaultTask {
+                @Input
+                $declaration
+
+                @TaskAction
+                def go() {}
+            }
+
+            tasks.register("test", MyTask)
+        """
+
+        expect:
+        fails "test"
+        verifyAll(receivedProblem) {
+            details == "This property isn't marked as optional and its value is missing"
+            solutions == [
+                expectedSolution,
+                "Mark property 'input' as optional",
+            ]
+        }
+
+        where:
+        declaration                                                | expectedSolution
+        "abstract Property<String> getInput()"                     | "Assign a value to 'input'"
+        "String getInput() { null }"                               | "Assign a value to 'input'"
+        "final Provider<String> input = project.provider { null }" | "The value of 'input' is calculated, make sure a valid value can be calculated"
     }
 
     def "optional null input properties registered via TaskInputs.property are allowed"() {
@@ -616,9 +656,10 @@ task someTask(type: SomeTask) {
         succeeds "test"
     }
 
-    @ToBeImplemented("https://github.com/gradle/gradle/issues/36576")
+    @Issue("https://github.com/gradle/gradle/issues/36576")
     def "null input files registered via TaskInputs.#method are not allowed"() {
         expectReindentedValidationMessage()
+        enableProblemsApiCheck()
         buildFile << """
             task test {
                 inputs.${method}({ null }) withPropertyName "input"
@@ -628,6 +669,13 @@ task someTask(type: SomeTask) {
         expect:
         fails "test"
         failure.assertHasDescription("A problem was found with the configuration of task ':test' (type 'DefaultTask').")
+        verifyAll(receivedProblem) {
+            details == "This property isn't marked as optional and its value is missing"
+            solutions == [
+                "The value of 'input' is calculated, make sure a valid value can be calculated",
+                "Mark property 'input' as optional",
+            ]
+        }
 
         where:
         method << ["file", "files", "dir"]
@@ -647,9 +695,10 @@ task someTask(type: SomeTask) {
         method << ["file", "files", "dir"]
     }
 
-    @ToBeImplemented("https://github.com/gradle/gradle/issues/36576")
+    @Issue("https://github.com/gradle/gradle/issues/36576")
     def "null output files registered via TaskOutputs.#method are not allowed"() {
         expectReindentedValidationMessage()
+        enableProblemsApiCheck()
         buildFile << """
             task test {
                 outputs.${method}({ null }) withPropertyName "output"
@@ -659,8 +708,44 @@ task someTask(type: SomeTask) {
         expect:
         fails "test"
         failure.assertHasDescription("A problem was found with the configuration of task ':test' (type 'DefaultTask').")
+        verifyAll(receivedProblem) {
+            details == "This property isn't marked as optional and its value is missing"
+            solutions == [
+                "The value of 'output' is calculated, make sure a valid value can be calculated",
+                "Mark property 'output' as optional",
+            ]
+        }
         where:
         method << ["file", "files", "dir", "dirs"]
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36576")
+    def "missing property returned from a callable registered via #registration can be assigned"() {
+        expectReindentedValidationMessage()
+        enableProblemsApiCheck()
+        buildFile << """
+            task test {
+                def p = objects.fileProperty()
+                $registration
+                doLast {}
+            }
+        """
+        expect:
+        fails "test"
+        failure.assertHasDescription("A problem was found with the configuration of task ':test' (type 'DefaultTask').")
+        verifyAll(receivedProblem) {
+            details == "This property isn't marked as optional and its value is missing"
+            solutions == [
+                "Assign a value to '$name'",
+                "Mark property '$name' as optional",
+            ]
+        }
+
+        where:
+        registration                                     | name
+        'inputs.property("input", { p })'                | "input"
+        'inputs.file({ p }).withPropertyName("input")'   | "input"
+        'outputs.file({ p }).withPropertyName("output")' | "output"
     }
 
     def "optional null output files registered via TaskOutputs.#method are allowed"() {

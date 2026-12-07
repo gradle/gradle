@@ -338,7 +338,7 @@ public class DefaultTransform implements Transform {
                         Object preparedValue = InputParameterUtils.prepareInputParameterValue(value);
 
                         if (preparedValue == null && !optional) {
-                            reportValueNotSet(propertyName, validationContext, DeferredUtil.unpackNestableDeferred(value.call()));
+                            reportValueNotSet(propertyName, validationContext, DeferredUtil.unpackNestableDeferred(value.call()), value.isAssignable());
                         }
                         visitor.visitInputProperty(propertyName, () -> preparedValue);
                     } catch (Throwable e) {
