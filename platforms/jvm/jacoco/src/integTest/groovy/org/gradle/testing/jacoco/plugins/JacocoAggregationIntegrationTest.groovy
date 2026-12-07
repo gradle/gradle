@@ -21,6 +21,7 @@ import org.gradle.testing.jacoco.plugins.fixtures.JacocoCoverage
 import org.gradle.testing.jacoco.plugins.fixtures.JacocoReportXmlFixture
 import spock.lang.Issue
 
+import static org.gradle.util.Matchers.matchesRegexp
 import static org.hamcrest.CoreMatchers.startsWith
 
 class JacocoAggregationIntegrationTest extends AbstractIntegrationSpec {
@@ -667,29 +668,27 @@ class JacocoAggregationIntegrationTest extends AbstractIntegrationSpec {
         settingsFile '''
             gradle.lifecycle.beforeProject { project ->
                 project.plugins.withId('java') {
-                    project.testing {
-                        suites {
-                            test {
-                                useJUnit()
-                                jvmArgs('-XX:UnknownArgument')
-                            }
-                        }
+                    project.testing.suites.test.targets.all {
+                        testTask.configure { jvmArgs('-XX:UnknownArgument') }
                     }
                 }
             }
-
         '''
         file("application/build.gradle") << """
             apply plugin: 'org.gradle.jacoco-report-aggregation'
         """
 
         when:
-        def result = fails(":application:testCodeCoverageReport", "--continue")
+        executer.withStackTraceChecksDisabled()
+        fails(":application:testCodeCoverageReport", "--continue")
 
         then:
-        result.assertTasksNotScheduled(':direct:test')
-        result.assertTasksNotScheduled(':transitive:test')
-        result.assertTasksNotScheduled(':application:test')
+        failure.assertHasFailures(3)
+        failure.assertThatCause(matchesRegexp(/Process 'Gradle Test Executor \d+' finished with non-zero exit value 1/))
+        failure.assertHasErrorOutput("Unrecognized VM option 'UnknownArgument'")
+        result.assertTaskScheduled(':direct:test')
+        result.assertTaskScheduled(':transitive:test')
+        result.assertTaskScheduled(':application:test')
         result.assertTasksNotScheduled(':application:testCodeCoverageReport')
 
         file("direct/build/jacoco/test.exec").assertDoesNotExist()

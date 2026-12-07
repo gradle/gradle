@@ -21,6 +21,7 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.HtmlTestExecutionResult
 import spock.lang.Issue
 
+import static org.gradle.util.Matchers.matchesRegexp
 import static org.hamcrest.CoreMatchers.startsWith
 
 class TestReportAggregationPluginIntegrationTest extends AbstractIntegrationSpec implements VerifiesGenericTestReportResults {
@@ -580,13 +581,8 @@ class TestReportAggregationPluginIntegrationTest extends AbstractIntegrationSpec
         settingsFile '''
             gradle.lifecycle.beforeProject { project ->
                 project.plugins.withId('java') {
-                    project.testing {
-                        suites {
-                            test {
-                                useJUnit()
-                                jvmArgs('-XX:UnknownArgument')
-                            }
-                        }
+                    project.testing.suites.test.targets.all {
+                        testTask.configure { jvmArgs('-XX:UnknownArgument') }
                     }
                 }
             }
@@ -596,13 +592,17 @@ class TestReportAggregationPluginIntegrationTest extends AbstractIntegrationSpec
         """
 
         when:
+        executer.withStackTraceChecksDisabled()
         fails(":application:testAggregateTestReport", "--continue")
 
         then:
+        failure.assertHasFailures(3)
+        failure.assertThatCause(matchesRegexp(/Process 'Gradle Test Executor \d+' finished with non-zero exit value 1/))
+        failure.assertHasErrorOutput("Unrecognized VM option 'UnknownArgument'")
         // despite --continue flag, :application:testAggregateTestReport will not execute due to catastrophic failures
-        result.assertTasksNotScheduled(":application:test")
-        result.assertTasksNotScheduled(":direct:test")
-        result.assertTasksNotScheduled(":transitive:test")
+        result.assertTaskScheduled(":application:test")
+        result.assertTaskScheduled(":direct:test")
+        result.assertTaskScheduled(":transitive:test")
         result.assertTasksNotScheduled(":application:testAggregateTestReport")
 
         file("application/build/reports/tests/test/aggregated-results").assertDoesNotExist()
