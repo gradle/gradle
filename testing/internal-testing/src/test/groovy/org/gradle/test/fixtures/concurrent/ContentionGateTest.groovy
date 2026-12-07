@@ -16,6 +16,8 @@
 
 package org.gradle.test.fixtures.concurrent
 
+import org.gradle.test.fixtures.ConcurrentTestUtil
+
 import java.util.concurrent.locks.Lock
 import java.util.concurrent.locks.ReentrantLock
 
@@ -93,6 +95,8 @@ class ContentionGateTest extends ConcurrentSpec {
         when:
         async {
             start { memo.get() }
+            // Wait for entry first, so that thread startup is not counted in the 1 s timeout
+            ConcurrentTestUtil.poll { assert impatientGate.entries == 1 }
             impatientGate.awaitContention()
         }
 
