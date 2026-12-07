@@ -36,6 +36,7 @@ class PublishedPluginsStricterValidationIntegrationSpec extends AbstractIntegrat
         """
 
         expect:
+        expectStricterValidationDeprecation("Type 'MyTask' property 'fileProp' is annotated with @InputFile but missing a normalization strategy. Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
         assertValidationSucceeds()
 
         when:

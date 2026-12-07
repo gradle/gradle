@@ -259,7 +259,7 @@ class ValidationProblemSerializationTest extends Specification {
         def problem = problemReporter.create(ProblemId.create("id", "label", group), {})
 
         when:
-        ValidationProblemSerialization.serialize([problem], [], problems.groups)
+        ValidationProblemSerialization.serialize([problem], [], [], problems.groups)
 
         then:
         def e = thrown(IllegalArgumentException)
@@ -275,7 +275,7 @@ class ValidationProblemSerializationTest extends Specification {
 
     def "fails to read a problem whose group is not part of the predefined hierarchy"() {
         given:
-        def json = ValidationProblemSerialization.serialize([problemReporter.create(problemId, {})], [], problems.groups)
+        def json = ValidationProblemSerialization.serialize([problemReporter.create(problemId, {})], [], [], problems.groups)
             .replace('"Plugin Validation"', '"Plugins"')
 
         when:
@@ -287,7 +287,7 @@ class ValidationProblemSerializationTest extends Specification {
     }
 
     private ProblemInternal serializeAndDeserialize(ProblemInternal problem, boolean asWarning) {
-        def json = asWarning ? ValidationProblemSerialization.serialize([problem], [], problems.groups) : ValidationProblemSerialization.serialize([], [problem], problems.groups)
+        def json = asWarning ? ValidationProblemSerialization.serialize([problem], [], [], problems.groups) : ValidationProblemSerialization.serialize([], [problem], [], problems.groups)
         def deserialized = ValidationProblemSerialization.deserialize(json, problems.groups)
         def problems = asWarning ? deserialized.warnings : deserialized.errors
         assert problems.size() == 1

@@ -314,6 +314,34 @@ To prepare for Gradle 10, choose one of these options:
 * If you are migrating a build to the Kotlin DSL, keep both scripts. In Gradle 10, Gradle runs the Kotlin DSL script, so finish porting the build before you upgrade.
 * To keep running the Groovy DSL script for a project, set its build file name explicitly in the settings script, for example `project(":app").buildFileName = "build.gradle"`.
 
+[[deprecated_plugin_validation_without_stricter_checks]]
+==== Deprecation of plugin code that fails the stricter validation checks
+
+The `validatePlugins` task reports two problems only when <<validation_problems.adoc#stricter_validation,stricter validation>> is enabled:
+
+* <<validation_problems.adoc#missing_normalization_annotation,a file input without a normalization strategy>> on a task or artifact transform that is not cacheable,
+* <<validation_problems.adoc#disable_caching_by_default,a task or artifact transform that does not state whether it is cacheable>>.
+
+Gradle 9.10.0 emits a deprecation warning for each of these problems when stricter validation is disabled.
+In Gradle 10, `validatePlugins` reports them as errors in every plugin build.
+
+This affects build logic that is not published, such as `buildSrc` and included builds, and plugin builds that set `enableStricterValidation = false`.
+
+To find the problems, enable stricter validation and run `validatePlugins`:
+
+.build.gradle.kts
+[source,kotlin]
+----
+tasks.validatePlugins {
+    enableStricterValidation = true
+}
+----
+
+Then fix each problem:
+
+* Annotate file inputs with `@PathSensitive`, `@Classpath` or `@CompileClasspath`.
+* Annotate tasks with `@CacheableTask`, `@DisableCachingByDefault(because = "...")` or `@UntrackedTask(because = "...")`, and artifact transforms with `@CacheableTransform` or `@DisableCachingByDefault(because = "...")`.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 

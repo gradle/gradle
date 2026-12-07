@@ -171,6 +171,9 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         """
 
         expect:
+        expectStricterValidationDeprecation("Type 'MyTask' property 'dirProp' is annotated with @InputDirectory but missing a normalization strategy. Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
+        expectStricterValidationDeprecation("Type 'MyTask' property 'fileProp' is annotated with @InputFile but missing a normalization strategy. Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
+        expectStricterValidationDeprecation("Type 'MyTask' property 'filesProp' is annotated with @InputFiles but missing a normalization strategy. Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
         assertValidationSucceeds()
 
         when:
@@ -721,6 +724,40 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
          }
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "deprecates missing cacheability annotations without stricter validation"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.tasks.*;
+
+            public abstract class MyTask extends DefaultTask {
+            }
+        """
+        file("src/main/java/MyTransformAction.java") << """
+            import org.gradle.api.artifacts.transform.*;
+
+            public abstract class MyTransformAction implements TransformAction<TransformParameters.None> {
+            }
+        """
+
+        expect:
+        expectStricterValidationDeprecation("Type 'MyTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault. Reason: The task author should make clear why a task is not cacheable")
+        expectStricterValidationDeprecation("Type 'MyTransformAction' must be annotated either with @CacheableTransform or with @DisableCachingByDefault. Reason: The transform action author should make clear why a transform action is not cacheable")
+        assertValidationSucceeds()
+
+        and:
+        verifyAll(receivedProblem(0)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Not cacheable without reason'
+            contextualLabel == "Type 'MyTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault. Reason: The task author should make clear why a task is not cacheable. This behavior has been deprecated."
+        }
+        verifyAll(receivedProblem(1)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Not cacheable without reason'
+            contextualLabel == "Type 'MyTransformAction' must be annotated either with @CacheableTransform or with @DisableCachingByDefault. Reason: The transform action author should make clear why a transform action is not cacheable. This behavior has been deprecated."
+        }
+    }
+
     def "untracked tasks don't need a disable caching by default reason"() {
         javaTaskSource << """
             import org.gradle.api.*;
@@ -747,7 +784,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
 
             public interface NestedBean {
 
-                @$annotation
+                @$annotation $normalization
                 Property<ResolvedArtifactResult> getNestedInput();
             }
         """
@@ -763,22 +800,22 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
 
                 private final NestedBean nested = getProject().getObjects().newInstance(NestedBean.class);
 
-                @$annotation
+                @$annotation $normalization
                 public ResolvedArtifactResult getDirect() { return null; }
 
-                @$annotation
+                @$annotation $normalization
                 public Provider<ResolvedArtifactResult> getProviderInput() { return getPropertyInput(); }
 
-                @$annotation
+                @$annotation $normalization
                 public abstract Property<ResolvedArtifactResult> getPropertyInput();
 
-                @$annotation
+                @$annotation $normalization
                 public abstract SetProperty<ResolvedArtifactResult> getSetPropertyInput();
 
-                @$annotation
+                @$annotation $normalization
                 public abstract ListProperty<ResolvedArtifactResult> getListPropertyInput();
 
-                @$annotation
+                @$annotation $normalization
                 public abstract MapProperty<String, ResolvedArtifactResult> getMapPropertyInput();
 
                 @Nested
@@ -899,10 +936,10 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         }
 
         where:
-        annotation   | _
-        "Input"      | _
-        "InputFile"  | _
-        "InputFiles" | _
+        annotation   | normalization
+        "Input"      | ""
+        "InputFile"  | "@PathSensitive(PathSensitivity.NONE)"
+        "InputFiles" | "@PathSensitive(PathSensitivity.NONE)"
     }
 }
 
