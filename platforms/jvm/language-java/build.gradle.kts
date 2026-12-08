@@ -14,7 +14,6 @@ dependencies {
     api(projects.coreApi)
     api(projects.daemonMessaging)
     api(projects.daemonServerWorker)
-    api(projects.dependencyManagement)
     api(projects.fileOperations)
     api(projects.files)
     api(projects.hashing)
