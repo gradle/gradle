@@ -3,14 +3,14 @@ abstract class ExecFailureDetails : TaskLifecycleListener<Exec> { // <1>
     private var startTime = 0L // <2>
 
     override fun beforeExecution(task: Exec) { // <3>
-        startTime = System.currentTimeMillis()
+        startTime = System.nanoTime()
     }
 
     override fun afterExecution(task: Exec, state: TaskState) { // <4>
         if (state.failure != null) {
             println("Command: ${task.commandLine.joinToString(" ")}")
             println("Working directory: ${task.workingDir}")
-            println("Failed after ${System.currentTimeMillis() - startTime} ms")
+            println("Failed after ${TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)} ms")
         }
     }
 }

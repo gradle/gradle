@@ -95,7 +95,7 @@ abstract class ExecFailureDetails : TaskLifecycleListener<Exec> {
 tasks.withType<Exec>().addLifecycleListener(ExecFailureDetails::class.java)
 ```
 
-Unlike an `OperationCompletionListener`, which receives a description of the task, not the task itself, the listener receives the `Exec` task, and its output appears with the output of the failed task.
+Unlike an `OperationCompletionListener`, which receives a description of the task, not the task itself, the listener receives the `Exec` task, and its logged output appears with the logged output of the failed task.
 
 Listeners run synchronously as part of the task execution, for every task that Gradle tries to execute, including tasks that are up-to-date, skipped, or loaded from the build cache.
 Gradle creates a new listener instance for each task execution and uses it for the whole execution, so instance fields can carry state from `beforeExecution` to `afterExecution`.

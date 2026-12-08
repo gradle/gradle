@@ -1,16 +1,18 @@
 // tag::task-lifecycle-listeners[]
+import java.util.concurrent.TimeUnit
+
 abstract class ExecFailureDetails implements TaskLifecycleListener<Exec> { // <1>
     private long startTime // <2>
 
     void beforeExecution(Exec task) { // <3>
-        startTime = System.currentTimeMillis()
+        startTime = System.nanoTime()
     }
 
     void afterExecution(Exec task, TaskState state) { // <4>
         if (state.failure != null) {
             println "Command: ${task.commandLine.join(' ')}"
             println "Working directory: ${task.workingDir}"
-            println "Failed after ${System.currentTimeMillis() - startTime} ms"
+            println "Failed after ${TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)} ms"
         }
     }
 }
