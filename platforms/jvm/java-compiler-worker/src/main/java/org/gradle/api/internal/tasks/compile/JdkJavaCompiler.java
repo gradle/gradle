@@ -19,9 +19,11 @@ import com.sun.tools.javac.util.Context;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.internal.tasks.compile.processing.AnnotationProcessorDeclaration;
 import org.gradle.api.internal.tasks.compile.reflect.GradleStandardJavaFileManager;
+import org.gradle.api.problems.Problem;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.ProblemSpec;
 import org.gradle.api.problems.SecondLevelProblemGroup;
+import org.gradle.api.problems.Severity;
 import org.gradle.api.problems.internal.ProblemInternal;
 import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.api.tasks.WorkResult;
@@ -85,12 +87,35 @@ public class JdkJavaCompiler implements Compiler<JavaCompileSpec>, Serializable 
             System.err.println(diagnosticCounts);
         }
         if (!success) {
-            CompilationFailedException exception = new CompilationFailedException(result, diagnosticToProblemListener.getReportedProblems().stream().map(ProblemInternal.class::cast).collect(toList()), diagnosticCounts);
-            throw problemsService.getInternalReporter().throwing(exception, diagnosticToProblemListener.getReportedProblems());
+            List<Problem> reportedProblems = diagnosticToProblemListener.getReportedProblems();
+            boolean warningsAreErrors = spec.getCompileOptions().getCompilerArgs().contains("-Werror");
+            List<Problem> failures = reportedProblems.stream()
+                .filter(problem -> isFailure(problem, warningsAreErrors))
+                .collect(toList());
+            List<Problem> others = reportedProblems.stream()
+                .filter(problem -> !isFailure(problem, warningsAreErrors))
+                .collect(toList());
+            CompilationFailedException exception = new CompilationFailedException(result, failures.stream().map(ProblemInternal.class::cast).collect(toList()), diagnosticCounts);
+            // Report the non-failing problems first, so they keep their own severity.
+            // throwing() marks every problem it receives as an error, so only the
+            // problems that actually fail the compilation are passed to it.
+            problemsService.getInternalReporter().report(others);
+            throw problemsService.getInternalReporter().throwing(exception, failures);
         } else {
             problemsService.getInternalReporter().report(diagnosticToProblemListener.getReportedProblems());
         }
         return result;
+    }
+
+    /**
+     * A problem fails the compilation when it is an error, or when it is a warning
+     * and {@code -Werror} is specified, in which case the warnings are the cause of the failure.
+     */
+    private static boolean isFailure(Problem problem, boolean warningsAreErrors) {
+        // Public Problem is a marker interface; the severity lives on the definition,
+        // reachable only via ProblemInternal (as in CompilationFailedException below).
+        Severity severity = ((ProblemInternal) problem).getDefinition().getSeverity();
+        return severity == Severity.ERROR || (warningsAreErrors && severity == Severity.WARNING);
     }
 
     private SecondLevelProblemGroup javaCompilationGroup() {

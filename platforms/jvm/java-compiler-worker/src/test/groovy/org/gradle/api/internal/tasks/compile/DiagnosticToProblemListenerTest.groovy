@@ -17,6 +17,7 @@
 package org.gradle.api.internal.tasks.compile
 
 
+import org.gradle.api.problems.Severity
 import org.gradle.api.problems.internal.ProblemSpecInternal
 import spock.lang.Specification
 
@@ -201,12 +202,31 @@ class DiagnosticToProblemListenerTest extends Specification {
         1 * spec.details(DIAGNOSTIC_DETAIL_WITH_LINE_INFO)
     }
 
-    Diagnostic<?> getMockDiagnostics() {
+    def "diagnostic kind is mapped to problem severity"(Diagnostic.Kind kind, Severity severity) {
+        given:
+        def diagnostic = getMockDiagnostics(kind)
+
+        when:
+        diagnosticToProblemListener.buildProblem(diagnostic, spec)
+
+        then:
+        1 * spec.severity(severity)
+
+        where:
+        kind                              | severity
+        Diagnostic.Kind.ERROR             | Severity.ERROR
+        Diagnostic.Kind.WARNING           | Severity.WARNING
+        Diagnostic.Kind.MANDATORY_WARNING | Severity.WARNING
+        Diagnostic.Kind.NOTE              | Severity.WARNING
+        Diagnostic.Kind.OTHER             | Severity.WARNING
+    }
+
+    Diagnostic<?> getMockDiagnostics(Diagnostic.Kind diagnosticKind = Diagnostic.Kind.ERROR) {
         return Mock(Diagnostic) {
             code >> "dummy.code"
             getMessage(_) >> DIAGNOSTIC_DETAIL
             toString() >> DIAGNOSTIC_DETAIL_WITH_LINE_INFO
-            kind >> Diagnostic.Kind.ERROR
+            kind >> diagnosticKind
         }
     }
 

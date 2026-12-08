@@ -23,6 +23,7 @@ import org.gradle.api.problems.ProblemGroup;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.ProblemReporter;
 import org.gradle.api.problems.ProblemSpec;
+import org.gradle.api.problems.Severity;
 import org.gradle.problems.ProblemDiagnostics;
 import org.jspecify.annotations.Nullable;
 
@@ -44,6 +45,18 @@ public interface ProblemSpecInternal extends ProblemSpec {
 
     @Override
     <T extends AdditionalData> ProblemSpecInternal additionalData(Class<T> type, Action<? super T> config);
+
+    /**
+     * Defines the severity of this problem.
+     * <p>
+     * If the severity is not set, the problem is reported with severity {@link Severity#WARNING}.
+     * Reporting methods may override the severity: problems reported as failures are reported
+     * with severity {@link Severity#ERROR}.
+     *
+     * @param severity the severity of the problem
+     * @return this
+     */
+    ProblemSpecInternal severity(Severity severity);
 
     /**
      * Declares that this problem was emitted by a task with the given path.
