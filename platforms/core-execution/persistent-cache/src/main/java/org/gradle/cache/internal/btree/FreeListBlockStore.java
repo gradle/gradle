@@ -159,12 +159,14 @@ public class FreeListBlockStore implements BlockStore {
                 return;
             }
 
-            if (size < largestInNextBlock) {
-                FreeListBlock next = getNextBlock();
-                next.add(pos, size);
-                return;
+            FreeListBlock target = this;
+            while (size < target.largestInNextBlock) {
+                target = target.getNextBlock();
             }
+            target.insert(pos, size);
+        }
 
+        private void insert(BlockPointer pos, int size) {
             FreeListEntry entry = new FreeListEntry(pos, size);
             int index = Collections.binarySearch(entries, entry);
             if (index < 0) {
@@ -178,6 +180,9 @@ public class FreeListBlockStore implements BlockStore {
                 newBlock.nextBlock = nextBlock;
                 newBlock.prev = this;
                 newBlock.next = next;
+                if (next != null) {
+                    next.prev = newBlock;
+                }
                 next = newBlock;
 
                 List<FreeListEntry> newBlockEntries = entries.subList(0, entries.size() / 2);
@@ -192,11 +197,35 @@ public class FreeListBlockStore implements BlockStore {
         }
 
         private FreeListBlock getNextBlock() {
+            FreeListBlock next = this.next;
             if (next == null) {
+                if (nextBlock.isNull() || isInChainUpToThis(nextBlock)) {
+                    throw corruptedChain();
+                }
                 next = freeListStore.read(nextBlock, FreeListBlock.class);
                 next.prev = this;
+                this.next = next;
             }
             return next;
+        }
+
+        private boolean isInChainUpToThis(BlockPointer pos) {
+            for (FreeListBlock block = freeListBlock(); block != null; block = block.next) {
+                // getPos() allocates a position for a block that has none, e.g. a new block during a split
+                if (block.isAttached() && block.getBlock().hasPos() && block.getPos().equals(pos)) {
+                    return true;
+                }
+                if (block == this) {
+                    break;
+                }
+            }
+            return false;
+        }
+
+        private RuntimeException corruptedChain() {
+            // The exception message includes the block position, which must not be allocated as a side effect
+            FreeListBlock block = isAttached() && getBlock().hasPos() ? this : freeListBlock();
+            return block.blockCorruptedException();
         }
 
         public void alloc(Block block) {
@@ -205,15 +234,17 @@ public class FreeListBlockStore implements BlockStore {
             }
 
             int requiredSize = block.getSize();
-
-            if (entries.isEmpty() || requiredSize <= largestInNextBlock) {
-                if (nextBlock.isNull()) {
+            FreeListBlock target = this;
+            while (target.entries.isEmpty() || requiredSize <= target.largestInNextBlock) {
+                if (target.nextBlock.isNull()) {
                     return;
                 }
-                getNextBlock().alloc(block);
-                return;
+                target = target.getNextBlock();
             }
+            target.allocFromEntries(block, requiredSize);
+        }
 
+        private void allocFromEntries(Block block, int requiredSize) {
             int index = Collections.binarySearch(entries, new FreeListEntry(BlockPointer.start(), requiredSize));
             if (index < 0) {
                 index = -index - 1;

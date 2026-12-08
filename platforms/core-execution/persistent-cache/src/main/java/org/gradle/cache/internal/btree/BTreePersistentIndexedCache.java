@@ -146,42 +146,61 @@ public class BTreePersistentIndexedCache<K, V> {
 
     public void put(K key, V value) {
         try {
-            long hashCode = keyHasher.getHashCode(key);
-            Lookup lookup = getHeader().getRoot().find(hashCode);
-            DataBlock newBlock = null;
-            if (lookup.entry != null) {
-                DataBlock block = store.read(lookup.entry.dataBlock, DataBlock.class);
-                DataBlockUpdateResult updateResult = block.useNewValue(value);
-                if (updateResult.isFailed()) {
-                    store.remove(block);
-                    newBlock = new DataBlock(value, updateResult.getSerializedValue());
+            try {
+                doPut(key, value);
+            } catch (CorruptedCacheException e) {
+                rebuild();
+                if (isOpen()) {
+                    doPut(key, value);
                 }
-            } else {
-                newBlock = new DataBlock(value);
             }
-            if (newBlock != null) {
-                store.write(newBlock);
-                lookup.indexBlock.put(hashCode, newBlock.getPos());
-            }
-            store.flush();
         } catch (Exception e) {
             throw UncheckedException.throwAsUncheckedException(new IOException(String.format("Could not add entry '%s' to %s.", key, this), e), true);
         }
     }
 
+    private void doPut(K key, V value) throws Exception {
+        long hashCode = keyHasher.getHashCode(key);
+        Lookup lookup = getHeader().getRoot().find(hashCode);
+        DataBlock newBlock = null;
+        if (lookup.entry != null) {
+            DataBlock block = store.read(lookup.entry.dataBlock, DataBlock.class);
+            DataBlockUpdateResult updateResult = block.useNewValue(value);
+            if (updateResult.isFailed()) {
+                store.remove(block);
+                newBlock = new DataBlock(value, updateResult.getSerializedValue());
+            }
+        } else {
+            newBlock = new DataBlock(value);
+        }
+        if (newBlock != null) {
+            store.write(newBlock);
+            lookup.indexBlock.put(hashCode, newBlock.getPos());
+        }
+        store.flush();
+    }
+
     public void remove(K key) {
         try {
-            Lookup lookup = getHeader().getRoot().find(key);
-            if (lookup.entry == null) {
-                return;
+            try {
+                doRemove(key);
+            } catch (CorruptedCacheException e) {
+                rebuild();
             }
-            lookup.indexBlock.remove(lookup.entry);
-            DataBlock block = store.read(lookup.entry.dataBlock, DataBlock.class);
-            store.remove(block);
-            store.flush();
         } catch (Exception e) {
             throw UncheckedException.throwAsUncheckedException(new IOException(String.format("Could not remove entry '%s' from %s.", key, this), e), true);
         }
+    }
+
+    private void doRemove(K key) throws Exception {
+        Lookup lookup = getHeader().getRoot().find(key);
+        if (lookup.entry == null) {
+            return;
+        }
+        lookup.indexBlock.remove(lookup.entry);
+        DataBlock block = store.read(lookup.entry.dataBlock, DataBlock.class);
+        store.remove(block);
+        store.flush();
     }
 
     private IndexBlock load(BlockPointer pos, @Nullable IndexRoot root, @Nullable IndexBlock parent, int index) {
