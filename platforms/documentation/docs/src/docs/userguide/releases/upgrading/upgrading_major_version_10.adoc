@@ -91,7 +91,7 @@ Remove any `targetJdk` configuration from your build.
 
 Gradle 10.0.0 removes the deprecated internal type `org.gradle.api.plugins.jvm.internal.JvmEcosystemUtilities`.
 Although it was never part of the public API, some plugins used its `configureAsRuntimeClasspath()` method to configure a runtime classpath.
-Those plugins now fail with an error mentioning the removed type.
+Those plugins fail on Gradle 10.0.0 with an error mentioning the removed type.
 
 If a plugin you use is affected, update it to a version that no longer references `JvmEcosystemUtilities`.
 
@@ -117,3 +117,16 @@ The removed method set the following attributes:
 |`TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE`
 |`TargetJvmEnvironment.STANDARD_JVM`
 |===
+
+For example:
+
+[source,java]
+----
+configuration.attributes(attrs -> {
+    attrs.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.class, Category.LIBRARY));
+    attrs.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.class, Usage.JAVA_RUNTIME));
+    attrs.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.class, LibraryElements.JAR));
+    attrs.attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.class, Bundling.EXTERNAL));
+    attrs.attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.class, TargetJvmEnvironment.STANDARD_JVM));
+});
+----
