@@ -18,9 +18,14 @@ package org.gradle.nativeplatform.toolchain.internal.msvcpp;
 import org.gradle.platform.base.internal.toolchain.SearchResult;
 import org.jspecify.annotations.Nullable;
 
+import javax.annotation.concurrent.ThreadSafe;
 import java.io.File;
 import java.util.List;
 
+/**
+ * Locates a Windows toolchain component.
+ */
+@ThreadSafe
 public interface WindowsComponentLocator<T> {
     /**
      * Locates a component to use.

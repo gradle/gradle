@@ -19,7 +19,6 @@ package org.gradle.api.plugins
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.ConfigurationUsageChangingFixture
 import org.gradle.integtests.fixtures.InspectsConfigurationReport
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import spock.lang.Issue
 
 class JavaPluginIntegrationTest extends AbstractIntegrationSpec implements InspectsConfigurationReport, ConfigurationUsageChangingFixture {
@@ -187,7 +186,6 @@ Artifacts
         succeeds('testResolve')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "file access on another project")
     def "mainSourceElements can be consumed by another task in a different project via Dependency Management"() {
         def subADir = createDir("subA")
         def buildFileA = subADir.file("build.gradle") << """
@@ -249,10 +247,10 @@ Artifacts
                 }
             }
 
-            def expectedResolvedFiles = [project(':subA').file("src/main/resources"),
-                                         project(':subA').file("src/main/java"),
-                                         project(':subB').file("src/main/resources"),
-                                         project(':subB').file("src/main/java")]
+            def subADir = project(':subA').isolated.projectDirectory
+            def subBDir = project(':subB').isolated.projectDirectory
+            def expectedResolvedFiles = [subADir.dir("src/main/resources"), subADir.dir("src/main/java"),
+                                         subBDir.dir("src/main/resources"), subBDir.dir("src/main/java")]*.asFile
 
             def testResolve = tasks.register('testResolve') {
                 def actual = provider {
