@@ -18,7 +18,6 @@ package org.gradle.plugins.signing;
 import groovy.lang.Closure;
 import org.gradle.api.artifacts.PublishArtifact;
 import org.gradle.api.file.FileCollection;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.plugins.signing.signatory.Signatory;
@@ -133,28 +132,6 @@ abstract public class SignOperation implements SignatureSpec {
     }
 
     /**
-     * Registers signatures (with the given classifier) for the given files
-     *
-     * @return this
-     *
-     * @deprecated This method will be removed in Gradle 10. Use {@link #sign(File...)} instead.
-     * @since 1.0
-     */
-    @Deprecated
-    public SignOperation sign(String ignoredClassifier, File... files) {
-        DeprecationLogger.deprecateMethod(SignOperation.class, "sign(String, File...)")
-            .withAdvice("Use sign(File...) instead.")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "deprecate_sign_classifier")
-            .nagUser();
-
-        for (File file : files) {
-            fileSources.add(() -> file);
-        }
-        return this;
-    }
-
-    /**
      * Change the signature type for signature generation.
      * @since 1.0
      */
@@ -195,51 +172,6 @@ abstract public class SignOperation implements SignatureSpec {
             signatureType.sign(signatory, file.get());
         }
         return this;
-    }
-
-    /**
-     * The registered signatures.
-     *
-     * @deprecated This method will be removed in Gradle 10. Use {@link #getFilesToSign()} or {@link #getSignatureFiles()} instead.
-     * @since 1.0
-     */
-    @Deprecated
-    public List<Signature> getSignatures() {
-        DeprecationLogger.deprecateMethod(SignOperation.class, "getSignatures()")
-            .withAdvice("Use getFilesToSign() or getSignatureFiles() instead.")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "deprecate_sign_operation_signatures")
-            .nagUser();
-
-        return fileSources.stream().map(fileSource ->
-            DeprecationLogger.whileDisabled(() ->
-                new Signature(null, fileSource::get, null, null, this)
-            )
-        ).toList();
-    }
-
-    /**
-     * Returns the single registered signature.
-     *
-     * @return The signature.
-     * @throws IllegalStateException if there is not exactly one registered signature.
-     *
-     * @deprecated This method will be removed in Gradle 10. Use {@link #getFilesToSign()} or {@link #getSignatureFiles()} instead.
-     * @since 1.0
-     */
-    @Deprecated
-    public Signature getSingleSignature() {
-        DeprecationLogger.deprecateMethod(SignOperation.class, "getSingleSignature()")
-            .withAdvice("Use getFilesToSign() or getSignatureFiles() instead.")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "deprecate_sign_operation_signatures")
-            .nagUser();
-
-        List<Signature> signatures = DeprecationLogger.whileDisabled(this::getSignatures);
-        if (signatures.size() != 1) {
-            throw new IllegalStateException("Expected operation to contain exactly one signature, however, it contains " + signatures.size() + " signatures.");
-        }
-        return signatures.get(0);
     }
 
     /**

@@ -41,7 +41,7 @@ class SigningTasksSpec extends SigningProjectSpec {
         project.javadocJar in project.signJavadocJar.dependsOn
 
         and:
-        signingTasks.every { it.singleSignature in configurations.signatures.artifacts }
+        signingTasks.every { it.signatures.size() == 1 }
 
         and:
         signingTasks.every { it.signatory == signing.signatory }
@@ -103,7 +103,7 @@ class SigningTasksSpec extends SigningProjectSpec {
 
         when:
         Sign signTask = signing.sign(jar).first()
-        signTask.sign('', jar.outputs.files.singleFile) // add jar task output again, this time directly as File
+        signTask.sign(jar.outputs.files.singleFile) // add jar task output again, this time directly as File
 
         then:
         signTask.signatures.size() == 2

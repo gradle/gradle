@@ -51,7 +51,7 @@ class SignOperationSpec extends SigningProjectSpec {
         
         then:
         output1.exists()
-        output1 == operation.singleSignature.file
+        operation.signatureFiles.files.toList() == [output1]
     }
     
     def "sign single artifact with defaults"() {
@@ -60,7 +60,7 @@ class SignOperationSpec extends SigningProjectSpec {
         
         then:
         output1.exists()
-        output1 == operation.singleSignature.file
+        operation.signatureFiles.files.toList() == [output1]
     }
     
     def "sign multiple files with defaults"() {
@@ -69,9 +69,8 @@ class SignOperationSpec extends SigningProjectSpec {
         
         then:
         output1.exists() && output2.exists()
-        [input1, input2] == operation.filesToSign.files.toList()[0..1]
-        [output1, output2] == operation.signatureFiles.files.toList()[0..1]
-        [output1, output2] == operation.signatures*.file.toList()
+        operation.filesToSign.files.toList()[0..1] == [input1, input2]
+        operation.signatureFiles.files.toList()[0..1] == [output1, output2]
     }
 
     def "sign multiple artifacts with defaults"() {
@@ -80,9 +79,8 @@ class SignOperationSpec extends SigningProjectSpec {
         
         then:
         output1.exists() && output2.exists()
-        [input1, input2] == operation.filesToSign.files.toList()[0..1]
-        [output1, output2] == operation.signatureFiles.files.toList()[0..1]
-        [output1, output2] == operation.signatures*.file.toList()
+        operation.filesToSign.files.toList()[0..1] == [input1, input2]
+        operation.signatureFiles.files.toList()[0..1] == [output1, output2]
     }
     
 }
