@@ -1330,6 +1330,13 @@
     "crossVersionTests": false
   },
   {
+    "name": "problems-report-html",
+    "path": "platforms/observability/problems-report-html",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
     "name": "problems-reporting",
     "path": "platforms/observability/problems-reporting",
     "unitTests": true,

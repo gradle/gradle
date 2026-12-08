@@ -111,14 +111,13 @@ public class ProblemsBuildTreeServices implements ServiceRegistrationProvider {
     ProblemReportCreator createProblemsReportCreator(
         ExecutorFactory executorFactory,
         TemporaryFileProvider temporaryFileProvider,
-        InternalOptions internalOptions,
         StartParameterInternal startParameter,
         ListenerManager listenerManager,
         FailureFactory failureFactory,
         RootBuildDisplayNameProvider rootBuildDisplayNameProvider
     ) {
         if (startParameter.isProblemReportGenerationEnabled()) {
-            return new DefaultProblemsReportCreator(executorFactory, temporaryFileProvider, internalOptions, startParameter, failureFactory, rootBuildDisplayNameProvider, DefaultProblemGroups.INSTANCE.getRoots());
+            return new DefaultProblemsReportCreator(executorFactory, temporaryFileProvider, startParameter, failureFactory, rootBuildDisplayNameProvider, DefaultProblemGroups.INSTANCE.getRoots());
         }
         return new NoOpProblemReportCreator();
     }

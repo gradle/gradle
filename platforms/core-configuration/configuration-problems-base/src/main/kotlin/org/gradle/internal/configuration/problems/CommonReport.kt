@@ -18,31 +18,18 @@ package org.gradle.internal.configuration.problems
 
 import org.gradle.api.internal.DocumentationRegistry
 import org.gradle.api.internal.file.temp.TemporaryFileProvider
-import org.gradle.api.logging.Logger
-import org.gradle.api.logging.Logging.getLogger
 import org.gradle.internal.buildoption.InternalOptions
 import org.gradle.internal.concurrent.ExecutorFactory
-import org.gradle.internal.concurrent.ManagedExecutor
-import org.gradle.internal.extensions.stdlib.capitalized
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.hash.Hashing
-import org.gradle.internal.hash.HashingOutputStream
 import org.gradle.internal.problems.failure.Failure
+import org.gradle.internal.problems.report.html.HtmlReportSpooler
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.service.scopes.ServiceScope
-import org.gradle.problems.internal.report.HtmlReportWriter
 import org.gradle.problems.internal.report.model.JsReportDiagnostic
 import org.gradle.problems.internal.report.model.JsReportSummary
 import java.io.Closeable
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption.REPLACE_EXISTING
-import java.util.concurrent.Callable
-import java.util.concurrent.TimeUnit
-import kotlin.contracts.ExperimentalContracts
-import kotlin.contracts.contract
-
-val logger: Logger = getLogger(CommonReport::class.java)
 
 enum class DiagnosticKind {
     PROBLEM,
@@ -57,7 +44,7 @@ class CommonReport(
     internalOptions: InternalOptions,
     reportContext: String,
     reportFileName: String,
-    private val distinctReports: Boolean = true // true if every build should have its separate report, false if the previous report should be overwritten
+    distinctReports: Boolean = true // true if every build should have its separate report, false if the previous report should be overwritten
 ) : Closeable {
 
     private
@@ -66,182 +53,8 @@ class CommonReport(
     private
     val documentationRegistry = DocumentationRegistry()
 
-    sealed class State {
-
-        open fun onDiagnostic(problem: JsReportDiagnostic): State =
-            illegalState()
-
-        /**
-         * Writes the report file to the given [outputDirectory] if and only if
-         * there are diagnostics to report.
-         *
-         * @return a pair with the new [State] and the written [File], which will be `null` when there are no diagnostics.
-         */
-        open fun commitReportTo(
-            outputDirectory: File,
-            summary: JsReportSummary
-        ): Pair<State, File?> =
-            illegalState()
-
-        open fun close(): State =
-            illegalState()
-
-        private
-        fun illegalState(): Nothing =
-            error("Operation is not valid in ${javaClass.simpleName} state.")
-
-        class Idle(
-            private val onFirstDiagnostic: (problem: JsReportDiagnostic) -> State
-        ) : State() {
-
-            /**
-             * There's nothing to write, return null.
-             */
-            override fun commitReportTo(
-                outputDirectory: File,
-                summary: JsReportSummary
-            ): Pair<State, File?> =
-                this to null
-
-            override fun onDiagnostic(problem: JsReportDiagnostic): State =
-                onFirstDiagnostic(problem)
-
-            override fun close(): State =
-                this
-        }
-
-        class Spooling(
-            spoolFileProvider: TemporaryFileProvider,
-            private val reportFileName: String,
-            val executor: ManagedExecutor,
-            private val distinctReports: Boolean
-        ) : State() {
-
-            private
-            val spoolFile = spoolFileProvider.createTemporaryFile(reportFileName, ".html")
-
-            private
-            val hashingStream = HashingOutputStream(Hashing.md5(), spoolFile.outputStream().buffered())
-
-            private
-            val writer = HtmlReportWriter(hashingStream.writer())
-
-            init {
-                executor.submit {
-                    writer.beginHtmlReport()
-                }
-            }
-
-            override fun onDiagnostic(problem: JsReportDiagnostic): State {
-                executor.submit {
-                    writer.writeDiagnostic(problem)
-                }
-                return this
-            }
-
-            override fun commitReportTo(
-                outputDirectory: File,
-                summary: JsReportSummary
-            ): Pair<State, File?> {
-
-                val reportFile = try {
-                    executor
-                        .submit(Callable {
-                            closeHtmlReport(summary)
-                            moveSpoolFileTo(outputDirectory)
-                        })
-                        .get(30, TimeUnit.SECONDS)
-                } finally {
-                    executor.shutdownAndAwaitTermination()
-                }
-                return Closed to reportFile
-            }
-
-            override fun close(): State {
-                if (executor.isShutdown) {
-                    writer.close()
-                } else {
-                    executor.submit {
-                        writer.close()
-                    }
-                    executor.shutdown()
-                }
-                return Closed
-            }
-
-            private
-            fun closeHtmlReport(summary: JsReportSummary) {
-                writer.endHtmlReport(summary)
-                writer.close()
-            }
-
-            private
-            fun ManagedExecutor.shutdownAndAwaitTermination() {
-                shutdown()
-                if (!awaitTermination(1, TimeUnit.SECONDS)) {
-                    val unfinishedTasks = shutdownNow()
-                    logger.warn(
-                        "${reportFileName.capitalized()} is taking too long to write... "
-                            + "The build might finish before the report has been completely written."
-                    )
-                    logger.info("Unfinished tasks: {}", unfinishedTasks)
-                }
-            }
-
-            private
-            fun moveSpoolFileTo(outputDirectory: File): File {
-                val reportDir = getReportDirectory(outputDirectory)
-
-                val reportFile = reportDir.resolve("$reportFileName.html")
-                if (distinctReports) {
-                    if (!reportFile.exists()) {
-                        moveFileToOutput(reportDir, reportFile)
-                    }
-                } else {
-                    moveFileToOutput(reportDir, reportFile)
-                }
-                return reportFile
-            }
-
-            private fun getReportDirectory(outputDirectory: File) =
-                if (distinctReports)
-                    outputDirectory.resolve(reportHash())
-                else
-                    outputDirectory
-
-            private
-            fun moveFileToOutput(reportDir: File, reportFile: File) {
-                if (!reportDir.exists()) {
-                    require(reportDir.mkdirs()) {
-                        "Could not create $reportFileName directory '$reportDir'"
-                    }
-                }
-                Files.move(spoolFile.toPath(), reportFile.toPath(), REPLACE_EXISTING)
-            }
-
-            private
-            fun reportHash() =
-                hashingStream.hash().toCompactString()
-        }
-
-        object Closed : State() {
-            override fun close(): State = this
-        }
-    }
-
     private
-    var state: State = State.Idle { problem ->
-
-        State.Spooling(
-            temporaryFileProvider,
-            reportFileName,
-            executorFactory.create("${reportContext.capitalized()} writer", 1),
-            distinctReports
-        ).onDiagnostic(problem)
-    }
-
-    private
-    val stateLock = Any()
+    val spooler = HtmlReportSpooler(executorFactory, temporaryFileProvider, reportContext, reportFileName, distinctReports)
 
     private
     val failureDecorator = FailureDecorator()
@@ -285,9 +98,7 @@ class CommonReport(
     }
 
     override fun close() {
-        modifyState {
-            close()
-        }
+        spooler.close()
     }
 
     fun onProblem(problem: PropertyProblem) {
@@ -310,38 +121,17 @@ class CommonReport(
     }
 
     fun onProblem(decoratedProblem: JsReportDiagnostic) {
-        modifyState {
-            onDiagnostic(decoratedProblem)
-        }
+        spooler.onDiagnostic(decoratedProblem)
     }
 
     /**
      * Writes the report file to [outputDirectory].
      *
      * The file is laid out in such a way as to allow extracting the pure JSON model,
-     * see [HtmlReportWriter].
+     * see [HtmlReportSpooler].
      */
-
-    fun writeReportFileTo(outputDirectory: File, summary: JsReportSummary): File? {
-        var reportFile: File?
-        modifyState {
-            val (newState, outputFile) = commitReportTo(outputDirectory, summary)
-            reportFile = outputFile
-            newState
-        }
-        return reportFile
-    }
-
-    @OptIn(ExperimentalContracts::class)
-    private
-    inline fun modifyState(f: State.() -> State) {
-        contract {
-            callsInPlace(f, kotlin.contracts.InvocationKind.EXACTLY_ONCE)
-        }
-        synchronized(stateLock) {
-            state = state.f()
-        }
-    }
+    fun writeReportFileTo(outputDirectory: File, summary: JsReportSummary): File? =
+        spooler.writeReportFileTo(outputDirectory, summary)
 
     /**
      * A heuristic to get the same hash for different instances of an exception

@@ -141,6 +141,7 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "problems",
         "problems-api",
         "problems-rendering",
+        "problems-report-html",
         "problems-reporting",
         "process-memory-services",
         "process-services",
