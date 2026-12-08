@@ -1197,6 +1197,66 @@ group:projectB:2.2;release
         outputContains 'Providing metadata for group:projectA:1.2'
     }
 
+    def "can use a custom metadata provider to perform selection using Integer attributes"() {
+        given:
+        withSupplierWithAttributes([
+            'projectA:1.2': [:],
+            'projectB:2.2': ['ProjectInternal.STATUS_ATTRIBUTE': '"release"', 'MyAttributes.CUSTOM_INT': '1'],
+            'projectB:1.1': ['ProjectInternal.STATUS_ATTRIBUTE': '"release"', 'MyAttributes.CUSTOM_INT': '2']
+        ])
+
+        buildFile << """
+            class MyAttributes {
+                public static final CUSTOM_INT = Attribute.of("custom int", Integer)
+            }
+
+            configurations.conf.attributes {
+                attribute(MyAttributes.CUSTOM_INT, 2)
+            }
+        """
+
+        when:
+        repositoryInteractions {
+            'group:projectA' {
+                expectVersionListing()
+                '1.2' {
+                    expectResolve()
+                }
+            }
+            'group:projectB' {
+                expectVersionListing()
+                '2.2'()
+                '1.1' {
+                    expectResolve()
+                }
+            }
+        }
+
+        then:
+        succeeds("checkDeps")
+        resolve.expectGraph {
+            root(":", ":test:") {
+                edge("group:projectA:1.+", "group:projectA:1.2") {
+                    byReason("didn't match version 2.0")
+                    notRequested()
+                }
+                edge("group:projectB:latest.release", "group:projectB:1.1") {
+                    byReason("rejection: version 2.2:   - Attribute 'custom int' didn't match. Requested '2', was: '1'")
+                }
+            }
+        }
+        outputContains("Providing metadata for group:projectB:2.2")
+        outputContains("Providing metadata for group:projectB:1.1")
+
+        when: "the supplier results are read from the cross-build cache"
+        resetExpectations()
+        executer.withArgument("--offline")
+
+        then:
+        succeeds("checkDeps")
+        outputDoesNotContain("Providing metadata for group:projectB")
+    }
+
     /**
      * Component metadata from an external source only support 2 different types of attributes: boolean or string.
      * Gradle makes the necessary work to coerce those into "real" typed attributes during matching. This test

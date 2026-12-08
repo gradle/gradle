@@ -84,6 +84,7 @@ final class CustomNumberAttributeIntegrationTest extends AbstractIntegrationSpec
         """)
 
         expect:
+        expectNumberDeprecation("java.lang.Long")
         succeeds("t")
     }
 
@@ -113,6 +114,7 @@ final class CustomNumberAttributeIntegrationTest extends AbstractIntegrationSpec
         """)
 
         when:
+        expectNumberDeprecation("java.lang.Long")
         succeeds("resolve")
 
         then: "the request attribute reaches the build-op via desugaring to its toString (not the streaming read path)"
@@ -152,10 +154,114 @@ final class CustomNumberAttributeIntegrationTest extends AbstractIntegrationSpec
         """)
 
         when:
+        expectNumberDeprecation("SemVer")
         succeeds("resolve")
 
         then:
         def op = operations.first(ResolveConfigurationDependenciesBuildOperationType)
         op.result.requestedAttributes.find { it.name == "myNumberAttribute" }.value.toString() == "7"
     }
+
+    def "a detached configuration with an inline custom Number request attribute resolves"() {
+        given:
+        mavenRepo.module("org.example", "producer", "1.0").publish()
+
+        buildFile("""
+            ${CUSTOM_NUMBER}
+            def NUM = Attribute.of("myNumberAttribute", SemVer.class)
+
+            repositories { maven { url = uri("${mavenRepo.uri}") } }
+
+            def detached = configurations.detachedConfiguration(dependencies.create("org.example:producer:1.0"))
+            detached.attributes { attribute(NUM, SemVer.valueOf("7")) }
+
+            tasks.register("resolve") {
+                def files = detached.incoming.files
+                doLast { files.each { println("Resolved: " + it.name) } }
+            }
+        """)
+
+        when:
+        expectNumberDeprecation("SemVer")
+        succeeds("resolve")
+
+        then:
+        outputContains("Resolved: producer-1.0.jar")
+    }
+
+    def "an attribute rule typed on a Number other than Integer emits a deprecation when the rule fires"() {
+        given:
+        settingsFile("""
+            include("consumer")
+            include("producer")
+        """)
+
+        file("producer/output.txt") << "sample output"
+        buildFile("producer/build.gradle", """
+            def ATTRIBUTE_TYPE = Attribute.of("myAttr", String.class)
+            configurations {
+                consumable("myVariant") {
+                    attributes { attribute(ATTRIBUTE_TYPE, "PRODUCER") }
+                    outgoing.artifact(file("output.txt"))
+                }
+            }
+        """)
+
+        buildFile("consumer/build.gradle", """
+            def ATTRIBUTE_TYPE = Attribute.of("myAttr", String.class)
+
+            abstract class LongRule implements AttributeCompatibilityRule<Long> {
+                void execute(CompatibilityCheckDetails details) { details.compatible() }
+            }
+
+            dependencies {
+                attributesSchema {
+                    attribute(ATTRIBUTE_TYPE) {
+                        compatibilityRules.add(LongRule)
+                    }
+                }
+            }
+
+            configurations {
+                dependencyScope("myDeps")
+                resolvable("myResolver") {
+                    extendsFrom(configurations.getByName("myDeps"))
+                    attributes { attribute(ATTRIBUTE_TYPE, "CONSUMER") }
+                }
+            }
+
+            dependencies { myDeps(project(":producer")) }
+
+            tasks.register("resolve") {
+                def files = configurations.myResolver.incoming.files
+                doLast { files.each { println("Resolved: " + it.name) } }
+            }
+        """)
+
+        when:
+        executer.expectDocumentedDeprecationWarning(
+            "Using a Number type other than Integer as the type parameter of an attribute rule has been deprecated. " +
+                "This will fail with an error in Gradle 10. " +
+                "Rule 'LongRule' uses type 'java.lang.Long'. " +
+                "Attribute values must be of type String, Boolean, Integer, or implement org.gradle.api.Named. " +
+                "Consult the upgrading guide for further information: " +
+                "https://docs.gradle.org/current/userguide/upgrading_version_9.html#number_attribute_value_type"
+        )
+        succeeds(":consumer:resolve")
+
+        then:
+        outputContains("Resolved: output.txt")
+    }
+
+    private void expectNumberDeprecation(String typeName) {
+        executer.expectDocumentedDeprecationWarning(
+            "Using a Number type other than Integer as an attribute value type has been deprecated. " +
+                "This will fail with an error in Gradle 10. " +
+                "Attribute 'myNumberAttribute' has type '${typeName}'. " +
+                "Attribute values must be of type String, Boolean, Integer, or implement org.gradle.api.Named. " +
+                "Consult the upgrading guide for further information: " +
+                "https://docs.gradle.org/current/userguide/upgrading_version_9.html#number_attribute_value_type"
+        )
+    }
+
 }

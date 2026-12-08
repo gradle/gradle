@@ -469,7 +469,7 @@ class DefaultAttributeMatcherTest extends Specification {
     private static String unsupportedTypeDeprecation(String typeName, String attributeName) {
         return "Using type '${typeName}' as a value type for attribute '${attributeName}' has been deprecated. " +
             "This will fail with an error in Gradle 10. " +
-            "Attribute values must be of type String, Boolean, a subtype of Number, or implement org.gradle.api.Named. " +
+            "Attribute values must be of type String, Boolean, Integer, or implement org.gradle.api.Named. " +
             "Using an unsupported type may cause failures during dependency resolution, publishing, or configuration cache serialization. " +
             "Consult the upgrading guide for further information: " +
             "https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#unsupported_attribute_value_type"

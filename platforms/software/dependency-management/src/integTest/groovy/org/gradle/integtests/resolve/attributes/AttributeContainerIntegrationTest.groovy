@@ -31,10 +31,19 @@ class AttributeContainerIntegrationTest extends AbstractIntegrationSpec {
     private static String unsupportedTypeDeprecation(String typeName, String attributeName) {
         return "Using type '${typeName}' as a value type for attribute '${attributeName}' has been deprecated. " +
             "This will fail with an error in Gradle 10. " +
-            "Attribute values must be of type String, Boolean, a subtype of Number, or implement org.gradle.api.Named. " +
+            "Attribute values must be of type String, Boolean, Integer, or implement org.gradle.api.Named. " +
             "Using an unsupported type may cause failures during dependency resolution, publishing, or configuration cache serialization. " +
             "Consult the upgrading guide for further information: " +
             "https://docs.gradle.org/current/userguide/upgrading_version_9.html#unsupported_attribute_value_type"
+    }
+
+    private static String numberTypeDeprecation(String typeName, String attributeName) {
+        return "Using a Number type other than Integer as an attribute value type has been deprecated. " +
+            "This will fail with an error in Gradle 10. " +
+            "Attribute '${attributeName}' has type '${typeName}'. " +
+            "Attribute values must be of type String, Boolean, Integer, or implement org.gradle.api.Named. " +
+            "Consult the upgrading guide for further information: " +
+            "https://docs.gradle.org/current/userguide/upgrading_version_9.html#number_attribute_value_type"
     }
 
     def "cannot use an attribute value that cannot be made isolated - #type"() {
@@ -94,13 +103,13 @@ class AttributeContainerIntegrationTest extends AbstractIntegrationSpec {
         succeeds()
 
         where:
-        // Integer/Number are subtypes of Number, and Flavor/Named implement Named — all allowlisted.
+        // Integer is permitted, and Flavor/Named implement Named. Number is deprecated.
         // Object, List, Number[] are not allowlisted and trigger the deprecation.
         // Note: for Number[] the deprecation message uses Class.getName() (JVM binary form) for the
         // type portion but the canonical name for the attribute-name portion.
         type       | value                              | expectedDeprecation
         "Integer"  | "123"                              | null
-        "Number"   | "123"                              | null
+        "Number"   | "123"                              | numberTypeDeprecation("java.lang.Number", "java.lang.Number")
         "Object"   | "123"                              | unsupportedTypeDeprecation("java.lang.Object", "java.lang.Object")
         "List"     | "['string']"                       | unsupportedTypeDeprecation("java.util.List", "java.util.List")
         "Flavor"   | "objects.named(Flavor, 'abc')"     | null

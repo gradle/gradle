@@ -59,9 +59,31 @@ class DefaultAttributesSchemaTest extends Specification {
         where:
         type << [
             String,
-            Number,
+            Boolean,
+            Integer,
             MyEnum,
             Flavor
+        ]
+    }
+
+    abstract class CustomNumber extends Number {}
+
+    def "creating an attribute of Number type #type emits the Number deprecation"() {
+        when:
+        Attribute.of("foo", type)
+
+        then:
+        def warns = outputEventListener.events.findAll { it.logLevel == LogLevel.WARN }
+        warns.size() == 1
+        warns[0].message == "Using a Number type other than Integer as an attribute value type has been deprecated. This will fail with an error in Gradle 10. Attribute 'foo' has type '${type.name}'. Attribute values must be of type String, Boolean, Integer, or implement org.gradle.api.Named. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#number_attribute_value_type"
+
+        where:
+        type << [
+            Number,
+            Long,
+            Double,
+            BigDecimal,
+            CustomNumber
         ]
     }
 
@@ -70,12 +92,12 @@ class DefaultAttributesSchemaTest extends Specification {
         Attribute.of('foo', type)
 
         then:
-        // Array types are not in the allowlist (only String, Boolean, Number-subtypes, and
+        // Array types are not in the allowlist (only String, Boolean, Integer, and
         // Named-subtypes are). Attribute.of now emits a deprecation warning rather than
         // throwing — this will fail with an error in Gradle 10.
         def warns = outputEventListener.events.findAll { it.logLevel == LogLevel.WARN }
         warns.size() == 1
-        warns[0].message == "Using type '${type.name}' as a value type for attribute 'foo' has been deprecated. This will fail with an error in Gradle 10. Attribute values must be of type String, Boolean, a subtype of Number, or implement org.gradle.api.Named. Using an unsupported type may cause failures during dependency resolution, publishing, or configuration cache serialization. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#unsupported_attribute_value_type"
+        warns[0].message == "Using type '${type.name}' as a value type for attribute 'foo' has been deprecated. This will fail with an error in Gradle 10. Attribute values must be of type String, Boolean, Integer, or implement org.gradle.api.Named. Using an unsupported type may cause failures during dependency resolution, publishing, or configuration cache serialization. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#unsupported_attribute_value_type"
 
         where:
         type << [
