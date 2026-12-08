@@ -16,14 +16,11 @@
 
 package org.gradle.smoketests
 
-import spock.lang.Ignore
-
-@Ignore("References the removed GenerateIdeaModule task") // TODO(eclipse/idea): pester author to upgrade
 class AvroPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
     @Override
     Map<String, Versions> getPluginsToValidate() {
         [
-            'com.github.davidmc24.gradle.plugin.avro': TestedVersions.avro,
+            'eu.eventloopsoftware.avro-gradle-plugin': TestedVersions.avro,
         ]
     }
 
