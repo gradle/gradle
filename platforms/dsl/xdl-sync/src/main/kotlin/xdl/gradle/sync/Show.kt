@@ -99,7 +99,7 @@ internal object Show {
 
     // region Tree pieces
     private fun selectorLine(s: Selector, u: Universe): String {
-        val rel = s.root.relativeToOrSelf(u.buildRootDir).path
+        val rel = s.root.relativeToOrSelf(u.buildRootDir).invariantSeparatorsPath
         val glob = s.glob.joinToString(",")
         val where = if (rel.isEmpty()) glob else "$rel/$glob"
         return "selector ${s.kind}  $where"
@@ -117,7 +117,7 @@ internal object Show {
     // region HTML pieces
     private fun universeSection(u: Universe): String = buildString {
         append("<section>\n<h2>").append(esc(header(u))).append("</h2>\n")
-        append("<p class=\"root\">rootDir ").append(esc(u.buildRootDir.path)).append("</p>\n")
+        append("<p class=\"root\">rootDir ").append(esc(u.buildRootDir.invariantSeparatorsPath)).append("</p>\n")
         if (u.selectors.isNotEmpty()) {
             append("<ul class=\"selectors\">\n")
             u.selectors.forEach { s ->
@@ -126,7 +126,7 @@ internal object Show {
                     append("R3← <code>").append(esc(foldOwner(s))).append("</code> (library)")
                 } else {
                     append("selector <code>").append(esc(s.kind)).append("</code> ")
-                        .append(esc(s.root.relativeToOrSelf(u.buildRootDir).path.ifEmpty { "." }))
+                        .append(esc(s.root.relativeToOrSelf(u.buildRootDir).invariantSeparatorsPath.ifEmpty { "." }))
                         .append('/').append(esc(s.glob.joinToString(",")))
                 }
                 append("</li>\n")
@@ -139,7 +139,7 @@ internal object Show {
             u.members.forEach { m ->
                 append("<tr><td>").append(esc(m.documentName)).append("</td><td>").append(esc(m.role))
                     .append("</td><td>").append(m.readOnly).append("</td><td>").append(esc(m.owner ?: "—"))
-                    .append("</td><td>").append(esc(m.path.path)).append("</td></tr>\n")
+                    .append("</td><td>").append(esc(m.path.invariantSeparatorsPath)).append("</td></tr>\n")
             }
             append("</table>\n")
         }
