@@ -84,8 +84,11 @@ This upgrade also includes an important change for build-logic and plugin author
 [[plugins_written_with_the_kotlin_dsl_require_gradle_9_7]]
 === Plugins written with the Kotlin DSL require Gradle >= 9.7.0
 
-When building and publishing plugins using the Kotlin DSL on Gradle 10.x, those plugins are only usable on Gradle 9.7.0 or newer.
+When building and publishing plugins using the Kotlin DSL on Gradle 10.x, those plugins are only supported on Gradle 9.7.0 or newer.
 This is because Gradle 9.7.0 is the first release that embeds Kotlin 2.4, which is required to read code compiled for Kotlin language version 2.5.
+
+Older Gradle 9.x versions can load such plugins, but their behavior is undefined.
+Gradle 9.4.0 to 9.6.x report a deprecation warning about incompatible Kotlin dependencies.
 
 If your plugin must support Gradle versions older than 9.7.0, target an earlier Kotlin language version.
 For example, to support Gradle 9.0.0 and newer, target Kotlin 2.3:
