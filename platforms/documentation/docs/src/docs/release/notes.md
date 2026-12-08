@@ -73,6 +73,37 @@ vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv -->
 ### Configuration Cache improvements
 Gradle provides a [Configuration Cache](userguide/configuration_cache.html) that improves build time by caching the result of the configuration phase and reusing it for subsequent builds.
 
+#### Configuration Cache-compatible task lifecycle listeners
+
+This release introduces [`TaskLifecycleListener`](javadoc/org/gradle/api/tasks/TaskLifecycleListener.html), a Configuration Cache-compatible replacement for `TaskExecutionListener`, `TaskActionListener`, and `gradle.taskGraph.beforeTask`/`afterTask`.
+A [build service that implements `OperationCompletionListener`](userguide/build_services.html#operation_listener) already replaces these for observing task results, but some use cases need code that runs synchronously right before and after the task executes: enriching task failures with task-specific details, releasing resources even when the task fails, or vetoing a task before it runs.
+
+A listener is a class registered by type, with a single task or with every task of a given type.
+For example, when an `Exec` task fails, the failure names only the executable.
+This listener prints the full command line and the working directory of every `Exec` task that fails:
+
+```kotlin
+abstract class ExecFailureDetails : TaskLifecycleListener<Exec> {
+    override fun afterExecution(task: Exec, state: TaskState) {
+        if (state.failure != null) {
+            println("Command: ${task.commandLine.joinToString(" ")}")
+            println("Working directory: ${task.workingDir}")
+        }
+    }
+}
+
+tasks.withType<Exec>().addLifecycleListener(ExecFailureDetails::class.java)
+```
+
+Unlike an `OperationCompletionListener`, which receives a description of the task, not the task itself, the listener receives the `Exec` task, and its logged output appears with the logged output of the failed task.
+
+Listeners run synchronously as part of the task execution, for every task that Gradle tries to execute, including tasks that are up-to-date, skipped, or loaded from the build cache.
+Gradle creates a new listener instance for each task execution and uses it for the whole execution, so instance fields can carry state from `beforeExecution` to `afterExecution`.
+Unlike the legacy listeners, which were notified one task at a time, the listeners of tasks executing in parallel run at the same time.
+Each listener instance is used by a single task execution, so its fields need no synchronization, but build services shared between listeners must be thread-safe.
+
+See the [Replacing `taskGraph.beforeTask`, `TaskExecutionListener`, and `TaskActionListener` with a Task Lifecycle Listener](userguide/configuration_cache_requirements.html#config_cache:requirements:task_lifecycle_listeners) section in the Gradle User Manual for more details.
+
 ### Test reporting and execution
 Gradle provides a [set of features and abstractions](userguide/java_testing.html) for testing JVM code, along with test reports to display results.
 
