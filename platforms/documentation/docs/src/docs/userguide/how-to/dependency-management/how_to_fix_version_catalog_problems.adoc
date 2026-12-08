@@ -216,12 +216,6 @@ library("some-alias", "org.sample:lib").version("1.0")
 
 **Solution:** Ensure each version catalog has a single import invocation.
 
-[[invalid_catalog_import]]
-=== Fixing an invalid catalog import reference
-
-Use `fromCatalog()` in a catalog declared in settings. Check that the referenced catalog exists and contains the named library alias.
-If the imports form a cycle, remove one of the references.
-
 [[no_import_files]]
 == 16. Handling Missing Import Files
 
@@ -249,3 +243,10 @@ If the imports form a cycle, remove one of the references.
 **Error:** A version string uses syntax that cannot be parsed (for example, the strict version modifier `!!` was placed without a base version before it), or it contains invalid characters.
 
 **Solution:** Place a valid version number before the `!!` modifier, e.g. `1.0!!`, or remove the modifier when it is not needed. Remove any invalid characters.
+
+[[invalid_catalog_import]]
+== 20. Fixing Invalid Catalog Import References
+
+**Error:** A `fromCatalog()` call references a catalog or library alias that doesn't exist, is used outside a catalog declared in settings, or creates a circular import.
+
+**Solution:** Declare the referenced catalog in `dependencyResolutionManagement.versionCatalogs` and make sure it contains the library alias. If the imports form a cycle, remove one of the references.
