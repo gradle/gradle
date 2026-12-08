@@ -94,6 +94,10 @@ val core = platform("core") {
         subproject("time")
         subproject("tooling-api-provider")
         subproject("versioned-cache")
+    }
+
+    // Entry Points Module
+    module("entry-points") {
         subproject("wrapper-main")
         subproject("wrapper-shared")
     }

@@ -18,6 +18,9 @@ The diagram below shows the current set of architecture modules and platforms:
         core_runtime["core-runtime module"]
         style core_runtime stroke:#1abc9c,fill:#b1f4e7,stroke-width:2px,color:#000;
 
+        entry_points["entry-points module"]
+        style entry_points stroke:#1abc9c,fill:#b1f4e7,stroke-width:2px,color:#000;
+
         core_configuration["core-configuration module"]
         style core_configuration stroke:#1abc9c,fill:#b1f4e7,stroke-width:2px,color:#000;
 
@@ -93,11 +96,12 @@ It might be creating an application, setting up development environments, orches
 
 This platform does not provide special support for a particular kind of automation. This is the responsibility of other platforms.
 
-It is made up of 3 architecture modules:
+It is made up of 4 architecture modules:
 
 - **core-runtime**: Provides the runtimes or "containers" in which code runs. These runtimes include the Gradle client, the daemon and the worker processes. This is the base module on which all other architecture modules depend.
 - **core-configuration**: Allows the build structure and work, such as tasks, to be specified. This includes the project model, the DSL, plugin resolution and so on.
 - **core-execution**: Runs the work efficiently. This includes scheduling, execution, caching and so on.
+- **entry-points**: The programs that users start to run Gradle. This includes the Gradle wrapper.
 
 ### Reporting plugins platform
 
