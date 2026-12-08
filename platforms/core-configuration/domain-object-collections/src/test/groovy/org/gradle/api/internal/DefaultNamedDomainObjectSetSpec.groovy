@@ -358,10 +358,12 @@ class DefaultNamedDomainObjectSetSpec extends AbstractNamedDomainObjectCollectio
 
     def "name based filtering does not realize pending"() {
         given:
+        def unrealized1 = new CountingNamedProvider("unrealized1", new Bean("unrealized1"))
+        def unrealized2 = new CountingNamedProvider("unrealized2", new Bean("unrealized2"))
         container.add(new Bean("realized1"))
-        container.addLater(new TestNamedProvider("unrealized1", new Bean("unrealized1")))
+        container.addLater(unrealized1)
         container.add(new Bean("realized2"))
-        container.addLater(new TestNamedProvider("unrealized2", new Bean("unrealized2")))
+        container.addLater(unrealized2)
 
         expect: "unrealized elements remain as such"
         container.index.asMap().size() == 2
@@ -380,9 +382,11 @@ class DefaultNamedDomainObjectSetSpec extends AbstractNamedDomainObjectCollectio
         expect: "list contains the right elements when iterated"
         filtered.asList()*.name == ["realized2", "unrealized2"]
 
-        and: "unrealized element get realized"
-        container.index.asMap().size() == 4
+        and: "only the matching unrealized element gets realized"
+        container.index.asMap().size() == 3
         container.index.pendingAsMap.size() == 2
+        unrealized1.realizeCount == 0
+        unrealized2.realizeCount == 1
 
         filtered.index.asMap().size() == 2
         filtered.index.pendingAsMap.size() == 1
@@ -411,6 +415,20 @@ class DefaultNamedDomainObjectSetSpec extends AbstractNamedDomainObjectCollectio
     static class BeanSub2 extends Bean {
         BeanSub2(String name) {
             super(name)
+        }
+    }
+
+    static class CountingNamedProvider extends TestNamedProvider<Bean> {
+        int realizeCount = 0
+
+        CountingNamedProvider(String name, Bean bean) {
+            super(name, bean)
+        }
+
+        @Override
+        Value<? extends Bean> calculateValue(ValueConsumer consumer) {
+            realizeCount++
+            return super.calculateValue(consumer)
         }
     }
 

@@ -128,6 +128,15 @@ public class DefaultDomainObjectCollection<T> extends AbstractCollection<T> impl
         return filteredStore(filter, store);
     }
 
+    /**
+     * Creates the store for a name-filtered view of this collection. The default
+     * implementation ignores the name filter; named collections override this to
+     * avoid realizing pending elements whose names cannot match.
+     */
+    protected <S extends T> ElementSource<S> filteredStore(Spec<String> nameFilter, CollectionFilter<S> filter) {
+        return filteredStore(filter);
+    }
+
     protected <S extends T> ElementSource<S> filteredStore(CollectionFilter<S> filter, ElementSource<T> elementSource) {
         return new FilteredElementSource<T, S>(elementSource, filter);
     }

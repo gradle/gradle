@@ -157,6 +157,19 @@ abstract public class AbstractIterationOrderRetainingElementSource<T> implements
         }
     }
 
+    @Override
+    public void realizePending(Class<?> type, Spec<String> nameFilter) {
+        for (Element<T> element : inserted) {
+            if (!element.isRealized() && (element.getType() == null || type.isAssignableFrom(element.getType()))) {
+                String name = element.getName();
+                if (name == null || nameFilter.isSatisfiedBy(name)) {
+                    modCount++;
+                    element.realize();
+                }
+            }
+        }
+    }
+
     protected void clearCachedElement(Element<T> element) {
         modCount++;
         element.clearCache();

@@ -133,6 +133,13 @@ public class DefaultNamedDomainObjectList<T> extends DefaultNamedDomainObjectCol
     }
 
     @Override
+    protected <S extends T> IndexedElementSource<S> filteredStore(Spec<String> nameFilter, CollectionFilter<S> filter) {
+        // Named lists keep their previous behaviour: the name filter is not passed through,
+        // so iterating a filtered list still realizes all pending elements of the type.
+        return filteredStore(filter, getStore());
+    }
+
+    @Override
     protected <S extends T> IndexedElementSource<S> filteredStore(CollectionFilter<S> filter, ElementSource<T> elementSource) {
         return new FilteredIndexedElementSource<T, S>(elementSource, filter);
     }

@@ -28,6 +28,7 @@ import org.gradle.api.internal.provider.ChangingValue;
 import org.gradle.api.internal.provider.CollectionProviderInternal;
 import org.gradle.api.internal.provider.Collectors;
 import org.gradle.api.internal.provider.ProviderInternal;
+import org.gradle.api.specs.Spec;
 import org.gradle.internal.Cast;
 
 import java.util.ArrayList;
@@ -173,6 +174,22 @@ public class SortedSetElementSource<T> implements ElementSource<T> {
             for (Collectors.TypedCollector<T> collector : pending) {
                 if (collector.getType() == null || type.isAssignableFrom(collector.getType())) {
                     copied.add(collector);
+                }
+            }
+            realize(copied);
+        }
+    }
+
+    @Override
+    public void realizePending(Class<?> type, Spec<String> nameFilter) {
+        if (!pending.isEmpty()) {
+            List<Collectors.TypedCollector<T>> copied = new ArrayList<>();
+            for (Collectors.TypedCollector<T> collector : pending) {
+                if (collector.getType() == null || type.isAssignableFrom(collector.getType())) {
+                    String name = collector.getName();
+                    if (name == null || nameFilter.isSatisfiedBy(name)) {
+                        copied.add(collector);
+                    }
                 }
             }
             realize(copied);
