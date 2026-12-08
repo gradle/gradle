@@ -386,8 +386,8 @@ test = { module = 'org:test', version = '1.0' }
             configurations.implementation.dependencies.collectMany { it.capabilitySelectors }.each { selector ->
                 if (selector instanceof FeatureCapabilitySelector) {
                     println("feature: \${selector.featureName}")
-                } else if (selector instanceof SpecificCapabilitySelector) {
-                    println("specific: \${selector.group}:\${selector.name}")
+                } else if (selector instanceof ModuleCapabilitySelector) {
+                    println("module: \${selector.group}:\${selector.name}")
                 }
             }
         """
@@ -397,7 +397,7 @@ test = { module = 'org:test', version = '1.0' }
 
         then:
         outputContains("feature: my-feature")
-        outputContains("specific: org:my-capability")
+        outputContains("module: org:my-capability")
 
         where:
         type       | notation

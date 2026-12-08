@@ -24,7 +24,7 @@ import org.gradle.api.Incubating;
  * @since 9.10.0
  */
 @Incubating
-public interface SpecificCapabilitySelector extends CapabilitySelector {
+public interface ModuleCapabilitySelector extends CapabilitySelector {
 
     /**
      * The group of the capability to select.

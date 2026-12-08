@@ -16,21 +16,21 @@
 
 package org.gradle.api.internal.artifacts.capability;
 
-import org.gradle.api.artifacts.capability.SpecificCapabilitySelector;
+import org.gradle.api.artifacts.capability.ModuleCapabilitySelector;
 import org.gradle.api.internal.capabilities.ImmutableCapability;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Default implementation of {@link SpecificCapabilitySelector}.
+ * Default implementation of {@link ModuleCapabilitySelector}.
  */
-public final class DefaultSpecificCapabilitySelector implements CapabilitySelectorInternal, SpecificCapabilitySelector {
+public final class DefaultModuleCapabilitySelector implements CapabilitySelectorInternal, ModuleCapabilitySelector {
 
     // Ideally we would only hold a group and version, but for
     // backwards compatibility reasons we need to hold the requested
     // version even if it is ignored by the selector.
     private final ImmutableCapability backingCapability;
 
-    public DefaultSpecificCapabilitySelector(ImmutableCapability backingCapability) {
+    public DefaultModuleCapabilitySelector(ImmutableCapability backingCapability) {
         this.backingCapability = backingCapability;
     }
 
@@ -52,7 +52,7 @@ public final class DefaultSpecificCapabilitySelector implements CapabilitySelect
     @Override
     public String getDisplayName() {
         // We intentionally do not display the version here.
-        // A specific version selector does not have a version.
+        // A module capability selector does not have a version.
         return "'" + getGroup() + ":" + getName() + "'";
     }
 
@@ -79,7 +79,7 @@ public final class DefaultSpecificCapabilitySelector implements CapabilitySelect
             return false;
         }
 
-        DefaultSpecificCapabilitySelector that = (DefaultSpecificCapabilitySelector) o;
+        DefaultModuleCapabilitySelector that = (DefaultModuleCapabilitySelector) o;
         return getGroup().equals(that.getGroup()) && getName().equals(that.getName());
     }
 

@@ -18,7 +18,7 @@ package org.gradle.api.internal.artifacts.capability;
 
 import org.gradle.api.artifacts.capability.CapabilitySelector;
 import org.gradle.api.artifacts.capability.FeatureCapabilitySelector;
-import org.gradle.api.artifacts.capability.SpecificCapabilitySelector;
+import org.gradle.api.artifacts.capability.ModuleCapabilitySelector;
 import org.gradle.internal.component.external.model.DefaultImmutableCapability;
 import org.gradle.internal.serialize.Decoder;
 import org.gradle.internal.serialize.Encoder;
@@ -31,24 +31,24 @@ import java.io.IOException;
 @ServiceScope(Scope.BuildTree.class)
 public class CapabilitySelectorSerializer implements Serializer<CapabilitySelector> {
 
-    private static final int SPECIFIC_CAPABILITY_SELECTOR = 1;
+    private static final int MODULE_CAPABILITY_SELECTOR = 1;
     private static final int FEATURE_CAPABILITY_SELECTOR = 2;
 
     @Override
     public CapabilitySelector read(Decoder decoder) throws IOException {
         int type = decoder.readSmallInt();
         switch (type) {
-            case SPECIFIC_CAPABILITY_SELECTOR: return readSpecificCapabilitySelector(decoder);
+            case MODULE_CAPABILITY_SELECTOR: return readModuleCapabilitySelector(decoder);
             case FEATURE_CAPABILITY_SELECTOR: return readFeatureCapabilitySelector(decoder);
             default: throw new IllegalArgumentException("Unknown capability selector type: " + type);
         }
     }
 
-    private static CapabilitySelector readSpecificCapabilitySelector(Decoder decoder) throws IOException {
+    private static CapabilitySelector readModuleCapabilitySelector(Decoder decoder) throws IOException {
         String group = decoder.readString();
         String name = decoder.readString();
         String version = decoder.readNullableString();
-        return new DefaultSpecificCapabilitySelector(new DefaultImmutableCapability(group, name, version));
+        return new DefaultModuleCapabilitySelector(new DefaultImmutableCapability(group, name, version));
     }
 
     private static CapabilitySelector readFeatureCapabilitySelector(Decoder decoder) throws IOException {
@@ -58,9 +58,9 @@ public class CapabilitySelectorSerializer implements Serializer<CapabilitySelect
 
     @Override
     public void write(Encoder encoder, CapabilitySelector value) throws IOException {
-        if (value instanceof SpecificCapabilitySelector) {
-            encoder.writeSmallInt(SPECIFIC_CAPABILITY_SELECTOR);
-            writeSpecificCapabilitySelector(encoder, (DefaultSpecificCapabilitySelector) value);
+        if (value instanceof ModuleCapabilitySelector) {
+            encoder.writeSmallInt(MODULE_CAPABILITY_SELECTOR);
+            writeModuleCapabilitySelector(encoder, (DefaultModuleCapabilitySelector) value);
         } else if (value instanceof FeatureCapabilitySelector) {
             encoder.writeSmallInt(FEATURE_CAPABILITY_SELECTOR);
             writeFeatureCapabilitySelector(encoder, (FeatureCapabilitySelector) value);
@@ -70,7 +70,7 @@ public class CapabilitySelectorSerializer implements Serializer<CapabilitySelect
     }
 
     @SuppressWarnings("deprecation")
-    private static void writeSpecificCapabilitySelector(Encoder encoder, DefaultSpecificCapabilitySelector value) throws IOException {
+    private static void writeModuleCapabilitySelector(Encoder encoder, DefaultModuleCapabilitySelector value) throws IOException {
         encoder.writeString(value.getGroup());
         encoder.writeString(value.getName());
         encoder.writeNullableString(value.getBackingCapability().getVersion());

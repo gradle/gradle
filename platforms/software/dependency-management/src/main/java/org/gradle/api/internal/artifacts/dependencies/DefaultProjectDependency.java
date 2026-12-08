@@ -20,9 +20,9 @@ import com.google.common.collect.ImmutableList;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.ProjectDependency;
 import org.gradle.api.artifacts.capability.FeatureCapabilitySelector;
-import org.gradle.api.artifacts.capability.SpecificCapabilitySelector;
+import org.gradle.api.artifacts.capability.ModuleCapabilitySelector;
 import org.gradle.api.capabilities.Capability;
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector;
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector;
 import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.api.internal.project.ProjectState;
 import org.gradle.internal.component.external.model.DefaultImmutableCapability;
@@ -75,8 +75,8 @@ public class DefaultProjectDependency extends AbstractModuleDependency implement
     public List<Capability> getRequestedCapabilities() {
         return getCapabilitySelectors().stream()
             .map(c -> {
-                if (c instanceof SpecificCapabilitySelector) {
-                    return ((DefaultSpecificCapabilitySelector) c).getBackingCapability();
+                if (c instanceof ModuleCapabilitySelector) {
+                    return ((DefaultModuleCapabilitySelector) c).getBackingCapability();
                 } else if (c instanceof FeatureCapabilitySelector) {
                     Project project = unsafeGetProject();
                     String name = project.getName() + "-" + ((FeatureCapabilitySelector) c).getFeatureName();

@@ -18,14 +18,14 @@ package org.gradle.internal.component.local.model;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.api.artifacts.capability.CapabilitySelector;
-import org.gradle.api.artifacts.capability.SpecificCapabilitySelector;
+import org.gradle.api.artifacts.capability.ModuleCapabilitySelector;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
 import org.gradle.api.artifacts.component.ProjectComponentSelector;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.DefaultProjectComponentIdentifier;
 import org.gradle.api.internal.artifacts.ProjectComponentIdentifierInternal;
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector;
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.util.Path;
@@ -109,8 +109,8 @@ public class DefaultProjectComponentSelector implements ProjectComponentSelector
     @SuppressWarnings("deprecation")
     public List<Capability> getRequestedCapabilities() {
         return capabilitySelectors.stream()
-            .filter(c -> c instanceof SpecificCapabilitySelector)
-            .map(c -> ((DefaultSpecificCapabilitySelector) c).getBackingCapability())
+            .filter(c -> c instanceof ModuleCapabilitySelector)
+            .map(c -> ((DefaultModuleCapabilitySelector) c).getBackingCapability())
             .collect(ImmutableList.toImmutableList());
     }
 

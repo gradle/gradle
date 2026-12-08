@@ -24,7 +24,7 @@ import org.gradle.api.artifacts.component.ModuleComponentSelector
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.api.internal.artifacts.DefaultModuleVersionIdentifier
 import org.gradle.api.internal.artifacts.DefaultModuleVersionSelector
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector
 import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint
 import org.gradle.api.internal.attributes.ImmutableAttributes
 import org.gradle.internal.component.external.model.DefaultImmutableCapability
@@ -37,7 +37,7 @@ import spock.lang.Specification
 class DefaultDependencyResolveDetailsSpec extends Specification {
 
     private static final ImmutableAttributes ATTRIBUTES = AttributeTestUtil.attributes(["org.gradle.category": "platform"])
-    private static final ImmutableSet<CapabilitySelector> CAPABILITIES = ImmutableSet.of(new DefaultSpecificCapabilitySelector(new DefaultImmutableCapability("org", "foo-test-fixtures", null)))
+    private static final ImmutableSet<CapabilitySelector> CAPABILITIES = ImmutableSet.of(new DefaultModuleCapabilitySelector(new DefaultImmutableCapability("org", "foo-test-fixtures", null)))
 
     def "can specify version to use"() {
         when:

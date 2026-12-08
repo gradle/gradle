@@ -20,7 +20,7 @@ import com.google.common.collect.ImmutableSet
 import org.gradle.api.attributes.Attribute
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.api.internal.artifacts.ImmutableVersionConstraint
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector
 import org.gradle.api.internal.artifacts.capability.DefaultFeatureCapabilitySelector
 import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint
 import org.gradle.api.internal.attributes.ImmutableAttributes
@@ -135,7 +135,7 @@ class DefaultModuleComponentSelectorTest extends Specification {
 
     def "can create new selector with capabilities"() {
         def capabilitySelectors = ImmutableSet.of(
-            new DefaultSpecificCapabilitySelector(new DefaultImmutableCapability("org", "blah", "1")),
+            new DefaultModuleCapabilitySelector(new DefaultImmutableCapability("org", "blah", "1")),
             new DefaultFeatureCapabilitySelector("foo")
         )
         when:
@@ -151,7 +151,7 @@ class DefaultModuleComponentSelectorTest extends Specification {
         selector.versionConstraint.rejectedVersions == []
         selector.attributes.isEmpty()
         selector.capabilitySelectors == capabilitySelectors
-        selector.requestedCapabilities[0] == ((DefaultSpecificCapabilitySelector) capabilitySelectors[0]).backingCapability
+        selector.requestedCapabilities[0] == ((DefaultModuleCapabilitySelector) capabilitySelectors[0]).backingCapability
         selector.requestedCapabilities[1] == new DefaultImmutableCapability("some-group", "some-name-foo", "1.0")
         selector.displayName == 'some-group:some-name:1.0'
         selector.toString() == 'some-group:some-name:1.0'
