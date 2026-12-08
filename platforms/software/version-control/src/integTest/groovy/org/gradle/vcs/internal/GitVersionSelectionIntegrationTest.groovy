@@ -88,7 +88,7 @@ class GitVersionSelectionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:latest.integration", ":dep", "test:test:2.0") {
                 }
             }
@@ -104,7 +104,7 @@ class GitVersionSelectionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:latest.integration", ":dep", "test:test:3.0") {
                 }
             }
@@ -122,7 +122,7 @@ class GitVersionSelectionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:latest.integration", ":dep", "test:test:3.0") {
                 }
             }
@@ -152,7 +152,7 @@ class GitVersionSelectionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:2.0", ":dep", "test:test:2.0") {
                 }
             }
@@ -165,7 +165,7 @@ class GitVersionSelectionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:2.0", ":dep", "test:test:2.0") {
                 }
             }
@@ -207,7 +207,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:2.0", ":dep", "test:test:2.0") {
                 }
             }
@@ -220,7 +220,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:2.0", ":dep", "test:test:2.0") {
                 }
             }
@@ -249,7 +249,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:${selector}", ":dep", "test:test:1.1") {
                 }
             }
@@ -266,7 +266,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:${selector}", ":dep", "test:test:1.2") {
                 }
             }
@@ -312,7 +312,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:${selector}", ":dep", "test:test:1.1") {
                 }
             }
@@ -325,7 +325,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:${selector}", ":dep", "test:test:1.1") {
                 }
             }
@@ -387,7 +387,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:{branch release}", ":dep", "test:test:2.0") {
                 }
             }
@@ -403,7 +403,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:{branch release}", ":dep", "test:test:3.0") {
                 }
             }
@@ -416,7 +416,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:{branch release}", ":dep", "test:test:3.0") {
                 }
             }
@@ -459,7 +459,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:{branch release}", ":dep", "test:test:2.0") {
                 }
             }
@@ -472,7 +472,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", "test:consumer:1.2") {
+            root {
                 edge("test:test:{branch release}", ":dep", "test:test:2.0") {
                 }
             }

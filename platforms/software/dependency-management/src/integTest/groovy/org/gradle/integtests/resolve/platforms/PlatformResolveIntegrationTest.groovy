@@ -69,7 +69,7 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:platform:{strictly 1.0}", "org:platform:1.0") {
                     variant("enforcedApi", [
                         'org.gradle.usage': 'java-api',
@@ -116,7 +116,7 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:platform", "org:platform:1.0") {
                     variant("platform-compile", [
                         'org.gradle.usage': 'java-api',
@@ -177,7 +177,7 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:platform", "org:platform:1.0") {
                     variant("platform-compile", [
                         'org.gradle.usage': 'java-api',
@@ -227,7 +227,7 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:top:{strictly 1.0}", "org:top:1.0") {
                     variant("enforced-platform-compile", [
                         'org.gradle.category': 'enforced-platform',
@@ -267,7 +267,7 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:platform:1.0") {
                     variant("runtime", [
                         'org.gradle.category': 'platform',
@@ -308,7 +308,7 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
         def regularVariant = "${usage}"
         def enforcedVariant = "enforced${usage.capitalize()}"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:platform:{strictly 1.0}", "org:platform:1.0") {
                     variant(enforcedVariant, [
                         'org.gradle.category': 'enforced-platform',
@@ -382,7 +382,7 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:depA", "org.test:depA:1.0") {
                     byConstraint()
                 }

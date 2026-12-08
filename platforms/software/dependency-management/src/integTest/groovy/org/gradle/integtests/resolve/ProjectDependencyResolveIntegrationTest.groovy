@@ -82,7 +82,7 @@ class ProjectDependencyResolveIntegrationTest extends AbstractIntegrationSpec im
         succeeds ":b:checkDeps"
         executedAndNotSkipped ":a:jar"
         resolve.expectGraph(":b") {
-            root(":b", "org.gradle:b:1.0") {
+            root {
                 project(":a", "test:a:") {
                     module("org.other:externalA:1.2")
                     module("org.other:externalB:2.1")
@@ -142,7 +142,7 @@ class ProjectDependencyResolveIntegrationTest extends AbstractIntegrationSpec im
         then:
         executedAndNotSkipped ":a:jar"
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", 'test:a:') {
                     notRequested()
                     byReason('can provide a dependency reason for project dependencies too')
@@ -201,7 +201,7 @@ class ProjectDependencyResolveIntegrationTest extends AbstractIntegrationSpec im
         then:
         executedAndNotSkipped ":a:A1jar"
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     variant("configA1")
                     artifact(name: "A1")
@@ -215,7 +215,7 @@ class ProjectDependencyResolveIntegrationTest extends AbstractIntegrationSpec im
         then:
         executedAndNotSkipped ":a:A2jar"
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     variant("configA2")
                     artifact(name: "A2")
@@ -266,7 +266,7 @@ class ProjectDependencyResolveIntegrationTest extends AbstractIntegrationSpec im
         then:
         executedAndNotSkipped ":a:aJar", ":b:bJar"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(fileName: "a-late.jar") // only the file name is affected (this is the current behaviour, not necessarily the desired behaviour)
                     project(":b", "test:b:early") {
@@ -362,7 +362,7 @@ class ProjectDependencyResolveIntegrationTest extends AbstractIntegrationSpec im
         then:
         executedAndNotSkipped ":a:yJar"
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(name: "y", type: "jar")
                     module("group:externalA:1.5")
@@ -445,7 +445,7 @@ class ProjectDependencyResolveIntegrationTest extends AbstractIntegrationSpec im
         then:
         executedAndNotSkipped ":a:jar"
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     variant("runtimeElements")
                 }
@@ -502,7 +502,7 @@ class ProjectDependencyResolveIntegrationTest extends AbstractIntegrationSpec im
         then:
         executedAndNotSkipped ":b:jar", ":c:jar"
         resolve.expectGraph(":a") {
-            root(":a", "test:a:") {
+            root {
                 project(":b", "test:b:") {
                     project(":c", "test:c:") {
                         project(":a", "test:a:") {
@@ -713,7 +713,7 @@ class ProjectDependencyResolveIntegrationTest extends AbstractIntegrationSpec im
         then:
         executedAndNotSkipped ":a:A1jar", ":a:A2jar", ":a:A3jar"
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     variant("configOne")
                     artifact(fileName: "A1.jar")

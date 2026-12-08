@@ -50,7 +50,7 @@ class BadPomFileResolveIntegrationTest extends AbstractHttpDependencyResolutionT
         expect:
         succeeds ":checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:artifact:1.0")
             }
         }
@@ -252,7 +252,7 @@ dependencies {
         then:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:projectA:1.2") {
                     artifact(fileName: "projectA-1.2.jar", type: "jar")
                 }

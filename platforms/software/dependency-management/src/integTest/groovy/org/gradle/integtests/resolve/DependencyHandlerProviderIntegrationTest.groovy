@@ -65,7 +65,7 @@ class DependencyHandlerProviderIntegrationTest extends AbstractHttpDependencyRes
 
         then:
         resolve.expectGraph {
-            root(":", "org:provider:1.0") {
+            root {
                 module("junit:junit:4.12") {
                     module('org.hamcrest:hamcrest-core:1.3')
                 }
@@ -109,7 +109,7 @@ class DependencyHandlerProviderIntegrationTest extends AbstractHttpDependencyRes
         then:
         executedAndNotSkipped ":checkDeps", ":resolve"
         resolve.expectGraph {
-            root(":", "org:provider:1.0") {
+            root {
                 module('group:projectA:1.1')
             }
         }
@@ -122,7 +122,7 @@ class DependencyHandlerProviderIntegrationTest extends AbstractHttpDependencyRes
         executedAndNotSkipped ":checkDeps"
         skipped ":resolve"
         resolve.expectGraph {
-            root(":", "org:provider:1.0") {
+            root {
                 module('group:projectA:1.1')
             }
         }
@@ -134,7 +134,7 @@ class DependencyHandlerProviderIntegrationTest extends AbstractHttpDependencyRes
         then:
         executedAndNotSkipped ':checkDeps'
         resolve.expectGraph {
-            root(":", "org:provider:1.0") {
+            root {
                 module('group:projectA:1.2')
             }
         }

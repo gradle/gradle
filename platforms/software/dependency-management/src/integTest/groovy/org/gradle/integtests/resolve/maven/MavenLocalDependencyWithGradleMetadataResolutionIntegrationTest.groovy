@@ -60,7 +60,7 @@ class MavenLocalDependencyWithGradleMetadataResolutionIntegrationTest extends Ab
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2:runtime")
             }
         }
@@ -70,7 +70,7 @@ class MavenLocalDependencyWithGradleMetadataResolutionIntegrationTest extends Ab
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2:runtime")
             }
         }
@@ -135,7 +135,7 @@ class MavenLocalDependencyWithGradleMetadataResolutionIntegrationTest extends Ab
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2") {
                     artifact(classifier: "debug")
                     variant("debug")
@@ -149,7 +149,7 @@ class MavenLocalDependencyWithGradleMetadataResolutionIntegrationTest extends Ab
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2") {
                     artifact(classifier: "release")
                     variant("release")
@@ -218,7 +218,7 @@ class MavenLocalDependencyWithGradleMetadataResolutionIntegrationTest extends Ab
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2") {
                     variant("debug")
                     artifact(classifier: "api")
@@ -233,7 +233,7 @@ class MavenLocalDependencyWithGradleMetadataResolutionIntegrationTest extends Ab
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2") {
                     variant("release")
                     noArtifacts()
@@ -289,7 +289,7 @@ class MavenLocalDependencyWithGradleMetadataResolutionIntegrationTest extends Ab
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2") {
                     variant("lot-o-files")
                     artifact(fileName: 'a_main.jar', version: '')
@@ -350,7 +350,7 @@ class MavenLocalDependencyWithGradleMetadataResolutionIntegrationTest extends Ab
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2") {
                     variant("lot-o-files")
                     artifact(name: 'file1', version: '')
@@ -495,7 +495,7 @@ class MavenLocalDependencyWithGradleMetadataResolutionIntegrationTest extends Ab
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2") {
                     variant("debug")
                     artifact(classifier: "debug")
@@ -513,7 +513,7 @@ class MavenLocalDependencyWithGradleMetadataResolutionIntegrationTest extends Ab
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2") {
                     variant("release")
                     noArtifacts()

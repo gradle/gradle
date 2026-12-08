@@ -63,7 +63,7 @@ dependencies {
 
         then:
         resolve.expectGraph {
-            root(":", ":depLock:") {
+            root {
                 edge("org:foo:1.+", "org:foo:1.1") {
                     byConflictResolution("between versions 1.0 and 1.1")
                     byConstraint("Dependency version enforced by Dependency Locking")
@@ -114,7 +114,7 @@ dependencies {
 
         then:
         resolve.expectGraph {
-            root(":", ":depLock:") {
+            root {
                 edge("org:foo:1.+", "org:foo:1.1") {
                     byConstraint("Dependency version enforced by Dependency Locking")
                     byConflictResolution("between versions 1.0 and 1.1")
@@ -165,7 +165,7 @@ dependencies {
 
         then:
         resolve.expectGraph {
-            root(":", ":depLock:") {
+            root {
                 edge("org:foo:1.+", "org:foo:1.0")
                 constraint("org:foo:1.0", "org:foo:1.0") {
                     byConstraint("Dependency version enforced by Dependency Locking")
@@ -214,7 +214,7 @@ dependencies {
 
         then:
         resolve.expectGraph {
-            root(":", ":depLock:") {
+            root {
                 edge("org:foo:1.+", "org:foo:1.0")
                 edge("org:bar:1.+", "org:bar:1.0")
                 constraint("org:foo:1.0", "org:foo:1.0") {
@@ -257,7 +257,7 @@ configurations {
 
         then:
         resolve.expectGraph {
-            root(":", ":depLock:") {
+            root {
                 // Empty result
             }
         }

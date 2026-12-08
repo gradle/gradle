@@ -57,7 +57,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0')
             }
         }
@@ -91,7 +91,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0')
             }
         }
@@ -127,7 +127,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:+', 'org:foo:1.0')
             }
         }
@@ -163,7 +163,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:+', 'org:foo:1.0')
             }
         }
@@ -205,7 +205,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0')
                 module('org:bar:1.0')
             }
@@ -248,7 +248,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0')
                 module('org:bar:1.0')
             }
@@ -291,7 +291,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0')
             }
         }
@@ -380,7 +380,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0')
             }
         }
@@ -411,7 +411,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.1')
             }
         }
@@ -452,7 +452,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.1')
             }
         }
@@ -498,7 +498,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0-SNAPSHOT')
             }
         }
@@ -534,7 +534,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:foo:${snapshotInMaven.publishArtifactVersion}")
             }
         }
@@ -574,7 +574,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 if (unique) {
                     snapshot('org:foo:1.0-SNAPSHOT', snapshotModule.uniqueSnapshotVersion)
                 } else {
@@ -619,7 +619,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:1.+', 'org:foo:1.0-SNAPSHOT')
             }
         }
@@ -647,7 +647,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:latest.release', 'org:foo:1.0')
             }
         }
@@ -676,7 +676,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 snapshot('org:foo:1.0-SNAPSHOT', latestSnapshot.uniqueSnapshotVersion, 'latest.integration')
             }
         }
@@ -729,7 +729,7 @@ class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:1.+', 'org:foo:1.0')
             }
         }

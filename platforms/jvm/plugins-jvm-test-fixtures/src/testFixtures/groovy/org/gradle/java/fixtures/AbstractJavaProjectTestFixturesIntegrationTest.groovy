@@ -396,7 +396,7 @@ hamcrest-core-1.3.jar
 
         then:
         resolve.expectGraph {
-            root(":", ":root:unspecified") {
+            root {
                 module('junit:junit:4.13') {
                     variant('compile') // external POM
                     module("org.hamcrest:hamcrest-core:1.3")
@@ -419,7 +419,7 @@ hamcrest-core-1.3.jar
 
         then:
         resolve.expectGraph {
-            root(":", ":root:unspecified") {
+            root {
                 module('junit:junit:4.13') {
                     variant('runtime') // external POM
                     module("org.hamcrest:hamcrest-core:1.3")

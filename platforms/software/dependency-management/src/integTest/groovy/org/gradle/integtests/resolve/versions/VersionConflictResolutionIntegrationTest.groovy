@@ -198,7 +198,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph(":tool") {
-            root(":tool", "test:tool:") {
+            root {
                 project(":api", "test:api:") {
                     variant("runtimeElements")
                     edge("org:foo:1.3.3", "org:foo:1.4.4").byConflictResolution("between versions 1.4.4 and 1.3.3")
@@ -240,7 +240,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", "org:test:1.0") {
+            root {
                 module("org:bar:1.0") {
                     edge("org:foo:1.3.3", "org:foo:1.4.4").byConflictResolution("between versions 1.4.4 and 1.3.3")
                 }
@@ -285,7 +285,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:one:1.0") {
                     edge("org:control:1.0", "org:control:1.2") {
                         byConflictResolution("between versions 1.2 and 1.0")
@@ -330,7 +330,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:external:1.2").byConflictResolution("between versions 1.2 and 1.0")
                 module("org:dep:2.2") {
                     edge("org:external:1.0", "org:external:1.2")
@@ -368,7 +368,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:child:2") {
                     byConflictResolution("between versions 2 and 1")
                 }
@@ -409,7 +409,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:external:1.2", "org:external:1.4") {
                     byConflictResolution("between versions 1.2 and 1.4")
                 }
@@ -475,7 +475,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:external:1.2", "org:external:1.4") {
                     byConflictResolution("between versions 1.4 and 1.2")
                 }
@@ -546,7 +546,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph(":tool") {
-            root(":tool", "test:tool:") {
+            root {
                 project(":api", "test:api:") {
                     edge("org:foo:1.4.4", "org:foo:1.4.9") {
                         forced()
@@ -606,7 +606,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:someArtifact:1.0") {
                     module("org:foo:1.3.0")
                 }
@@ -654,7 +654,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1.0", "org:a:2.0")
                 module("org:a:2.0") {
                     variant("default")
@@ -716,7 +716,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:in-conflict:1.0", "org:in-conflict:2.0") {
                         byConflictResolution("between versions 2.0 and 1.0")
@@ -840,7 +840,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", "org:test:1.3") {
+            root {
                 module("org:other:1.7") {
                     module("org:test:1.2")
                 }
@@ -875,7 +875,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", "org:test:1.3") {
+            root {
                 module("org:other:1.7") {
                     module("org:test:2.1")
                 }
@@ -916,7 +916,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:2") {
                     byConflictResolution("between versions 2 and 1")
                 }
@@ -1037,7 +1037,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[2,6]", "org:leaf:6") {
                         byReason("didn't match versions 10, 9, 8, 7")
@@ -1080,7 +1080,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[2,6]", "org:leaf:5") {
                         byReason("didn't match versions 10, 9, 8, 7")
@@ -1124,7 +1124,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[2,6]", "org:leaf:6") {
                         byReason("didn't match versions 10, 9, 8, 7")
@@ -1167,7 +1167,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[2,6]", "org:leaf:5") {
                         byReason("didn't match versions 10, 9, 8, 7")
@@ -1221,7 +1221,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[2,6]", "org:leaf:5") {
                         notRequested()
@@ -1273,7 +1273,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[2,3]", "org:leaf:8") {
                         notRequested()
@@ -1389,7 +1389,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[2,6]", "org:leaf:8") {
                         notRequested()
@@ -1484,7 +1484,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[1,12]", "org:leaf:7") {
                         byReason("didn't match versions 12, 11")
@@ -1535,7 +1535,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[2,6]", "org:leaf:6") {
                         byReason("didn't match versions 10, 9, 8, 7")
@@ -1576,7 +1576,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[1.2,1.6]", "org:leaf:1.10") {
                         byConflictResolution("between versions 1.6 and 1.10")
@@ -1677,7 +1677,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[2,6]", "org:leaf:6") {
                         byReason("didn't match versions 10, 9, 8, 7")
@@ -1732,7 +1732,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge("org:leaf:[1,8]", "org:leaf:6") {
                         notRequested()
@@ -1783,7 +1783,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1.0", "org:a:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                     edge("org:e:[4,8]", "org:e:8") {
@@ -1832,7 +1832,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1.0", "org:a:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                 }
@@ -1880,7 +1880,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1.0", "org:a:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                     module("org:c:2.0") {
@@ -1926,7 +1926,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1.0", "org:a:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                 }
@@ -1969,7 +1969,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:[1,3]", "org:a:3") {
                     notRequested()
                     byReason("didn't match version 4")
@@ -2017,7 +2017,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1")
                 edge("org:b:1", "org:b:2") {
                     byConflictResolution("between versions 2 and 1")
@@ -2059,7 +2059,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1", "org:a:2") {
                     byConflictResolution("between versions 2 and 1")
                 }
@@ -2104,7 +2104,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:bar:1.1') {
                     module('org:baz:1.1') {
                         module('org:foo:1.1')
@@ -2574,7 +2574,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("com.netflix.eureka:eureka-client:2.0.1") {
                     module("com.netflix.netflix-commons:netflix-eventbus:0.3.0")
                 }
@@ -2641,7 +2641,7 @@ parentFirst
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:1.0", "org:foo:2.0") {
                     byReason("conflict resolution: between versions 2.0 and 1.0")
                 }

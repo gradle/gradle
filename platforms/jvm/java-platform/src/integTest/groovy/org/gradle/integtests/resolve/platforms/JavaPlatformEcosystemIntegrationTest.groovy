@@ -63,7 +63,7 @@ class JavaPlatformEcosystemIntegrationTest extends AbstractHttpDependencyResolut
 
         then:
         resolve.expectGraph {
-            root(":", "org.gradle.bugs:test:1.9") {
+            root {
                 module("org:foo:1.0") {
                     variant("platform-runtime", [
                         'org.gradle.category': 'platform',

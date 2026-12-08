@@ -59,7 +59,7 @@ class IvyDynamicRevisionMultiRepoResolveIntegrationTest extends AbstractDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:projectA:latest.milestone", "org.test:projectA:1.1") {
                     notRequested()
                     byReason("didn't match version 1.2")
@@ -73,7 +73,7 @@ class IvyDynamicRevisionMultiRepoResolveIntegrationTest extends AbstractDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:projectA:latest.milestone", "org.test:projectA:1.3")
             }
         }

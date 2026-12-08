@@ -71,7 +71,7 @@ class ExclusiveRepositoryContentFilteringIntegrationTest extends AbstractHttpDep
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0')
                 module('other:bar:2.0')
             }
@@ -131,7 +131,7 @@ class ExclusiveRepositoryContentFilteringIntegrationTest extends AbstractHttpDep
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0')
                 module('other:bar:2.0')
             }
@@ -194,7 +194,7 @@ class ExclusiveRepositoryContentFilteringIntegrationTest extends AbstractHttpDep
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0')
                 module('other:bar:2.0')
             }
@@ -249,7 +249,7 @@ class ExclusiveRepositoryContentFilteringIntegrationTest extends AbstractHttpDep
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0')
                 module('other:bar:2.0')
             }

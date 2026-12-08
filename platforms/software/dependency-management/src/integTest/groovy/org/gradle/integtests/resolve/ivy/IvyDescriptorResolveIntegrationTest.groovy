@@ -69,7 +69,7 @@ task check {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45") {
                     module("org.gradle.111:module_111:v_111")
                 }
@@ -119,7 +119,7 @@ task check {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45") {
                     module("org.gradle.dep:dep_module:1.1")
                 }
@@ -133,7 +133,7 @@ task check {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45") {
                     module("org.gradle.dep:dep_module:1.1")
                 }
@@ -179,7 +179,7 @@ task check {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45") {
                     module("org.gradle.dep:dep_module:1.1")
                 }
@@ -193,7 +193,7 @@ task check {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45") {
                     module("org.gradle.dep:dep_module:1.1")
                 }

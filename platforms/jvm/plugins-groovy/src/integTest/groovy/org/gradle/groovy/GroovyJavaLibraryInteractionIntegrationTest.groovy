@@ -77,7 +77,7 @@ class GroovyJavaLibraryInteractionIntegrationTest extends AbstractDependencyReso
 
         then:
         resolve.expectGraph(":javaLib") {
-            root(":javaLib", "org.test:javaLib:1.0") {
+            root {
                 project(":groovyLib", "org.test:groovyLib:1.0") {
                     variant("apiElements", [
                         'org.gradle.category': 'library',
@@ -169,7 +169,7 @@ class GroovyJavaLibraryInteractionIntegrationTest extends AbstractDependencyReso
 
         then:
         resolve.expectGraph(":javaLib") {
-            root(":javaLib", "org.test:javaLib:1.0") {
+            root {
                 project(":groovyLib", "org.test:groovyLib:1.0") {
                     variant("runtimeElements", [
                         'org.gradle.category': 'library',

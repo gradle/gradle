@@ -149,7 +149,7 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
         succeeds 'checkDep'
         def expectedLibraryAttributes = expectedJavaLibraryAttributes(useMaven() || gradleMetadataPublished)
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org.test:moduleA:1.0') {
                     variant('jdk8Runtime', expectedLibraryAttributes)
                     artifact(classifier: 'jdk8')
@@ -192,7 +192,7 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
         succeeds 'checkDep'
         def expectedLibraryAttributes = ['org.gradle.jvm.version': "8", 'org.gradle.status': useIvy() ? 'integration' : 'release'] // the Java library attributes are not transferred
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org.test:moduleA:1.0') {
                     variant('jdk8Runtime', expectedLibraryAttributes)
                     artifact(classifier: 'jdk8')
@@ -271,7 +271,7 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
         def allFilesVariant = gradleMetadataPublished ? 'apiElementsWithMetadata' : 'compileWithMetadata'
         def hasModuleFile = gradleMetadataPublished
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org.test:moduleA:1.0') {
                     variant(allFilesVariant, ['org.gradle.status': 'release', 'org.gradle.usage': 'java-api', 'org.gradle.libraryelements': 'jar',
                                             'org.gradle.category': 'documentation', 'org.gradle.docstype': 'all-files'])
@@ -327,7 +327,7 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
         then:
         succeeds 'checkDep'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org.test:moduleA:1.0:runtime') {
                     artifact()
                     artifact(classifier: 'extraFeature')
@@ -386,7 +386,7 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
         succeeds 'checkDep'
         def expectedVariantAttributes = ['howspecial': 'very', 'org.gradle.status': useIvy() ? 'integration' : 'release']
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org.test:moduleA:1.0') {
                     variant('very-special-variant', expectedVariantAttributes)
                     artifact(classifier: 'special-data')
@@ -596,7 +596,7 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
         succeeds 'checkDep'
         def expectedVariantAttributes = expectedJavaLibraryAttributes(true) + ['org.gradle.usage': usageAttribute]
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org.test:moduleA:1.0') {
                     variant(varianName, expectedVariantAttributes)
                     module('org.test:moduleB:1.0') {
@@ -687,7 +687,7 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
         succeeds 'checkDep'
         def expectedVariantAttributes = expectedJavaLibraryAttributes(true) + ['org.gradle.usage': usageAttribute]
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org.test:moduleA:1.0') {
                     variant(varianName, expectedVariantAttributes)
                     module('org.test:moduleB:1.0') {
@@ -742,7 +742,7 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
         then:
         succeeds 'checkDep'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org.test:moduleA:1.0') {
                     artifact(type: 'jar')
                     artifact(classifier: 'extraFeature')
@@ -790,7 +790,7 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
         then:
         succeeds 'checkDep'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org.test:moduleA:1.0') {
                     artifact(type: 'notJar')
                     artifact(classifier: 'extraFeature')
@@ -829,7 +829,7 @@ class VariantFilesMetadataRulesIntegrationTest extends AbstractModuleDependencyR
         then:
         succeeds 'checkDep'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org.test:moduleA:1.0') {
                     artifact(type: 'notJar')
                 }

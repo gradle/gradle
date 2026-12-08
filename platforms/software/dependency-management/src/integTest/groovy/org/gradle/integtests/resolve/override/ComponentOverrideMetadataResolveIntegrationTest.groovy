@@ -61,7 +61,7 @@ class ComponentOverrideMetadataResolveIntegrationTest extends AbstractModuleDepe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:foo', 'org:foo:1.0') {
                     byConstraint()
                     artifact(type: 'distribution-tgz')
@@ -109,7 +109,7 @@ class ComponentOverrideMetadataResolveIntegrationTest extends AbstractModuleDepe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:foo', 'org:foo:1.0') {
                     byConstraint()
                     artifact(name: artifactName, type: 'distribution-tgz')

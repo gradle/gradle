@@ -301,7 +301,7 @@ baz:1.0 requested
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.test:a:1.0:runtime') {
                     edge('org.test:leaf:0.9', 'org.test:leaf:1.1')
                         .byConflictResolution("between versions 1.1 and 1.0") // conflict with the version requested by 'b'

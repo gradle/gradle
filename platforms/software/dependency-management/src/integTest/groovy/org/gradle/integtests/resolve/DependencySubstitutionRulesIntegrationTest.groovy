@@ -73,7 +73,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 module("org.stuff:foo:2.0") {
                     edge("org.utils:api:1.5", "org.utils:api:1.5") {
                         selectedByRule()
@@ -120,7 +120,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 module("org.stuff:foo:2.0") {
                     edge("org.utils:impl:1.3", "org.utils:impl:1.5") {
                         selectedByRule()
@@ -162,7 +162,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org.utils:impl:1.3", "org.utils:impl:1.5") {
                     selectedByRule()
                     module("org.utils:api:1.5").selectedByRule()
@@ -202,7 +202,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org.utils:impl:1.3", "org.utils:impl:1.5") {
                     selectedByRule()
                     module("org.utils:api:1.5").selectedByRule()
@@ -241,7 +241,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org.utils:impl:1.3", "org.utils:impl:1.3") {
                     selectedByRule()
                     forced()
@@ -282,7 +282,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org.utils:impl:1.3", "org.utils:impl:1.5") {
                     forced()
                     edge("org.utils:api:1.5", "org.utils:api:1.6") {
@@ -327,7 +327,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org.utils:api:1.3", "org.utils:api:1.5").selectedByRule()
             }
         }
@@ -358,7 +358,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph(":impl") {
-            root(":impl", "depsub:impl:") {
+            root {
                 edge("org.utils:api:1.5", ":api", "depsub:api:") {
                     variant("runtimeElements")
                     selectedByRule()
@@ -458,7 +458,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
         notExecuted ":api:jar"
 
         resolve.expectGraph(":impl") {
-            root(":impl", "depsub:impl:") {
+            root {
                 edge("project ':api'", "org.utils:api:1.5") {
                     selectedByRule()
                 }
@@ -502,7 +502,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph(":test") {
-            root(":test", "depsub:test:") {
+            root {
                 module("org.utils:impl:1.5") {
                     edge("org.utils:api:1.5", ":api", "depsub:api:") {
                         variant("runtimeElements")
@@ -547,7 +547,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph(":impl") {
-            root(":impl", "depsub:impl:") {
+            root {
                 edge("org.utils:api:1.5", ":api", "depsub:api:") {
                     selectedByRule()
                 }
@@ -583,7 +583,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph(":impl") {
-            root(":impl", "depsub:impl:") {
+            root {
                 edge("org.utils:api:1.5", ":api", "depsub:api:") {
                     forced()
                     selectedByRule()
@@ -649,7 +649,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph(":impl") {
-            root(":impl", "depsub:impl:") {
+            root {
                 edge("org.utils:api:1.5", ":api", "depsub:api:") {
                     variant('runtimeElements')
                     selectedByRule()
@@ -685,7 +685,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph(":test") {
-            root(":test", "depsub:test:") {
+            root {
                 edge("org.utils:impl:1.5", ":impl", "depsub:impl:") {
                     selectedByRule()
                 }
@@ -747,7 +747,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph(":impl") {
-            root(":impl", "depsub:impl:") {
+            root {
                 module("org.utils:api:2.0")
                 edge("project ':api'", "org.utils:api:2.0").byConflictResolution("between versions 2.0 and 1.6").selectedByRule()
             }
@@ -799,7 +799,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph(":impl") {
-            root(":impl", "depsub:impl:") {
+            root {
                 edge("org.utils:dep1:1.5", "org.utils:dep1:2.0") {
                     byConflictResolution("between versions 1.6 and 2.0")
                     selectedByRule()
@@ -840,7 +840,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 module("org.utils:b:1.3") {
                     edge("org.utils:a:1.3", "org.utils:a:1.4").selectedByRule().byConflictResolution("between versions 1.4 and 1.3")
                 }
@@ -872,7 +872,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 module("org.utils:b:1.3") {
                     module("org.utils:a:1.3")
                 }
@@ -906,7 +906,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org.utils:api:default", "org.utils:api:1.3").selectedByRule()
             }
         }
@@ -935,7 +935,7 @@ class DependencySubstitutionRulesIntegrationTest extends AbstractIntegrationSpec
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 module("org.utils:impl:1.3") {
                     edge("org.utils:api:default", "org.utils:api:1.3").selectedByRule()
                 }
@@ -1168,7 +1168,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org.utils:a:1.2", "org.utils:b:2.1").selectedByRule().byConflictResolution("between versions 2.1 and 2.0")
                 edge("org.utils:b:2.0", "org.utils:b:2.1")
             }
@@ -1203,7 +1203,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:a:1.0", "org:a:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                     module("org:c:1.0")
@@ -1242,7 +1242,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:a:1.0", "org:a:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                     module("org:c:1.0")
@@ -1300,7 +1300,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:a:1.0", "org:c:2.0") {
                     selectedByRule()
                     byConflictResolution("between versions 2.0 and 1.1")
@@ -1385,7 +1385,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge("org:a:1.0", "org:a:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                     module("org:c:1.0")
@@ -1431,7 +1431,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 project(':sub', 'org.test:sub:0.0.1') {
                     variant('runtimeElements')
                     selectedByRule()
@@ -1499,7 +1499,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge('org:lib:1.0', 'org:lib:1.1') {
                     selectedByRule()
                     byConflictResolution("between versions 1.1 and 1.0")
@@ -1571,7 +1571,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 edge('org:lib:1.0', 'org:lib:1.1') {
                     artifact(classifier: 'classy')
                     forced()
@@ -1629,7 +1629,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 module("org:platform:1.0") {
                     noArtifacts()
                 }
@@ -1688,7 +1688,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 module("com.external:libB:1.0") {
                     edge("com.external:libC:1.0", ":libC", "depsub:libC:") {
                         selectedByRule()
@@ -1734,7 +1734,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 module("org:foo:1.0")
             }
         }
@@ -1775,7 +1775,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":depsub:") {
+            root {
                 module("org:foo:1.0")
             }
         }

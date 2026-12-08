@@ -805,16 +805,11 @@ class ResolveTestFixture {
 
         /**
          * Defines the root node of the graph. The closure delegates to a {@link NodeBuilder} instance that represents the root node.
-         *
-         * @param projectPath The path of the project to which the graph belongs.
-         * @param moduleVersion The module version for this project.
          */
-        def root(String projectPath, String moduleVersion, @DelegatesTo(NodeBuilder) Closure cl) {
+        def root(@DelegatesTo(NodeBuilder) Closure cl) {
             if (this.root != null) {
                 throw new IllegalStateException("Root node is already defined")
             }
-            // TODO: The root is an adhoc component, without the project's path or module coordinates.
-            //  Remove these parameters from all callers.
             this.root = node("root", null, null, [:])
             cl.resolveStrategy = Closure.DELEGATE_ONLY
             cl.delegate = this.root

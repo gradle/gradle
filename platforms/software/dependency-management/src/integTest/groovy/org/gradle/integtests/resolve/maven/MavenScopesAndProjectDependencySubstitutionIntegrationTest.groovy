@@ -86,7 +86,7 @@ class MavenScopesAndProjectDependencySubstitutionIntegrationTest extends Abstrac
         expect:
         succeeds 'child1:checkDeps'
         resolve.expectGraph(":child1") {
-            root(':child1', 'testproject:child1:') {
+            root {
                 module('org.test:maven:1.0') {
                     edge('org.test:replaced:1.0', ':child2', 'testproject:child2:') {
                         noArtifacts()
@@ -132,7 +132,7 @@ class MavenScopesAndProjectDependencySubstitutionIntegrationTest extends Abstrac
         expect:
         succeeds 'child1:checkDeps'
         resolve.expectGraph(":child1") {
-            root(':child1', 'testproject:child1:') {
+            root {
                 module('org.test:maven:1.0') {
                     edge('org.test:replaced:1.0', ':child2', 'testproject:child2:') {
                         selectedByRule()
@@ -181,7 +181,7 @@ class MavenScopesAndProjectDependencySubstitutionIntegrationTest extends Abstrac
         expect:
         succeeds 'child1:checkDeps'
         resolve.expectGraph(":child1") {
-            root(':child1', 'testproject:child1:') {
+            root {
                 module('org.test:maven:1.0') {
                     variant('runtime')
                     edge('org.test:replaced:1.0', ':child2', 'testproject:child2:') {
@@ -228,7 +228,7 @@ class MavenScopesAndProjectDependencySubstitutionIntegrationTest extends Abstrac
         expect:
         succeeds 'child1:checkDeps'
         resolve.expectGraph(":child1") {
-            root(':child1', 'testproject:child1:') {
+            root {
                 module('org.test:maven:1.0') {
                     variant('runtime')
                     edge('org.test:replaced:1.0', ':child2', 'testproject:child2:') {

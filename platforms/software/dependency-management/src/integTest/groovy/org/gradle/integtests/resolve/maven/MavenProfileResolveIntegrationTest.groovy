@@ -88,7 +88,7 @@ dependencies { compile 'groupA:artifactA:1.2' }
 
         then:
         resolve.expectGraph {
-            root(":", ":test:unspecified") {
+            root {
                 module("groupA:artifactA:1.2") {
                     module("groupB:artifactB:1.4")
                 }
@@ -165,7 +165,7 @@ dependencies { compile 'groupA:artifactA:1.2' }
 
         then:
         resolve.expectGraph {
-            root(":", ":test:unspecified") {
+            root {
                 module("groupA:artifactA:1.2") {
                     module("groupB:artifactB:1.4")
                 }
@@ -227,7 +227,7 @@ dependencies { compile 'groupA:artifactA:1.2' }
 
         then:
         resolve.expectGraph {
-            root(":", ":test:unspecified") {
+            root {
                 module("groupA:artifactA:1.2") {
                     module("groupB:artifactB:1.4")
                 }
@@ -293,7 +293,7 @@ dependencies { compile 'groupA:artifactA:1.2' }
 
         then:
         resolve.expectGraph {
-            root(":", ":test:unspecified") {
+            root {
                 module("groupA:artifactA:1.2") {
                     module("groupB:artifactB:1.4")
                 }
@@ -355,7 +355,7 @@ dependencies { compile 'groupA:artifactA:1.2' }
 
         then:
         resolve.expectGraph {
-            root(":", ":test:unspecified") {
+            root {
                 module("groupA:artifactA:1.2") {
                     module("groupB:artifactB:1.4")
                 }
@@ -427,7 +427,7 @@ dependencies { compile 'groupA:artifactA:1.2' }
 
         then:
         resolve.expectGraph {
-            root(":", ":test:unspecified") {
+            root {
                 module("groupA:artifactA:1.2") {
                     module("groupB:artifactB:1.5")
                 }
@@ -491,7 +491,7 @@ dependencies { compile 'groupA:artifactA:1.2' }
 
         then:
         resolve.expectGraph {
-            root(":", ":test:unspecified") {
+            root {
                 module("groupA:artifactA:1.2") {
                     module("groupB:artifactB:1.4")
                 }
@@ -560,7 +560,7 @@ dependencies { compile 'groupA:artifactA:1.2' }
 
         then:
         resolve.expectGraph {
-            root(":", ":test:unspecified") {
+            root {
                 module("groupA:artifactA:1.2") {
                     module("groupB:artifactB:1.4")
                 }

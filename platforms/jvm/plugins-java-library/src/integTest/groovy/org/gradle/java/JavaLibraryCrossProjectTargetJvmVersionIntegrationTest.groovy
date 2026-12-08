@@ -98,7 +98,7 @@ class JavaLibraryCrossProjectTargetJvmVersionIntegrationTest extends AbstractInt
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(':producer', 'test:producer:') {
                     variant(expected, [
                             'org.gradle.dependency.bundling': 'external',
@@ -156,7 +156,7 @@ class JavaLibraryCrossProjectTargetJvmVersionIntegrationTest extends AbstractInt
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(':producer', 'test:producer:') {
                     variant("apiElements", [
                             'org.gradle.category': 'library',

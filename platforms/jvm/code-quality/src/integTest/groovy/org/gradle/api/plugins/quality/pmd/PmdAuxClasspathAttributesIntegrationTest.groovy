@@ -84,7 +84,7 @@ class PmdAuxClasspathAttributesIntegrationTest extends AbstractIntegrationSpec i
 
         then:
         new ResolveTestFixture(testDirectory).expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:producer:1.0") {
                     variant("runtimeElementsHigher", [
                         'org.gradle.dependency.bundling': 'external',

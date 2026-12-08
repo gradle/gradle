@@ -110,7 +110,7 @@ class DependencyConstraintsBugsIntegrationTest extends AbstractHttpDependencyRes
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo", "org:foo:1.1") {
                     byConstraint()
                 }
@@ -182,7 +182,7 @@ class DependencyConstraintsBugsIntegrationTest extends AbstractHttpDependencyRes
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:first:1.0", "org:first:2.0") {
                     byConstraint()
                     byConflictResolution("between versions 2.0 and 1.0")
@@ -301,7 +301,7 @@ class DependencyConstraintsBugsIntegrationTest extends AbstractHttpDependencyRes
         // upgraded:2 is only selected because of the constraint of constrainer:3, which is cut off from the root. The
         // cycle keeps constrainer:3 in the graph, but its constraint on pending is never applied.
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:upgraded:1", "org:upgraded:2") {
                     byConstraint()
                     byConflictResolution("between versions 2 and 1")
@@ -372,7 +372,7 @@ class DependencyConstraintsBugsIntegrationTest extends AbstractHttpDependencyRes
         then:
         // upgraded:3 is only selected because of the constraint of the project, which is cut off from the root
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:lib:1") {
                     edge("org:upgraded:2", "org:upgraded:3") {
                         byConstraint()

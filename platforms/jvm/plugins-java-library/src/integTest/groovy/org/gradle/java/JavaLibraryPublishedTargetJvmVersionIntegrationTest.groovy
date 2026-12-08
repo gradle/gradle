@@ -119,7 +119,7 @@ class JavaLibraryPublishedTargetJvmVersionIntegrationTest extends AbstractHttpDe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:producer:1.0') {
                     variant(expected, [
                             'org.gradle.dependency.bundling': 'external',

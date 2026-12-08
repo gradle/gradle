@@ -56,7 +56,7 @@ class NonUniqueSnapshotVersionsReadOnlyCacheDependencyResolutionTest extends Abs
 
         then:
         resolve.expectGraph {
-            root(':', 'org.gradle:ro-test:20') {
+            root {
                 module('org.module:core:1.0-SNAPSHOT')
             }
         }

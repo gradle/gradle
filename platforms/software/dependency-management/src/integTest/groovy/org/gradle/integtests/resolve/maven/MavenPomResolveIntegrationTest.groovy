@@ -77,7 +77,7 @@ class MavenPomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("groupA:projectA:1.2") {
                     noArtifacts()
                     module("newGroupA:projectA:1.2") // relocation is treated as a dependency in the graph
@@ -133,14 +133,14 @@ class MavenPomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
         // have to run twice to trigger the failure, to parse the descriptor from the cache
         succeeds ":checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:artifact:1.0")
             }
         }
 
         succeeds ":checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:artifact:1.0")
             }
         }
@@ -203,7 +203,7 @@ class MavenPomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
         expect:
         succeeds "retrieve", "checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("groupA:artifactA:2.0") {
                     artifact(type: "pom")
                 }
@@ -254,7 +254,7 @@ class MavenPomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
         expect:
         succeeds "retrieve", "checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("groupA:artifactA:1.0") {
                     artifact(type: "pom")
                 }

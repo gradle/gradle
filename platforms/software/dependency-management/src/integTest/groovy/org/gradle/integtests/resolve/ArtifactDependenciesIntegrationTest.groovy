@@ -45,7 +45,7 @@ class ArtifactDependenciesIntegrationTest extends AbstractDependencyResolutionTe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:projectA:1.2") {
                     variant("api")
                     module("test:projectB:1.5") {
@@ -60,7 +60,7 @@ class ArtifactDependenciesIntegrationTest extends AbstractDependencyResolutionTe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:projectA:1.2") {
                     variant("api")
                     module("test:projectB:1.5") {
@@ -94,7 +94,7 @@ class ArtifactDependenciesIntegrationTest extends AbstractDependencyResolutionTe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:projectA:1.2") {
                     edge("test:projectB:1.5", "test:projectB:2.1.5")
                 }
@@ -109,7 +109,7 @@ class ArtifactDependenciesIntegrationTest extends AbstractDependencyResolutionTe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:projectA:2.0") {
                     module("test:projectB:2.1.5") {
                         byConflictResolution("between versions 2.1.5 and 1.5")
@@ -124,7 +124,7 @@ class ArtifactDependenciesIntegrationTest extends AbstractDependencyResolutionTe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("test:projectA:1.2", "test:projectA:2.0") {
                     byConflictResolution("between versions 2.0 and 1.2")
                     module("test:projectB:2.1.5")
@@ -148,7 +148,7 @@ class ArtifactDependenciesIntegrationTest extends AbstractDependencyResolutionTe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:projectA:1.2") {
                     module("test:projectB:1.5") {
                         module("test:projectA:1.2")
@@ -169,7 +169,7 @@ class ArtifactDependenciesIntegrationTest extends AbstractDependencyResolutionTe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("test:projectA:1.+", "test:projectA:1.2") {
                     edge("test:projectB:latest.release", "test:projectB:1.5")
                 }
@@ -459,7 +459,7 @@ tasks.register("test", CheckArtifacts) {
 
         then:
         resolve.expectGraph(":a") {
-            root(":a", "test:a:") {
+            root {
                 module("org.gradle.test:external1:1.0") {
                     artifact(classifier: "classifier1")
                 }
@@ -472,7 +472,7 @@ tasks.register("test", CheckArtifacts) {
 
         then:
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 module("org.gradle.test:external1:1.0") {
                     artifact(classifier: "classifier2")
                 }
@@ -661,7 +661,7 @@ task test {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle.test:external1:1.0") {
                     module("org.gradle.test:one:1.0")
                 }
@@ -673,7 +673,7 @@ task test {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle.test:external1:1.0")
             }
         }
@@ -683,7 +683,7 @@ task test {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle.test:external1:1.0")
                 module("org.gradle.test:two:1.0")
             }
@@ -694,7 +694,7 @@ task test {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle.test:external1:1.0") {
                     module("org.gradle.test:one:1.0")
                 }
@@ -706,7 +706,7 @@ task test {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle.test:external1:1.0") {
                     artifact()
                     artifact(classifier: "classifier")
@@ -808,7 +808,7 @@ task test {
 
         then:
         resolve.expectGraph {
-            root(":", "org.test:test:1.2") {
+            root {
                 project(":", "org.test:test:1.2") {
                     variant("default")
                     artifact(name: '2', fileName: '2.jar')

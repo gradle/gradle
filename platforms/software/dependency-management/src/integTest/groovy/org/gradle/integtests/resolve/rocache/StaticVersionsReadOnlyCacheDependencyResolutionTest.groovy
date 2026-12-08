@@ -42,7 +42,7 @@ class StaticVersionsReadOnlyCacheDependencyResolutionTest extends AbstractReadOn
 
         then:
         resolve.expectGraph {
-            root(':', 'org.gradle:ro-test:20') {
+            root {
                 module('org.readonly:core:1.0')
             }
         }
@@ -72,7 +72,7 @@ class StaticVersionsReadOnlyCacheDependencyResolutionTest extends AbstractReadOn
 
         then:
         resolve.expectGraph {
-            root(':', 'org.gradle:ro-test:20') {
+            root {
                 module('org.readonly:core:1.0')
                 module('org.other:other:1.0')
             }
@@ -111,7 +111,7 @@ class StaticVersionsReadOnlyCacheDependencyResolutionTest extends AbstractReadOn
 
         then:
         resolve.expectGraph {
-            root(':', 'org.gradle:ro-test:20') {
+            root {
                 edge('org.readonly:core:+', 'org.readonly:core:1.0')
             }
         }

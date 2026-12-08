@@ -60,7 +60,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:test:1.0')
             }
         }
@@ -98,7 +98,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:test', 'org:test:1.0') {
                     byConstraint()
                 }
@@ -304,7 +304,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         then:
         Map<String, String> attributes = withDefaultStatus(expectedAttributes)
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:test:1.0') {
                     variant(expectedVariant, attributes)
                 }
@@ -582,7 +582,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         then:
         Map<String, String> attributes = withDefaultStatus(expectedAttributes)
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:test:1.0') {
                     variant(expectedVariant, attributes)
                 }
@@ -685,7 +685,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:test:1.0') {
                     variant('api', ['org.gradle.status': status, 'org.gradle.usage': 'java-api', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library', custom: 'c1'])
                 }
@@ -773,7 +773,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         then:
         Map<String, String> attributes = withDefaultStatus(expectedAttributes)
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:test:1.0') {
                     variant(expectedVariant, attributes)
                 }
@@ -827,7 +827,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         then:
         Map<String, String> attributes = withDefaultStatus(expectedAttributes)
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:test', 'org:test:1.0') {
                     byConstraint()
                     variant(expectedVariant, attributes)
@@ -884,7 +884,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         then:
         Map<String, String> attributes = withDefaultStatus(expectedAttributes)
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:test:1.0') {
                     byConstraint()
                     variant(expectedVariant, attributes)
@@ -1052,7 +1052,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         then:
         Map<String, String> attributes = withDefaultStatus(expectedAttributes)
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:directA:1.0') {
                     module('org:testA:1.0') {
                         variant(expectedVariant, attributes)
@@ -1195,7 +1195,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         then:
         Map<String, String> attributes = withDefaultStatus(expectedAttributes)
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:directA:1.0') {
                     module('org:transitiveA:1.0') {
                         module('org:testA:1.0') {
@@ -1301,7 +1301,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:directA:1.0') {
                     variant(expectedDirectVariant, ['org.gradle.status': status, 'org.gradle.usage': "java-${expectedDirectVariant}", 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library', custom: configurationAttributeValue])
                     module('org:transitiveA:1.0') {
@@ -1391,7 +1391,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:directA:1.0') {
                     variant(expectedDirectVariant, ['org.gradle.status': status, 'org.gradle.usage': "java-${expectedDirectVariant}", 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library', custom: configurationAttributeValue])
                     module('org:transitiveA:1.0') {
@@ -1498,7 +1498,7 @@ class DependenciesAttributesIntegrationTest extends AbstractModuleDependencyReso
         if (shouldSucceed) {
             String status = defaultStatus()
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     module("org:library:1.0") {
                         variant("runtime", ["org.gradle.status": status, "org.gradle.usage": "java-runtime", "org.gradle.libraryelements": "jar", "org.gradle.category": "library"])
                         module("org:producer:1.0") {

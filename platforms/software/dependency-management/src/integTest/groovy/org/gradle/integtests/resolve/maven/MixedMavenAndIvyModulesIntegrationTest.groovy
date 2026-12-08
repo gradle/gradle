@@ -79,7 +79,7 @@ dependencies {
         expect:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module('org.test:maven:1.0:runtime') {
                     module('org.test:ivy:1.0') {
                         artifact(name: 'in-default')
@@ -123,7 +123,7 @@ dependencies {
         expect:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module('org.test:maven:1.0') {
                     variant('runtime')
                     module('org.test:ivy:1.0') {
@@ -163,7 +163,7 @@ dependencies {
         expect:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module('org.test:maven:1.0:runtime') {
                     module('org.test:ivy:1.0') {
                         module('org.test:in-default:1.0') {
@@ -204,7 +204,7 @@ dependencies {
         expect:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module('org.test:ivy:1.0') {
                     module('org.test:maven:1.0') {
                         module('org.test:m1:1.0')
@@ -252,7 +252,7 @@ configurations.conf.resolutionStrategy.force('org.test:ivy:1.2')
         expect:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module('org.test:maven:1.0') {
                     variant('runtime')
                     edge('org.test:ivy:1.0', 'org.test:ivy:1.2') {
@@ -306,7 +306,7 @@ dependencies {
         expect:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module('org.test:maven:1.0:runtime') {
                     edge('org.test:ivy:1.+', 'org.test:ivy:1.2') {
                         artifact(name: 'in-default')
@@ -342,7 +342,7 @@ dependencies {
         expect:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module('org.test:m4:1.0:runtime') {
                     module('org.test:m3:1.0') {
                         module('org.test:m2:1.0:runtime') {

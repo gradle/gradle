@@ -123,7 +123,7 @@ my-lib = {group = "org.gradle.test", name="lib", version.require="1.0"}
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
             }
         }
@@ -155,7 +155,7 @@ my-lib = {group = "org.gradle.test", name="lib", version.require="1.0"}
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.1')
             }
         }
@@ -191,7 +191,7 @@ myBundle = ["lib", "lib2"]
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
                 module('org.gradle.test:lib2:1.0')
             }
@@ -229,7 +229,7 @@ myBundle = ["lib", "lib2"]
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
                 module('org.gradle.test:lib2:1.0')
             }
@@ -270,7 +270,7 @@ myBundle = ["lib", "lib2"]
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.1')
                 module('org.gradle.test:lib2:1.1')
             }
@@ -313,7 +313,7 @@ lib = {group = "org.gradle.test", name="lib", version.require="1.0"}
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(":other", "test:other:") {
                     module('org.gradle.test:lib:1.0')
                 }
@@ -408,7 +408,7 @@ build-src-lib="org.gradle.test:buildsrc-lib:1.0"
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
             }
         }
@@ -460,7 +460,7 @@ from-included="org.gradle.test:other:1.1"
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("com.acme:included:1.0", ":included", "com.acme:included:zloubi") {
                     compositeSubstitute()
                     variant("runtimeElements")
@@ -504,7 +504,7 @@ my-lib = {group = "org.gradle.test", name="lib", version.require="1.0"}
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
                 module('org.gradle.test:other:1.0')
             }
@@ -543,7 +543,7 @@ my-lib = {group = "org.gradle.test", name="lib", version.require="1.1"}
         then:
         outputContains "Duplicate entry for alias 'my.lib': dependency {group='org.gradle.test', name='lib', version='1.0'} is replaced with dependency {group='org.gradle.test', name='lib', version='1.1'}"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.1')
             }
         }
@@ -639,7 +639,7 @@ my-lib = {group = "org.gradle.test", name="lib", version.require="1.0"}
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
             }
         }
@@ -677,7 +677,7 @@ my-other-lib = {group = "org.gradle.test", name="lib2", version.ref="rich"}
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
                 edge('org.gradle.test:lib2:{strictly [1.0, 2.0]; prefer 1.1}', 'org.gradle.test:lib2:1.1')
             }
@@ -751,7 +751,7 @@ other-bundle = ["my-lib", "my-lib2"]
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
                 module('org.gradle.test:lib2:1.0')
             }
@@ -1025,7 +1025,7 @@ dependencyResolutionManagement {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('com.company:a:1.0')
                 module('com.companylibs:b:1.0')
                 module('com.companyLibs:c:1.0')
@@ -1129,7 +1129,7 @@ my-lib.module = "org.gradle.test:lib"
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint('org.gradle.test:lib:1.0', 'org.gradle.test:lib:1.0')
                 edge('org.gradle.test:lib', 'org.gradle.test:lib:1.0') {
                     byConstraint()

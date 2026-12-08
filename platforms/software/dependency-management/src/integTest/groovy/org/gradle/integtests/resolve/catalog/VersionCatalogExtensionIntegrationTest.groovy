@@ -170,7 +170,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
             }
         }
@@ -207,7 +207,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
             }
         }
@@ -244,7 +244,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
             }
         }
@@ -278,7 +278,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
             }
         }
@@ -334,7 +334,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint("org.gradle.test:lib-core:{strictly [1.0,1.1)}", "org.gradle.test:lib-core:1.0")
                 constraint("org.gradle.test:lib-ext:{strictly [1.0,1.1)}", "org.gradle.test:lib-ext:1.0")
                 edge("org.gradle.test:lib-core:1.+", "org.gradle.test:lib-core:1.0") {
@@ -401,7 +401,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint("org.gradle.test:lib-core:{strictly [1.0,1.1)}", "org.gradle.test:lib-core:1.0")
                 constraint("org.gradle.test:lib-ext:{strictly [1.0,1.1)}", "org.gradle.test:lib-ext:1.0")
                 edge("org.gradle.test:lib-core:1.+", "org.gradle.test:lib-core:1.0") {
@@ -449,7 +449,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.1')
             }
         }
@@ -492,7 +492,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint('org.gradle.test:lib:1.1')
                 edge('org.gradle.test:lib', 'org.gradle.test:lib:1.1') {
                     byConstraint()
@@ -536,7 +536,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
                 module('org.gradle.test:lib2:1.0')
             }
@@ -578,7 +578,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
                 module('org.gradle.test:lib2:1.0')
             }
@@ -624,7 +624,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.1')
                 module('org.gradle.test:lib2:1.1')
             }
@@ -661,7 +661,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
             }
         }
@@ -706,7 +706,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
                 module('org.gradle.test:lib2:1.1')
             }
@@ -751,7 +751,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
             }
         }
@@ -796,7 +796,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(":other", "test:other:") {
                     module('org.gradle.test:lib:1.0')
                 }
@@ -877,7 +877,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
             }
         }
@@ -931,7 +931,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("com.acme:included:1.0", ":included", "com.acme:included:zloubi") {
                     compositeSubstitute()
                     variant("runtimeElements")
@@ -981,7 +981,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
                 edge('org.gradle.test:lib2:{strictly 1.1}', 'org.gradle.test:lib2:1.1')
             }
@@ -1024,7 +1024,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0')
                 module('org.gradle.test:lib2:1.0')
             }
@@ -1061,7 +1061,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 // always 1.0 because calling `getLibVersion` will always lose the rich aspect
                 // of the version model
                 module("org.gradle.test:lib:1.0")
@@ -1123,7 +1123,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.1') {
                     variant('testFixturesRuntimeElements', [
                         'org.gradle.status': 'release',
@@ -1177,7 +1177,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.1') {
                     variant('platform-runtime', [
                         'org.gradle.status': 'release',
@@ -1232,7 +1232,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org.gradle.test:lib:{strictly 1.1}', 'org.gradle.test:lib:1.1') {
                     variant('enforced-platform-runtime', [
                         'org.gradle.status': 'release',
@@ -1291,7 +1291,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.1') {
                     artifact(classifier: 'test-fixtures')
                 }
@@ -1343,7 +1343,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.1') {
                     artifact(type: 'txt')
                 }
@@ -1387,7 +1387,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:top:1.0')
                 module('org:bottom:1.0')
             }
@@ -1427,7 +1427,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:top:1.0')
                 module('org:bottom:1.0')
             }
@@ -1467,7 +1467,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:top:1.0')
                 module('org:bottom:1.0')
             }
@@ -1508,7 +1508,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:a:1.0')
                 module('org:bar:1.0')
             }
@@ -1657,7 +1657,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:test:1.0')
             }
         }
@@ -1704,7 +1704,7 @@ class VersionCatalogExtensionIntegrationTest extends AbstractVersionCatalogInteg
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:test:1.0')
             }
         }
@@ -1839,7 +1839,7 @@ Second: 1.1"""
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:lib1:1.0')
                 module('org:lib2:1.0')
             }
@@ -1882,7 +1882,7 @@ Second: 1.1"""
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:lib1:1.0')
                 module('org:lib2:1.0')
             }
@@ -1925,7 +1925,7 @@ Second: 1.1"""
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:lib1:1.0')
                 module('org:lib2:1.0')
             }
@@ -2151,7 +2151,7 @@ Second: 1.1"""
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.gradle.test:lib:1.0') {
                     artifact(classifier: 'classy')
                 }
@@ -2279,7 +2279,7 @@ Second: 1.1"""
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.gradle.test:lib:3.0.6", "org.gradle.test:lib:3.0.5") {
                     forced()
                 }

@@ -66,7 +66,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {}
+            root {}
         }
     }
 
@@ -90,7 +90,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo", "org:foo:1.1") {
                     byConstraint()
                 }
@@ -150,7 +150,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:bar:1.0") {
                     edge("org:foo:1.0", "org:foo:1.1") {
                         byConstraint()
@@ -219,7 +219,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:1.0","org:foo:1.1").byConflictResolution()
                 module("org:bar:1.0") {
                     module("org:foo:1.1")
@@ -258,7 +258,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:bar:1.0") {
                     edge("org:foo:[1.0,1.2]", "org:foo:1.1").byConstraint('didn\'t match version 1.2 because tested versions')
                 }
@@ -289,7 +289,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:bar:1.0")
             }
         }
@@ -337,7 +337,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint("org:bar:1.1", "org:foo:1.1").selectedByRule()
                 edge("org:foo:1.0", "org:foo:1.1") {
                     byConstraint()
@@ -375,7 +375,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:1.0", "org:foo:1.1") {
                     byConstraint()
                     byConflictResolution("between versions 1.1 and 1.0")
@@ -420,7 +420,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:1.0", "org:foo:1.1").byConflictResolution("between versions 1.1 and 1.0").byConstraint('transitive dependency constraint')
                 project(":b", "test:b:") {
                     variant("conf")
@@ -468,7 +468,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:1.0", "org:foo:1.1") {
                     variant("runtime")
                     byConstraint()
@@ -510,7 +510,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo", "org:foo:1.0") {
                     byConstraint()
                 }
@@ -539,7 +539,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:1.0", "org:foo:1.1") {
                     byConstraint()
                     byConflictResolution("between versions 1.1 and 1.0")
@@ -572,7 +572,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint("org:foo:1.1", "org:foo:1.1")
                 module("org:bar:1.0") {
                     edge("org:foo:1.0", "org:foo:1.1") {
@@ -606,7 +606,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint("org:bar:1.1", "org:bar:1.1")
                 edge('org:bar:1.0', 'org:bar:1.1') {
                     byConstraint()
@@ -638,7 +638,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint("org:bar:1.1", "org:bar:1.1")
                 edge('org:bar', 'org:bar:1.1') {
                     byConstraint()
@@ -730,7 +730,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:bom:1.0") {
                     variant("platform-runtime")
                     constraint("org:constrained:1.1", "org:constrained:1.1")
@@ -858,7 +858,7 @@ class DependencyConstraintsIntegrationTest extends AbstractPolyglotIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge("org:foo:1.0", ":foo", "org:foo:1.1") {
                     variant('default')
                     byConstraint()

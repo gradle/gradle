@@ -61,7 +61,7 @@ class RepositoriesDeclaredInSettingsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:module:1.0')
             }
         }
@@ -108,7 +108,7 @@ class RepositoriesDeclaredInSettingsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(":lib1", "test:lib1:") {
                     variant('conf')
                     noArtifacts()
@@ -178,7 +178,7 @@ class RepositoriesDeclaredInSettingsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:module:1.0')
             }
         }
@@ -331,7 +331,7 @@ class RepositoriesDeclaredInSettingsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("com.acme:included:1.0", ":included", "com.acme:included:0.x") {
                     variant('default')
                     compositeSubstitute()
@@ -398,7 +398,7 @@ class RepositoriesDeclaredInSettingsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("com.acme:included:1.0", ":included", "com.acme:included:0.x") {
                     variant('default')
                     compositeSubstitute()
@@ -478,7 +478,7 @@ class RepositoriesDeclaredInSettingsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("com.acme:included:1.0", ":included", "com.acme:included:0.x") {
                     variant('default')
                     compositeSubstitute()
@@ -557,7 +557,7 @@ class RepositoriesDeclaredInSettingsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:module:1.0')
             }
         }
@@ -672,7 +672,7 @@ class RepositoriesDeclaredInSettingsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:from-main-build:1.0')
             }
         }
@@ -745,7 +745,7 @@ class RepositoriesDeclaredInSettingsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:from-main-build:1.0')
             }
         }

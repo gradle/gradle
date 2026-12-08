@@ -70,7 +70,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds(":b:checkDeps")
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 edge("project ':a'", "org.gradle.test:a:1.3") {
                     selectedByRule()
                 }
@@ -111,7 +111,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                  module("org.stuff:foo:2.0") {
                     module("org.utils:api:1.5") {
                         selectedByRule()
@@ -154,7 +154,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.stuff:foo:2.0") {
                     edge("org.utils:impl:1.3", "org.utils:impl:1.5") {
                         selectedByRule()
@@ -202,7 +202,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.utils:impl:1.3", "org.utils:impl:1.5") {
                     selectedByRule()
                     module("org.utils:api:1.5") {
@@ -239,7 +239,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.utils:impl:1.3") {
                     selectedByRule()
                     forced()
@@ -279,7 +279,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.utils:impl:1.3") {
                     selectedByRule()
                     forced()
@@ -321,7 +321,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.utils:impl:1.3", "org.utils:impl:1.5") {
                     forced()
                     module("org.utils:api:1.5") {
@@ -352,7 +352,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.utils:api:1.3", "org.utils:api:1.5") {
                     selectedByRule()
                 }
@@ -384,7 +384,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.utils:a:1.2", "org.utils:a:1.4") {
                     selectedByRule()
                     byConflictResolution("between versions 1.4 and 1.3")
@@ -419,7 +419,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.utils:a:1.2", "org.utils:a:1.3") {
                     selectedByRule()
                     byConflictResolution("between versions 1.3 and 1.2.1")
@@ -451,7 +451,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.utils:api:default", "org.utils:api:1.3") {
                     selectedByRule()
                 }
@@ -480,7 +480,7 @@ class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.utils:impl:1.3") {
                     edge("org.utils:api:default", "org.utils:api:1.3") {
                         selectedByRule()
@@ -674,7 +674,7 @@ Required by:
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.utils:a:1.2", "org.utils:b:2.1") {
                     selectedByRule()
                     byConflictResolution("between versions 2.1 and 2.0")
@@ -709,7 +709,7 @@ Required by:
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1.0", "org:a:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                     module("org:c:1.0")
@@ -747,7 +747,7 @@ Required by:
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1.0", "org:a:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                     module("org:c:1.0")
@@ -790,7 +790,7 @@ Required by:
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1.0", "org:a:2.0") {
                     byConflictResolution("between versions 2.0 and 1.0")
                     module("org:c:1.0")
@@ -851,7 +851,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1.0", "org:b:1.0") {
                     selectedByRule()
                 }
@@ -881,7 +881,7 @@ Required by:
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1.0", "org:c:2.0") {
                     selectedByRule()
                     byConflictResolution("between versions 2.0 and 1.1")
@@ -924,7 +924,7 @@ Required by:
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:b:3.0", "org:b:4.0")
                 module("org:b:4.0") {
                     byConflictResolution("between versions 4.0, 3.0 and 2.5")
@@ -979,7 +979,7 @@ Required by:
         expect:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:1.0", "org:foo:2.0") {
                     selectedByRule("because I am in control")
                 }

@@ -57,7 +57,7 @@ class PublishedCapabilityRequestsIntegrationTest extends AbstractModuleDependenc
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:bar:1.0') {
                     module('org:foo:1.0') {
                         variant('runtimeAlt', [custom: 'c1', 'org.gradle.status': status])

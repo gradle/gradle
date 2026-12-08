@@ -582,7 +582,7 @@ org:a:1 -> org:b:1""")
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:a:1", "org:b:1") {
                     selectedByRule(expected)
                 }
@@ -636,7 +636,7 @@ org:a:1 -> org:b:1""")
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("androidx.lifecycle:lifecycle-livedata:2.6.2", "androidx.lifecycle:lifecycle-livedata:2.10.0") {
                     byConflictResolution("between versions 2.10.0 and 2.6.2")
                 }

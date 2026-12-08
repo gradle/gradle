@@ -58,7 +58,7 @@ dependencies {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 snapshot("org:unique:1.0-SNAPSHOT", uniqueVersionModule.uniqueSnapshotVersion)
                 module("org:non-unique:1.0-SNAPSHOT")
             }
@@ -1091,7 +1091,7 @@ class CheckIsChangingRule implements ComponentMetadataRule {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 snapshot("org.gradle.integtests.resolve:unique:1.0-SNAPSHOT", uniqueVersionModule.uniqueSnapshotVersion)
                 module("org.gradle.integtests.resolve:nonunique:1.0-SNAPSHOT")
             }
