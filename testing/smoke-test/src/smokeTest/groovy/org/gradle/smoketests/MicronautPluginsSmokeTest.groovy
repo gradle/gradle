@@ -18,11 +18,11 @@ package org.gradle.smoketests
 
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
-import spock.lang.Ignore
 
 
 @Requires(JdkVersionTestPreconditions.Jdk25OrLater)
-@Ignore("Bundled com.diffplug.eclipse.apt plugin calls the removed EclipseJdt.getFile()") // TODO(eclipse/idea): pester author to upgrade
+// TODO(eclipse/idea): fails now, pester author to fix
+//  https://github.com/micronaut-projects/micronaut-gradle-plugin/pull/1264#issuecomment-7510818545
 class MicronautPluginsSmokeTest extends AbstractPluginValidatingSmokeTest {
     @Override
     String getBuildScriptConfigurationForValidation() {
