@@ -251,7 +251,7 @@ class VisualStudioIncrementalIntegrationTest extends AbstractVisualStudioIntegra
 
         when:
         app.writeSources(file("foo/src/main"))
-        settingsFile << """
+        settingsFile """
             include ':foo'
         """
         buildFile "foo/build.gradle", """

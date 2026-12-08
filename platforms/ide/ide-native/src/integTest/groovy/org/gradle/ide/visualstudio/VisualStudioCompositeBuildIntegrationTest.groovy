@@ -21,7 +21,7 @@ import org.gradle.ide.visualstudio.fixtures.AbstractVisualStudioIntegrationSpec
 class VisualStudioCompositeBuildIntegrationTest extends AbstractVisualStudioIntegrationSpec {
     def "includes a visual studio project for every project in build with a C++ component"() {
         when:
-        settingsFile << """
+        settingsFile """
             rootProject.name = 'app'
             include 'one', 'two', 'three'
             includeBuild "util"

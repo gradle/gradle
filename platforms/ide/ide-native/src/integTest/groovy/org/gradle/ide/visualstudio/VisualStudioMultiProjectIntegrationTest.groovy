@@ -30,7 +30,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
     def app = new CppHelloWorldApp()
 
     def setup() {
-        settingsFile << """
+        settingsFile """
             rootProject.name = 'app'
         """
         buildFile """
@@ -40,7 +40,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
 
     def "create visual studio solution for build without any C++ components"() {
         when:
-        settingsFile << """
+        settingsFile """
             rootProject.name = 'app'
             include 'one', 'two', 'three'
         """
@@ -63,7 +63,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
 
     def "includes a visual studio project for every project with a C++ component"() {
         when:
-        settingsFile << """
+        settingsFile """
             rootProject.name = 'app'
             include 'one', 'two', 'three'
         """
@@ -110,7 +110,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         app.executable.writeSources(file("exe/src/main"))
         app.library.writeSources(file("lib/src/main"))
 
-        settingsFile << """
+        settingsFile """
             include ':exe', ':lib'
         """
         buildFile "exe/build.gradle", """
@@ -166,7 +166,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         app.library.writeSources(file("lib/src/main"))
         app.library.writeSources(file("other/src/main"))
 
-        settingsFile << """
+        settingsFile """
             include ':exe', ':lib', ':other'
         """
         buildFile "exe/build.gradle", """
@@ -181,7 +181,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
             apply plugin: 'visual-studio'
             apply plugin: 'cpp-library'
         """
-        file("other", "build.gradle") << """
+        buildFile "other/build.gradle", """
             apply plugin: 'cpp-library'
         """
 
@@ -228,7 +228,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         app.writeSources(file("exe/src/main"), file("lib/src/main"), file("greet/src/main"))
 
         and:
-        settingsFile << """
+        settingsFile """
             include ':exe', ':lib', ':greet'
         """
         buildFile "exe/build.gradle", """
@@ -290,7 +290,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         app.writeSources(file("exe/src/main"), file("lib/src/main"), file("greet/src/main"))
 
         and:
-        settingsFile << """
+        settingsFile """
             include ':exe', ':lib', ':greet'
         """
         buildFile "exe/build.gradle", """
@@ -355,7 +355,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         app.greeter.writeToProject(file("lib"))
         app.main.writeToProject(file("exe"))
 
-        settingsFile << """
+        settingsFile """
             include ':exe', ':lib'
         """
         buildFile "exe/build.gradle", """
@@ -398,7 +398,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         app.greeter.writeToProject(file("lib"))
         app.main.writeToProject(file("exe"))
 
-        settingsFile << """
+        settingsFile """
             include ':exe', ':lib'
         """
         buildFile "exe/build.gradle", """
@@ -453,7 +453,7 @@ class VisualStudioMultiProjectIntegrationTest extends AbstractVisualStudioIntegr
         app.writeSources(file("exe/src/main"), file("some/lib/src/main"), file("other/lib/src/main"))
 
         and:
-        settingsFile << """
+        settingsFile """
             include ':exe', ':some:lib', ':other:lib'
         """
         buildFile "exe/build.gradle", """
