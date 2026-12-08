@@ -37,7 +37,7 @@ class TestEventReporterHtmlReportIntegrationTest extends AbstractIntegrationSpec
 
         then:
         outputDoesNotContain("See the test results for more details")
-        outputDoesNotContain("Aggregate test results")
+        outputDoesNotContain("There were failing tests. See the report at:")
 
         // Aggregate report is still emitted even if we don't print the URL to console
         def aggregateReport = AggregateTestReportFixture.of(testDirectory)
@@ -291,7 +291,7 @@ class TestEventReporterHtmlReportIntegrationTest extends AbstractIntegrationSpec
         """
     }
 
-    def "emits test results in error exception message when test fails"() {
+    def "links to the aggregate report when test fails"() {
         given:
         buildFile << failingTask("failing")
 
@@ -300,14 +300,13 @@ class TestEventReporterHtmlReportIntegrationTest extends AbstractIntegrationSpec
 
         then:
         failure.assertHasCause("Test(s) failed.")
-        failure.assertHasErrorOutput("See the report at: " + resultsUrlFor("failing"))
         resultsFor("tests/failing")
             .testPath(":failing suite")
             .onlyRoot()
             .assertChildCount(1, 1)
 
         def aggregateReport = AggregateTestReportFixture.of(testDirectory)
-        outputContains("Aggregate test results: " + new ConsoleRenderer().asClickableFileUrl(aggregateReport.indexFile))
+        outputContains("There were failing tests. See the report at: " + new ConsoleRenderer().asClickableFileUrl(aggregateReport.indexFile))
         aggregateReport.rows == [new AggregateTestReportFixture.Row("failing", "../tests/failing/index.html", "failed", 1, 0, 1, 0)]
     }
 
@@ -320,10 +319,8 @@ class TestEventReporterHtmlReportIntegrationTest extends AbstractIntegrationSpec
         fails("passing", "failing", "--continue")
 
         then:
-        failure.assertHasErrorOutput("See the report at: " + resultsUrlFor("failing"))
-
         def aggregateReport = AggregateTestReportFixture.of(testDirectory)
-        outputContains("Aggregate test results: " + new ConsoleRenderer().asClickableFileUrl(aggregateReport.indexFile))
+        outputContains("There were failing tests. See the report at: " + new ConsoleRenderer().asClickableFileUrl(aggregateReport.indexFile))
         aggregateReport.totals == [tests: "2", failures: "1", skipped: "0", successful: "50%"]
         aggregateReport.rows*.name() == ["failing", "passing"]
         aggregateReport.failedRows*.name() == ["failing"]
@@ -339,21 +336,19 @@ class TestEventReporterHtmlReportIntegrationTest extends AbstractIntegrationSpec
 
         then:
         failure.assertHasDescription("Execution failed for task ':failing1'.")
-        failure.assertHasErrorOutput("See the report at: " + resultsUrlFor("failing1"))
         resultsFor("tests/failing1")
             .testPath(":failing1 suite")
             .onlyRoot()
             .assertChildCount(1, 1)
 
         failure.assertHasDescription("Execution failed for task ':failing2'.")
-        failure.assertHasErrorOutput("See the report at: " + resultsUrlFor("failing2"))
         resultsFor("tests/failing2")
             .testPath(":failing2 suite")
             .onlyRoot()
             .assertChildCount(1, 1)
 
         def aggregateReport = AggregateTestReportFixture.of(testDirectory)
-        outputContains("Aggregate test results: " + new ConsoleRenderer().asClickableFileUrl(aggregateReport.indexFile))
+        outputContains("There were failing tests. See the report at: " + new ConsoleRenderer().asClickableFileUrl(aggregateReport.indexFile))
         aggregateReport.rows*.name() == ["failing1", "failing2"]
         aggregateReport.linkedReport("failing1") == file("build/reports/tests/failing1/index.html")
         aggregateReport.linkedReport("failing2") == file("build/reports/tests/failing2/index.html")
@@ -371,7 +366,7 @@ class TestEventReporterHtmlReportIntegrationTest extends AbstractIntegrationSpec
         failure.assertHasFailures(2)
 
         def aggregateReport = AggregateTestReportFixture.of(testDirectory)
-        outputContains("Aggregate test results: " + new ConsoleRenderer().asClickableFileUrl(aggregateReport.indexFile))
+        outputContains("There were failing tests. See the report at: " + new ConsoleRenderer().asClickableFileUrl(aggregateReport.indexFile))
         aggregateReport.rows == [
             new AggregateTestReportFixture.Row("broken1", "../tests/broken1/index.html", "failed", 1, 1, 0, 0),
             new AggregateTestReportFixture.Row("broken2", "../tests/broken2/index.html", "failed", 1, 1, 0, 0)
@@ -419,7 +414,7 @@ class TestEventReporterHtmlReportIntegrationTest extends AbstractIntegrationSpec
 
         then:
         def aggregateReport = AggregateTestReportFixture.of(testDirectory)
-        outputContains("Aggregate test results: " + new ConsoleRenderer().asClickableFileUrl(aggregateReport.indexFile))
+        outputContains("There were failing tests. See the report at: " + new ConsoleRenderer().asClickableFileUrl(aggregateReport.indexFile))
         def tests = hasChildren ? 1 : 0
         aggregateReport.rows == [new AggregateTestReportFixture.Row("groupFailed", "../tests/groupFailed/index.html", "failed", tests, tests, 0, 0)]
         aggregateReport.failedRows*.name() == ["groupFailed"]

@@ -275,6 +275,14 @@ This validation rarely protected against improper dependency graphs and caused m
 Gradle no longer performs this check and selects both variants.
 Builds that failed with this error now resolve.
 
+[[test_failure_report_link]]
+==== Failed test tasks no longer link to their own report
+
+When a `Test` task or a custom task that uses the <<test_reporting_api.adoc#test_reporting_api,Test Event Reporting API>> fails, its failure message no longer includes a link to its HTML test report or JUnit XML results.
+At the end of the build, Gradle prints one link to the <<java_testing.adoc#sec:aggregate_test_summary,build-wide test summary>>, which links to the HTML test report of each test execution.
+
+A `Test` task with `ignoreFailures` enabled no longer logs a warning when tests fail.
+
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]

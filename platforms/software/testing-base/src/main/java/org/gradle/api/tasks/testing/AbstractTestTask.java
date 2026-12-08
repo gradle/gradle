@@ -79,7 +79,6 @@ import org.gradle.internal.dispatch.MethodInvocation;
 import org.gradle.internal.event.ListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
-import org.gradle.internal.logging.ConsoleRenderer;
 import org.gradle.internal.logging.progress.ProgressLogger;
 import org.gradle.internal.logging.progress.ProgressLoggerFactory;
 import org.gradle.internal.logging.text.StyledTextOutputFactory;
@@ -691,13 +690,11 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
             throw workerFailure;
         }
 
-        String testFailureMessage = buildFailureResultsMessage(testCountLogger);
-        if (testFailureMessage != null) {
+        if (testCountLogger.hadFailures()) {
             if (getIgnoreFailures()) {
-                getLogger().warn(testFailureMessage);
                 return;
             }
-            throw new MarkedVerificationException(testFailureMessage);
+            throw new MarkedVerificationException("There were failing tests.");
         }
 
         if (testCountLogger.getTotalTests() == 0) {
@@ -826,26 +823,6 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Input
     abstract public Property<Boolean> getFailOnNoDiscoveredTests();
-
-    private @Nullable String buildFailureResultsMessage(TestCountLogger testCountLogger) {
-        if (!testCountLogger.hadFailures()) {
-            return null;
-        }
-
-        DirectoryReport htmlReport = getReports().getHtml();
-        if (htmlReport.getRequired().get()) {
-            String reportUrl = new ConsoleRenderer().asClickableFileUrl(htmlReport.getEntryPoint());
-            return "There were failing tests. See the report at: " + reportUrl;
-        }
-
-        DirectoryReport junitXmlReport = getReports().getJunitXml();
-        if (junitXmlReport.getRequired().get()) {
-            String resultsUrl = new ConsoleRenderer().asClickableFileUrl(junitXmlReport.getEntryPoint());
-            return "There were failing tests. See the results at: " + resultsUrl;
-        }
-
-        return "There were failing tests.";
-    }
 
     /**
      * Internal {@link TestReportGenerator} implementation that wires results to the provided {@link TestReporter}.
