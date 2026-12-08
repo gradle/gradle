@@ -18,6 +18,7 @@ package org.gradle.kotlin.dsl.execution
 
 import org.gradle.internal.classpath.ClassPath
 import org.gradle.kotlin.dsl.fixtures.assertStandardOutputOf
+import org.gradle.kotlin.dsl.fixtures.testCorePluginIds
 import org.junit.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock

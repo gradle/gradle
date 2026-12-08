@@ -37,6 +37,7 @@ import org.gradle.kotlin.dsl.fixtures.assertStandardOutputOf
 import org.gradle.kotlin.dsl.fixtures.classLoaderFor
 import org.gradle.kotlin.dsl.fixtures.sharedTestClasspathSnapshotCache
 import org.gradle.kotlin.dsl.fixtures.sharedTestIncrementalCompilationCache
+import org.gradle.kotlin.dsl.fixtures.testCorePluginIds
 import org.gradle.kotlin.dsl.fixtures.testRuntimeClassPath
 import org.gradle.kotlin.dsl.support.KotlinCompilerOptions
 import org.gradle.kotlin.dsl.support.KotlinScriptHost

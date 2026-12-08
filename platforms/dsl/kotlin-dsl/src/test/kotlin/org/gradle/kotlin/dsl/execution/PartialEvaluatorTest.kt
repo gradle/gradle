@@ -27,6 +27,7 @@ import org.gradle.kotlin.dsl.execution.ResidualProgram.Instruction.Eval
 import org.gradle.kotlin.dsl.execution.ResidualProgram.Instruction.SetupEmbeddedKotlin
 import org.gradle.kotlin.dsl.execution.ResidualProgram.PluginRequestSpec
 import org.gradle.kotlin.dsl.execution.ResidualProgram.Static
+import org.gradle.kotlin.dsl.fixtures.testCorePluginIds
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat

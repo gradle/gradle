@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 
-package org.gradle.kotlin.dsl.execution
+package org.gradle.kotlin.dsl.fixtures
+
+import org.gradle.kotlin.dsl.execution.CorePluginIds
 
 
 internal

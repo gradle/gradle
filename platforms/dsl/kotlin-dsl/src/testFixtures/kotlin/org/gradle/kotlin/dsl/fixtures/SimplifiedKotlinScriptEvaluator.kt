@@ -49,7 +49,6 @@ import org.gradle.kotlin.dsl.cache.KotlinDslClasspathEntrySnapshotStore
 import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationCache
 import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationStore
 import org.gradle.kotlin.dsl.execution.CompiledScript
-import org.gradle.kotlin.dsl.execution.CorePluginIds
 import org.gradle.kotlin.dsl.execution.Interpreter
 import org.gradle.kotlin.dsl.execution.KotlinMetadataCompatibilityChecker
 import org.gradle.kotlin.dsl.execution.ProgramId
@@ -260,7 +259,7 @@ class SimplifiedKotlinScriptEvaluator(
         override val implicitImports: List<String>
             get() = ImplicitImports(DefaultImportsReader(RuntimeApiInfo(InterpreterHost::class.java.classLoader))).list
 
-        override val corePluginIds = CorePluginIds { false }
+        override val corePluginIds = testCorePluginIds
 
         override val compilerOptions: KotlinCompilerOptions
             get() = KotlinCompilerOptions()
