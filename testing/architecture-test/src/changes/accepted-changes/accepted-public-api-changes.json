@@ -161,6 +161,134 @@
             ]
         },
         {
+            "type": "org.gradle.kotlin.dsl.GradleApiKotlinDslExtensions_rfwghowjhqxm22skenwjx9cKt",
+            "member": "Class org.gradle.kotlin.dsl.GradleApiKotlinDslExtensions_rfwghowjhqxm22skenwjx9cKt",
+            "acceptation": "WTP facet DSL and file merging hooks removed in Gradle 10; component configuration kept for Tooling API attributes",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.kotlin.dsl.GradleApiKotlinDslExtensions_rfwghowjhqxm22skenwjx9cKt",
+            "member": "Method org.gradle.kotlin.dsl.GradleApiKotlinDslExtensions_rfwghowjhqxm22skenwjx9cKt.facet(org.gradle.plugins.ide.eclipse.model.EclipseWtpFacet,kotlin.Pair[])",
+            "acceptation": "WTP facet DSL and file merging hooks removed in Gradle 10; component configuration kept for Tooling API attributes",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
+            "member": "Class org.gradle.plugins.ide.api.PropertiesFileContentMerger",
+            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
+            "member": "Constructor org.gradle.plugins.ide.api.PropertiesFileContentMerger(org.gradle.api.internal.PropertiesTransformer)",
+            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.beforeMerged(groovy.lang.Closure)",
+            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.beforeMerged(org.gradle.api.Action)",
+            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.getTransformer()",
+            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.setTransformer(org.gradle.api.internal.PropertiesTransformer)",
+            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.whenMerged(groovy.lang.Closure)",
+            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.whenMerged(org.gradle.api.Action)",
+            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.withProperties(groovy.lang.Closure)",
+            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.withProperties(org.gradle.api.Action)",
+            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.XmlFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.XmlFileContentMerger.getXmlTransformer()",
+            "acceptation": "Removed with the IDE file generation removal; withXml and the transformer only affected the generated files; to be deprecated in Gradle 9.x before this ships",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.XmlFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.XmlFileContentMerger.setXmlTransformer(org.gradle.internal.xml.XmlTransformer)",
+            "acceptation": "Removed with the IDE file generation removal; withXml and the transformer only affected the generated files; to be deprecated in Gradle 9.x before this ships",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.XmlFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.XmlFileContentMerger.withXml(groovy.lang.Closure)",
+            "acceptation": "Removed with the IDE file generation removal; withXml and the transformer only affected the generated files; to be deprecated in Gradle 9.x before this ships",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.api.XmlFileContentMerger",
+            "member": "Method org.gradle.plugins.ide.api.XmlFileContentMerger.withXml(org.gradle.api.Action)",
+            "acceptation": "Removed with the IDE file generation removal; withXml and the transformer only affected the generated files; to be deprecated in Gradle 9.x before this ships",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.plugins.ide.eclipse.EclipsePlugin",
             "member": "Class org.gradle.plugins.ide.eclipse.EclipsePlugin",
             "acceptation": "Method of the internal IdePlugin base class, removed together with the IDE file generation tasks",
@@ -585,270 +713,6 @@
             ]
         },
         {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "member": "Class org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Class has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "member": "Constructor org.gradle.plugins.ide.idea.GenerateIdeaModule()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Constructor has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.configure(org.gradle.plugins.ide.idea.model.Module)",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.configure(org.gradle.plugins.ide.internal.generator.generator.PersistableConfigurationObject)",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.create()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.generate()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.getModule()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.getOutputFile()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.getXmlTransformer()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.setModule(org.gradle.plugins.ide.idea.model.IdeaModule)",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.setOutputFile(java.io.File)",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "member": "Class org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Class has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "member": "Constructor org.gradle.plugins.ide.idea.GenerateIdeaProject()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Constructor has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.configure(org.gradle.plugins.ide.idea.model.Project)",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.configure(org.gradle.plugins.ide.internal.generator.generator.PersistableConfigurationObject)",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.create()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.generate()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.getIdeaProject()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.getOutputFile()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.getXmlTransformer()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.setIdeaProject(org.gradle.plugins.ide.idea.model.IdeaProject)",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.setOutputFile(java.io.File)",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
-            "member": "Class org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Class has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
-            "member": "Constructor org.gradle.plugins.ide.idea.GenerateIdeaWorkspace()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Constructor has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.configure(org.gradle.plugins.ide.idea.model.Workspace)",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.configure(org.gradle.plugins.ide.internal.generator.generator.PersistableConfigurationObject)",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.create()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.generate()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.getWorkspace()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.getXmlTransformer()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.setWorkspace(org.gradle.plugins.ide.idea.model.IdeaWorkspace)",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.IdeaPlugin",
-            "member": "Class org.gradle.plugins.ide.idea.IdeaPlugin",
-            "acceptation": "Method of the internal IdePlugin base class, removed together with the IDE file generation tasks",
-            "changes": [
-                "org.gradle.plugins.ide.internal.IdePlugin.shouldDeprecateLifecycleTask()"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.IdeaPlugin",
-            "member": "Method org.gradle.plugins.ide.idea.IdeaPlugin.getBuildFeatures()",
-            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
             "type": "org.gradle.plugins.ide.eclipse.model.EclipseJdt",
             "member": "Method org.gradle.plugins.ide.eclipse.model.EclipseJdt.file(groovy.lang.Closure)",
             "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
@@ -868,230 +732,6 @@
             "type": "org.gradle.plugins.ide.eclipse.model.EclipseJdt",
             "member": "Method org.gradle.plugins.ide.eclipse.model.EclipseJdt.getFile()",
             "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModel",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModel.getWorkspace()",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModel",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModel.setWorkspace(org.gradle.plugins.ide.idea.model.IdeaWorkspace)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModel",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModel.workspace(groovy.lang.Closure)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModel",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModel.workspace(org.gradle.api.Action)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.getIml()",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.getPathFactory()",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.iml(groovy.lang.Closure)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.iml(org.gradle.api.Action)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.mergeXmlModule(org.gradle.plugins.ide.idea.model.Module)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.setPathFactory(org.gradle.plugins.ide.idea.model.PathFactory)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModuleIml",
-            "member": "Class org.gradle.plugins.ide.idea.model.IdeaModuleIml",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Class has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModuleIml",
-            "member": "Constructor org.gradle.plugins.ide.idea.model.IdeaModuleIml(org.gradle.internal.xml.XmlTransformer,java.io.File)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Constructor has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModuleIml",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModuleIml.getGenerateTo()",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaModuleIml",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModuleIml.setGenerateTo(java.io.File)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.getIpr()",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.getPathFactory()",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.ipr(groovy.lang.Closure)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.ipr(org.gradle.api.Action)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.mergeXmlProject(org.gradle.plugins.ide.idea.model.Project)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.setPathFactory(org.gradle.plugins.ide.idea.model.PathFactory)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
-            "member": "Class org.gradle.plugins.ide.idea.model.IdeaWorkspace",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Class has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaWorkspace.getIws()",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaWorkspace.iws(groovy.lang.Closure)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaWorkspace.iws(org.gradle.api.Action)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaWorkspace.mergeXmlWorkspace(org.gradle.plugins.ide.idea.model.Workspace)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
-            "member": "Method org.gradle.plugins.ide.idea.model.IdeaWorkspace.setIws(org.gradle.plugins.ide.api.XmlFileContentMerger)",
-            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.kotlin.dsl.GradleApiKotlinDslExtensions_rfwghowjhqxm22skenwjx9cKt",
-            "member": "Class org.gradle.kotlin.dsl.GradleApiKotlinDslExtensions_rfwghowjhqxm22skenwjx9cKt",
-            "acceptation": "WTP facet DSL and file merging hooks removed in Gradle 10; component configuration kept for Tooling API attributes",
-            "changes": [
-                "Class has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.kotlin.dsl.GradleApiKotlinDslExtensions_rfwghowjhqxm22skenwjx9cKt",
-            "member": "Method org.gradle.kotlin.dsl.GradleApiKotlinDslExtensions_rfwghowjhqxm22skenwjx9cKt.facet(org.gradle.plugins.ide.eclipse.model.EclipseWtpFacet,kotlin.Pair[])",
-            "acceptation": "WTP facet DSL and file merging hooks removed in Gradle 10; component configuration kept for Tooling API attributes",
             "changes": [
                 "Method has been removed"
             ]
@@ -1737,9 +1377,281 @@
             ]
         },
         {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "member": "Class org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "member": "Constructor org.gradle.plugins.ide.idea.GenerateIdeaModule()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.configure(org.gradle.plugins.ide.idea.model.Module)",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.configure(org.gradle.plugins.ide.internal.generator.generator.PersistableConfigurationObject)",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.create()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.generate()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.getModule()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.getOutputFile()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.getXmlTransformer()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.setModule(org.gradle.plugins.ide.idea.model.IdeaModule)",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaModule.setOutputFile(java.io.File)",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "member": "Class org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "member": "Constructor org.gradle.plugins.ide.idea.GenerateIdeaProject()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.configure(org.gradle.plugins.ide.idea.model.Project)",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.configure(org.gradle.plugins.ide.internal.generator.generator.PersistableConfigurationObject)",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.create()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.generate()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.getIdeaProject()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.getOutputFile()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.getXmlTransformer()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.setIdeaProject(org.gradle.plugins.ide.idea.model.IdeaProject)",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaProject.setOutputFile(java.io.File)",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
+            "member": "Class org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
+            "member": "Constructor org.gradle.plugins.ide.idea.GenerateIdeaWorkspace()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.configure(org.gradle.plugins.ide.idea.model.Workspace)",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.configure(org.gradle.plugins.ide.internal.generator.generator.PersistableConfigurationObject)",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.create()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.generate()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.getWorkspace()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.getXmlTransformer()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.GenerateIdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.GenerateIdeaWorkspace.setWorkspace(org.gradle.plugins.ide.idea.model.IdeaWorkspace)",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.IdeaPlugin",
+            "member": "Class org.gradle.plugins.ide.idea.IdeaPlugin",
+            "acceptation": "Method of the internal IdePlugin base class, removed together with the IDE file generation tasks",
+            "changes": [
+                "org.gradle.plugins.ide.internal.IdePlugin.shouldDeprecateLifecycleTask()"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.IdeaPlugin",
+            "member": "Method org.gradle.plugins.ide.idea.IdeaPlugin.getBuildFeatures()",
+            "acceptation": "Deprecated IDE file generation tasks removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.plugins.ide.idea.model.IdeaModel",
             "member": "Method org.gradle.plugins.ide.idea.model.IdeaModel.getTargetVersion()",
             "acceptation": "Public API orphaned by the IDE file generation removal; to be deprecated in Gradle 9.x before this ships",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModel",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModel.getWorkspace()",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
             "changes": [
                 "Method has been removed"
             ]
@@ -1761,6 +1673,46 @@
             ]
         },
         {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModel",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModel.setWorkspace(org.gradle.plugins.ide.idea.model.IdeaWorkspace)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModel",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModel.workspace(groovy.lang.Closure)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModel",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModel.workspace(org.gradle.api.Action)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.getIml()",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.getPathFactory()",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
             "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.getPathVariables()",
             "acceptation": "Public API orphaned by the IDE file generation removal; to be deprecated in Gradle 9.x before this ships",
@@ -1770,8 +1722,88 @@
         },
         {
             "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.iml(groovy.lang.Closure)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.iml(org.gradle.api.Action)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.mergeXmlModule(org.gradle.plugins.ide.idea.model.Module)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.setPathFactory(org.gradle.plugins.ide.idea.model.PathFactory)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModule",
             "member": "Method org.gradle.plugins.ide.idea.model.IdeaModule.setPathVariables(java.util.Map)",
             "acceptation": "Public API orphaned by the IDE file generation removal; to be deprecated in Gradle 9.x before this ships",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModuleIml",
+            "member": "Class org.gradle.plugins.ide.idea.model.IdeaModuleIml",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModuleIml",
+            "member": "Constructor org.gradle.plugins.ide.idea.model.IdeaModuleIml(org.gradle.internal.xml.XmlTransformer,java.io.File)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModuleIml",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModuleIml.getGenerateTo()",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaModuleIml",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaModuleIml.setGenerateTo(java.io.File)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.getIpr()",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.getPathFactory()",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
             "changes": [
                 "Method has been removed"
             ]
@@ -1786,8 +1818,88 @@
         },
         {
             "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.ipr(groovy.lang.Closure)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.ipr(org.gradle.api.Action)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.mergeXmlProject(org.gradle.plugins.ide.idea.model.Project)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.setPathFactory(org.gradle.plugins.ide.idea.model.PathFactory)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaProject",
             "member": "Method org.gradle.plugins.ide.idea.model.IdeaProject.setProjectLibraries(java.util.Set)",
             "acceptation": "Public API orphaned by the IDE file generation removal; to be deprecated in Gradle 9.x before this ships",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
+            "member": "Class org.gradle.plugins.ide.idea.model.IdeaWorkspace",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaWorkspace.getIws()",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaWorkspace.iws(groovy.lang.Closure)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaWorkspace.iws(org.gradle.api.Action)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaWorkspace.mergeXmlWorkspace(org.gradle.plugins.ide.idea.model.Workspace)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.ide.idea.model.IdeaWorkspace",
+            "member": "Method org.gradle.plugins.ide.idea.model.IdeaWorkspace.setIws(org.gradle.plugins.ide.api.XmlFileContentMerger)",
+            "acceptation": "Deprecated IDE file generation model properties removed in Gradle 10",
             "changes": [
                 "Method has been removed"
             ]
@@ -2396,118 +2508,6 @@
             "type": "org.gradle.plugins.ide.idea.model.Workspace",
             "member": "Method org.gradle.plugins.ide.idea.model.Workspace.store(groovy.util.Node)",
             "acceptation": "Public API orphaned by the IDE file generation removal; to be deprecated in Gradle 9.x before this ships",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.XmlFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.XmlFileContentMerger.getXmlTransformer()",
-            "acceptation": "Removed with the IDE file generation removal; withXml and the transformer only affected the generated files; to be deprecated in Gradle 9.x before this ships",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.XmlFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.XmlFileContentMerger.setXmlTransformer(org.gradle.internal.xml.XmlTransformer)",
-            "acceptation": "Removed with the IDE file generation removal; withXml and the transformer only affected the generated files; to be deprecated in Gradle 9.x before this ships",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.XmlFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.XmlFileContentMerger.withXml(groovy.lang.Closure)",
-            "acceptation": "Removed with the IDE file generation removal; withXml and the transformer only affected the generated files; to be deprecated in Gradle 9.x before this ships",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.XmlFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.XmlFileContentMerger.withXml(org.gradle.api.Action)",
-            "acceptation": "Removed with the IDE file generation removal; withXml and the transformer only affected the generated files; to be deprecated in Gradle 9.x before this ships",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
-            "member": "Class org.gradle.plugins.ide.api.PropertiesFileContentMerger",
-            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
-            "changes": [
-                "Class has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
-            "member": "Constructor org.gradle.plugins.ide.api.PropertiesFileContentMerger(org.gradle.api.internal.PropertiesTransformer)",
-            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
-            "changes": [
-                "Constructor has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.beforeMerged(groovy.lang.Closure)",
-            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.beforeMerged(org.gradle.api.Action)",
-            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.getTransformer()",
-            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.setTransformer(org.gradle.api.internal.PropertiesTransformer)",
-            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.whenMerged(groovy.lang.Closure)",
-            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.whenMerged(org.gradle.api.Action)",
-            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.withProperties(groovy.lang.Closure)",
-            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
-            "changes": [
-                "Method has been removed"
-            ]
-        },
-        {
-            "type": "org.gradle.plugins.ide.api.PropertiesFileContentMerger",
-            "member": "Method org.gradle.plugins.ide.api.PropertiesFileContentMerger.withProperties(org.gradle.api.Action)",
-            "acceptation": "Removed with the IDE file generation removal; only reachable via the removed EclipseJdt.file; deprecated in Gradle 9.x",
             "changes": [
                 "Method has been removed"
             ]
