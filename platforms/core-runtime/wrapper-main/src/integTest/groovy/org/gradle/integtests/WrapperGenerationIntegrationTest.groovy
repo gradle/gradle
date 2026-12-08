@@ -26,6 +26,7 @@ import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.internal.TextUtil
+import org.gradle.util.internal.ToBeImplemented
 import org.junit.Rule
 import spock.lang.Issue
 
@@ -230,6 +231,24 @@ retryBackOffMs=1500
         then:
         file("custom/gradle-wrapper.properties").text.contains("networkTimeout=20000")
         file("gradle/wrapper/gradle-wrapper.properties").assertDoesNotExist()
+    }
+
+    @ToBeImplemented
+    @Issue("https://github.com/gradle/gradle/issues/40173")
+    def "wrapper files are generated next to the settings file when the root project directory is relocated"() {
+        given:
+        settingsFile "rootProject.projectDir = file('root')"
+        file("root").createDir()
+
+        when:
+        run "wrapper"
+
+        then:
+        // TODO: expect the files in the settings directory instead
+        file("root/gradlew").assertExists()
+        file("root/gradle/wrapper/gradle-wrapper.jar").assertExists()
+        file("gradlew").assertDoesNotExist()
+        file("gradle/wrapper/gradle-wrapper.jar").assertDoesNotExist()
     }
 
     @Issue("https://github.com/gradle/gradle/issues/36172")
