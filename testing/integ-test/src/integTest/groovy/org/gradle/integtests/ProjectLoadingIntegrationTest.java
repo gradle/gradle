@@ -237,9 +237,10 @@ public class ProjectLoadingIntegrationTest extends AbstractIntegrationTest {
         settingsFile.writelns(
             "rootProject.projectDir = new File(settingsDir, 'root')",
             "include 'sub'",
-            "project(':sub').projectDir = new File(settingsDir, 'root/sub')",
-            "gradle.lifecycle.beforeProject { project -> project.tasks.register('thing') }"
+            "project(':sub').projectDir = new File(settingsDir, 'root/sub')"
         );
+        testFile("root/build.gradle").writelns("task thing");
+        testFile("root/sub/build.gradle").writelns("task thing");
 
         inTestDirectory().withTasks(":thing").run().assertTasksScheduled(":thing");
         inTestDirectory().withTasks(":sub:thing").run().assertTasksScheduled(":sub:thing");
@@ -253,9 +254,10 @@ public class ProjectLoadingIntegrationTest extends AbstractIntegrationTest {
         settingsFile.writelns(
             "rootProject.projectDir = new File(settingsDir, '../root')",
             "include 'sub'",
-            "project(':sub').projectDir = new File(settingsDir, '../root/sub')",
-            "gradle.lifecycle.beforeProject { project -> project.tasks.register('thing') }"
+            "project(':sub').projectDir = new File(settingsDir, '../root/sub')"
         );
+        testFile("root/build.gradle").writelns("task thing");
+        testFile("root/sub/build.gradle").writelns("task thing");
 
         inDirectory(settingsDir).withTasks("thing").run().assertTasksScheduled(":thing", ":sub:thing");
     }
