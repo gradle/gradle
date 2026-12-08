@@ -34,7 +34,10 @@ import java.nio.file.Files
 class SyncGoldenSpec : FunSpec({
     val distro = DistributionUnderTest.installation
 
-    beforeSpec { DistributionUnderTest.useIntegrationTestUserHome() }
+    beforeSpec {
+        DistributionUnderTest.useIntegrationTestUserHome()
+        DistributionUnderTest.useOwnDaemonRegistry()
+    }
     afterSpec { DistributionUnderTest.stopDaemons() }
 
     SyncScenarioLoader.loadAll().forEach { scenario ->

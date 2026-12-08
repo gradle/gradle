@@ -37,7 +37,10 @@ import java.nio.file.Files
 class LenientSyncGoldenSpec : FunSpec({
     val distro = DistributionUnderTest.installation
 
-    beforeSpec { DistributionUnderTest.useIntegrationTestUserHome() }
+    beforeSpec {
+        DistributionUnderTest.useIntegrationTestUserHome()
+        DistributionUnderTest.useOwnDaemonRegistry()
+    }
     afterSpec { DistributionUnderTest.stopDaemons() }
 
     test("a poisoned root project cell does not corrupt the manifest: both plugins land in pluginDefaults") {
