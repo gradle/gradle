@@ -216,6 +216,12 @@ library("some-alias", "org.sample:lib").version("1.0")
 
 **Solution:** Ensure each version catalog has a single import invocation.
 
+[[invalid_catalog_import]]
+=== Fixing an invalid catalog import reference
+
+Use `fromCatalog()` in a catalog declared in settings. Check that the referenced catalog exists and contains the named library alias.
+If the imports form a cycle, remove one of the references.
+
 [[no_import_files]]
 == 16. Handling Missing Import Files
 

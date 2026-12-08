@@ -31,6 +31,7 @@ public enum VersionCatalogProblemId {
     ACCESSOR_NAME_CLASH("Version catalog accessor name clash"),
     CATALOG_FILE_DOES_NOT_EXIST("Import of external version catalog file failed"),
     INVALID_ALIAS_NOTATION("Invalid version catalog alias notation"),
+    INVALID_CATALOG_IMPORT("Invalid catalog import reference"),
     RESERVED_ALIAS_NAME("Reserved version catalog alias name"),
     INVALID_DEPENDENCY_NOTATION("Invalid version catalog dependency notation"),
     INVALID_PLUGIN_NOTATION("Invalid version catalog plugin notation"),

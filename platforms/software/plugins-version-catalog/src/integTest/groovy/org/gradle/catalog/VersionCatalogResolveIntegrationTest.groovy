@@ -20,6 +20,8 @@ package org.gradle.catalog
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
 import org.gradle.test.fixtures.file.TestFile
 
+import static org.hamcrest.CoreMatchers.containsString
+
 
 class VersionCatalogResolveIntegrationTest extends AbstractHttpDependencyResolutionTest implements VersionCatalogSupport {
     def setup() {
@@ -76,6 +78,77 @@ class VersionCatalogResolveIntegrationTest extends AbstractHttpDependencyResolut
 
         then:
         outputContains 'Resolved: lib-1.1.jar'
+    }
+
+    def "can import a child catalog before declaring its parent catalog"() {
+        def childProject = preparePlatformProject('''
+            versionCatalog {
+                library('sql-driver', 'org.test:driver:3.0')
+            }
+        ''', '2.4', 'sql-catalog')
+        executer.inDirectory(childProject).withTasks('publish').run()
+
+        def parentProject = preparePlatformProject '''
+            versionCatalog {
+                version('sql', '2.4')
+                library('sql-catalog', 'org.gradle.test', 'sql-catalog').versionRef('sql')
+            }
+        '''
+        executer.inDirectory(parentProject).withTasks('publish').run()
+
+        settingsFile << """
+            dependencyResolutionManagement {
+                repositories {
+                    maven { url = "${mavenRepo.uri}" }
+                }
+                versionCatalogs {
+                    create('sqlLibs') {
+                        fromCatalog('platformLibs', 'sql-catalog')
+                    }
+                    create('platformLibs') {
+                        from('org.gradle.test:my-platform:1.0')
+                    }
+                }
+            }
+        """
+
+        buildFile << """
+            dependencies {
+                implementation sqlLibs.sql.driver
+            }
+        """
+
+        when:
+        mavenRepo.module('org.test', 'driver', '3.0').publish()
+        run ':checkDeps'
+
+        then:
+        outputContains 'Resolved: driver-3.0.jar'
+    }
+
+    def "reports #problem in a catalog import reference"() {
+        settingsFile << """
+            dependencyResolutionManagement {
+                versionCatalogs {
+                    create('sqlLibs') {
+                        fromCatalog('platformLibs', 'sql-catalog')
+                    }
+                    $parentDeclaration
+                }
+            }
+        """
+
+        when:
+        fails ':help'
+
+        then:
+        failure.assertThatCause(containsString(expectedReason))
+
+        where:
+        problem                 | parentDeclaration                                                          | expectedReason
+        'a missing catalog'     | ''                                                                         | "Catalog 'platformLibs' does not exist"
+        'a missing alias'       | "create('platformLibs') {}"                                                 | "Catalog 'platformLibs' does not declare a library alias named 'sql-catalog'"
+        'a cycle'               | "create('platformLibs') { fromCatalog('sqlLibs', 'platform-catalog') }"       | 'creates a circular catalog import'
     }
 
     def "can override versions defined in a Gradle platform"() {
@@ -268,10 +341,10 @@ org.gradle.test:my-platform:1.0=incomingCatalogForLibs0
         expectPlatformContents 'composed-platform'
     }
 
-    private TestFile preparePlatformProject(String platformSpec = "", String version = "1.0") {
-        def platformDir = file('platform')
+    private TestFile preparePlatformProject(String platformSpec = "", String version = "1.0", String name = "my-platform") {
+        def platformDir = file(name)
         platformDir.file("settings.gradle").text = """
-            rootProject.name = "my-platform"
+            rootProject.name = "$name"
         """
         platformDir.file("build.gradle").text = """
             plugins {

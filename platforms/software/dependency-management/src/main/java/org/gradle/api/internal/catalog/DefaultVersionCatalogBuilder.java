@@ -28,11 +28,13 @@ import org.gradle.api.artifacts.MutableVersionConstraint;
 import org.gradle.api.artifacts.result.ResolvedArtifactResult;
 import org.gradle.api.attributes.Category;
 import org.gradle.api.attributes.Usage;
+import org.gradle.api.internal.artifacts.DefaultModuleIdentifier;
 import org.gradle.api.internal.artifacts.DependencyResolutionServices;
 import org.gradle.api.internal.artifacts.ImmutableVersionConstraint;
 import org.gradle.api.internal.artifacts.configurations.RoleBasedConfigurationContainerInternal;
 import org.gradle.api.internal.artifacts.dependencies.AbstractVersionConstraint;
 import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint;
+import org.gradle.api.internal.artifacts.dependencies.DefaultMinimalDependency;
 import org.gradle.api.internal.artifacts.dependencies.DefaultMutableVersionConstraint;
 import org.gradle.api.internal.catalog.parser.DependenciesModelHelper;
 import org.gradle.api.internal.catalog.parser.StrictVersionParser;
@@ -66,6 +68,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import static com.google.common.collect.ImmutableList.toImmutableList;
@@ -74,6 +77,7 @@ import static org.gradle.api.internal.catalog.problems.DefaultCatalogProblemBuil
 import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.ALIAS_NOT_FINISHED;
 import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.CATALOG_FILE_DOES_NOT_EXIST;
 import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.INVALID_ALIAS_NOTATION;
+import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.INVALID_CATALOG_IMPORT;
 import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.INVALID_DEPENDENCY_NOTATION;
 import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.INVALID_PLUGIN_NOTATION;
 import static org.gradle.api.internal.catalog.problems.VersionCatalogProblemId.INVALID_VERSION_NOTATION;
@@ -127,7 +131,9 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
     private final Map<String, BundleModel> bundles = new LinkedHashMap<>();
     private final Lazy<DefaultVersionCatalog> model = Lazy.unsafe().of(this::doBuild);
     private final Supplier<DependencyResolutionServices> dependencyResolutionServicesSupplier;
-    private @Nullable Import importedCatalog = null;
+    private @Nullable Supplier<Object> importedCatalog;
+    private @Nullable Function<String, @Nullable DefaultVersionCatalogBuilder> catalogLookup;
+    private boolean building;
     private final StrictVersionParser strictVersionParser;
 
     private final Property<String> description;
@@ -166,7 +172,16 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
 
     @Override
     public DefaultVersionCatalog build() {
-        return model.get();
+        building = true;
+        try {
+            return model.get();
+        } finally {
+            building = false;
+        }
+    }
+
+    public void setCatalogLookup(Function<String, @Nullable DefaultVersionCatalogBuilder> catalogLookup) {
+        this.catalogLookup = catalogLookup;
     }
 
     @Override
@@ -246,9 +261,11 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
         if (importedCatalog == null) {
             return;
         }
+        Object notation = importedCatalog.get();
         DependencyResolutionServices drs = dependencyResolutionServicesSupplier.get();
         Configuration cnf = createResolvableConfiguration(drs);
-        addImportsToResolvableConfiguration(drs, cnf, importedCatalog);
+        Dependency dependency = drs.getDependencyHandler().create(notation);
+        cnf.getDependencies().add(dependency);
 
         Set<ResolvedArtifactResult> artifacts = cnf.getIncoming().getArtifacts().getArtifacts();
         if (artifacts.size() > 1) {
@@ -272,12 +289,6 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
         }
     }
 
-    private void addImportsToResolvableConfiguration(DependencyResolutionServices drs, Configuration cnf, Import imported) {
-        Object notation = imported.notation;
-        Dependency dependency = drs.getDependencyHandler().create(notation);
-        cnf.getDependencies().add(dependency);
-    }
-
     @SuppressWarnings("deprecation")
     private Configuration createResolvableConfiguration(DependencyResolutionServices drs) {
         // The zero at the end of the configuration comes from the previous implementation;
@@ -295,14 +306,55 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
 
     @Override
     public void from(Object dependencyNotation) {
+        registerImport(() -> dependencyNotation);
+    }
+
+    @Override
+    public void fromCatalog(String catalogName, String alias) {
+        registerImport(() -> resolveCatalogReference(catalogName, alias));
+    }
+
+    private void registerImport(Supplier<Object> source) {
         if (importedCatalog == null) {
-            importedCatalog = new Import(dependencyNotation);
+            importedCatalog = source;
         } else {
             throw throwVersionCatalogProblemException(getProblemsService(), getProblemsService().getInternalReporter().internalCreate(builder ->
                 configureVersionCatalogError(builder, "you can only call the 'from' method a single time", TOO_MANY_IMPORT_INVOCATION)
                     .details("The method was called more than once")
                     .solution("Remove further usages of the method call")));
         }
+    }
+
+    private DefaultMinimalDependency resolveCatalogReference(String catalogName, String alias) {
+        if (catalogLookup == null) {
+            throw invalidCatalogImport("Catalog references are only supported for catalogs declared in settings",
+                "Use from(...) with explicit coordinates for the catalog");
+        }
+        DefaultVersionCatalogBuilder parent = catalogLookup.apply(catalogName);
+        if (parent == null) {
+            throw invalidCatalogImport("Catalog '" + catalogName + "' does not exist",
+                "Declare the referenced catalog in dependencyResolutionManagement.versionCatalogs");
+        }
+        if (parent.building) {
+            throw invalidCatalogImport("Referencing catalog '" + catalogName + "' creates a circular catalog import",
+                "Remove a catalog reference from the cycle");
+        }
+        DependencyModel dependency = parent.build().getDependencyData(alias);
+        if (dependency == null) {
+            throw invalidCatalogImport("Catalog '" + catalogName + "' does not declare a library alias named '" + alias + "'",
+                "Declare the library alias in the referenced catalog or reference an existing alias");
+        }
+        return new DefaultMinimalDependency(
+            DefaultModuleIdentifier.newId(dependency.getGroup(), dependency.getName()),
+            new DefaultMutableVersionConstraint(dependency.getVersion())
+        );
+    }
+
+    private RuntimeException invalidCatalogImport(String reason, String solution) {
+        return throwVersionCatalogProblemException(getProblemsService(), getProblemsService().getInternalReporter().internalCreate(builder ->
+            configureVersionCatalogError(builder, "the catalog import reference is invalid", INVALID_CATALOG_IMPORT)
+                .details(reason)
+                .solution(solution)));
     }
 
     private void importCatalogFromFile(File modelFile) {
@@ -677,11 +729,4 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
         }
     }
 
-    private static class Import {
-        private final Object notation;
-
-        private Import(Object notation) {
-            this.notation = notation;
-        }
-    }
 }

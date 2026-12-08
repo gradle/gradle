@@ -16,6 +16,7 @@
 package org.gradle.api.initialization.dsl;
 
 import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.Named;
 import org.gradle.api.artifacts.MutableVersionConstraint;
 import org.gradle.api.provider.Property;
@@ -60,6 +61,19 @@ public interface VersionCatalogBuilder extends Named {
      * @since 7.0
      */
     void from(Object dependencyNotation);
+
+    /**
+     * Imports a published catalog using the coordinates and version constraint of a library alias in another catalog.
+     * <p>
+     * This method is available for catalogs declared in settings. The referenced catalog can be declared before or
+     * after this catalog. A catalog can have only one import, declared with either this method or {@link #from(Object)}.
+     *
+     * @param catalogName the name of the catalog that declares the library alias
+     * @param alias the library alias that identifies the published catalog
+     * @since 10.0.0
+     */
+    @Incubating
+    void fromCatalog(String catalogName, String alias);
 
     /**
      * Configures a dependency version which can then be referenced using

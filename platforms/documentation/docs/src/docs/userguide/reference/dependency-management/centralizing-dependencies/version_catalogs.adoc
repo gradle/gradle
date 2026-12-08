@@ -179,6 +179,41 @@ Gradle downloads the <<#sec::toml-dependencies-format,TOML>> file from whatever 
 
 Once imported, all projects in the build can reference the catalog's libraries, plugins, and bundles using the catalog name (e.g., `libs.someLibrary`).
 
+[[sec:importing-catalog-from-another]]
+=== Importing a catalog using an alias from another catalog
+
+The incubating `fromCatalog(catalogName, alias)` method imports a published catalog using a library alias from another catalog.
+For example, if a parent catalog lists compatible child catalogs, a build can declare the parent version once and choose which children to import.
+
+The published parent catalog declares the SQL catalog as a library alias.
+
+[source,toml]
+----
+[libraries]
+sql-catalog = { module = "com.example:sql-catalog", version = "2.4" }
+----
+
+[source,kotlin]
+----
+dependencyResolutionManagement {
+    repositories {
+        mavenCentral()
+    }
+    versionCatalogs {
+        create("sqlLibs") {
+            fromCatalog("platformLibs", "sql-catalog")
+        }
+        create("platformLibs") {
+            from("com.example:platform-catalog:1.0")
+        }
+    }
+}
+----
+
+Gradle resolves the referenced catalog before the child, regardless of declaration order.
+The child has its own type-safe accessors and is resolved through the same repositories as other catalog imports.
+Each catalog supports one import using either `from()` or `fromCatalog()`.
+
 [[sec:importing-catalog-from-file]]
 == Importing a catalog from a file
 
