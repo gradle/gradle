@@ -19,14 +19,18 @@ package org.gradle.kotlin.dsl.tooling.builders
 import groovy.transform.CompileStatic
 import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
+import org.gradle.integtests.fixtures.executer.IntegrationTestBuildContext
+import org.gradle.internal.jvm.Jvm
 import org.gradle.integtests.fixtures.build.KotlinDslTestProjectInitiation
 import org.gradle.integtests.fixtures.build.ProjectSourceRoots
+import org.gradle.integtests.tooling.fixture.TargetGradleVersion
 import org.gradle.integtests.tooling.fixture.TextUtil
 import org.gradle.integtests.tooling.fixture.ToolingApiAdditionalClasspath
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
 import org.gradle.kotlin.dsl.tooling.models.KotlinBuildScriptModel
 import org.gradle.test.fixtures.archive.JarTestFixture
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.tooling.ModelBuilder
 import org.gradle.tooling.events.ProgressEvent
 import org.gradle.tooling.events.ProgressListener
 import org.gradle.tooling.events.lifecycle.BuildPhaseStartEvent
@@ -48,9 +52,34 @@ import static org.hamcrest.CoreMatchers.hasItems
 import static org.hamcrest.CoreMatchers.not
 import static org.hamcrest.MatcherAssert.assertThat
 
+@TargetGradleVersion("!6.5.1")
 @ToolingApiAdditionalClasspath(KotlinDslToolingModelsClasspathProvider)
 @CompileStatic
 abstract class AbstractKotlinScriptModelCrossVersionTest extends ToolingApiSpecification implements KotlinDslTestProjectInitiation {
+
+    // Tooling API builds get no init script from the executer. Thus this class gives them the extra repositories.
+    @Override
+    def <T> T loadToolingModel(Class<T> modelClass, Jvm jvm, @DelegatesTo(ModelBuilder) Closure cl) {
+        def arguments = extraRepositoriesArguments()
+        if (arguments.isEmpty()) {
+            return super.loadToolingModel(modelClass, jvm, cl)
+        }
+        return super.loadToolingModel(modelClass, jvm) { ModelBuilder<T> builder ->
+            cl.delegate = builder
+            cl.resolveStrategy = Closure.DELEGATE_FIRST
+            cl.call(builder)
+            builder.addArguments(arguments)
+        }
+    }
+
+    private List<String> extraRepositoriesArguments() {
+        if (targetDist.gradleHomeDir != IntegrationTestBuildContext.INSTANCE.gradleHomeDir) {
+            return []
+        }
+        def initScript = RepoScriptBlockUtil.extraRepositoriesInitScriptFile()
+        def initScriptArguments = initScript == null ? [] : ["--init-script", initScript.absolutePath]
+        return initScriptArguments + RepoScriptBlockUtil.locallyBuiltKotlinDslPluginsArguments()
+    }
 
     def setup() {
         // These specs assert on the Kotlin plugin's sources jar, resolved with the buildscript
@@ -67,12 +96,6 @@ abstract class AbstractKotlinScriptModelCrossVersionTest extends ToolingApiSpeci
         // Only Kotlin settings scripts
         settingsFile.delete()
         file("settings.gradle.kts").touch()
-        // Gradle 6.5.1 instrumented jar cache has concurrency issues causing flakiness
-        // This is exacerbated by those cross-version tests running concurrently
-        // This isolates the Gradle user home for this version only
-        if (GradleVersion.version(releasedGradleVersion) == GradleVersion.version("6.5.1")) {
-            toolingApi.requireIsolatedUserHome()
-        }
     }
 
     private String targetKotlinVersion
@@ -111,7 +134,8 @@ abstract class AbstractKotlinScriptModelCrossVersionTest extends ToolingApiSpeci
         return fetchKotlinBuildScriptModelFor(
             projectDir,
             scriptFile,
-            { selectedProjectDir -> connector().forProjectDirectory(selectedProjectDir) }
+            { selectedProjectDir -> connector().forProjectDirectory(selectedProjectDir) },
+            extraRepositoriesArguments()
         )
     }
 

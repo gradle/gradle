@@ -22,12 +22,16 @@ import org.gradle.integtests.fixtures.AvailableJavaHomes
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.internal.jvm.Jvm
 import org.gradle.internal.os.OperatingSystem
+import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.junit.Assume
 import spock.lang.Issue
+
+import java.nio.file.Files
 
 import static JavaToolchainDownloadUtil.applyToolchainResolverPlugin
 import static JavaToolchainDownloadUtil.noUrlResolverCode
@@ -158,6 +162,53 @@ class JavaToolchainDownloadSpiIntegrationTest extends AbstractIntegrationSpec {
             testPath = testPath.replace('/', '\\')
         }
         result.assertNotOutput(testPath)
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/37104")
+    def "toolchain download succeeds when server sends Content-Disposition attachment without filename"() {
+        given:
+        def otherJavaVersion = JavaVersion.current() == JavaVersion.VERSION_17 ? JavaVersion.VERSION_21 : JavaVersion.VERSION_17
+        def jdkRepository = new JdkRepository(otherJavaVersion)
+        def gradleUserHome = new TestFile(Files.createTempDirectory(buildContext.tmpDir.createDir().toPath(), "guh").toFile())
+        def uri = jdkRepository.start()
+        jdkRepository.expectHeadWithContentDispositionAttachment()
+        jdkRepository.expectGet()
+
+        settingsFile << """
+            ${applyToolchainResolverPlugin("CustomToolchainResolver", singleUrlResolverCode(uri))}
+        """
+
+        buildFile << """
+            apply plugin: "java"
+
+            java {
+                toolchain {
+                    languageVersion = JavaLanguageVersion.of(${otherJavaVersion.majorVersion})
+                }
+            }
+        """
+
+        file("src/main/java/Foo.java") << "public class Foo {}"
+
+        when:
+        executer
+            .withTasks("compileJava")
+            .withGradleUserHomeDir(gradleUserHome)
+            .withToolchainDownloadEnabled()
+            .run()
+
+        and:
+        jdkRepository.stop()
+
+        then:
+        // The archive is named from the URI hash, not from the URL's "jdk.zip"
+        def archives = executer.gradleUserHomeDir.file("jdks").listFiles().findAll { it.isFile() && !it.name.endsWith(".lock") }
+        archives.size() == 1
+        archives[0].name.startsWith("jdk-")
+        !archives[0].name.endsWith(".zip")
+
+        cleanup:
+        ConcurrentTestUtil.poll { gradleUserHome.forceDeleteDir() }
     }
 
     def "custom toolchain registries are consulted in order"() {

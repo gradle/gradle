@@ -119,13 +119,13 @@ If a lock state already exists, it will be overwritten.
 # This is a Gradle generated file for dependency locking.
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
-com.google.code.findbugs:jsr305:3.0.2=classpath
-com.google.errorprone:error_prone_annotations:2.3.2=classpath
+com.google.errorprone:error_prone_annotations:2.52.0=classpath
 com.google.gradle:osdetector-gradle-plugin:1.7.1=classpath
-com.google.guava:failureaccess:1.0.1=classpath
-com.google.guava:guava:28.1-jre=classpath
+com.google.guava:failureaccess:1.0.3=classpath
+com.google.guava:guava:33.8.0-jre=classpath
 com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava=classpath
-com.google.j2objc:j2objc-annotations:1.3=classpath
+com.google.j2objc:j2objc-annotations:3.1=classpath
+org.jspecify:jspecify:1.0.1=classpath
 empty=
 ----
 

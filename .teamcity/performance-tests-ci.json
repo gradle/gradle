@@ -13,15 +13,15 @@
       }
     } ]
   }, {
-    "testId" : "org.gradle.performance.crossbuild.ip.IsolatedProjectsAndroidSyncPerformanceComparisonTest.sync Studio after build logic ABI change",
+    "testId" : "org.gradle.performance.regression.android.AndroidIncrementalExecutionPerformanceTest.abi change",
     "groups" : [ {
-      "testProject" : "android100Kts",
+      "testProject" : "nowInAndroidBuild",
       "coverage" : {
-        "per_day" : [ "linux" ]
+        "per_commit" : [ "linux", "windows", "macOs" ]
       }
     } ]
   }, {
-    "testId" : "org.gradle.performance.regression.android.AndroidIncrementalExecutionPerformanceTest.abi change",
+    "testId" : "org.gradle.performance.regression.android.AndroidIncrementalExecutionPerformanceTest.abi change with configuration caching",
     "groups" : [ {
       "testProject" : "nowInAndroidBuild",
       "coverage" : {
@@ -98,19 +98,6 @@
     "testId" : "org.gradle.performance.regression.android.RealLifeAndroidBuildPerformanceTest.run help",
     "groups" : [ {
       "testProject" : "largeAndroidBuild",
-      "coverage" : {
-        "per_commit" : [ "linux" ]
-      }
-    } ]
-  }, {
-    "testId" : "org.gradle.performance.regression.android.RealLifeAndroidStudioPerformanceTest.run Android Studio sync",
-    "groups" : [ {
-      "testProject" : "largeAndroidBuild",
-      "coverage" : {
-        "per_commit" : [ "linux" ]
-      }
-    }, {
-      "testProject" : "nowInAndroidBuild",
       "coverage" : {
         "per_commit" : [ "linux" ]
       }

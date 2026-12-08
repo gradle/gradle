@@ -179,6 +179,7 @@ public abstract class AbstractGradleExecuter implements GradleExecuter, Resettab
     private boolean disableToolchainDetection = true;
     private boolean disablePluginRepositoryMirror = false;
     private boolean extraRepositoriesDisabled = false;
+    private boolean kotlinDslPluginsVersionOverrideDisabled = false;
 
     private final List<ExpectedDeprecationWarning> expectedDeprecationWarnings = new ArrayList<>();
     private boolean eagerClassLoaderCreationChecksOn = true;
@@ -483,6 +484,9 @@ public abstract class AbstractGradleExecuter implements GradleExecuter, Resettab
         }
         if (extraRepositoriesDisabled) {
             executer.withoutExtraRepositories();
+        }
+        if (kotlinDslPluginsVersionOverrideDisabled) {
+            executer.withoutKotlinDslPluginsVersionOverride();
         }
 
         return executer;
@@ -987,6 +991,12 @@ public abstract class AbstractGradleExecuter implements GradleExecuter, Resettab
     }
 
     @Override
+    public GradleExecuter withoutKotlinDslPluginsVersionOverride() {
+        kotlinDslPluginsVersionOverrideDisabled = true;
+        return this;
+    }
+
+    @Override
     public GradleExecuter ignoreCleanupAssertions() {
         this.ignoreCleanupAssertions = true;
         return this;
@@ -1174,6 +1184,9 @@ public abstract class AbstractGradleExecuter implements GradleExecuter, Resettab
 
     private void ensureSettingsFileAvailable() {
         TestFile workingDir = new TestFile(getWorkingDir());
+        if (hasSettingsFile(workingDir)) {
+            return;
+        }
         TestFile dir = workingDir;
         while (dir != null && getTestDirectoryProvider().getTestDirectory().isSelfOrDescendant(dir)) {
             if (hasSettingsFile(dir) || hasSettingsFile(dir.file("master"))) {
@@ -1218,6 +1231,13 @@ public abstract class AbstractGradleExecuter implements GradleExecuter, Resettab
 
         properties.put(DaemonBuildOptions.IdleTimeoutOption.GRADLE_PROPERTY, "" + (daemonIdleTimeoutSecs * 1000));
         properties.put(DaemonBuildOptions.BaseDirOption.GRADLE_PROPERTY, daemonBaseDir.getAbsolutePath());
+
+        // The Kotlin Build Tools API reads its default daemon run dir from user.home only once per class loader,
+        // and KGP keeps that class loader across the builds of a Gradle daemon, which can have different user homes.
+        // One shared dir outside all test dirs stops a build from starting a Kotlin daemon in the deleted user home of an earlier test.
+        // See: https://youtrack.jetbrains.com/issue/KT-91113/
+        properties.put("kotlin.daemon.custom.run.files.path.for.tests", buildContext.getDaemonBaseDir().file("kotlin").getAbsolutePath());
+
         if (!noExplicitNativeServicesDir) {
             properties.put(NativeServices.NATIVE_DIR_OVERRIDE, buildContext.getNativeServicesDir().getAbsolutePath());
         }
@@ -1239,6 +1259,11 @@ public abstract class AbstractGradleExecuter implements GradleExecuter, Resettab
 
         if (!disablePluginRepositoryMirror) {
             properties.put(PLUGIN_PORTAL_OVERRIDE_URL_PROPERTY, gradlePluginRepositoryMirrorUrl());
+        }
+        // Only the Gradle version under development expects the locally built Kotlin DSL plugins
+        String locallyBuiltKotlinDslPluginsVersion = RepoScriptBlockUtil.locallyBuiltKotlinDslPluginsVersion();
+        if (locallyBuiltKotlinDslPluginsVersion != null && !extraRepositoriesDisabled && !kotlinDslPluginsVersionOverrideDisabled && distribution.getVersion().equals(buildContext.getVersion())) {
+            properties.put(RepoScriptBlockUtil.KOTLIN_DSL_PLUGINS_VERSION_OVERRIDE_PROPERTY, locallyBuiltKotlinDslPluginsVersion);
         }
 
         properties.put("file.encoding", getDefaultCharacterEncoding());

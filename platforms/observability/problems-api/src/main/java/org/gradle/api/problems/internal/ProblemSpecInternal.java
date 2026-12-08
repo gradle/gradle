@@ -23,7 +23,6 @@ import org.gradle.api.problems.ProblemGroup;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.ProblemReporter;
 import org.gradle.api.problems.ProblemSpec;
-import org.gradle.api.problems.Severity;
 import org.gradle.problems.ProblemDiagnostics;
 import org.jspecify.annotations.Nullable;
 
@@ -124,10 +123,6 @@ public interface ProblemSpecInternal extends ProblemSpec {
      * the Java compiler diagnostics javac prints to the error stream.
      */
     ProblemSpecInternal writtenToConsole();
-
-    @Override
-    @Deprecated
-    ProblemSpecInternal severity(Severity severity);
 
     /**
      * The diagnostics to determine the stacktrace and the location of the problem.

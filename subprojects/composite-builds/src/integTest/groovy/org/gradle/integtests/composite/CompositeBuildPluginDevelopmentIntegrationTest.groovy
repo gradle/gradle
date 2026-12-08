@@ -365,12 +365,11 @@ class CompositeBuildPluginDevelopmentIntegrationTest extends AbstractCompositeBu
         executed ":pluginDependencyA:jar"
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project / cross-build configuration")
     def "can use an included build that provides both a buildscript dependency and a compile dependency"() {
         given:
         def buildB = multiProjectBuild("buildB", ['b1', 'b2']) {
-            buildFile << """
-                allprojects {
+            settingsFile << """
+                gradle.lifecycle.beforeProject {
                     apply plugin: 'java'
                 }
             """
@@ -715,7 +714,7 @@ tasks.register("resolve") {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/15068")
-    @ToBeFixedForIsolatedProjects(because = "cross-build configuration in composite build")
+    @ToBeFixedForIsolatedProjects(because = "Isolated Projects does not support configure-on-demand yet")
     def "can develop plugin whose build requires dependency resolution using configure-on-demand"() {
         given:
         buildA = multiProjectBuild("cod", ["consumer"]) {

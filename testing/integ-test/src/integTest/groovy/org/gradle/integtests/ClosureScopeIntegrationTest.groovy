@@ -18,11 +18,11 @@ package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.StableConfigurationCacheDeprecations
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 
 class ClosureScopeIntegrationTest extends AbstractIntegrationSpec implements StableConfigurationCacheDeprecations {
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
+    @UnsupportedWithIsolatedProjects(because = "Tests a closure declared in one project's script running against another project, which Isolated Projects does not allow")
     def "check scope when closure in ext"() {
         given:
         buildFile("closure_in_ext.gradle", """

@@ -131,6 +131,7 @@ class KnownProblemIds {
         'Provisioning:Tools and Toolchains:Invalid JVM installation': ['Invalid JVM installation'],
         'Dependencies:Declaration:Version catalog alias builder not finished': [VersionCatalogProblemId.ALIAS_NOT_FINISHED.name],
         'Dependencies:Declaration:Invalid version catalog dependency notation': [VersionCatalogProblemId.INVALID_DEPENDENCY_NOTATION.name],
+        'Dependencies:Declaration:Invalid version catalog plugin notation': [VersionCatalogProblemId.INVALID_PLUGIN_NOTATION.name],
         'Dependencies:Declaration:Invalid version catalog TOML definition': [VersionCatalogProblemId.INVALID_TOML_DEFINITION.name],
         'Dependencies:Declaration:Invalid version notation in version catalog': [VersionCatalogProblemId.INVALID_VERSION_NOTATION.name],
         'Dependencies:Declaration:Invalid version notation': ['Invalid version notation'],
@@ -260,8 +261,6 @@ class KnownProblemIds {
         'Dependencies:Artifact Resolution:No artifacts exist that would match the request': ['No artifacts exist that would match the request'],
         'Dependencies:Artifact Resolution:Multiple artifacts exist that would match the request': ['Multiple artifacts exist that would match the request'],
         'Dependencies:Artifact Resolution:Unknown artifact selection failure': ['Unknown artifact selection failure'],
-
-        'Dependencies:Graph Resolution:Incompatible nodes of a single component were selected': ['Incompatible nodes of a single component were selected'],
 
         'Dependencies:Graph Resolution:Unknown resolution failure': ['Unknown resolution failure'],
 

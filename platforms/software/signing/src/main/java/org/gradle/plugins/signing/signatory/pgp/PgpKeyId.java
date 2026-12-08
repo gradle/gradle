@@ -17,6 +17,7 @@ package org.gradle.plugins.signing.signatory.pgp;
 
 import org.bouncycastle.openpgp.PGPPublicKey;
 import org.bouncycastle.openpgp.PGPSignature;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 
@@ -68,7 +69,7 @@ public class PgpKeyId implements Comparable<PgpKeyId> {
     }
 
     @Override
-    public boolean equals(Object other) {
+    public boolean equals(@Nullable Object other) {
         return other instanceof PgpKeyId
             && ((PgpKeyId) other).asHex.equals(this.asHex);
     }

@@ -19,6 +19,7 @@ package org.gradle.internal.versionedcache;
 import com.google.common.base.Preconditions;
 import org.gradle.util.GradleVersion;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 
@@ -41,7 +42,7 @@ public class VersionSpecificCacheDirectory implements Comparable<VersionSpecific
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

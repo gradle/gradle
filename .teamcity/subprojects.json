@@ -282,7 +282,7 @@
   {
     "name": "code-quality-workers",
     "path": "platforms/jvm/code-quality-workers",
-    "unitTests": true,
+    "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
   },
@@ -442,42 +442,42 @@
   },
   {
     "name": "declarative-dsl-api",
-    "path": "platforms/core-configuration/declarative-dsl-api",
+    "path": "platforms/dsl/declarative-dsl-api",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-core",
-    "path": "platforms/core-configuration/declarative-dsl-core",
+    "path": "platforms/dsl/declarative-dsl-core",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-evaluator",
-    "path": "platforms/core-configuration/declarative-dsl-evaluator",
+    "path": "platforms/dsl/declarative-dsl-evaluator",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-provider",
-    "path": "platforms/core-configuration/declarative-dsl-provider",
+    "path": "platforms/dsl/declarative-dsl-provider",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
   {
     "name": "declarative-dsl-tooling-builders",
-    "path": "platforms/core-configuration/declarative-dsl-tooling-builders",
+    "path": "platforms/dsl/declarative-dsl-tooling-builders",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": true
   },
   {
     "name": "declarative-dsl-tooling-models",
-    "path": "platforms/core-configuration/declarative-dsl-tooling-models",
+    "path": "platforms/dsl/declarative-dsl-tooling-models",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
@@ -742,6 +742,13 @@
     "crossVersionTests": false
   },
   {
+    "name": "groovy-dsl-plugins",
+    "path": "platforms/dsl/groovy-dsl-plugins",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": true
+  },
+  {
     "name": "groovy-loader",
     "path": "platforms/core-runtime/groovy-loader",
     "unitTests": false,
@@ -774,6 +781,13 @@
     "path": "platforms/core-execution/hashing-services",
     "unitTests": true,
     "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "help-plugin",
+    "path": "platforms/essential-plugins/help-plugin",
+    "unitTests": true,
+    "functionalTests": true,
     "crossVersionTests": false
   },
   {
@@ -1191,14 +1205,14 @@
   },
   {
     "name": "plugin-development",
-    "path": "platforms/extensibility/plugin-development",
+    "path": "platforms/plugin-dev/plugin-development",
     "unitTests": true,
     "functionalTests": true,
-    "crossVersionTests": true
+    "crossVersionTests": false
   },
   {
     "name": "plugin-use",
-    "path": "platforms/extensibility/plugin-use",
+    "path": "platforms/core-configuration/plugin-use",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1408,7 +1422,7 @@
   },
   {
     "name": "reporting",
-    "path": "platforms/software/reporting",
+    "path": "platforms/reporting-plugins/reporting",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1604,7 +1618,7 @@
   },
   {
     "name": "test-kit",
-    "path": "platforms/extensibility/test-kit",
+    "path": "platforms/plugin-dev/test-kit",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1709,7 +1723,7 @@
   },
   {
     "name": "unit-test-fixtures",
-    "path": "platforms/extensibility/unit-test-fixtures",
+    "path": "platforms/plugin-dev/unit-test-fixtures",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
@@ -1769,6 +1783,13 @@
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": true
+  },
+  {
+    "name": "wrapper-plugin",
+    "path": "platforms/essential-plugins/wrapper-plugin",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
   },
   {
     "name": "wrapper-shared",

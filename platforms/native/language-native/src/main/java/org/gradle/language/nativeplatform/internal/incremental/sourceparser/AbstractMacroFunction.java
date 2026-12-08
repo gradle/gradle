@@ -17,6 +17,7 @@
 package org.gradle.language.nativeplatform.internal.incremental.sourceparser;
 
 import org.gradle.language.nativeplatform.internal.MacroFunction;
+import org.jspecify.annotations.Nullable;
 
 public abstract class AbstractMacroFunction implements MacroFunction {
     private final String name;
@@ -47,7 +48,7 @@ public abstract class AbstractMacroFunction implements MacroFunction {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

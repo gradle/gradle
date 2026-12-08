@@ -17,6 +17,7 @@
 package org.gradle.caching.internal.origin;
 
 import org.gradle.internal.hash.HashCode;
+import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
 
@@ -45,7 +46,7 @@ public class OriginMetadata {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

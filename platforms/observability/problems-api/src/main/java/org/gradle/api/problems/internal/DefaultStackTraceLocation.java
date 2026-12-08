@@ -23,7 +23,7 @@ import java.util.List;
 
 public class DefaultStackTraceLocation implements StackTraceLocation {
 
-    private final FileLocation location;
+    private final @Nullable FileLocation location;
     private final List<StackTraceElement> stackTrace;
 
     public DefaultStackTraceLocation(@Nullable FileLocation location, List<StackTraceElement> stackTrace) {
@@ -43,7 +43,7 @@ public class DefaultStackTraceLocation implements StackTraceLocation {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o == null || getClass() != o.getClass()) {
             return false;
         }

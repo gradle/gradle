@@ -25,6 +25,14 @@ import spock.lang.Specification
 import static org.gradle.internal.component.external.model.DefaultModuleComponentIdentifier.newId
 
 class M2ResourcePatternTest extends Specification {
+    def "description does not include the user info of the URI"() {
+        def pattern = new M2ResourcePattern(new URI("http://user:secret@host/repo"), "[organisation]/[module]/[revision]")
+
+        expect:
+        pattern.toString() == "M2 pattern 'http://***@host/repo/[organisation]/[module]/[revision]'"
+        pattern.pattern == "http://user:secret@host/repo/[organisation]/[module]/[revision]"
+    }
+
     def "can construct from URI and pattern"() {
         expect:
         new M2ResourcePattern(new URI(uri), pattern).pattern == expectedPattern
@@ -98,6 +106,15 @@ class M2ResourcePatternTest extends Specification {
         expect:
         pattern.toModulePath(module1).path == 'prefix/group/projectA'
         pattern.toModulePath(module2).path == 'prefix/org/group/projectA'
+    }
+
+    def "can build root path"() {
+        expect:
+        new M2ResourcePattern("prefix/" + MavenPattern.M2_PATTERN).toRootPath().path == 'prefix/'
+        new M2ResourcePattern(new URI("http://host/repo"), MavenPattern.M2_PATTERN).toRootPath().uri == new URI("http://host/repo/")
+        new M2ResourcePattern(new URI("http://host"), MavenPattern.M2_PATTERN).toRootPath().uri == new URI("http://host/")
+        new M2ResourcePattern(new URI("http://host/a(b)/repo"), MavenPattern.M2_PATTERN).toRootPath().uri == new URI("http://host/a(b)/repo/")
+        new M2ResourcePattern(new URI("file:/C:/Program%20Files%20(x86)/repo/"), MavenPattern.M2_PATTERN).toRootPath().path == "/C:/Program Files (x86)/repo/"
     }
 
     def "can build module version path"() {

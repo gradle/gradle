@@ -252,6 +252,109 @@ class CompileTransactionTest extends Specification {
         new PatternSet().include("**/*.txt") | null          | "empty directory"
     }
 
+    def "only the listed files are stashed when files are selected by exact relative path"() {
+        def destinationDir = spec.getDestinationDir()
+        def annotationOutput = createNewDirectory(file("annotationOut"))
+        def headerOutput = createNewDirectory(file("headerOut"))
+        spec.getCompileOptions().setAnnotationProcessorGeneratedSourcesDirectory(annotationOutput)
+        spec.getCompileOptions().setHeaderOutputDirectory(headerOutput)
+        [
+            "Root.class",
+            "Other.class",
+            "com/example/Foo.class",
+            "com/example/Foo\$Inner.class",
+            "com/example/Bar.class",
+            "com/example/deep/nested/Foo.class",
+            "com/example/deep/nested/Bar.class",
+            "com/other/Foo.class",
+            "com/other/Bar.class",
+            "org/Foo.class"
+        ].each { createNewFile(new File(destinationDir, it)) }
+        ["com/example/Foo.java", "com/other/Foo.java"].each { createNewFile(new File(annotationOutput, it)) }
+        ["com_example_Foo.h", "com_other_Foo.h"].each { createNewFile(new File(headerOutput, it)) }
+        def paths = new ExactRelativePathsSpec()
+        [
+            "Root.class",
+            "com/example/Foo.class",
+            "com/example/Foo\$Inner.class",
+            "com/example/deep/nested/Foo.class",
+            "com/other/Bar.class",
+            "com/missing/Foo.class",
+            "com/example/Foo.java",
+            "com_example_Foo.h"
+        ].each { paths.add(it) }
+        def classesToDelete = new PatternSet()
+        paths.includeIn(classesToDelete)
+
+        when:
+        def remaining = newCompileTransaction(classesToDelete).execute {
+            assert stashDir.list().collect { it.replaceAll(".uniqueId.*", "") }.sort() == [
+                "Bar.class", "Foo\$Inner.class", "Foo.class", "Foo.class", "Foo.java", "Root.class", "com_example_Foo.h"
+            ]
+            return [listAllFiles(destinationDir), listAllFiles(annotationOutput), listAllFiles(headerOutput)]
+        }
+
+        then:
+        remaining[0] == ["Other.class", "com/example/Bar.class", "com/example/deep/nested/Bar.class", "com/other/Foo.class", "org/Foo.class"]
+        remaining[1] == ["com/other/Foo.java"]
+        remaining[2] == ["com_other_Foo.h"]
+        // Directory that only contained stashed files is removed
+        !new File(annotationOutput, "com/example").exists()
+    }
+
+    def "files selected by exact relative path are restored on compile failure"() {
+        def destinationDir = spec.getDestinationDir()
+        def files = ["com/example/Foo.class", "com/example/Bar.class", "com/other/Foo.class", "com/other/deep/Foo.class"]
+        files.each { createNewFile(new File(destinationDir, it)) }
+        def paths = new ExactRelativePathsSpec()
+        paths.add("com/example/Foo.class")
+        paths.add("com/other/deep/Foo.class")
+        def classesToDelete = new PatternSet()
+        paths.includeIn(classesToDelete)
+
+        when:
+        newCompileTransaction(classesToDelete).execute {
+            assert listAllFiles(destinationDir) == ["com/example/Bar.class", "com/other/Foo.class"]
+            throw new CompilationFailedException()
+        }
+
+        then:
+        thrown(CompilationFailedException)
+        listAllFiles(destinationDir) == files.sort()
+    }
+
+    def "only generated classes are deleted on a failure when files with the same name exist in sibling packages"() {
+        def destinationDir = spec.getDestinationDir()
+        def annotationGeneratedSourcesDir = createNewDirectory(file("generated/annotation-resources"))
+        def headerOutput = createNewDirectory(file("headerOut"))
+        spec.getCompileOptions().setAnnotationProcessorGeneratedSourcesDirectory(annotationGeneratedSourcesDir)
+        spec.getCompileOptions().setHeaderOutputDirectory(headerOutput)
+        def existing = ["A.class", "com/A.class", "com/other/A.class", "com/other/C.class", "com/example/deep/A.class", "com/example/Unrelated.class"]
+        existing.each { createNewFile(new File(destinationDir, it)) }
+        createNewFile(new File(annotationGeneratedSourcesDir, "com/other/A.java"))
+        createNewFile(new File(headerOutput, "com_other_C.h"))
+
+        when:
+        newCompileTransaction().execute {
+            def compilerResult = new ApiCompilerResult()
+            compilerResult.annotationProcessingResult.generatedAggregatingTypes.addAll(["com.example.A"])
+            compilerResult.sourceClassesMapping.put("com/example/C.java", ["com.example.C", "com.example.C\$D"] as Set<String>)
+            createNewFile(new File(destinationDir, "com/example/A.class"))
+            createNewFile(new File(annotationGeneratedSourcesDir, "com/example/A.java"))
+            createNewFile(new File(destinationDir, "com/example/C.class"))
+            createNewFile(new File(destinationDir, "com/example/C\$D.class"))
+            createNewFile(new File(headerOutput, "com_example_C.h"))
+            createNewFile(new File(headerOutput, "com_example_C_D.h"))
+            throw new CompilationFailedException(compilerResult)
+        }
+
+        then:
+        thrown(CompilationFailedException)
+        listAllFiles(destinationDir) == existing.sort()
+        listAllFiles(annotationGeneratedSourcesDir) == ["com/other/A.java"]
+        listAllFiles(headerOutput) == ["com_other_C.h"]
+    }
+
     def "stash and backup directory are generated"() {
         given:
         spec.setDestinationDir(createNewFile(file("compile")))

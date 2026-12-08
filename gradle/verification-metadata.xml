@@ -86,7 +86,6 @@
          <trusted-key id="06D34ED6FF73DE368A772A781063FE98BCECB758" group="com.puppycrawl.tools" name="checkstyle"/>
          <trusted-key id="073F7A9345756F3B40CDB99E6C70A3B7599C5736">
             <trusting group="org.apache.maven"/>
-            <trusting group="org.apache.sshd"/>
             <trusting group="org.codehaus.plexus" name="plexus-utils"/>
             <trusting group="org.fusesource.jansi" name="jansi"/>
             <trusting group="org.jline" name="jline"/>
@@ -100,6 +99,7 @@
          <trusted-key id="07E20F0103D9DFC697C490D0368557390486F2C5" group="org.awaitility"/>
          <trusted-key id="09939C73246B4BA7444CAA453D002DBC5EA9615F" group="dev.drewhamilton.poko" name="poko-annotations-jvm"/>
          <trusted-key id="0A123C1ED3F13A6A0140E166C71FB765CD9DE313" group="org.apache.ant"/>
+         <trusted-key id="0C435808EE750CC72A8BA847136EA64D9C8C7A0F" group="com.uber.nullaway"/>
          <trusted-key id="0CB5871FB7BF3B351614BBF6CA85FFE638D4407A">
             <trusting group="it.unimi.dsi" name="fastutil"/>
             <trusting group="it.unimi.dsi" name="fastutil-core"/>
@@ -132,7 +132,6 @@
             <trusting group="^com[.]gradle($|([.].*))" regex="true"/>
             <trusting group="^org[.]gradle($|([.].*))" regex="true"/>
          </trusted-key>
-         <trusted-key id="1CEED21A8E77F056ED2341A84410603103CE3AF4" group="com.googlecode.plist" name="dd-plist"/>
          <trusted-key id="1D0A8B5E77C678A7C724445ABF984B4145EA13F7" group="com.squareup" name="javapoet"/>
          <trusted-key id="1D217F8475EEE9F19AB8DD6B793FD5751A0F0780">
             <trusting group="com.squareup.okio"/>
@@ -167,6 +166,7 @@
             <trusting group="commons-codec"/>
             <trusting group="commons-io"/>
             <trusting group="org.apache.commons"/>
+            <trusting group="xalan"/>
             <trusting group="xml-apis"/>
          </trusted-key>
          <trusted-key id="2E3A1AFFE42B5F53AF19F780BCF4173966770193" group="org.jetbrains" name="annotations"/>
@@ -228,6 +228,7 @@
             <trusting group="org.slf4j" name="slf4j-api"/>
          </trusted-key>
          <trusted-key id="47EB6836245D2D40E89DFB4136D4E9618F3ADAB5" group="io.github.microutils" name="kotlin-logging-jvm"/>
+         <trusted-key id="47FF105DF431FF5416B821FEAECDB81D38EA9C89" group="org.commonmark"/>
          <trusted-key id="4857D1CE04E78FAB2A172E8F39B48E1BADDB933F">
             <trusting group="com.gradleup" name="gr8-plugin"/>
             <trusting group="^com[.]gradleup($|([.].*))" regex="true"/>
@@ -253,7 +254,9 @@
          <trusted-key id="53C935821AA6A755BD337DB53595395EB3D8E1BA" group="org.apache.logging.log4j"/>
          <trusted-key id="55ABBEF06CF6277A23B1D3A21993B355097C8B5A" group="org.lz4" name="lz4-java"/>
          <trusted-key id="5719E50EAC5A4B1DD390B72C2A742740E08E7F8D" group="org.antlr" name="antlr4-runtime"/>
+         <trusted-key id="57A9B92FEEDC551C3A5E5E5F6373846688F587B4" group="com.googlecode.plist" name="dd-plist"/>
          <trusted-key id="58DF461CAAC5F4E5FB2BE32CBFFA420097F49C8A" group="com.lmax" name="disruptor"/>
+         <trusted-key id="594ABF33ED102DF53F83CE43CFBB963ECC4F9C3A" group="org.apache.sshd"/>
          <trusted-key id="5B131E826582CF79510DAA11CD3E539F208832D0" group="net.rubygrapefruit" name="ansi-control-sequence-util"/>
          <trusted-key id="5B7F3605A8CE471A9CA8DB7EC84125C13BF6F2F2" group="^org[.]ajoberstar($|([.].*))" regex="true"/>
          <trusted-key id="5C7B3C25A968B5958E7C4B8BFE0F876E6D975A36" group="io.ratpack"/>
@@ -269,7 +272,6 @@
             <trusting group="ch.qos.logback"/>
             <trusting group="org.slf4j"/>
          </trusted-key>
-         <trusted-key id="60C6700E08F02B9EB6F4A46745145F826CF4BF98" group="com.googlecode.plist" name="dd-plist"/>
          <trusted-key id="6214760097DC5CFAD0175AC2C9FBAA83A8753994" group="org.codehaus.woodstox" name="stax2-api"/>
          <trusted-key id="624B96CEB9896889C97B258F7DC3076FE22D4F88" group="org.nibor.autolink" name="autolink"/>
          <trusted-key id="635EE627345F3C1DD422B2E207D3516820BCF6B1" group="com.github.ben-manes.caffeine" name="caffeine"/>
@@ -336,7 +338,6 @@
             <trusting group="org.gmetrics"/>
          </trusted-key>
          <trusted-key id="8569C95CADC508B09FE90F3002216ED811210DAA" group="io.github.detekt.sarif4k"/>
-         <trusted-key id="8608E5C5E09DCCE835B50BCD1158D77CDB3A70BB" group="de.rototor.pdfbox" name="graphics2d"/>
          <trusted-key id="8756C4F765C9AC3CB6B85D62379CE192D401AB61">
             <trusting group="com.diffplug.durian"/>
             <trusting group="com.github.javaparser"/>
@@ -378,7 +379,6 @@
          <trusted-key id="A4FD709CC4B0515F2E6AF04E218FA0F6A941A037" group="com.github.kevinstern" name="software-and-algorithms"/>
          <trusted-key id="A55830120AED177E1AA4F66A431B8F80403A7DC1" group="com.github.javaparser"/>
          <trusted-key id="A5BD02B93E7A40482EB1D66A5F69AD087600B22C" group="org.ow2.asm"/>
-         <trusted-key id="A602970FE1BF5C9C8A9491B97A3C9FE21DFDBF44" group="org.apache.pdfbox"/>
          <trusted-key id="A7892505CF1A58076453E52D7999BEFBA1039E8B" group="net.bytebuddy"/>
          <trusted-key id="A7D8BE3D575D6C5040E889331B6E3BDDD4415872" group="net.openhft" name="zero-allocation-hashing"/>
          <trusted-key id="AA417737BD805456DB3CBDDE6601E5C08DCCBB96" group="info.picocli"/>
@@ -422,6 +422,7 @@
          <trusted-key id="C328250FE23A2420814521EC0EB69F76FD171538" group="io.airlift" name="slice"/>
          <trusted-key id="C3EB67E869C31CC00755038F0A07E0E55E45F65B" group="jcifs" name="jcifs"/>
          <trusted-key id="C44A68FD10FF456C91E2757D18088D07854014B3" group="org.scala-lang.modules" name="scala-parallel-collections_2.13"/>
+         <trusted-key id="C5D9B9B0683DBD130CA4B8C7BF3FE5E70418D06D" group="at.yawk.lz4" name="lz4-java"/>
          <trusted-key id="C70B844F002F21F6D2B9C87522E44AC0622B91C3" group="com.beust" name="jcommander"/>
          <trusted-key id="C7BE5BCC9FEC15518CFDA882B0F3710FA64900E7">
             <trusting group="com.google.code.gson" name="gson"/>
@@ -429,7 +430,6 @@
          </trusted-key>
          <trusted-key id="C8D37E9675158FF5B29B6D6452FC3551DA8DC57E" group="com.mysql" name="mysql-connector-j"/>
          <trusted-key id="C9A503282182EC4ECDB914EA102E05D8DA6C286D" group="com.sun.xml.bind"/>
-         <trusted-key id="C9F5BB47FCF51250930BD8E22F73DAE490984549" group="com.uber.nullaway"/>
          <trusted-key id="CACFBD4755A2FC78709BDD92BE096E29EDB8D141">
             <trusting group="com.guardsquare"/>
             <trusting group="net.sf.proguard"/>
@@ -493,7 +493,6 @@
             <trusting group="org.jetbrains.kotlinx"/>
          </trusted-key>
          <trusted-key id="E85AED155021AF8A6C6B7A4A7C7D8456294423BA" group="org.objenesis" name="objenesis"/>
-         <trusted-key id="E870FB6BE4BA46C81520FD6936B9CF3BEB52D771" group="com.openhtmltopdf"/>
          <trusted-key id="E88BF2559874BA889D34357C0555B3BA1CA4ECF9" group="com.typesafe" name="config"/>
          <trusted-key id="EA022560A81E5BD48DB3D18B54AC8E2D98CFEAC6" group="org.ysb33r.gradle"/>
          <trusted-key id="EA0B70B5050192C98CFA7E4F3F36885C24DF4B75" group="org.mozilla" name="rhino"/>
@@ -546,6 +545,7 @@
          <trusted-key id="F4DD59C90148BDC52BEB90A4530AA5F25C25011F">
             <trusting group="commons-codec" name="commons-codec"/>
             <trusting group="commons-io" name="commons-io"/>
+            <trusting group="org.apache.commons" name="commons-lang3"/>
          </trusted-key>
          <trusted-key id="F60DB6893AB3825459528EADCC54B93C018511A4" group="com.beust" name="jcommander"/>
          <trusted-key id="F9514E84AE3708288374BBBE097586CFEA37F9A6" group="org.owasp.encoder" name="encoder"/>
@@ -560,7 +560,10 @@
          </trusted-key>
          <trusted-key id="FC2C31FC25FEDE4E7AD0D18C2BFD7825A8984FBE" group="com.github.javaparser" name="javaparser-core"/>
          <trusted-key id="FC411CD3CB7DCB0ABC9801058118B3BCDB1A5000" group="jakarta.xml.bind" name="jakarta.xml.bind-api"/>
-         <trusted-key id="FEB9209F2F2F3F4664841E55AC107B386692DADD" group="com.amazonaws"/>
+         <trusted-key id="FEB9209F2F2F3F4664841E55AC107B386692DADD">
+            <trusting group="com.amazonaws"/>
+            <trusting group="^software[.]amazon($|([.].*))" regex="true"/>
+         </trusted-key>
          <trusted-key id="FF6E2C001948C5F2F38B0CC385911F425EC61B51">
             <trusting group="junit"/>
             <trusting group="org.apiguardian"/>
@@ -582,11 +585,6 @@
       <component group="aopalliance" name="aopalliance" version="1.0">
          <artifact name="aopalliance-1.0.jar">
             <sha256 value="0addec670fedcd3f113c5c8091d783280d23f75e3acb841b61a9cdb079376a08" origin="Verified" reason="Artifact is not signed"/>
-         </artifact>
-      </component>
-      <component group="at.yawk.lz4" name="lz4-java" version="1.11.4">
-         <artifact name="lz4-java-1.11.4.jar">
-            <pgp value="C5D9B9B0683DBD130CA4B8C7BF3FE5E70418D06D"/>
          </artifact>
       </component>
       <component group="cglib" name="cglib-nodep" version="2.1_3">
@@ -626,12 +624,12 @@
       </component>
       <component group="com.android.tools" name="r8" version="8.5.35">
          <artifact name="r8-8.5.35.jar">
-            <sha256 value="4733945987ee0a840fafc34080b135259e01678412e07212b23f706334290294" reason="Artifact is not signed"/>
+            <sha256 value="4733945987ee0a840fafc34080b135259e01678412e07212b23f706334290294" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.android.tools" name="r8" version="9.1.31">
          <artifact name="r8-9.1.31.jar">
-            <sha256 value="3b4de3053885da105e39c15212261d22653d6d1b5eb92323dd04ae913cc8286f" reason="Artifact is not signed"/>
+            <sha256 value="3b4de3053885da105e39c15212261d22653d6d1b5eb92323dd04ae913cc8286f" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.android.tools" name="repository" version="26.0.0">
@@ -755,18 +753,18 @@
             <sha256 value="e77a4457735f075158dbd021c7661797dd485695fc4ed92dfdde34d4714d9750" origin="Verified"/>
          </artifact>
       </component>
-      <component group="com.google.android.studio" name="android-studio" version="2026.1.4.7">
-         <artifact name="android-studio-2026.1.4.7-quail4-linux.tar.gz">
-            <sha256 value="4be240083df5ada290975d87d60fc212a3d38d4f258a1250989885a9dbc79980" origin="Generated by UpdateSmokeTestedIdeVersions" reason="Artifact is not signed"/>
+      <component group="com.google.android.studio" name="android-studio" version="2026.2.2.8">
+         <artifact name="android-studio-2026.2.2.8-rabbit2-linux.tar.gz">
+            <sha256 value="b47fdcc0703019618a7afd5ad1822cafc5de66bed984640be2977a0fdb538304" origin="Generated by UpdateSmokeTestedIdeVersions" reason="Artifact is not signed"/>
          </artifact>
-         <artifact name="android-studio-2026.1.4.7-quail4-mac.dmg">
-            <sha256 value="cdb74f4c2a13094ad9b35130704ad79721564651225fe9bacc801a2b64bf4c43" origin="Generated by UpdateSmokeTestedIdeVersions" reason="Artifact is not signed"/>
+         <artifact name="android-studio-2026.2.2.8-rabbit2-mac.dmg">
+            <sha256 value="1ee4fb2fdaac62204754e9a7497dc502db3ab4b9e1caea302d77285dcd211aa7" origin="Generated by UpdateSmokeTestedIdeVersions" reason="Artifact is not signed"/>
          </artifact>
-         <artifact name="android-studio-2026.1.4.7-quail4-mac_arm.dmg">
-            <sha256 value="bbd17ed0acc689cf88017083778537660e4a71480867fde875617fbda02a0aec" origin="Generated by UpdateSmokeTestedIdeVersions" reason="Artifact is not signed"/>
+         <artifact name="android-studio-2026.2.2.8-rabbit2-mac_arm.dmg">
+            <sha256 value="a0d0672b06119cd304867c157c252496883625efbaa21dee2d8637879c327713" origin="Generated by UpdateSmokeTestedIdeVersions" reason="Artifact is not signed"/>
          </artifact>
-         <artifact name="android-studio-2026.1.4.7-quail4-windows.zip">
-            <sha256 value="fabc885015bd67182f4f49da8e3efbb3b60038b2dfda632cf2d29363ffb1e04e" origin="Generated by UpdateSmokeTestedIdeVersions" reason="Artifact is not signed"/>
+         <artifact name="android-studio-2026.2.2.8-rabbit2-windows.zip">
+            <sha256 value="a05e6742d5fd92a090ee6697c3f75706db735decf5a8543f3bbaf2514c0fd123" origin="Generated by UpdateSmokeTestedIdeVersions" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="com.google.protobuf" name="protobuf-java" version="3.21.12">
@@ -850,7 +848,7 @@
       </component>
       <component group="javax.servlet" name="servlet-api" version="2.4">
          <artifact name="servlet-api-2.4.jar">
-            <sha256 value="243f8b5577f59bffdd30fd15cc25fc13004a6b08773a61cc32e48726c3633b7c" origin="Generated by Gradle" reason="Artifact is not signed"/>
+            <sha256 value="243f8b5577f59bffdd30fd15cc25fc13004a6b08773a61cc32e48726c3633b7c" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="jquery" name="jquery.min" version="3.7.1">
@@ -860,7 +858,7 @@
       </component>
       <component group="me.champeau.jmh" name="jmh-gradle-plugin" version="0.7.3">
          <artifact name="jmh-gradle-plugin-0.7.3.jar">
-            <sha256 value="d7097e619541d90e0a970b2a68573e22ad01d2999ee5365d56d59830765bf98f" origin="Generated by Gradle" reason="Artifact is not signed"/>
+            <sha256 value="d7097e619541d90e0a970b2a68573e22ad01d2999ee5365d56d59830765bf98f" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="net.jcip" name="jcip-annotations" version="1.0">
@@ -868,14 +866,14 @@
             <sha256 value="be5805392060c71474bf6c9a67a099471274d30b83eef84bfc4e0889a4f1dcc0" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="net.ltgt.gradle" name="gradle-errorprone-plugin" version="5.1.0">
-         <artifact name="gradle-errorprone-plugin-5.1.0.jar">
-            <sha256 value="98524cc51670cd51deb0074535bf5ea373b7298ea08669def952bc3d2cbb7b2a" origin="Verified" reason="Artifact is not signed"/>
+      <component group="net.ltgt.gradle" name="gradle-errorprone-plugin" version="5.2.0">
+         <artifact name="gradle-errorprone-plugin-5.2.0.jar">
+            <sha256 value="89124c70fe8ee74724c4b84bc66b02f93196d10b75b34f2730036f696444dada" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="net.ltgt.gradle" name="gradle-nullaway-plugin" version="2.2.0">
-         <artifact name="gradle-nullaway-plugin-2.2.0.jar">
-            <sha256 value="7caa4552e349f29dec42e219d136f7029d57e990460c209c9c6d307983556b4d" origin="Verified" reason="Artifact is not signed"/>
+      <component group="net.ltgt.gradle" name="gradle-nullaway-plugin" version="3.3.0">
+         <artifact name="gradle-nullaway-plugin-3.3.0.jar">
+            <sha256 value="6863fff24e84f4a6fab94af86199350cc9379ad6d3ee224a41f8bdf213edfa76" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="net.sf.docbook" name="docbook-xsl" version="1.75.2">
@@ -913,14 +911,14 @@
             <sha256 value="5076611c14107ec0aa057842567db1e1c0c4e54cdad229c6e189b6503bda8b2e" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="org.asciidoctor" name="asciidoctor5-core-plugin" version="5.1.0">
-         <artifact name="asciidoctor5-core-plugin-5.1.0.jar">
-            <sha256 value="e4cf09c8745af456035fd428e03724a2af19603ad3870229a7622e1625aec2a2" origin="Verified" reason="Artifact is not signed"/>
+      <component group="org.asciidoctor" name="asciidoctor5-core-plugin" version="5.2.0">
+         <artifact name="asciidoctor5-core-plugin-5.2.0.jar">
+            <sha256 value="ccc41c4b5988f6f282b47140fb3e113cfa0192c3ba434ef18c6f8c3efc82fd18" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="org.asciidoctor" name="asciidoctor5-jvm-core-plugin" version="5.1.0">
-         <artifact name="asciidoctor5-jvm-core-plugin-5.1.0.jar">
-            <sha256 value="3cf23042271f178b2437aeba15e7b236a85b1f5b4c3bf047505804b3e957b7a5" origin="Verified" reason="Artifact is not signed"/>
+      <component group="org.asciidoctor" name="asciidoctor5-jvm-core-plugin" version="5.2.0">
+         <artifact name="asciidoctor5-jvm-core-plugin-5.2.0.jar">
+            <sha256 value="3fab15173a45f60a8898cdf802a3eca6afab4423097f96f59bf9086be4435527" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.asciidoctor" name="asciidoctorj" version="1.5.8.1">
@@ -1071,6 +1069,16 @@
          <artifact name="reactive-streams-1.0.2.jar">
             <pgp value="263923711EF4FE3F3F0C28AF11509ED50EC155E6"/>
             <sha256 value="cc09ab0b140e0d0496c2165d4b32ce24f4d6446c0a26c5dc77b06bdf99ee8fae" origin="Verified"/>
+         </artifact>
+      </component>
+      <component group="org.reactivestreams" name="reactive-streams" version="1.0.4">
+         <artifact name="reactive-streams-1.0.4.jar">
+            <pgp value="50A628FFAF58480736B1079FD1031D14464180E0"/>
+         </artifact>
+      </component>
+      <component group="org.safere" name="safere" version="1.1.0">
+         <artifact name="safere-1.1.0.jar">
+            <pgp value="57213D99467517CD0B95BB32383470C6AC46CE51"/>
          </artifact>
       </component>
       <component group="org.simpleframework" name="simple" version="4.1.21">

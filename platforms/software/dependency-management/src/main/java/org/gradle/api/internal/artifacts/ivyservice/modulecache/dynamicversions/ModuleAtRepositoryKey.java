@@ -16,6 +16,7 @@
 package org.gradle.api.internal.artifacts.ivyservice.modulecache.dynamicversions;
 
 import org.gradle.api.artifacts.ModuleIdentifier;
+import org.jspecify.annotations.Nullable;
 
 class ModuleAtRepositoryKey {
     final String repositoryId;
@@ -27,7 +28,7 @@ class ModuleAtRepositoryKey {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof ModuleAtRepositoryKey)) {
             return false;
         }

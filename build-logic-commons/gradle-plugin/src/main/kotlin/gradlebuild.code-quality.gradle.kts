@@ -32,6 +32,7 @@ plugins {
 
 open class ErrorProneProjectExtension(
     val disabledChecks: ListProperty<String>,
+    val extraChecks: ListProperty<String>,
     val nullawayEnabled: Property<Boolean>
 )
 
@@ -41,6 +42,7 @@ open class ErrorProneSourceSetExtension(
 
 val errorproneExtension = project.extensions.create<ErrorProneProjectExtension>(
     "errorprone",
+    objects.listProperty<String>(),
     objects.listProperty<String>(),
     objects.property<Boolean>()
 ).apply {
@@ -65,7 +67,14 @@ val errorproneExtension = project.extensions.create<ErrorProneProjectExtension>(
         "JavaUtilDate", // We are fine with using Date
         "JavaxInjectOnAbstractMethod", // We use abstract injection as a pattern
         "MissingSummary", // We have another mechanism to check Javadocs on public API
+        "NullArgumentForNonNullParameter", // NullAway covers this where enabled, and nullness annotations elsewhere are not reliable enough
         "StringSplitter", // We are fine with using String.split() as is
+    )
+
+    // These checks are disabled by default, but we find them useful.
+    extraChecks.addAll(
+        "EqualsBrokenForNull",
+        "EqualsMissingNullable",
     )
 
     nullawayEnabled.convention(false)
@@ -139,10 +148,18 @@ project.plugins.withType<JavaBasePlugin> {
                 checks = errorproneExtension.disabledChecks.map {
                     it.associateWith { CheckSeverity.OFF }
                 }
+                checks.putAll(errorproneExtension.extraChecks.map {
+                    it.associateWith { CheckSeverity.WARN }
+                })
+
+                // Suggested fixes of nullness checks should use JSpecify annotations
+                option("Nullness:DefaultNullnessAnnotation", "org.jspecify.annotations.Nullable")
+                // Apply nullness checks like EqualsMissingNullable outside @NullMarked packages too
+                option("Nullness:Conservative", "false")
 
                 nullaway {
                     checkContracts = true
-                    isJSpecifyMode = true
+                    jspecifyMode = true
                     severity = errorproneExtension.nullawayEnabled.map { if (it) CheckSeverity.ERROR else CheckSeverity.OFF }
                 }
             }
@@ -198,17 +215,8 @@ dependencies {
             checkstyle(buildLibs.findLibrary("commonsLang3").get()) {
                 because("Bump version brought in transitively by Checkstyle, to resolve CVE-2025-48924")
             }
-            checkstyle(buildLibs.findLibrary("httpclient5").get()) {
-                because("Bump version brought in transitively by Checkstyle, to resolve CVE-2026-64607")
-            }
             checkstyle(buildLibs.findLibrary("plexusUtils").get()) {
                 because("Checkstyle transitively pulls plexus-utils 3.3.0 which is vulnerable to CVE-2025-67030")
-            }
-            checkstyle(buildLibs.findLibrary("httpcore5H2").get()) {
-                because("Bump version brought in transitively by Checkstyle, to resolve CVE-2026-54428")
-            }
-            checkstyle(buildLibs.findLibrary("httpcore5").get()) {
-                because("Bump version brought in transitively by Checkstyle, to resolve CVE-2026-54399")
             }
         }
     }

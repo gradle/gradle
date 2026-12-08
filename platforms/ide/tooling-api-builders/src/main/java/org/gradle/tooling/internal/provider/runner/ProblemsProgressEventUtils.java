@@ -83,7 +83,6 @@ import static java.util.stream.Collectors.toMap;
 @NullMarked
 public class ProblemsProgressEventUtils {
 
-    private static final InternalSeverity ADVICE = new DefaultSeverity(0);
     private static final InternalSeverity WARNING = new DefaultSeverity(1);
     private static final InternalSeverity ERROR = new DefaultSeverity(2);
 
@@ -167,8 +166,6 @@ public class ProblemsProgressEventUtils {
 
     private static InternalSeverity toInternalSeverity(Severity severity) {
         switch (severity) {
-            case ADVICE:
-                return ADVICE;
             case WARNING:
                 return WARNING;
             case ERROR:

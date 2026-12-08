@@ -208,7 +208,7 @@ class ToolingApiEclipseModelTestSourcesCrossVersionSpec extends ToolingApiSpecif
             ${mavenCentralRepository()}
 
             dependencies {
-                compileOnly 'com.google.guava:guava:21.0'
+                compileOnly 'com.google.guava:guava:33.8.0-jre'
                 testImplementation 'junit:junit:4.13'
             }
 

@@ -33,7 +33,7 @@ public class DefaultDeprecationData implements DeprecationData {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof DefaultDeprecationData)) {
             return false;
         }

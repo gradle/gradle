@@ -17,6 +17,7 @@
 package org.gradle.internal.logging.text;
 
 import com.google.common.base.Objects;
+import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 
@@ -42,7 +43,7 @@ public class Span implements Serializable {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == null) {
             return false;
         }

@@ -526,7 +526,7 @@ class ProjectSchemaAccessorsIntegrationTest : AbstractKotlinIntegrationTest() {
             }
 
             dependencies {
-                api("com.google.guava:guava:21.0")
+                api("com.google.guava:guava:33.8.0-jre")
             }
 
             publishing {
@@ -675,7 +675,7 @@ class ProjectSchemaAccessorsIntegrationTest : AbstractKotlinIntegrationTest() {
 
             dependencies {
                 compileOnly("org.slf4j:slf4j-api:1.7.25")
-                api("com.google.guava:guava:21.0")
+                api("com.google.guava:guava:33.8.0-jre")
                 implementation("ch.qos.logback:logback-classic:1.2.3") {
                     isTransitive = false
                 }
@@ -699,7 +699,7 @@ class ProjectSchemaAccessorsIntegrationTest : AbstractKotlinIntegrationTest() {
             result.output,
             allOf(
                 containsString("slf4j-api-1.7.25.jar"),
-                containsString("guava-21.0.jar"),
+                containsString("guava-33.8.0-jre.jar"),
                 containsString("logback-classic-1.2.3.jar"),
                 containsString("a/build/classes/java/main"),
                 containsString("b/build/classes/java/main"),

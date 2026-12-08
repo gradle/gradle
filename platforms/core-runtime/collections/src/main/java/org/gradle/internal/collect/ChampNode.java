@@ -16,6 +16,8 @@
 
 package org.gradle.internal.collect;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Arrays;
 
 /// A node of a _Compressed Hash-Array Mapped Prefix-tree_.
@@ -65,7 +67,7 @@ final class ChampNode<K> {
     }
 
     @Override
-    public boolean equals(Object other) {
+    public boolean equals(@Nullable Object other) {
         if (other == this) {
             return true;
         }

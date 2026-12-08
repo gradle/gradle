@@ -5,6 +5,7 @@ import gradlebuild.basics.util.getSingleFileProvider
 import gradlebuild.integrationtests.androidhomewarmup.SdkVersion
 import gradlebuild.integrationtests.configureTestSourceSetInIde
 import gradlebuild.integrationtests.model.GradleDistribution
+import gradlebuild.integrationtests.tasks.LocalRepositoryEnvironmentProvider
 import java.io.FileFilter
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter
 import org.gradle.internal.os.OperatingSystem
@@ -35,9 +36,9 @@ androidHomeWarmup {
 configurations {
     consumable("gradleFullDocsElements") {
         attributes {
-            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
-            attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named("gradle-documentation"))
+            attribute(Usage.USAGE_ATTRIBUTE, named(Usage.JAVA_RUNTIME))
+            attribute(Category.CATEGORY_ATTRIBUTE, named(Category.DOCUMENTATION))
+            attribute(DocsType.DOCS_TYPE_ATTRIBUTE, named("gradle-documentation"))
         }
     }
 }
@@ -79,16 +80,11 @@ dependencies {
     docsTestRuntimeOnly(testLibs.junitPlatform)
 
     integTestDistributionRuntimeOnly(project(":distributions-full"))
+    integTestLocalRepository(project(":kotlin-dsl-plugins"))
 
     constraints {
-        "dokkaHtmlGeneratorRuntime"(buildLibs.jsoup) {
-            because("Bump version brought in transitively by Dokka, to resolve CVE-2026-71497")
-        }
         docsTestImplementation(libs.commonsLang) {
             because("Bump version brought in transitively by Exemplar, to resolve CVE-2025-48924")
-        }
-        "dokkaHtmlGeneratorRuntime"(buildLibs.freemarker) {
-            because("Bump version brought in transitively by Dokka, to resolve CVE-2026-84939")
         }
     }
 }
@@ -107,6 +103,17 @@ gradleDocumentation {
         javaPackageListLoc = jvmVersion.map { v -> project.layout.projectDirectory.dir("src/docs/javaPackageList/$v/") }
         groovyApi = libs.versions.groovy.map { v -> project.uri("https://docs.groovy-lang.org/docs/groovy-$v/html/gapi") }
         groovyPackageListSrc = libs.versions.groovy.map { v -> "org.apache.groovy:groovy-all:$v:groovydoc" }
+    }
+    userManual {
+        resources.from(repoRoot().file("gradle/dependency-management/embedded-kotlin-versions.csv"))
+    }
+}
+
+dokka {
+    dokkaSourceSets {
+        named("javaMain") {
+            suppress = true
+        }
     }
 }
 
@@ -137,6 +144,9 @@ tasks.named<Test>("docsTest") {
         repoRoot = project.repoRoot()
     }
     jvmArgumentProviders.add(installationEnvProvider)
+    jvmArgumentProviders.add(LocalRepositoryEnvironmentProvider(project).apply {
+        localRepo.from(configurations.integTestLocalRepositoryPath)
+    })
 
     // IntegrationTestSamplesExecutor gives each docsTest worker its own Gradle user home next to the shared one, so
     // that the sample daemons of parallel workers never share - and deadlock on - a cache. Delete those homes before

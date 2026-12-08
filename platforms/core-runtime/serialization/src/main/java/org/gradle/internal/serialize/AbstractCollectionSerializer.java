@@ -16,6 +16,8 @@
 package org.gradle.internal.serialize;
 
 import com.google.common.base.Objects;
+import org.jetbrains.annotations.Contract;
+import org.jspecify.annotations.Nullable;
 
 import java.io.EOFException;
 import java.util.Collection;
@@ -28,7 +30,8 @@ public abstract class AbstractCollectionSerializer<T, C extends Collection<T>> i
     }
 
     @Override
-    public boolean equals(Object obj) {
+    @Contract("null -> false")
+    public boolean equals(@Nullable Object obj) {
         if (obj == null) {
             return false;
         }

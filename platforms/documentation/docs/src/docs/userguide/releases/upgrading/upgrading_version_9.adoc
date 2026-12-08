@@ -16,8 +16,11 @@
 
 = Upgrading within Gradle 9.x.y
 
-This chapter provides the information you need to migrate your Gradle 9.x.y builds to the latest.
+This chapter provides the information you need to migrate your Gradle 9.x.y builds to Gradle {gradleVersion9}.
 For migrating to Gradle 9.0.0, see the <<upgrading_major_version_9.adoc#upgrading_major_version_9, older migration guide>> first.
+
+NOTE: As soon as Gradle 11.0.0 ships, no security or bug fixes will be made on any release of Gradle 9.
+To receive fixes for these versions, see https://gradle.org/security-subscription/[Gradle Security Subscription].
 
 We recommend the following steps for all users:
 
@@ -33,13 +36,58 @@ Alternatively, you can run `gradle help --warning-mode=all` to see the deprecati
 Some plugins will break with this new version of Gradle because they use internal APIs that have been removed or changed.
 The previous step will help you identify potential problems by issuing deprecation warnings when a plugin tries to use a deprecated part of the API.
 +
-. Run `gradle :wrapper --gradle-version {gradleVersion}` to update the project to {gradleVersion}.
+. Run `gradle :wrapper --gradle-version {gradleVersion9}` to update the project to {gradleVersion9}.
 . Try to run the project and debug any errors using the <<troubleshooting.adoc#troubleshooting, Troubleshooting Guide>>.
 
 [[changes_9.10.0]]
 == Upgrading from 9.9.0 and earlier
 
 === Potential breaking changes
+
+[[architecture_e2k]]
+==== New `E2K` constant in the incubating `Architecture` enum
+
+The incubating link:{javadocPath}/org/gradle/platform/Architecture.html[`Architecture`] enum has a new constant, `E2K`, for MCST Elbrus processors.
+Gradle recognizes the architecture but doesn't support it yet.
+
+This affects builds that add `E2K` to the `toolchainPlatforms` of the `updateDaemonJvm` task:
+
+* A `JavaToolchainResolver` that handles every `Architecture` value explicitly, for example with an exhaustive Kotlin `when` without an `else` branch, fails when it receives `E2K`. Resolvers should return `Optional.empty()` for architectures they don't support.
+* Gradle versions earlier than 9.10.0 can't read a `gradle-daemon-jvm.properties` file that contains `toolchainUrl.<OS>.E2K` entries, and fail at startup.
+
+[[aws_sdk_v2_for_s3_repositories]]
+==== S3 repositories use the AWS SDK for Java 2.x
+
+Gradle now uses version 2 of the AWS SDK for Java to access <<supported_repository_protocols.adoc#sec:s3-repositories,S3-backed repositories>>.
+Version 1 is no longer part of the Gradle distribution.
+
+Repositories that use `AwsImAuthentication` get their credentials from the default credential lookup of the AWS SDK.
+Until now, that lookup also read the following names, through version 1 of the SDK.
+Version 2 doesn't read them, so builds that provide credentials through them must switch to the names that version 2 reads:
+
+* The `aws.secretKey` system property: use `aws.secretAccessKey`.
+* The `AWS_ACCESS_KEY` environment variable: use `AWS_ACCESS_KEY_ID`.
+* The `AWS_SECRET_KEY` environment variable: use `AWS_SECRET_ACCESS_KEY`.
+* The `AWS_CREDENTIAL_PROFILES_FILE` environment variable: use `AWS_SHARED_CREDENTIALS_FILE`.
+
+When Gradle requests the metadata of a resource that doesn't exist, it now makes two requests instead of one.
+Version 2 of the SDK reads metadata with a `HEAD` request, and S3's `404` response to it doesn't say whether the resource or the whole bucket is missing, so Gradle follows up with a `GET` request to find out.
+Build results don't change: a missing resource is still reported as missing, and a misspelled or deleted bucket still fails the build with S3's "The specified bucket does not exist" error, as with version 1 of the SDK.
+The follow-up request needs the same `s3:GetObject` permission as downloads, so builds that resolve from S3 need no new permissions.
+The only difference is the extra request for each missing resource, which S3 counts like any other `GET` request.
+
+Gradle keeps ignoring the endpoint settings of the AWS SDK, such as the `AWS_ENDPOINT_URL` environment variable and the `endpoint_url` profile property.
+Use the <<supported_repository_protocols.adoc#sec:s3-configuration-properties,`org.gradle.s3.endpoint` system property>> to change the endpoint.
+
+The `aws.java.v1.disableDeprecationAnnouncement` system property no longer has any effect and can be removed.
+
+[[project_builder_repository_transports]]
+==== `ProjectBuilder` tests can't transfer files with S3, GCS or SFTP repositories
+
+Tests that run a build with `ProjectBuilder` can no longer resolve from or publish to `s3://`, `gcs://` or `sftp://` repositories.
+They fail with a "Not a supported repository protocol" error.
+Declaring these repositories still works, including with `AwsImAuthentication`.
+To test a build that transfers files with these repositories, use <<test_kit.adoc#test_kit,TestKit>>.
 
 [[derived_task_output_providers_execution_time]]
 ==== Transformations after `asFile`, `dir`, `file` and `zip` on task outputs are deferred
@@ -69,8 +117,227 @@ Because these transformations now run at execution time, the Configuration Cache
 A transformation that references objects the Configuration Cache cannot store, such as the `Project` or an extension, now fails with a Configuration Cache problem.
 To fix it, follow the guidance for <<configuration_cache_requirements.adoc#config_cache:requirements:disallowed_types,types that must not be referenced>> and for <<configuration_cache_requirements.adoc#config_cache:requirements:use_project_during_execution,using the `Project` object at execution time>>.
 
+[[named_attribute_value_desugared_by_name]]
+==== Attribute values are reported by name rather than `toString()`
+
+When Gradle reduces a non-`String` attribute value to a String (to report it in a resolution result, or to cache one), it now derives that String from the value's name.
+A value implementing link:{javadocPath}/org/gradle/api/Named.html[`Named`] contributes `getName()`, and a plain `Enum` contributes `name()`.
+Both previously contributed `toString()`.
+
+`getName()` is the representation the rest of Gradle already derived: attribute matching compares it, <<publishing_gradle_module_metadata.adoc#sec:understanding-gradle-module-md,Gradle Module Metadata>> publishes it, and build operations report it.
+Reporting `toString()` meant a resolution result could describe a value differently from both the match that selected it and the metadata published for it.
+
+This changes behavior in two cases.
+
+The first is a handwritten `Named` implementation whose `toString()` returns something other than its `getName()`.
+A value created through link:{javadocPath}/org/gradle/api/model/ObjectFactory.html#named(java.lang.Class,java.lang.String)[`ObjectFactory.named`] is unaffected, because the instance Gradle generates returns the name from both methods.
+The most likely affected shape is an `enum` implementing `Named` that overrides `getName()` while leaving `toString()` at `Enum`'s default of returning `name()`:
+
+[source,groovy]
+----
+enum MyType implements Named {
+    TYPE_A
+
+    @Override
+    String getName() { return name().toLowerCase() }   // "type_a"
+    // toString() is still "TYPE_A"
+}
+----
+
+Such a value was reported as `TYPE_A` and published as `type_a`; both are now `type_a`.
+
+The second is a plain `Enum` that does not implement `Named` and overrides `toString()`.
+Such a value is now reduced by `name()`.
+This also repairs a value that could not be read back at all: coercing a desugared String back to a plain enum goes through `Enum.valueOf`, which accepts only `name()`.
+That type remains deprecated as an attribute value type; see <<#unsupported_attribute_value_type, unsupported attribute value types>>.
+
+If your build asserts on an attribute value read from a `ResolutionResult` or from `ResolvedVariantResult.getAttributes()`, update the expected value to the name form.
+Build operations and published Gradle Module Metadata already reported the name, so assertions against those are unaffected.
+Do not reintroduce the old string by overriding `getName()` to return `toString()`; see <<variant_attributes.adoc#sec:creating-attributes, Creating attributes>> for why the two must agree.
+
+[[v9_upgrade_to_asm_9_11_1]]
+==== Upgrade to ASM 9.11.1
+
+ASM was upgraded from 9.10.1 to https://asm.ow2.io/versions.html[9.11.1], which is not affected by CVE-2026-110260.
+
+[[v9_upgrade_to_jacoco_0_8_16]]
+==== Upgrade to JaCoCo 0.8.16
+
+The default version of JaCoCo has been updated from 0.8.15 to https://www.jacoco.org/jacoco/trunk/doc/changes.html[0.8.16].
+
+[[v9_upgrade_to_pmd_7_29_0]]
+==== Upgrade to PMD 7.29.0
+
+The default version of PMD has been updated from 7.24.0 to link:https://github.com/pmd/pmd/releases/tag/pmd_releases%2F7.29.0[7.29.0].
+
+[[v9_upgrade_to_checkstyle_10_26_1]]
+==== Upgrade to Checkstyle 10.26.1
+
+The default version of Checkstyle has been updated from 10.24.0 to link:https://checkstyle.org/releasenotes.html[10.26.1].
+
+[[v9_upgrade_to_zinc_1_13_0]]
+==== Upgrade to Zinc 1.13.0
+
+The default version of Zinc used by the <<scala_plugin.adoc#scala_plugin,Scala plugin>> has been updated from 1.12.0 to https://github.com/sbt/zinc/releases/tag/v1.13.0[1.13.0].
+
+[[v9_upgraded_default_versions_of_testing_frameworks]]
+==== Upgraded default versions of testing frameworks
+
+When a <<jvm_test_suite_plugin.adoc#jvm_test_suite_plugin,test suite>> uses a testing framework without specifying its version, Gradle provides a default version.
+The following default versions have changed:
+
+* JUnit Jupiter has been updated from 5.12.2 to link:https://docs.junit.org/5.14.4/release-notes/[5.14.4].
+* TestNG has been updated from 7.11.0 to link:https://github.com/testng-team/testng/releases/tag/7.12.0[7.12.0].
+
+[[toolchain_archive_name_and_format]]
+==== Toolchain archives without a file name are named from the download URL
+
+When Gradle downloads a toolchain, it names the archive after the file name in the `Content-Disposition` header or, if there is no such header, after the last segment of the URL.
+Previously, provisioning failed with `Can't determine filename for resource located at: <url>` when the server sent a `Content-Disposition` header without a file name.
+Gradle now names such an archive after a hash of the full download URL, including its query.
+
+Gradle reuses a downloaded archive only if it finds one with the same name.
+For archives named from a hash of the URL, a resolver that returns a different URL for each request, for example one with an expiring access token, makes Gradle download the archive again each time it provisions a toolchain.
+See <<toolchain_plugins.adoc#sec:download_archive_naming,How Gradle names and reuses downloaded archives>>.
+
+Gradle also detects whether a toolchain archive is a zip or a tar.gz file from its content.
+Previously, Gradle relied on the file extension: it unpacked a `.zip` file as a zip archive and any other file as a tar.gz archive.
+An archive whose extension does not match its content now unpacks correctly.
+An archive that is neither a zip nor a tar.gz file fails with `Unsupported JDK archive format`.
+
+[[module_metadata_file_url_location]]
+==== Files of a module must be located in its repository
+
+The `url` of a file declared in <<publishing_gradle_module_metadata.adoc#sec:understanding-gradle-module-md,Gradle Module Metadata>> must now be a relative path.
+Gradle fails to parse a `.module` file that declares a file with:
+
+* an absolute path, such as `/other-repo/lib.jar`,
+* a URL with a scheme, such as `https://example.com/lib.jar`,
+* a path that contains a backslash.
+
+Gradle also refuses to generate module metadata with such a URL.
+
+The `url` is resolved against the directory of the module version and can still designate another directory of the repository through `..` segments, such as `../other-version/lib.jar`.
+Resolving a file whose URL designates a location outside the repository the module comes from now fails.
+The same applies to a file added by a <<component_metadata_rules.adoc#component-metadata-rules,component metadata rule>> through link:{javadocPath}/org/gradle/api/artifacts/MutableVariantFilesMetadata.html#addFile(java.lang.String,java.lang.String)[`addFile(name, url)`], which also rejects a URL that contains a backslash.
+
+Previously, such a URL could designate any path on the host of the repository, or any local file for a `file:` repository.
+Gradle always publishes the name of the file as its `url`, so metadata published by Gradle is not affected.
+
+[[continue_after_verification_failures]]
+==== Builds continue after verification failures
+
+Gradle now keeps executing tasks after a <<custom_tasks.adoc#sec:verification_failures,verification failure>>, such as failing tests or code quality violations, as if `--continue` were used for these failures only.
+Before, the first failure of any kind stopped the build.
+The build still fails, and reports every failure at the end.
+The <<controlling_task_execution.adoc#sec:task_failures,Task failures>> section describes how tasks behave after failures.
+
+A failing build may now take longer and report more failures than before.
+A task that is requested with a test task and has no relation to it, as in `gradle test publish`, now runs after failing tests.
+To prevent it, make the task depend on the test task, for example with `tasks.publish { dependsOn(tasks.test) }`, or run the build with `--no-continue`.
+Ordering rules such as `mustRunAfter` do not prevent this.
+With the Configuration Cache, or with `--parallel` when the tasks are in different projects, `publish` could already run concurrently with `test` and publish before the tests failed.
+
+A `Test` task that finds no tests to run still stops the build.
+Its failure is not a verification failure anymore, so with `--continue`, tasks that consume the outputs of the test task no longer run after it.
+
+To stop at the first failure as before, run the build with `--no-continue`, or set `org.gradle.continue=false` in `gradle.properties`.
+Before, these were the same as the default.
+Now they also stop the build at the first verification failure.
+
+[[attribute_rules_multiple_candidates]]
+==== Attribute rules apply to attribute values requested in published metadata
+
+A component published via Gradle Module Metadata can request attribute values directly on a declared dependency.
+Gradle reads the values of the declared attributes as strings.
+When the consumer declares the same attribute with a richer type, such as a `Named` type, Gradle converts the requested value to that type so the attribute's <<variant_attributes.adoc#sec:abm-compatibility-rules,compatibility rules>> and <<variant_attributes.adoc#sec:abm-disambiguation-rules,disambiguation rules>> apply.
+
+Previously, Gradle applied these rules only when a single candidate variant was available.
+With several candidates, it compared the raw values and ignored the rules.
+Gradle now applies the rules in both cases.
+
+As a result, resolution can select a different variant than before, or succeed where it previously failed with `No matching variant`.
+
+[[multiple_variants_attribute_validation_removed]]
+==== Variants of the same component no longer need compatible attributes
+
+A dependency graph can contain several variants of the same component as long as those variants provide different <<component_capabilities.adoc#capabilities,capabilities>>.
+Gradle previously checked that the attributes of these variants were compatible with each other, and failed resolution when they were not:
+
+[source,text]
+----
+Multiple incompatible variants of org:test:1.0 were selected:
+   - Variant api1 has attributes {custom=c1, org.gradle.status=release}
+   - Variant runtime2 has attributes {custom=c2, org.gradle.status=release}
+----
+
+This validation rarely protected against improper dependency graphs and caused more friction than benefit.
+Gradle no longer performs this check and selects both variants.
+Builds that failed with this error now resolve.
+
+=== Deprecations
+
+[[module_identity_for_root_component_9_10]]
+==== Deprecation of resolving more dependencies to the current project by its module coordinates
+
+Since Gradle 9.3.0, <<module_identity_for_root_component,resolving dependencies to the current project by its module coordinates>> is deprecated.
+Gradle 9.10.0 extends this deprecation to two more cases:
+
+* Resolving dependencies on other projects that share the same `group` and `name` as the current project
+* Resolving a dependency on a lower version of the current project's module coordinates
+
+See <<module_identity_for_root_component,the original deprecation>> for examples and how to update your build.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
+
+[[changes_9.9.2]]
+=== Changes in Gradle 9.9.2 and above
+
+The following changes were introduced in Gradle 9.9.2, a patch release.
+They apply when upgrading to Gradle 9.9.2 or any later version, including from 9.9.0 or 9.9.1.
+
+[[sftp_host_key_verification]]
+==== SFTP repositories verify the server's host key
+
+Gradle now verifies the identity of the server when resolving from or publishing to an `sftp://` repository.
+Previously, any host key was accepted.
+
+The build now fails with "Could not verify the identity of SFTP server" when the server's host is not listed in `~/.ssh/known_hosts` or `/etc/ssh/ssh_known_hosts` (`%ProgramData%\ssh\ssh_known_hosts` on Windows), or when the listed key does not match.
+The files are read for the user running the Gradle daemon, which matters on CI agents and in containers.
+
+To fix this, check the fingerprint printed in the error message with the server's administrator and add the key to a known hosts file, for example with `ssh-keyscan`.
+Host certificates (`@cert-authority` entries) are not supported.
+
+As a last resort, setting `allowInsecureProtocol = true` on the repository disables the check.
+See <<supported_repository_protocols.adoc#supported-transport-protocols,Supported Protocols>> for details.
+
+[[dependency_verification_changing_modules]]
+==== Dependency verification applies to changing modules
+
+<<securing_dependencies.adoc#verifying-dependencies,Dependency verification>> now also verifies changing modules: `SNAPSHOT` versions and dependencies declared with `changing = true`.
+Previously, their artifacts and metadata were skipped.
+
+Builds that use verification metadata and resolve changing modules now fail with "Dependency verification failed" until those modules are covered.
+You can either:
+
+* verify them by signature, with the publisher's key as a trusted key,
+* declare them as <<securing_dependencies.adoc#sec:trusting-artifacts,trusted artifacts>>, for example by matching `.*-SNAPSHOT` versions of your own groups, or
+* record their checksums with `--write-verification-metadata`, knowing they must be updated each time the module is published again.
+
+`--write-verification-metadata` now also writes entries for changing modules, so regenerating the file adds entries that were not there before.
+
+[[testkit_default_dir_per_user]]
+==== TestKit default directory outside a `Test` task is per user
+
+When `GradleRunner` runs outside a Gradle `Test` task, such as in an IDE test runner, its default TestKit directory is now `.gradle-test-kit-<user name>` inside `java.io.tmpdir` instead of `.gradle-test-kit`.
+Gradle creates it with access restricted to the current user.
+
+The first run after upgrading starts with an empty directory, so distributions and dependencies are downloaded again; the old `.gradle-test-kit` directory can be deleted.
+The runner refuses to use an existing directory that is a symbolic link, is owned by another user, or is writable by other users.
+
+Tests run by a `Test` task, and tests that set `org.gradle.testkit.dir` or call `GradleRunner.withTestKitDir(...)`, are unaffected.
+See <<test_kit.adoc#sec:controlling_the_build_environment,Controlling the build environment>> for details.
 
 === Potential breaking changes
 
@@ -1634,12 +1901,15 @@ See the <<variant_attributes.adoc#sec:creating-attributes, variant attributes do
 [[kgp_native_bundle_attribute_enum]]
 ==== Deprecation of using `KotlinNativeBundleArtifactsTypes` as an attribute value type
 
-The Kotlin Gradle Plugin (KGP) 2.0.x line registers an attribute of type `org.jetbrains.kotlin.gradle.targets.native.toolchain.KotlinNativeBundleArtifactFormat.KotlinNativeBundleArtifactsTypes` — a plain Java `Enum` that does not implement `org.gradle.api.Named`.
+Kotlin Gradle Plugin (KGP) 2.0.0 through 2.4.x register an attribute of type `org.jetbrains.kotlin.gradle.targets.native.toolchain.KotlinNativeBundleArtifactFormat.KotlinNativeBundleArtifactsTypes` — a plain Java `Enum` that does not implement `org.gradle.api.Named`.
+KGP 2.0.x triggers this deprecation in every build. KGP 2.1.0 through 2.4.x trigger it only in builds with Kotlin/Native targets.
 
 This deprecation is a specialized variant of the general <<#unsupported_attribute_value_type, unsupported attribute value type>> deprecation, called out separately so users can identify KGP as the source and remediate by upgrading the plugin.
 
-To fix builds affected by this deprecation, upgrade the Kotlin Gradle Plugin to 2.1.0 or later.
-KGP 2.1.0 and newer do not use a plain enum for this attribute and are unaffected.
+To fix builds affected by this deprecation, upgrade the Kotlin Gradle Plugin to 2.5.0 or later.
+KGP 2.5.0 and newer do not use a plain enum for this attribute and are unaffected (link:https://youtrack.jetbrains.com/issue/KT-89265[KT-89265]).
+
+At the time of writing, KGP 2.5.0 is not yet stable, so builds with Kotlin/Native targets on stable KGP cannot avoid this warning.
 
 Like the general case, this deprecation will become an error in Gradle 10.
 
@@ -2671,7 +2941,7 @@ NOTE: Not all the functionality of the plugins is being deprecated, *only* the t
 [[deprecated_pmd_target_jdk]]
 ==== Deprecation of `targetJdk` on the PMD plugin
 
-The `targetJdk` property on link:{javadocPath}/org/gradle/api/plugins/quality/Pmd.html[`Pmd`] and link:{javadocPath}/org/gradle/api/plugins/quality/PmdExtension.html[`PmdExtension`], along with the link:{javadocPath}/org/gradle/api/plugins/quality/TargetJdk.html[`TargetJdk`] enum, are deprecated and will be removed in Gradle 10.
+The `targetJdk` property on link:{javadocPath}/org/gradle/api/plugins/quality/Pmd.html[`Pmd`] and link:{javadocPath}/org/gradle/api/plugins/quality/PmdExtension.html[`PmdExtension`], along with the `TargetJdk` enum, are deprecated and will be removed in Gradle 10.
 
 This includes:
 
@@ -3222,12 +3492,13 @@ Starting with Gradle 10, this automatic mapping will no longer occur when legacy
 To maintain backward compatibility for already published modules, Gradle will continue translating legacy `Usage` values found in published Gradle Module Metadata.
 
 [[module_identity_for_root_component]]
-==== Deprecation of using module coordinates to depend on the current project
+==== Deprecation of resolving dependencies to the current project by its module coordinates
 
-Starting with Gradle 10, declaring a dependency on the current project using module coordinates (`group`, `name`, `version`) will no longer resolve to that project.
+Starting with Gradle 10, the configuration being resolved will no longer be identified by its owning project's module coordinates (`group`, `name`, `version`).
+This affects two cases:
+
+First, a dependency on the current project's module coordinates will no longer resolve to that project.
 Instead, Gradle will attempt to resolve that dependency from a repository.
-
-The example below demonstrates the change in behavior:
 
 .my-project/build.gradle.kts
 [source,kotlin]
@@ -3260,9 +3531,27 @@ To continue depending on the current project, use a `project` dependency:
 dependencies {
     // Declare a dependency on the current project to continue resolving
     // to the current project.
-    deps(project)
+    deps(project())
 }
 ----
+
+Second, a dependency on another project with the same `group` and `name` as the current project will no longer resolve to the current project.
+Instead, it will resolve to the other project.
+In the following example, projects `:a:foo` and `:b:foo` share the same `group` and `name`:
+
+.a/foo/build.gradle.kts
+[source,kotlin]
+----
+group = "com.example"
+
+dependencies {
+    // In Gradle 9.x, this dependency resolves to `:a:foo` itself.
+    // In Gradle 10, it will resolve to `:b:foo`.
+    implementation(project(":b:foo"))
+}
+----
+
+To avoid the change in behavior, give each project distinct module coordinates, for example by giving them different names or groups.
 
 [[deprecate_moduleversionselector_to_modulecomponentselector]]
 ==== Deprecation of `ModuleVersionSelector` to `ModuleComponentSelector` conversion

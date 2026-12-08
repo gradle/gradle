@@ -34,7 +34,7 @@ public class DefaultProblemDefinition implements Serializable, ProblemDefinition
 
     private final ProblemId id;
     private final Severity severity;
-    private final DocLink documentationLink;
+    private final @Nullable DocLink documentationLink;
 
     @VisibleForTesting
     DefaultProblemDefinition(
@@ -64,7 +64,7 @@ public class DefaultProblemDefinition implements Serializable, ProblemDefinition
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

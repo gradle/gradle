@@ -18,6 +18,7 @@ package org.gradle.model.internal.core.rule.describe;
 
 import com.google.common.base.Objects;
 import org.gradle.internal.UncheckedException;
+import org.jspecify.annotations.Nullable;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.io.IOException;
@@ -45,7 +46,7 @@ class NestedModelRuleDescriptor extends AbstractModelRuleDescriptor {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

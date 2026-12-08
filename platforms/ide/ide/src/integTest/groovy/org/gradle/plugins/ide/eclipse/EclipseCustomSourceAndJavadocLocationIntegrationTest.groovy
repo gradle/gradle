@@ -29,14 +29,14 @@ class EclipseCustomSourceAndJavadocLocationIntegrationTest extends AbstractEclip
             ${mavenCentralRepository()}
 
             dependencies {
-                implementation 'com.google.guava:guava:18.0'
+                implementation 'com.google.guava:guava:33.8.0-jre'
             }
 
             eclipse {
                 classpath {
                     file {
                         whenMerged { classpath ->
-                            def guava = classpath.entries.find { it.path.contains('guava-18') }
+                            def guava = classpath.entries.find { it.path.contains('guava-33.8.0') }
                             guava.javadocPath = classpath.fileReference('$customJavadocPath')
                             guava.sourcePath = classpath.fileReference('$customSourcePath')
                         }
@@ -51,7 +51,7 @@ class EclipseCustomSourceAndJavadocLocationIntegrationTest extends AbstractEclip
 
         then:
         def cp = getClasspath()
-        cp.lib('guava-18.0.jar').sourcePath.contains('guava-custom-source.jar')
-        cp.lib('guava-18.0.jar').javadocLocation.contains('guava-custom-javadoc.jar')
+        cp.lib('guava-33.8.0-jre.jar').sourcePath.contains('guava-custom-source.jar')
+        cp.lib('guava-33.8.0-jre.jar').javadocLocation.contains('guava-custom-javadoc.jar')
     }
 }

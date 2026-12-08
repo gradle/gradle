@@ -200,7 +200,7 @@ dependencies {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(11)                // <5>
+        languageVersion = JavaLanguageVersion.of(21)                // <5>
     }
 }
 
@@ -240,7 +240,7 @@ dependencies {
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(11)                // <5>
+        languageVersion = JavaLanguageVersion.of(21)                // <5>
     }
 }
 

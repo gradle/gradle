@@ -18,6 +18,7 @@ package org.gradle.api.problems.internal;
 
 import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultDocLink implements DocLinkInternal {
 
@@ -38,7 +39,7 @@ public class DefaultDocLink implements DocLinkInternal {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof DefaultDocLink)) {
             return false;
         }

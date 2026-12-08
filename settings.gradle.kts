@@ -23,6 +23,7 @@ plugins {
 includeBuild("build-logic-commons")
 includeBuild("build-logic")
 
+apply(from = "gradle/shared-with-buildSrc/embedded-kotlin.settings.gradle.kts")
 apply(from = "gradle/shared-with-buildSrc/mirrors.settings.gradle.kts")
 
 // If you include a new subproject here, consult internal documentation "Adding a new Build Tool subproject" page
@@ -109,12 +110,6 @@ val core = platform("core") {
         subproject("core-flow-services-api")
         subproject("core-kotlin-extensions")
         subproject("core-serialization-codecs")
-        subproject("declarative-dsl-api")
-        subproject("declarative-dsl-core")
-        subproject("declarative-dsl-evaluator")
-        subproject("declarative-dsl-provider")
-        subproject("declarative-dsl-tooling-models")
-        subproject("declarative-dsl-tooling-builders")
         subproject("dependency-management-serialization-codecs")
         subproject("domain-object-collections")
         subproject("encryption-services")
@@ -132,6 +127,7 @@ val core = platform("core") {
         subproject("model-core")
         subproject("model-reflect")
         subproject("model-groovy")
+        subproject("plugin-use")
         subproject("project-features")
         subproject("project-features-api")
         subproject("project-features-demos")
@@ -200,9 +196,24 @@ module("observability") {
     subproject("report-rendering")
 }
 
+// Reporting Plugins Platform
+val reportingPlugins = platform("reporting-plugins") {
+    uses(core)
+    subproject("reporting")
+}
+
+// Essential Plugins Platform
+val essentialPlugins = platform("essential-plugins") {
+    uses(core)
+    subproject("help-plugin")
+    subproject("wrapper-plugin")
+}
+
 // Software Platform
 val software = platform("software") {
     uses(core)
+    uses(reportingPlugins)
+    uses(essentialPlugins)
     subproject("ant-api")
     subproject("ant")
     subproject("ant-impl")
@@ -229,7 +240,6 @@ val software = platform("software") {
     subproject("resources-gcs")
     subproject("resources-s3")
     subproject("resources-sftp")
-    subproject("reporting")
     subproject("security")
     subproject("signing")
     subproject("software-diagnostics")
@@ -242,6 +252,7 @@ val software = platform("software") {
 // JVM Platform
 val jvm = platform("jvm") {
     uses(core)
+    uses(reportingPlugins)
     uses(software)
     subproject("antlr")
     subproject("code-quality")
@@ -280,11 +291,10 @@ val jvm = platform("jvm") {
     subproject("war")
 }
 
-// Extensibility Platform
-val extensibility = platform("extensibility") {
+// Plugin Development Platform
+val pluginDev = platform("plugin-dev") {
     uses(core)
     uses(jvm)
-    subproject("plugin-use")
     subproject("plugin-development")
     subproject("unit-test-fixtures")
     subproject("test-kit")
@@ -295,8 +305,15 @@ platform("dsl") {
     uses(core)
     uses(software)
     uses(jvm)
-    uses(extensibility)
+    uses(pluginDev)
+    subproject("declarative-dsl-api")
+    subproject("declarative-dsl-core")
+    subproject("declarative-dsl-evaluator")
+    subproject("declarative-dsl-provider")
+    subproject("declarative-dsl-tooling-builders")
+    subproject("declarative-dsl-tooling-models")
     subproject("groovy-dsl")
+    subproject("groovy-dsl-plugins")
     subproject("kotlin-dsl")
     subproject("kotlin-dsl-integ-tests")
     subproject("kotlin-dsl-plugins")

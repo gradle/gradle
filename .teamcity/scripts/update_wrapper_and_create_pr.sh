@@ -43,6 +43,31 @@ post() {
     echo "$body"
 }
 
+graphql() {
+    local query="$1"
+    local pr_id="$2"
+
+    local response
+    response=$(jq -n --arg query "$query" --arg id "$pr_id" '{query: $query, variables: {id: $id}}' | curl -sS -X POST \
+        -H "Authorization: bearer $GITHUB_TOKEN" \
+        -H "Content-Type: application/json" \
+        "https://api.github.com/graphql" \
+        -d @-)
+
+    if ! echo "$response" | jq -e '.data and (.errors | not)' >/dev/null 2>&1; then
+        printf "Error: GraphQL request failed - %s\n" "$response" >&2
+        return 1
+    fi
+}
+
+enqueue() {
+    local pr_id="$1"
+
+    sleep 60
+    graphql 'mutation($id: ID!) { enqueuePullRequest(input: {pullRequestId: $id}) { clientMutationId } }' "$pr_id"
+    echo "Added to the merge queue"
+}
+
 source_promoted_version() {
     local version_info="$1/promote-projects/gradle/build/version-info.properties"
 
@@ -53,6 +78,33 @@ source_promoted_version() {
 
     source "$version_info"
     export WRAPPER_VERSION="$promotedVersion"
+
+    local sha256_file=$(find "$2" -name "gradle-${versionBase}-bin.zip.sha256" -print -quit 2>/dev/null)
+    if [[ -z "$sha256_file" ]]; then
+        printf "Error: gradle-%s-bin.zip.sha256 was not downloaded to %s from the triggering build. Was its artifact cleaned up?\n" "$versionBase" "$2" >&2
+        exit 1
+    fi
+    WRAPPER_SHA256=$(<"$sha256_file")
+}
+
+resolve_manual_version() {
+    local checksum_url="https://services.gradle.org/distributions/gradle-${WRAPPER_VERSION}-bin.zip.sha256"
+    local endpoint
+    # Same labels as the Wrapper task's --gradle-version
+    case "$WRAPPER_VERSION" in
+        latest) endpoint=current ;;
+        release-milestone) endpoint=milestone ;;
+        release-candidate|release-nightly|nightly) endpoint="$WRAPPER_VERSION" ;;
+    esac
+
+    if [[ -n "${endpoint:-}" ]]; then
+        local version_json
+        version_json=$(curl -fsSL "https://services.gradle.org/versions/$endpoint")
+        WRAPPER_VERSION=$(echo "$version_json" | jq -er '.version')
+        checksum_url=$(echo "$version_json" | jq -er '.checksumUrl')
+    fi
+
+    WRAPPER_SHA256=$(curl -fsSL "$checksum_url")
 }
 
 main() {
@@ -62,12 +114,16 @@ main() {
     : "${GITHUB_TOKEN:?GITHUB_TOKEN environment variable is required}"
 
     if [[ "$TRIGGERED_BY" == *"Release - Final"* ]]; then
-        source_promoted_version version-info-final-release
+        source_promoted_version version-info-final-release checksums-final-release
     elif [[ "$TRIGGERED_BY" == *"Release - Release Candidate"* ]]; then
-        source_promoted_version version-info-release-candidate
+        source_promoted_version version-info-release-candidate checksums-release-candidate
+    else
+        resolve_manual_version
     fi
 
-    ./gradlew :wrapper --gradle-version=$WRAPPER_VERSION
+    # Required on a version change because gradle-wrapper.properties pins distributionSha256Sum;
+    # :wrapper cannot look it up itself yet: https://github.com/gradle/gradle/issues/12785
+    ./gradlew :wrapper --gradle-version="$WRAPPER_VERSION" --gradle-distribution-sha256-sum="$WRAPPER_SHA256"
     ./gradlew :wrapper
     git add gradle && git add gradlew && git add gradlew.bat
 
@@ -93,16 +149,15 @@ main() {
     echo "PR_RESPONSE: $PR_RESPONSE"
 
     PR_NUMBER=$(echo "$PR_RESPONSE" | jq -r '.number' 2>/dev/null)
+    PR_NODE_ID=$(echo "$PR_RESPONSE" | jq -er '.node_id')
 
     echo "##teamcity[buildStatus text='{build.status.text}, PR: https://github.com/gradle/gradle/pull/$PR_NUMBER']"
-
-    post "/issues/$PR_NUMBER/comments" '{
-        "body": "@bot-gradle test and merge"
-    }'
 
     post "/issues/$PR_NUMBER/labels" '{
         "labels": ["@dev-productivity"]
     }'
+
+    enqueue "$PR_NODE_ID"
 }
 
 main "$@"
