@@ -59,7 +59,7 @@ class EnforcedPlatformIntegrationTest extends AbstractHttpDependencyResolutionTe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('com.fasterxml.jackson:jackson-bom:{strictly 2.12.3}', 'com.fasterxml.jackson:jackson-bom:2.12.3') {
                     variant('enforced-platform-runtime')
                     noArtifacts()

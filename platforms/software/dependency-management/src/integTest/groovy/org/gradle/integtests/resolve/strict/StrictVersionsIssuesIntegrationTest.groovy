@@ -80,7 +80,7 @@ class StrictVersionsIssuesIntegrationTest extends AbstractModuleDependencyResolv
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 constraint("org:pinned:{strictly 3}", "org:pinned:3")
                 module("org:pinned:3") {
                     byConstraint()
@@ -150,7 +150,7 @@ class StrictVersionsIssuesIntegrationTest extends AbstractModuleDependencyResolv
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:declarer:1") {
                     module("org:cycle-a:1") {
                         edge("org:leaf:2", "org:leaf:1") {
@@ -243,7 +243,7 @@ class StrictVersionsIssuesIntegrationTest extends AbstractModuleDependencyResolv
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:app:1") {
                     module("org:platform:1") {
                         edge("org:x:{strictly 1}", "org:x:1")
@@ -338,7 +338,7 @@ class StrictVersionsIssuesIntegrationTest extends AbstractModuleDependencyResolv
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:app:1") {
                     module("org:platform:1") {
                         edge("org:x:{strictly 1}", "org:x:1")

@@ -253,7 +253,7 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", "com.example:my-project:1.0.0") {
+            root {
                 module("com.example:my-project:1.0.0")
             }
         }
@@ -302,7 +302,7 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph {
-            root(":", "org.test:root:1.0") {
+            root {
                 project(":other", "org.test:other:1.0") {
                     variant("runtimeElements")
                     module("org.test:root:1.0")
@@ -348,7 +348,7 @@ class RootComponentResolutionIntegrationTest extends AbstractIntegrationSpec {
 
         then:
         resolve.expectGraph(":a:foo") {
-            root(":a:foo", "org.test:foo:${consumerVersion}") {
+            root {
                 project(":b:foo", "org.test:foo:${producerVersion}") {
                     variant("elements")
                     noArtifacts()

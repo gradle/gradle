@@ -140,7 +140,7 @@ dependencies {
         then:
         succeeds('checkDeps')
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge([group: name, module: name, version: 'latest.integration'], [group: name, module: name, version: name])
             }
         }
@@ -472,7 +472,7 @@ dependencies {
         then:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge "org.test:projectA:1.+", "org.test:projectA:1.2"
                 edge "org.test:projectA:latest.integration", "org.test:projectA:1.2"
             }
@@ -491,7 +491,7 @@ dependencies {
         then:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge "org.test:projectA:1.+", "org.test:projectA:1.2"
                 edge "org.test:projectA:latest.integration", "org.test:projectA:1.2"
                 edge "org.test:projectA:[1.0,2.0)", "org.test:projectA:1.2"
@@ -687,7 +687,7 @@ dependencies {
         then:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:projectA:1.+", "org.test:projectA:1.2") {
                     notRequested()
                     byReason("didn't match version 2.1")
@@ -710,7 +710,7 @@ dependencies {
         then:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:projectA:1.+", "org.test:projectA:2.1") {
                     byConflictResolution("between versions 1.2 and 2.1")
                     byReason("didn't match version 2.1")
@@ -736,7 +736,7 @@ dependencies {
         then:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:projectA:1.+", "org.test:projectA:3.0") {
                     notRequested()
                     byConflictResolution("between versions 3.0, 1.2 and 2.1")
@@ -826,7 +826,7 @@ if (project.hasProperty('noDynamicRevisionCache')) {
         then:
         succeeds('checkDeps')
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:main:1.0") {
                     edge("group:projectA:1.+", "group:projectA:1.1")
                     edge("group:projectB:latest.integration", "group:projectB:1.1")
@@ -844,7 +844,7 @@ if (project.hasProperty('noDynamicRevisionCache')) {
         then:
         succeeds('checkDeps')
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:main:1.0") {
                     edge("group:projectA:1.+", "group:projectA:1.1")
                     edge("group:projectB:latest.integration", "group:projectB:1.1")
@@ -863,7 +863,7 @@ if (project.hasProperty('noDynamicRevisionCache')) {
         then:
         succeeds('checkDeps')
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:main:1.0") {
                     edge("group:projectA:1.+", "group:projectA:1.2")
                     edge("group:projectB:latest.integration", "group:projectB:2.2")
@@ -1050,7 +1050,7 @@ configurations.all {
         then:
         succeeds('checkDeps')
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:main:1.0") {
                     edge("group:projectA:1.+", "group:projectA:1.1")
                 }
@@ -1070,7 +1070,7 @@ configurations.all {
         then:
         succeeds('checkDeps')
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:main:1.0") {
                     edge("group:projectA:1.+", "group:projectA:1.2")
                 }
@@ -1416,7 +1416,7 @@ dependencies {
     def checkResolve(Map<String, Object> edges) {
         assert succeeds('checkDeps')
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edges.each { from, to ->
                     if (to instanceof List) {
                         edge(from, to[0] as String).byReason(to[1] as String).notRequested()

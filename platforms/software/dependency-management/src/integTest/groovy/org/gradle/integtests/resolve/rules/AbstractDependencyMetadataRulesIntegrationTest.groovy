@@ -101,7 +101,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org.test:moduleB', 'org.test:moduleB:1.0') {
                     if (thing != "dependencies") {
                         byConstraint()
@@ -165,7 +165,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org.test:moduleB', 'org.test:moduleB:1.0') {
                     if (thing != "dependencies") {
                         byConstraint()
@@ -227,7 +227,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org.test:moduleB', 'org.test:moduleB:1.0') {
                     if (thing != "dependencies") {
                         byConstraint()
@@ -284,7 +284,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleA:1.0:$expectedVariant")
             }
         }
@@ -335,7 +335,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleB:1.0")
                 module("org.test:moduleA:1.0:$expectedVariant")
             }
@@ -396,7 +396,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleA:1.0:$expectedVariant")
             }
         }
@@ -454,7 +454,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         def expectedVariant = variantToTest
         def versionConstraint = keyword == 'require' ? '1.0' : "{${keyword} 1.0}"
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleA:1.0:$expectedVariant") {
                     edge('org.test:moduleB:' + versionConstraint, 'org.test:moduleB:1.0')
                 }
@@ -510,7 +510,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org.test:moduleB', 'org.test:moduleB:1.0') {
                     byConstraint(null)
                 }
@@ -553,7 +553,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleA:1.0:$expectedVariant")
             }
         }
@@ -593,7 +593,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleA:1.0:$expectedVariant") {
                     module('org.test:moduleB:1.0')
                 }
@@ -652,7 +652,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org.test:moduleC', 'org.test:moduleC:1.0') {
                     if (thing != "dependencies") {
                         byConstraint()
@@ -754,7 +754,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleA:1.0:$expectedVariant") {
                     module("org.test:moduleB:1.0") {
                         module('org.test:moduleC:1.0') {
@@ -1004,7 +1004,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         succeeds 'checkDeps'
         def expectedVariant = variantToTest
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleA:1.0:$expectedVariant") {
                     module("org.test:moduleB:1.0") {
                         notRequested()
@@ -1087,7 +1087,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
         def expectedVariant = variantToTest
         if (constraintsUnsupported) {
             resolve.expectGraph {
-                root(':', ':test:') {
+                root {
                     module("org.test:moduleA:1.0:$expectedVariant") {
                         module("org.test:moduleB:1.0") {
                             notRequested()
@@ -1099,7 +1099,7 @@ abstract class AbstractDependencyMetadataRulesIntegrationTest extends AbstractMo
             }
         } else {
             resolve.expectGraph {
-                root(':', ':test:') {
+                root {
                     module("org.test:moduleA:1.0:$expectedVariant") {
                         module("org.test:moduleB:1.0") {
                             notRequested()

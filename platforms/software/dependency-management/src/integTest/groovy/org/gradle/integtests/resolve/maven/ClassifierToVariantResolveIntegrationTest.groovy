@@ -81,7 +81,7 @@ class ClassifierToVariantResolveIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:maven-consumer:1.0') {
                     module('org:lib:1.0') {
                         variant('apiElementsIndy', [
@@ -131,7 +131,7 @@ class ClassifierToVariantResolveIntegrationTest extends AbstractHttpDependencyRe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:lib:1.0') {
                     variant('apiElementsIndy', [
                             'org.gradle.usage': Usage.JAVA_API,

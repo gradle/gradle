@@ -61,7 +61,7 @@ class MavenGradleMetadataRedirectionIntegrationTest extends AbstractHttpDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:main:1.0')
             }
         }
@@ -88,7 +88,7 @@ class MavenGradleMetadataRedirectionIntegrationTest extends AbstractHttpDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:main:1.0') {
                     variant('api', ['org.gradle.status': 'release', 'org.gradle.usage': 'java-api', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library'])
                     edge('org:foo:{prefer 1.9}', 'org:foo:1.9')
@@ -117,7 +117,7 @@ class MavenGradleMetadataRedirectionIntegrationTest extends AbstractHttpDependen
         then:
         // falls back to POM file, since we have one
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:main:1.0')
             }
         }
@@ -157,7 +157,7 @@ class MavenGradleMetadataRedirectionIntegrationTest extends AbstractHttpDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:main:1.0')
             }
         }

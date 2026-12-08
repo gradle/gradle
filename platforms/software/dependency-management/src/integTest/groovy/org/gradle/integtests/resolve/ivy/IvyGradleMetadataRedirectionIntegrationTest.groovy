@@ -63,7 +63,7 @@ class IvyGradleMetadataRedirectionIntegrationTest extends AbstractHttpDependency
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:main:1.0')
             }
         }
@@ -90,7 +90,7 @@ class IvyGradleMetadataRedirectionIntegrationTest extends AbstractHttpDependency
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:main:1.0') {
                     variant('api', ['org.gradle.status': 'integration', 'org.gradle.usage': 'java-api', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library'])
                     edge('org:foo:{prefer 1.9}', 'org:foo:1.9')
@@ -119,7 +119,7 @@ class IvyGradleMetadataRedirectionIntegrationTest extends AbstractHttpDependency
         then:
         // falls back to Ivy file, since we have one
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:main:1.0')
             }
         }
@@ -160,7 +160,7 @@ class IvyGradleMetadataRedirectionIntegrationTest extends AbstractHttpDependency
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:main:1.0')
             }
         }

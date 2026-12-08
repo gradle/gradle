@@ -74,7 +74,7 @@ class MavenBomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module("group:bom:1.0:platform-runtime") {
                     constraint("group:moduleA:2.0", "group:moduleA:2.0")
                     noArtifacts()
@@ -104,7 +104,7 @@ class MavenBomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module("group:bom:1.0:platform-runtime") {
                     constraint("group:moduleA:2.0", "group:moduleA:2.0")
                     noArtifacts()
@@ -142,7 +142,7 @@ class MavenBomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module("group:bom:1.0:platform-runtime") {
                     constraint("group:moduleA:2.0", "group:moduleA:2.0")
                     noArtifacts()
@@ -188,7 +188,7 @@ class MavenBomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module("group:bom:1.0") {
                     variant("platform-runtime", ['org.gradle.category': 'platform', 'org.gradle.status': 'release', 'org.gradle.usage': 'java-runtime'])
                     constraint("group:moduleA:2.0")
@@ -246,7 +246,7 @@ class MavenBomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module("group:moduleA:2.0")
                 module("group:main:5.0")
             }
@@ -270,7 +270,7 @@ class MavenBomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module("group:bom:1.0").noArtifacts()
             }
         }
@@ -316,7 +316,7 @@ class MavenBomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module("group:bom:1.0:platform-runtime") {
                     constraint("group:moduleA:2.0", "group:moduleA:2.0")
                     noArtifacts()
@@ -347,7 +347,7 @@ class MavenBomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
         then:
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module("group:bom:1.0:platform-runtime") {
                     constraint("group:moduleA:2.0", "group:moduleA:2.0")
                     noArtifacts()

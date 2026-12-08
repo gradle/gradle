@@ -215,7 +215,7 @@ class RepositoryInteractionDependencyResolveIntegrationTest extends AbstractHttp
         then:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:${chain[0]}:1.0:${RepositoryInteractionDependencyResolveIntegrationTest.expectedConfiguration(chain[0], testVariant)}") {
                     module "org:${chain[0]}-api-dependency:1.0"
                     if (RepositoryInteractionDependencyResolveIntegrationTest.leaksRuntime(testVariant, chain[0])) { module "org:${chain[0]}-runtime-dependency:1.0" }
@@ -257,7 +257,7 @@ class RepositoryInteractionDependencyResolveIntegrationTest extends AbstractHttp
         then:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:mavenCompile1:1.0:compile") {
                     module "org:mavenCompile1-api-dependency:1.0"
                     module("org:mavenCompile2:1.0") {
@@ -289,7 +289,7 @@ class RepositoryInteractionDependencyResolveIntegrationTest extends AbstractHttp
         then:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:mavenCompile1:1.0:compile") {
                     module "org:mavenCompile1-api-dependency:1.0"
                     module("org:mavenCompile2:1.0") {
@@ -324,7 +324,7 @@ class RepositoryInteractionDependencyResolveIntegrationTest extends AbstractHttp
         then:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:maven:1.0") {
                     module "org:maven-api-dependency:1.0"
                     module("org:mavenCompile1:1.0") {
@@ -363,7 +363,7 @@ class RepositoryInteractionDependencyResolveIntegrationTest extends AbstractHttp
         then:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:ivy:1.0") {
                     module "org:ivy-api-dependency:1.0"
                     module "org:ivy-runtime-dependency:1.0"
@@ -403,7 +403,7 @@ class RepositoryInteractionDependencyResolveIntegrationTest extends AbstractHttp
         then:
         succeeds 'checkDeps'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:ivy:1.0") {
                     module "org:ivy-api-dependency:1.0"
                     module "org:ivy-runtime-dependency:1.0"
