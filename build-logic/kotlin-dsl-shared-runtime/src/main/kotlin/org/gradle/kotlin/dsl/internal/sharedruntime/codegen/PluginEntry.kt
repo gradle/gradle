@@ -59,5 +59,5 @@ fun pluginEntriesFrom(jar: File): List<PluginEntry> = try {
 
 private
 fun isGradlePluginPropertiesFile(entry: JarEntry) = entry.run {
-    !isDirectory && name.run { startsWith("META-INF/gradle-plugins/") && endsWith(".properties") }
+    !isDirectory && name.substringBeforeLast('/') == "META-INF/gradle-plugins" && name.endsWith(".properties")
 }

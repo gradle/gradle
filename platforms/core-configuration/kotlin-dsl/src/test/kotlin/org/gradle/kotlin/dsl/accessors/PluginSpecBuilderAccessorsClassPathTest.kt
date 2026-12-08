@@ -97,6 +97,7 @@ class PluginSpecBuilderAccessorsClassPathTest : TestWithClassPath() {
                     "META-INF/gradle-plugins/.properties" to "implementation-class=a.B".toByteArray(),
                     "META-INF/gradle-plugins/no-class.properties" to ByteArray(0),
                     "META-INF/gradle-plugins/bad-escape.properties" to "implementation-class=a.\\uZZZZ".toByteArray(),
+                    "META-INF/gradle-plugins/hidden/nested-plugin.properties" to "implementation-class=a.B".toByteArray(),
                 )
             )
         }
