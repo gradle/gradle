@@ -46,6 +46,9 @@ class KotlinLanguageVersionPluginCompatibilityIntegrationTest extends AbstractIn
         "2.0"                 | "2.4.21"
         "2.1"                 | "2.4.21"
         "2.2"                 | EMBEDDED_KOTLIN_VERSION
+        "2.3"                 | EMBEDDED_KOTLIN_VERSION
+        "2.4"                 | EMBEDDED_KOTLIN_VERSION
+        "2.5"                 | EMBEDDED_KOTLIN_VERSION
     }
 
     private void buildPluginWith(String maxKgpVersion, String kotlinLanguageVersion) {

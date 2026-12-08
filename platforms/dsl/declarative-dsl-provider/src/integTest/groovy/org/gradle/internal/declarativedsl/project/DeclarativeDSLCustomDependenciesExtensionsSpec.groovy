@@ -1027,7 +1027,7 @@ final class DeclarativeDSLCustomDependenciesExtensionsSpec extends AbstractInteg
     }
 
     private static String defineRestrictedPluginBuild(boolean kotlin = false) {
-        String kgpVersion = new KotlinGradlePluginVersions().latest
+        String kgpVersion = new KotlinGradlePluginVersions().latestStableOrRC
         return """
             plugins {
                 id('java-gradle-plugin')

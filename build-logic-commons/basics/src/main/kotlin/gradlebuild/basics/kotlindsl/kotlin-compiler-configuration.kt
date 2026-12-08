@@ -36,7 +36,7 @@ import org.jetbrains.kotlin.load.java.ReportLevel
 fun KotlinCompile.configureKotlinCompilerForGradleBuild(moduleName: String? = null) {
     compilerOptions {
         this.allWarningsAsErrors = true
-        // TODO: use 2.5 once the wrapper embeds Kotlin 2.5.0
+        // TODO: use 2.5 once the wrapper embeds Kotlin 2.5, see https://github.com/gradle/gradle/issues/40190
         this.apiVersion = KotlinVersion.KOTLIN_2_4
         this.languageVersion = KotlinVersion.KOTLIN_2_4
         moduleName?.let { this.moduleName = it }
@@ -55,7 +55,7 @@ fun CompilerConfiguration.configureKotlinCompilerForGradleBuild() {
     put(
         CommonConfigurationKeys.LANGUAGE_VERSION_SETTINGS,
         LanguageVersionSettingsImpl(
-            // TODO: use 2.5 once the wrapper is on 2.5.0
+            // TODO: use 2.5 once the wrapper embeds Kotlin 2.5, see https://github.com/gradle/gradle/issues/40190
             languageVersion = LanguageVersion.KOTLIN_2_4,
             apiVersion = ApiVersion.KOTLIN_2_4,
             analysisFlags = mapOf(
