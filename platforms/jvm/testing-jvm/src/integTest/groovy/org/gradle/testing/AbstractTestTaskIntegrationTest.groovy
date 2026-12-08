@@ -19,7 +19,6 @@ package org.gradle.testing
 import com.google.common.base.Utf8
 import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.internal.SafeFileLocationUtils
 import org.gradle.internal.jvm.SupportedJavaVersions
 import org.gradle.test.fixtures.file.TestFile
@@ -40,18 +39,20 @@ abstract class AbstractTestTaskIntegrationTest extends AbstractTestingMultiVersi
     abstract String testClass(String className)
 
     def setup() {
-        buildFile << """
-            allprojects {
-                apply plugin: 'java'
+        buildFile javaProjectWithTestFramework()
+    }
 
-                ${mavenCentralRepository()}
+    private String javaProjectWithTestFramework() {
+        buildScriptSnippet """
+            apply plugin: 'java'
 
-                dependencies {
-                    ${testFrameworkDependencies}
-                }
+            ${mavenCentralRepository()}
 
-                test.${configureTestFramework}
+            dependencies {
+                ${testFrameworkDependencies}
             }
+
+            test.${configureTestFramework}
         """
     }
 
@@ -186,9 +187,9 @@ abstract class AbstractTestTaskIntegrationTest extends AbstractTestingMultiVersi
     }
 
     @Requires(TestEnvironmentPreconditions.Online)
-    @ToBeFixedForIsolatedProjects(because = "include 'dependency' without a per-subproject build script")
     def "re-runs tests when resources are renamed in a jar"() {
         given:
+        buildFile "dependency/build.gradle", javaProjectWithTestFramework()
         buildFile << """
             dependencies {
                 testImplementation project(":dependency")

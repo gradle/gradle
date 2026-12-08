@@ -17,7 +17,6 @@
 package org.gradle.testing.jacoco.plugins
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
 import org.gradle.testing.jacoco.plugins.fixtures.JacocoCoverage
 import org.gradle.testing.jacoco.plugins.fixtures.JacocoReportXmlFixture
@@ -33,7 +32,6 @@ import spock.lang.Issue
  * all files to be added to the jacoco report to ensure none are zip), this test will fail.
  */
 @Issue("https://github.com/gradle/gradle/issues/20532")
-@ToBeFixedForIsolatedProjects(because = "aggregation plugin resolves subproject artifacts at config time")
 class JacocoKotlinJvmPluginAggregationTest extends AbstractIntegrationSpec {
 
     def kotlinVersion = new KotlinGradlePluginVersions().latestStableOrRC
@@ -47,8 +45,6 @@ class JacocoKotlinJvmPluginAggregationTest extends AbstractIntegrationSpec {
                     id("jacoco-report-aggregation")
                 }
 
-                ${mavenCentralRepository()}
-
                 dependencies {
                     jacocoAggregation project(":direct")
                 }
@@ -60,26 +56,20 @@ class JacocoKotlinJvmPluginAggregationTest extends AbstractIntegrationSpec {
                         }
                     }
                 }
-
-                subprojects {
-                    ${mavenCentralRepository()}
-
-                    plugins.withId('java') {
-                        testing {
-                            suites {
-                                test {
-                                    useJUnit()
-                                }
-                            }
-                        }
-                    }
-                }
             """
 
-            file("direct/build.gradle") << """
+            buildFile "direct/build.gradle", """
                 plugins {
                     id 'java-library'
                     id 'jacoco'
+                }
+
+                testing {
+                    suites {
+                        test {
+                            useJUnit()
+                        }
+                    }
                 }
 
                 dependencies {
@@ -119,10 +109,18 @@ class JacocoKotlinJvmPluginAggregationTest extends AbstractIntegrationSpec {
                 }
             """
 
-            file("transitive/build.gradle") << """
+            buildFile "transitive/build.gradle", """
                 plugins {
                     id 'java-library'
                     id 'org.jetbrains.kotlin.jvm' version '$kotlinVersion'
+                }
+
+                testing {
+                    suites {
+                        test {
+                            useJUnit()
+                        }
+                    }
                 }
             """
             file("transitive/src/main/java/transitive/Powerize.java").java """
@@ -135,6 +133,13 @@ class JacocoKotlinJvmPluginAggregationTest extends AbstractIntegrationSpec {
                 }
             """
         }
+        settingsFile """
+            dependencyResolutionManagement {
+                repositories {
+                    ${mavenCentralRepository()}
+                }
+            }
+        """
     }
 
     def "can aggregate jacoco execution data from a subproject with kotlin-dsl and no tests"() {
