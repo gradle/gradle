@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Enables fine-tuning module details (*.iml file) of the IDEA plugin.
+ * Enables fine-tuning module details of the IDEA plugin.
  * <p>
  * Example of use with a blend of most possible properties.
  * Typically you don't have to configure this model directly because Gradle configures it for you.
@@ -140,27 +140,15 @@ public abstract class IdeaModule {
     }
 
     /**
-     * Configures module name, that is the name of the *.iml file.
+     * Configures the module name.
      * <p>
      * It's <b>optional</b> because the plugin configures it correctly for you.
      * By default it will try to use the <b>project.name</b> or prefix it with a part of a <b>project.path</b> to make
      * sure the module name is unique in the scope of a multi-module build.
-     * The 'uniqueness' of a module name is required for correct import into IDEA and the task will make sure the name
+     * The 'uniqueness' of a module name is required for correct import into IDEA and the plugin will make sure the name
      * is unique.
      * <p>
      * <b>since</b> 1.0-milestone-2
-     * <p>
-     * If your project has problems with unique names it is recommended to always run <code>gradle idea</code> from the
-     * root, i.e. for all subprojects.
-     * If you run the generation of the IDEA module only for a single subproject then you may have different results
-     * because the unique names are calculated based on IDEA modules that are involved in the specific build run.
-     * <p>
-     * If you update the module names then make sure you run <code>gradle idea</code> from the root, e.g. for all
-     * subprojects, including generation of IDEA project.
-     * The reason is that there may be subprojects that depend on the subproject with amended module name.
-     * So you want them to be generated as well because the module dependencies need to refer to the amended project
-     * name.
-     * Basically, for non-trivial projects it is recommended to always run <code>gradle idea</code> from the root.
      * <p>
      * For example see docs for {@link IdeaModule}
      * @since 1.0
@@ -221,7 +209,7 @@ public abstract class IdeaModule {
      * The values of those keys are collections of {@link org.gradle.api.artifacts.Configuration} objects. The files of the
      * plus configurations are added minus the files from the minus configurations. See example below...
      * <p>
-     * Example how to use scopes property to enable 'performanceTestCompile' dependencies in the output *.iml file:
+     * Example how to use scopes property to enable 'performanceTestCompile' dependencies in the IDEA module:
      * <pre class='autoTested'>
      * plugins {
      *     id 'java'
@@ -529,12 +517,11 @@ public abstract class IdeaModule {
     }
 
     /**
-     * Configures output *.iml file.
-     * It's <b>optional</b> because the plugin configures it correctly for you (including making sure it is unique in the multi-module build).
-     * If you really need to change the output file name (or the module name) it is much easier to do it via the <b>moduleName</b> property!
+     * The location of the *.iml file of the module. Gradle does not write this file.
+     * The name of the file, without the extension, is the module name.
      * <p>
-     * Please refer to documentation on <b>moduleName</b> property.
-     * In IntelliJ IDEA the module name is the same as the name of the *.iml file.
+     * It's <b>optional</b> because the plugin configures it correctly for you (including making sure it is unique in the multi-module build).
+     * To change the module name, it is much easier to set the <b>name</b> property.
      * @since 1.0
      */
     public File getOutputFile() {

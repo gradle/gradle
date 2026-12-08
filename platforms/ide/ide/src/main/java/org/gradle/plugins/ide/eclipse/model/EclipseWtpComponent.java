@@ -51,7 +51,7 @@ import java.util.Set;
  *
  * eclipse {
  *
- *   //if you want parts of paths in resulting file(s) to be replaced by variables (files):
+ *   //if you want parts of paths in the classpath to be replaced by variables (files):
  *   pathVariables 'GRADLE_HOME': file('/best/software/gradle'), 'TOMCAT_HOME': file('../tomcat')
  *
  *   wtp {

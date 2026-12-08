@@ -25,7 +25,7 @@ import static org.gradle.util.internal.ConfigureUtil.configure;
 
 /**
  * DSL-friendly model of the IDEA project information.
- * First point of entry when it comes to customizing the IDEA generation.
+ * First point of entry for customizing how IntelliJ IDEA imports the project.
  * <p>
  * See the examples in docs for {@link IdeaModule} or {@link IdeaProject}.
  * @since 1.0

@@ -129,8 +129,6 @@ public class IdeaDependenciesProvider {
         return plusMinusConfigurations != null ? plusMinusConfigurations : Collections.<String, Collection<Configuration>>emptyMap();
     }
 
-    // The path variables that used to be substituted here only affected the generated iml file; the
-    // Tooling API model only consumes the file of the resulting path, which substitution never changed.
     private FilePath toPath(File file) {
         return file != null ? pathFactory.path(file) : null;
     }
@@ -208,9 +206,8 @@ public class IdeaDependenciesProvider {
          * usability and it also muddies the API contract, because we disguise an unresolved
          * dependency as a file dependency, even though that file really doesn't exist.
          *
-         * Instead, when generating files on the command line, the logged warning is enough.
-         * When using the Tooling API, a dedicated "unresolved dependency" object would be better
-         * and could be shown in a notification. The command line warning should probably be omitted in that case.
+         * A dedicated "unresolved dependency" object in the Tooling API model would be better,
+         * because the IDE could show it in a notification.
          */
         @Override
         public void visitUnresolvedDependency(ComponentSelector requested, Throwable failure) {

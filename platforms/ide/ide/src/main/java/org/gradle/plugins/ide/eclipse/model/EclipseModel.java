@@ -37,7 +37,7 @@ import static org.gradle.util.internal.ConfigureUtil.configure;
 
 /**
  * DSL-friendly model of the Eclipse project information.
- * First point of entry for customizing Eclipse project generation.
+ * First point of entry for customizing how Eclipse imports the project.
  *
  * <pre class='autoTested'>
  * plugins {

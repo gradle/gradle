@@ -51,10 +51,10 @@ import java.util.Set;
  *     //you can configure the VCS used by the project
  *     vcs = 'Git'
  *
- *     //you can change the modules of the *.ipr
+ *     //you can change the modules of the project
  *     //modules = project(':some-project').idea.module
  *
- *     //you can change the output file
+ *     //you can change the project name through the name of the project file
  *     outputFile = new File(outputFile.parentFile, 'someBetterName.ipr')
  *   }
  * }
@@ -109,8 +109,7 @@ public abstract class IdeaProject implements IdeWorkspace {
     }
 
     /**
-     * The name of the IDEA project. It is a convenience property that returns the name of the output file (without the file extension).
-     * In IDEA, the project name is driven by the name of the 'ipr' file.
+     * The name of the IDEA project. It is a convenience property that returns the name of the project file (without the file extension).
      * @since 1.0
      */
     public String getName() {
@@ -118,7 +117,7 @@ public abstract class IdeaProject implements IdeWorkspace {
     }
 
     /**
-     * Modules for the ipr file.
+     * The modules of the IDEA project.
      * <p>
      * See the examples in the docs for {@link IdeaProject}
      * @since 1.0
@@ -259,7 +258,8 @@ public abstract class IdeaProject implements IdeWorkspace {
     }
 
     /**
-     * Output *.ipr
+     * The location of the *.ipr file of the project. Gradle does not write this file.
+     * The name of the file, without the extension, is the project name.
      * <p>
      * See the examples in the docs for {@link IdeaProject}.
      * @since 1.0

@@ -217,8 +217,7 @@ public abstract class IdePlugin implements Plugin<Project> {
 
     /**
      * The name of the lifecycle task this plugin registers, or {@code null} if it registers no tasks.
-     * The idea and eclipse plugins no longer generate files and register no tasks at all; they feed
-     * IDEs through the Tooling API models instead.
+     * The idea and eclipse plugins register no tasks. They feed IDEs through the Tooling API models.
      */
     @Nullable
     protected String getLifecycleTaskName() {

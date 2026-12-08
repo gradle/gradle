@@ -63,7 +63,7 @@ import java.util.Set;
  * }
  *
  * eclipse {
- *   //if you want parts of paths in resulting file to be replaced by variables (files):
+ *   //if you want parts of paths in the classpath to be replaced by variables (files):
  *   pathVariables 'GRADLE_HOME': file('/best/software/gradle'), 'TOMCAT_HOME': file('../tomcat')
  *
  *   classpath {
@@ -396,8 +396,7 @@ public abstract class EclipseClasspath {
     }
 
     /**
-     * Enables advanced configuration like tinkering with the output XML or affecting the way
-     * that the contents of an existing .classpath file is merged with Gradle build information.
+     * Enables advanced configuration of the classpath model through the beforeMerged{} and whenMerged{} closures.
      * The object passed to the whenMerged{} and beforeMerged{} closures is of type {@link Classpath}.
      * <p>
      * See {@link EclipseProject} for an example.
@@ -408,8 +407,7 @@ public abstract class EclipseClasspath {
     }
 
     /**
-     * Enables advanced configuration like tinkering with the output XML or affecting the way
-     * that the contents of an existing .classpath file is merged with Gradle build information.
+     * Enables advanced configuration of the classpath model through the beforeMerged{} and whenMerged{} closures.
      * The object passed to the whenMerged{} and beforeMerged{} closures is of type {@link Classpath}.
      * <p>
      * See {@link EclipseProject} for an example.

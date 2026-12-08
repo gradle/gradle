@@ -36,7 +36,7 @@ import java.util.Set;
 import static org.gradle.util.internal.ConfigureUtil.configure;
 
 /**
- * Enables fine-tuning project details (.project file) of the Eclipse plugin
+ * Enables fine-tuning project details of the Eclipse plugin
  * <p>
  * Example of use with a blend of all possible properties.
  * Bear in mind that usually you don't have configure eclipse project directly because Gradle configures it for free!
@@ -162,22 +162,13 @@ public abstract class EclipseProject {
     }
 
     /**
-     * Configures eclipse project name. It is <b>optional</b> because the task should configure it correctly for you.
+     * Configures eclipse project name. It is <b>optional</b> because the plugin configures it correctly for you.
      * By default it will try to use the <b>project.name</b> or prefix it with a part of a <b>project.path</b>
-     * to make sure the moduleName is unique in the scope of a multi-module build.
-     * The 'uniqueness' of a module name is required for correct import
-     * into Eclipse and the task will make sure the name is unique.
+     * to make sure the name is unique in the scope of a multi-module build.
+     * The 'uniqueness' of a project name is required for correct import
+     * into Eclipse and the plugin will make sure the name is unique.
      * <p>
      * The logic that makes sure project names are unique is available <b>since</b> 1.0-milestone-2
-     * <p>
-     * If your project has problems with unique names it is recommended to always run gradle eclipse from the root, e.g. for all subprojects, including generation of .classpath.
-     * If you run the generation of the eclipse project only for a single subproject then you may have different results
-     * because the unique names are calculated based on eclipse projects that are involved in the specific build run.
-     * <p>
-     * If you update the project names then make sure you run gradle eclipse from the root, e.g. for all subprojects.
-     * The reason is that there may be subprojects that depend on the subproject with amended eclipse project name.
-     * So you want them to be generated as well because the project dependencies in .classpath need to refer to the amended project name.
-     * Basically, for non-trivial projects it is recommended to always run gradle eclipse from the root.
      * <p>
      * For example see docs for {@link EclipseProject}
      * @since 1.0
@@ -384,8 +375,10 @@ public abstract class EclipseProject {
     }
 
     /**
-     * Enables advanced configuration like tinkering with the output XML or affecting the way existing .project content is merged with gradle build information <p> The object passed to whenMerged{}
-     * and beforeMerged{} closures is of type {@link Project} <p>
+     * Enables advanced configuration of the project model through the beforeMerged{} and whenMerged{} closures.
+     * <p>
+     * The object passed to whenMerged{} and beforeMerged{} closures is of type {@link Project}
+     * <p>
      *
      * For example see docs for {@link EclipseProject}
      * @since 1.0
@@ -395,8 +388,8 @@ public abstract class EclipseProject {
     }
 
     /**
-     * Enables advanced configuration like tinkering with the output XML or affecting the way existing .project content is merged with gradle build information.
-     *
+     * Enables advanced configuration of the project model through the beforeMerged{} and whenMerged{} actions.
+     * <p>
      * For example see docs for {@link EclipseProject}
      *
      * @since 3.5
