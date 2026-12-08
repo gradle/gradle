@@ -51,7 +51,7 @@ slf4j = "2.0.17!!"
 snakeyaml = "2.6!!"
 sshd = "2.20.1!!"
 tomlj = "1.0.0!!"
-xdl = "0.1.0!!"
+xdl = "0.2.0!!"
 
 [libraries]
 ant = { group = "org.apache.ant", name = "ant", version.ref = "ant" }
