@@ -162,10 +162,14 @@ class PluginSpecBuilderAccessorsClassPathTest : TestWithClassPath() {
         // then:
         val generatedAccessors = String(srcDir.resolve("org/gradle/kotlin/dsl/PluginDependencySpecAccessors.kt").readBytes())
         assertThat(
+            generatedAccessors.lines().filter { it.startsWith("import ") },
+            equalTo(listOf("import org.gradle.plugin.use.PluginDependenciesSpec", "import org.gradle.plugin.use.PluginDependencySpec"))
+        )
+        assertThat(
             generatedAccessors,
             allOf(
                 not(containsString("\r")),
-                containsString("import MyPlugin"),
+                not(containsString("import MyPlugin")),
                 containsMultiLineString(
                     """
 
