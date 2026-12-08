@@ -34,7 +34,7 @@ import spock.lang.Issue
 @Issue("https://github.com/gradle/gradle/issues/20532")
 class JacocoKotlinJvmPluginAggregationTest extends AbstractIntegrationSpec {
 
-    def kotlinVersion = new KotlinGradlePluginVersions().latest
+    def kotlinVersion = new KotlinGradlePluginVersions().latestStableOrRC
 
     def setup() {
         JacocoCoverage.assumeDefaultJacocoWorksOnCurrentJdk()
