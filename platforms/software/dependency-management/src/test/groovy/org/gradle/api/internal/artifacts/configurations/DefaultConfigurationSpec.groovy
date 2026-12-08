@@ -1921,7 +1921,7 @@ This method is only meant to be called on configurations which allow the (non-de
             TestUtil.domainObjectCollectionFactory(),
             CollectionCallbackActionDecorator.NOOP,
             TestUtil.problemsService(),
-            new AttributeDesugaring(attributesFactory),
+            new AttributeDesugaring(attributesFactory, TestUtil.inMemoryCacheFactory()),
             new ResolveExceptionMapper(domainObjectContext, new DocumentationRegistry()),
             TestUtil.providerFactory(),
             new TestWorkerLeaseService(),

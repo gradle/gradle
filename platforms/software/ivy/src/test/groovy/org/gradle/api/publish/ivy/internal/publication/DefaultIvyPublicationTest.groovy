@@ -367,7 +367,7 @@ class DefaultIvyPublicationTest extends Specification {
             it.add(PlatformSupport, DependencyManagementTestUtil.platformSupport())
             it.add(ImmutableModuleIdentifierFactory, new DefaultImmutableModuleIdentifierFactory())
             it.add(AttributesSchemaInternal, AttributeTestUtil.mutableSchema())
-            it.add(AttributeDesugaring, new AttributeDesugaring(AttributeTestUtil.attributesFactory()))
+            it.add(AttributeDesugaring, new AttributeDesugaring(AttributeTestUtil.attributesFactory(), TestUtil.inMemoryCacheFactory()))
             it.add(DefaultDependencyCoordinateResolverFactory)
         }.get(ObjectFactory)
 

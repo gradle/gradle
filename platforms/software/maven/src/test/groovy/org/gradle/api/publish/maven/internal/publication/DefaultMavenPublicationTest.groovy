@@ -606,7 +606,7 @@ class DefaultMavenPublicationTest extends Specification {
             it.add(ImmutableModuleIdentifierFactory, new DefaultImmutableModuleIdentifierFactory())
             it.add(AttributesSchemaInternal, AttributeTestUtil.mutableSchema())
             it.add(AttributesFactory, AttributeTestUtil.attributesFactory())
-            it.add(AttributeDesugaring, new AttributeDesugaring(AttributeTestUtil.attributesFactory()))
+            it.add(AttributeDesugaring, new AttributeDesugaring(AttributeTestUtil.attributesFactory(), TestUtil.inMemoryCacheFactory()))
             it.add(DefaultDependencyCoordinateResolverFactory)
             it.add(Project, TestUtil.createRootProject(testDirectoryProvider.testDirectory))
         }.get(ObjectFactory)
