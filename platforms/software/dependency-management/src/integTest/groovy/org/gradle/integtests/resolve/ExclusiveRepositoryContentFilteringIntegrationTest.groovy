@@ -28,9 +28,6 @@ class ExclusiveRepositoryContentFilteringIntegrationTest extends AbstractHttpDep
     ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
         buildFile << """
             configurations {
                 conf

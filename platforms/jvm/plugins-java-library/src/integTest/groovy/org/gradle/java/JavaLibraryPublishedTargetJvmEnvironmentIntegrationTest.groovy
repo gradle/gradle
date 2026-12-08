@@ -26,10 +26,6 @@ class JavaLibraryPublishedTargetJvmEnvironmentIntegrationTest extends AbstractHt
     MavenModule module
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
-
         buildFile << """
             apply plugin: 'java-library'
 

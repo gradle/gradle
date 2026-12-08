@@ -20,10 +20,6 @@ import org.gradle.integtests.fixtures.resolve.ResolveTestFixture
 import spock.lang.Issue
 
 class IvyDynamicRevisionMultiRepoResolveIntegrationTest extends AbstractDependencyResolutionTest {
-    def setup() {
-        settingsFile << "rootProject.name = 'test' "
-    }
-
     @Issue("GRADLE-2502")
     def "can resolve dynamic version from different repositories"() {
         given:

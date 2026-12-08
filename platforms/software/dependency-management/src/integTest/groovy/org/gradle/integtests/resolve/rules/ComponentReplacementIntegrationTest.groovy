@@ -25,7 +25,6 @@ import spock.lang.Issue
 class ComponentReplacementIntegrationTest extends AbstractIntegrationSpec {
 
     def setup() {
-        settingsFile << 'rootProject.name = "test"'
         buildFile << """
             plugins {
                 id("jvm-ecosystem")

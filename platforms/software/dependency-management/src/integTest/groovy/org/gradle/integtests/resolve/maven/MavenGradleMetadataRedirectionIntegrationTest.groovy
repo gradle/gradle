@@ -30,7 +30,6 @@ class MavenGradleMetadataRedirectionIntegrationTest extends AbstractHttpDependen
     def setup() {
         mainModule = mavenHttpRepo.module("org", "main", "1.0").withModuleMetadata()
         dep = mavenHttpRepo.module("org", "foo", "1.9").publish()
-        settingsFile << "rootProject.name = 'test'"
         buildFile << """
             plugins {
                 id("java-library")

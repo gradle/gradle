@@ -26,7 +26,6 @@ class CompositeBuildDependencyCapabilitiesResolveIntegrationTest extends Abstrac
 
         given:
         settingsFile << """
-            rootProject.name = 'test'
             includeBuild "includedBuild"
         """
         file('includedBuild/settings.gradle') << '''

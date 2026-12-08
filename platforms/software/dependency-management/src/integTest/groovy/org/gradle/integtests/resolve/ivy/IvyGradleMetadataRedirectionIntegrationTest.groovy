@@ -30,7 +30,6 @@ class IvyGradleMetadataRedirectionIntegrationTest extends AbstractHttpDependency
     def setup() {
         mainModule = ivyHttpRepo.module("org", "main", "1.0").withModuleMetadata()
         dep = ivyHttpRepo.module("org", "foo", "1.9").publish()
-        settingsFile << "rootProject.name = 'test'"
         buildFile << """
             plugins {
                 id("java-library")
