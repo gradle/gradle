@@ -146,5 +146,8 @@ internal fun renderUniverse(universe: Map<String, Any?>, buildDir: File): String
     }
 }.trimEnd()
 
+// A universe file spells each path with `/` (`docs/specs/multiverse-manifest.md` §5), and so does the dump. On
+// Windows, the `\` of `buildDir.path` would match no path of the file.
 internal fun norm(path: String, buildDir: File): String =
-    path.replace(buildDir.canonicalPath, "<buildDir>").replace(buildDir.absolutePath, "<buildDir>")
+    path.replace(buildDir.canonicalFile.invariantSeparatorsPath, "<buildDir>")
+        .replace(buildDir.absoluteFile.invariantSeparatorsPath, "<buildDir>")
