@@ -80,8 +80,7 @@ public class DependencyNotationParser {
             new NotationConverterToNotationParserAdapter<>(stringNotationConverter),
             new NotationConverterToNotationParserAdapter<>(minimalExternalDependencyNotationConverter),
             new NotationConverterToNotationParserAdapter<>(mapNotationConverter),
-            new NotationConverterToNotationParserAdapter<>(filesNotationConverter),
-            new NotationConverterToNotationParserAdapter<>(projectNotationConverter)
+            new NotationConverterToNotationParserAdapter<>(filesNotationConverter)
         );
     }
 
@@ -90,21 +89,18 @@ public class DependencyNotationParser {
     private final NotationParser<MinimalExternalModuleDependency, ? extends MinimalExternalModuleDependency> minimalExternalModuleDependencyNotationParser;
     private final NotationParser<Map<String, ?>, ? extends ExternalModuleDependency> mapNotationParser;
     private final NotationParser<FileCollection, ? extends FileCollectionDependency> fileCollectionNotationParser;
-    private final NotationParser<Project, ? extends ProjectDependency> projectNotationParser;
 
     private DependencyNotationParser(NotationParser<Object, Dependency> notationParser,
                                      NotationParser<String, ? extends ExternalModuleDependency> stringNotationParser,
                                      NotationParser<MinimalExternalModuleDependency, ? extends MinimalExternalModuleDependency> minimalExternalModuleDependencyNotationParser,
                                      NotationParser<Map<String, ?>, ? extends ExternalModuleDependency> mapNotationParser,
-                                     NotationParser<FileCollection, ? extends FileCollectionDependency> fileCollectionNotationParser,
-                                     NotationParser<Project, ? extends ProjectDependency> projectNotationParser
+                                     NotationParser<FileCollection, ? extends FileCollectionDependency> fileCollectionNotationParser
     ) {
         this.notationParser = notationParser;
         this.stringNotationParser = stringNotationParser;
         this.minimalExternalModuleDependencyNotationParser = minimalExternalModuleDependencyNotationParser;
         this.mapNotationParser = mapNotationParser;
         this.fileCollectionNotationParser = fileCollectionNotationParser;
-        this.projectNotationParser = projectNotationParser;
     }
 
     public NotationParser<Object, Dependency> getNotationParser() {
@@ -125,10 +121,6 @@ public class DependencyNotationParser {
 
     public NotationParser<FileCollection, ? extends FileCollectionDependency> getFileCollectionNotationParser() {
         return fileCollectionNotationParser;
-    }
-
-    public NotationParser<Project, ? extends ProjectDependency> getProjectNotationParser() {
-        return projectNotationParser;
     }
 
     private static class MinimalExternalDependencyNotationConverter implements NotationConverter<MinimalExternalModuleDependency, MinimalExternalModuleDependency> {

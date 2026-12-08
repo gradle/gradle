@@ -121,14 +121,6 @@ public class DefaultDependencyFactory implements DependencyFactoryInternal {
         return dependencyNotationParser.getFileCollectionNotationParser().parseNotation(fileCollection);
     }
 
-    @Deprecated
-    @Override
-    public ProjectDependency create(Project project) {
-        ProjectDependency dependency = dependencyNotationParser.getProjectNotationParser().parseNotation(project);
-        injectServices(dependency);
-        return dependency;
-    }
-
     @Override
     public ProjectDependency createProjectDependency(String projectPath) {
         return projectDependencyFactory.create(projectPath);
@@ -137,7 +129,7 @@ public class DefaultDependencyFactory implements DependencyFactoryInternal {
     @Override
     public ProjectDependency createProjectDependency() {
         if (project == null) {
-            throw new IllegalStateException("This dependency factory is not associated with a project, so a dependency for the current project cannot be created.  Use create(Project) instead.");
+            throw new IllegalStateException("This dependency factory is not associated with a project, so a dependency for the current project cannot be created.  Use createProjectDependency(String) instead.");
         }
         return projectDependencyFactory.create(project.getPath());
     }

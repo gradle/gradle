@@ -85,3 +85,11 @@ This removes:
 
 The property had no effect for any supported PMD version, since PMD 5.0 and later infer the language version from the rule sets.
 Remove any `targetJdk` configuration from your build.
+
+[[removal_of_dependency_factory_create_project]]
+=== Removal of `DependencyFactory.create(Project)`
+
+Gradle 10.0.0 removes the `DependencyFactory.create(Project)` method, which was <<upgrading_version_9.adoc#dependency_project_notation,deprecated in Gradle 9.6.0>>.
+
+Use link:{javadocPath}/org/gradle/api/artifacts/dsl/DependencyFactory.html#createProjectDependency(java.lang.String)[`DependencyFactory.createProjectDependency(String)`] with the path of the project instead.
+To depend on the current project, use link:{javadocPath}/org/gradle/api/artifacts/dsl/DependencyFactory.html#createProjectDependency()[`DependencyFactory.createProjectDependency()`].
