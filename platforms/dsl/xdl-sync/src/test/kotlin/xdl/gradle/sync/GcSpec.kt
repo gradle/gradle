@@ -37,7 +37,7 @@ class GcSpec : FunSpec({
 
         MultiverseFixture.universe(dir, "a1", liveUniverse(dir, KIND_BUILD_SCRIPTS, ":", null, boot))
         MultiverseFixture.universe(dir, "b2", liveUniverse(dir, KIND_PLUGIN_SOURCES, ":build-logic", ":", boot))
-        MultiverseFixture.universe(dir, "old1", staleUniverse(dir, staleMember.path))
+        MultiverseFixture.universe(dir, "old1", staleUniverse(dir, staleMember))
         MultiverseFixture.universe(dir, "orphan", liveUniverse(dir, KIND_BUILD_SCRIPTS, ":gone", null, boot))
 
         MultiverseFixture.manifest(dir, 1, listOf("old1"))
@@ -132,7 +132,7 @@ private fun liveUniverse(dir: File, kind: String, buildPath: String, project: St
         {
           "formatVersion": $FORMAT_VERSION,
           "kind": "$kind",
-          "build": { "path": "$buildPath", "rootDir": "${dir.path}" },
+          "build": { "path": "$buildPath", "rootDir": "${MultiverseFixture.jsonPath(dir)}" },
           "project": $projectField,
           "selectors": [],
           "members": [ $memberJson ]
@@ -140,13 +140,13 @@ private fun liveUniverse(dir: File, kind: String, buildPath: String, project: St
     """.trimIndent()
 }
 
-private fun staleUniverse(dir: File, memberPath: String): String = """
+private fun staleUniverse(dir: File, member: File): String = """
     {
       "formatVersion": $FORMAT_VERSION,
       "kind": "$KIND_PLUGIN_SOURCES",
-      "build": { "path": ":old", "rootDir": "${dir.path}/old" },
+      "build": { "path": ":old", "rootDir": "${MultiverseFixture.jsonPath(dir)}/old" },
       "project": ":",
       "selectors": [],
-      "members": [ { "documentName": "vendor.jar!x.xdls", "path": "$memberPath", "role": "$ROLE_LIBRARY", "readOnly": true, "owner": "vendor:1.0" } ]
+      "members": [ { "documentName": "vendor.jar!x.xdls", "path": "${MultiverseFixture.jsonPath(member)}", "role": "$ROLE_LIBRARY", "readOnly": true, "owner": "vendor:1.0" } ]
     }
 """.trimIndent()

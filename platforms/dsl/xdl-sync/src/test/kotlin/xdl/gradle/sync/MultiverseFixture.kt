@@ -61,6 +61,17 @@ internal object MultiverseFixture {
      */
     fun address(label: String): String = sha256Hex(label.toByteArray()).take(16)
 
+    /**
+     * The path of [f], spelled as in a universe file (`docs/specs/multiverse-manifest.md` §5). Without this function,
+     * the `\` of a Windows path would start an escape in the JSON text.
+     *
+     * Unlike the function of the same name in `MultiverseReadSpec` of the XDL repository, it does not render the path
+     * with `xdl.json.Json`. `Json.Str` is not a `@StableContract` of the toolkit, which `checkXdlStableContractCoverage`
+     * requires of the code that a test here references. The paths of the fixture hold no `"` and no control
+     * character, the other characters that JSON escapes.
+     */
+    fun jsonPath(f: File): String = f.invariantSeparatorsPath
+
     fun universe(buildDir: File, label: String, json: String) {
         File(ManifestLayout.universesDir(buildDir), "${address(label)}.json").apply { parentFile.mkdirs(); writeText(json) }
     }
@@ -75,7 +86,7 @@ internal object MultiverseFixture {
 
     fun bootstrapMemberJson(buildDir: File): String =
         """{ "documentName": "settings-bootstrap.xdls",
-             "path": "${File(ManifestLayout.xdlDir(buildDir), BOOTSTRAP_MEMBER).path}",
+             "path": "${jsonPath(File(ManifestLayout.xdlDir(buildDir), BOOTSTRAP_MEMBER))}",
              "role": "$ROLE_LIBRARY", "readOnly": true, "owner": "$BOOTSTRAP_OWNER" }"""
 
     private fun selectorJson(
@@ -118,16 +129,16 @@ internal object MultiverseFixture {
     fun standard(): File {
         val dir = createTempBuildDir()
         member(dir, BOOTSTRAP_MEMBER)
-        val srcDir = "${dir.path}/build-logic/src/main/xdl"
+        val srcDir = "${jsonPath(dir)}/build-logic/src/main/xdl"
         val bootstrap = bootstrapMemberJson(dir)
 
         universe(
             dir, "a1",
             universeJson(
-                KIND_BUILD_SCRIPTS, ":", dir.path, null,
+                KIND_BUILD_SCRIPTS, ":", jsonPath(dir), null,
                 selectors = listOf(
-                    selectorJson(SELECTOR_CONFIG_SCRIPTS, dir.path, listOf("**/*.gradle.xdl"), ROLE_CONFIG),
-                    selectorJson(SELECTOR_CONFIG_SCRIPTS, dir.path, listOf(SETTINGS_FILE), ROLE_DEFAULTS),
+                    selectorJson(SELECTOR_CONFIG_SCRIPTS, jsonPath(dir), listOf("**/*.gradle.xdl"), ROLE_CONFIG),
+                    selectorJson(SELECTOR_CONFIG_SCRIPTS, jsonPath(dir), listOf(SETTINGS_FILE), ROLE_DEFAULTS),
                     selectorJson(SELECTOR_PLUGIN_SOURCES, srcDir, listOf("*.xdls", "*.xdl"), ROLE_LIBRARY, ":build-logic", ":"),
                 ),
                 members = listOf(bootstrap),
@@ -136,7 +147,7 @@ internal object MultiverseFixture {
         universe(
             dir, "b2",
             universeJson(
-                KIND_PLUGIN_SOURCES, ":build-logic", "${dir.path}/build-logic", ":",
+                KIND_PLUGIN_SOURCES, ":build-logic", "${jsonPath(dir)}/build-logic", ":",
                 selectors = listOf(selectorJson(SELECTOR_PLUGIN_SOURCES, srcDir, listOf("*.xdls", "*.xdl"), ROLE_SOURCE)),
                 members = listOf(bootstrap),
             ),
