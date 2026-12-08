@@ -396,64 +396,58 @@ class HtmlDependencyReportTaskIntegrationTest extends AbstractIntegrationSpec {
     }
 
     @Issue("GRADLE-2979")
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def "renders a mix of project and external dependencies"() {
         given:
         mavenRepo.module("foo", "bar", "1.0").publish()
         mavenRepo.module("foo", "bar", "2.0").publish()
 
-        createDirs("a", "b", "a/c", "d", "e")
-        settingsFile """include 'a', 'b', 'a:c', 'd', 'e'
-rootProject.name = 'root'
-"""
-
-        buildFile << """
-            apply plugin : 'project-report'
-
-            allprojects {
-                version = '1.0'
+        settingsFile """
+            include 'a', 'b', 'a:c', 'd', 'e'
+            rootProject.name = 'root'
+            dependencyResolutionManagement {
                 repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
-                configurations {
-                    api
-                    compileClasspath.extendsFrom api
-                    "default" { extendsFrom compileClasspath }
-                }
             }
+            gradle.lifecycle.beforeProject { project ->
+                project.version = '1.0'
+                def api = project.configurations.create("api")
+                def compileClasspath = project.configurations.maybeCreate("compileClasspath")
+                compileClasspath.extendsFrom(api)
+                project.configurations.maybeCreate("default").extendsFrom(compileClasspath)
+            }
+        """
 
-            project(":a") {
-               dependencies {
-                    api 'foo:bar:1.0'
-                }
-            }
-
-            project(":b") {
-               dependencies {
-                    api 'foo:bar:0.5.dont.exist'
-                }
-            }
-
-            project(":a:c") {
-               dependencies {
-                    api 'foo:bar:2.0'
-               }
-            }
-
-            project(":d") {
-               dependencies {
-                    api project(":e")
-                }
-            }
-
-            project(":e") {
-               dependencies {
-                    api 'foo:bar:2.0'
-                }
-            }
+        buildFile """
+            apply plugin : 'project-report'
 
             dependencies {
                 api project(":a"), project(":b"), project(":a:c"), project(":d")
+            }
+        """
+        buildFile "a/build.gradle", """
+            dependencies {
+                api 'foo:bar:1.0'
+            }
+        """
+        buildFile "b/build.gradle", """
+            dependencies {
+                api 'foo:bar:0.5.dont.exist'
+            }
+        """
+        buildFile "a/c/build.gradle", """
+            dependencies {
+                api 'foo:bar:2.0'
+            }
+        """
+        buildFile "d/build.gradle", """
+            dependencies {
+                api project(":e")
+            }
+        """
+        buildFile "e/build.gradle", """
+            dependencies {
+                api 'foo:bar:2.0'
             }
         """
 
