@@ -1,9 +1,9 @@
 import com.google.gson.Gson
+import gradlebuild.basics.traverseGraph
 import gradlebuild.identity.extension.GradleModuleExtension
 import gradlebuild.identity.extension.ModuleTargetRuntimes
 import gradlebuild.runtimes.TargetRuntime
 import gradlebuild.runtimes.TargetRuntimeDetails
-import gradlebuild.traverseGraph
 
 /**
  * This plugin exposes a variant containing the declared target runtimes and dependencies of this module.

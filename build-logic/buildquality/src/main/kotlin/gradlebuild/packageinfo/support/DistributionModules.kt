@@ -16,7 +16,7 @@
 
 package gradlebuild.packageinfo.support
 
-import gradlebuild.traverseGraph
+import gradlebuild.basics.traverseGraph
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier

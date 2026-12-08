@@ -1,7 +1,9 @@
 import gradlebuild.nullaway.NullawayAttributes
 import gradlebuild.nullaway.NullawayCompatibilityRule
 import gradlebuild.nullaway.NullawayState
-import gradlebuild.nullaway.NullawayStatusTask
+import gradlebuild.nullaway.NullawayStatusDataTask
+import gradlebuild.nullaway.collectNullawayAwareProjects
+import gradlebuild.nullaway.nullawayStatusDataVariant
 import net.ltgt.gradle.errorprone.CheckSeverity
 import net.ltgt.gradle.errorprone.errorprone
 import net.ltgt.gradle.nullaway.nullaway
@@ -114,16 +116,28 @@ project.plugins.withType<JavaBasePlugin> {
             NullawayAttributes.addToConfiguration(configurations.named(compileClasspathConfigurationName), nullawayAttributeValue)
 
             project.plugins.withType<JavaLibraryPlugin> {
-                // Kotlin-only projects do not hit this, so they don't have nullaway attributes on the outgoing variants.
-                // Java project can in turn depend on Kotlin projects even if they have nullaway enabled.
+                // Only java-library projects get NullAway attributes on their outgoing variants. In this build this includes
+                // Kotlin-only projects, which apply java-library through convention plugins, so they block their Java dependents
+                // until they set nullawayEnabled too. Projects without the attribute (e.g. external modules) never block.
                 NullawayAttributes.addToConfiguration(configurations.named(apiElementsConfigurationName), nullawayAttributeValue)
                 NullawayAttributes.addToConfiguration(configurations.named(runtimeElementsConfigurationName), nullawayAttributeValue)
 
-                tasks.register<NullawayStatusTask>("nullawayStatus") {
+                val collectNullawayStatus = tasks.register<NullawayStatusDataTask>("collectNullawayStatus") {
+                    projectPath = project.buildTreePath
+                    projectDir = layout.projectDirectory.asFile.relativeTo(layout.settingsDirectory.asFile).invariantSeparatorsPath
                     nullawayEnabled = errorproneExtension.nullawayEnabled
-                    nullawayAwareDeps = configurations.named(compileClasspathConfigurationName).map {
-                        it.incoming.artifacts
+                    compileDependencies = configurations.named(compileClasspathConfigurationName).flatMap {
+                        it.incoming.resolutionResult.run {
+                            rootComponent.zip(rootVariant, ::collectNullawayAwareProjects)
+                        }
                     }
+                    outputFile = layout.buildDirectory.file("nullaway/nullaway-status.json")
+                }
+
+                // Aggregated by gradlebuild.nullaway-status-report in the root project.
+                configurations.consumable("nullawayStatusData") {
+                    attributes { nullawayStatusDataVariant(objects) }
+                    outgoing.artifact(collectNullawayStatus.flatMap { it.outputFile })
                 }
             }
         }
