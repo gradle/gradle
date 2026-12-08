@@ -16,6 +16,7 @@
 
 package org.gradle.kotlin.dsl.execution
 
+import org.gradle.api.internal.plugins.DefaultPluginManager.CORE_PLUGIN_PREFIX
 import org.gradle.kotlin.dsl.support.expectedKotlinDslPluginsVersion
 import org.jetbrains.kotlin.lexer.KtTokens.DOT
 import org.jetbrains.kotlin.lexer.KtTokens.LBRACE
@@ -103,11 +104,7 @@ fun pluginRequestSpecOf(id: String, versionAndApply: Pair<String?, Boolean?>?): 
 
 private
 fun corePluginIdOf(accessor: String): String =
-    "$CORE_PLUGIN_NAMESPACE.${accessor.removeSurrounding("`")}"
-
-
-private
-const val CORE_PLUGIN_NAMESPACE = "org.gradle"
+    CORE_PLUGIN_PREFIX + accessor.removeSurrounding("`")
 
 
 private
