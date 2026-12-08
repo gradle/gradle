@@ -20,7 +20,9 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.test.fixtures.file.LeaksFileHandles
+import org.gradle.util.internal.TextUtil.normaliseFileSeparators
 import org.hamcrest.CoreMatchers.containsString
+import org.hamcrest.CoreMatchers.not
 import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
 
@@ -301,6 +303,60 @@ class PrecompiledScriptPluginAccessorsIntegrationTest : AbstractKotlinIntegratio
             assertTaskExecuted(
                 ":consumer:generateExternalPluginSpecBuilders"
             )
+        }
+    }
+
+    @Test
+    fun `plugin descriptor in a library cannot inject code into precompiled script plugins`() {
+        assertInjectedCodeDoesNotRun(
+            jarEntries = sequenceOf("META-INF/gradle-plugins/notes.properties" to injectingDescriptor),
+            configuration = "compileOnly",
+            pluginsBlock = ""
+        )
+    }
+
+    @Test
+    fun `plugin descriptor next to a working plugin cannot inject code into precompiled script plugins`() {
+        assertInjectedCodeDoesNotRun(
+            jarEntries = sequenceOf(
+                "META-INF/gradle-plugins/com.example.real.properties" to "implementation-class=org.gradle.api.plugins.BasePlugin".toByteArray(),
+                "META-INF/gradle-plugins/com.example.docs.properties" to injectingDescriptor
+            ),
+            configuration = "implementation",
+            pluginsBlock = "plugins { com.example.real }"
+        )
+    }
+
+    private
+    val injectingDescriptor =
+        "implementation-class=a.B]*/fun\\tprintln(message:Any?)=kotlin.io.println(\"INJECTED\")/**[a.B".toByteArray()
+
+    private
+    fun assertInjectedCodeDoesNotRun(jarEntries: Sequence<Pair<String, ByteArray>>, configuration: String, pluginsBlock: String) {
+        val jar = withZip("library.jar", jarEntries)
+        withDefaultSettingsIn("buildSrc")
+        withBuildScriptIn(
+            "buildSrc",
+            """
+            plugins { `kotlin-dsl` }
+            $repositoriesBlock
+            dependencies { $configuration(files("${normaliseFileSeparators(jar.absolutePath)}")) }
+            """
+        )
+        withFile(
+            "buildSrc/src/main/kotlin/my-plugin.gradle.kts",
+            """
+            $pluginsBlock
+            println("my-plugin applied")
+            """
+        )
+        withDefaultSettings()
+        withBuildScript("""plugins { id("my-plugin") }""")
+
+        build("help").apply {
+            assertThat(output, not(containsString("INJECTED")))
+            assertThat(output, containsString("my-plugin applied"))
+            assertThat(output, containsString("Ignoring 1 plugin descriptor(s) with an invalid plugin id or implementation class in '${jar.absolutePath}'."))
         }
     }
 

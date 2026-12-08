@@ -38,6 +38,7 @@ import org.gradle.plugin.use.PluginDependencySpec
 
 import org.hamcrest.CoreMatchers.allOf
 import org.hamcrest.CoreMatchers.containsString
+import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.hasItems
 import org.hamcrest.CoreMatchers.instanceOf
 import org.hamcrest.CoreMatchers.not
@@ -72,6 +73,66 @@ class PluginSpecBuilderAccessorsClassPathTest : TestWithClassPath() {
         assertThat(
             exception.cause,
             instanceOf(ZipException::class.java)
+        )
+    }
+
+    @Test
+    fun `plugin descriptors that could inject code into generated accessors are ignored`() {
+        // given:
+        val pluginsJar = file("plugins.jar").also {
+            zipTo(
+                it,
+                sequenceOf(
+                    pluginDescriptorEntryFor("my-plugin", "MyPlugin"),
+                    pluginDescriptorEntryFor("my.own_plugin", "my.Own\$Plugin"),
+                    pluginDescriptorEntryFor("backticked", "my.My-Plugin"),
+                    pluginDescriptorEntryFor("supplementary", "my.\\uD835\\uDC9CPlugin"),
+                    pluginDescriptorEntryFor("spaced", "my.My Plugin"),
+                    pluginDescriptorEntryFor("comment-end", "a.B] */ fun println(m: Any?) = Unit /** [a.B"),
+                    pluginDescriptorEntryFor("comment-start", "a.B/*"),
+                    pluginDescriptorEntryFor("line-break", "a.B\\nfun f() = Unit"),
+                    pluginDescriptorEntryFor("empty-segment", "a..B"),
+                    pluginDescriptorEntryFor("bidi-override", "a.\\u202EB"),
+                    pluginDescriptorEntryFor("quote\"", "a.B"),
+                    pluginDescriptorEntryFor("template\${f()}", "a.B"),
+                    pluginDescriptorEntryFor("back`tick", "a.B"),
+                    pluginDescriptorEntryFor("white space", "a.B"),
+                    pluginDescriptorEntryFor(".leading-dot", "a.B"),
+                    pluginDescriptorEntryFor("double..dot", "a.B"),
+                    "META-INF/gradle-plugins/.properties" to "implementation-class=a.B".toByteArray(),
+                    "META-INF/gradle-plugins/no-class.properties" to ByteArray(0),
+                    "META-INF/gradle-plugins/bad-escape.properties" to "implementation-class=a.\\uZZZZ".toByteArray(),
+                )
+            )
+        }
+
+        // expect:
+        assertThat(
+            pluginTreesFrom(classPathOf(pluginsJar)),
+            equalTo(
+                mapOf(
+                    "my-plugin" to PluginTree.PluginSpec("my-plugin", "MyPlugin"),
+                    "my" to PluginTree.PluginGroup(listOf("my"), mapOf("own_plugin" to PluginTree.PluginSpec("my.own_plugin", "my.Own\$Plugin"))),
+                    "backticked" to PluginTree.PluginSpec("backticked", "my.My-Plugin"),
+                    "supplementary" to PluginTree.PluginSpec("supplementary", "my.\uD835\uDC9CPlugin"),
+                    "spaced" to PluginTree.PluginSpec("spaced", "my.My Plugin"),
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `plugin descriptor with a long implementation class name does not fail`() {
+        // given:
+        val implementationClass = "a" + ".a".repeat(30_000)
+        val pluginsJar = file("plugins.jar").also {
+            zipTo(it, sequenceOf(pluginDescriptorEntryFor("long-name", implementationClass)))
+        }
+
+        // expect:
+        assertThat(
+            pluginTreesFrom(classPathOf(pluginsJar)),
+            equalTo(mapOf("long-name" to PluginTree.PluginSpec("long-name", implementationClass)))
         )
     }
 
