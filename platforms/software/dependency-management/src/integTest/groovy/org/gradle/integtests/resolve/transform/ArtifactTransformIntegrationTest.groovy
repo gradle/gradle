@@ -18,8 +18,10 @@ package org.gradle.integtests.resolve.transform
 
 
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
+import org.gradle.integtests.fixtures.ArtifactlessPrimaryVariantFixture
 import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.integtests.fixtures.UndeclaredArtifactTransformInputDeprecation
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
@@ -32,7 +34,7 @@ import spock.lang.Issue
 
 import static org.gradle.util.Matchers.matchesRegexp
 
-class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionTest implements ArtifactTransformTestFixture, UndeclaredArtifactTransformInputDeprecation {
+class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionTest implements ArtifactTransformTestFixture, UndeclaredArtifactTransformInputDeprecation, ArtifactlessPrimaryVariantFixture {
     def setup() {
         createDirs("lib", "app")
         settingsFile << """
@@ -544,6 +546,9 @@ class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionT
         """)
 
         when:
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':lib'", "configuration ':lib:compile'")
         run "resolve"
 
         then:
@@ -560,6 +565,11 @@ class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionT
         output.count("Transforming lib2.zip to lib2.zip.txt") == 1
 
         when:
+        if (GradleContextualExecuter.notConfigCache) {
+            // With the configuration cache, the build reuses the cached result without selecting artifacts again
+            expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
+            expectArtifactlessPrimaryVariantDeprecation("project ':lib'", "configuration ':lib:compile'")
+        }
         run "resolve"
 
         then:
@@ -651,6 +661,7 @@ class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionT
         """)
 
         when:
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
         run "resolve"
 
         then:
@@ -752,6 +763,9 @@ class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionT
         """)
 
         when:
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':lib'", "configuration ':lib:compile'")
         run "resolve"
 
         then:
@@ -766,6 +780,11 @@ class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionT
         output.count("Transforming lib1.jar to lib1.jar.red") == 1
 
         when:
+        if (GradleContextualExecuter.notConfigCache) {
+            // With the configuration cache, the build reuses the cached result without selecting artifacts again
+            expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
+            expectArtifactlessPrimaryVariantDeprecation("project ':lib'", "configuration ':lib:compile'")
+        }
         run "resolve"
 
         then:
@@ -883,6 +902,9 @@ class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionT
         """)
 
         when:
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':lib'", "configuration ':lib:compile'")
         run "resolve"
 
         then:
@@ -902,6 +924,11 @@ class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionT
         output.count("Transforming lib1.jar.blue to lib1.jar.blue.red") == 1
 
         when:
+        if (GradleContextualExecuter.notConfigCache) {
+            // With the configuration cache, the build reuses the cached result without selecting artifacts again
+            expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
+            expectArtifactlessPrimaryVariantDeprecation("project ':lib'", "configuration ':lib:compile'")
+        }
         run "resolve"
 
         then:
@@ -1089,6 +1116,9 @@ class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionT
 
     @Issue("https://github.com/gradle/gradle/issues/22735")
     def "transform selection prioritizes shorter transforms over attribute schema matching"() {
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':lib'", "configuration ':lib:compile'")
 
         // The lib project defines two variants:
         // primary:
@@ -1383,6 +1413,9 @@ Found the following transformation chains:
 
     def "user receives reasonable error message when multiple variants can be transformed to produce requested variant"() {
         given:
+        // The request relies on the primary variant without artifacts being ignored
+        expectArtifactlessPrimaryVariantMetadataDeprecation("configuration ':lib:compile'")
+        expectArtifactlessPrimaryVariantDeprecation("project ':lib'", "configuration ':lib:compile'")
         buildFile("lib/build.gradle", """
             def buildType = Attribute.of("buildType", String)
             def flavor = Attribute.of("flavor", String)
