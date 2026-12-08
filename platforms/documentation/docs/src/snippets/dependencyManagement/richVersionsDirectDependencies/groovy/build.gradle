@@ -46,8 +46,8 @@ dependencies {
 dependencies {
     implementation('com.google.guava:guava') {
         version {
-            require '[32.0, 33.0['
-            reject '32.1.1-jre', '32.1.2-jre'
+            require '[33.0, 33.8.0-jre]'
+            reject '33.7.1-jre', '33.7.2-jre'
         }
     }
 }

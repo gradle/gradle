@@ -18,6 +18,7 @@ package org.gradle.api.problems.internal;
 
 import com.google.common.base.Objects;
 import org.gradle.tooling.internal.provider.serialization.SerializedPayload;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 
@@ -36,7 +37,7 @@ public class DefaultTypedAdditionalData implements TypedAdditionalData {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof DefaultTypedAdditionalData)) {
             return false;
         }

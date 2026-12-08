@@ -17,6 +17,7 @@ package org.gradle.cache.internal.filelock;
 
 import org.gradle.cache.FileLockManager;
 import org.gradle.cache.LockOptions;
+import org.jspecify.annotations.Nullable;
 
 import static com.google.common.base.Preconditions.checkArgument;
 import static org.gradle.cache.FileLockManager.LockMode.Shared;
@@ -76,7 +77,7 @@ public class DefaultLockOptions implements LockOptions {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

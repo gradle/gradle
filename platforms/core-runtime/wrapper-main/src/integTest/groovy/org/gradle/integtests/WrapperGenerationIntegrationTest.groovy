@@ -36,7 +36,7 @@ import java.util.jar.Manifest
 import static org.hamcrest.CoreMatchers.containsString
 
 class WrapperGenerationIntegrationTest extends AbstractIntegrationSpec {
-    private static final HashCode EXPECTED_WRAPPER_JAR_HASH = HashCode.fromString("305130e9cabbf663e599c6356ac7e51e43c667715bb486e418c7a4bf8e34af53")
+    private static final HashCode EXPECTED_WRAPPER_JAR_HASH = HashCode.fromString("eaca955dac4613e24b90454c452ad3472e2aaf2cbccc037f6663a53c4d0b428b")
 
     def "generated wrapper scripts use correct line separators"() {
         buildFile << """

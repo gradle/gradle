@@ -393,7 +393,7 @@ class FlowScopeIntegrationTest extends AbstractIntegrationSpec {
             }
 
             dependencies {
-                implementation 'com.google.guava:guava:18.0'
+                implementation 'com.google.guava:guava:33.8.0-jre'
             }
 
             import org.gradle.api.flow.*

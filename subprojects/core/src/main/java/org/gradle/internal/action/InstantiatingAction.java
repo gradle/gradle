@@ -18,6 +18,7 @@ package org.gradle.internal.action;
 
 import org.gradle.api.Action;
 import org.gradle.internal.reflect.Instantiator;
+import org.jspecify.annotations.Nullable;
 
 public class InstantiatingAction<DETAILS> implements Action<DETAILS> {
     private final ConfigurableRules<DETAILS> rules;
@@ -47,7 +48,7 @@ public class InstantiatingAction<DETAILS> implements Action<DETAILS> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

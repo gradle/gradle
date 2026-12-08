@@ -44,9 +44,9 @@ In the example above for the link:https://mvnrepository.com/artifact/com.fasterx
 [[sec:metadata]]
 == Metadata
 
-A *component* is detailed by *metadata*, which is available in the repository where the *component* is hosted as a `ivy`, `pom`, or link:https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.17.2/jackson-databind-2.17.2.module[`GMM`] metadata.
+A *component* is detailed by *metadata*, which is available in the repository where the *component* is hosted as a `ivy`, `pom`, or link:https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.17.2/jackson-databind-2.17.2.module[`GMM`] metadata.
 
-Here’s a condensed sample of the *metadata* for link:https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.17.2/jackson-databind-2.17.2.module[`com.fasterxml.jackson.core:jackson-databind:2.17.2`]:
+Here’s a condensed sample of the *metadata* for link:https://repo.maven.apache.org/maven2/com/fasterxml/jackson/core/jackson-databind/2.17.2/jackson-databind-2.17.2.module[`com.fasterxml.jackson.core:jackson-databind:2.17.2`]:
 
 [source,json]
 .jackson-databind-2.17.2.module
@@ -241,8 +241,8 @@ When performing dependency resolution, Gradle handles two types of conflicts:
 
 A. **Version conflicts**: Which occur when multiple dependencies request the same dependency but with different versions.
 Gradle must choose which version to include in the graph.
-B. **Implementation / Capability conflicts**: Which occur when the dependency graph contains different modules that provide the same functionality or _capability_.
-Gradle resolves these by selecting one module to avoid duplicate implementations.
+B. **Implementation / Capability conflicts**: Which occur when the dependency graph contains different variants that provide the same functionality or _capability_.
+Gradle resolves these by selecting one of the variants to avoid duplicate implementations.
 
 The dependency resolution process is highly customizable and many APIs can influence the process.
 
@@ -252,8 +252,8 @@ The dependency resolution process is highly customizable and many APIs can influ
 A version conflict can occur when two components:
 
 * Depend on the same module, such as `com.google.guava:guava`
-* But on different versions, for example, `20.0` and `25.1-android`:
-** Our project directly depends on `com.google.guava:guava:20.0`
+* But on different versions, for example, `25.1-android` and `33.8.0-jre`:
+** Our project directly depends on `com.google.guava:guava:33.8.0-jre`
 ** Our project also depends on `com.google.inject:guice:4.2.2`, which in turn depends on `com.google.guava:guava:25.1-android`
 
 [[sec:resolution-strategy]]
@@ -340,10 +340,7 @@ If all versions have qualifiers, Gradle will consider the qualifier's order, pre
 [[sec:implementation-conflict]]
 === B. Implementation / Capability conflicts
 
-<<component_capabilities.adoc#sec:selecting-between-candidates,Conflicts>> arise in the following scenarios:
-
-- **Incompatible variants**: When two modules attempt to select different, incompatible variants of a dependency.
-- **Same capability**: When multiple modules declare the same <<component_capabilities.adoc#capabilities,capability>>, creating an overlap in functionality.
+<<component_capabilities.adoc#sec:selecting-between-candidates,Capability conflicts>> arise when multiple variants declare the same <<component_capabilities.adoc#capabilities,capability>>, creating an overlap in functionality.
 
 This type of conflict is resolved during <<sec:variant-selection, Variant Selection>> described below.
 

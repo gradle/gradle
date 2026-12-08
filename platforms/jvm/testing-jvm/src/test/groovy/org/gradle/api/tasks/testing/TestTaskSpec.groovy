@@ -332,6 +332,6 @@ class TestTaskSpec extends AbstractProjectBuilderSpec {
     }
 
     private void assertTestFailuresReported(GradleException e) {
-        assert e.message.startsWith("There were failing tests. See the report at:")
+        assert e.message == "There were failing tests."
     }
 }

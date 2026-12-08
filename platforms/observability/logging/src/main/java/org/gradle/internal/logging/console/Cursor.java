@@ -18,6 +18,7 @@ package org.gradle.internal.logging.console;
 
 import com.google.common.base.MoreObjects;
 import com.google.common.base.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A virtual console screen cursor. This class avoid complex screen position management.
@@ -41,7 +42,7 @@ public class Cursor {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == null) {
             return false;
         }

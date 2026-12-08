@@ -17,7 +17,6 @@
 package org.gradle.testing.testsuites.dependencies
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegrationSpec {
     // region basic functionality
@@ -212,19 +211,18 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
         succeeds 'checkConfiguration'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def 'can add dependencies to other projects to #suiteDesc'() {
         given:
-        multiProjectBuild('root', ['consumer', 'util']) {
-            buildFile << """
-                subprojects { apply plugin: 'java-library'}
-                project(':util') {
-                    dependencies { api 'org.apache.commons:commons-lang3:3.11' }
-                }
-            """
-        }
+        multiProjectBuild('root', ['consumer', 'util'])
 
-        file('consumer/build.gradle') << """
+        buildFile "util/build.gradle", """
+            apply plugin: 'java-library'
+            dependencies { api 'org.apache.commons:commons-lang3:3.11' }
+        """
+
+        buildFile "consumer/build.gradle", """
+            apply plugin: 'java-library'
+
             ${mavenCentralRepository()}
 
             testing {
@@ -275,7 +273,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
             suites {
                 test {
                     dependencies {
-                        implementation 'com.google.guava:guava:30.1.1-jre'
+                        implementation 'com.google.guava:guava:33.8.0-jre'
                         compileOnly 'javax.servlet:servlet-api:3.0-alpha-1'
                         runtimeOnly 'mysql:mysql-connector-java:8.0.26'
                     }
@@ -284,7 +282,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                     // intentionally setting lower versions of the same dependencies on the `test` suite to show that no conflict resolution should be taking place
                     dependencies {
                         implementation project()
-                        implementation 'com.google.guava:guava:29.0-jre'
+                        implementation 'com.google.guava:guava:33.7.2-jre'
                         compileOnly 'javax.servlet:servlet-api:2.5'
                         runtimeOnly 'mysql:mysql-connector-java:6.0.6'
                     }
@@ -306,18 +304,18 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                 def testCompileClasspathFileNames = testCompile*.name
                 def testRuntimeClasspathFileNames = testRuntime*.name
 
-                assert testCompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'servlet-api-3.0-alpha-1.jar', 'guava-30.1.1-jre.jar')
+                assert testCompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'servlet-api-3.0-alpha-1.jar', 'guava-33.8.0-jre.jar')
                 assert !testCompileClasspathFileNames.contains('mysql-connector-java-8.0.26.jar'): 'runtimeOnly dependency'
-                assert testRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-30.1.1-jre.jar', 'mysql-connector-java-8.0.26.jar')
+                assert testRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-33.8.0-jre.jar', 'mysql-connector-java-8.0.26.jar')
                 assert !testRuntimeClasspathFileNames.contains('servlet-api-3.0-alpha-1.jar'): 'compileOnly dependency'
 
                 def integTestCompileClasspathFileNames = integTestCompile*.name
                 def integTestRuntimeClasspathFileNames = integTestRuntime*.name
 
-                assert integTestCompileClasspathFileNames.containsAll('servlet-api-2.5.jar', 'guava-29.0-jre.jar')
+                assert integTestCompileClasspathFileNames.containsAll('servlet-api-2.5.jar', 'guava-33.7.2-jre.jar')
                 assert !integTestCompileClasspathFileNames.contains('commons-lang3-3.11.jar') : 'implementation dependency of project, should not leak to integTest'
                 assert !integTestCompileClasspathFileNames.contains('mysql-connector-java-6.0.6.jar'): 'runtimeOnly dependency'
-                assert integTestRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-29.0-jre.jar', 'mysql-connector-java-6.0.6.jar')
+                assert integTestRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-33.7.2-jre.jar', 'mysql-connector-java-6.0.6.jar')
                 assert !integTestRuntimeClasspathFileNames.contains('servlet-api-2.5.jar'): 'compileOnly dependency'
             }
         }
@@ -346,13 +344,13 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
             // production code requires commons-lang3 at runtime, which will leak into tests' runtime classpaths
             implementation 'org.apache.commons:commons-lang3:3.11'
 
-            testImplementation 'com.google.guava:guava:30.1.1-jre'
+            testImplementation 'com.google.guava:guava:33.8.0-jre'
             testCompileOnly 'javax.servlet:servlet-api:3.0-alpha-1'
             testRuntimeOnly 'mysql:mysql-connector-java:8.0.26'
 
             // intentionally setting lower versions of the same dependencies on the `test` suite to show that no conflict resolution should be taking place
             integTestImplementation project()
-            integTestImplementation 'com.google.guava:guava:29.0-jre'
+            integTestImplementation 'com.google.guava:guava:33.7.2-jre'
             integTestCompileOnly 'javax.servlet:servlet-api:2.5'
             integTestRuntimeOnly 'mysql:mysql-connector-java:6.0.6'
         }
@@ -371,18 +369,18 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                 def testCompileClasspathFileNames = testCompile*.name
                 def testRuntimeClasspathFileNames = testRuntime*.name
 
-                assert testCompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'servlet-api-3.0-alpha-1.jar', 'guava-30.1.1-jre.jar')
+                assert testCompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'servlet-api-3.0-alpha-1.jar', 'guava-33.8.0-jre.jar')
                 assert !testCompileClasspathFileNames.contains('mysql-connector-java-8.0.26.jar'): 'runtimeOnly dependency'
-                assert testRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-30.1.1-jre.jar', 'mysql-connector-java-8.0.26.jar')
+                assert testRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-33.8.0-jre.jar', 'mysql-connector-java-8.0.26.jar')
                 assert !testRuntimeClasspathFileNames.contains('servlet-api-3.0-alpha-1.jar'): 'compileOnly dependency'
 
                 def integTestCompileClasspathFileNames = integTestCompile*.name
                 def integTestRuntimeClasspathFileNames = integTestRuntime*.name
 
-                assert integTestCompileClasspathFileNames.containsAll('servlet-api-2.5.jar', 'guava-29.0-jre.jar')
+                assert integTestCompileClasspathFileNames.containsAll('servlet-api-2.5.jar', 'guava-33.7.2-jre.jar')
                 assert !integTestCompileClasspathFileNames.contains('commons-lang3-3.11.jar') : 'implementation dependency of project, should not leak to integTest'
                 assert !integTestCompileClasspathFileNames.contains('mysql-connector-java-6.0.6.jar'): 'runtimeOnly dependency'
-                assert integTestRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-29.0-jre.jar', 'mysql-connector-java-6.0.6.jar')
+                assert integTestRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-33.7.2-jre.jar', 'mysql-connector-java-6.0.6.jar')
                 assert !integTestRuntimeClasspathFileNames.contains('servlet-api-2.5.jar'): 'compileOnly dependency'
             }
         }
@@ -411,13 +409,13 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
             // production code requires commons-lang3 at runtime, which will leak into tests' runtime classpaths
             implementation 'org.apache.commons:commons-lang3:3.11'
 
-            testImplementation("com.google.guava:guava:30.1.1-jre")
+            testImplementation("com.google.guava:guava:33.8.0-jre")
             testCompileOnly("javax.servlet:servlet-api:3.0-alpha-1")
             testRuntimeOnly("mysql:mysql-connector-java:8.0.26")
 
             // intentionally setting lower versions of the same dependencies on the `test` suite to show that no conflict resolution should be taking place
             integTestImplementation project()
-            integTestImplementation("com.google.guava:guava:29.0-jre")
+            integTestImplementation("com.google.guava:guava:33.7.2-jre")
             integTestCompileOnly("javax.servlet:servlet-api:2.5")
             integTestRuntimeOnly("mysql:mysql-connector-java:6.0.6")
         }
@@ -436,18 +434,18 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                 def testCompileClasspathFileNames = testCompile*.name
                 def testRuntimeClasspathFileNames = testRuntime*.name
 
-                assert testCompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'servlet-api-3.0-alpha-1.jar', 'guava-30.1.1-jre.jar')
+                assert testCompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'servlet-api-3.0-alpha-1.jar', 'guava-33.8.0-jre.jar')
                 assert !testCompileClasspathFileNames.contains('mysql-connector-java-8.0.26.jar'): 'runtimeOnly dependency'
-                assert testRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-30.1.1-jre.jar', 'mysql-connector-java-8.0.26.jar')
+                assert testRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-33.8.0-jre.jar', 'mysql-connector-java-8.0.26.jar')
                 assert !testRuntimeClasspathFileNames.contains('servlet-api-3.0-alpha-1.jar'): 'compileOnly dependency'
 
                 def integTestCompileClasspathFileNames = integTestCompile*.name
                 def integTestRuntimeClasspathFileNames = integTestRuntime*.name
 
-                assert integTestCompileClasspathFileNames.containsAll('servlet-api-2.5.jar', 'guava-29.0-jre.jar')
+                assert integTestCompileClasspathFileNames.containsAll('servlet-api-2.5.jar', 'guava-33.7.2-jre.jar')
                 assert !integTestCompileClasspathFileNames.contains('commons-lang3-3.11.jar') : 'implementation dependency of project, should not leak to integTest'
                 assert !integTestCompileClasspathFileNames.contains('mysql-connector-java-6.0.6.jar'): 'runtimeOnly dependency'
-                assert integTestRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-29.0-jre.jar', 'mysql-connector-java-6.0.6.jar')
+                assert integTestRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-33.7.2-jre.jar', 'mysql-connector-java-6.0.6.jar')
                 assert !integTestRuntimeClasspathFileNames.contains('servlet-api-2.5.jar'): 'compileOnly dependency'
             }
         }
@@ -476,12 +474,12 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
             // production code requires commons-lang3 at runtime, which will leak into tests' runtime classpaths
             implementation 'org.apache.commons:commons-lang3:3.11'
 
-           testImplementation("com.google.guava:guava:30.1.1-jre")
+           testImplementation("com.google.guava:guava:33.8.0-jre")
             testCompileOnly("javax.servlet:servlet-api:3.0-alpha-1")
             testRuntimeOnly("mysql:mysql-connector-java:8.0.26")
             // intentionally setting lower versions of the same dependencies on the `test` suite to show that no conflict resolution should be taking place
             integTestImplementation project()
-            integTestImplementation("com.google.guava:guava:29.0-jre")
+            integTestImplementation("com.google.guava:guava:33.7.2-jre")
             integTestCompileOnly("javax.servlet:servlet-api:2.5")
             integTestRuntimeOnly("mysql:mysql-connector-java:6.0.6")
         }
@@ -500,18 +498,18 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                 def testCompileClasspathFileNames = testCompile*.name
                 def testRuntimeClasspathFileNames = testRuntime*.name
 
-                assert testCompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'servlet-api-3.0-alpha-1.jar', 'guava-30.1.1-jre.jar')
+                assert testCompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'servlet-api-3.0-alpha-1.jar', 'guava-33.8.0-jre.jar')
                 assert !testCompileClasspathFileNames.contains('mysql-connector-java-8.0.26.jar'): 'runtimeOnly dependency'
-                assert testRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-30.1.1-jre.jar', 'mysql-connector-java-8.0.26.jar')
+                assert testRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-33.8.0-jre.jar', 'mysql-connector-java-8.0.26.jar')
                 assert !testRuntimeClasspathFileNames.contains('servlet-api-3.0-alpha-1.jar'): 'compileOnly dependency'
 
                 def integTestCompileClasspathFileNames = integTestCompile*.name
                 def integTestRuntimeClasspathFileNames = integTestRuntime*.name
 
-                assert integTestCompileClasspathFileNames.containsAll('servlet-api-2.5.jar', 'guava-29.0-jre.jar')
+                assert integTestCompileClasspathFileNames.containsAll('servlet-api-2.5.jar', 'guava-33.7.2-jre.jar')
                 assert !integTestCompileClasspathFileNames.contains('commons-lang3-3.11.jar') : 'implementation dependency of project, should not leak to integTest'
                 assert !integTestCompileClasspathFileNames.contains('mysql-connector-java-6.0.6.jar'): 'runtimeOnly dependency'
-                assert integTestRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-29.0-jre.jar', 'mysql-connector-java-6.0.6.jar')
+                assert integTestRuntimeClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-33.7.2-jre.jar', 'mysql-connector-java-6.0.6.jar')
                 assert !integTestRuntimeClasspathFileNames.contains('servlet-api-2.5.jar'): 'compileOnly dependency'
             }
         }
@@ -539,7 +537,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
             }
 
             dependencies {
-                ${suiteName}Implementation 'org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:30.1.1-jre'
+                ${suiteName}Implementation 'org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:33.8.0-jre'
             }
 
             tasks.register('checkConfiguration') {
@@ -547,7 +545,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                 def compile = configurations.${suiteName}CompileClasspath
                 doLast {
                     def ${suiteName}CompileClasspathFileNames = compile*.name
-                    assert ${suiteName}CompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-30.1.1-jre.jar')
+                    assert ${suiteName}CompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-33.8.0-jre.jar')
                 }
             }
         """
@@ -578,7 +576,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
             }
 
             dependencies {
-                ${suiteName}Implementation(['org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:30.1.1-jre'])
+                ${suiteName}Implementation(['org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:33.8.0-jre'])
             }
 
             tasks.register('checkConfiguration') {
@@ -586,7 +584,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                 def compile = configurations.${suiteName}CompileClasspath
                 doLast {
                     def ${suiteName}CompileClasspathFileNames = compile*.name
-                    assert ${suiteName}CompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-30.1.1-jre.jar')
+                    assert ${suiteName}CompileClasspathFileNames.containsAll('commons-lang3-3.11.jar', 'guava-33.8.0-jre.jar')
                 }
             }
         """
@@ -614,7 +612,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                 suites {
                     $suiteDeclaration {
                         dependencies {
-                            implementation 'org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:30.1.1-jre'
+                            implementation 'org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:33.8.0-jre'
                         }
                     }
                 }
@@ -624,7 +622,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
 
         expect:
         fails 'help'
-        result.assertHasErrorOutput("Could not find method implementation() for arguments [org.apache.commons:commons-lang3:3.11, com.google.guava:guava:30.1.1-jre] on property 'dependencies' of type java.lang.Object.")
+        result.assertHasErrorOutput("Could not find method implementation() for arguments [org.apache.commons:commons-lang3:3.11, com.google.guava:guava:33.8.0-jre] on property 'dependencies' of type java.lang.Object.")
 
         where:
         suiteDesc           | suiteName   | suiteDeclaration
@@ -646,7 +644,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                 suites {
                     $suiteDeclaration {
                         dependencies {
-                            implementation('org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:30.1.1-jre')
+                            implementation('org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:33.8.0-jre')
                         }
                     }
                 }
@@ -656,7 +654,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
 
         expect:
         fails 'help'
-        result.assertHasErrorOutput("Could not find method implementation() for arguments [org.apache.commons:commons-lang3:3.11, com.google.guava:guava:30.1.1-jre] on property 'dependencies' of type java.lang.Object.")
+        result.assertHasErrorOutput("Could not find method implementation() for arguments [org.apache.commons:commons-lang3:3.11, com.google.guava:guava:33.8.0-jre] on property 'dependencies' of type java.lang.Object.")
 
         where:
         suiteDesc           | suiteName   | suiteDeclaration
@@ -678,7 +676,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                 suites {
                     $suiteDeclaration {
                         dependencies {
-                            implementation ['org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:30.1.1-jre']
+                            implementation ['org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:33.8.0-jre']
                         }
                     }
                 }
@@ -688,7 +686,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
 
         expect:
         fails 'help'
-        result.assertHasErrorOutput("Could not find method getAt() for arguments [[org.apache.commons:commons-lang3:3.11, com.google.guava:guava:30.1.1-jre]] on property 'dependencies.implementation' of type org.gradle.api.internal.artifacts.dsl.dependencies.DefaultDependencyCollector_Decorated.")
+        result.assertHasErrorOutput("Could not find method getAt() for arguments [[org.apache.commons:commons-lang3:3.11, com.google.guava:guava:33.8.0-jre]] on property 'dependencies.implementation' of type org.gradle.api.internal.artifacts.dsl.dependencies.DefaultDependencyCollector_Decorated.")
 
         where:
         suiteDesc           | suiteName   | suiteDeclaration
@@ -710,7 +708,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                 suites {
                     $suiteDeclaration {
                         dependencies {
-                            implementation(['org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:30.1.1-jre'])
+                            implementation(['org.apache.commons:commons-lang3:3.11', 'com.google.guava:guava:33.8.0-jre'])
                         }
                     }
                 }
@@ -720,7 +718,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
 
         expect:
         fails 'help'
-        result.assertHasErrorOutput("Could not find method implementation() for arguments [[org.apache.commons:commons-lang3:3.11, com.google.guava:guava:30.1.1-jre]]")
+        result.assertHasErrorOutput("Could not find method implementation() for arguments [[org.apache.commons:commons-lang3:3.11, com.google.guava:guava:33.8.0-jre]]")
 
         where:
         suiteDesc           | suiteName   | suiteDeclaration
@@ -743,7 +741,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
         dependencies {
             // production code requires commons-lang3 at runtime, which will leak into tests' runtime classpaths
             implementation 'org.apache.commons:commons-lang3:3.11'
-            api 'com.google.guava:guava:30.1.1-jre'
+            api 'com.google.guava:guava:33.7.2-jre'
         }
 
         testing {
@@ -752,7 +750,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                     dependencies {
                         // Constrain commons-lang3 and guava
                         implementation constraint('org.apache.commons:commons-lang3:3.12.0')
-                        implementation constraint('com.google.guava:guava:33.0.0-jre')
+                        implementation constraint('com.google.guava:guava:33.8.0-jre')
                     }
                 }
                 integTest(JvmTestSuite) {
@@ -761,7 +759,7 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                         implementation project()
                         // Should not add dependency on commons-lang3
                         implementation constraint('org.apache.commons:commons-lang3:3.10!!')
-                        implementation constraint('com.google.guava:guava:29.0-jre!!')
+                        implementation constraint('com.google.guava:guava:33.7.1-jre!!')
                     }
                 }
             }
@@ -781,16 +779,16 @@ class TestSuitesGroovyDSLDependenciesIntegrationTest extends AbstractIntegration
                 def testCompileClasspathFileNames = testCompile*.name
                 def testRuntimeClasspathFileNames = testRuntime*.name
 
-                assert testCompileClasspathFileNames.containsAll('commons-lang3-3.12.0.jar', 'guava-33.0.0-jre.jar')
-                assert testRuntimeClasspathFileNames.containsAll('commons-lang3-3.12.0.jar', 'guava-33.0.0-jre.jar')
+                assert testCompileClasspathFileNames.containsAll('commons-lang3-3.12.0.jar', 'guava-33.8.0-jre.jar')
+                assert testRuntimeClasspathFileNames.containsAll('commons-lang3-3.12.0.jar', 'guava-33.8.0-jre.jar')
 
                 def integTestCompileClasspathFileNames = integTestCompile*.name
                 def integTestRuntimeClasspathFileNames = integTestRuntime*.name
 
-                assert integTestCompileClasspathFileNames.containsAll('guava-29.0-jre.jar')
+                assert integTestCompileClasspathFileNames.containsAll('guava-33.7.1-jre.jar')
                 assert !integTestCompileClasspathFileNames.contains('commons-lang3-3.11.jar') : 'implementation dependency of project, should not leak to integTest'
                 assert !integTestCompileClasspathFileNames.contains('commons-lang3-3.10.jar') : 'constraint of integTest should not add dependency'
-                assert integTestRuntimeClasspathFileNames.containsAll('commons-lang3-3.10.jar', 'guava-29.0-jre.jar')
+                assert integTestRuntimeClasspathFileNames.containsAll('commons-lang3-3.10.jar', 'guava-33.7.1-jre.jar')
             }
         }
         """

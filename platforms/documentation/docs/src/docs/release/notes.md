@@ -107,6 +107,46 @@ See the [Replacing `taskGraph.beforeTask`, `TaskExecutionListener`, and `TaskAct
 ### Test reporting and execution
 Gradle provides a [set of features and abstractions](userguide/java_testing.html) for testing JVM code, along with test reports to display results.
 
+#### Build-wide test summary
+
+Gradle now writes a [summary report for all test executions](userguide/java_testing.html#sec:aggregate_test_summary) of a build to `reports/aggregate-test-results/index.html` in the build directory of the root project.
+When a build runs several test tasks, each writes its own test report, and you no longer have to open them one by one to find failures.
+
+The summary report lists every test execution, including custom test tasks that use the [Test Event Reporting API](userguide/test_reporting_api.html), with test counts and a link to its HTML test report.
+When a test execution fails, Gradle prints the link to this summary report at the end of the build:
+
+```text
+There were failing tests. See the report at: file:///path/to/project/build/reports/aggregate-test-results/index.html
+```
+
+Failed test tasks no longer print a link to their own report, so the build prints one link however many test tasks fail.
+
+![Build-wide test summary with failed test executions](release-notes-assets/aggregate-test-summary.png)
+
+See the [Build-wide test summary](userguide/java_testing.html#sec:aggregate_test_summary) section in the Gradle User Manual for more details.
+
+#### Builds continue after failing tests
+
+In this release, Gradle keeps executing tasks after a [verification failure](userguide/custom_tasks.html#sec:verification_failures), such as failing tests or code quality violations.
+Previously, the first failing test task stopped the build, unless you ran it with `--continue`.
+Tasks that consume the outputs of the failed task, such as reports, still run.
+Tasks that depend on the outcome of the failed task through `dependsOn` do not run.
+The build still fails, and reports every failure at the end:
+
+```text
+$ ./gradlew :test :integrationTest
+
+> Task :test FAILED
+> Task :integrationTest FAILED
+
+FAILURE: Build completed with 2 failures.
+```
+
+Any other failure, such as a compilation error, still stops the build.
+To stop at the first failing test, run the build with `--no-continue`.
+
+See the [Task failures](userguide/controlling_task_execution.html#sec:task_failures) section in the Gradle User Manual for more details.
+
 ### CLI, logging, and problem reporting
 Gradle provides an intuitive [command-line interface](userguide/command_line_interface.html), detailed [logs](userguide/logging.html), and a structured [problems report](userguide/reporting_problems.html#sec:generated_html_report) that helps developers quickly identify and resolve build issues.
 
@@ -149,14 +189,90 @@ Gradle provides [rich APIs](userguide/getting_started_dev.html) for build engine
 ### Dependency management enhancements
 Gradle provides a flexible [dependency management](userguide/getting_started_dep_man.html) engine for declaring, resolving, and verifying the dependencies your build needs.
 
+#### Nested `Gradle.settingsEvaluated` callbacks are honored
+
+Gradle now honors nested [`Gradle.settingsEvaluated`](javadoc/org/gradle/api/invocation/Gradle.html#settingsEvaluated(org.gradle.api.Action)) callbacks.
+Previously, a `settingsEvaluated` callback registered from within another `settingsEvaluated` callback was silently ignored.
+
+Nested callbacks now run after all previously registered callbacks finish, within the same lifecycle phase, matching the behavior of nested [`Project.afterEvaluate`](javadoc/org/gradle/api/Project.html#afterEvaluate(org.gradle.api.Action)):
+
+```kotlin
+gradle.settingsEvaluated {
+    // runs first
+    gradle.settingsEvaluated {
+        // runs after all outer callbacks finish, in the same phase
+    }
+}
+```
+
+See the [`settingsEvaluated`](userguide/build_lifecycle.html#settings_evaluated) section in the Gradle User Manual for more details.
+
+#### Substitute a dependency without losing its attributes and capabilities
+
+A [dependency substitution](userguide/resolution_rules.html#sec:dependency-substitution-rules) rule that redirects a dependency with `useTarget` replaces the requested dependency entirely, including its attributes and requested capabilities.
+Previously, substituting a `platform(...)` dependency dropped its attributes and substituting a `testFixtures(...)` dependency dropped its requested capabilities, so both resolved to the main variant.
+
+The new `useModule` and `useProject` methods on [`DependencySubstitution`](javadoc/org/gradle/api/artifacts/DependencySubstitution.html) change which component a dependency resolves to while keeping its attributes and capabilities:
+
+```kotlin
+configurations.runtimeClasspath {
+    resolutionStrategy.dependencySubstitution {
+        all {
+            requested.let {
+                if (it is ModuleComponentSelector && it.group == "org.example") {
+                    useModule("com.company.forks", it.module, it.versionConstraint)
+                    because("We use our fork of org.example")
+                }
+            }
+        }
+    }
+}
+```
+
+`useModule` accepts a version in dependency notation, such as `1.0!!`, an action that configures a rich version, or a version constraint, such as the one of the requested dependency.
+The new `because` method sets the reason for the substitution.
+
+See the [Changing the coordinates of a dependency](userguide/resolution_rules.html#sec:changing-coordinates) section in the Gradle User Manual for more details.
+
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.
 
 ### Core plugin and plugin authoring enhancements
 Gradle provides a comprehensive plugin system, including built-in [Core Plugins](userguide/plugin_reference.html) for standard tasks and powerful APIs for creating custom plugins.
 
+#### Converted Maven builds keep using the mirrors from `settings.xml`
+
+The [Build Init plugin](userguide/build_init_plugin.html) converts a Maven build to a Gradle build with the `init` task.
+On a network that only allows downloads through an internal repository manager, you can re-use the mirrors of your Maven `settings.xml`, with the incubating [`org.gradle.mirror.maven.settings`](userguide/centralizing_repositories.html#sec:reusing-maven-mirror-settings) property:
+
+```text
+gradle init -Dorg.gradle.mirror.maven.settings=true
+```
+
+When you run the conversion with the property set, the `init` task now adds it to the generated `gradle.properties` file:
+
+```properties
+org.gradle.mirror.maven.settings=true
+```
+
+The converted build then resolves its dependencies through the same mirrors, so its first run works on the same network.
+
+See [Converting without access to Maven Central](userguide/migrating_from_maven.html#migmvn:conversion_mirror) in the Gradle User Manual for more details.
+
 ### Security and infrastructure
 Gradle provides robust [security features and underlying infrastructure](userguide/security.html) to ensure that builds are secure, reproducible, and easy to maintain.
+
+#### S3 repositories use the AWS SDK for Java 2.x
+
+Gradle accesses [S3-backed repositories](userguide/supported_repository_protocols.html#sec:s3-repositories) with the AWS SDK for Java.
+AWS has ended support for version 1 of the SDK, so it no longer receives security fixes.
+
+Gradle now uses version 2 of the SDK.
+Most builds need no changes.
+If your build relies on the SDK's default credential lookup through the older system property or environment variable names, see the [upgrade guide](userguide/upgrading_version_9.html#aws_sdk_v2_for_s3_repositories).
+
+Repositories that use `AwsImAuthentication` can now also get credentials from an AWS IAM Identity Center (AWS SSO) profile, after you sign in with `aws sso login`.
+See [S3 credentials from the AWS default credential chain](userguide/supported_repository_protocols.html#sec:s3-default-credentials).
 
 ### Tooling and IDE integration
 Gradle provides [Tooling APIs](userguide/third_party_integration.html) that facilitate deep integration with modern IDEs and CI/CD pipelines.

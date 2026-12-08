@@ -4,6 +4,6 @@ plugins {
 }
 
 dependencies {
-    implementation("com.google.guava:guava:32.1.2-jre")
+    implementation("com.google.guava:guava:33.8.0-jre")
 }
 // end::non-common-logic[]

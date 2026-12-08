@@ -19,6 +19,7 @@ package gradlebuild.basics.classanalysis
 import org.gradle.api.attributes.Attribute
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
 import org.objectweb.asm.commons.ClassRemapper
 import org.objectweb.asm.commons.Remapper
 import java.io.BufferedInputStream
@@ -44,7 +45,6 @@ val ignoredPackagePatterns = PackagePatterns(setOf("java"))
 
 
 // See explanation in `org.gradle.api.internal.file.archive.ZipEntryConstants#CONSTANT_TIME_FOR_ZIP_ENTRIES`
-private
 val zipEntryBaseTimestamp = LocalDateTime.of(1980, 2, 1, 0, 0, 0)
     .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
@@ -152,7 +152,7 @@ class JarAnalyzer(
                         reader.accept(
                             ClassRemapper(
                                 classWriter,
-                                object : Remapper() {
+                                object : Remapper(Opcodes.ASM9) {
                                     override fun map(name: String): String {
                                         if (ignoredPackagePatterns.matches(name)) {
                                             return name

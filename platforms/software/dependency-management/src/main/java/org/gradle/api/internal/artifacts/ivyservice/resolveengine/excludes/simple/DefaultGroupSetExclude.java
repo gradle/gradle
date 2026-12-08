@@ -19,6 +19,7 @@ import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.specs.GroupSetExclude;
 import org.gradle.internal.collect.PersistentSet;
 import org.gradle.internal.component.model.IvyArtifactName;
+import org.jspecify.annotations.Nullable;
 
 final class DefaultGroupSetExclude implements GroupSetExclude {
     private final PersistentSet<String> groups;
@@ -30,7 +31,7 @@ final class DefaultGroupSetExclude implements GroupSetExclude {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

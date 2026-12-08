@@ -17,6 +17,7 @@ package org.gradle.api.internal.artifacts.verification.model;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Set;
@@ -57,7 +58,7 @@ public class ImmutableArtifactVerificationMetadata implements ArtifactVerificati
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

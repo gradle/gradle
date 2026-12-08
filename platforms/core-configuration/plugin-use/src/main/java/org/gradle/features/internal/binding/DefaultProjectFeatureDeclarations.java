@@ -285,7 +285,7 @@ public class DefaultProjectFeatureDeclarations implements ProjectFeatureDeclarat
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (!(o instanceof RegisteringPluginKey)) {
                 return false;
             }

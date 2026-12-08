@@ -29,6 +29,7 @@ import org.gradle.nativeplatform.tasks.InstallExecutable;
 import org.gradle.nativeplatform.toolchain.internal.MacroArgsConverter;
 import org.gradle.util.internal.CollectionUtils;
 import org.gradle.util.internal.VersionNumber;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -241,7 +242,7 @@ public class NativeSpecVisualStudioTargetBinary implements VisualStudioTargetBin
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

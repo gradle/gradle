@@ -16,6 +16,8 @@
 
 package org.gradle.internal.operations;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.Serializable;
 
 public class OperationIdentifier implements Serializable {
@@ -39,7 +41,7 @@ public class OperationIdentifier implements Serializable {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

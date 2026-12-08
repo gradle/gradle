@@ -36,6 +36,7 @@ import org.gradle.internal.buildoption.Option;
 import org.gradle.internal.buildoption.Origin;
 import org.gradle.internal.buildoption.StringBuildOption;
 import org.gradle.internal.watch.registry.WatchMode;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -45,6 +46,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@NullMarked
 public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInternal> {
 
     private static final List<BuildOption<StartParameterInternal>> OPTIONS = Arrays.asList(
@@ -167,8 +169,8 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
                 PROPERTY_NAME,
                 BooleanCommandLineOptionConfiguration.create(
                     LONG_OPTION,
-                    "Continues task execution after a task failure.",
-                    "Stops task execution after a task failure."
+                    "Continues task execution after any task failure.",
+                    "Stops task execution after any task failure, including failing tests."
                 )
             );
         }
@@ -176,6 +178,8 @@ public class StartParameterBuildOptions extends BuildOptionSet<StartParameterInt
         @Override
         public void applyTo(boolean value, StartParameterInternal settings, Origin origin) {
             settings.setContinueOnFailure(value);
+            // An explicit --no-continue also stops on verification failures
+            settings.setContinueOnVerificationFailure(value);
         }
 
         @Override

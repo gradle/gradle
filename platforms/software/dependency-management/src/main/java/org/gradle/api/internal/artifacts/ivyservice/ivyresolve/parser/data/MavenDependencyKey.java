@@ -16,6 +16,7 @@
 package org.gradle.api.internal.artifacts.ivyservice.ivyresolve.parser.data;
 
 import com.google.common.base.Objects;
+import org.jspecify.annotations.Nullable;
 
 public class MavenDependencyKey {
     private static final String KEY_SEPARATOR = ":";
@@ -48,7 +49,7 @@ public class MavenDependencyKey {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

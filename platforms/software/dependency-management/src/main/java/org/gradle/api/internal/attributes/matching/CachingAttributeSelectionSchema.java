@@ -83,7 +83,7 @@ public class CachingAttributeSelectionSchema implements AttributeSelectionSchema
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -146,7 +146,7 @@ public class CachingAttributeSelectionSchema implements AttributeSelectionSchema
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

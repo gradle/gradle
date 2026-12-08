@@ -20,6 +20,7 @@ import com.google.common.base.Preconditions;
 import groovy.util.Node;
 import org.gradle.api.internal.tasks.DefaultTaskDependency;
 import org.gradle.api.tasks.TaskDependency;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
 
@@ -141,7 +142,7 @@ public class ProjectDependency extends AbstractClasspathEntry {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

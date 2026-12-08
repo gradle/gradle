@@ -16,6 +16,8 @@
 
 package org.gradle.internal.instrumentation.api.groovybytecode;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Objects;
 
 /**
@@ -105,7 +107,7 @@ public abstract class InterceptScope {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -141,7 +143,7 @@ public abstract class InterceptScope {
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

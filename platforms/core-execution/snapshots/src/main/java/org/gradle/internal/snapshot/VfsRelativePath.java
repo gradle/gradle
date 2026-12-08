@@ -17,6 +17,7 @@
 package org.gradle.internal.snapshot;
 
 import com.google.common.annotations.VisibleForTesting;
+import org.jspecify.annotations.Nullable;
 
 import static org.gradle.internal.snapshot.CaseSensitivity.CASE_SENSITIVE;
 import static org.gradle.internal.snapshot.PathUtil.compareChars;
@@ -263,7 +264,7 @@ public class VfsRelativePath {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

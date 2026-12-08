@@ -26,14 +26,13 @@ import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.capabilities.Capability;
-import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.SubstitutionResult;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionResult;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.ModuleExclusions;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.specs.ExcludeSpec;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.DependencyGraphNode;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.ResolvedGraphVariant;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.strict.StrictVersionConstraints;
 import org.gradle.api.internal.capabilities.ImmutableCapability;
-import org.gradle.api.internal.capabilities.ShadowedCapability;
 import org.gradle.internal.Pair;
 import org.gradle.internal.Try;
 import org.gradle.internal.collect.PersistentSet;
@@ -639,7 +638,7 @@ public class NodeState implements DependencyGraphNode {
     }
 
     private EdgeState createEdge(DependencyMetadata dependency) {
-        Try<SubstitutionResult> trySubstitution = resolveState.getDependencySubstitutionApplicator().applySubstitutions(
+        Try<DependencySubstitutionResult> trySubstitution = resolveState.getDependencySubstitutionApplicator().applySubstitutions(
             dependency.getSelector(),
             dependency.getArtifacts()
         );
@@ -651,14 +650,14 @@ public class NodeState implements DependencyGraphNode {
         }
 
         // We performed substitution
-        SubstitutionResult substitution = trySubstitution.get();
+        DependencySubstitutionResult substitution = trySubstitution.get();
         DependencyMetadata updatedMetadata = metadataWithSubstitution(dependency, substitution);
-        return new EdgeState(this, updatedMetadata, dependency.getSelector(), substitution.getRuleDescriptors(), null, resolveState);
+        return new EdgeState(this, updatedMetadata, dependency.getSelector(), substitution.ruleDescriptors(), null, resolveState);
     }
 
-    private static DependencyMetadata metadataWithSubstitution(DependencyMetadata dependency, SubstitutionResult substitution) {
-        ComponentSelector target = substitution.getTarget();
-        ImmutableList<IvyArtifactName> artifacts = substitution.getArtifacts();
+    private static DependencyMetadata metadataWithSubstitution(DependencyMetadata dependency, DependencySubstitutionResult substitution) {
+        ComponentSelector target = substitution.target();
+        ImmutableList<IvyArtifactName> artifacts = substitution.artifacts();
         if (target == null && artifacts == null) {
             return dependency;
         }
@@ -1391,24 +1390,6 @@ public class NodeState implements DependencyGraphNode {
             }
         }
         return null;
-    }
-
-    public boolean isAttachedToVirtualPlatform() {
-        for (EdgeState incomingEdge : incomingEdges) {
-            if (incomingEdge.getDependencyMetadata() instanceof LenientPlatformDependencyMetadata) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    boolean hasShadowedCapability() {
-        for (Capability capability : metadata.getCapabilities().asSet()) {
-            if (capability instanceof ShadowedCapability) {
-                return true;
-            }
-        }
-        return false;
     }
 
     boolean isSelectedByVariantAwareResolution() {

@@ -20,6 +20,7 @@ import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.problems.internal.ProblemInternal;
 import org.gradle.internal.exceptions.CompilationFailedIndicator;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -122,7 +123,7 @@ class DefaultFailure implements Failure {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (!(o instanceof DefaultFailure)) {
             return false;
         }

@@ -18,6 +18,7 @@ package org.gradle.launcher.daemon.protocol;
 
 import org.gradle.api.logging.LogLevel;
 import org.gradle.configuration.GradleLauncherMetaData;
+import org.gradle.internal.build.event.types.BuildEventPayloadSerializer;
 import org.gradle.internal.classpath.ClassPath;
 import org.gradle.internal.classpath.DefaultClassPath;
 import org.gradle.internal.invocation.BuildAction;
@@ -25,11 +26,11 @@ import org.gradle.internal.logging.events.OutputEvent;
 import org.gradle.internal.logging.serializer.OutputEventSerializer;
 import org.gradle.internal.serialize.BaseSerializerFactory;
 import org.gradle.internal.serialize.Decoder;
-import org.gradle.internal.serialize.DefaultSerializer;
 import org.gradle.internal.serialize.DefaultSerializerRegistry;
 import org.gradle.internal.serialize.Encoder;
 import org.gradle.internal.serialize.ListSerializer;
 import org.gradle.internal.serialize.Serializer;
+import org.jspecify.annotations.NullMarked;
 import org.gradle.launcher.daemon.diagnostics.DaemonDiagnostics;
 import org.gradle.launcher.exec.BuildActionParameters;
 import org.gradle.launcher.exec.BuildActionResult;
@@ -61,6 +62,12 @@ public class DaemonMessageSerializer {
         registry.register(Success.class, new SuccessSerializer(throwableSerializer));
         registry.register(Finished.class, new FinishedSerializer());
 
+        // Commands
+        registry.register(Stop.class, new CommandSerializer<Stop>(Stop::new));
+        registry.register(StopWhenIdle.class, new CommandSerializer<StopWhenIdle>(StopWhenIdle::new));
+        registry.register(ReportStatus.class, new CommandSerializer<ReportStatus>(ReportStatus::new));
+        registry.register(InvalidateVirtualFileSystemAfterChange.class, new InvalidateVirtualFileSystemAfterChangeSerializer());
+
         // Build events
         registry.register(BuildEvent.class, new BuildEventSerializer());
 
@@ -73,14 +80,10 @@ public class DaemonMessageSerializer {
         OutputEventSerializer.registerTypes(registry);
         registry.register(OutputMessage.class, new OutputMessageSerializer(registry.build(OutputEvent.class)));
 
-        // Default for everything else
-        registry.useJavaSerialization(Message.class);
-
         return registry.build(Message.class);
     }
 
     private static class SuccessSerializer implements Serializer<Success> {
-        private final Serializer<Object> javaSerializer = new DefaultSerializer<>();
         private final Serializer<SerializedPayload> payloadSerializer = new SerializedPayloadSerializer();
         private final Serializer<Throwable> throwableSerializer;
 
@@ -114,10 +117,11 @@ public class DaemonMessageSerializer {
                     encoder.writeBoolean(result.wasCancelled());
                     throwableSerializer.write(encoder, result.getException());
                 }
-            } else {
-                // Serialize anything else
+            } else if (success.getValue() instanceof Status) {
                 encoder.writeByte((byte) 5);
-                javaSerializer.write(encoder, success.getValue());
+                writeStatus(encoder, (Status) success.getValue());
+            } else {
+                throw new IllegalArgumentException("Cannot serialize a result of type " + success.getValue().getClass().getName());
             }
         }
 
@@ -142,11 +146,30 @@ public class DaemonMessageSerializer {
                     RuntimeException exception = (RuntimeException) throwableSerializer.read(decoder);
                     return new Success(BuildActionResult.failed(wasCancelled, null, exception));
                 case 5:
-                    return new Success(javaSerializer.read(decoder));
+                    return new Success(readStatus(decoder));
                 default:
                     throw new IllegalArgumentException("Unexpected payload type.");
             }
         }
+    }
+
+    private static void writeStatus(Encoder encoder, Status status) throws Exception {
+        Long pid = status.getPid();
+        encoder.writeBoolean(pid != null);
+        if (pid != null) {
+            encoder.writeLong(pid);
+        }
+        encoder.writeString(status.getVersion());
+        encoder.writeString(status.getStatus());
+    }
+
+    private static Status readStatus(Decoder decoder) throws Exception {
+        Long pid = decoder.readBoolean() ? decoder.readLong() : null;
+        return new Status(
+            pid,
+            decoder.readString(),
+            decoder.readString()
+        );
     }
 
     private static class FailureSerializer implements Serializer<Failure> {
@@ -168,7 +191,7 @@ public class DaemonMessageSerializer {
     }
 
     private static class BuildEventSerializer implements Serializer<BuildEvent> {
-        private final Serializer<Object> payloadSerializer = new DefaultSerializer<>();
+        private final Serializer<Object> payloadSerializer = new BuildEventPayloadSerializer();
 
         @Override
         public void write(Encoder encoder, BuildEvent buildEvent) throws Exception {
@@ -231,6 +254,59 @@ public class DaemonMessageSerializer {
         @Override
         public OutputMessage read(Decoder decoder) throws Exception {
             return new OutputMessage(eventSerializer.read(decoder));
+        }
+    }
+
+    @NullMarked
+    private interface CommandFactory<T extends Command> {
+        T create(UUID identifier, byte[] token);
+    }
+
+    private static void writeCommandHeader(Encoder encoder, Command command) throws Exception {
+        encoder.writeLong(command.getIdentifier().getMostSignificantBits());
+        encoder.writeLong(command.getIdentifier().getLeastSignificantBits());
+        encoder.writeBinary(command.getToken());
+    }
+
+    private static UUID readIdentifier(Decoder decoder) throws Exception {
+        return new UUID(decoder.readLong(), decoder.readLong());
+    }
+
+    @NullMarked
+    private static class CommandSerializer<T extends Command> implements Serializer<T> {
+        private final CommandFactory<T> factory;
+
+        CommandSerializer(CommandFactory<T> factory) {
+            this.factory = factory;
+        }
+
+        @Override
+        public void write(Encoder encoder, T value) throws Exception {
+            writeCommandHeader(encoder, value);
+        }
+
+        @Override
+        public T read(Decoder decoder) throws Exception {
+            UUID identifier = readIdentifier(decoder);
+            return factory.create(identifier, decoder.readBinary());
+        }
+    }
+
+    @NullMarked
+    private static class InvalidateVirtualFileSystemAfterChangeSerializer implements Serializer<InvalidateVirtualFileSystemAfterChange> {
+        private final Serializer<List<String>> pathsSerializer = new ListSerializer<String>(BaseSerializerFactory.STRING_SERIALIZER);
+
+        @Override
+        public void write(Encoder encoder, InvalidateVirtualFileSystemAfterChange value) throws Exception {
+            writeCommandHeader(encoder, value);
+            pathsSerializer.write(encoder, value.getChangedPaths());
+        }
+
+        @Override
+        public InvalidateVirtualFileSystemAfterChange read(Decoder decoder) throws Exception {
+            UUID identifier = readIdentifier(decoder);
+            byte[] token = decoder.readBinary();
+            return new InvalidateVirtualFileSystemAfterChange(pathsSerializer.read(decoder), identifier, token);
         }
     }
 

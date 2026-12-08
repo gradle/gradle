@@ -19,7 +19,6 @@ package org.gradle.plugins.ear
 import groovy.xml.XmlSlurper
 import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.archives.TestFileSystemSensitiveArchives
 import org.gradle.test.fixtures.archive.JarTestFixture
 import org.hamcrest.CoreMatchers
@@ -460,7 +459,6 @@ ear {
         ear.assertContainsFile("META-INF/application.xml")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root")
     def "ear contains runtime classpath of upstream java project"() {
         given:
         createDirs("a", "b", "c", "d", "e")
@@ -469,32 +467,30 @@ ear {
         """
 
         and:
-        buildFile << """
-            project(":a") {
-                apply plugin: 'ear'
-                dependencies {
-                    earlib project(":b")
-                }
+        buildFile "a/build.gradle", """
+            apply plugin: 'ear'
+            dependencies {
+                earlib project(":b")
             }
-            project(":b") {
-                apply plugin: 'java-library'
-                dependencies {
-                    api project(':c')
-                }
+        """
+        buildFile "b/build.gradle", """
+            apply plugin: 'java-library'
+            dependencies {
+                api project(':c')
             }
-            project(":c") {
-                apply plugin: 'java'
-                dependencies {
-                    implementation project(':d')
-                    compileOnly project(':e')
-                }
+        """
+        buildFile "c/build.gradle", """
+            apply plugin: 'java'
+            dependencies {
+                implementation project(':d')
+                compileOnly project(':e')
             }
-            project(":d") {
-                apply plugin: 'java'
-            }
-            project(":e") {
-                apply plugin: 'java'
-            }
+        """
+        buildFile "d/build.gradle", """
+            apply plugin: 'java'
+        """
+        buildFile "e/build.gradle", """
+            apply plugin: 'java'
         """
 
         when:
@@ -508,7 +504,6 @@ ear {
         ear.assertNotContainsFile("lib/e.jar")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "ear plugin cross-project configuration")
     def "ear contains runtime classpath of upstream java-library project"() {
         given:
         createDirs("a", "b", "c", "d", "e")
@@ -517,32 +512,30 @@ ear {
         """
 
         and:
-        buildFile << """
-            project(":a") {
-                apply plugin: 'ear'
-                dependencies {
-                    earlib project(":b")
-                }
+        buildFile "a/build.gradle", """
+            apply plugin: 'ear'
+            dependencies {
+                earlib project(":b")
             }
-            project(":b") {
-                apply plugin: 'java-library'
-                dependencies {
-                    api project(':c')
-                    compileOnly project(':e')
-                }
+        """
+        buildFile "b/build.gradle", """
+            apply plugin: 'java-library'
+            dependencies {
+                api project(':c')
+                compileOnly project(':e')
             }
-            project(":c") {
-                apply plugin: 'java-library'
-                dependencies {
-                    implementation project(':d')
-                }
+        """
+        buildFile "c/build.gradle", """
+            apply plugin: 'java-library'
+            dependencies {
+                implementation project(':d')
             }
-            project(":d") {
-                apply plugin: 'java-library'
-            }
-            project(":e") {
-                apply plugin: 'java-library'
-            }
+        """
+        buildFile "d/build.gradle", """
+            apply plugin: 'java-library'
+        """
+        buildFile "e/build.gradle", """
+            apply plugin: 'java-library'
         """
 
         when:

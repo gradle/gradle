@@ -16,10 +16,11 @@
 package org.gradle.api.internal.artifacts.ivyservice.resolveengine.excludes.specs;
 
 import org.gradle.internal.collect.PersistentSet;
+import org.jspecify.annotations.Nullable;
 
 public interface CompositeExclude extends ExcludeSpec {
     @Override
-    boolean equals(Object o);
+    boolean equals(@Nullable Object o);
 
     PersistentSet<ExcludeSpec> getComponents();
 

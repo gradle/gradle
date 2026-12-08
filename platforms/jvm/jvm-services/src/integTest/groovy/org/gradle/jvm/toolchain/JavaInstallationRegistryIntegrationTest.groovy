@@ -24,7 +24,6 @@ import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import spock.lang.Issue
 
 class JavaInstallationRegistryIntegrationTest extends AbstractIntegrationSpec {
@@ -138,7 +137,6 @@ class JavaInstallationRegistryIntegrationTest extends AbstractIntegrationSpec {
         outputContains(otherJvm)
     }
 
-    @ToBeFixedForIsolatedProjects(because = "toolchain registry queries cross-project state")
     def "relative file paths are resolved relative to root dir"() {
         def javaHome = AvailableJavaHomes.availableJvms[0].javaHome.absolutePath
 
@@ -146,7 +144,7 @@ class JavaInstallationRegistryIntegrationTest extends AbstractIntegrationSpec {
         def subproject = "app"
         def subprojects = [subproject]
         def rootProject = multiProjectBuild("project", subprojects) {
-            buildFile << """
+            project(subproject).buildFile """
                 import org.gradle.internal.jvm.inspection.JavaInstallationRegistry;
 
                 abstract class ShowPlugin implements Plugin<Project> {
@@ -160,9 +158,7 @@ class JavaInstallationRegistryIntegrationTest extends AbstractIntegrationSpec {
                     }
                 }
 
-                allprojects {
-                    apply plugin: ShowPlugin
-                }
+                apply plugin: ShowPlugin
             """
         }
 

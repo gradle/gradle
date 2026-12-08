@@ -19,6 +19,7 @@ package org.gradle.internal.component.local.model;
 import org.gradle.api.artifacts.component.ComponentArtifactIdentifier;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.internal.DisplayName;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Identifies a file produced by transforming an input artifact.
@@ -70,7 +71,7 @@ public class TransformedArtifactIdentifier implements ComponentArtifactIdentifie
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

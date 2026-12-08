@@ -262,8 +262,6 @@ class KnownProblemIds {
         'Dependencies:Artifact Resolution:Multiple artifacts exist that would match the request': ['Multiple artifacts exist that would match the request'],
         'Dependencies:Artifact Resolution:Unknown artifact selection failure': ['Unknown artifact selection failure'],
 
-        'Dependencies:Graph Resolution:Incompatible nodes of a single component were selected': ['Incompatible nodes of a single component were selected'],
-
         'Dependencies:Graph Resolution:Unknown resolution failure': ['Unknown resolution failure'],
 
 

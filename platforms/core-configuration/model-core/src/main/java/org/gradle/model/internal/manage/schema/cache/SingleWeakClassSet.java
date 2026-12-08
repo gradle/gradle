@@ -16,6 +16,8 @@
 
 package org.gradle.model.internal.manage.schema.cache;
 
+import org.jspecify.annotations.Nullable;
+
 import java.lang.ref.WeakReference;
 
 class SingleWeakClassSet extends WeakClassSet {
@@ -29,7 +31,7 @@ class SingleWeakClassSet extends WeakClassSet {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         Class<?> clazz = reference.get();
         if (clazz == null) {
             return false; // can't be equal otherwise wouldn't have been collected

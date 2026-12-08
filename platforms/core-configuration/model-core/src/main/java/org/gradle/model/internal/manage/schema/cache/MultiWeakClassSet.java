@@ -20,6 +20,7 @@ import com.google.common.base.Function;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import org.gradle.internal.Cast;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
@@ -53,7 +54,7 @@ class MultiWeakClassSet extends WeakClassSet {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj instanceof MultiWeakClassSet) {
             MultiWeakClassSet other = Cast.uncheckedCast(obj);
             if (other.references.size() == references.size()) {

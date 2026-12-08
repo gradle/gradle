@@ -138,7 +138,7 @@ public class MultiParentClassLoader extends ClassLoader implements DelegatingCla
 
     public static class Spec extends ClassLoaderSpec {
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             return obj != null && obj.getClass().equals(Spec.class);
         }
 

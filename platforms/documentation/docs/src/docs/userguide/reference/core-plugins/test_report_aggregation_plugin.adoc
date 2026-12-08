@@ -17,6 +17,9 @@
 
 The Test Report Aggregation plugin (plugin id: `test-report-aggregation`) provides tasks and configurations used to aggregate the results of multiple link:{groovyDslPath}/org.gradle.api.tasks.testing.Test.html[Test] task invocations (potentially spanning multiple Gradle projects) into a single HTML report.
 
+NOTE: Gradle also writes a build-wide summary report that links to the report of each test execution, without merging their results.
+See <<java_testing.adoc#sec:aggregate_test_summary,Build-wide test summary>>.
+
 [[sec:test_report_aggregation_usage]]
 == Usage
 
@@ -72,13 +75,6 @@ More information about the variants produced by test execution is available in t
 
 [[sec:test_report_aggregation_reports]]
 == Reports
-
-[IMPORTANT]
-====
-By default, Gradle stops executing tasks when any task fails -- including test failures.
-To ensure that your builds always generate aggregation reports, specify the `--continue` option in your Gradle command.
-For more information, see <<command_line_interface.adoc#sec:continue_build_on_failure, continuing the build when a failure occurs>>.
-====
 
 [[sec:test_automatic_report_creation]]
 === Automatic report creation

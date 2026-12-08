@@ -30,6 +30,7 @@ dependencies {
     implementation(libs.guava)
 
     testImplementation(testFixtures(projects.serialization))
+    testImplementation(testLibs.assertj)
 }
 
 gradleModule {
