@@ -39,7 +39,7 @@ public class AttributeDesugaring {
     }
 
     /**
-     * Desugars attributes so that what we're going to serialize consists only of String or Boolean attributes,
+     * Desugars attributes so that what we're going to serialize consists only of String, Boolean, or Integer attributes,
      * and not their original types.
      * @return desugared attributes
      */
@@ -53,7 +53,7 @@ public class AttributeDesugaring {
             for (Attribute<?> attribute : keySet) {
                 Object value = key.getAttribute(attribute);
                 Attribute<Object> desugared = Cast.uncheckedCast(attribute);
-                if (attribute.getType() == Boolean.class || attribute.getType() == String.class) {
+                if (attribute.getType() == Boolean.class || attribute.getType() == String.class || attribute.getType() == Integer.class) {
                     mutable.attribute(desugared, value);
                 } else {
                     desugared = Cast.uncheckedCast(Attribute.of(attribute.getName(), String.class));

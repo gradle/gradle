@@ -19,6 +19,7 @@ import org.gradle.api.Named;
 import org.gradle.api.attributes.Attribute;
 import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.AttributeContainerSerializer;
+import org.gradle.api.internal.attributes.AttributeTypeValidator;
 import org.gradle.api.internal.attributes.AttributesFactory;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.api.internal.model.NamedObjectInstantiator;
@@ -77,8 +78,7 @@ public class DesugaringAttributeContainerSerializer implements AttributeContaine
             } else if (type == NUMBER_ATTRIBUTE) {
                 String className = decoder.readString();
                 String value = decoder.readString();
-                Class<Number> numberType = resolveNumberType(className);
-                attributes = attributesFactory.concat(attributes, Attribute.of(name, numberType), parseNumber(numberType, value));
+                attributes = concatNumber(attributes, name, className, value);
             } else if (type == DESUGARED_ATTRIBUTE) {
                 String value = decoder.readString();
                 attributes = attributesFactory.concat(attributes, Attribute.of(name, String.class), new CoercingStringValueSnapshot(value, namedObjectInstantiator));
@@ -103,6 +103,7 @@ public class DesugaringAttributeContainerSerializer implements AttributeContaine
                 encoder.writeByte(INTEGER_ATTRIBUTE);
                 encoder.writeInt((Integer) container.getAttribute(attribute));
             } else if (Number.class.isAssignableFrom(attribute.getType())) {
+                // TODO: Remove support for Number subtypes other than Integer in Gradle 10.0.0
                 // Any other Number subtype (Long, Double, BigDecimal, ...). Preserve the concrete
                 // type and value as strings so the exact type can be reconstructed on read.
                 Number attributeValue = (Number) container.getAttribute(attribute);
@@ -125,9 +126,10 @@ public class DesugaringAttributeContainerSerializer implements AttributeContaine
      * constant. Any other state a value carries — fields on an enum constant, for instance — is not
      * preserved, and a value read back is the constant itself rather than the instance written.
      * <p>
-     * {@code Attribute.of} only <em>supports</em> {@code String}, {@code Boolean}, a {@link Number}
-     * subtype or a {@link Named} subtype — the first three are handled by the caller. Any other type
-     * is deprecated rather than rejected until Gradle 10, so a plain (non-{@link Named}) {@link Enum}
+     * {@code Attribute.of} only <em>supports</em> {@code String}, {@code Boolean}, {@code Integer},
+     * or a {@link Named} subtype. The caller handles the first three, and the deprecated
+     * {@link Number} subtypes. Any other type is deprecated rather than rejected until
+     * Gradle 10, so a plain (non-{@link Named}) {@link Enum}
      * can still reach this point, most commonly by way of a component metadata rule. Writing such a
      * value as {@link Enum#name()} is the same representation the publishing path already uses for it
      * (see {@code ModuleMetadataSpecBuilder#attributeValueFor}), and the one attribute matching produces
@@ -143,15 +145,35 @@ public class DesugaringAttributeContainerSerializer implements AttributeContaine
             // attribute type itself.
             Class<?> enumType = ((Enum<?>) value).getDeclaringClass();
             DeprecationLogger.deprecate("Serializing the value of attribute '" + attribute.getName() + "', of the enum type '" + enumType.getName() + "', which does not implement " + Named.class.getName())
-                .withContext("The value is serialized as the name of the enum constant, so any other state the constant carries is lost, and the value cannot be read back if the constant is renamed. Attribute values must be of type String, Boolean, a subtype of Number, or implement " + Named.class.getName() + ".")
+                .withContext("The value is serialized as the name of the enum constant, so any other state the constant carries is lost, and the value cannot be read back if the constant is renamed. " + AttributeTypeValidator.SUPPORTED_TYPES_MESSAGE)
                 .withProblemName("Enum attribute value does not implement " + Named.class.getSimpleName())
                 .willBecomeAnErrorInGradle10()
                 .withUpgradeGuideSection(9, "unsupported_attribute_value_type")
                 .nagUser();
             return ((Enum<?>) value).name();
         } else {
-            throw new IllegalArgumentException("Cannot serialize attribute '" + attribute.getName() + "': values of type '" + attribute.getType().getName() + "' must be of type String, Boolean, a subtype of Number, or implement " + Named.class.getName() + ".");
+            throw new IllegalArgumentException("Cannot serialize attribute '" + attribute.getName() + "': values of type '" + attribute.getType().getName() + "' must be of type String, Boolean, Integer, or implement " + Named.class.getName() + ".");
         }
+    }
+
+    /**
+     * Adds a {@link Number} attribute read back from its type name and String form.
+     * <p>
+     * When the type is not visible here, such as a {@code Number} declared in a build script, or
+     * can't be rebuilt from its String form, the value is read back desugared instead of failing.
+     */
+    private ImmutableAttributes concatNumber(ImmutableAttributes attributes, String name, String className, String value) {
+        Class<Number> numberType;
+        Number number;
+        try {
+            numberType = resolveNumberType(className);
+            number = parseNumber(numberType, value);
+        } catch (IllegalStateException e) {
+            return attributesFactory.concat(attributes, Attribute.of(name, String.class), new CoercingStringValueSnapshot(value, namedObjectInstantiator));
+        }
+        // Attribute.of already warned where the attribute was declared, so don't warn again here.
+        Attribute<Number> attribute = DeprecationLogger.whileDisabled(() -> Attribute.of(name, numberType));
+        return attributesFactory.concat(attributes, attribute, number);
     }
 
     @SuppressWarnings("unchecked")
