@@ -155,6 +155,52 @@ class JavaProjectIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @Category(Flaky.class) // https://github.com/gradle/gradle-private/issues/4442
+    void "can recursively build dependent and dependee projects"() {
+        testFile("settings.gradle") << """
+            include 'a', 'b', 'c'
+
+            gradle.lifecycle.beforeProject {
+                apply plugin: 'java-library'
+            }
+        """
+        testFile("a/build.gradle") << """
+            dependencies { api project(':b') }
+        """
+        testFile("b/build.gradle") << """
+            dependencies { api project(':c') }
+        """
+        createDirs("c")
+
+        def result = inTestDirectory().withTasks('c:build').run()
+
+        assert result.assertTasksNotScheduled(':a:build')
+        assert result.assertTasksNotScheduled(':a:jar')
+        assert result.assertTasksNotScheduled(':b:build')
+        assert result.assertTasksNotScheduled(':b:jar')
+        assert result.assertTaskScheduled(':c:build')
+        assert result.assertTaskScheduled(':c:jar')
+
+        result = inTestDirectory().withTasks('b:build').run()
+
+        assert result.assertTasksNotScheduled(':a:build')
+        assert result.assertTasksNotScheduled(':a:jar')
+        assert result.assertTaskScheduled(':b:build')
+        assert result.assertTaskScheduled(':b:jar')
+        assert result.assertTasksNotScheduled(':c:build')
+        assert result.assertTaskScheduled(':c:jar')
+
+        result = inTestDirectory().withTasks('a:build').run()
+
+        assert result.assertTaskScheduled(':a:build')
+        assert result.assertTaskScheduled(':a:jar')
+        assert result.assertTasksNotScheduled(':b:build')
+        assert result.assertTaskScheduled(':b:jar')
+        assert result.assertTasksNotScheduled(':c:build')
+        assert result.assertTaskScheduled(':c:jar')
+    }
+
+    @Test
+    @Category(Flaky.class) // https://github.com/gradle/gradle-private/issues/4442
     void "project dependency does not drag in source jar from target project"() {
         testFile("settings.gradle") << """
             include 'a', 'b'
