@@ -94,6 +94,6 @@ The default Windows start script has not used an exit environment variable since
 
 Remove any `exitEnvironmentVar` configuration from your `CreateStartScripts` tasks.
 
-Custom start script templates that reference `exitEnvironmentVar` keep working, but the name can no longer be configured.
-It is always derived from the application name: for example, `MY_APP_EXIT_CONSOLE` for an application named `myApp`.
+Custom start script templates that reference `exitEnvironmentVar` keep working, but you can no longer configure the variable name.
+Gradle always derives it from the application name, for example `MY_APP_EXIT_CONSOLE` for an application named `myApp`.
 If you configured a different name, write it directly in your template.
