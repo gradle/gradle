@@ -59,9 +59,12 @@ class BuildSrcClassPathModeConfigurationAction : BuildSrcProjectConfigurationAct
 
     private
     fun Project.projectDependenciesSourceRootsFrom(configurationName: String) = provider {
-        configurations.getByName(configurationName).incoming.resolutionResult.allComponents.asSequence()
+        val projectDependencies = configurations.getByName(configurationName).incoming.resolutionResult.allComponents.asSequence()
             .projectDependenciesIdentifiers()
             .map { project(it.projectPath) }
+        // The root of the resolution result is not this project's component, so add this project's own sources
+        (sequenceOf(this) + projectDependencies)
+            .distinct()
             .filterHasJavaBasePlugin()
             .allSourceSetsRoots()
             .map { it.relativeTo(rootDir).path }

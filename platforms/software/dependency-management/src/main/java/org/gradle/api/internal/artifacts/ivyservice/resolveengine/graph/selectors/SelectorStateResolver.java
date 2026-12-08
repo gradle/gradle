@@ -16,8 +16,6 @@
 package org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.selectors;
 
 import com.google.common.collect.Sets;
-import org.gradle.api.artifacts.ModuleIdentifier;
-import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
 import org.gradle.api.internal.artifacts.ResolvedVersionConstraint;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.UnionVersionSelector;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.Version;
@@ -28,7 +26,6 @@ import org.gradle.api.internal.artifacts.ivyservice.resolveengine.ConflictResolv
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.ModuleConflictResolver;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.ModuleSelectors;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.ResolveOptimizations;
-import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.RootComponentDeprecations;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.DefaultConflictResolverDetails;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.VersionConflictResolutionDetails;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorInternal;
@@ -47,55 +44,22 @@ import java.util.stream.Collectors;
 public class SelectorStateResolver<T extends ComponentResolutionState> {
 
     private final ModuleConflictResolver<T> conflictResolver;
-    private final T rootComponent;
-    private final ModuleIdentifier rootModuleId;
     private final ResolveOptimizations resolveOptimizations;
     private final Comparator<Version> versionComparator;
     private final VersionParser versionParser;
 
-    public SelectorStateResolver(ModuleConflictResolver<T> conflictResolver, T rootComponent, ResolveOptimizations resolveOptimizations, Comparator<Version> versionComparator, VersionParser versionParser) {
+    public SelectorStateResolver(ModuleConflictResolver<T> conflictResolver, ResolveOptimizations resolveOptimizations, Comparator<Version> versionComparator, VersionParser versionParser) {
         this.conflictResolver = conflictResolver;
-        this.rootComponent = rootComponent;
-        this.rootModuleId = rootComponent.getModule().getId();
         this.resolveOptimizations = resolveOptimizations;
         this.versionComparator = versionComparator;
         this.versionParser = versionParser;
     }
 
-    public T selectBest(ModuleIdentifier moduleId, ModuleSelectors<? extends ResolvableSelectorState> selectors, ComponentStateFactory<T> componentFactory) {
+    public T selectBest(ModuleSelectors<? extends ResolvableSelectorState> selectors, ComponentStateFactory<T> componentFactory) {
         VersionSelector allRejects = createAllRejects(selectors);
         List<T> candidates = resolveSelectors(selectors, allRejects, componentFactory);
         assert !candidates.isEmpty();
 
-        // If the module matches, add the root component into the mix
-        if (moduleId.equals(rootModuleId) && !candidates.contains(rootComponent)) {
-            ProjectComponentIdentifier projectCandidate = candidates.stream()
-                .map(ComponentResolutionState::getComponentId)
-                .filter(ProjectComponentIdentifier.class::isInstance)
-                .map(ProjectComponentIdentifier.class::cast)
-                .findFirst()
-                .orElse(null);
-
-            candidates = new ArrayList<>(candidates);
-            candidates.add(rootComponent);
-
-            T selected = selectFromCandidates(candidates);
-            if (selected == rootComponent) {
-                // Starting in Gradle 10, the root component no longer has the module identity of the
-                // project performing resolution, so it no longer competes with these candidates.
-                if (projectCandidate != null) {
-                    RootComponentDeprecations.nagDependingOnProjectWithRootCoordinates(projectCandidate);
-                } else {
-                    RootComponentDeprecations.nagDependingOnRootCoordinates();
-                }
-            }
-            return selected;
-        }
-
-        return selectFromCandidates(candidates);
-    }
-
-    private T selectFromCandidates(List<T> candidates) {
         // If we have a single common resolution, no conflicts to resolve
         if (candidates.size() == 1) {
             return candidates.get(0);

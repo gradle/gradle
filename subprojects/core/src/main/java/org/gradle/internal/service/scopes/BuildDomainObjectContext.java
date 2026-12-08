@@ -16,6 +16,7 @@
 
 package org.gradle.internal.service.scopes;
 
+import org.gradle.api.Describable;
 import org.gradle.internal.build.BuildIdentity;
 import org.gradle.internal.model.DomainObjectContext;
 import org.gradle.internal.model.ModelContainer;
@@ -45,8 +46,8 @@ public class BuildDomainObjectContext implements DomainObjectContext {
     }
 
     @Override
-    public String getDisplayName() {
-        return buildIdentity.getDisplayName();
+    public Describable getDisplayName() {
+        return buildIdentity;
     }
 
 }
