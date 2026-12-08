@@ -264,10 +264,6 @@ fun BufferedWriter.appendSourceCodeForPluginDependencySpecAccessors(
         """.trimIndent()
     )
 
-    defaultPackageTypesIn(accessors).forEach {
-        appendReproducibleNewLine("import $it")
-    }
-
     accessors.runEach {
 
         // Keep accessors separated by an empty line
@@ -314,21 +310,6 @@ fun BufferedWriter.appendSourceCodeForPluginDependencySpecAccessors(
         }
     }
 }
-
-
-private
-fun defaultPackageTypesIn(pluginDependencySpecAccessors: List<PluginDependencySpecAccessor>) =
-    defaultPackageTypesIn(
-        pluginImplementationClassesExposedBy(pluginDependencySpecAccessors),
-        ClassNamesFromTypeStrings()
-    )
-
-
-private
-fun pluginImplementationClassesExposedBy(pluginDependencySpecAccessors: List<PluginDependencySpecAccessor>) =
-    pluginDependencySpecAccessors
-        .filterIsInstance<PluginDependencySpecAccessor.ForPlugin>()
-        .map { it.implementationClass }
 
 
 private
