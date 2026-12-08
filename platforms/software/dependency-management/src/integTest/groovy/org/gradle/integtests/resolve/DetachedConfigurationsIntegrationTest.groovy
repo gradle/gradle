@@ -188,7 +188,7 @@ class DetachedConfigurationsIntegrationTest extends AbstractIntegrationSpec {
         name << ["detachedConfiguration", "detachedConfiguration1", "detachedConfiguration22902"]
     }
 
-    def "detached configuration has a different component ID and module version ID than the root component"() {
+    def "detached configuration has a different root component ID than other configurations"() {
         mavenRepo.module("org", "foo").publish()
 
         buildFile << """
@@ -218,11 +218,10 @@ class DetachedConfigurationsIntegrationTest extends AbstractIntegrationSpec {
                 }
 
                 doLast {
-                    // We don't really care _what_ the detached configuration's IDs are.
-                    // These really should be an implementation detail, as they are a synthetic ID and just need
-                    // to be different than the project that owns the detached component.
+                    // Every resolution has its own root component, identified by a synthetic ID.
+                    assert fooRoot.get().id instanceof RootComponentIdentifier
+                    assert detachedRoot.get().id instanceof RootComponentIdentifier
                     assert fooRoot.get().id != detachedRoot.get().id
-                    assert fooRoot.get().moduleVersion != detachedRoot.get().moduleVersion
                 }
             }
         """

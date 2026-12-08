@@ -113,7 +113,7 @@ public class CapabilityConflictResolver {
                     .filter(node -> node != candidate.node)
                     .collect(Collectors.toSet());
 
-                candidate.node.rejectForCapabilityConflict(candidate.capability, conflictedNodes);
+                candidate.node.resolveCapabilityConflictAndReject(candidate.capability, conflictedNodes);
             }
         }
     }

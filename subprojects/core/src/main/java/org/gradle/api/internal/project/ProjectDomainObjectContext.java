@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.project;
 
+import org.gradle.api.Describable;
 import org.gradle.internal.model.DomainObjectContext;
 import org.gradle.util.Path;
 
@@ -47,8 +48,8 @@ public class ProjectDomainObjectContext implements DomainObjectContext {
     }
 
     @Override
-    public String getDisplayName() {
-        return projectState.getIdentity().getDisplayName();
+    public Describable getDisplayName() {
+        return projectState.getIdentity();
     }
 
 }

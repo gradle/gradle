@@ -814,7 +814,7 @@ parentFirst
     }
 
     @Issue("GRADLE-2752")
-    void "selects root module when earlier version of module requested"() {
+    void "does not select the resolving project when an earlier version of its module is requested"() {
         mavenRepo.module("org", "test", "1.2").publish()
         mavenRepo.module("org", "other", "1.7").dependsOn("org", "test", "1.2").publish()
 
@@ -836,24 +836,20 @@ parentFirst
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning("Depending on the current project by its module coordinates has been deprecated. Starting with Gradle 10, this dependency will be resolved from repositories instead. To continue resolving to the current project, use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
         succeeds("checkDeps")
 
         then:
         resolve.expectGraph {
             root(":", "org:test:1.3") {
                 module("org:other:1.7") {
-                    edge("org:test:1.2", ":", "org:test:1.3") {
-                        variant("runtimeElements")
-                        module("org:other:1.7")
-                    }
+                    module("org:test:1.2")
                 }
             }
         }
     }
 
     @Issue("GRADLE-2920")
-    void "selects later version of root module when requested"() {
+    void "does not select the resolving project when a later version of its module is requested"() {
         mavenRepo.module("org", "test", "2.1").publish()
         mavenRepo.module("org", "other", "1.7").dependsOn("org", "test", "2.1").publish()
 
@@ -881,7 +877,7 @@ parentFirst
         resolve.expectGraph {
             root(":", "org:test:1.3") {
                 module("org:other:1.7") {
-                    module("org:test:2.1").byConflictResolution("between versions 2.1 and 1.3")
+                    module("org:test:2.1")
                 }
             }
         }

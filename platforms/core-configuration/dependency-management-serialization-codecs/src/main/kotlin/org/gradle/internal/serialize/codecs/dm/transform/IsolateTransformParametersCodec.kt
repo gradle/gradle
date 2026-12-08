@@ -22,6 +22,7 @@ import org.gradle.api.internal.artifacts.transform.DefaultTransform.IsolateTrans
 import org.gradle.api.internal.artifacts.transform.TransformParameterScheme
 import org.gradle.api.internal.file.FileCollectionFactory
 import org.gradle.api.problems.internal.ProblemsInternal
+import org.gradle.internal.Describables
 import org.gradle.internal.extensions.stdlib.uncheckedCast
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher
 import org.gradle.internal.isolation.IsolatableFactory
@@ -45,7 +46,7 @@ class IsolateTransformParametersCodec(
         write(value.parameterObject)
         writeClass(value.implementationClass)
         writeBoolean(value.isCacheable)
-        writeString(value.owner.displayName)
+        writeString(value.owner.displayName.displayName)
         writeString(value.owner.buildPath.asString())
     }
 
@@ -53,7 +54,7 @@ class IsolateTransformParametersCodec(
         val parameterObject: TransformParameters = read()!!.uncheckedCast()
         val implementationClass = readClass()
         val cacheable = readBoolean()
-        val owner = SerializedProjectDomainObjectContext(readString(), Path.path(readString()))
+        val owner = SerializedProjectDomainObjectContext(Describables.of(readString()), Path.path(readString()))
 
         return IsolateTransformParameters(
             parameterObject,

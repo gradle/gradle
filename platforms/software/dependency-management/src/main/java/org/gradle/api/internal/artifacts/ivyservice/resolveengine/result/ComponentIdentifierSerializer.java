@@ -25,6 +25,7 @@ import org.gradle.api.internal.artifacts.DefaultRootComponentIdentifier;
 import org.gradle.api.internal.artifacts.ProjectComponentIdentifierInternal;
 import org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal;
 import org.gradle.api.internal.artifacts.repositories.resolver.MavenUniqueSnapshotComponentIdentifier;
+import org.gradle.internal.Describables;
 import org.gradle.internal.component.external.model.DefaultModuleComponentIdentifier;
 import org.gradle.internal.component.local.model.DefaultLibraryBinaryIdentifier;
 import org.gradle.internal.component.local.model.OpaqueComponentArtifactIdentifier;
@@ -61,7 +62,7 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
                 return new MavenUniqueSnapshotComponentIdentifier(DefaultModuleIdentifier.newId(decoder.readString(), decoder.readString()), decoder.readString(), decoder.readString());
             case ROOT_COMPONENT: {
                 long instanceId = decoder.readLong();
-                return new DefaultRootComponentIdentifier(instanceId);
+                return new DefaultRootComponentIdentifier(instanceId, Describables.of(decoder.readString()));
             }
             case LIBRARY:
                 return new DefaultLibraryBinaryIdentifier(decoder.readString(), decoder.readString(), decoder.readString());
@@ -106,6 +107,7 @@ public class ComponentIdentifierSerializer extends AbstractSerializer<ComponentI
             case ROOT_COMPONENT: {
                 DefaultRootComponentIdentifier rootComponentIdentifier = (DefaultRootComponentIdentifier) value;
                 encoder.writeLong(rootComponentIdentifier.getInstanceId());
+                encoder.writeString(rootComponentIdentifier.getOwner().getDisplayName());
                 break;
             }
             case LIBRARY:

@@ -45,7 +45,9 @@ import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflict
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts.VersionConflictException;
 import org.gradle.api.internal.attributes.AttributeSchemaServices;
 import org.gradle.api.internal.attributes.AttributesFactory;
+import org.gradle.api.internal.capabilities.ImmutableCapability;
 import org.gradle.api.specs.Spec;
+import org.gradle.internal.component.external.model.ImmutableCapabilities;
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveState;
 import org.gradle.internal.component.local.model.LocalVariantGraphResolveState;
 import org.gradle.internal.component.model.ComponentGraphResolveMetadata;
@@ -65,6 +67,7 @@ import org.slf4j.LoggerFactory;
 import javax.inject.Inject;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedList;
@@ -182,8 +185,9 @@ public class DependencyGraphBuilder {
                     continue;
                 }
 
-                // This node is part of the graph. Check if it conflicts with any other node in the graph.
-                if (capabilitiesConflictHandler.registerCandidate(node)) {
+                // This node is part of the graph. Check if it conflicts with any other node in the graph. The root is
+                // always selected and cannot lose a conflict. Its capabilities are checked as part of validateGraph.
+                if (!node.isRoot() && capabilitiesConflictHandler.registerCandidate(node)) {
                     // We have a conflict, so we need to resolve it first, since this node may not win the conflict.
                     // There is no reason to continue processing this node otherwise.
                     continue;
@@ -308,9 +312,18 @@ public class DependencyGraphBuilder {
         ConflictResolution conflictResolution,
         ResolutionParameters.FailureResolutions failureResolutions
     ) {
+        RootNode root = resolveState.getRoot();
+        Set<String> consumerCapabilityIds = new HashSet<>();
+        for (ImmutableCapability capability : root.getMetadata().getCapabilities()) {
+            consumerCapabilityIds.add(capability.getCapabilityId());
+        }
+
         for (ModuleResolveState module : resolveState.getModules()) {
             ComponentState selected = module.getSelected();
             if (selected != null) {
+                if (!consumerCapabilityIds.isEmpty()) {
+                    rejectNodesProvidingConsumerCapabilities(selected, consumerCapabilityIds, root);
+                }
                 ResolutionFailureHandler resolutionFailureHandler = resolveState.getVariantSelector().getFailureHandler();
                 if (selected.isRejected()) {
                     List<String> conflictResolutions = buildConflictResolutions(selected, failureResolutions).getRight();
@@ -344,6 +357,26 @@ public class DependencyGraphBuilder {
         }
 
         assertHasValidGraphStructure(resolveState);
+    }
+
+    /**
+     * Rejects every selected node of the given component that provides a capability of the consumer of the graph.
+     */
+    private static void rejectNodesProvidingConsumerCapabilities(ComponentState selected, Set<String> consumerCapabilityIds, RootNode root) {
+        for (NodeState node : selected.getNodes()) {
+            if (!node.isSelected()) {
+                continue;
+            }
+            ImmutableCapabilities capabilities = node.getMetadata().getCapabilities();
+            if (capabilities.isEmpty()) {
+                capabilities = ImmutableCapabilities.of(selected.getImplicitCapability());
+            }
+            for (ImmutableCapability capability : capabilities) {
+                if (consumerCapabilityIds.contains(capability.getCapabilityId())) {
+                    node.rejectForCapabilityConflict(capability, Collections.singleton(root));
+                }
+            }
+        }
     }
 
     /**
@@ -747,6 +780,8 @@ public class DependencyGraphBuilder {
     private static void visitComponentsTopological(ResolveState resolveState, int ignoredMaxSize, Consumer<NodeState> visitor) {
         // Collect the components to sort in consumer-first order
         LinkedList<ComponentState> queue = new LinkedList<>();
+        // The root module is not one of the modules of the graph
+        queue.add(resolveState.getRoot().getComponent());
         for (ModuleResolveState module : resolveState.getModules()) {
             if (module.getSelected() != null && !module.isVirtualPlatform()) {
                 queue.add(module.getSelected());

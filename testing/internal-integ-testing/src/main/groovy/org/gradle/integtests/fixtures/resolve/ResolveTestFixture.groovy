@@ -811,7 +811,9 @@ class ResolveTestFixture {
             if (this.root != null) {
                 throw new IllegalStateException("Root node is already defined")
             }
-            this.root = projectNode(projectPath, moduleVersion)
+            // TODO: The root is an adhoc component, without the project's path or module coordinates.
+            //  Remove these parameters from all callers.
+            this.root = node("root", null, "unspecified:unspecified:unspecified")
             cl.resolveStrategy = Closure.DELEGATE_ONLY
             cl.delegate = this.root
             cl.call()

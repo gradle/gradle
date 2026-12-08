@@ -16,7 +16,6 @@
 package org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.conflicts;
 
 import com.google.common.collect.ImmutableList;
-import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.Version;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionParser;
@@ -123,25 +122,8 @@ public class DefaultCapabilitiesConflictHandler implements CapabilitiesConflictH
         }
 
         if (tracker.add(node) && tracker.hasPotentialConflict()) {
-            // If the root node is in conflict, find its module ID
-            ModuleIdentifier rootId = null;
-            for (NodeState ns : tracker) {
-                if (ns.isRoot()) {
-                    rootId = ns.getComponent().getModule().getId();
-                }
-            }
-
             // TODO: Why do we need this copy? Why can't we update the nodes in the tracker?
             Set<NodeState> candidatesForConflict = tracker.getCandidatesCopy();
-            if (rootId != null && candidatesForConflict.size() > 1) {
-                // This is a special case for backwards compatibility: it is possible to have
-                // a cycle where the root component depends on a library which transitively
-                // depends on a different version of the root module. In this case, we effectively
-                // allow 2 modules to have the same capability, so we filter the nodes coming
-                // from transitive dependencies
-                ModuleIdentifier rootModuleId = rootId;
-                candidatesForConflict.removeIf(n -> !n.isRoot() && n.getComponent().getModule().getId().equals(rootModuleId));
-            }
 
             // For a conflict we want at least 2 nodes, and at least one of them should not be rejected
             // TODO: Seems odd to filter for rejected nodes here

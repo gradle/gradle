@@ -168,7 +168,9 @@ Required by:
                         if (!seen.add(component.id)) {
                             continue
                         }
-                        components << component.id
+                        if (component.id instanceof ProjectComponentIdentifier) {
+                            components << component.id
+                        }
                         component.dependencies.each { dependency ->
                             selectors << dependency.requested
                             if (dependency instanceof org.gradle.api.artifacts.result.ResolvedDependencyResult) {
@@ -195,11 +197,10 @@ Required by:
 
         expect:
         succeeds(":assemble")
-        outputContains("component: [ buildPath: :, projectPath: :, projectName: buildA, buildTreePath: : ]")
         outputContains("component: [ buildPath: :buildB, projectPath: :, projectName: buildB, buildTreePath: :buildB ]")
         outputContains("component: [ buildPath: :${buildName}, projectPath: :, projectName: ${dependencyName}, buildTreePath: :${buildName} ]")
         outputContains("component: [ buildPath: :${buildName}, projectPath: :a, projectName: a, buildTreePath: :${buildName}:a ]")
-        outputContains("components: 4")
+        outputContains("components: 3")
         outputContains("selector: [ displayName: org.test:buildB:1.2, buildPath: null, projectPath: null ]")
         outputContains("selector: [ displayName: org.test:${dependencyName}:1.2, buildPath: null, projectPath: null ]")
         outputContains("selector: [ displayName: project ':${buildName}:a', buildPath: :${buildName}, projectPath: :a ]")
