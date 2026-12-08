@@ -23,7 +23,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.function.Function;
-import org.jspecify.annotations.Nullable;
 
 public class ManualEvictionInMemoryCache<K, V> implements Cache<K, V> {
     private final ConcurrentMap<K, Entry<V>> map = new ConcurrentHashMap<>(256);
@@ -65,7 +64,6 @@ public class ManualEvictionInMemoryCache<K, V> implements Cache<K, V> {
         return value;
     }
 
-    @Nullable
     @Override
     public @Nullable V getIfPresent(K key) {
         Entry<V> entry = map.get(key);
