@@ -298,13 +298,6 @@ Using link:https://scoop.sh/[Scoop]:
 > scoop install gradle
 ----
 
-Using link:https://learn.microsoft.com/en-us/windows/package-manager/winget/[winget] (Windows Package Manager):
-
-[source,powershell]
-----
-> winget install Gradle.Gradle
-----
-
 Other package managers are available, but the version of Gradle distributed by them is not controlled by Gradle, Inc.
 
 =====
