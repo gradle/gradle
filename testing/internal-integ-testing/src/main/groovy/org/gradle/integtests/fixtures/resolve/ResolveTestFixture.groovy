@@ -589,18 +589,16 @@ class ResolveTestFixture {
         compare("resolved dependencies in graph", actualResolvedDeps, expectedResolvedDependencies)
 
         def expectedResolvedEdges = graph.edges
-            .findAll { !it.constraint && it.from.moduleVersionId != root.moduleVersionId }
+            .findAll { !it.constraint && !it.from.is(root) }
             .collect { "[${it.from.moduleVersionId}]->[${it.selected.moduleVersionId}]" } as Set
 
-        def actualResolvedEdges = findLines(configDetails, 'resolved-resolved-dependency-edge')
-            .findAll() { !it.contains("[${root.moduleVersionId}]->[") } as Set
+        def actualResolvedEdges = findLines(configDetails, 'resolved-resolved-dependency-edge') as Set
         compare("resolved dependency edges", actualResolvedEdges, expectedResolvedEdges)
 
         def actualLenientResolvedDeps = findLines(configDetails, 'lenient-resolved-dependency') as Set
         compare("lenient resolved dependencies in graph", actualLenientResolvedDeps, expectedResolvedDependencies)
 
-        def actualLenientResolvedEdges = findLines(configDetails, 'lenient-resolved-dependency-edge')
-            .findAll() { !it.contains("[${root.moduleVersionId}]->[") } as Set
+        def actualLenientResolvedEdges = findLines(configDetails, 'lenient-resolved-dependency-edge') as Set
         compare("lenient resolved dependency edges", actualLenientResolvedEdges, expectedResolvedEdges)
 
         def expectedLegacyArtifacts = graph.artifactNodes.collect { "[${it.moduleVersionId}][${it.legacyArtifactName}] (${it.componentId})" }
@@ -686,6 +684,10 @@ class ResolveTestFixture {
             throw new IllegalArgumentException("Missing module in '$line'")
         }
         String module = line.substring(start, idx) // [mv:
+        if (module == "null") {
+            // A component without a module version, like the root
+            module = null
+        }
         start = idx + 9
         idx = line.indexOf(']', start) // [reason:
         if (idx < 0) {
@@ -813,7 +815,7 @@ class ResolveTestFixture {
             }
             // TODO: The root is an adhoc component, without the project's path or module coordinates.
             //  Remove these parameters from all callers.
-            this.root = node("root", null, "unspecified:unspecified:unspecified")
+            this.root = node("root", null, null, [:])
             cl.resolveStrategy = Closure.DELEGATE_ONLY
             cl.delegate = this.root
             cl.call()
@@ -868,7 +870,7 @@ class ResolveTestFixture {
             return node(id, displayName, moduleVersionId, attrs)
         }
 
-        NodeBuilder node(String id, String displayName, String moduleVersion, Map<String, String> attrs) {
+        NodeBuilder node(String id, @Nullable String displayName, @Nullable String moduleVersion, Map<String, String> attrs) {
             NodeBuilder node = new NodeBuilder(id, displayName, moduleVersion, attrs, this)
             allDeclarations.add(node)
             if (attrs.variant) {
@@ -1125,7 +1127,10 @@ class ResolveTestFixture {
          * The display name of the component of this node, or null if it is not checked.
          */
         final @Nullable String displayName
-        final String moduleVersionId
+        /**
+         * The module version of the component of this node, or null if it has none.
+         */
+        final @Nullable String moduleVersionId
         final String group
         final String module
         final String version
@@ -1145,7 +1150,7 @@ class ResolveTestFixture {
          */
         private @Nullable Variant variant
 
-        NodeBuilder(String id, @Nullable String displayName, String moduleVersionId, Map attrs, GraphBuilder graph) {
+        NodeBuilder(String id, @Nullable String displayName, @Nullable String moduleVersionId, Map attrs, GraphBuilder graph) {
             this.graph = graph
             this.group = attrs.group
             this.module = attrs.module
