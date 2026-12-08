@@ -88,7 +88,7 @@ class MultipleVariantSelectionIntegrationTest extends AbstractModuleDependencyRe
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:test:1.0') {
                     variant('api1', ['org.gradle.status': status, custom: 'c1'])
                 }
@@ -154,7 +154,7 @@ class MultipleVariantSelectionIntegrationTest extends AbstractModuleDependencyRe
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:test:1.0") {
                     variant("api1", ["org.gradle.status": status, custom: "c1"])
                 }
@@ -285,7 +285,7 @@ class MultipleVariantSelectionIntegrationTest extends AbstractModuleDependencyRe
         } else {
             String status = defaultStatus()
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     edge('org:test:1.0', 'org:test:1.0')
                     module('org:test:1.0') {
                         byConflictResolution("latest version of capability org.test:cap")
@@ -429,7 +429,7 @@ class MultipleVariantSelectionIntegrationTest extends AbstractModuleDependencyRe
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:foo:1.0', 'org:foo:1.1') {
                     byConflictResolution('between versions 1.1 and 1.0')
                     variant('runtime', [custom: 'c2', 'org.gradle.status': status, 'org.gradle.usage': 'java-runtime', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library'])
@@ -525,7 +525,7 @@ class MultipleVariantSelectionIntegrationTest extends AbstractModuleDependencyRe
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:1.0", "org:foo:1.1") {
                     byConflictResolution("between versions 1.1 and 1.0")
                     variant("runtime", [custom: "c2", "org.gradle.status": status, "org.gradle.usage": "java-runtime", "org.gradle.libraryelements": "jar", "org.gradle.category": "library"])
@@ -676,7 +676,7 @@ class MultipleVariantSelectionIntegrationTest extends AbstractModuleDependencyRe
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:foo:1.0', 'org:foo:1.1') {
                     byConflictResolution('between versions 1.1 and 1.0')
                     variant('runtime', [custom: 'c2', 'org.gradle.status': status, 'org.gradle.usage': 'java-runtime', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library'])
@@ -725,7 +725,7 @@ class MultipleVariantSelectionIntegrationTest extends AbstractModuleDependencyRe
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:foo:1.0') {
                     variant('runtime', ['org.gradle.status': status, 'org.gradle.usage': 'java-runtime', 'org.gradle.libraryelements': 'jar', 'org.gradle.category': 'library'])
                     artifact()
@@ -895,7 +895,7 @@ class MultipleVariantSelectionIntegrationTest extends AbstractModuleDependencyRe
 
 //        then:
 //        resolve.expectGraph {
-//            root(":", ":test:") {
+//            root {
 //                module('org:test:1.0') {
 //                    variant('api', ['org.gradle.status': MultipleVariantSelectionIntegrationTest.defaultStatus(), usage: 'api', format: 'foo'])
 //                }

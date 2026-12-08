@@ -54,7 +54,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:{strictly 1.0}', 'org:foo:1.0')
                 module('org:bar:1.0') {
                     edge('org:foo:2.0', 'org:foo:1.0').byAncestor()
@@ -99,7 +99,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 constraint('org:foo:{strictly 1.0}', 'org:foo:1.0') {
                     byConstraint()
                 }
@@ -158,7 +158,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:a:1.0') {
                     module('org:b:1.0') {
                         edge('org:c:3.0', 'org:c:1.0') {
@@ -220,7 +220,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:a:1.0') {
                     module('org:b:1.0') {
                         edge('org:c:2.0', 'org:c:1.0') {
@@ -351,7 +351,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:a:1.0', 'org:a:2.0') {
                     module('org:b:1.0') {
                         module('org:c:2.0')
@@ -405,7 +405,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 constraint('org:foo:{strictly 1.0}', 'org:foo:1.0') {
                     byConstraint()
                 }
@@ -456,7 +456,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 constraint('org:foo:{strictly 1.0}', 'org:foo:1.0') {
                     byConstraint()
                 }
@@ -512,7 +512,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 constraint('org:foo:{strictly 1.0}', ':foo', 'org:foo:1.0').byConstraint()
                 module('org:bar:1.0') {
                     edge('org:foo:2.0', ':foo', 'org:foo:1.0') {}.byAncestor()
@@ -657,7 +657,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:x1:1.0') {
                     module('org:bar:1.0') {
                         edge('org:foo:2.0', 'org:foo:1.0') {
@@ -702,7 +702,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:1.0", "org:foo:1.0")
                 edge("org:foo:{strictly 1.0}", "org:foo:1.0")
             }
@@ -741,7 +741,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:declarer:1") {
                     module("org:first:1") {
                         module("org:second:1") {
@@ -786,7 +786,7 @@ class StrictVersionConstraintsIntegrationTest extends AbstractModuleDependencyRe
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:declarer:1") {
                     edge("org:x:{strictly 1}", "org:x:1")
                     module("org:back:1") {

@@ -34,13 +34,11 @@ import org.gradle.api.internal.AbstractValidatingNamedDomainObjectContainer;
 import org.gradle.api.internal.CollectionCallbackActionDecorator;
 import org.gradle.api.internal.artifacts.ConfigurationResolver;
 import org.gradle.api.internal.artifacts.DependencyManagementInstanceIdentity;
-import org.gradle.api.internal.attributes.AttributesSchemaInternal;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.Actions;
 import org.gradle.internal.Cast;
-import org.gradle.internal.model.DomainObjectContext;
 import org.gradle.internal.reflect.Instantiator;
 import org.jspecify.annotations.Nullable;
 
@@ -72,13 +70,11 @@ public class DefaultConfigurationContainer extends AbstractValidatingNamedDomain
     public DefaultConfigurationContainer(
         Instantiator instantiator,
         CollectionCallbackActionDecorator callbackDecorator,
-        DomainObjectContext owner,
         DependencyManagementInstanceIdentity instanceIdentity,
         DefaultConfigurationFactory defaultConfigurationFactory,
         ResolutionStrategyFactory resolutionStrategyFactory,
         ProblemsInternal problemsService,
-        ConfigurationResolver.Factory resolverFactory,
-        AttributesSchemaInternal schema
+        ConfigurationResolver resolver
     ) {
         super(Configuration.class, instantiator, Named.Namer.INSTANCE, callbackDecorator);
 
@@ -86,8 +82,7 @@ public class DefaultConfigurationContainer extends AbstractValidatingNamedDomain
         this.defaultConfigurationFactory = defaultConfigurationFactory;
         this.resolutionStrategyFactory = resolutionStrategyFactory;
         this.problemsService = problemsService;
-
-        this.resolver = resolverFactory.create(this, owner, schema);
+        this.resolver = resolver;
     }
 
     @Override

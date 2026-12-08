@@ -72,7 +72,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds "b:checkDeps"
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(name: 'foo', type: '')
                     artifact(name: 'foo', type: 'txt')
@@ -119,7 +119,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds "b:checkDeps"
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(name: 'thing-a', classifier: 'report', extension: 'txt', type: 'report', fileName: 'a')
                     artifact(name: 'thing-b', classifier: 'report', extension: 'txt', type: 'report', fileName: 'b')
@@ -161,7 +161,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds(":b:checkDeps")
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(name: "lib1")
                     artifact(name: "not-a-lib", extension: "zip", type: "not-a-lib", fileName: "lib2.zip")
@@ -233,7 +233,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         then:
         result.assertTasksScheduled(":a:jar", ":b:checkDeps")
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(name: "lib1")
                 }
@@ -275,7 +275,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         then:
         result.assertTasksScheduled(":a:jar", ":b:checkDeps")
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(name: "lib1")
                 }
@@ -321,7 +321,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         then:
         result.assertTasksScheduled(":a:classes", ":b:checkDeps")
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(name: "classes", type: "")
                 }
@@ -355,7 +355,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         then:
         result.assertTasksScheduled(":b:checkDeps")
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                 }
             }
@@ -392,7 +392,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         then:
         result.assertTasksScheduled(":a:classes", ":b:checkDeps")
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                 }
             }
@@ -429,7 +429,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         then:
         result.assertTasksScheduled(":a:classes", ":b:checkDeps")
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(name: "classes", type: "")
                 }
@@ -459,7 +459,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds ':b:checkDeps'
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(name: "someFile", type: "", extension: "txt")
                 }
@@ -489,7 +489,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds ':b:checkDeps'
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(name: "someDir", type: "")
                 }
@@ -538,7 +538,7 @@ class ArtifactDeclarationIntegrationTest extends AbstractIntegrationSpec {
         succeeds("b:checkDeps")
         result.assertTasksScheduledInOrder(":a:jar", ":b:checkDeps")
         resolve.expectGraph(":b") {
-            root(":b", "test:b:") {
+            root {
                 project(":a", "test:a:") {
                     artifact(name: "thing", fileName: "lib1.jar")
                 }

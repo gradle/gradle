@@ -129,7 +129,7 @@ class CapabilitiesConflictResolutionIntegrationTest extends AbstractModuleDepend
         then:
 
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:testA:1.0', 'org:testB:1.0')
                     .byConflictResolution("On capability org.test:cap we like testB better")
                 module('org:testB:1.0')
@@ -190,7 +190,7 @@ class CapabilitiesConflictResolutionIntegrationTest extends AbstractModuleDepend
         then:
 
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:testB:1.0:runtimeAlt').byConflictResolution("On capability org:testB we want runtimeAlt with 'special'")
                 module('org:testB:1.0:runtimeAlt')
             }
@@ -251,7 +251,7 @@ class CapabilitiesConflictResolutionIntegrationTest extends AbstractModuleDepend
         then:
 
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:testB:1.0:runtimeAlt').byConflictResolution("On capability org:testB we want runtimeAlt with 'special'")
                 module('org:testB:1.0:runtimeAlt')
                 module('org:testB:1.0:runtimeOptional')
@@ -329,7 +329,7 @@ class CapabilitiesConflictResolutionIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(":producer2", "test:producer2:unspecified") {
                     variant("bar", [(Category.CATEGORY_ATTRIBUTE.name): Category.LIBRARY])
                     artifact(name: "producer2-bar")
@@ -383,7 +383,7 @@ class CapabilitiesConflictResolutionIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:legacy-js:$lower", "org:legacy:$higher")
                     .byConflictResolution("latest version of capability org:legacy-js")
                 module("org:legacy:$higher")
@@ -444,7 +444,7 @@ class CapabilitiesConflictResolutionIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:testA:1.0", "org:testB:1.0")
                     .byConflictResolution("On capability org.test:cap custom reason")
                 module("org:testB:1.0")

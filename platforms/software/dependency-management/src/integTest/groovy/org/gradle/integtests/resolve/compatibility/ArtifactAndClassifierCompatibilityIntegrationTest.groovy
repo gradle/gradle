@@ -55,7 +55,7 @@ class ArtifactAndClassifierCompatibilityIntegrationTest extends AbstractModuleDe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:foo:1.0") {
                     module("org:bar:1.0") {
                         artifact(classifier: 'classy')
@@ -104,7 +104,7 @@ class ArtifactAndClassifierCompatibilityIntegrationTest extends AbstractModuleDe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:foo:1.0") {
                     module("org:bar:1.0") {
                         artifact(classifier: 'classy')
@@ -158,7 +158,7 @@ class ArtifactAndClassifierCompatibilityIntegrationTest extends AbstractModuleDe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:mylib:1.0') {
                     module('com.google.inject:guice:4.2.2') {
                         artifact(classifier: 'no_aop')
@@ -207,7 +207,7 @@ class ArtifactAndClassifierCompatibilityIntegrationTest extends AbstractModuleDe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:foo:1.0") {
                     module("org:bar:1.0") {
                         artifact()
@@ -257,7 +257,7 @@ class ArtifactAndClassifierCompatibilityIntegrationTest extends AbstractModuleDe
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org:foo:1.0") {
                     module("org:bar:1.0") {
                         artifact(classifier: 'other')

@@ -128,7 +128,7 @@ public record DefaultGraphStructure(
         ImmutableList<ComponentSelectionReasonInternal> selectionReasons,
         List<@Nullable String> repositoryNames,
         ImmutableList<ComponentIdentifier> ids,
-        ImmutableList<ModuleVersionIdentifier> moduleVersionIds
+        List<@Nullable ModuleVersionIdentifier> moduleVersionIds
     ) implements Components {
 
         @Override
@@ -152,7 +152,7 @@ public record DefaultGraphStructure(
         }
 
         @Override
-        public ModuleVersionIdentifier moduleVersionId(int componentIndex) {
+        public @Nullable ModuleVersionIdentifier moduleVersionId(int componentIndex) {
             return moduleVersionIds.get(componentIndex);
         }
 

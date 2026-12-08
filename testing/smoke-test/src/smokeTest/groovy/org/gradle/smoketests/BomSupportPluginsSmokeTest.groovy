@@ -154,7 +154,7 @@ class BomSupportPluginsSmokeTest extends AbstractSmokeTest {
 
         def isNebula = bomSupportProvider.startsWith("nebula")
         resolve.expectGraph {
-            root(':', ':springbootproject:') {
+            root {
                 if (directBomDependency) {
                     module("org.springframework.boot:spring-boot-dependencies:$bomVersion:${bomSupportProvider == 'gradle' ? 'platform-compile' : 'compile'}") {
                         constraint("org.springframework:spring-core:${springVersion}").byConstraint()

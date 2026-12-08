@@ -104,10 +104,9 @@ public class DefaultLocalVariantGraphResolveStateBuilder implements LocalVariant
             calculatedValueContainerFactory
         );
 
-        // TODO: The root node should have no capabilities, as it has no artifacts.
-        // However, changing this prevents conflicts between code being compiled and its
-        // dependencies from being detected during compilation -- though this also
-        // can lead to some false positives.
+        // The attributes and capabilities of the root variant have a special meaning.
+        // Dependencies use the root attributes when selecting their target variant.
+        // Variants with the same capabilities as the root variant are automatically rejected.
         VariantIdentifier id = new NamedVariantIdentifier(componentId, configuration.getName());
         ImmutableCapabilities capabilities = ImmutableCapabilities.of(Configurations.collectCapabilities(configuration, new HashSet<>(), new HashSet<>()));
         LocalVariantGraphResolveMetadata metadata = new DefaultLocalVariantGraphResolveMetadata(

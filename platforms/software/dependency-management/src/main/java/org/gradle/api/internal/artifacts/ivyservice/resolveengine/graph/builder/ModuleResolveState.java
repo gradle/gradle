@@ -20,7 +20,6 @@ import com.google.common.collect.Sets;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.artifacts.component.ComponentSelector;
-import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
 import org.gradle.api.internal.artifacts.configurations.ConflictResolution;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.Version;
@@ -67,8 +66,7 @@ public class ModuleResolveState implements CandidateModule {
     private final Comparator<Version> versionComparator;
     private final VersionParser versionParser;
     final ResolveOptimizations resolveOptimizations;
-    private final boolean rootModule;
-    private SelectorStateResolver<ComponentState> selectorStateResolver;
+    private final SelectorStateResolver<ComponentState> selectorStateResolver;
     private final PendingDependencies pendingDependencies;
     private @Nullable ComponentState selected;
     /**
@@ -93,7 +91,6 @@ public class ModuleResolveState implements CandidateModule {
         VersionParser versionParser,
         SelectorStateResolver<ComponentState> selectorStateResolver,
         ResolveOptimizations resolveOptimizations,
-        boolean rootModule,
         ConflictResolution conflictResolution
     ) {
         this.resolveState = resolveState;
@@ -103,7 +100,6 @@ public class ModuleResolveState implements CandidateModule {
         this.versionComparator = versionComparator;
         this.versionParser = versionParser;
         this.resolveOptimizations = resolveOptimizations;
-        this.rootModule = rootModule;
         this.pendingDependencies = new PendingDependencies(id);
         this.selectorStateResolver = selectorStateResolver;
         this.selectors = new ModuleSelectors<>(versionComparator, versionParser);
@@ -112,10 +108,6 @@ public class ModuleResolveState implements CandidateModule {
 
     ResolveState getResolveState() {
         return resolveState;
-    }
-
-    void setSelectorStateResolver(SelectorStateResolver<ComponentState> selectorStateResolver) {
-        this.selectorStateResolver = selectorStateResolver;
     }
 
     void registerPlatformOwner(VirtualPlatformState owner) {
@@ -299,25 +291,9 @@ public class ModuleResolveState implements CandidateModule {
         // instead handle this more explicitly. Should this be a version conflict? How would we
         // resolve it (they have the same version). A capability conflict? Should we fail outright?
         // This generally occurs when a project claims the same version as a published component.
-        ComponentState componentState = versions.computeIfAbsent(version, v ->
+        return versions.computeIfAbsent(version, v ->
             new ComponentState(resolveState.getIdGenerator().nextGraphNodeId(), this, v, componentIdentifier, metaDataResolver)
         );
-
-        // Starting in Gradle 10, the root component's module identity will no longer
-        // be the module identity of the project performing dependency resolution.
-        // In Gradle 10, attempting to resolve the root component using its old module coordinates will no
-        // longer resolve the project component of the project performing resolution, but will
-        // instead attempt to resolve the component from external repositories.
-        if (componentState.isRoot()) {
-            if (componentIdentifier instanceof ModuleComponentIdentifier) {
-                RootComponentDeprecations.nagDependingOnRootCoordinates();
-            } else if (componentIdentifier instanceof ProjectComponentIdentifier pId && !componentIdentifier.equals(componentState.getComponentId())) {
-                // Another project with the same coordinates and version is aliased to the root component
-                RootComponentDeprecations.nagDependingOnProjectWithRootCoordinates(pId);
-            }
-        }
-
-        return componentState;
     }
 
     void addSelector(SelectorState selector, boolean deferSelection) {
@@ -479,11 +455,11 @@ public class ModuleResolveState implements CandidateModule {
             // Never update selection for a replaced module
             return;
         }
-        if (!rootModule && selectors.checkDeferSelection()) {
+        if (selectors.checkDeferSelection()) {
             // Selection deferred as we know another selector will be added soon
             return;
         }
-        ComponentState newSelected = selectorStateResolver.selectBest(getId(), selectors, this::getVersion);
+        ComponentState newSelected = selectorStateResolver.selectBest(selectors, this::getVersion);
         newSelected.setSelectors(selectors);
         if (selected == null) {
             select(newSelected);

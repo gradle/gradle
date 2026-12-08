@@ -56,6 +56,53 @@ class CapabilitiesLocalComponentIntegrationTest extends AbstractIntegrationSpec 
    Cannot select module because of conflict with root project 'test' (compileClasspath). Both provide capability 'org:capability:1.0'.""")
     }
 
+    def "a capability rule does not resolve a conflict with the code being compiled (#selected)"() {
+        given:
+        settingsFile << """
+            rootProject.name = "test"
+            include("b")
+        """
+        buildFile << """
+            plugins {
+                id("java-library")
+            }
+
+            configurations.api.outgoing {
+                capability("org:capability:1.0")
+            }
+
+            dependencies {
+                api(project(":b"))
+            }
+
+            configurations.compileClasspath.resolutionStrategy.capabilitiesResolution.withCapability("org:capability") {
+                select(candidates.find { it.id.projectPath == "${selectedPath}" })
+            }
+        """
+        file("b/build.gradle") << """
+            plugins {
+                id("java-library")
+            }
+
+            configurations.api.outgoing {
+                capability("test:b:unspecified")
+                capability("org:capability:1.0")
+            }
+        """
+
+        when:
+        fails("compileJava")
+
+        then:
+        failure.assertHasCause("""Module 'test:b' has been rejected:
+   Cannot select module because of conflict with root project 'test' (compileClasspath). Both provide capability 'org:capability:1.0'.""")
+
+        where:
+        selected                | selectedPath
+        "the resolving project" | ":"
+        "the other project"     | ":b"
+    }
+
     def 'fails to resolve undeclared test fixture'() {
         settingsFile << "rootProject.name = 'test'\n"
         buildFile << """

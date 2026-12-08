@@ -63,7 +63,7 @@ if (System.getProperty('explicitDeps')) {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:default-dependency:1.0")
             }
         }
@@ -73,7 +73,7 @@ if (System.getProperty('explicitDeps')) {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:default-dependency:1.0")
             }
         }
@@ -84,7 +84,7 @@ if (System.getProperty('explicitDeps')) {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:explicit-dependency:1.0")
             }
         }
@@ -118,7 +118,7 @@ project.status = 'foo'
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:default-dependency:1.0")
             }
         }
@@ -170,7 +170,7 @@ project.status = 'foo'
 
         then:
         resolve.expectGraph(":consumer") {
-            root(":consumer", "test:consumer:") {
+            root {
                 project(":producer", "test:producer:") {
                     module("org:explicit-dependency:1.0")
                 }
@@ -182,7 +182,7 @@ project.status = 'foo'
 
         then:
         resolve.expectGraph(":consumer") {
-            root(":consumer", "test:consumer:") {
+            root {
                 project(":producer", "test:producer:") {
                     module("org:default-dependency:1.0")
                 }
@@ -236,7 +236,7 @@ project.status = 'foo'
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:producer:1.0", ":producer", "org.test:producer:1.0") {
                     compositeSubstitute()
                     module("org:default-dependency:1.0")

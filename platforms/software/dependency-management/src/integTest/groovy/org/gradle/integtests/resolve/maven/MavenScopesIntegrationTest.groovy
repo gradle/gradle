@@ -79,7 +79,7 @@ class MavenScopesIntegrationTest extends AbstractDependencyResolutionTest {
 
         then:
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module('test:target:1.0') {
                     module('test:test5:1.0') {
                         module('test:test1:1.0')

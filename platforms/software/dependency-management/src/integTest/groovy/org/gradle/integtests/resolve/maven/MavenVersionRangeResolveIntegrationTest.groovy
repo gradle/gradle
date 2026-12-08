@@ -25,9 +25,6 @@ class MavenVersionRangeResolveIntegrationTest extends AbstractDependencyResoluti
     def resolve = new ResolveTestFixture(testDirectory)
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
         buildFile << """
             plugins {
                 id("jvm-ecosystem")
@@ -64,7 +61,7 @@ class MavenVersionRangeResolveIntegrationTest extends AbstractDependencyResoluti
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:projectA:[1.1]", "org.test:projectA:1.1") {
                     edge("org.test:projectB:2.0", "org.test:projectB:2.0") // Transitive version range is lost when converting to Ivy ModuleDescriptor
                 }
@@ -93,7 +90,7 @@ class MavenVersionRangeResolveIntegrationTest extends AbstractDependencyResoluti
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:child:1.0", "org.test:child:1.0") {
                     edge("org.test:dep:2.1", "org.test:dep:2.1")
                 }
@@ -122,7 +119,7 @@ class MavenVersionRangeResolveIntegrationTest extends AbstractDependencyResoluti
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:child:1.0", "org.test:child:1.0") {
                     edge("org.test:imported:[2.0,3.0)", "org.test:imported:2.1") {
                         notRequested()
@@ -174,7 +171,7 @@ class MavenVersionRangeResolveIntegrationTest extends AbstractDependencyResoluti
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:dep:(1.0-rc-1,1.0]", "org.test:dep:1.0-RC-2")
             }
         }
@@ -202,7 +199,7 @@ class MavenVersionRangeResolveIntegrationTest extends AbstractDependencyResoluti
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:dep:[1.0, 2.0[", "org.test:dep:1.5") {
                     notRequested()
                     byReason("didn't match versions 3.0, 2.1, 2.0, 2.0-final, 2.0-dev1")

@@ -65,7 +65,7 @@ class FileDependencyResolveIntegrationTest extends AbstractDependencyResolutionT
         then:
         executed ":jar", ":sub:jar", ":checkDeps"
         resolve.expectGraph {
-            root(":", ":main:") {
+            root {
                 files.add("main.jar")
                 files.add("sub.jar")
                 project(":sub", "main:sub:") {
@@ -113,7 +113,7 @@ class FileDependencyResolveIntegrationTest extends AbstractDependencyResolutionT
         then:
         executed ":jar", ":sub:jar", ":checkDeps"
         resolve.expectGraph {
-            root(":", ":main:") {
+            root {
                 files.add("main-1.jar")
                 files.add("main-2.jar")
                 files.add("sub-1.jar")
@@ -200,7 +200,7 @@ class FileDependencyResolveIntegrationTest extends AbstractDependencyResolutionT
         then:
         executed ":jar", ":sub:jar", ":checkDeps"
         resolve.expectGraph {
-            root(":", ":main:") {
+            root {
                 files.add("main.jar")
                 files.add("sub.jar")
                 project(":sub", "main:sub:") {
@@ -251,7 +251,7 @@ class FileDependencyResolveIntegrationTest extends AbstractDependencyResolutionT
         then:
         executed ":jar", ":checkDeps"
         resolve.expectGraph {
-            root(":", ":main:") {
+            root {
                 files.add("main.jar")
                 project(":sub", "main:sub:") {
                     variant("compile")
@@ -296,7 +296,7 @@ class FileDependencyResolveIntegrationTest extends AbstractDependencyResolutionT
 
         then:
         resolve.expectGraph {
-            root(":", ":main:") {
+            root {
                 files.add("someDir")
             }
         }

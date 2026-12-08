@@ -60,7 +60,7 @@ class PublishedDependencyConstraintsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:first-level:1.0")
                 module("org:foo:1.0")
             }
@@ -95,7 +95,7 @@ class PublishedDependencyConstraintsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:first-level:1.0")
             }
         }
@@ -143,7 +143,7 @@ class PublishedDependencyConstraintsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:first-level:1.0") {
                     if (available) {
                         if (GradleMetadataResolveRunner.gradleMetadataPublished) {
@@ -211,7 +211,7 @@ class PublishedDependencyConstraintsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:first-level1:1.0") {
                     if (available) {
                         constraint("org:foo:1.1", "org:foo:1.1")
@@ -284,7 +284,7 @@ class PublishedDependencyConstraintsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:bar:1.0") {
                     if (available) {
                         edge("org:foo:[1.1,1.2]", "org:foo:1.1") {
@@ -340,7 +340,7 @@ class PublishedDependencyConstraintsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:bar:1.0")
                 module("org:first-level:1.0")
             }
@@ -394,7 +394,7 @@ class PublishedDependencyConstraintsIntegrationTest extends AbstractModuleDepend
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:first-level:1.0") {
                     if (available) {
                         constraint("org:bar:1.1", "org:foo:1.1")
@@ -460,7 +460,7 @@ dependencies {
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:weird:1.0', 'org:weird:1.1') {
                     byConflictResolution("between versions 1.1 and 1.0")
                 }
@@ -537,7 +537,7 @@ dependencies {
         then:
         def platformConfiguration = isGradleMetadataPublished() ? 'runtimeElements' : 'platform-runtime'
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:platform:1.0') {
                     noArtifacts()
                     variant(platformConfiguration)

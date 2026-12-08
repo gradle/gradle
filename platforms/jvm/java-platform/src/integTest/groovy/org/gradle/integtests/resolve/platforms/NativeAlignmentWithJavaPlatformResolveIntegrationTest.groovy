@@ -194,7 +194,7 @@ class NativeAlignmentWithJavaPlatformResolveIntegrationTest extends AbstractModu
 
         then:
         resolve.expectGraph {
-            root(":", ":consumer:") {
+            root {
                 edge('com.acme.foo:core:1.0', 'com.acme.foo:core:1.1') {
                     byConstraint("platform alignment")
                     byConflictResolution("between versions 1.1 and 1.0")

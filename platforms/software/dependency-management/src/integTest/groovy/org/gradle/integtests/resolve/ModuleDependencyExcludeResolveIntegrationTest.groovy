@@ -81,7 +81,7 @@ task check(type: Sync) {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("a:a:1.0") {
                     module("b:b:1.0")
                     module("c:c:1.0")
@@ -198,7 +198,7 @@ task check(type: Sync) {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("a:a:1.0") {
                     module("b:b:1.0")
                 }
@@ -295,7 +295,7 @@ task check(type: Sync) {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("a:a:1.0") {
                     module("b:b:1.0")
                 }
@@ -430,7 +430,7 @@ task check(type: Sync) {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("a:a:1.0") {
                     module("b:b:1.0")
                 }
@@ -480,7 +480,7 @@ task check(type: Sync) {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("a:a:1.0") {
                     edge("b:b:1.0", "b:b:2.0")
                     module("c:c:1.0") {
@@ -560,7 +560,7 @@ task check(type: Sync) {
         then:
         def plainMaven = !isGradleMetadataPublished()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.test:platform:1.0') {
                     if (plainMaven) {
                         variant("platform-runtime")
@@ -709,7 +709,7 @@ task check(type: Sync) {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:engine:1.4.1") {
                     module("org.slf4j:slf4j-api:1.7.36")
                     module("org:ut:2.0.0-BETA-4-JAVA7") {
@@ -771,7 +771,7 @@ task check(type: Sync) {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("io.micronaut.oraclecloud:micronaut-oraclecloud-bmc-jmsjavadownloads:6.1.3") {
                     module("com.oracle.oci.sdk:oci-java-sdk-jmsjavadownloads:3.91.0") {
                         module("io.micronaut.oraclecloud:micronaut-oraclecloud-bom:6.1.3") {
@@ -859,7 +859,7 @@ task check(type: Sync) {
         then:
         // Without the second path, the exclude applies to the whole cycle
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:step1:1") {
                     module("org:step2:1") {
                         module("org:step3:1") {

@@ -37,9 +37,6 @@ class MavenDynamicVersionStatusAttributeIntegrationTest extends AbstractDependen
     def resolve = new ResolveTestFixture(testDirectory)
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
         buildFile << """
             plugins {
                 id("jvm-ecosystem")
@@ -82,7 +79,7 @@ class MavenDynamicVersionStatusAttributeIntegrationTest extends AbstractDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("com.example:releaseHead:$selector", "com.example:releaseHead:$selected") {
                     notRequested()
                     byReason(rangeReason)
@@ -117,7 +114,7 @@ class MavenDynamicVersionStatusAttributeIntegrationTest extends AbstractDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("com.example:releaseHead:$selector", "com.example:releaseHead:$selected") {
                     notRequested()
                     byReason(rangeReason)
@@ -156,7 +153,7 @@ class MavenDynamicVersionStatusAttributeIntegrationTest extends AbstractDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("com.example:$module:1.+", "com.example:$module:$selected") {
                     notRequested()
                     byReason("didn't match version 2.0")
@@ -189,7 +186,7 @@ class MavenDynamicVersionStatusAttributeIntegrationTest extends AbstractDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("com.example:releaseHead:$selector", "com.example:releaseHead:$selected") {
                     notRequested()
                     byReason(rangeReason)
@@ -229,7 +226,7 @@ class MavenDynamicVersionStatusAttributeIntegrationTest extends AbstractDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("com.example:releaseHead:[1,2)", "com.example:releaseHead:1.3") {
                     notRequested()
                     byReason("didn't match version 2.0")

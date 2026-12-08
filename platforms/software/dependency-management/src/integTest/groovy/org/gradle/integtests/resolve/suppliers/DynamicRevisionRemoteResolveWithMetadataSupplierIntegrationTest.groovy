@@ -99,7 +99,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         then: "custom metadata rule prevented parsing of ivy descriptor"
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -149,7 +149,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         then:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -168,7 +168,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         }
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -212,7 +212,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         then:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -251,7 +251,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         supplierInteractions.refresh('group:projectB:2.2', 'group:projectB:1.1')
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -295,7 +295,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         then:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -334,7 +334,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         }
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -375,7 +375,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         then: "custom metadata rule prevented parsing of ivy descriptor"
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -403,7 +403,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         then: "will used cached status resources"
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -457,7 +457,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         then: "recovers from previous --offline mode"
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -523,7 +523,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         then:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -597,7 +597,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         then: "recovers from previous failure to get status file"
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -788,7 +788,7 @@ abstract class DynamicRevisionRemoteResolveWithMetadataSupplierIntegrationTest e
         then:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -862,7 +862,7 @@ group:projectB:2.2;integration
         then: "custom metadata rule prevented parsing of ivy descriptor"
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -887,7 +887,7 @@ group:projectB:2.2;integration
         }
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -933,7 +933,7 @@ group:projectB:2.2;release
         executer.withArguments('--refresh-dependencies')
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -979,7 +979,7 @@ group:projectB:2.2;release
         then: "custom metadata rule prevented parsing of ivy descriptor"
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -1015,7 +1015,7 @@ group:projectB:2.2;release
         supplierInteractions.refresh('group:projectB:2.2', 'group:projectB:1.1')
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -1078,7 +1078,7 @@ group:projectB:2.2;release
         }
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -1127,7 +1127,7 @@ group:projectB:2.2;release
         then: "custom metadata rule prevented parsing of ivy descriptor"
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -1180,7 +1180,7 @@ group:projectB:2.2;release
         then: "custom metadata rule prevented parsing of ivy descriptor"
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()
@@ -1244,7 +1244,7 @@ group:projectB:2.2;release
         then: "custom metadata rule prevented parsing of ivy descriptor"
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("group:projectA:1.+", "group:projectA:1.2") {
                     byReason("didn't match version 2.0")
                     notRequested()

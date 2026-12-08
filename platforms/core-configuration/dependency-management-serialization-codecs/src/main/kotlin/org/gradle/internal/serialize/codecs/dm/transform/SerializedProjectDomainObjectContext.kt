@@ -16,6 +16,7 @@
 
 package org.gradle.internal.serialize.codecs.dm.transform
 
+import org.gradle.api.Describable
 import org.gradle.internal.model.DomainObjectContext
 import org.gradle.internal.model.ModelContainer
 import org.gradle.util.Path
@@ -27,11 +28,11 @@ import org.gradle.util.Path
  * and safe to access concurrently.
  */
 class SerializedProjectDomainObjectContext(
-    private val displayName: String,
+    private val displayName: Describable,
     private val buildPath: Path
 ) : DomainObjectContext {
 
-    override fun getDisplayName(): String = displayName
+    override fun getDisplayName(): Describable = displayName
 
     override fun getBuildPath(): Path = buildPath
 

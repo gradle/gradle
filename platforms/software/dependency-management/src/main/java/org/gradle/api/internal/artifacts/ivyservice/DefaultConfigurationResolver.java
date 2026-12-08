@@ -17,29 +17,27 @@ package org.gradle.api.internal.artifacts.ivyservice;
 
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.artifacts.ModuleIdentifier;
+import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.ResolutionStrategy;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.attributes.Attribute;
 import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.api.internal.FeaturePreviews;
+import org.gradle.api.internal.artifacts.AnonymousModule;
 import org.gradle.api.internal.artifacts.ComponentModuleMetadataHandlerInternal;
 import org.gradle.api.internal.artifacts.ComponentSelectionRulesInternal;
 import org.gradle.api.internal.artifacts.ConfigurationResolver;
 import org.gradle.api.internal.artifacts.DependencySubstitutionInternal;
 import org.gradle.api.internal.artifacts.ImmutableModuleIdentifierFactory;
 import org.gradle.api.internal.artifacts.LegacyResolutionParameters;
+import org.gradle.api.internal.artifacts.Module;
 import org.gradle.api.internal.artifacts.RepositoriesSupplier;
 import org.gradle.api.internal.artifacts.ResolverResults;
 import org.gradle.api.internal.artifacts.configurations.ConfigurationInternal;
-import org.gradle.api.internal.artifacts.configurations.ConfigurationsProvider;
-import org.gradle.api.internal.artifacts.configurations.DependencyMetaDataProvider;
 import org.gradle.api.internal.artifacts.configurations.ResolutionStrategyInternal;
 import org.gradle.api.internal.artifacts.dsl.ComponentMetadataHandlerInternal;
 import org.gradle.api.internal.artifacts.dsl.ComponentMetadataRulesSupplier;
 import org.gradle.api.internal.artifacts.dsl.ImmutableModuleReplacements;
-import org.gradle.api.internal.artifacts.ivyservice.moduleconverter.AdhocRootComponentProvider;
-import org.gradle.api.internal.artifacts.ivyservice.moduleconverter.ProjectRootComponentProvider;
-import org.gradle.api.internal.artifacts.ivyservice.moduleconverter.RootComponentProvider;
 import org.gradle.api.internal.artifacts.ivyservice.moduleconverter.dependencies.DefaultLocalVariantGraphResolveStateBuilder;
 import org.gradle.api.internal.artifacts.ivyservice.moduleconverter.dependencies.LocalVariantGraphResolveStateBuilder;
 import org.gradle.api.internal.artifacts.ivyservice.resolutionstrategy.CapabilitiesResolutionInternal;
@@ -61,7 +59,6 @@ import org.gradle.internal.component.local.model.LocalComponentGraphResolveState
 import org.gradle.internal.component.local.model.LocalVariantGraphResolveState;
 import org.gradle.internal.model.CalculatedValue;
 import org.gradle.internal.model.CalculatedValueContainerFactory;
-import org.gradle.internal.model.DomainObjectContext;
 import org.gradle.util.Path;
 import org.jspecify.annotations.Nullable;
 
@@ -88,7 +85,10 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
     private final ComponentMetadataHandlerInternal componentMetadataHandler;
     private final ComponentMetadataRulesSupplier componentMetadataRulesSupplier;
     private final boolean useEnhancedOrdering;
-    private final RootComponentProvider rootComponentProvider;
+    private final AttributesSchemaInternal schema;
+    private final ImmutableAttributesSchemaFactory attributesSchemaFactory;
+    private final ImmutableModuleIdentifierFactory moduleIdentifierFactory;
+    private final LocalComponentGraphResolveStateFactory localResolveStateFactory;
 
     @Inject
     public DefaultConfigurationResolver(
@@ -102,7 +102,10 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
         ComponentMetadataHandlerInternal componentMetadataHandler,
         ComponentMetadataRulesSupplier componentMetadataRulesSupplier,
         FeatureFlags featureFlags,
-        RootComponentProvider rootComponentProvider
+        AttributesSchemaInternal schema,
+        ImmutableAttributesSchemaFactory attributesSchemaFactory,
+        ImmutableModuleIdentifierFactory moduleIdentifierFactory,
+        LocalComponentGraphResolveStateFactory localResolveStateFactory
     ) {
         this.repositoriesSupplier = repositoriesSupplier;
         this.resolutionExecutor = resolutionExecutor;
@@ -114,12 +117,15 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
         this.componentMetadataHandler = componentMetadataHandler;
         this.componentMetadataRulesSupplier = componentMetadataRulesSupplier;
         this.useEnhancedOrdering = featureFlags.isEnabled(FeaturePreviews.Feature.ENHANCED_GRAPH_ORDERING);
-        this.rootComponentProvider = rootComponentProvider;
+        this.schema = schema;
+        this.attributesSchemaFactory = attributesSchemaFactory;
+        this.moduleIdentifierFactory = moduleIdentifierFactory;
+        this.localResolveStateFactory = localResolveStateFactory;
     }
 
     @Override
     public ResolverResults resolveBuildDependencies(ConfigurationInternal configuration, CalculatedValue<ResolverResults> futureCompleteResults) {
-        LocalComponentGraphResolveState rootComponent = rootComponentProvider.getRootComponent(configuration.isDetachedConfiguration());
+        LocalComponentGraphResolveState rootComponent = createRootComponent(configuration);
         LocalVariantGraphResolveState rootVariant = asRootVariant(configuration, rootComponent.getId());
 
         ResolutionParameters params = getResolutionParameters(configuration, rootComponent, rootVariant, false);
@@ -129,7 +135,7 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
 
     @Override
     public ResolverResults resolveGraph(ConfigurationInternal configuration) {
-        LocalComponentGraphResolveState rootComponent = rootComponentProvider.getRootComponent(configuration.isDetachedConfiguration());
+        LocalComponentGraphResolveState rootComponent = createRootComponent(configuration);
         LocalVariantGraphResolveState rootVariant = asRootVariant(configuration, rootComponent.getId());
 
         AttributeContainerInternal attributes = rootVariant.getAttributes();
@@ -140,6 +146,20 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
         ResolutionParameters params = getResolutionParameters(configuration, rootComponent, rootVariant, true);
         LegacyResolutionParameters legacyParams = new ConfigurationLegacyResolutionParameters(configuration.getResolutionStrategy());
         return resolutionExecutor.resolveGraph(legacyParams, params, filteredRepositories);
+    }
+
+    /**
+     * Creates an adhoc component to own the root variant of the graph. It has no variants of its own.
+     */
+    private LocalComponentGraphResolveState createRootComponent(ConfigurationInternal configuration) {
+        Module module = new AnonymousModule();
+        ModuleVersionIdentifier moduleVersionId = moduleIdentifierFactory.moduleWithVersion(module.getGroup(), module.getName(), module.getVersion());
+        return localResolveStateFactory.adhocRootComponentState(
+            configuration.getDomainObjectContext(),
+            module.getStatus(),
+            moduleVersionId,
+            attributesSchemaFactory.create(schema)
+        );
     }
 
     @SuppressWarnings("NonCanonicalType") //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
@@ -317,114 +337,6 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
         }
 
         return false;
-    }
-
-    /**
-     * Constructs new instances of {@link DefaultConfigurationResolver}s.
-     */
-    public static class Factory implements ConfigurationResolver.Factory {
-
-        private final DependencyMetaDataProvider moduleIdentity;
-        private final RepositoriesSupplier repositoriesSupplier;
-        private final ShortCircuitingResolutionExecutor resolutionExecutor;
-        private final ArtifactTypeRegistry artifactTypeRegistry;
-        private final ComponentModuleMetadataHandlerInternal componentModuleMetadataHandler;
-        private final AttributeSchemaServices attributeSchemaServices;
-        private final LocalVariantGraphResolveStateBuilder variantStateBuilder;
-        private final CalculatedValueContainerFactory calculatedValueContainerFactory;
-        private final ImmutableModuleIdentifierFactory moduleIdentifierFactory;
-        private final ImmutableAttributesSchemaFactory attributesSchemaFactory;
-        private final LocalComponentGraphResolveStateFactory localResolveStateFactory;
-        private final ComponentMetadataHandlerInternal componentMetadataHandler;
-        private final ComponentMetadataRulesSupplier componentMetadataRulesSupplier;
-        private final FeatureFlags featureFlags;
-
-        public Factory(
-            DependencyMetaDataProvider moduleIdentity,
-            RepositoriesSupplier repositoriesSupplier,
-            ShortCircuitingResolutionExecutor resolutionExecutor,
-            ArtifactTypeRegistry artifactTypeRegistry,
-            ComponentModuleMetadataHandlerInternal componentModuleMetadataHandler,
-            AttributeSchemaServices attributeSchemaServices,
-            LocalVariantGraphResolveStateBuilder variantStateBuilder,
-            CalculatedValueContainerFactory calculatedValueContainerFactory,
-            ImmutableModuleIdentifierFactory moduleIdentifierFactory,
-            ImmutableAttributesSchemaFactory attributesSchemaFactory,
-            LocalComponentGraphResolveStateFactory localResolveStateFactory,
-            ComponentMetadataHandlerInternal componentMetadataHandler,
-            ComponentMetadataRulesSupplier componentMetadataRulesSupplier,
-            FeatureFlags featureFlags
-        ) {
-            this.moduleIdentity = moduleIdentity;
-            this.repositoriesSupplier = repositoriesSupplier;
-            this.resolutionExecutor = resolutionExecutor;
-            this.artifactTypeRegistry = artifactTypeRegistry;
-            this.componentModuleMetadataHandler = componentModuleMetadataHandler;
-            this.attributeSchemaServices = attributeSchemaServices;
-            this.variantStateBuilder = variantStateBuilder;
-            this.calculatedValueContainerFactory = calculatedValueContainerFactory;
-            this.moduleIdentifierFactory = moduleIdentifierFactory;
-            this.attributesSchemaFactory = attributesSchemaFactory;
-            this.localResolveStateFactory = localResolveStateFactory;
-            this.componentMetadataHandler = componentMetadataHandler;
-            this.componentMetadataRulesSupplier = componentMetadataRulesSupplier;
-            this.featureFlags = featureFlags;
-        }
-
-        @Override
-        public ConfigurationResolver create(
-            ConfigurationsProvider configurations,
-            DomainObjectContext owner,
-            AttributesSchemaInternal schema
-        ) {
-            RootComponentProvider rootComponentProvider = createRootComponentProvider(configurations, owner, schema);
-
-            return new DefaultConfigurationResolver(
-                repositoriesSupplier,
-                resolutionExecutor,
-                artifactTypeRegistry,
-                componentModuleMetadataHandler,
-                attributeSchemaServices,
-                variantStateBuilder,
-                calculatedValueContainerFactory,
-                componentMetadataHandler,
-                componentMetadataRulesSupplier,
-                featureFlags,
-                rootComponentProvider
-            );
-        }
-
-        private RootComponentProvider createRootComponentProvider(
-            ConfigurationsProvider configurations,
-            DomainObjectContext owner,
-            AttributesSchemaInternal schema
-        ) {
-            AdhocRootComponentProvider adhocRootComponentProvider = new AdhocRootComponentProvider(
-                schema,
-                moduleIdentifierFactory,
-                attributesSchemaFactory,
-                localResolveStateFactory
-            );
-
-            if (!(owner instanceof ProjectDomainObjectContext pdoc)) {
-                return adhocRootComponentProvider;
-            }
-
-            // TODO #1629: Eventually, resolutions within a project should live within
-            //  an adhoc root component, and should use an AdhocRootComponentProvider.
-            return new ProjectRootComponentProvider(
-                owner.getModel(),
-                pdoc.getIdentity(),
-                moduleIdentity,
-                schema,
-                configurations,
-                moduleIdentifierFactory,
-                localResolveStateFactory,
-                attributesSchemaFactory,
-                adhocRootComponentProvider
-            );
-        }
-
     }
 
 }

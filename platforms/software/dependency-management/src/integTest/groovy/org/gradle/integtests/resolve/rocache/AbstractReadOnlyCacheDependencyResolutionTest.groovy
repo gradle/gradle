@@ -112,10 +112,6 @@ abstract class AbstractReadOnlyCacheDependencyResolutionTest extends AbstractHtt
         """
         mavenHttpRepo.server.resetExpectations()
         configureResolveTestFixture()
-
-        settingsFile << """
-            rootProject.name = 'ro-test'
-        """
     }
 
     MavenHttpModule expectResolve(MavenHttpModule module) {

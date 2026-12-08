@@ -70,7 +70,7 @@ class StrictVersionConstraintsFeatureInteractionIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:bar:1.0') {
                     edge('org:baz:{strictly 1.0}', 'org:baz:1.0')
                     edge('org:foo:{strictly 1.0}', 'org:foo:1.0') {
@@ -135,7 +135,7 @@ class StrictVersionConstraintsFeatureInteractionIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:bar:1.0') {
                     edge('org:baz:1.0', 'org:baz:2.0').byConflictResolution('between versions 2.0 and 1.0')
                     module('org:foo:1.0') {
@@ -183,7 +183,7 @@ class StrictVersionConstraintsFeatureInteractionIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 constraint('org:foo:{strictly 1.0}', 'org:foo:1.0')
                 module('org:bar:1.0') {
                     edge('org:foo:2.0', 'org:foo:1.0') {
@@ -282,7 +282,7 @@ class StrictVersionConstraintsFeatureInteractionIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 constraint('org:bar:{strictly 1.0}', 'org:bar:2.0').byConstraint().forced()
                 project(':foo', 'test:foo:') {
                     variant('conf')
@@ -330,7 +330,7 @@ class StrictVersionConstraintsFeatureInteractionIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:{strictly 1.0}', 'org:foo:1.0')
                 module('org:bar:1.0') {
                     edge('org:old:2.0', 'org:foo:1.0').selectedByRule("better foo than old").byAncestor()
@@ -395,7 +395,7 @@ class StrictVersionConstraintsFeatureInteractionIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 constraint('org:foo:{strictly 1.0}', 'org:foo:1.0')
                 module('org:bar:1.0') {
                     edge("org:foo:2.2", 'org:foo:1.0') {
@@ -451,7 +451,7 @@ class StrictVersionConstraintsFeatureInteractionIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 constraint('org:foo:{strictly 1.0}', 'org:foo:0.11').byConstraint()
                 module('org:bar:1.0') {
                     edge('org:foo:2.0', 'org:foo:0.11').selectedByRule('because I can')
@@ -504,7 +504,7 @@ class StrictVersionConstraintsFeatureInteractionIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 edge('org:foo:{strictly 1.0}', 'org:new:1.0').selectedByRule()
                 module('org:bar:1.0') {
                     module('org:foo:2.0')

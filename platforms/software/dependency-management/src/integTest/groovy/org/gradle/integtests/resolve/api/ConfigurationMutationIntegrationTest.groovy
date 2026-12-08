@@ -234,7 +234,7 @@ class ConfigurationMutationIntegrationTest extends AbstractDependencyResolutionT
         succeeds ":checkDeps"
 
         resolve.expectGraph {
-            root(":", "org.test:root:1.1", closure)
+            root(closure)
         }
     }
 
@@ -285,7 +285,7 @@ class ConfigurationMutationIntegrationTest extends AbstractDependencyResolutionT
         // relying on default dependency
         succeeds(":consumer:checkDeps")
         resolve.expectGraph(":consumer") {
-            root(":consumer", "root:consumer:") {
+            root {
                 project(":producer", "root:producer:") {
                     module("org:explicit-dependency:3.4")
                     module("org:added-dependency:3.4")
@@ -347,7 +347,7 @@ class ConfigurationMutationIntegrationTest extends AbstractDependencyResolutionT
         expect:
         succeeds ":checkDeps"
         resolve.expectGraph {
-            root(":", "org.test:root:1.1") {
+            root {
                 edge("org.test:producer:1.0", ":producer", "org.test:producer:1.0") {
                     compositeSubstitute()
                     module("org:explicit-dependency:3.4")

@@ -27,7 +27,6 @@ class JavaPlatformResolveIntegrationTest extends AbstractHttpDependencyResolutio
 
     def setup() {
         settingsFile << """
-            rootProject.name = 'test'
             gradle.lifecycle.beforeProject {
                 repositories {
                     maven { url = "${mavenHttpRepo.uri}" }
@@ -68,7 +67,7 @@ class JavaPlatformResolveIntegrationTest extends AbstractHttpDependencyResolutio
 
         then:
         resolve.expectGraph {
-            root(":", "org.test:test:1.9") {
+            root {
                 project(":platform", "org.test:platform:1.9") {
                     variant("apiElements", ['org.gradle.usage': 'java-api', 'org.gradle.category': 'platform'])
                     constraint("org:foo:1.1")
@@ -113,7 +112,7 @@ class JavaPlatformResolveIntegrationTest extends AbstractHttpDependencyResolutio
 
         then:
         resolve.expectGraph {
-            root(":", "org.test:test:1.9") {
+            root {
                 project(":platform", "org.test:platform:1.9") {
                     variant("runtimeElements", ['org.gradle.usage': 'java-runtime', 'org.gradle.category': 'platform'])
                     constraint("org:foo:1.1")
@@ -191,7 +190,7 @@ class JavaPlatformResolveIntegrationTest extends AbstractHttpDependencyResolutio
 
         then:
         resolve.expectGraph {
-            root(":", "org.test:test:1.9") {
+            root {
                 project(":platform", "org.test:platform:1.9") {
                     variant("enforcedApiElements", ['org.gradle.usage': 'java-api', 'org.gradle.category': 'enforced-platform'])
                     constraint("org:foo:1.1")
@@ -279,7 +278,7 @@ class JavaPlatformResolveIntegrationTest extends AbstractHttpDependencyResolutio
 
         then:
         resolve.expectGraph {
-            root(':', 'org.test:test:1.9') {
+            root {
                 if (platform == "project(':platform')") {
                     project(":platform", "org.test:platform:1.9") {
                         variant("runtimeElements", ['org.gradle.usage': 'java-runtime', 'org.gradle.category': 'platform'])

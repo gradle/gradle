@@ -19,6 +19,8 @@ import com.google.common.collect.ImmutableSet;
 import org.gradle.api.artifacts.ResolvedArtifact;
 import org.gradle.api.artifacts.ResolvedDependency;
 import org.gradle.api.artifacts.UnresolvedDependency;
+import org.gradle.api.artifacts.ModuleVersionIdentifier;
+import org.gradle.api.internal.artifacts.DefaultModuleVersionIdentifier;
 import org.gradle.api.internal.artifacts.DefaultResolvedDependency;
 import org.gradle.api.internal.artifacts.configurations.ResolutionHost;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.artifact.ArtifactSelectionSpec;
@@ -120,6 +122,13 @@ public class DefaultLenientConfiguration implements LenientConfigurationInternal
         }
     }
 
+    /**
+     * The placeholder module version ID for nodes which do not declare one, to return from
+     * LenientConfiguration and ResolvedConfiguration APIs that require one.
+     */
+    private static final ModuleVersionIdentifier PLACEHOLDER_MVID =
+        DefaultModuleVersionIdentifier.newId("unspecified", "unspecified", "unspecified");
+
     private DefaultResolvedDependency buildRoot() {
         GraphStructure structure = graphStructureSupplier.get();
         GraphStructure.Nodes nodes = structure.nodes();
@@ -131,9 +140,10 @@ public class DefaultLenientConfiguration implements LenientConfigurationInternal
         for (int i = 0; i < nodes.count(); i++) {
             int owner = nodes.owner(i);
             ResolvedArtifactSet artifacts = artifactsByNodeId.getArtifactsWithId(i);
+            ModuleVersionIdentifier moduleVersionId = components.moduleVersionId(owner);
             DefaultResolvedDependency node = new DefaultResolvedDependency(
                 nodes.variantName(i),
-                components.moduleVersionId(owner),
+                moduleVersionId != null ? moduleVersionId : PLACEHOLDER_MVID,
                 buildOperationExecutor,
                 resolutionHost
             );

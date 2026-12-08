@@ -59,7 +59,7 @@ class ProjectDependenciesAttributesIntegrationTest extends AbstractIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(':dep', "test:dep:unspecified") {
                     variant "${color}Variant", [color: color]
                     noArtifacts()
@@ -122,7 +122,7 @@ class ProjectDependenciesAttributesIntegrationTest extends AbstractIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(':dep', "test:dep:unspecified") {
                     variant "redVariant", [color: 'red']
                     noArtifacts()
@@ -191,7 +191,7 @@ class ProjectDependenciesAttributesIntegrationTest extends AbstractIntegrationSp
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(":producer", "org:producer:unspecified") {
                     variant("libraryElements", ["org.gradle.category": "library", "org.gradle.usage": "java-api"])
                     artifact(name: "library", type: "jar", fileName: "library.jar")

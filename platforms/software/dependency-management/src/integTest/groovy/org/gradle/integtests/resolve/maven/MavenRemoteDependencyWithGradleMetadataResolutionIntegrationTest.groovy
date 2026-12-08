@@ -72,7 +72,7 @@ class MavenRemoteDependencyWithGradleMetadataResolutionIntegrationTest extends A
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2")
             }
         }
@@ -83,7 +83,7 @@ class MavenRemoteDependencyWithGradleMetadataResolutionIntegrationTest extends A
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2")
             }
         }
@@ -99,7 +99,7 @@ class MavenRemoteDependencyWithGradleMetadataResolutionIntegrationTest extends A
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2")
             }
         }
@@ -135,7 +135,7 @@ class MavenRemoteDependencyWithGradleMetadataResolutionIntegrationTest extends A
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2")
             }
         }
@@ -146,7 +146,7 @@ class MavenRemoteDependencyWithGradleMetadataResolutionIntegrationTest extends A
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2")
             }
         }
@@ -161,7 +161,7 @@ class MavenRemoteDependencyWithGradleMetadataResolutionIntegrationTest extends A
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2")
             }
         }
@@ -746,7 +746,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2")
             }
         }
@@ -794,7 +794,7 @@ Required by:
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("test:a:1.2")
             }
         }

@@ -94,7 +94,7 @@ class PublishedCapabilitiesIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('cglib:cglib-nodep:3.2.4', 'cglib:cglib:3.2.5')
                     .byConflictResolution(reason)
                 module('cglib:cglib:3.2.5')
@@ -285,7 +285,7 @@ class PublishedCapabilitiesIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:testA:1.0', 'org:testB:1.0')
                     .byConflictResolution('latest version of capability org:cap')
                 module('org:testB:1.0')
@@ -376,7 +376,7 @@ class PublishedCapabilitiesIntegrationTest extends AbstractModuleDependencyResol
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 if (expected == 'testB') {
                     edge('org:testA:1.0', "org:$expected:1.0")
                         .byConflictResolution("On capability org:cap prefers module $expected")

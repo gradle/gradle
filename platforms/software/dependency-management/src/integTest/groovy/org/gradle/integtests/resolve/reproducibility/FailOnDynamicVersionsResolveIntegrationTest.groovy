@@ -62,7 +62,7 @@ class FailOnDynamicVersionsResolveIntegrationTest extends AbstractModuleDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 project(":other", "test:other:unspecified") {
                     variant('default')
                     noArtifacts()
@@ -223,7 +223,7 @@ class FailOnDynamicVersionsResolveIntegrationTest extends AbstractModuleDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:test:1.0', 'org:test:1.1') {
                     byConflictResolution("between versions 1.1 and 1.0")
                     module('org:transitive:1.0')
@@ -274,7 +274,7 @@ class FailOnDynamicVersionsResolveIntegrationTest extends AbstractModuleDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge('org:test:[1.0, 2.0[', 'org:test:1.1')
                 module('org:testB:1.0') {
                     module('org:test:1.1')

@@ -63,6 +63,9 @@ class ResolutionResultApiIntegrationTest extends AbstractDependencyResolutionTes
                         else if(it.id instanceof ProjectComponentIdentifier) {
                             println it.moduleVersion.name + ":" + it.moduleVersion.version + " " + it.selectionReason
                         }
+                        else if(it.id instanceof RootComponentIdentifier) {
+                            println "root: " + it.selectionReason
+                        }
                     }
                 }
             }
@@ -73,7 +76,7 @@ class ResolutionResultApiIntegrationTest extends AbstractDependencyResolutionTes
 
         then:
         output.contains """
-cool-project:5.0 root
+root: root
 foo:1.0 between versions 1.0 and 0.5
 leaf:2.0 forced
 bar:1.0 requested
@@ -298,7 +301,7 @@ baz:1.0 requested
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.test:a:1.0:runtime') {
                     edge('org.test:leaf:0.9', 'org.test:leaf:1.1')
                         .byConflictResolution("between versions 1.1 and 1.0") // conflict with the version requested by 'b'
@@ -1047,10 +1050,14 @@ project ':producer' (testFixturesRuntimeElements)
 
                     def otherDependency = otherDependencies[0]
                     assert otherDependency instanceof ResolvedDependencyResult
-                    assert otherDependency.selected == rootComponent
+
+                    def rootProjectComponent = otherDependency.selected
+                    assert rootProjectComponent != rootComponent
+                    assert rootProjectComponent.id instanceof ProjectComponentIdentifier
+                    assert rootProjectComponent.id.projectPath == ":"
 
                     def runtimeElements = otherDependency.resolvedVariant
-                    def runtimeElementsDependencies = rootComponent.getDependenciesForVariant(runtimeElements)
+                    def runtimeElementsDependencies = rootProjectComponent.getDependenciesForVariant(runtimeElements)
 
                     assert runtimeElementsDependencies.size() == 1
                     assert runtimeElementsDependencies[0].selected == otherComponent
@@ -1107,6 +1114,7 @@ project ':producer' (testFixturesRuntimeElements)
                     val displayName = when (val owner = variant.owner) {
                         is ProjectComponentIdentifier -> "\${owner.buildTreePath}:\${variant.displayName}"
                         is ModuleComponentIdentifier -> "\${owner.displayName}:\${variant.displayName}"
+                        is RootComponentIdentifier -> "root:\${variant.displayName}"
                         else -> error("Unknown component type")
                     }
                     "\$displayName\\n"
@@ -1116,7 +1124,7 @@ project ':producer' (testFixturesRuntimeElements)
         """
 
         def expected = """
-::testRuntimeClasspath
+root:testRuntimeClasspath
 org:foo:1.0:runtime
 :other:runtimeElements
 ::testFixturesRuntimeElements

@@ -20,10 +20,6 @@ import org.gradle.integtests.fixtures.resolve.ResolveTestFixture
 import spock.lang.Issue
 
 class IvyDynamicRevisionMultiRepoResolveIntegrationTest extends AbstractDependencyResolutionTest {
-    def setup() {
-        settingsFile << "rootProject.name = 'test' "
-    }
-
     @Issue("GRADLE-2502")
     def "can resolve dynamic version from different repositories"() {
         given:
@@ -59,7 +55,7 @@ class IvyDynamicRevisionMultiRepoResolveIntegrationTest extends AbstractDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:projectA:latest.milestone", "org.test:projectA:1.1") {
                     notRequested()
                     byReason("didn't match version 1.2")
@@ -73,7 +69,7 @@ class IvyDynamicRevisionMultiRepoResolveIntegrationTest extends AbstractDependen
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.test:projectA:latest.milestone", "org.test:projectA:1.3")
             }
         }

@@ -395,26 +395,26 @@ class CompositeBuildDependencyCycleIntegrationTest extends AbstractCompositeBuil
      \\--- :buildB:b (*)""")
     }
 
-    def "declaring a dependency on the resolving project's module coordinates without a substitution is deprecated"() {
+    def "declaring a dependency on the resolving project's module coordinates without a substitution resolves from repositories"() {
         given:
         dependency(buildA, "org.test:buildB:1.0")
         dependency(buildB, "org.test:buildA:1.0")
 
-        buildA.buildFile << """
-            ${mavenTestRepository()}
-        """
+        mavenRepo.module("org.test", "buildA", "1.0")
+            .adhocVariants()
+            .variant("graphElements", ["org.gradle.category": "no-build-deps"])
+            .withModuleMetadata()
+            .publish()
 
         when:
-        executer.expectDocumentedDeprecationWarning("Depending on the current project by its module coordinates has been deprecated. Starting with Gradle 10, this dependency will be resolved from repositories instead. To continue resolving to the current project, use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
         resolveSucceeds(":checkGraph")
 
         then:
         checkGraph {
             edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0") {
                 compositeSubstitute()
-                edge("org.test:buildA:1.0", ":", "org.test:buildA:1.0") {
+                module("org.test:buildA:1.0") {
                     variant("graphElements")
-                    edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0")
                 }
             }
         }
@@ -444,6 +444,7 @@ class CompositeBuildDependencyCycleIntegrationTest extends AbstractCompositeBuil
                 compositeSubstitute()
                 edge("org.test:buildA:1.0", ":", "org.test:buildA:1.0") {
                     variant("graphElements")
+                    selectedByRule()
                     edge("org.test:buildB:1.0", ":buildB", "org.test:buildB:1.0")
                 }
             }
@@ -461,7 +462,7 @@ class CompositeBuildDependencyCycleIntegrationTest extends AbstractCompositeBuil
 
     void checkGraph(@DelegatesTo(ResolveTestFixture.NodeBuilder) Closure closure) {
         resolve.expectGraph(":") {
-            root(":", "org.test:buildA:1.0", closure)
+            root(closure)
         }
     }
 }

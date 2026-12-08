@@ -37,12 +37,6 @@ class IvyHttpRepoResolveIntegrationTest extends AbstractIvyRemoteRepoResolveInte
         return server
     }
 
-    def setup() {
-        settingsFile """
-            rootProject.name = 'test'
-        """
-    }
-
     void "fails when configured with AwsCredentials"() {
         given:
         def remoteIvyRepo = server.remoteIvyRepo
@@ -117,7 +111,7 @@ class IvyHttpRepoResolveIntegrationTest extends AbstractIvyRemoteRepoResolveInte
         progressLogger.downloadProgressLogged(dep.ivy.uri)
         progressLogger.downloadProgressLogged(dep.jar.uri)
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:projectA:1.2")
             }
         }
@@ -128,7 +122,7 @@ class IvyHttpRepoResolveIntegrationTest extends AbstractIvyRemoteRepoResolveInte
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:projectA:1.2")
             }
         }
@@ -184,7 +178,7 @@ class IvyHttpRepoResolveIntegrationTest extends AbstractIvyRemoteRepoResolveInte
         then:
         succeeds('checkDeps')
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:projectA:1.0")
             }
         }
