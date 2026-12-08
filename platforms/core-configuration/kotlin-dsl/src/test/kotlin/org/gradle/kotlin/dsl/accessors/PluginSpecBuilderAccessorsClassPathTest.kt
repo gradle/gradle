@@ -99,6 +99,7 @@ class PluginSpecBuilderAccessorsClassPathTest : TestWithClassPath() {
                     pluginDescriptorEntryFor("white space", "a.B"),
                     pluginDescriptorEntryFor(".leading-dot", "a.B"),
                     pluginDescriptorEntryFor("double..dot", "a.B"),
+                    "META-INF/gradle-plugins/hidden/nested-plugin.properties" to "implementation-class=a.B".toByteArray(),
                     "META-INF/gradle-plugins/.properties" to "implementation-class=a.B".toByteArray(),
                     "META-INF/gradle-plugins/no-class.properties" to ByteArray(0),
                     "META-INF/gradle-plugins/bad-escape.properties" to "implementation-class=a.\\uZZZZ".toByteArray(),
