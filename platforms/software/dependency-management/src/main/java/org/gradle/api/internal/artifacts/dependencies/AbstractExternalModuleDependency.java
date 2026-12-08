@@ -25,11 +25,11 @@ import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.MutableVersionConstraint;
 import org.gradle.api.artifacts.VersionConstraint;
 import org.gradle.api.artifacts.capability.FeatureCapabilitySelector;
-import org.gradle.api.artifacts.capability.SpecificCapabilitySelector;
+import org.gradle.api.artifacts.capability.ModuleCapabilitySelector;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier;
 import org.gradle.api.internal.artifacts.ModuleVersionSelectorStrictSpec;
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector;
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector;
 import org.gradle.internal.component.external.model.DefaultImmutableCapability;
 import org.jspecify.annotations.Nullable;
 
@@ -131,8 +131,8 @@ public abstract class AbstractExternalModuleDependency extends AbstractModuleDep
     public List<Capability> getRequestedCapabilities() {
         return getCapabilitySelectors().stream()
             .map(c -> {
-                if (c instanceof SpecificCapabilitySelector) {
-                    return ((DefaultSpecificCapabilitySelector) c).getBackingCapability();
+                if (c instanceof ModuleCapabilitySelector) {
+                    return ((DefaultModuleCapabilitySelector) c).getBackingCapability();
                 } else if (c instanceof FeatureCapabilitySelector) {
                     return new DefaultImmutableCapability(
                         getGroup(),

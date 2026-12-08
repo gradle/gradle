@@ -18,9 +18,9 @@ package org.gradle.api.internal.artifacts
 
 import org.gradle.api.artifacts.ModuleIdentifier
 import org.gradle.api.artifacts.MutableVersionConstraint
-import org.gradle.api.artifacts.capability.SpecificCapabilitySelector
+import org.gradle.api.artifacts.capability.ModuleCapabilitySelector
 import org.gradle.api.internal.artifacts.capability.CapabilitySelectorSerializer
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector
 import org.gradle.api.internal.artifacts.dependencies.DefaultMutableVersionConstraint
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.DesugaredAttributeContainerSerializer
 import org.gradle.api.internal.attributes.ImmutableAttributes
@@ -76,7 +76,7 @@ class ModuleComponentSelectorSerializerTest extends SerializerSpec {
         return constraint
     }
 
-    private static SpecificCapabilitySelector capability(String name) {
-        return new DefaultSpecificCapabilitySelector(new DefaultImmutableCapability("test", name, "1"))
+    private static ModuleCapabilitySelector capability(String name) {
+        return new DefaultModuleCapabilitySelector(new DefaultImmutableCapability("test", name, "1"))
     }
 }

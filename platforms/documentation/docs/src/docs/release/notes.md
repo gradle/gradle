@@ -157,14 +157,14 @@ See the [`settingsEvaluated`](userguide/build_lifecycle.html#settings_evaluated)
 A consumer requests capabilities from a dependency with [`requireFeature`](javadoc/org/gradle/api/artifacts/ModuleDependencyCapabilitiesHandler.html#requireFeature(java.lang.String)), `requireCapability`, or wrapper APIs such as `testFixtures(project(":lib"))`.
 `ModuleDependency.getCapabilitySelectors()` and `ComponentSelector.getCapabilitySelectors()` return these requests as `CapabilitySelector` instances.
 
-The new [`FeatureCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/FeatureCapabilitySelector.html) and [`SpecificCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/SpecificCapabilitySelector.html) types tell you which kind of request each one is:
+The new [`FeatureCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/FeatureCapabilitySelector.html) and [`ModuleCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/ModuleCapabilitySelector.html) types tell you which kind of request each one is:
 
 ```kotlin
 configurations.implementation.get().dependencies.forEach { dependency ->
     (dependency as? ModuleDependency)?.capabilitySelectors?.forEach { selector ->
         when (selector) {
             is FeatureCapabilitySelector -> println("feature ${selector.featureName}")
-            is SpecificCapabilitySelector -> println("capability ${selector.group}:${selector.name}")
+            is ModuleCapabilitySelector -> println("capability ${selector.group}:${selector.name}")
         }
     }
 }

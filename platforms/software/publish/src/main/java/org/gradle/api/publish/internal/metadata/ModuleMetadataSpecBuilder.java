@@ -30,7 +30,7 @@ import org.gradle.api.artifacts.PublishArtifact;
 import org.gradle.api.artifacts.VersionConstraint;
 import org.gradle.api.artifacts.capability.CapabilitySelector;
 import org.gradle.api.artifacts.capability.FeatureCapabilitySelector;
-import org.gradle.api.artifacts.capability.SpecificCapabilitySelector;
+import org.gradle.api.artifacts.capability.ModuleCapabilitySelector;
 import org.gradle.api.attributes.Attribute;
 import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.api.capabilities.Capability;
@@ -337,11 +337,11 @@ public class ModuleMetadataSpecBuilder {
         ModuleMetadataSpec.DependencyCoordinates componentCoordinates,
         CapabilitySelector capabilitySelector
     ) {
-        if (capabilitySelector instanceof SpecificCapabilitySelector) {
-            SpecificCapabilitySelector specificSelector = (SpecificCapabilitySelector) capabilitySelector;
+        if (capabilitySelector instanceof ModuleCapabilitySelector) {
+            ModuleCapabilitySelector moduleSelector = (ModuleCapabilitySelector) capabilitySelector;
             return new ModuleMetadataSpec.Capability(
-                specificSelector.getGroup(),
-                specificSelector.getName(),
+                moduleSelector.getGroup(),
+                moduleSelector.getName(),
                 null
             );
         } else if (capabilitySelector instanceof FeatureCapabilitySelector) {

@@ -30,7 +30,7 @@ import org.gradle.api.component.ComponentWithVariants
 import org.gradle.api.component.SoftwareComponentVariant
 import org.gradle.api.internal.artifacts.DefaultExcludeRule
 import org.gradle.api.internal.artifacts.DefaultModuleVersionIdentifier
-import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector
+import org.gradle.api.internal.artifacts.capability.DefaultModuleCapabilitySelector
 import org.gradle.api.internal.artifacts.dependencies.DefaultDependencyArtifact
 import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint
 import org.gradle.api.internal.artifacts.dependencies.DefaultMutableVersionConstraint
@@ -350,7 +350,7 @@ class GradleModuleMetadataWriterTest extends Specification {
         d8.versionConstraint >> requires("v1")
         d8.transitive >> true
         d8.attributes >> ImmutableAttributes.EMPTY
-        d8.capabilitySelectors >> ([new DefaultSpecificCapabilitySelector(new DefaultImmutableCapability("org", "test", "1"))] as Set)
+        d8.capabilitySelectors >> ([new DefaultModuleCapabilitySelector(new DefaultImmutableCapability("org", "test", "1"))] as Set)
 
         def v1 = Stub(UsageContext)
         v1.name >> "v1"
