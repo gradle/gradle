@@ -16,9 +16,9 @@
 
 package org.gradle.internal.problems.impl;
 
-import org.gradle.initialization.ClassLoaderScopeRegistryListenerManager;
 import org.gradle.internal.problems.BoundedCallerStackCapturer;
 import org.gradle.internal.problems.ProblemLocationAnalyzer;
+import org.gradle.internal.problems.RegisteredScripts;
 import org.gradle.internal.service.Provides;
 import org.gradle.internal.service.ServiceRegistration;
 import org.gradle.internal.service.ServiceRegistrationProvider;
@@ -43,11 +43,6 @@ public class ProblemsImplServices extends AbstractGradleModuleServices {
     }
 
     private static class BuildSessionServices implements ServiceRegistrationProvider {
-        @Provides
-        RegisteredScripts createRegisteredScripts(ClassLoaderScopeRegistryListenerManager listenerManager) {
-            return new DefaultRegisteredScripts(listenerManager);
-        }
-
         @Provides
         ProblemLocationAnalyzer createProblemLocationAnalyzer(RegisteredScripts registeredScripts) {
             return new DefaultProblemLocationAnalyzer(registeredScripts);

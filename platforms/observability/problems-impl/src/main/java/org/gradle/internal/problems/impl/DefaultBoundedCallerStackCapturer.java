@@ -18,6 +18,7 @@ package org.gradle.internal.problems.impl;
 
 import com.google.common.annotations.VisibleForTesting;
 import org.gradle.internal.problems.BoundedCallerStackCapturer;
+import org.gradle.internal.problems.RegisteredScripts;
 import org.gradle.internal.problems.failure.InternalStackTraceClassifier;
 import org.jspecify.annotations.Nullable;
 

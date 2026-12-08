@@ -14,23 +14,21 @@
  * limitations under the License.
  */
 
-package org.gradle.internal.problems.impl;
+package org.gradle.internal.problems;
 
-import org.gradle.initialization.ClassLoaderScopeOrigin;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Resolves a source file name back to the build script registered under it.
  */
 @ServiceScope(Scope.BuildSession.class)
-@NullMarked
-interface RegisteredScripts {
+public interface RegisteredScripts {
 
     /**
      * The script registered under the given source file name, or {@code null} if none is.
      */
-    ClassLoaderScopeOrigin.@Nullable Script scriptFor(String fileName);
+    @Nullable
+    RegisteredScript scriptFor(String fileName);
 }
