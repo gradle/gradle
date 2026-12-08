@@ -57,6 +57,18 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[plugin_changes_10]]
+== Plugin changes
+
+[[lowest_supported_kotlin_gradle_plugin_version_change_10]]
+=== Lowest supported Kotlin Gradle Plugin version change
+
+Starting with Gradle 10.0.0, the minimum supported Kotlin Gradle Plugin version is 2.4.20.
+Earlier versions are no longer supported as they rely on Gradle features that have been removed.
+For example, the Kotlin Multiplatform plugin fails because the <<removal_of_build_needed_build_dependents_tasks,`buildNeeded` and `buildDependents` tasks>> no longer exist.
+
+For Gradle 9.x, the minimum supported version was 2.0.0.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 

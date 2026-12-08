@@ -112,16 +112,6 @@ class KotlinGradlePluginVersions {
         version ==~ /.+-\d+$/
     }
 
-    static final VersionNumber KOTLIN_2_0_0 = VersionNumber.parse('2.0.0')
-    static final VersionNumber KOTLIN_2_0_20 = VersionNumber.parse('2.0.20')
-    static final VersionNumber KOTLIN_2_1_0 = VersionNumber.parse('2.1.0')
-    static final VersionNumber KOTLIN_2_1_20 = VersionNumber.parse('2.1.20')
-    static final VersionNumber KOTLIN_2_1_21 = VersionNumber.parse('2.1.21')
-    static final VersionNumber KOTLIN_2_2_0 = VersionNumber.parse('2.2.0')
-    static final VersionNumber KOTLIN_2_3_0 = VersionNumber.parse('2.3.0')
-    static final VersionNumber KOTLIN_2_3_20 = VersionNumber.parse('2.3.20')
-    static final VersionNumber KOTLIN_2_3_21 = VersionNumber.parse('2.3.21')
-    static final VersionNumber KOTLIN_2_4_0 = VersionNumber.parse('2.4.0')
     static final VersionNumber KOTLIN_2_4_20 = VersionNumber.parse('2.4.20')
     static final VersionNumber KOTLIN_2_5_0 = VersionNumber.parse('2.5.0')
 
@@ -158,21 +148,6 @@ class KotlinGradlePluginVersions {
     }
 
     static JavaVersion getMaximumJavaVersionFor(VersionNumber kotlinVersion) {
-        if (kotlinVersion.baseVersion < KOTLIN_2_0_0) {
-            return JavaVersion.VERSION_21
-        }
-        if (kotlinVersion.baseVersion < KOTLIN_2_1_20) {
-            return JavaVersion.VERSION_22
-        }
-        if (kotlinVersion.baseVersion < KOTLIN_2_2_0) {
-            return JavaVersion.VERSION_23
-        }
-        if (kotlinVersion.baseVersion < KOTLIN_2_3_0) {
-            return JavaVersion.VERSION_24
-        }
-        if (kotlinVersion.baseVersion < KOTLIN_2_4_0) {
-            return JavaVersion.VERSION_25
-        }
         if (kotlinVersion.baseVersion < KOTLIN_2_5_0) {
             return JavaVersion.VERSION_26
         }

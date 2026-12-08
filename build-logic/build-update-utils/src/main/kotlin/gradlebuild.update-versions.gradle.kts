@@ -37,7 +37,7 @@ val updateAgpVersions = tasks.register<UpdateAgpVersions>("updateAgpVersions") {
 
 val updateKotlinVersions = tasks.register<UpdateKotlinVersions>("updateKotlinVersions") {
     comment = " Generated - Update by running `./gradlew updateKotlinVersions`"
-    minimumSupported = "2.0.0"
+    minimumSupported = "2.4.20"
     propertiesFile = layout.projectDirectory.file("gradle/dependency-management/kotlin-versions.properties")
     compatibilityDocFile = layout.projectDirectory.file("platforms/documentation/docs/src/docs/userguide/releases/compatibility.adoc")
 }
