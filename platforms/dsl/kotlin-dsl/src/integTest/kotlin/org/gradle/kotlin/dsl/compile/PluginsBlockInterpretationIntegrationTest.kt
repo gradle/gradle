@@ -75,4 +75,79 @@ class PluginsBlockInterpretationIntegrationTest : AbstractCompileAvoidanceIntegr
             .assertBuildScriptClasspathCompiled()
             .assertOutputContains("convention applied")
     }
+
+    @Test
+    fun `compiled plugins block resolves core plugin accessor to root package extension of the same name`() {
+        withRootPackageJavaAccessorInBuildSrc()
+        withUniqueScript(
+            """
+            plugins {
+                java.apply(1 == 1)
+            }
+            """
+        )
+
+        configureProject("conventionTask")
+            .assertBuildScriptClasspathCompiled()
+            .assertOutputContains("convention applied")
+    }
+
+    @Test
+    fun `plugins block with core plugin accessor honors root package extension of the same name`() {
+        withRootPackageJavaAccessorInBuildSrc()
+        withUniqueScript(
+            """
+            plugins {
+                java
+            }
+            """
+        )
+
+        configureProject("conventionTask")
+            .assertOutputContains("convention applied")
+    }
+
+    @Test
+    fun `plugins block with core plugin accessor is applied without compiling it when buildSrc has root package precompiled script plugins`() {
+        withKotlinDslPluginInBuildSrc()
+        withFile(
+            "buildSrc/src/main/kotlin/my-convention.gradle.kts",
+            """
+            tasks.register("conventionTask")
+            """
+        )
+        withUniqueScript(
+            """
+            plugins {
+                `java-library`
+            }
+            """
+        )
+
+        configureProject("help")
+            .assertBuildScriptClasspathCompilationAvoided()
+    }
+
+    private
+    fun withRootPackageJavaAccessorInBuildSrc() {
+        withKotlinDslPluginInBuildSrc()
+        withFile(
+            "buildSrc/src/main/kotlin/my-convention.gradle.kts",
+            """
+            tasks.register("conventionTask") {
+                doLast { println("convention applied") }
+            }
+            """
+        )
+        withFile(
+            "buildSrc/src/main/kotlin/JavaAccessor.kt",
+            """
+            import org.gradle.plugin.use.PluginDependenciesSpec
+            import org.gradle.plugin.use.PluginDependencySpec
+
+            val PluginDependenciesSpec.java: PluginDependencySpec
+                get() = id("my-convention")
+            """
+        )
+    }
 }

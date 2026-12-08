@@ -259,7 +259,7 @@ class SimplifiedKotlinScriptEvaluator(
         override val implicitImports: List<String>
             get() = ImplicitImports(DefaultImportsReader(RuntimeApiInfo(InterpreterHost::class.java.classLoader))).list
 
-        override val corePluginIds = testCorePluginIds
+        override fun corePluginIdsFor(classLoaderScope: ClassLoaderScope) = testCorePluginIds
 
         override val compilerOptions: KotlinCompilerOptions
             get() = KotlinCompilerOptions()

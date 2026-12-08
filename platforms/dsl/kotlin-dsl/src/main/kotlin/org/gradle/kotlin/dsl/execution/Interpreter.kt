@@ -148,7 +148,10 @@ class Interpreter(val host: Host, val buildOperationRunner: BuildOperationRunner
 
         val implicitImports: List<String>
 
-        val corePluginIds: CorePluginIds
+        /**
+         * Core plugin ids whose accessors a `plugins` block compiled against [classLoaderScope] resolves to.
+         */
+        fun corePluginIdsFor(classLoaderScope: ClassLoaderScope): CorePluginIds
 
         val compilerOptions: KotlinCompilerOptions
 
@@ -294,6 +297,7 @@ class Interpreter(val host: Host, val buildOperationRunner: BuildOperationRunner
             programKind,
             programTarget,
             host.compilationClassPathOf(targetScope.parent),
+            host.corePluginIdsFor(targetScope.parent),
             stage1BlocksAccessorsClassPath,
             scriptHost.metadataCompatibilityChecker
         )
@@ -318,6 +322,7 @@ class Interpreter(val host: Host, val buildOperationRunner: BuildOperationRunner
         programKind: ProgramKind,
         programTarget: ProgramTarget,
         compilationClassPath: ClassPath,
+        corePluginIds: CorePluginIds,
         stage1BlocksAccessorsClassPath: ClassPath,
         metadataCompatibilityChecker: KotlinMetadataCompatibilityChecker
     ): File = host.cachedDirFor(
@@ -339,7 +344,7 @@ class Interpreter(val host: Host, val buildOperationRunner: BuildOperationRunner
                 ProgramParser.parse(programSource, programKind, programTarget)
 
             val residualProgram = program.map(
-                PartialEvaluator(programKind, programTarget, host.corePluginIds)::reduce
+                PartialEvaluator(programKind, programTarget, corePluginIds)::reduce
             )
 
             scriptSource.withLocationAwareExceptionHandling {

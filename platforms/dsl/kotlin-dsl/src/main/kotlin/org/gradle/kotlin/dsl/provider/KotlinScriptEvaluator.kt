@@ -81,6 +81,7 @@ import org.gradle.plugin.use.internal.PluginRequestApplicator
 import java.io.File
 import java.nio.file.Path
 import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
 
 
 @ServiceScope(Scope.Build::class)
@@ -353,9 +354,19 @@ class StandardKotlinScriptEvaluator(
         override val implicitImports: List<String>
             get() = this@StandardKotlinScriptEvaluator.implicitImports.list
 
-        override val corePluginIds = CorePluginIds { pluginId ->
-            corePluginRegistry.lookup(DefaultPluginId.unvalidated(pluginId)) != null
+        override fun corePluginIdsFor(classLoaderScope: ClassLoaderScope) = CorePluginIds { pluginId ->
+            !hasRootPackagePluginAccessors(classLoaderScope)
+                && corePluginRegistry.lookup(DefaultPluginId.unvalidated(pluginId)) != null
         }
+
+        private
+        val rootPackagePluginAccessorsByScope = ConcurrentHashMap<ClassLoaderScope, Boolean>()
+
+        private
+        fun hasRootPackagePluginAccessors(classLoaderScope: ClassLoaderScope): Boolean =
+            rootPackagePluginAccessorsByScope.computeIfAbsent(classLoaderScope) {
+                declaresRootPackagePluginAccessors(classPathProvider.exportClassPathFromHierarchyOf(it))
+            }
     }
 
     private
