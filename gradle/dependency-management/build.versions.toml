@@ -3,7 +3,7 @@
 asciidoctor = "3.0.1"
 bytebuddy = "1.18.17"
 checkstyle = "13.8.0"
-develocity = "4.6.1"
+develocity = "4.6.2"
 flexmark = "0.64.8"
 groovy = "4.0.33"
 hamcrest = "3.0"
