@@ -25,9 +25,6 @@ class MavenVersionRangeResolveIntegrationTest extends AbstractDependencyResoluti
     def resolve = new ResolveTestFixture(testDirectory)
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
         buildFile << """
             plugins {
                 id("jvm-ecosystem")

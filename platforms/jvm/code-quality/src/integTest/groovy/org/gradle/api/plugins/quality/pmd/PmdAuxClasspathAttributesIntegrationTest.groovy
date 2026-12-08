@@ -32,10 +32,6 @@ class PmdAuxClasspathAttributesIntegrationTest extends AbstractIntegrationSpec i
         }
         Assumptions.assumeTrue(higherJvm != null)
 
-        settingsFile << """
-            rootProject.name = "test"
-        """
-
         buildFile << """
             plugins {
                 id("java-library")

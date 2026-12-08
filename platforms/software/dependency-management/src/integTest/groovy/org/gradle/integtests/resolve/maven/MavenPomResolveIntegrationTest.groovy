@@ -23,12 +23,6 @@ import spock.lang.Issue
 class MavenPomResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
     ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
 
-    def setup() {
-        settingsFile """
-            rootProject.name = 'test'
-        """
-    }
-
     def "follows relocation to another group"() {
         given:
         def original = mavenHttpRepo.module("groupA", "projectA", "1.2").publishPom()

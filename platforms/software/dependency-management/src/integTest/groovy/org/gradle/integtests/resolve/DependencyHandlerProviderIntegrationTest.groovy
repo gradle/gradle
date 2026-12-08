@@ -30,9 +30,6 @@ class DependencyHandlerProviderIntegrationTest extends AbstractHttpDependencyRes
     def resolve = new ResolveTestFixture(testDirectory)
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'provider'
-        """
         buildFile << """
             ${mavenCentralRepository()}
 

@@ -37,12 +37,6 @@ class IvyHttpRepoResolveIntegrationTest extends AbstractIvyRemoteRepoResolveInte
         return server
     }
 
-    def setup() {
-        settingsFile """
-            rootProject.name = 'test'
-        """
-    }
-
     void "fails when configured with AwsCredentials"() {
         given:
         def remoteIvyRepo = server.remoteIvyRepo

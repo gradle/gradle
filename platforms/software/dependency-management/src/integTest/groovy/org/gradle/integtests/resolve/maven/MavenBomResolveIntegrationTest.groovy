@@ -29,9 +29,6 @@ class MavenBomResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
     MavenModule moduleA
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'testproject'
-        """
         buildFile << """
             plugins {
                 id("jvm-ecosystem")

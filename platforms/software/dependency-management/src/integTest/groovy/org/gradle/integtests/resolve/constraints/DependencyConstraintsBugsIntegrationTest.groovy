@@ -82,10 +82,6 @@ class DependencyConstraintsBugsIntegrationTest extends AbstractHttpDependencyRes
     }
 
     def "can use a provider to declare a dependency constraint"() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
-
         buildFile << """
             repositories {
                 maven { url = "${mavenHttpRepo.uri}" }
@@ -159,10 +155,6 @@ class DependencyConstraintsBugsIntegrationTest extends AbstractHttpDependencyRes
             }
             .publish()
 
-        settingsFile << """
-            rootProject.name = 'test'
-        """
-
         buildFile << """
             plugins {
                 id("java-library")
@@ -219,7 +211,6 @@ class DependencyConstraintsBugsIntegrationTest extends AbstractHttpDependencyRes
 
         createDirs("producer", "app")
         settingsFile << """
-            rootProject.name = 'test'
             include 'producer', 'app'
         """
 
@@ -279,7 +270,6 @@ class DependencyConstraintsBugsIntegrationTest extends AbstractHttpDependencyRes
         module("upgraded", "1").dependsOn(cycleA1).publish()
 
         settingsFile << """
-            rootProject.name = "test"
             // Otherwise the nodes cut off from the root also deliver their artifacts
             enableFeaturePreview("ENHANCED_GRAPH_ORDERING")
         """
@@ -324,7 +314,6 @@ class DependencyConstraintsBugsIntegrationTest extends AbstractHttpDependencyRes
         module("lib", "1").dependsOn(upgraded2).publish()
 
         settingsFile << """
-            rootProject.name = "test"
             include("substituted")
             // Otherwise the nodes cut off from the root also deliver their artifacts
             enableFeaturePreview("ENHANCED_GRAPH_ORDERING")

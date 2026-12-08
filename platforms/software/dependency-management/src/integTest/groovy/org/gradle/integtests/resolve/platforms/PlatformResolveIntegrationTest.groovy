@@ -26,10 +26,6 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
 
     ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
 
-    def setup() {
-        settingsFile << "rootProject.name = 'test'"
-    }
-
     // When publishing a platform, the Gradle metadata will _not_ contain enforced platforms
     // as those are synthetic platforms generated at runtime. This test is here to make sure
     // this is the case

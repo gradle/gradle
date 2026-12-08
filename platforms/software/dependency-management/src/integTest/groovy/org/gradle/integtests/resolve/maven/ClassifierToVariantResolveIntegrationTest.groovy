@@ -24,9 +24,6 @@ class ClassifierToVariantResolveIntegrationTest extends AbstractHttpDependencyRe
     ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
         buildFile << """
             plugins {
                 id("java-library")

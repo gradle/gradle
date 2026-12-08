@@ -29,9 +29,6 @@ class IvyDynamicRevisionRemoteResolveIntegrationTest extends AbstractHttpDepende
 
     def setup() {
         executer.beforeExecute { withoutExtraRepositories() }
-        settingsFile << """
-            rootProject.name = 'test'
-        """
 
         buildFile << """
             plugins {

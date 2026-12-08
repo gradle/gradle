@@ -24,12 +24,6 @@ class BadPomFileResolveIntegrationTest extends AbstractHttpDependencyResolutionT
     final resolve = new ResolveTestFixture(testDirectory)
     final failedResolve = new ResolveFailureTestFixture(buildFile, "compile")
 
-    def setup() {
-        settingsFile """
-            rootProject.name = 'test'
-        """
-    }
-
     @Issue("https://issues.gradle.org/browse/GRADLE-1005")
     def "can handle self referencing dependency"() {
         given:

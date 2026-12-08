@@ -27,12 +27,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 class DependencyResolveRulesIntegrationTest extends AbstractIntegrationSpec {
     ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
 
-    def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
-    }
-
     /**
      * Test demonstrating current (not necessarily desired) behaviour
      */

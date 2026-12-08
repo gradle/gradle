@@ -27,7 +27,6 @@ class JavaPlatformResolveIntegrationTest extends AbstractHttpDependencyResolutio
 
     def setup() {
         settingsFile << """
-            rootProject.name = 'test'
             gradle.lifecycle.beforeProject {
                 repositories {
                     maven { url = "${mavenHttpRepo.uri}" }

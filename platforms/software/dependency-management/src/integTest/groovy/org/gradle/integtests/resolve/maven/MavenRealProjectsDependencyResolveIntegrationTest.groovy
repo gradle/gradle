@@ -25,12 +25,6 @@ import org.gradle.test.preconditions.TestEnvironmentPreconditions
 class MavenRealProjectsDependencyResolveIntegrationTest extends AbstractDependencyResolutionTest {
     def resolve = new ResolveTestFixture(testDirectory)
 
-    def setup() {
-        settingsFile << """
-            rootProject.name = 'testproject'
-        """
-    }
-
     @Requires(TestEnvironmentPreconditions.Online)
     def "resolves dependencies on real projects"() {
         // Real but ancient projects

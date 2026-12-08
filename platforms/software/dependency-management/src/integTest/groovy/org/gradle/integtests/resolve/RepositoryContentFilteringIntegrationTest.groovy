@@ -24,9 +24,6 @@ import spock.lang.Issue
 class RepositoryContentFilteringIntegrationTest extends AbstractHttpDependencyResolutionTest {
     ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
     def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
         buildFile << """
             configurations {
                 conf

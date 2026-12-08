@@ -23,9 +23,6 @@ class MixedMavenAndIvyModulesIntegrationTest extends AbstractDependencyResolutio
     def resolve = new ResolveTestFixture(testDirectory)
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'testproject'
-        """
         buildFile << """
             plugins {
                 id("jvm-ecosystem")
