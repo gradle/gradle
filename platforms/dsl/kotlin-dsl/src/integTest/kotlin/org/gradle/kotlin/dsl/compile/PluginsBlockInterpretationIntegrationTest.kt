@@ -108,6 +108,40 @@ class PluginsBlockInterpretationIntegrationTest : AbstractCompileAvoidanceIntegr
     }
 
     @Test
+    fun `plugins block with core plugin accessor honors root package extension on Any of the same name`() {
+        withRootPackageAccessorInBuildSrc(
+            """val Any.`java-library`: PluginDependencySpec get() = (this as PluginDependenciesSpec).id("my-convention")"""
+        )
+        withUniqueScript(
+            """
+            plugins {
+                `java-library`
+            }
+            """
+        )
+
+        configureProject("conventionTask")
+            .assertOutputContains("convention applied")
+    }
+
+    @Test
+    fun `plugins block with core plugin accessor honors root package extension on a type parameter of the same name`() {
+        withRootPackageAccessorInBuildSrc(
+            """val <T> T.`java-library`: PluginDependencySpec get() = (this as PluginDependenciesSpec).id("my-convention")"""
+        )
+        withUniqueScript(
+            """
+            plugins {
+                `java-library`
+            }
+            """
+        )
+
+        configureProject("conventionTask")
+            .assertOutputContains("convention applied")
+    }
+
+    @Test
     fun `plugins block with core plugin accessor is applied without compiling it when buildSrc has root package precompiled script plugins`() {
         withKotlinDslPluginInBuildSrc()
         withFile(
@@ -129,7 +163,11 @@ class PluginsBlockInterpretationIntegrationTest : AbstractCompileAvoidanceIntegr
     }
 
     private
-    fun withRootPackageJavaAccessorInBuildSrc() {
+    fun withRootPackageJavaAccessorInBuildSrc() =
+        withRootPackageAccessorInBuildSrc("""val PluginDependenciesSpec.java: PluginDependencySpec get() = id("my-convention")""")
+
+    private
+    fun withRootPackageAccessorInBuildSrc(accessorDeclaration: String) {
         withKotlinDslPluginInBuildSrc()
         withFile(
             "buildSrc/src/main/kotlin/my-convention.gradle.kts",
@@ -140,13 +178,12 @@ class PluginsBlockInterpretationIntegrationTest : AbstractCompileAvoidanceIntegr
             """
         )
         withFile(
-            "buildSrc/src/main/kotlin/JavaAccessor.kt",
+            "buildSrc/src/main/kotlin/PluginAccessor.kt",
             """
             import org.gradle.plugin.use.PluginDependenciesSpec
             import org.gradle.plugin.use.PluginDependencySpec
 
-            val PluginDependenciesSpec.java: PluginDependencySpec
-                get() = id("my-convention")
+            $accessorDeclaration
             """
         )
     }

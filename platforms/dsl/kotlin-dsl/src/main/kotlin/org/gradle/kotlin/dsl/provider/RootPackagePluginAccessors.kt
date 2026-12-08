@@ -22,16 +22,19 @@ import org.gradle.plugin.use.PluginDependenciesSpec
 import org.jetbrains.org.objectweb.asm.ClassReader
 import org.jetbrains.org.objectweb.asm.ClassVisitor
 import org.jetbrains.org.objectweb.asm.MethodVisitor
+import org.jetbrains.org.objectweb.asm.Opcodes.ACC_PUBLIC
 import org.jetbrains.org.objectweb.asm.Opcodes.ACC_STATIC
+import org.jetbrains.org.objectweb.asm.Opcodes.ACC_SYNTHETIC
 import org.jetbrains.org.objectweb.asm.Type
 import java.io.File
 import java.util.jar.JarFile
 
 
 /**
- * Tells whether the root package of [classPath] declares an extension property on [PluginDependenciesSpec].
+ * Tells whether the root package of [classPath] declares an extension property that applies to [PluginDependenciesSpec].
  *
  * Build scripts are in the root package, so such a property takes precedence over a core plugin accessor of the same name.
+ * Besides [PluginDependenciesSpec] itself, this includes receivers that erase to `Object`, such as `Any`, `Any?` or an unbounded type parameter.
  */
 internal
 fun declaresRootPackagePluginAccessors(classPath: ClassPath): Boolean =
@@ -53,7 +56,7 @@ fun declaresRootPackagePluginAccessorsInDirectory(dir: File): Boolean =
 
 private
 fun declaresRootPackagePluginAccessorsInJar(jar: File): Boolean =
-    JarFile(jar).use { jarFile ->
+    JarFile(jar, false).use { jarFile ->
         jarFile.entries().asSequence().any { entry ->
             !entry.isDirectory && '/' !in entry.name && entry.name.endsWith(".class")
                 && declaresPluginAccessor(jarFile.getInputStream(entry).use { it.readBytes() })
@@ -74,13 +77,22 @@ class PluginAccessorClassVisitor : ClassVisitor(ASM_LEVEL) {
     var found = false
 
     override fun visitMethod(access: Int, name: String?, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor? {
-        if (access and ACC_STATIC != 0 && descriptor.startsWith(pluginAccessorDescriptorPrefix)) {
+        if (isVisibleStaticMethod(access) && pluginAccessorDescriptorPrefixes.any(descriptor::startsWith)) {
             found = true
         }
         return null
     }
+
+    /**
+     * Only public, non-synthetic methods can be the getter of an extension property that a build script sees.
+     */
+    private
+    fun isVisibleStaticMethod(access: Int): Boolean =
+        access and ACC_STATIC != 0 && access and ACC_PUBLIC != 0 && access and ACC_SYNTHETIC == 0
 }
 
 
 private
-val pluginAccessorDescriptorPrefix = "(${Type.getDescriptor(PluginDependenciesSpec::class.java)})"
+val pluginAccessorDescriptorPrefixes = listOf(PluginDependenciesSpec::class.java, Any::class.java).map { receiver ->
+    "(${Type.getDescriptor(receiver)})"
+}
