@@ -114,6 +114,39 @@ class GetPropertiesRemovalIntegrationTest extends AbstractIntegrationSpec {
         expr << ["properties", "getProperties()"]
     }
 
+    def "'project.properties' in a statically compiled Groovy plugin class fails with a helpful error"() {
+        groovyFile "buildSrc/src/main/groovy/MyPlugin.groovy", staticPlugin("println(project.properties)")
+        buildFile "apply plugin: MyPlugin"
+
+        expect:
+        fails("help")
+        failure.assertHasCause(REMOVAL_MESSAGE)
+    }
+
+    def "'properties' of another object in a statically compiled Groovy plugin class returns its bean properties"() {
+        groovyFile "buildSrc/src/main/groovy/MyPlugin.groovy", staticPlugin('println("has bytes: " + project.name.properties.containsKey("bytes"))')
+        buildFile "apply plugin: MyPlugin"
+
+        expect:
+        succeeds("help")
+        outputContains("has bytes: true")
+    }
+
+    private static String staticPlugin(String statement) {
+        """
+            import groovy.transform.CompileStatic
+            import org.gradle.api.Plugin
+            import org.gradle.api.Project
+
+            @CompileStatic
+            class MyPlugin implements Plugin<Project> {
+                void apply(Project project) {
+                    $statement
+                }
+            }
+        """
+    }
+
     def "accessing 'properties' in a Kotlin build script fails at script compilation"() {
         buildKotlinFile "println(properties)"
 

@@ -148,7 +148,7 @@ It also walked up the parent projects, which <<isolated_projects.adoc#isolated_p
 A build that still uses the method fails in one of these ways:
 
 - A Kotlin DSL script fails to compile.
-- Groovy code, such as a Groovy DSL script or a Groovy plugin, fails at runtime with an error that names the replacements.
+- Groovy code, such as a Groovy DSL script or a Groovy plugin, statically compiled or not, fails at runtime with an error that names the replacements.
 - A Java or Kotlin plugin fails to compile against Gradle 10.0.0.
 - A plugin compiled against an earlier Gradle version fails at runtime with a `NoSuchMethodError`.
 Update the plugin to a version that supports Gradle 10.0.0.
