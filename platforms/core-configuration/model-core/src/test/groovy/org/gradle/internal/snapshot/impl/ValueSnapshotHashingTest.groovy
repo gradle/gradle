@@ -20,9 +20,10 @@ import com.google.common.collect.ImmutableSet
 import org.gradle.api.attributes.Attribute
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher
 import org.gradle.internal.hash.HashCode
+import org.gradle.internal.hash.Hashable
 import org.gradle.internal.hash.Hashing
 import org.gradle.internal.hash.TestHashCodes
-import org.gradle.internal.snapshot.ValueSnapshot
+import org.gradle.internal.state.ManagedFactoryRegistry
 import org.gradle.util.TestUtil
 import spock.lang.Specification
 
@@ -31,6 +32,7 @@ class ValueSnapshotHashingTest extends Specification {
         getClassLoaderHash(_) >> TestHashCodes.hashCodeFrom(123)
     }
     def snapshotter = new DefaultValueSnapshotter([], classLoaderHasher)
+    def isolatableFactory = new DefaultIsolatableFactory(classLoaderHasher, Stub(ManagedFactoryRegistry))
 
     def "equal values have equal hashes (#value)"() {
         expect:
@@ -169,7 +171,35 @@ class ValueSnapshotHashingTest extends Specification {
         hashOf(first) != hashOf(second)
     }
 
-    private static HashCode hashOf(ValueSnapshot snapshot) {
+    static class SerializableBean implements Serializable {
+        String prop
+    }
+
+    def "isolated value hashes like its snapshot (#type)"() {
+        def isolated = isolatableFactory.isolate(value)
+
+        expect:
+        isolated.class == type
+        hashOf(isolated) == hashOf(isolated.asSnapshot())
+        hashOf(isolated) == hashOf(value)
+
+        where:
+        value                           | type
+        managedBean("a")                | IsolatedManagedValue
+        Thread.State.RUNNABLE           | IsolatedEnumValueSnapshot
+        new SerializableBean(prop: "a") | IsolatedJavaSerializedValueSnapshot
+        ["b", "a"] as LinkedHashSet     | IsolatedSet
+        new TreeSet(["b", "a"])         | IsolatedSet
+        ImmutableSet.of("b", "a")       | IsolatedSet
+    }
+
+    private static FirstBean managedBean(String prop) {
+        def bean = TestUtil.instantiatorFactory().inject().newInstance(FirstBean)
+        bean.prop1 = prop
+        bean
+    }
+
+    private static HashCode hashOf(Hashable snapshot) {
         Hashing.hashHashable(snapshot)
     }
 
