@@ -82,7 +82,7 @@ fun extractPrecompiledScriptPluginPluginsTo(outputDir: File, scriptPlugins: List
 }
 
 
-private
+internal
 fun pluginsBlockOf(scriptPlugin: PrecompiledScriptPlugin): Program.Plugins? =
     when (scriptPlugin.scriptType) {
         KotlinScriptType.PROJECT -> pluginsBlockOf(parse(scriptPlugin, target = ProgramTarget.Project))
