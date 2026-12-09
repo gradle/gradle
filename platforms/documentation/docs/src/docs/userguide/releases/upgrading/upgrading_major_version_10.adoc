@@ -85,3 +85,57 @@ This removes:
 
 The property had no effect for any supported PMD version, since PMD 5.0 and later infer the language version from the rule sets.
 Remove any `targetJdk` configuration from your build.
+
+[[removal_of_signature_as_artifact]]
+=== Removal of `Signature` as a publish artifact
+
+Starting in Gradle 10.0.0, link:{javadocPath}/org/gradle/plugins/signing/Signature.html[`Signature`] no longer implements link:{javadocPath}/org/gradle/api/artifacts/PublishArtifact.html[`PublishArtifact`] or extends the internal `AbstractPublishArtifact` class.
+The removed methods were <<upgrading_version_9.adoc#deprecate_signature_as_artifact,deprecated in Gradle 9>>.
+
+This removes the following methods from `Signature`:
+
+- `getName()` and `setName(String)`
+- `getExtension()` and `setExtension(String)`
+- `getType()` and `setType(String)`
+- `getClassifier()` and `setClassifier(String)`
+- `getDate()` and `setDate(Date)`
+- `getBuildDependencies()` and `builtBy(Object...)`
+- `shouldBePublished()`
+
+A `Signature` can no longer be added as an artifact of a `Configuration`.
+The <<signing_plugin.adoc#signing_plugin,Signing Plugin>> no longer creates the `signatures` configuration or adds signatures to it.
+The following members were removed from link:{javadocPath}/org/gradle/plugins/signing/SigningExtension.html[`SigningExtension`]:
+
+- `DEFAULT_CONFIGURATION_NAME`
+- `getConfiguration()` and `setConfiguration(Configuration)`
+- `getDefaultConfiguration()`
+- `addSignaturesToConfiguration(Sign, Configuration)`
+
+Signatures of publications are still added to the publication.
+To use the signature files of a `Sign` task elsewhere, use link:{javadocPath}/org/gradle/plugins/signing/Sign.html#getSignatureFiles()[`Sign.getSignatureFiles()`].
+
+[[removal_of_signature_constructors]]
+=== Removal of `Signature` constructors
+
+Gradle 10.0.0 removes the public constructors of link:{javadocPath}/org/gradle/plugins/signing/Signature.html[`Signature`], which were <<upgrading_version_9.adoc#deprecate_signature_constructors,deprecated in Gradle 9>>.
+
+To sign files, use the `sign` methods on the link:{javadocPath}/org/gradle/plugins/signing/Sign.html[`Sign`] task or on link:{javadocPath}/org/gradle/plugins/signing/SignOperation.html[`SignOperation`].
+
+[[removal_of_sign_operation_signatures]]
+=== Removal of `getSignatures()` and `getSingleSignature()` on `SignOperation`
+
+Gradle 10.0.0 removes `getSignatures()` and `getSingleSignature()` from link:{javadocPath}/org/gradle/plugins/signing/SignOperation.html[`SignOperation`], which were <<upgrading_version_9.adoc#deprecate_sign_operation_signatures,deprecated in Gradle 9>>.
+
+Use `getFilesToSign()` and `getSignatureFiles()` instead.
+
+[[removal_of_sign_classifier]]
+=== Removal of signing files with a classifier
+
+Gradle 10.0.0 removes the following methods, which were <<upgrading_version_9.adoc#deprecate_sign_classifier,deprecated in Gradle 9>>:
+
+- `Sign.sign(String, File...)`
+- `SignOperation.sign(String, File...)`
+- `SigningExtension.sign(String, File...)`
+
+The classifier had no effect on the signature file.
+Use `sign(File...)` instead.

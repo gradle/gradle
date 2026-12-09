@@ -143,6 +143,206 @@
             "changes": [
                 "Method has been removed"
             ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Sign",
+            "member": "Method org.gradle.plugins.signing.Sign.sign(java.lang.String,java.io.File[])",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SignOperation",
+            "member": "Method org.gradle.plugins.signing.SignOperation.getSignatures()",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SignOperation",
+            "member": "Method org.gradle.plugins.signing.SignOperation.getSingleSignature()",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SignOperation",
+            "member": "Method org.gradle.plugins.signing.SignOperation.sign(java.lang.String,java.io.File[])",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Constructor org.gradle.plugins.signing.Signature(groovy.lang.Closure,groovy.lang.Closure,org.gradle.plugins.signing.SignatureSpec,java.lang.Object[])",
+            "acceptation": "Removed deprecated constructor (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Constructor org.gradle.plugins.signing.Signature(java.io.File,java.lang.String,org.gradle.plugins.signing.SignatureSpec,java.lang.Object[])",
+            "acceptation": "Removed deprecated constructor (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Constructor org.gradle.plugins.signing.Signature(java.io.File,org.gradle.plugins.signing.SignatureSpec,java.lang.Object[])",
+            "acceptation": "Removed deprecated constructor (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Constructor org.gradle.plugins.signing.Signature(java.util.concurrent.Callable,java.util.concurrent.Callable,org.gradle.plugins.signing.SignatureSpec,java.lang.Object[])",
+            "acceptation": "Removed deprecated constructor (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Constructor org.gradle.plugins.signing.Signature(org.gradle.api.artifacts.PublishArtifact,org.gradle.plugins.signing.SignatureSpec,java.lang.Object[])",
+            "acceptation": "Removed deprecated constructor (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Method org.gradle.plugins.signing.Signature.builtBy(java.lang.Object[])",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Method org.gradle.plugins.signing.Signature.setClassifier(java.lang.String)",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Method org.gradle.plugins.signing.Signature.setDate(java.util.Date)",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Method org.gradle.plugins.signing.Signature.setExtension(java.lang.String)",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Method org.gradle.plugins.signing.Signature.setName(java.lang.String)",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Method org.gradle.plugins.signing.Signature.setType(java.lang.String)",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.Signature",
+            "member": "Superclass [removed]",
+            "acceptation": "Signature no longer extends AbstractPublishArtifact (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Superclass has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SigningExtension",
+            "member": "Field DEFAULT_CONFIGURATION_NAME",
+            "acceptation": "Removed deprecated field (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SigningExtension",
+            "member": "Method org.gradle.plugins.signing.SigningExtension.addSignatureSpecConventions(org.gradle.plugins.signing.SignatureSpec)",
+            "acceptation": "Removed deprecated protected method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SigningExtension",
+            "member": "Method org.gradle.plugins.signing.SigningExtension.addSignaturesToConfiguration(org.gradle.plugins.signing.Sign,org.gradle.api.artifacts.Configuration)",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SigningExtension",
+            "member": "Method org.gradle.plugins.signing.SigningExtension.doSignOperation(groovy.lang.Closure)",
+            "acceptation": "Removed deprecated protected method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SigningExtension",
+            "member": "Method org.gradle.plugins.signing.SigningExtension.doSignOperation(org.gradle.api.Action)",
+            "acceptation": "Removed deprecated protected method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SigningExtension",
+            "member": "Method org.gradle.plugins.signing.SigningExtension.getConfiguration()",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SigningExtension",
+            "member": "Method org.gradle.plugins.signing.SigningExtension.getDefaultConfiguration()",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SigningExtension",
+            "member": "Method org.gradle.plugins.signing.SigningExtension.setConfiguration(org.gradle.api.artifacts.Configuration)",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.SigningExtension",
+            "member": "Method org.gradle.plugins.signing.SigningExtension.sign(java.lang.String,java.io.File[])",
+            "acceptation": "Removed deprecated method (deprecated in 9.8, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
         }
     ]
 }
