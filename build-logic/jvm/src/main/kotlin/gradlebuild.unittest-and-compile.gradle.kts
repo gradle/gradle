@@ -277,11 +277,20 @@ fun Test.configureRerun() {
  * See https://github.com/gradle/gradle/issues/24550
  */
 fun Test.configureTestFilter() {
-    val testFilter = providers.gradleProperty("testFilter")
-    inputs.property("testFilter", testFilter).optional(true)
-    doFirst {
-        testFilter.orNull?.let { patterns ->
-            (this as Test).setTestNameIncludePatterns(patterns.split(","))
+    addLifecycleListener(TestFilterFromProperty::class)
+}
+
+/**
+ * Sets the filter before the inputs of the task are snapshotted, so the filter is an input of the task as with `--tests`.
+ */
+internal
+abstract class TestFilterFromProperty : TaskLifecycleListener<Test> {
+    @get:Inject
+    abstract val providers: ProviderFactory
+
+    override fun beforeExecution(task: Test) {
+        providers.gradleProperty("testFilter").orNull?.let { patterns ->
+            task.setTestNameIncludePatterns(patterns.split(","))
         }
     }
 }
