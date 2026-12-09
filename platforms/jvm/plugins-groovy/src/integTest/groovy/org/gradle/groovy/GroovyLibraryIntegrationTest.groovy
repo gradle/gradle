@@ -17,24 +17,22 @@ package org.gradle.groovy
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class GroovyLibraryIntegrationTest extends AbstractIntegrationSpec {
 
     @Issue("gradle/gradle#9872")
-    @ToBeFixedForIsolatedProjects(because = "Groovy plugin cross-project configuration")
     def "extension methods should be visible to Groovy library consumers (consumer java lib=#consumerIsJavaLib, producer java library=#producerIsJavaLib, CompileStatic=#cs)"() {
         settingsFile << """
             include 'groovy-lib'
-        """
-        file("build.gradle") << """
-            allprojects {
+
+            gradle.lifecycle.beforeProject {
                apply plugin: "groovy"
                dependencies {
                   implementation(localGroovy())
                }
             }
-
+        """
+        buildFile """
             if ($consumerIsJavaLib) { apply plugin: 'java-library' }
 
             dependencies {

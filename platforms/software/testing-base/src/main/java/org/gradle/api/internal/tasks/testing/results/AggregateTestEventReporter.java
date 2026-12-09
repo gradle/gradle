@@ -107,6 +107,6 @@ public class AggregateTestEventReporter implements ProblemReporter, TestExecutio
 
         // TODO: Integrate with Problems API report or some new "build dashboard 2.0"
         // We should avoid printing more than one link at the end of the build.
-        LOGGER.warn("Aggregate test results: {}", url);
+        LOGGER.warn("{}There were failing tests. See the report at: {}", System.lineSeparator(), url);
     }
 }

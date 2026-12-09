@@ -73,6 +73,37 @@ vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv -->
 ### Configuration Cache improvements
 Gradle provides a [Configuration Cache](userguide/configuration_cache.html) that improves build time by caching the result of the configuration phase and reusing it for subsequent builds.
 
+#### Configuration Cache-compatible task lifecycle listeners
+
+This release introduces [`TaskLifecycleListener`](javadoc/org/gradle/api/tasks/TaskLifecycleListener.html), a Configuration Cache-compatible replacement for `TaskExecutionListener`, `TaskActionListener`, and `gradle.taskGraph.beforeTask`/`afterTask`.
+A [build service that implements `OperationCompletionListener`](userguide/build_services.html#operation_listener) already replaces these for observing task results, but some use cases need code that runs synchronously right before and after the task executes: enriching task failures with task-specific details, releasing resources even when the task fails, or vetoing a task before it runs.
+
+A listener is a class registered by type, with a single task or with every task of a given type.
+For example, when an `Exec` task fails, the failure names only the executable.
+This listener prints the full command line and the working directory of every `Exec` task that fails:
+
+```kotlin
+abstract class ExecFailureDetails : TaskLifecycleListener<Exec> {
+    override fun afterExecution(task: Exec, state: TaskState) {
+        if (state.failure != null) {
+            println("Command: ${task.commandLine.joinToString(" ")}")
+            println("Working directory: ${task.workingDir}")
+        }
+    }
+}
+
+tasks.withType<Exec>().addLifecycleListener(ExecFailureDetails::class.java)
+```
+
+Unlike an `OperationCompletionListener`, which receives a description of the task, not the task itself, the listener receives the `Exec` task, and its logged output appears with the logged output of the failed task.
+
+Listeners run synchronously as part of the task execution, for every task that Gradle tries to execute, including tasks that are up-to-date, skipped, or loaded from the build cache.
+Gradle creates a new listener instance for each task execution and uses it for the whole execution, so instance fields can carry state from `beforeExecution` to `afterExecution`.
+Unlike the legacy listeners, which were notified one task at a time, the listeners of tasks executing in parallel run at the same time.
+Each listener instance is used by a single task execution, so its fields need no synchronization, but build services shared between listeners must be thread-safe.
+
+See the [Replacing `taskGraph.beforeTask`, `TaskExecutionListener`, and `TaskActionListener` with a Task Lifecycle Listener](userguide/configuration_cache_requirements.html#config_cache:requirements:task_lifecycle_listeners) section in the Gradle User Manual for more details.
+
 ### Test reporting and execution
 Gradle provides a [set of features and abstractions](userguide/java_testing.html) for testing JVM code, along with test reports to display results.
 
@@ -85,8 +116,10 @@ The summary report lists every test execution, including custom test tasks that 
 When a test execution fails, Gradle prints the link to this summary report at the end of the build:
 
 ```text
-Aggregate test results: file:///path/to/project/build/reports/aggregate-test-results/index.html
+There were failing tests. See the report at: file:///path/to/project/build/reports/aggregate-test-results/index.html
 ```
+
+Failed test tasks no longer print a link to their own report, so the build prints one link however many test tasks fail.
 
 ![Build-wide test summary with failed test executions](release-notes-assets/aggregate-test-summary.png)
 
@@ -173,6 +206,33 @@ gradle.settingsEvaluated {
 ```
 
 See the [`settingsEvaluated`](userguide/build_lifecycle.html#settings_evaluated) section in the Gradle User Manual for more details.
+
+#### Substitute a dependency without losing its attributes and capabilities
+
+A [dependency substitution](userguide/resolution_rules.html#sec:dependency-substitution-rules) rule that redirects a dependency with `useTarget` replaces the requested dependency entirely, including its attributes and requested capabilities.
+Previously, substituting a `platform(...)` dependency dropped its attributes and substituting a `testFixtures(...)` dependency dropped its requested capabilities, so both resolved to the main variant.
+
+The new `useModule` and `useProject` methods on [`DependencySubstitution`](javadoc/org/gradle/api/artifacts/DependencySubstitution.html) change which component a dependency resolves to while keeping its attributes and capabilities:
+
+```kotlin
+configurations.runtimeClasspath {
+    resolutionStrategy.dependencySubstitution {
+        all {
+            requested.let {
+                if (it is ModuleComponentSelector && it.group == "org.example") {
+                    useModule("com.company.forks", it.module, it.versionConstraint)
+                    because("We use our fork of org.example")
+                }
+            }
+        }
+    }
+}
+```
+
+`useModule` accepts a version in dependency notation, such as `1.0!!`, an action that configures a rich version, or a version constraint, such as the one of the requested dependency.
+The new `because` method sets the reason for the substitution.
+
+See the [Changing the coordinates of a dependency](userguide/resolution_rules.html#sec:changing-coordinates) section in the Gradle User Manual for more details.
 
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.

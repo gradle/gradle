@@ -18,7 +18,6 @@ package org.gradle.api.tasks.compile
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.jvm.TestJvmComponent
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
@@ -39,28 +38,29 @@ abstract class AbstractCompilerDaemonReuseIntegrationTest extends AbstractIntegr
     def setup() {
         executer.withWorkerDaemonsExpirationDisabled()
         executer.requireDaemon().requireIsolatedDaemons()
-        buildFile << """
-            import org.gradle.workers.internal.WorkerDaemonClientsManager
-            import org.gradle.workers.internal.DaemonForkOptions
-
-            allprojects {
+        settingsFile """
+            gradle.lifecycle.beforeProject {
                 ${applyAndConfigure}
 
                 tasks.withType(${compileTaskType}) {
                     options.fork = true
                     finalizedBy ":writeCompilerIdentities"
                 }
+
+                tasks.register("compileAll") {
+                    dependsOn tasks.withType(${compileTaskType})
+                }
             }
+        """
+        buildFile """
+            import org.gradle.workers.internal.WorkerDaemonClientsManager
+            import org.gradle.workers.internal.DaemonForkOptions
 
             task writeCompilerIdentities {
                 def compilerDaemonIdentityFile = file("$compilerDaemonIdentityFileName")
                 doLast { task ->
                     compilerDaemonIdentityFile.text = services.get(WorkerDaemonClientsManager).allClients.collect { System.identityHashCode(it) }.sort().join(" ") + "\\n"
                 }
-            }
-
-            task compileAll {
-                dependsOn allprojects.collect { it.tasks.withType(${compileTaskType}) }
             }
         """
     }
@@ -112,15 +112,13 @@ abstract class AbstractCompilerDaemonReuseIntegrationTest extends AbstractIntegr
     }
 
     @Requires(TestExecutionPreconditions.NotParallelExecutor)
-    // IP assumes parallel execution, so these tests shouldn't be run ideally.
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def "starts a new daemon when different options are used"() {
         withMultiProjectSources()
-        buildFile << """
-            project(':child') {
-                tasks.withType(${compileTaskType}) {
-                    options.forkOptions.jvmArgs = ["-Dfoo=bar"]
-                }
+        buildFile "child/build.gradle", """
+            tasks.withType(${compileTaskType}) {
+                options.forkOptions.jvmArgs = ["-Dfoo=bar"]
+                // Two daemons would also start when both tasks run in parallel
+                mustRunAfter("${compileTaskPath('main')}")
             }
         """
 

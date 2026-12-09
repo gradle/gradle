@@ -19,7 +19,6 @@ package org.gradle.api.plugins.quality
 import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.GitUtility
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
@@ -50,17 +49,12 @@ class AntWorkerMemoryLeakIntegrationTest extends AbstractIntegrationSpec {
         root.file("src/main/java/org/gradle/Class0.java") << "package org.gradle; public class Class0 { }"
         root.file("src/main/groovy/org/gradle/Class1.groovy") << "package org.gradle; class Class1 { }"
         root.file('build.gradle') << """
+            ${mavenCentralRepository()}
 
-            allprojects {
-                ${mavenCentralRepository()}
-            }
+            apply plugin: 'groovy'
 
-            allprojects {
-                apply plugin: 'groovy'
-
-                dependencies {
-                    ${getGroovyDependencyAdditionScript(groovyVersion, "implementation")}
-                }
+            dependencies {
+                ${getGroovyDependencyAdditionScript(groovyVersion, "implementation")}
             }
         """
     }
@@ -84,21 +78,18 @@ class AntWorkerMemoryLeakIntegrationTest extends AbstractIntegrationSpec {
             }
         }
         root.file('build.gradle') << """
-            allprojects {
-                apply plugin: 'codenarc'
+            apply plugin: 'codenarc'
 
-                dependencies {
-                    codenarc('org.codenarc:CodeNarc:$codenarcVersion') {
-                        exclude group: 'org.apache.groovy'
-                        exclude group: 'org.codehaus.groovy'
-                    }
-                    ${getGroovyDependencyAdditionScript(groovyVersion, "codenarc")}
+            dependencies {
+                codenarc('org.codenarc:CodeNarc:$codenarcVersion') {
+                    exclude group: 'org.apache.groovy'
+                    exclude group: 'org.codehaus.groovy'
                 }
+                ${getGroovyDependencyAdditionScript(groovyVersion, "codenarc")}
+            }
 
-                codenarc {
-                    configFile = file('config/codenarc/rulesets.groovy')
-                }
-
+            codenarc {
+                configFile = file('config/codenarc/rulesets.groovy')
             }
         """
     }
@@ -111,14 +102,11 @@ class AntWorkerMemoryLeakIntegrationTest extends AbstractIntegrationSpec {
             </module>
         """
         root.file('build.gradle') << """
-            allprojects {
-                apply plugin: 'checkstyle'
-            }
+            apply plugin: 'checkstyle'
         """
     }
 
     @Issue('https://github.com/gradle/gradle/issues/22172')
-    @ToBeFixedForIsolatedProjects(because = "subprojects, applies CodeNarc/Checkstyle to subprojects")
     void 'CodeNarc/Checkstyle do not fail with PermGen space error'() {
         given:
         withCheckstyle()
