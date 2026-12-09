@@ -19,7 +19,6 @@ package org.gradle.internal.logging.console.jvm
 import org.gradle.api.logging.configuration.ConsoleOutput
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
@@ -86,12 +85,11 @@ abstract class AbstractConsoleJvmTestWorkerFunctionalTest extends AbstractIntegr
         JavaTestClass.SHORTENED_TEST1 | JavaTestClass.SHORTENED_TEST2 | 'shortened'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "console output depends on cross-project execution ordering")
     def "shows test class execution #description test class name in work-in-progress area of console for multi-project build"() {
         given:
-        settingsFile << "include 'project1', 'project2'"
-        buildFile << """
-            subprojects {
+        settingsFile "include 'project1', 'project2'"
+        ['project1', 'project2'].each {
+            buildFile("$it/build.gradle", """
                 apply plugin: 'java-library'
 
                 ${RepoScriptBlockUtil.mavenCentralRepository()}
@@ -101,8 +99,8 @@ abstract class AbstractConsoleJvmTestWorkerFunctionalTest extends AbstractIntegr
                 }
 
                 ${testFrameworkConfiguration()}
-            }
-        """
+            """)
+        }
         file("project1/src/test/java/${testClass1.fileRepresentation}") << testClass(testAnnotationClass(), testClass1.classNameWithoutPackage, SERVER_RESOURCE_1, server)
         file("project2/src/test/java/${testClass2.fileRepresentation}") << testClass(testAnnotationClass(), testClass2.classNameWithoutPackage, SERVER_RESOURCE_2, server)
         def testExecution = server.expectConcurrentAndBlock(2, SERVER_RESOURCE_1, SERVER_RESOURCE_2)

@@ -17,7 +17,6 @@
 package org.gradle.internal.logging.console.taskgrouping
 
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 
@@ -46,32 +45,32 @@ abstract class AbstractConsoleVerboseRenderingFunctionalTest extends AbstractCon
     }
 
     @Requires(TestExecutionPreconditions.NotParallelExecutor)
-    @ToBeFixedForIsolatedProjects(because = "console output depends on cross-project execution ordering")
     def "task headers for long running tasks are printed only once when there is no output"() {
         given:
         12.times { i ->
             createDirs("project" + i)
         }
-        settingsFile << """
+        settingsFile """
             12.times { i ->
                 include ":project\${i}"
             }
         """
-        buildFile << """
-            task allTasks
-
-            12.times { i ->
-                project(":project\${i}") {
-                    task "slowTask\${i}" {
-                        doLast {
-                            sleep 2000 + (1000*(i%2))
-                        }
-                    }
-
-                    rootProject.allTasks.dependsOn ":project\${i}:slowTask\${i}"
+        buildFile """
+            task allTasks {
+                12.times { i ->
+                    dependsOn ":project\${i}:slowTask\${i}"
                 }
             }
         """
+        12.times { i ->
+            buildFile("project${i}/build.gradle", """
+                task slowTask${i} {
+                    doLast {
+                        sleep ${2000 + (1000 * (i % 2))}
+                    }
+                }
+            """)
+        }
 
         when:
         executer.withArguments("--parallel")

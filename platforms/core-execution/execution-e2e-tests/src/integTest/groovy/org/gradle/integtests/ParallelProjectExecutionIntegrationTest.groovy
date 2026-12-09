@@ -17,7 +17,6 @@
 package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
@@ -32,27 +31,27 @@ public class ParallelProjectExecutionIntegrationTest extends AbstractIntegration
         blockingServer.start()
 
         createDirs("a", "b", "c", "d")
-        settingsFile << 'include "a", "b", "c", "d"'
-        buildFile << """
-allprojects {
-    tasks.addRule("ping<>") { String name ->
-        if (name.startsWith("ping")) {
-            tasks.create(name) {
-                doLast {
-                    URL url = new URL("http://localhost:${blockingServer.port}/" + path)
-                    println url.openConnection().getHeaderField('RESPONSE')
+        settingsFile """
+            include "a", "b", "c", "d"
+            gradle.lifecycle.beforeProject { project ->
+                project.tasks.addRule("ping<>") { String name ->
+                    if (name.startsWith("ping")) {
+                        project.tasks.create(name) { task ->
+                            def taskPath = task.path
+                            task.doLast {
+                                URL url = new URL("http://localhost:${blockingServer.port}/" + taskPath)
+                                println url.openConnection().getHeaderField('RESPONSE')
+                            }
+                        }
+                    }
                 }
             }
-        }
-    }
-}
-"""
+        """
         executer.withArgument('--parallel')
         executer.withArgument('--max-workers=3') // needs to be set to the maximum number of expectConcurrentExecution() calls
         executer.withArgument('--info')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     def "executes dependency project targets concurrently"() {
         projectDependency from: 'a', to: ['b', 'c', 'd']
 
@@ -63,7 +62,6 @@ allprojects {
         run ':a:pingServer'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     def "executes dependency project targets concurrently where possible"() {
 
         projectDependency from: 'a', to: ['b', 'c']
@@ -78,7 +76,6 @@ allprojects {
         run ':a:pingServer'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     def "project dependency a->[b,c] and both b & c fail"() {
         projectDependency from: 'a', to: ['b', 'c']
         failingBuild 'b'
@@ -94,7 +91,6 @@ allprojects {
         failure.assertHasCause('c failed')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     def "tasks are executed when they are ready and not necessarily alphabetically"() {
         buildFile("b/build.gradle", """
             tasks.named("pingA") {
@@ -114,7 +110,6 @@ allprojects {
         run 'b:pingC'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root")
     def "finalizer tasks are run in parallel"() {
         buildFile("c/build.gradle", """
             tasks.named("ping") {
@@ -135,7 +130,6 @@ allprojects {
         run 'd:ping'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     void 'tasks with should run after ordering rules are preferred when running over an idle worker thread'() {
         buildFile("a/build.gradle", """
             tasks.named("pingA") {
@@ -163,21 +157,15 @@ allprojects {
             "pingServer.dependsOn(':${it}:pingServer')"
         }.join('\n')
 
-        buildFile << """
-project(':$from') {
-    ${dependencies}
-}
-"""
+        buildFile("$from/build.gradle", dependencies)
     }
 
     def failingBuild(def project) {
         def failure = "$project failed"
-        buildFile << """
-project(':$project') {
-    pingServer.doLast {
-        throw new RuntimeException('$failure')
-    }
-}
-"""
+        buildFile("$project/build.gradle", """
+            pingServer.doLast {
+                throw new RuntimeException('$failure')
+            }
+        """)
     }
 }
