@@ -503,7 +503,7 @@ public interface ValueSupplier {
      * A {@link #isMissing() missing} value never carries a side effect.
      */
     interface Value<T> {
-        Value<Object> MISSING = new Missing<>();
+        Value<Object> MISSING = new Missing<>(ImmutableList.of());
         Value<Void> SUCCESS = new Present<>(null);
 
         static <T> Value<T> ofNullable(@Nullable T value) {
@@ -513,7 +513,14 @@ public interface ValueSupplier {
             return new Present<>(value);
         }
 
-        static <T> Value<T> missing() {
+        static <T> Value<T> missing(List<DisplayName> pathToOrigin) {
+            if (pathToOrigin.isEmpty()) {
+                return missingWithNoOrigin();
+            }
+            return new Missing<>(ImmutableList.copyOf(pathToOrigin));
+        }
+
+        static <T> Value<T> missingWithNoOrigin() {
             return MISSING.asType();
         }
 
@@ -711,10 +718,6 @@ public interface ValueSupplier {
     class Missing<T> implements Value<T> {
         private final List<DisplayName> path;
 
-        private Missing() {
-            this.path = ImmutableList.of();
-        }
-
         private Missing(List<DisplayName> path) {
             this.path = path;
         }
@@ -793,10 +796,7 @@ public interface ValueSupplier {
      *
      * @see ProviderInternal for a discussion of these states.
      */
-    @SuppressWarnings("ClassInitializationDeadlock")
     abstract class ExecutionTimeValue<T> {
-        private static final MissingExecutionTimeValue MISSING = new MissingExecutionTimeValue();
-
         /**
          * Returns {@code true} when the value is <b>definitely</b> missing.
          * <p>
@@ -844,8 +844,8 @@ public interface ValueSupplier {
 
         public abstract ExecutionTimeValue<T> withSideEffect(@Nullable SideEffect<? super T> sideEffect);
 
-        public static <T> ExecutionTimeValue<T> missing() {
-            return Cast.uncheckedCast(MISSING);
+        public static <T> ExecutionTimeValue<T> missingWithNoOrigin() {
+            return Cast.uncheckedCast(MissingExecutionTimeValue.MISSING);
         }
 
         public static <T> ExecutionTimeValue<T> fixedValue(T value) {
@@ -855,7 +855,7 @@ public interface ValueSupplier {
 
         public static <T> ExecutionTimeValue<T> ofNullable(@Nullable T value) {
             if (value == null) {
-                return missing();
+                return missingWithNoOrigin();
             } else {
                 return fixedValue(value);
             }
@@ -863,7 +863,7 @@ public interface ValueSupplier {
 
         public static <T> ExecutionTimeValue<T> value(Value<T> value) {
             if (value.isMissing()) {
-                return missing();
+                return missingWithNoOrigin();
             } else {
                 return fixedValue(value.getWithoutSideEffect()).withSideEffect(value.getSideEffect());
             }
@@ -875,6 +875,7 @@ public interface ValueSupplier {
     }
 
     class MissingExecutionTimeValue extends ExecutionTimeValue<Object> {
+        private static final MissingExecutionTimeValue MISSING = new MissingExecutionTimeValue();
 
         @Override
         public String toString() {
@@ -898,7 +899,7 @@ public interface ValueSupplier {
 
         @Override
         public Value<Object> toValue() {
-            return Value.missing();
+            return Value.missingWithNoOrigin();
         }
 
         @Override

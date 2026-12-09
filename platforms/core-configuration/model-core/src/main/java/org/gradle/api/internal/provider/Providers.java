@@ -49,11 +49,7 @@ public class Providers {
 
     public static <T> ProviderInternal<T> nullableValue(ValueSupplier.Value<? extends T> value) {
         if (value.isMissing()) {
-            if (value.getPathToOrigin().isEmpty()) {
-                return notDefined();
-            } else {
-                return new NoValueProvider<>(value);
-            }
+            return new NoValueProvider<>(value);
         } else {
             ProviderInternal<T> provider = of(value.getWithoutSideEffect());
             ValueSupplier.SideEffect<?> sideEffect = value.getSideEffect();
@@ -287,12 +283,12 @@ public class Providers {
 
         @Override
         protected Value<T> calculateOwnValue(ValueConsumer consumer) {
-            return Value.missing();
+            return Value.missingWithNoOrigin();
         }
 
         @Override
         public ExecutionTimeValue<? extends T> calculateExecutionTimeValue() {
-            return ExecutionTimeValue.missing();
+            return ExecutionTimeValue.missingWithNoOrigin();
         }
 
         @Override

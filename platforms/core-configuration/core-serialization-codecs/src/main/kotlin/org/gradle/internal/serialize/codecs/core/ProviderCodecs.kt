@@ -141,7 +141,7 @@ class FixedValueReplacingProviderCodec(
 
     suspend fun ReadContext.decodeValue(): ValueSupplier.ExecutionTimeValue<*> =
         when (readByte()) {
-            1.toByte() -> ValueSupplier.ExecutionTimeValue.missing<Any>()
+            1.toByte() -> ValueSupplier.ExecutionTimeValue.missingWithNoOrigin<Any>()
             2.toByte() -> ValueSupplier.ExecutionTimeValue.ofNullable(read()) // nullable because serialization may replace value with null, e.g. when using provider of Task
             3.toByte() -> {
                 val value = read()

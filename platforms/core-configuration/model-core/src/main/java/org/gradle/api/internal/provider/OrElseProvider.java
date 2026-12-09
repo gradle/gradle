@@ -21,6 +21,7 @@ import org.gradle.internal.DisplayName;
 import org.gradle.internal.evaluation.EvaluationScopeContext;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.List;
 
 class OrElseProvider<T> extends AbstractMinimalProvider<T> {
@@ -111,6 +112,6 @@ class OrElseProvider<T> extends AbstractMinimalProvider<T> {
         }
         DisplayName leftOrigin = leftPath.get(leftPath.size() - 1);
         DisplayName rightOrigin = rightPath.get(rightPath.size() - 1);
-        return Value.<T>missing().pushWhenMissing(Describables.of(leftOrigin, "or", rightOrigin));
+        return Value.missing(Collections.singletonList(Describables.of(leftOrigin, "or", rightOrigin)));
     }
 }

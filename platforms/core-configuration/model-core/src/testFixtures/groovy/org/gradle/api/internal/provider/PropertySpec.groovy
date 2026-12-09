@@ -3042,7 +3042,7 @@ The value of this provider is derived from:
 
         @Override
         protected Value<? extends T> calculateOwnValue(ValueConsumer consumer) {
-            return Value.missing()
+            return Value.missingWithNoOrigin()
         }
 
         @Override

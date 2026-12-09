@@ -988,7 +988,7 @@ public class DefaultNamedDomainObjectCollection<T> extends DefaultDomainObjectCo
         @Override
         protected Value<? extends I> calculateOwnValue(ValueConsumer consumer) {
             if (wasElementRemoved()) {
-                return Value.missing();
+                return Value.missingWithNoOrigin();
             }
             if (failure != null) {
                 throw failure;

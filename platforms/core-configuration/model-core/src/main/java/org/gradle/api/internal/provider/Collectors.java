@@ -157,7 +157,7 @@ public class Collectors {
 
     private static <T> ValueSupplier.ExecutionTimeValue<? extends Iterable<? extends T>> visitValue(ValueSupplier.ExecutionTimeValue<? extends T> value) {
         if (value.isMissing()) {
-            return ValueSupplier.ExecutionTimeValue.missing();
+            return ValueSupplier.ExecutionTimeValue.missingWithNoOrigin();
         } else if (value.hasFixedValue()) {
             // transform preserving side effects
             return ValueSupplier.ExecutionTimeValue.value(value.toValue().transform(ImmutableList::of));

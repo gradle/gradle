@@ -103,7 +103,7 @@ public class ProviderTestUtil {
                     return Value.of(result);
                 }
             }
-            return Value.missing();
+            return Value.missingWithNoOrigin();
         }
     }
 

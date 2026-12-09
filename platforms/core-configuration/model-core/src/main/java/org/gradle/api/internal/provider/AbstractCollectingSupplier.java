@@ -82,7 +82,7 @@ abstract class AbstractCollectingSupplier<COLLECTOR extends ValueSupplier, TYPE>
         List<ExecutionTimeValue<? extends TYPE>> executionTimeValues =
             collectExecutionTimeValues(calculateExecutionTimeValueForCollector);
         if (executionTimeValues.isEmpty()) {
-            return ExecutionTimeValue.missing();
+            return ExecutionTimeValue.missingWithNoOrigin();
         }
         ExecutionTimeValue<? extends TYPE> fixedOrMissing = fixedOrMissingValueOf(executionTimeValues, calculateFixedExecutionTimeValue);
         if (fixedOrMissing != null) {
@@ -133,7 +133,7 @@ abstract class AbstractCollectingSupplier<COLLECTOR extends ValueSupplier, TYPE>
         boolean changingContent = false;
         for (ExecutionTimeValue<? extends TYPE> value : values) {
             if (value.isMissing()) {
-                return ExecutionTimeValue.missing();
+                return ExecutionTimeValue.missingWithNoOrigin();
             }
             if (value.isChangingValue()) {
                 fixed = false;

@@ -88,7 +88,7 @@ public class FilteringProvider<T> extends AbstractMinimalProvider<T> {
         if (spec.isSatisfiedBy(unpackedValue)) {
             return value;
         } else {
-            return Value.missing();
+            return Value.missingWithNoOrigin();
         }
     }
 

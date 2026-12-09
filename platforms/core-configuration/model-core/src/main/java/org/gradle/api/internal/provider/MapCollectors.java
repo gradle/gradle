@@ -118,14 +118,14 @@ public class MapCollectors {
             }
             // Only the presence is checked for keys, so the value is calculated just to report where it is missing from
             Value<? extends V> value = providerOfValue.calculateValue(consumer);
-            return value.isMissing() ? value.asType() : Value.missing();
+            return value.isMissing() ? value.asType() : Value.missingWithNoOrigin();
         }
 
         @Override
         public ExecutionTimeValue<? extends Map<? extends K, ? extends V>> calculateExecutionTimeValue() {
             ExecutionTimeValue<? extends V> value = providerOfValue.calculateExecutionTimeValue();
             if (value.isMissing()) {
-                return ExecutionTimeValue.missing();
+                return ExecutionTimeValue.missingWithNoOrigin();
             } else if (value.hasFixedValue()) {
                 // transform preserving side effects
                 return ExecutionTimeValue.value(value.toValue().transform(v -> ImmutableMap.of(key, v)));
