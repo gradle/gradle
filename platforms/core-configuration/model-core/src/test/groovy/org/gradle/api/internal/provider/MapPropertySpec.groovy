@@ -839,7 +839,7 @@ The value of this property is derived from: <source>""")
 
         then:
         def e = thrown(MissingValueException)
-        e.message == "Cannot query the value of this provider because it has no value available."
+        e.message == "Cannot query the value of map entry 'key' because it has no value available."
     }
 
     def "entry provider has no value when key is not in map"() {
@@ -856,7 +856,7 @@ The value of this property is derived from: <source>""")
 
         then:
         def e = thrown(MissingValueException)
-        e.message == "Cannot query the value of this provider because it has no value available."
+        e.message == "Cannot query the value of map entry 'key' because it has no value available."
     }
 
     def "entry provider tracks value of property"() {
