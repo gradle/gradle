@@ -90,17 +90,6 @@ public interface DependencyFactory {
     FileCollectionDependency create(FileCollection fileCollection);
 
     /**
-     * Create a {@link ProjectDependency} from a {@link Project}.
-     *
-     * @param project the project
-     * @return the new dependency
-     * @deprecated Use {@link #createProjectDependency(String)} instead. This method will be removed in Gradle 10.0.
-     * @since 7.6
-     */
-    @Deprecated
-    ProjectDependency create(Project project);
-
-    /**
      * Create a {@link ProjectDependency} from a {@link Project} path.
      *
      * @param projectPath the project

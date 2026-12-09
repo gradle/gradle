@@ -1,6 +1,14 @@
 {
     "acceptedApiChanges": [
         {
+            "type": "org.gradle.api.artifacts.dsl.DependencyFactory",
+            "member": "Method org.gradle.api.artifacts.dsl.DependencyFactory.create(org.gradle.api.Project)",
+            "acceptation": "Removed deprecated method (deprecated in 9.6, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.api.plugins.quality.Pmd",
             "member": "Method org.gradle.api.plugins.quality.Pmd.getTargetJdk()",
             "acceptation": "Removed deprecated method (deprecated in 9.6, removed in 10.0)",
