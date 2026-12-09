@@ -106,6 +106,9 @@ This also removes the `JavaBasePlugin.BUILD_NEEDED_TASK_NAME` and `JavaBasePlugi
 
 Builds and plugins that look up either task by name, for example with `tasks.named("buildNeeded")`, now fail with an `UnknownTaskException`.
 
+The incremental building option of the link:https://www.jetbrains.com/help/teamcity/gradle.html[TeamCity Gradle runner] runs `buildDependents` in the projects affected by a change, so it no longer works with Gradle 10.
+Disable the option and run the tasks you need directly.
+
 To replace `buildNeeded`, run the specific task you need and let Gradle resolve its task dependencies, or use <<test_report_aggregation_plugin.adoc#test_report_aggregation_plugin,test report aggregation>> to run the tests of all projects that a project depends on.
 There is no direct replacement for `buildDependents`.
 For most workflows, run a task in all projects, for example `./gradlew test`, and rely on up-to-date checks and the build cache to skip work for unaffected projects.
