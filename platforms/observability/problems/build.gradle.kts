@@ -39,11 +39,11 @@ dependencies {
     api(libs.kotlinStdlib)
 
     implementation(projects.baseServices)
-    implementation(projects.configurationProblemsBase)
     implementation(projects.logging)
     implementation(projects.loggingApi)
     implementation(projects.messaging)
     implementation(projects.problemsRendering)
+    implementation(projects.problemsReportHtml)
     implementation(projects.problemsReporting)
     implementation(projects.serialization)
     implementation(projects.snapshots)

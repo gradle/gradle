@@ -28,8 +28,8 @@ dependencies {
     api(projects.coreApi)
     api(projects.fileTemp)
     api(projects.logging)
-    api(projects.loggingApi)
     api(projects.problemsApi)
+    api(projects.problemsReportHtml)
     api(projects.stdlibJavaExtensions)
 
     api(libs.configurationCacheReport)

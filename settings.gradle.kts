@@ -196,6 +196,7 @@ module("observability") {
     subproject("problems-api")
     subproject("problems-impl")
     subproject("problems-rendering")
+    subproject("problems-report-html")
     subproject("problems-reporting")
     subproject("report-rendering")
 }
