@@ -85,3 +85,48 @@ This removes:
 
 The property had no effect for any supported PMD version, since PMD 5.0 and later infer the language version from the rule sets.
 Remove any `targetJdk` configuration from your build.
+
+[[removal_of_jvm_ecosystem_utilities]]
+=== Removal of the internal `JvmEcosystemUtilities` type
+
+Gradle 10.0.0 removes the deprecated internal type `org.gradle.api.plugins.jvm.internal.JvmEcosystemUtilities`.
+Although it was never part of the public API, some plugins used its `configureAsRuntimeClasspath()` method to configure a runtime classpath.
+Those plugins fail on Gradle 10.0.0 with an error mentioning the removed type.
+
+If a plugin you use is affected, update it to a version that no longer references `JvmEcosystemUtilities`.
+
+If you maintain an affected plugin, <<best_practices_dependencies.adoc#use_attributes_on_configurations,set the attributes>> on your resolvable configuration using the public API.
+The removed method sets the following attributes:
+
+[cols="1,1"]
+|===
+|Attribute |Value
+
+|`Category.CATEGORY_ATTRIBUTE`
+|`Category.LIBRARY`
+
+|`Usage.USAGE_ATTRIBUTE`
+|`Usage.JAVA_RUNTIME`
+
+|`LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE`
+|`LibraryElements.JAR`
+
+|`Bundling.BUNDLING_ATTRIBUTE`
+|`Bundling.EXTERNAL`
+
+|`TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE`
+|`TargetJvmEnvironment.STANDARD_JVM`
+|===
+
+For example:
+
+[source,java]
+----
+configuration.attributes(attrs -> {
+    attrs.attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.class, Category.LIBRARY));
+    attrs.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.class, Usage.JAVA_RUNTIME));
+    attrs.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.class, LibraryElements.JAR));
+    attrs.attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.class, Bundling.EXTERNAL));
+    attrs.attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.class, TargetJvmEnvironment.STANDARD_JVM));
+});
+----
