@@ -191,15 +191,6 @@ val minifyPatterns = mapOf(
             "org.jetbrains.kotlin.wasm",
         ),
     ),
-    "org.jetbrains.kotlin:kotlin-build-tools-impl" to MinifySpec(
-        removeUnreachable = false,
-        removePackages = setOf(
-            // jsr305 also ships this package
-            "javax.annotation",
-        ),
-        // The compiler comes with this library. The compiler also ships part of the same relocated Guava.
-        removeClassesShippedBy = setOf("org.jetbrains.kotlin:kotlin-compiler-embeddable"),
-    ),
     "com.github.jnr:jnr-constants" to MinifySpec(
         dropLocalVariables = true,
         keepClasses = setOf(
