@@ -84,14 +84,43 @@ class ValueSnapshotHashingTest extends Specification {
         [1.0f] as float[]     | [2.0f] as float[]
     }
 
-    def "hash of a set depends on its iteration order, unlike equality"() {
-        def forward = ["a", "b", "c"] as LinkedHashSet
-        def backward = ["c", "b", "a"] as LinkedHashSet
-
+    def "hash of a set does not depend on its iteration order, like equality (#value vs #other)"() {
         expect:
-        snapshotter.snapshot(forward) == snapshotter.snapshot(backward)
-        hashOf(forward) != hashOf(backward)
-        hashOf(forward) == hashOf(["a", "b", "c"] as LinkedHashSet)
+        snapshotter.snapshot(value) == snapshotter.snapshot(other)
+        hashOf(value) == hashOf(other)
+
+        where:
+        value                                       | other
+        ["a", "b", "c"] as LinkedHashSet            | ["c", "b", "a"] as LinkedHashSet
+        [1, "a", null] as LinkedHashSet             | [null, "a", 1] as LinkedHashSet
+        [["a", "b"] as LinkedHashSet]               | [["b", "a"] as LinkedHashSet]
+        [x: ["a", "b"] as LinkedHashSet]            | [x: ["b", "a"] as LinkedHashSet]
+    }
+
+    def "sets with different elements have different hashes (#value vs #other)"() {
+        expect:
+        snapshotter.snapshot(value) != snapshotter.snapshot(other)
+        hashOf(value) != hashOf(other)
+
+        where:
+        value                                       | other
+        ["a", "b"] as LinkedHashSet                 | ["a", "c"] as LinkedHashSet
+        ["a", "b"] as LinkedHashSet                 | ["a"] as LinkedHashSet
+        ["a", "b"] as LinkedHashSet                 | ["a", "b", "c"] as LinkedHashSet
+        [] as LinkedHashSet                         | [null] as LinkedHashSet
+        [["a"] as LinkedHashSet]                    | [["b"] as LinkedHashSet]
+    }
+
+    def "a set and a list with the same elements have different hashes (#value vs #other)"() {
+        expect:
+        snapshotter.snapshot(value) != snapshotter.snapshot(other)
+        hashOf(value) != hashOf(other)
+
+        where:
+        value                                       | other
+        ["a", "b"] as LinkedHashSet                 | ["a", "b"]
+        [] as LinkedHashSet                         | []
+        [["a", "b"] as LinkedHashSet]               | [["a", "b"]]
     }
 
     def "hash of a map depends on the order of its entries, like equality"() {
