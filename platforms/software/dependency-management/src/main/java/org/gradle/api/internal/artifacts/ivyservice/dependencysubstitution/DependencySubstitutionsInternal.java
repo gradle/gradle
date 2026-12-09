@@ -22,7 +22,13 @@ import org.gradle.api.artifacts.DependencySubstitutions;
 import org.gradle.api.internal.artifacts.ComponentSelectorConverter;
 import org.gradle.api.internal.artifacts.configurations.MutationValidator;
 
-public interface DependencySubstitutionsInternal extends DependencySubstitutions, DependencySubstitutionRules {
+public interface DependencySubstitutionsInternal extends DependencySubstitutions {
+
+    /**
+     * The rules added to these substitutions.
+     */
+    DependencySubstitutionRules getRules();
+
     DependencySubstitutions allWithDependencyResolveDetails(Action<? super DependencyResolveDetails> rule, ComponentSelectorConverter componentSelectorConverter);
 
     void setMutationValidator(MutationValidator validator);
@@ -33,4 +39,5 @@ public interface DependencySubstitutionsInternal extends DependencySubstitutions
      * Discard all state held by this container.
      */
     void discard();
+
 }
