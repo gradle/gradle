@@ -72,7 +72,7 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
     private final FileAccess fileAccess;
     private final FileLockManager.LockMode lockMode;
     private final IndexedCacheFormat indexedCacheFormat;
-    private final Map<String, IndexedCacheEntry<?, ?>> caches = new HashMap<>();
+    private final Map<File, IndexedCacheEntry<?, ?>> caches = new HashMap<>();
     private final AbstractCrossProcessCacheAccess crossProcessCacheAccess;
     private final CacheAccessOperationsStack operations;
 
@@ -232,12 +232,11 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
             // Another process asked for the lock; waiting for it only to compact is not worth it. A later session compacts.
             return;
         }
-        if (indexedCacheFormat != IndexedCacheFormat.LOG_HASH) {
-            return;
-        }
         List<DefaultMultiProcessSafeIndexedCache<?, ?>> stores = new ArrayList<>();
         for (IndexedCacheEntry<?, ?> entry : caches.values()) {
-            stores.add(entry.getStore());
+            if (entry.format == IndexedCacheFormat.LOG_HASH) {
+                stores.add(entry.getStore());
+            }
         }
         if (stores.isEmpty()) {
             return;
@@ -368,11 +367,18 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
     public <K, V> MultiProcessSafeIndexedCache<K, V> newCache(final IndexedCacheParameters<K, V> parameters) {
         stateLock.lock();
         try {
-            IndexedCacheEntry<K, V> entry = Cast.uncheckedCast(caches.get(parameters.getCacheName()));
+            IndexedCacheFormat format = formatFor(parameters);
+            File cacheFile = findCacheFile(format, parameters);
+            IndexedCacheEntry<K, V> entry = Cast.uncheckedCast(caches.get(cacheFile));
             if (entry == null) {
-                File cacheFile = findCacheFile(indexedCacheFormat, parameters);
                 LOG.debug("Creating new cache for {}, path {}, access {}", parameters.getCacheName(), cacheFile, this);
-                Supplier<PersistentIndexedCache<K, V>> indexedCacheFactory = () -> doCreateCache(indexedCacheFormat, cacheFile, parameters.getKeySerializer(), parameters.getValueSerializer());
+                Supplier<PersistentIndexedCache<K, V>> indexedCacheFactory;
+                if (format == indexedCacheFormat) {
+                    indexedCacheFactory = () -> doCreateCache(format, cacheFile, parameters.getKeySerializer(), parameters.getValueSerializer());
+                } else {
+                    // A file in a non-default format is shared with older Gradle versions and kept only as a courtesy to them.
+                    indexedCacheFactory = () -> new BestEffortPersistentIndexedCache<>(cacheFile, () -> doCreateCache(format, cacheFile, parameters.getKeySerializer(), parameters.getValueSerializer()));
+                }
 
                 DefaultMultiProcessSafeIndexedCache<K, V> store = new DefaultMultiProcessSafeIndexedCache<>(indexedCacheFactory, fileAccess);
                 MultiProcessSafeIndexedCache<K, V> indexedCache = store;
@@ -385,19 +391,27 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
                         });
                     }
                 }
-                entry = new IndexedCacheEntry<>(parameters, store, indexedCache);
-                caches.put(parameters.getCacheName(), entry);
+                entry = new IndexedCacheEntry<>(parameters, format, store, indexedCache);
+                caches.put(cacheFile, entry);
                 if (fileLock != null) {
                     // stateAtOpen is set together with fileLock
                     indexedCache.afterLockAcquire(requireNonNull(stateAtOpen));
                 }
             } else {
-                entry.assertCompatibleCacheParameters(parameters);
+                entry.assertCompatibleCacheParameters(parameters, format);
             }
             return entry.getCache();
         } finally {
             stateLock.unlock();
         }
+    }
+
+    /**
+     * The format of the cache's file. A legacy-format request resolves to the default format when the rollback switch selects that format,
+     * so both requests then share one file and one cache.
+     */
+    private IndexedCacheFormat formatFor(IndexedCacheParameters<?, ?> parameters) {
+        return parameters.isLegacyFormat() ? IndexedCacheFormat.LEGACY : indexedCacheFormat;
     }
 
     private File findCacheFile(IndexedCacheFormat format, IndexedCacheParameters<?, ?> parameters) {
@@ -406,7 +420,7 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
 
     @Override
     public <K, V> boolean cacheExists(IndexedCacheParameters<K, V> parameters) {
-        return findCacheFile(indexedCacheFormat, parameters).exists();
+        return findCacheFile(formatFor(parameters), parameters).exists();
     }
 
     <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
@@ -549,13 +563,19 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
         return fileAccess;
     }
 
+    /**
+     * One indexed cache file: the parameters it was created with, its format, the undecorated store that owns the file,
+     * and the possibly decorated cache handed out to callers.
+     */
     private static class IndexedCacheEntry<K, V> {
         private final IndexedCacheParameters<K, V> parameters;
+        private final IndexedCacheFormat format;
         private final DefaultMultiProcessSafeIndexedCache<K, V> store;
         private final MultiProcessSafeIndexedCache<K, V> cache;
 
-        IndexedCacheEntry(IndexedCacheParameters<K, V> parameters, DefaultMultiProcessSafeIndexedCache<K, V> store, MultiProcessSafeIndexedCache<K, V> cache) {
+        IndexedCacheEntry(IndexedCacheParameters<K, V> parameters, IndexedCacheFormat format, DefaultMultiProcessSafeIndexedCache<K, V> store, MultiProcessSafeIndexedCache<K, V> cache) {
             this.parameters = parameters;
+            this.format = format;
             this.store = store;
             this.cache = cache;
         }
@@ -568,10 +588,11 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
             return cache;
         }
 
-        void assertCompatibleCacheParameters(IndexedCacheParameters<K, V> parameters) {
+        void assertCompatibleCacheParameters(IndexedCacheParameters<K, V> parameters, IndexedCacheFormat format) {
             List<String> faultMessages = new ArrayList<>();
 
             checkCacheNameMatch(faultMessages, parameters.getCacheName());
+            checkFormatMatch(faultMessages, format);
             checkCompatibleKeySerializer(faultMessages, parameters.getKeySerializer());
             checkCompatibleValueSerializer(faultMessages, parameters.getValueSerializer());
             checkCompatibleCacheDecorator(faultMessages, parameters.getCacheDecorator());
@@ -589,6 +610,12 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
                 faultMessages.add(
                     String.format(" * Requested cache name (%s) doesn't match current cache name (%s)", cacheName,
                         parameters.getCacheName()));
+            }
+        }
+
+        private void checkFormatMatch(Collection<String> faultMessages, IndexedCacheFormat format) {
+            if (format != this.format) {
+                faultMessages.add(String.format(" * Requested file format (%s) doesn't match current file format (%s)", format, this.format));
             }
         }
 

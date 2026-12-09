@@ -51,6 +51,11 @@ enum IndexedCacheFormat {
 
     static final IndexedCacheFormat DEFAULT = LOG_HASH;
 
+    /**
+     * The format of Gradle versions before 10.0, for files shared with those versions.
+     */
+    static final IndexedCacheFormat LEGACY = BTREE;
+
     private final String fileExtension;
 
     IndexedCacheFormat(String fileExtension) {

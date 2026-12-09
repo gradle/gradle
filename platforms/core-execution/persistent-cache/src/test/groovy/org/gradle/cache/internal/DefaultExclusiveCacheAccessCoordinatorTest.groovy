@@ -1100,6 +1100,103 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         access.owner == null
     }
 
+    def "keeps a cache in the default and in the legacy format side by side"() {
+        given:
+        def createdFiles = []
+        def access = new DefaultCacheCoordinator("<display-name>", lockFile, mode(None), cacheDir, lockManager, initializationAction, cleanupExecutor, executorFactory) {
+            @Override
+            <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
+                createdFiles << cacheFile
+                return backingCache
+            }
+        }
+        access.open()
+        def parameters = IndexedCacheParameters.of('cache', String.class, Integer.class)
+
+        when:
+        def cache = access.newCache(parameters)
+        def legacy = access.newCache(parameters.withLegacyFormat())
+
+        then:
+        !cache.is(legacy)
+        access.newCache(parameters).is(cache)
+        access.newCache(parameters.withLegacyFormat()).is(legacy)
+
+        when:
+        access.useCache {
+            cache.getIfPresent("key")
+            legacy.getIfPresent("key")
+        }
+
+        then:
+        createdFiles == [new File(cacheDir, "cache.v2.bin"), new File(cacheDir, "cache.bin")]
+
+        cleanup:
+        access?.close()
+    }
+
+    def "legacy format request is best effort"() {
+        given:
+        def access = newAccess(None)
+        access.open()
+        def legacy = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class).withLegacyFormat())
+
+        when:
+        access.useCache {
+            legacy.put("key", 1)
+            legacy.getIfPresent("key")
+            legacy.remove("key")
+        }
+
+        then:
+        noExceptionThrown()
+        1 * backingCache.put("key", 1) >> { throw new RuntimeException("broken") }
+        0 * backingCache.get(_)
+        0 * backingCache.remove(_)
+
+        cleanup:
+        access?.close()
+    }
+
+    @RestoreSystemProperties
+    def "default and legacy format requests share one cache when the rollback switch selects the legacy format"() {
+        given:
+        setEngineProperty("btree")
+        def access = newAccess(None)
+        access.open()
+        def parameters = IndexedCacheParameters.of('cache', String.class, Integer.class)
+
+        when:
+        def cache = access.newCache(parameters)
+        def legacy = access.newCache(parameters.withLegacyFormat())
+        access.useCache { legacy.put("key", 1) }
+
+        then:
+        legacy.is(cache)
+        createdFormat == IndexedCacheFormat.BTREE
+        createdFile == new File(cacheDir, "cache.bin")
+        1 * backingCache.put("key", 1) >> { throw new RuntimeException("broken") }
+        thrown(RuntimeException)
+
+        cleanup:
+        access?.close()
+    }
+
+    @RestoreSystemProperties
+    def "legacy cache exists when its file exists (engine #engine)"() {
+        given:
+        setEngineProperty(engine)
+        cacheDir.mkdirs()
+        new File(cacheDir, "cache.bin").createNewFile()
+        def access = newAccess(None)
+
+        expect:
+        access.cacheExists(IndexedCacheParameters.of('cache', String.class, Integer.class).withLegacyFormat())
+
+        where:
+        engine << [null, "btree"]
+    }
+
     private DefaultCacheCoordinator openWithUsedCache(FileLockManager.LockMode lockMode, Closure writeFile = { Runnable r -> r.run() }) {
         lockManager.lock(lockFile, mode(Exclusive), "<display-name>", "", _) >> lock
         lock.getState() >> Stub(FileLock.State)
