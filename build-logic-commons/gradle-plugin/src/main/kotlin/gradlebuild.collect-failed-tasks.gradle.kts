@@ -13,43 +13,64 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import com.gradle.develocity.agent.gradle.scan.BuildScanConfiguration
 import com.gradle.develocity.agent.gradle.DevelocityConfiguration
-import gradlebuild.AbstractBuildScanInfoCollectingService
-import gradlebuild.registerBuildScanInfoCollectingService
 import dev.detekt.gradle.Detekt
-import org.gradle.tooling.events.task.TaskFailureResult
-import org.gradle.tooling.events.task.TaskOperationResult
-import java.io.Serializable
+import org.gradle.kotlin.dsl.support.serviceOf
+import org.gradle.tooling.events.FinishEvent
+import org.gradle.tooling.events.OperationCompletionListener
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Register a build service that monitors compilation tasks and code quality tasks (Checkstyle/CodeNarc/detekt)
- * and reports them as TeamCity build problems.
+ * Reports failed compilation tasks and code quality tasks (Checkstyle/CodeNarc/detekt) of the main build as TeamCity build problems.
+ * Each build problem links to the output of the failed task in the Build Scan.
+ *
+ * Every project registers a listener with its own tasks, which adds the failed tasks to a build service.
+ * The root project reports them when the Build Scan is published.
  */
-registerBuildScanInfoCollectingService(CollectFailedTaskPathsBuildService::class.java, ::shouldBeReportedAsTeamCityBuildProblem) { gradleRootProject, failedTasksInBuildLogic, failedTasksInMainBuild ->
-    gradleRootProject.extensions.findByType<DevelocityConfiguration>()?.buildScan?.run {
-        buildScanPublished {
-            ((failedTasksInBuildLogic as List<*>) + (failedTasksInMainBuild as List<*>)).forEach {
-                println("##teamcity[buildProblem description='${buildScanUri}/console-log?task=$it']")
-            }
+abstract class FailedTasks : BuildService<BuildServiceParameters.None>, OperationCompletionListener {
+    /**
+     * To be compatible with configuration cache, this field must be Serializable.
+     */
+    val paths: MutableList<String> = CopyOnWriteArrayList()
+
+    /**
+     * The service is registered as a build event listener only so that Gradle keeps this instance until the end of the build.
+     * The Build Scan callback reads the list of the instance that exists when the root project is configured.
+     * Gradle discards any other build service after storing the configuration cache entry,
+     * and the tasks would then add to the list of a new instance.
+     */
+    override fun onFinish(event: FinishEvent) = Unit
+}
+
+abstract class FailedTaskCollector : TaskLifecycleListener<Task> {
+    @get:ServiceReference("failedTasks")
+    abstract val failedTasks: Property<FailedTasks>
+
+    override fun afterExecution(task: Task, state: TaskState) {
+        if (state.failure != null) {
+            failedTasks.get().paths.add(task.path)
         }
     }
 }
 
-fun shouldBeReportedAsTeamCityBuildProblem(task: Task) = task is Checkstyle || task is Detekt || task is AbstractCompile || task is CodeNarc
+if (System.getenv("TEAMCITY_VERSION") != null && isolated.rootProject.name == "gradle") {
+    val failedTasks = gradle.sharedServices.registerIfAbsent("failedTasks", FailedTasks::class) {}
 
-abstract class CollectFailedTaskPathsBuildService : AbstractBuildScanInfoCollectingService() {
-    private val failedTaskPaths = CopyOnWriteArrayList<String>()
-    override val collectedInformation: Serializable = failedTaskPaths
+    tasks.withType<AbstractCompile>().addLifecycleListener(FailedTaskCollector::class.java)
+    tasks.withType<Checkstyle>().addLifecycleListener(FailedTaskCollector::class.java)
+    tasks.withType<CodeNarc>().addLifecycleListener(FailedTaskCollector::class.java)
+    tasks.withType<Detekt>().addLifecycleListener(FailedTaskCollector::class.java)
 
-    override fun shouldInclude(taskPath: String): Boolean {
-        // https://github.com/gradle/gradle/issues/21351
-        return super.shouldInclude(taskPath) || taskPath.contains("detekt")
-    }
-
-    override fun action(taskPath: String, taskResult: TaskOperationResult) {
-        if (taskResult is TaskFailureResult) {
-            failedTaskPaths.add(taskPath)
+    if (path == ":") {
+        gradle.serviceOf<BuildEventsListenerRegistry>().onTaskCompletion(failedTasks)
+        val failedTaskPaths: List<String> = failedTasks.get().paths
+        extensions.findByType<DevelocityConfiguration>()?.buildScan?.run {
+            buildScanPublished {
+                failedTaskPaths.forEach {
+                    println("##teamcity[buildProblem description='${buildScanUri}/console-log?task=$it']")
+                }
+            }
         }
     }
 }

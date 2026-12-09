@@ -28,6 +28,7 @@ plugins {
     id("codenarc")
     id("net.ltgt.errorprone")
     id("net.ltgt.nullaway")
+    id("gradlebuild.collect-failed-tasks")
 }
 
 open class ErrorProneProjectExtension(
