@@ -32,9 +32,9 @@ import org.gradle.api.problems.internal.ProblemGroupInternal
 import org.gradle.api.problems.internal.ProblemInternal
 import org.gradle.api.problems.internal.ProblemReportCreator
 import org.gradle.api.problems.internal.ProblemSummaryData
+import org.gradle.api.problems.internal.RootBuildDisplayNameProvider
 import org.gradle.api.problems.internal.StackTraceLocation
 import org.gradle.api.problems.internal.TaskLocation
-import org.gradle.internal.build.BuildStateRegistry
 import org.gradle.internal.buildoption.InternalOptions
 import org.gradle.internal.concurrent.ExecutorFactory
 import org.gradle.internal.configuration.problems.CommonReport
@@ -57,7 +57,7 @@ class DefaultProblemsReportCreator(
     internalOptions: InternalOptions,
     startParameter: StartParameterInternal,
     private val failureFactory: FailureFactory,
-    private val buildStateRegistry: BuildStateRegistry,
+    private val rootBuildDisplayNameProvider: RootBuildDisplayNameProvider,
     rootGroups: List<ProblemGroup>,
 ) : ProblemReportCreator {
 
@@ -81,7 +81,7 @@ class DefaultProblemsReportCreator(
 
     override fun createReportFile(reportDir: File, problemSummaries: List<ProblemSummaryData>) {
         val summary = JsProblemsSummary(
-            buildName = buildStateRegistry.rootBuild.displayName.displayName,
+            buildName = rootBuildDisplayNameProvider.rootBuildDisplayName,
             requestedTasks = taskNames.joinToString(" "),
             documentationLink = DocumentationRegistry().getDocumentationFor("reporting_problems"),
             summaries = problemSummaries.map { it.toJsProblemIdSummary() },

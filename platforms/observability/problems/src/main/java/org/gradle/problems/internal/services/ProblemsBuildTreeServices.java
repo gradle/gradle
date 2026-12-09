@@ -29,17 +29,15 @@ import org.gradle.api.problems.internal.IsolatableToBytesSerializer;
 import org.gradle.api.problems.internal.ProblemEmitter;
 import org.gradle.api.problems.internal.ProblemReportCreator;
 import org.gradle.api.problems.internal.ProblemSummarizer;
-import org.gradle.api.problems.internal.ProblemTaskIdentityTracker;
+import org.gradle.api.problems.internal.ProblemsInstantiator;
 import org.gradle.api.problems.internal.ProblemsInternal;
-import org.gradle.api.problems.internal.TaskIdentity;
-import org.gradle.internal.build.BuildStateRegistry;
+import org.gradle.api.problems.internal.RootBuildDisplayNameProvider;
+import org.gradle.api.problems.internal.TaskIdentityProvider;
 import org.gradle.internal.buildoption.InternalOptions;
 import org.gradle.internal.code.UserCodeApplicationContext;
 import org.gradle.internal.concurrent.ExecutorFactory;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.exception.ExceptionAnalyser;
-import org.gradle.internal.execution.WorkExecutionTracker;
-import org.gradle.internal.instantiation.InstantiatorFactory;
 import org.gradle.internal.isolation.IsolatableFactory;
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter;
 import org.gradle.internal.operations.CurrentBuildOperationRef;
@@ -48,7 +46,6 @@ import org.gradle.internal.operations.RootBuildOperationRef;
 import org.gradle.internal.problems.failure.FailureFactory;
 import org.gradle.internal.service.Provides;
 import org.gradle.internal.service.ServiceRegistrationProvider;
-import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.problems.buildtree.ProblemStream;
@@ -69,11 +66,10 @@ public class ProblemsBuildTreeServices implements ServiceRegistrationProvider {
         RootBuildOperationRef rootBuildOperationRef,
         ExceptionProblemRegistry exceptionProblemRegistry,
         ExceptionAnalyser exceptionAnalyser,
-        InstantiatorFactory instantiatorFactory,
+        ProblemsInstantiator problemsInstantiator,
         PayloadSerializer payloadSerializer,
         IsolatableFactory isolatableFactory,
-        IsolatableToBytesSerializer isolatableToBytesSerializer,
-        ServiceRegistry serviceRegistry
+        IsolatableToBytesSerializer isolatableToBytesSerializer
     ) {
         return new DefaultProblems(
             problemSummarizer,
@@ -81,7 +77,7 @@ public class ProblemsBuildTreeServices implements ServiceRegistrationProvider {
             new FallbackBuildOperationIdRef(CurrentBuildOperationRef.instance(), rootBuildOperationRef),
             exceptionProblemRegistry,
             exceptionAnalyser,
-            instantiatorFactory.decorateLenient(serviceRegistry),
+            problemsInstantiator.getInstantiator(),
             payloadSerializer,
             isolatableFactory,
             isolatableToBytesSerializer);
@@ -94,7 +90,7 @@ public class ProblemsBuildTreeServices implements ServiceRegistrationProvider {
         Collection<ProblemEmitter> problemEmitters,
         InternalOptions internalOptions,
         ProblemReportCreator problemReportCreator,
-        WorkExecutionTracker workExecutionTracker,
+        TaskIdentityProvider taskIdentityProvider,
         StartParameterInternal startParameter
     ) {
         ImmutableList.Builder<ProblemEmitter> emitters = ImmutableList.builder();
@@ -107,17 +103,7 @@ public class ProblemsBuildTreeServices implements ServiceRegistrationProvider {
             emitters.build(),
             internalOptions,
             problemReportCreator,
-            id -> {
-                TaskIdentity taskIdentity = ProblemTaskIdentityTracker.getTaskIdentity();
-                if (taskIdentity != null) {
-                    return taskIdentity;
-                } else {
-                    return workExecutionTracker
-                        .getCurrentTask(id)
-                        .map(task -> new TaskIdentity(task.getTaskIdentity().getBuildTreePath().asString()))
-                        .orElse(null);
-                }
-            }
+            taskIdentityProvider
         );
     }
 
@@ -129,10 +115,10 @@ public class ProblemsBuildTreeServices implements ServiceRegistrationProvider {
         StartParameterInternal startParameter,
         ListenerManager listenerManager,
         FailureFactory failureFactory,
-        BuildStateRegistry buildStateRegistry
+        RootBuildDisplayNameProvider rootBuildDisplayNameProvider
     ) {
         if (startParameter.isProblemReportGenerationEnabled()) {
-            return new DefaultProblemsReportCreator(executorFactory, temporaryFileProvider, internalOptions, startParameter, failureFactory, buildStateRegistry, DefaultProblemGroups.INSTANCE.getRoots());
+            return new DefaultProblemsReportCreator(executorFactory, temporaryFileProvider, internalOptions, startParameter, failureFactory, rootBuildDisplayNameProvider, DefaultProblemGroups.INSTANCE.getRoots());
         }
         return new NoOpProblemReportCreator();
     }
