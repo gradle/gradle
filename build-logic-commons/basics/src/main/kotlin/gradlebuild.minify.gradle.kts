@@ -199,7 +199,7 @@ val minifyPatterns = mapOf(
         ),
         // The compiler comes with this library. The compiler also ships part of the same relocated Guava.
         removeClassesShippedBy = setOf("org.jetbrains.kotlin:kotlin-compiler-embeddable"),
-    ),
+    ), // https://youtrack.jetbrains.com/issue/KT-92592/kotlin-build-tools-impl-duplicates-shaded-Guava-from-kotlin-compiler-embeddable-and-bundles-unrelocated-javax.annotation
     "com.github.jnr:jnr-constants" to MinifySpec(
         dropLocalVariables = true,
         keepClasses = setOf(
