@@ -266,11 +266,6 @@ public class Providers {
         }
 
         @Override
-        public Value<? extends T> calculateValue(ValueConsumer consumer) {
-            return value;
-        }
-
-        @Override
         public boolean isImmutable() {
             return true;
         }
@@ -282,8 +277,8 @@ public class Providers {
         }
 
         @Override
-        protected Value<T> calculateOwnValue(ValueConsumer consumer) {
-            return Value.missingWithNoOrigin();
+        protected Value<? extends T> calculateOwnValue(ValueConsumer consumer) {
+            return value;
         }
 
         @Override

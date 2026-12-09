@@ -18,7 +18,10 @@ package org.gradle.api.internal.provider
 
 
 import org.gradle.api.provider.Provider
+import org.gradle.internal.Describables
 import org.gradle.internal.state.ManagedFactory
+import org.gradle.util.internal.TextUtil
+import spock.lang.Issue
 
 class ProvidersTest extends ProviderSpec<Integer> {
     @Override
@@ -64,5 +67,18 @@ class ProvidersTest extends ProviderSpec<Integer> {
     @Override
     ManagedFactory managedFactory() {
         return new ManagedFactories.ProviderManagedFactory()
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "provider created from a missing value reports where the value comes from"() {
+        def provider = Providers.nullableValue(ValueSupplier.Value.missing([Describables.of("<origin>")]))
+
+        when:
+        provider.get()
+
+        then:
+        def e = thrown(MissingValueException)
+        e.message == TextUtil.toPlatformLineSeparators("""Cannot query the value of this provider because it has no value available.
+The value of this provider is derived from: <origin>""")
     }
 }
