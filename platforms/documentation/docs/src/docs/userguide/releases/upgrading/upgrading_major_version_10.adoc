@@ -101,7 +101,7 @@ Remove any `targetJdk` configuration from your build.
 [[removal_of_build_needed_build_dependents_tasks]]
 === Removal of the `buildNeeded` and `buildDependents` tasks
 
-Gradle 10.0.0 removes the `buildNeeded` and `buildDependents` tasks from the Java plugins, which were <<upgrading_version_9.adoc#deprecate_build_needed_build_dependents_tasks,deprecated in Gradle 9.6.0>>.
+Gradle 10.0.0 removes the `buildNeeded` and `buildDependents` tasks of the Java plugins, which were <<upgrading_version_9.adoc#deprecate_build_needed_build_dependents_tasks,deprecated in Gradle 9.6.0>>.
 This also removes the `JavaBasePlugin.BUILD_NEEDED_TASK_NAME` and `JavaBasePlugin.BUILD_DEPENDENTS_TASK_NAME` constants.
 
 Builds and plugins that look up either task by name, for example with `tasks.named("buildNeeded")`, now fail with an `UnknownTaskException`.
