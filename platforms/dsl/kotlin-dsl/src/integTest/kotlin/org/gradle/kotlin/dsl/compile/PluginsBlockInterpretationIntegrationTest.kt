@@ -16,7 +16,11 @@
 
 package org.gradle.kotlin.dsl.compile
 
+import org.hamcrest.CoreMatchers.hasItems
+import org.hamcrest.MatcherAssert.assertThat
 import org.junit.Test
+import java.util.jar.JarEntry
+import java.util.jar.JarFile
 
 
 class PluginsBlockInterpretationIntegrationTest : AbstractCompileAvoidanceIntegrationTest() {
@@ -195,6 +199,41 @@ class PluginsBlockInterpretationIntegrationTest : AbstractCompileAvoidanceIntegr
         configureProject("help")
             .assertBuildScriptClasspathCompilationAvoided()
     }
+
+    /**
+     * The interpreter takes the core plugins from the plugin registry, the compiler takes them from the generated accessors.
+     */
+    @Test
+    fun `every core plugin that the interpreter knows has an accessor`() {
+        val accessors = corePluginDescriptorNames().filter { '.' !in it }
+        assertThat(accessors, hasItems("java-library", "maven-publish"))
+
+        withUniqueScript(
+            """
+            plugins {
+                if (1 == 2) {
+                    ${accessors.joinToString("\n                    ") { "`$it`" }}
+                }
+            }
+            """
+        )
+
+        configureProject("help")
+            .assertBuildScriptClasspathCompiled()
+    }
+
+    private
+    fun corePluginDescriptorNames(): List<String> =
+        distribution.gradleHomeDir.walkTopDown()
+            .filter { it.isFile && it.extension == "jar" }
+            .flatMap { jar -> JarFile(jar).use { it.entries().asSequence().map(JarEntry::getName).toList() } }
+            .mapNotNull { corePluginDescriptor.matchEntire(it)?.groupValues?.get(1) }
+            .distinct()
+            .sorted()
+            .toList()
+
+    private
+    val corePluginDescriptor = Regex("META-INF/gradle-plugins/org\\.gradle\\.(.+)\\.properties")
 
     private
     fun withRootPackageJavaAccessorInBuildSrc() =
