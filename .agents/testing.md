@@ -8,7 +8,17 @@ Integration tests run an entire Gradle build with specific build files and check
 
 ## Running Tests
 
-When running tests, unless the changes have a wide impact, it's best to target specific tests by using the `--tests` argument.
+When running tests, unless the changes have a wide impact, it's best to target specific tests.
+
+Select tests with the `testFilter` property, not with the `--tests` argument:
+```
+./gradlew :<subproject>:<testTask> -PtestFilter=<pattern>
+```
+For example: `./gradlew :launcher:test -PtestFilter=org.gradle.launcher.cli.ReleaseFeaturesTest`
+
+- The patterns are the same as for `--tests`. Separate several patterns with a comma.
+- A new `--tests` value makes the configuration cache miss; a new `testFilter` value does not, so the build starts several seconds faster.
+- The filter applies to every test task of the invocation, so run one test task per invocation.
 
 ### Unit tests
 ```
