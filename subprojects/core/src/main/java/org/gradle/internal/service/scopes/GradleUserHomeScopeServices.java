@@ -89,6 +89,7 @@ import org.gradle.internal.service.Provides;
 import org.gradle.internal.service.ServiceRegistration;
 import org.gradle.internal.service.ServiceRegistrationProvider;
 import org.gradle.internal.service.ServiceRegistry;
+import org.gradle.internal.versionedcache.UsedGradleVersions;
 import org.gradle.internal.vfs.FileSystemAccess;
 import org.gradle.process.internal.ClientExecHandleBuilderFactory;
 import org.gradle.process.internal.worker.child.WorkerProcessClassPathProvider;
@@ -221,8 +222,8 @@ public class GradleUserHomeScopeServices extends WorkerSharedUserHomeScopeServic
     }
 
     @Provides
-    FileAccessTimeJournal createFileAccessTimeJournal(GlobalScopedCacheBuilderFactory cacheBuilderFactory, InMemoryCacheDecoratorFactory cacheDecoratorFactory) {
-        return new DefaultFileAccessTimeJournal(cacheBuilderFactory, cacheDecoratorFactory);
+    FileAccessTimeJournal createFileAccessTimeJournal(GlobalScopedCacheBuilderFactory cacheBuilderFactory, InMemoryCacheDecoratorFactory cacheDecoratorFactory, UsedGradleVersions usedGradleVersions) {
+        return new DefaultFileAccessTimeJournal(cacheBuilderFactory, cacheDecoratorFactory, usedGradleVersions);
     }
 
     @Provides
