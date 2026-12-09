@@ -155,6 +155,7 @@ Update the plugin to a version that supports Gradle 10.0.0.
 
 The error for statically compiled Groovy comes from the instrumentation that Gradle applies to build logic.
 A unit test that applies such a plugin to a link:{javadocPath}/org/gradle/testfixtures/ProjectBuilder.html[`ProjectBuilder`] project runs without it, and gets the bean properties of the project object.
+A <<test_kit.adoc#test_kit,TestKit>> test runs a real build and reports the error.
 
 `findProperty("properties")` and `property("properties")` fail with the same error as Groovy code that reads `properties`.
 `hasProperty("properties")` returns `true`, because Groovy gives every object a `properties` property.
