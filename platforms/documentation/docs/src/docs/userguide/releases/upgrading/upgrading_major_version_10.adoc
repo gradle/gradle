@@ -96,7 +96,7 @@ Those plugins fail on Gradle 10.0.0 with an error mentioning the removed type.
 If a plugin you use is affected, update it to a version that no longer references `JvmEcosystemUtilities`.
 
 If you maintain an affected plugin, <<best_practices_dependencies.adoc#use_attributes_on_configurations,set the attributes>> on your resolvable configuration using the public API.
-The removed method set the following attributes:
+The removed method sets the following attributes:
 
 [cols="1,1"]
 |===
