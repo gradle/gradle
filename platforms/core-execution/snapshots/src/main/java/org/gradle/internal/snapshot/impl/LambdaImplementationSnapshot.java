@@ -66,12 +66,12 @@ public class LambdaImplementationSnapshot extends ImplementationSnapshot {
     @Override
     public void appendToHasher(Hasher hasher) {
         hasher.putString(LambdaImplementationSnapshot.class.getName());
-        hasher.putString(classIdentifier);
+        SnapshotHashing.putString(hasher, classIdentifier);
         hasher.putHash(classLoaderHash);
-        hasher.putString(functionalInterfaceClass);
-        hasher.putString(implClass);
-        hasher.putString(implMethodName);
-        hasher.putString(implMethodSignature);
+        SnapshotHashing.putString(hasher, functionalInterfaceClass);
+        SnapshotHashing.putString(hasher, implClass);
+        SnapshotHashing.putString(hasher, implMethodName);
+        SnapshotHashing.putString(hasher, implMethodSignature);
         hasher.putInt(implMethodKind);
     }
 

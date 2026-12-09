@@ -20,7 +20,7 @@ import org.gradle.internal.hash.HashCode;
 import org.gradle.internal.hash.Hasher;
 import org.jspecify.annotations.Nullable;
 
-final class SnapshotHashing {
+public final class SnapshotHashing {
     private SnapshotHashing() {
     }
 
@@ -28,7 +28,7 @@ final class SnapshotHashing {
      * Hashes the UTF-16 code units. {@link Hasher#putString(CharSequence)} encodes as UTF-8, which maps every
      * unpaired surrogate to the same replacement and so cannot tell such strings apart.
      */
-    static void putString(Hasher hasher, String value) {
+    public static void putString(Hasher hasher, String value) {
         byte[] codeUnits = new byte[value.length() * 2];
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
@@ -41,14 +41,14 @@ final class SnapshotHashing {
     /**
      * A null marker alone is not enough: {@link Hasher#putNull()} produces the same bytes as some short values.
      */
-    static void putNullableString(Hasher hasher, @Nullable String value) {
+    public static void putNullableString(Hasher hasher, @Nullable String value) {
         hasher.putBoolean(value != null);
         if (value != null) {
             putString(hasher, value);
         }
     }
 
-    static void putNullableHash(Hasher hasher, @Nullable HashCode value) {
+    public static void putNullableHash(Hasher hasher, @Nullable HashCode value) {
         hasher.putBoolean(value != null);
         if (value != null) {
             hasher.putHash(value);

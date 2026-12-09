@@ -34,7 +34,7 @@ public class ClassImplementationSnapshot extends ImplementationSnapshot {
     @Override
     public void appendToHasher(Hasher hasher) {
         hasher.putString(ClassImplementationSnapshot.class.getName());
-        hasher.putString(classIdentifier);
+        SnapshotHashing.putString(hasher, classIdentifier);
         hasher.putHash(classLoaderHash);
     }
 

@@ -19,9 +19,10 @@ package org.gradle.internal.snapshot.impl
 import org.gradle.api.attributes.Attribute
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher
 import org.gradle.internal.hash.HashCode
+import org.gradle.internal.hash.Hashable
 import org.gradle.internal.hash.Hashing
 import org.gradle.internal.hash.TestHashCodes
-import org.gradle.internal.snapshot.ValueSnapshot
+import org.gradle.internal.state.ManagedFactoryRegistry
 import org.gradle.util.TestUtil
 import spock.lang.Specification
 
@@ -30,6 +31,7 @@ class ValueSnapshotHashingTest extends Specification {
         getClassLoaderHash(_) >> TestHashCodes.hashCodeFrom(123)
     }
     def snapshotter = new DefaultValueSnapshotter([], classLoaderHasher)
+    def isolatableFactory = new DefaultIsolatableFactory(classLoaderHasher, Stub(ManagedFactoryRegistry))
 
     def "equal values have equal hashes (#value)"() {
         expect:
@@ -173,7 +175,55 @@ class ValueSnapshotHashingTest extends Specification {
         new GradleSerializedValueSnapshot(null, [] as byte[])      | new GradleSerializedValueSnapshot(HashCode.fromBytes([0, 0, 0, 0] as byte[]), [] as byte[])
     }
 
-    private static HashCode hashOf(ValueSnapshot snapshot) {
+    def "implementation snapshots that differ only in an unpaired surrogate have different hashes"() {
+        expect:
+        first != second
+        hashOf(first) != hashOf(second)
+
+        where:
+        first                                    | second
+        classImplementation("a\uD800")           | classImplementation("a?")
+        lambda("a\uD800", "I", "C", "m", "()V")  | lambda("a?", "I", "C", "m", "()V")
+        lambda("a", "I\uD800", "C", "m", "()V")  | lambda("a", "I?", "C", "m", "()V")
+        lambda("a", "I", "C\uD800", "m", "()V")  | lambda("a", "I", "C?", "m", "()V")
+        lambda("a", "I", "C", "m\uD800", "()V")  | lambda("a", "I", "C", "m?", "()V")
+        lambda("a", "I", "C", "m", "()V\uD800")  | lambda("a", "I", "C", "m", "()V?")
+    }
+
+    static class SerializableBean implements Serializable {
+        String prop
+    }
+
+    def "isolated value hashes like its snapshot (#type)"() {
+        def isolated = isolatableFactory.isolate(value)
+
+        expect:
+        isolated.class == type
+        hashOf(isolated) == hashOf(isolated.asSnapshot())
+        hashOf(isolated) == hashOf(value)
+
+        where:
+        value                           | type
+        managedBean("a")                | IsolatedManagedValue
+        Thread.State.RUNNABLE           | IsolatedEnumValueSnapshot
+        new SerializableBean(prop: "a") | IsolatedJavaSerializedValueSnapshot
+    }
+
+    private static FirstBean managedBean(String prop) {
+        def bean = TestUtil.instantiatorFactory().inject().newInstance(FirstBean)
+        bean.prop1 = prop
+        bean
+    }
+
+    private static ClassImplementationSnapshot classImplementation(String classIdentifier) {
+        new ClassImplementationSnapshot(classIdentifier, TestHashCodes.hashCodeFrom(1))
+    }
+
+    private static LambdaImplementationSnapshot lambda(String capturingClass, String functionalInterfaceClass, String implClass, String implMethodName, String implMethodSignature) {
+        new LambdaImplementationSnapshot(capturingClass, TestHashCodes.hashCodeFrom(1), functionalInterfaceClass, implClass, implMethodName, implMethodSignature, 1)
+    }
+
+    private static HashCode hashOf(Hashable snapshot) {
         Hashing.hashHashable(snapshot)
     }
 
