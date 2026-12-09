@@ -71,7 +71,7 @@ public class FlatMapProvider<S, T> extends AbstractMinimalProvider<S> {
     private ProviderInternal<? extends S> backingProvider(EvaluationScopeContext context, ValueConsumer consumer) {
         Value<? extends T> value = provider.calculateValue(consumer);
         if (value.isMissing()) {
-            return Providers.notDefined();
+            return Providers.nullableValue(value.asType());
         }
         return doMapValue(context, value);
     }
@@ -86,7 +86,7 @@ public class FlatMapProvider<S, T> extends AbstractMinimalProvider<S> {
     @Override
     public ExecutionTimeValue<? extends S> calculateExecutionTimeValue() {
         try (EvaluationScopeContext context = openScope()) {
-            return backingProvider(context, ValueConsumer.IgnoreUnsafeRead).calculateExecutionTimeValue();
+            return backingProvider(context, ValueConsumer.IgnoreUnsafeRead).calculateExecutionTimeValue().pushWhenMissing(getDeclaredDisplayName());
         }
     }
 

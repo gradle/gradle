@@ -79,34 +79,21 @@ abstract class AbstractCollectingSupplier<COLLECTOR extends ValueSupplier, TYPE>
         BiFunction<List<ExecutionTimeValue<? extends TYPE>>, SideEffectBuilder<TYPE>, ExecutionTimeValue<? extends TYPE>> calculateFixedExecutionTimeValue,
         Function<List<ExecutionTimeValue<? extends TYPE>>, ExecutionTimeValue<? extends TYPE>> calculateChangingExecutionTimeValue
     ) {
-        List<ExecutionTimeValue<? extends TYPE>> executionTimeValues =
-            collectExecutionTimeValues(calculateExecutionTimeValueForCollector);
-        if (executionTimeValues.isEmpty()) {
-            return ExecutionTimeValue.missing();
+        ImmutableList.Builder<ExecutionTimeValue<? extends TYPE>> builder = ImmutableList.builderWithExpectedSize(collectors.size());
+        for (COLLECTOR collector : collectors) {
+            ExecutionTimeValue<? extends TYPE> value = calculateExecutionTimeValueForCollector.apply(collector);
+            if (value.isMissing()) {
+                // If any of the property elements is missing, the property is missing too, for the same reason.
+                return value;
+            }
+            builder.add(value);
         }
-        ExecutionTimeValue<? extends TYPE> fixedOrMissing = fixedOrMissingValueOf(executionTimeValues, calculateFixedExecutionTimeValue);
-        if (fixedOrMissing != null) {
-            return fixedOrMissing;
+        List<ExecutionTimeValue<? extends TYPE>> executionTimeValues = builder.build();
+        ExecutionTimeValue<? extends TYPE> fixedValue = fixedValueOf(executionTimeValues, calculateFixedExecutionTimeValue);
+        if (fixedValue != null) {
+            return fixedValue;
         }
         return calculateChangingExecutionTimeValue.apply(executionTimeValues);
-    }
-
-    /**
-     * Returns an empty list when the overall value is missing.
-     */
-    protected List<ExecutionTimeValue<? extends TYPE>> collectExecutionTimeValues(Function<COLLECTOR, ExecutionTimeValue<? extends TYPE>> calculateExecutionTimeValueForCollector) {
-        ImmutableList.Builder<ExecutionTimeValue<? extends TYPE>> executionTimeValues = ImmutableList.builderWithExpectedSize(collectors.size());
-
-        for (COLLECTOR collector : collectors) {
-            ExecutionTimeValue<? extends TYPE> result = calculateExecutionTimeValueForCollector.apply(collector);
-            if (result.isMissing()) {
-                // If any of the property elements is missing, the property is missing too.
-                return ImmutableList.of();
-            }
-            executionTimeValues.add(result);
-        }
-        // No missing values found, so all the candidates are part of the final value.
-        return executionTimeValues.build();
     }
 
     @Override
@@ -122,19 +109,16 @@ abstract class AbstractCollectingSupplier<COLLECTOR extends ValueSupplier, TYPE>
     }
 
     /**
-     * Try to simplify the set of execution values to either a missing value or a fixed value.
+     * Try to simplify the set of execution values to a fixed value.
      */
     @Nullable
-    private ExecutionTimeValue<? extends TYPE> fixedOrMissingValueOf(
+    private ExecutionTimeValue<? extends TYPE> fixedValueOf(
         List<ExecutionTimeValue<? extends TYPE>> values,
         BiFunction<List<ExecutionTimeValue<? extends TYPE>>, SideEffectBuilder<TYPE>, ExecutionTimeValue<? extends TYPE>> calculateFixedExecutionTimeValue
     ) {
         boolean fixed = true;
         boolean changingContent = false;
         for (ExecutionTimeValue<? extends TYPE> value : values) {
-            if (value.isMissing()) {
-                return ExecutionTimeValue.missing();
-            }
             if (value.isChangingValue()) {
                 fixed = false;
             } else if (value.hasChangingContent()) {

@@ -56,7 +56,7 @@ public class WithSideEffectProvider<T> extends AbstractMinimalProvider<T> {
 
     @Override
     public ExecutionTimeValue<? extends T> calculateExecutionTimeValue() {
-        return provider.calculateExecutionTimeValue().withSideEffect(sideEffect);
+        return provider.calculateExecutionTimeValue().withSideEffect(sideEffect).pushWhenMissing(getDeclaredDisplayName());
     }
 
     @Override

@@ -18,7 +18,6 @@ package org.gradle.api.file
 
 import org.gradle.api.problems.Severity
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import spock.lang.Issue
 
 import static org.gradle.integtests.fixtures.executer.TaskOrderSpecs.any
@@ -353,35 +352,23 @@ class TaskFilePropertiesIntegrationTest extends AbstractIntegrationSpec {
         fails "myTask"
 
         then:
-        // The configuration cache does not keep the properties a missing value comes from (https://github.com/gradle/gradle/issues/36637),
-        // so the origin is lost when the missing value is an unset property
-        def configCache = GradleContextualExecuter.isConfigCache()
-        String expectedDetails
-        String expectedSolution
-        if (configCache && !originKeptWithCc) {
-            expectedDetails = "This property isn't marked as optional and one of its elements is missing"
-            expectedSolution = "Assign a value to an element of 'inputFiles'"
-        } else {
-            def derivedFrom = via != null && !configCache ? "$origin (via $via)" : origin
-            expectedDetails = "This property isn't marked as optional and one of its elements is derived from $derivedFrom, which has no value"
-            expectedSolution = "Make sure $origin has a value"
-        }
+        def derivedFrom = via == null ? origin : "$origin (via $via)"
         verifyAll(receivedProblem) {
             contextualLabel == "Type 'MyTask' property 'inputFiles' doesn't have a configured value"
-            details == expectedDetails
+            details == "This property isn't marked as optional and one of its elements is derived from $derivedFrom, which has no value"
             solutions == [
-                expectedSolution,
+                "Make sure $origin has a value",
                 "Mark property 'inputFiles' as optional"
             ]
         }
 
         where:
-        inputFiles           | setup                             | envValue    | origin                               | via                                  | originKeptWithCc
-        "[custom.file]"      | ""                                | null        | "extension 'custom' property 'file'" | null                                 | false
-        "[custom.file]"      | "custom.file = envFile"           | null        | "environment variable 'ENV'"         | "extension 'custom' property 'file'" | true
-        "[envFile]"          | ""                                | null        | "environment variable 'ENV'"         | null                                 | true
-        "[custom.file, env]" | "custom.file = file('input.txt')" | null        | "environment variable 'ENV'"         | null                                 | true
-        "[custom.file, env]" | ""                                | "input.txt" | "extension 'custom' property 'file'" | null                                 | false
-        "[custom.file, env]" | ""                                | null        | "extension 'custom' property 'file'" | null                                 | false
+        inputFiles           | setup                             | envValue    | origin                               | via
+        "[custom.file]"      | ""                                | null        | "extension 'custom' property 'file'" | null
+        "[custom.file]"      | "custom.file = envFile"           | null        | "environment variable 'ENV'"         | "extension 'custom' property 'file'"
+        "[envFile]"          | ""                                | null        | "environment variable 'ENV'"         | null
+        "[custom.file, env]" | "custom.file = file('input.txt')" | null        | "environment variable 'ENV'"         | null
+        "[custom.file, env]" | ""                                | "input.txt" | "extension 'custom' property 'file'" | null
+        "[custom.file, env]" | ""                                | null        | "extension 'custom' property 'file'" | null
     }
 }

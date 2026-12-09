@@ -17,7 +17,6 @@
 package org.gradle.api
 
 import groovy.transform.SelfType
-import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import spock.lang.Issue
 
 @SelfType(AbstractDomainObjectContainerIntegrationTest)
@@ -172,21 +171,11 @@ class NamedDomainObjectContainerIntegrationTest extends AbstractDomainObjectCont
         fails "thing"
 
         then:
-        String expectedDetails
-        String expectedSolution
-        if (GradleContextualExecuter.isConfigCache()) {
-            // A missing value restored from the configuration cache does not keep where it comes from
-            expectedDetails = "This property isn't marked as optional and its value is missing"
-            expectedSolution = "Assign a value to 'prop'"
-        } else {
-            expectedDetails = "This property isn't marked as optional and its value is derived from SomeType 'foo', which has no value"
-            expectedSolution = "Make sure SomeType 'foo' has a value"
-        }
         verifyAll(receivedProblem) {
             contextualLabel == "Type 'SomeTask' property 'prop' doesn't have a configured value"
-            details == expectedDetails
+            details == "This property isn't marked as optional and its value is derived from SomeType 'foo', which has no value"
             solutions == [
-                expectedSolution,
+                "Make sure SomeType 'foo' has a value",
                 "Mark property 'prop' as optional"
             ]
         }

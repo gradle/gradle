@@ -102,13 +102,8 @@ public abstract class AbstractProperty<T, S extends ValueSupplier> extends Abstr
 
     @Nullable
     @Override
-    protected DisplayName getDeclaredDisplayName() {
+    public DisplayName getDeclaredDisplayName() {
         return displayName;
-    }
-
-    @Override
-    public boolean hasDeclaredDisplayName() {
-        return displayName != null;
     }
 
     @Override
@@ -206,6 +201,10 @@ public abstract class AbstractProperty<T, S extends ValueSupplier> extends Abstr
 
     @Override
     public ExecutionTimeValue<? extends T> calculateExecutionTimeValue() {
+        return calculateOwnExecutionTimeValue().pushWhenMissing(displayName);
+    }
+
+    public ExecutionTimeValue<? extends T> calculateOwnExecutionTimeValue() {
         try (EvaluationScopeContext context = openScope()) {
             ExecutionTimeValue<? extends T> value = calculateOwnExecutionTimeValue(context, this.value);
             if (getProducerTask() == null) {
@@ -484,7 +483,7 @@ public abstract class AbstractProperty<T, S extends ValueSupplier> extends Abstr
         @Override
         public ExecutionTimeValue<? extends T> calculateExecutionTimeValue() {
             try (EvaluationScopeContext context = openScope()) {
-                return calculateOwnExecutionTimeValue(context, copiedValue);
+                return calculateOwnExecutionTimeValue(context, copiedValue).pushWhenMissing(getDeclaredDisplayName());
             }
         }
 

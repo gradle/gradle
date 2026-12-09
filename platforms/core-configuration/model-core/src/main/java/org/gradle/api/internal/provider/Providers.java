@@ -28,6 +28,7 @@ import org.gradle.internal.DisplayName;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.function.Supplier;
 
@@ -47,13 +48,13 @@ public class Providers {
         return new FixedValueProvider<>(value);
     }
 
+    public static <T> ProviderInternal<T> missingValue(DisplayName displayName, List<DisplayName> pathToOrigin) {
+        return new NoValueProvider<>(ValueSupplier.Value.missing(pathToOrigin), displayName);
+    }
+
     public static <T> ProviderInternal<T> nullableValue(ValueSupplier.Value<? extends T> value) {
         if (value.isMissing()) {
-            if (value.getPathToOrigin().isEmpty()) {
-                return notDefined();
-            } else {
-                return new NoValueProvider<>(value);
-            }
+            return new NoValueProvider<>(value);
         } else {
             ProviderInternal<T> provider = of(value.getWithoutSideEffect());
             ValueSupplier.SideEffect<?> sideEffect = value.getSideEffect();
@@ -149,11 +150,11 @@ public class Providers {
         public ExecutionTimeValue<? extends T> calculateExecutionTimeValue() {
             Value<? extends T> fixedValue = value;
             if (fixedValue != null) {
-                return ExecutionTimeValue.value(fixedValue);
+                return super.calculateExecutionTimeValue();
             }
             ExecutionTimeValue<? extends T> executionTimeValue = provider.calculateExecutionTimeValue();
             if (executionTimeValue.isMissing()) {
-                return executionTimeValue;
+                return executionTimeValue.pushWhenMissing(getDeclaredDisplayName());
             }
             if (executionTimeValue.hasFixedValue()) {
                 value = fixedValue = executionTimeValue.toValue();
@@ -263,15 +264,23 @@ public class Providers {
 
     private static class NoValueProvider<T> extends AbstractMinimalProvider<T> {
         private final Value<? extends T> value;
+        @Nullable
+        private final DisplayName displayName;
 
         public NoValueProvider(Value<? extends T> value) {
-            assert value.isMissing();
-            this.value = value;
+            this(value, null);
         }
 
+        public NoValueProvider(Value<? extends T> value, @Nullable DisplayName displayName) {
+            assert value.isMissing();
+            this.value = value;
+            this.displayName = displayName;
+        }
+
+        @Nullable
         @Override
-        public Value<? extends T> calculateValue(ValueConsumer consumer) {
-            return value;
+        protected DisplayName getDeclaredDisplayName() {
+            return displayName;
         }
 
         @Override
@@ -286,18 +295,16 @@ public class Providers {
         }
 
         @Override
-        protected Value<T> calculateOwnValue(ValueConsumer consumer) {
-            return Value.missing();
-        }
-
-        @Override
-        public ExecutionTimeValue<? extends T> calculateExecutionTimeValue() {
-            return ExecutionTimeValue.missing();
+        protected Value<? extends T> calculateOwnValue(ValueConsumer consumer) {
+            return value;
         }
 
         @Override
         public <S> ProviderInternal<S> map(Transformer<? extends S, ? super T> transformer) {
-            return Cast.uncheckedCast(this);
+            if (displayName == null) {
+                return Cast.uncheckedCast(this);
+            }
+            return new NoValueProvider<>(calculateValue(ValueConsumer.IgnoreUnsafeRead).asType());
         }
 
         @Override
@@ -329,7 +336,10 @@ public class Providers {
         @Override
         public Provider<T> orElse(Provider<? extends T> provider) {
             requireNonNull(provider, "Cannot set a fallback for a provider using a null provider.");
-            return Cast.uncheckedCast(provider);
+            if (displayName == null && value.getPathToOrigin().isEmpty()) {
+                return Cast.uncheckedCast(provider);
+            }
+            return new OrElseProvider<>(this, Providers.internal(provider));
         }
 
         @Override

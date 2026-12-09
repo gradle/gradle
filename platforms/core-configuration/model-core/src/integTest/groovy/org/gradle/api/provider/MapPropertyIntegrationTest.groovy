@@ -723,22 +723,12 @@ task thing {
         fails("thing")
 
         then:
-        String expectedDetails
-        String expectedSolution
-        if (GradleContextualExecuter.isConfigCache()) {
-            // A missing value restored from the configuration cache does not keep where it comes from
-            expectedDetails = "This property isn't marked as optional and its value is missing"
-            expectedSolution = "Assign a value to 'prop'"
-        } else {
-            def derivedFrom = via == null ? origin : "$origin (via $via)"
-            expectedDetails = "This property isn't marked as optional and its value is derived from $derivedFrom, which has no value"
-            expectedSolution = "Make sure $origin has a value"
-        }
+        def derivedFrom = via == null ? origin : "$origin (via $via)"
         verifyAll(receivedProblem) {
             contextualLabel == "Type 'SomeTask' property 'prop' doesn't have a configured value"
-            details == expectedDetails
+            details == "This property isn't marked as optional and its value is derived from $derivedFrom, which has no value"
             solutions == [
-                expectedSolution,
+                "Make sure $origin has a value",
                 "Mark property 'prop' as optional"
             ]
         }
@@ -747,6 +737,32 @@ task thing {
         description            | setup                                  | origin                                                 | via
         "the key is absent"    | "custom.entries.put('other', 'value')" | "entry 'key' of extension 'custom' property 'entries'" | null
         "the map has no value" | "custom.entries.set((Map) null)"       | "extension 'custom' property 'entries'"                | "entry 'key' of extension 'custom' property 'entries'"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing map entry queried in a task action is reported by its name"() {
+        given:
+        buildFile << """
+            interface SomeExtension {
+                MapProperty<String, String> getEntries()
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            custom.entries.put('other', 'value')
+            def entry = custom.entries.getting('key')
+
+            tasks.register('thing') {
+                doLast {
+                    entry.get()
+                }
+            }
+        """
+
+        when:
+        fails("thing")
+
+        then:
+        failure.assertHasCause("Cannot query the value of entry 'key' of extension 'custom' property 'entries' because it has no value available.")
     }
 
     @Issue('https://github.com/gradle/gradle/issues/23014')

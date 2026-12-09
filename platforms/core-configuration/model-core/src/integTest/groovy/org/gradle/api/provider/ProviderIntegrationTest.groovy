@@ -344,6 +344,92 @@ The value of this provider is derived from:
     }
 
     @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "error message for missing value of flatmapped provider names the source of #sourceExpression"() {
+        buildFile """
+            def provider = ${sourceExpression}.flatMap { value -> providers.provider { value.toString() } }
+
+            tasks.register('run') {
+                doLast {
+                    provider.get()
+                }
+            }
+        """
+
+        when:
+        fails 'run'
+
+        then:
+        failure.assertHasCause("""Cannot query the value of this provider because it has no value available.
+The value of this provider is derived from:
+  - $expectedSource""")
+
+        where:
+        sourceExpression                       | expectedSource
+        "providers.environmentVariable('ABC')" | "environment variable 'ABC'"
+        "providers.gradleProperty('abc')"      | "Gradle property 'abc'"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "error message for missing value of #description in a task action names the property it comes from"() {
+        buildFile """
+            interface SomeExtension {
+                Property<String> getFlag()
+                Property<String> getSource()
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            custom.flag = 'set'
+            def provider = $expression
+
+            tasks.register('run') {
+                doLast {
+                    provider.get()
+                }
+            }
+        """
+
+        when:
+        fails 'run'
+
+        then:
+        failure.assertHasCause("""Cannot query the value of this provider because it has no value available.
+The value of this provider is derived from:
+  - extension 'custom' property 'source'""")
+
+        where:
+        description            | expression
+        "filtered provider"    | "custom.source.filter { true }"
+        "flat mapped provider" | "custom.flag.flatMap { custom.source }"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "error message for missing value of provider combined with orElse in a task action names both sources"() {
+        buildFile """
+            interface SomeExtension {
+                Property<String> getSource()
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            def left = custom.source.map { it }
+            def right = providers.environmentVariable('ENV')
+
+            tasks.register('run') {
+                doLast {
+                    left.orElse(right).get()
+                }
+            }
+        """
+
+        when:
+        fails 'run'
+
+        then:
+        failure.assertHasCause("""Cannot query the value of this provider because it has no value available.
+The value of this provider is derived from:
+  - extension 'custom' property 'source' or environment variable 'ENV'""")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
     def "error message for missing key set of map property names the source of a missing entry"() {
         buildFile """
             def map = objects.mapProperty(String, String)
@@ -361,14 +447,9 @@ The value of this provider is derived from:
         fails 'run'
 
         then:
-        if (GradleContextualExecuter.isConfigCache()) {
-            // The key set is calculated when the configuration cache entry is stored, which does not keep where a missing value comes from
-            failure.assertHasCause("Cannot query the value of this provider because it has no value available.")
-        } else {
-            failure.assertHasCause("""Cannot query the value of this provider because it has no value available.
+        failure.assertHasCause("""Cannot query the value of this provider because it has no value available.
 The value of this provider is derived from:
   - environment variable 'ABC'""")
-        }
     }
 
     def "zipped provider is live"() {

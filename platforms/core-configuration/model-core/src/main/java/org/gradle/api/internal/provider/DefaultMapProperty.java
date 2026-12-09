@@ -104,7 +104,7 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
     }
 
     private MapSupplier<K, V> noValueSupplier() {
-        return uncheckedCast(new NoValueSupplier(Value.missing()));
+        return uncheckedCast(new NoValueSupplier(Value.missingWithNoOrigin()));
     }
 
     @Nullable
@@ -322,7 +322,7 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
 
     public void fromState(ExecutionTimeValue<? extends Map<? extends K, ? extends V>> value) {
         if (value.isMissing()) {
-            setSupplier(noValueSupplier());
+            setSupplier(new NoValueSupplier(uncheckedCast(value.toValue())));
         } else if (value.hasFixedValue()) {
             setSupplier(new FixedSupplier(uncheckedNonnullCast(value.getFixedValue()), uncheckedCast(value.getSideEffect())));
         } else {
@@ -360,8 +360,6 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
         Value<? extends Map<K, V>> result = value.calculateValue(consumer);
         if (!result.isMissing()) {
             return new FixedSupplier(result.getWithoutSideEffect(), uncheckedCast(result.getSideEffect()));
-        } else if (result.getPathToOrigin().isEmpty()) {
-            return noValueSupplier();
         } else {
             return new NoValueSupplier(result);
         }
@@ -463,7 +461,7 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
 
         @Override
         public ExecutionTimeValue<? extends Map<K, V>> calculateExecutionTimeValue() {
-            return ExecutionTimeValue.missing();
+            return ExecutionTimeValue.missing(value.getPathToOrigin());
         }
 
         @Override

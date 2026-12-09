@@ -276,7 +276,7 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
         @Override
         public ExecutionTimeValue<T> calculateExecutionTimeValue() {
             if (value.hasBeenObtained()) {
-                return value.obtain().asExecutionTimeValue();
+                return value.obtain().asExecutionTimeValue().pushWhenMissing(getDeclaredDisplayName());
             } else {
                 return ExecutionTimeValue.changingValue(this);
             }

@@ -112,7 +112,7 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
     }
 
     private CollectionSupplier<T, C> noValueSupplier() {
-        return new NoValueSupplier(Value.missing());
+        return new NoValueSupplier(Value.missingWithNoOrigin());
     }
 
     protected abstract Class<C> getCollectionType();
@@ -239,7 +239,7 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
      */
     public void fromState(ExecutionTimeValue<? extends C> value) {
         if (value.isMissing()) {
-            setSupplier(noValueSupplier());
+            setSupplier(new NoValueSupplier(value.toValue()));
         } else if (value.hasFixedValue()) {
             setSupplier(new FixedSupplier(value.getFixedValue(), Cast.uncheckedCast(value.getSideEffect())));
         } else {
@@ -328,8 +328,6 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
         Value<? extends C> result = value.calculateValue(consumer);
         if (!result.isMissing()) {
             return new FixedSupplier(result.getWithoutSideEffect(), Cast.uncheckedCast(result.getSideEffect()));
-        } else if (result.getPathToOrigin().isEmpty()) {
-            return noValueSupplier();
         } else {
             return new NoValueSupplier(result);
         }
@@ -388,7 +386,7 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
 
         @Override
         public ExecutionTimeValue<? extends C> calculateExecutionTimeValue() {
-            return ExecutionTimeValue.missing();
+            return ExecutionTimeValue.missing(value.getPathToOrigin());
         }
 
         @Override

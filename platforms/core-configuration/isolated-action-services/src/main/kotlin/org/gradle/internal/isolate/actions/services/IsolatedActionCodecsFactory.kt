@@ -30,6 +30,7 @@ import org.gradle.internal.serialize.codecs.core.FixedValueReplacingProviderCode
 import org.gradle.internal.serialize.codecs.core.ListPropertyCodec
 import org.gradle.internal.serialize.codecs.core.LoggerCodec
 import org.gradle.internal.serialize.codecs.core.MapPropertyCodec
+import org.gradle.internal.serialize.codecs.core.MissingValuePathProviderCodec
 import org.gradle.internal.serialize.codecs.core.PropertyCodec
 import org.gradle.internal.serialize.codecs.core.ProviderCodec
 import org.gradle.internal.serialize.codecs.core.RegularFileCodec
@@ -119,6 +120,7 @@ class IsolatedActionCodecsFactory(
         FixedValueReplacingProviderCodec(
             BindingsBlueprint.of {
                 unsupportedProviderTypes()
+                bind(MissingValuePathProviderCodec)
                 bind(BeanCodec)
             }.build()
         )

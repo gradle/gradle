@@ -58,7 +58,7 @@ public class ConsumedBuildServiceProvider<T extends BuildService<BuildServicePar
     protected Value<? extends T> calculateOwnValue(ValueConsumer consumer) {
         RegisteredBuildServiceProvider<T, ?> resolvedProvider = resolve(true);
         if (resolvedProvider == null) {
-            return Value.missing();
+            return Value.missingWithNoOrigin();
         }
         return resolvedProvider.calculateValue(consumer);
     }

@@ -503,17 +503,24 @@ public interface ValueSupplier {
      * A {@link #isMissing() missing} value never carries a side effect.
      */
     interface Value<T> {
-        Value<Object> MISSING = new Missing<>();
+        Value<Object> MISSING = new Missing<>(ImmutableList.of());
         Value<Void> SUCCESS = new Present<>(null);
 
         static <T> Value<T> ofNullable(@Nullable T value) {
             if (value == null) {
-                return MISSING.asType();
+                return missingWithNoOrigin();
             }
             return new Present<>(value);
         }
 
-        static <T> Value<T> missing() {
+        static <T> Value<T> missing(List<DisplayName> pathToOrigin) {
+            if (pathToOrigin.isEmpty()) {
+                return missingWithNoOrigin();
+            }
+            return new Missing<>(ImmutableList.copyOf(pathToOrigin));
+        }
+
+        static <T> Value<T> missingWithNoOrigin() {
             return MISSING.asType();
         }
 
@@ -711,10 +718,6 @@ public interface ValueSupplier {
     class Missing<T> implements Value<T> {
         private final List<DisplayName> path;
 
-        private Missing() {
-            this.path = ImmutableList.of();
-        }
-
         private Missing(List<DisplayName> path) {
             this.path = path;
         }
@@ -776,10 +779,14 @@ public interface ValueSupplier {
             if (displayName == null) {
                 return this;
             }
+            return new Missing<>(pathStartingWith(displayName, path));
+        }
+
+        static List<DisplayName> pathStartingWith(DisplayName displayName, List<DisplayName> path) {
             ImmutableList.Builder<DisplayName> builder = ImmutableList.builderWithExpectedSize(path.size() + 1);
             builder.add(displayName);
             builder.addAll(path);
-            return new Missing<>(builder.build());
+            return builder.build();
         }
 
         @Override
@@ -793,10 +800,7 @@ public interface ValueSupplier {
      *
      * @see ProviderInternal for a discussion of these states.
      */
-    @SuppressWarnings("ClassInitializationDeadlock")
     abstract class ExecutionTimeValue<T> {
-        private static final MissingExecutionTimeValue MISSING = new MissingExecutionTimeValue();
-
         /**
          * Returns {@code true} when the value is <b>definitely</b> missing.
          * <p>
@@ -844,8 +848,37 @@ public interface ValueSupplier {
 
         public abstract ExecutionTimeValue<T> withSideEffect(@Nullable SideEffect<? super T> sideEffect);
 
-        public static <T> ExecutionTimeValue<T> missing() {
-            return Cast.uncheckedCast(MISSING);
+        /**
+         * Adds the given name in front of the path to the origin of the value, if the value is or turns out to be missing.
+         *
+         * @see Value#pushWhenMissing(DisplayName)
+         */
+        public ExecutionTimeValue<T> pushWhenMissing(@Nullable DisplayName displayName) {
+            return this;
+        }
+
+        /**
+         * Where the missing value comes from, closest first.
+         *
+         * @see Value#getPathToOrigin()
+         */
+        public List<DisplayName> getPathToOrigin() throws IllegalStateException {
+            throw new IllegalStateException();
+        }
+
+        public static <T> ExecutionTimeValue<T> missing(List<DisplayName> pathToOrigin) {
+            if (pathToOrigin.isEmpty()) {
+                return missingWithNoOrigin();
+            }
+            return Cast.uncheckedCast(new MissingExecutionTimeValue(ImmutableList.copyOf(pathToOrigin)));
+        }
+
+        public static <T> ExecutionTimeValue<T> missingWithNoOrigin() {
+            return Cast.uncheckedCast(MissingExecutionTimeValue.MISSING);
+        }
+
+        public static <T> ExecutionTimeValue<T> missingOfNamedProvider(DisplayName providerDisplayName, List<DisplayName> providerPathToOrigin) {
+            return Cast.uncheckedCast(new NamedMissingExecutionTimeValue(providerDisplayName, ImmutableList.copyOf(providerPathToOrigin)));
         }
 
         public static <T> ExecutionTimeValue<T> fixedValue(T value) {
@@ -855,7 +888,7 @@ public interface ValueSupplier {
 
         public static <T> ExecutionTimeValue<T> ofNullable(@Nullable T value) {
             if (value == null) {
-                return missing();
+                return missingWithNoOrigin();
             } else {
                 return fixedValue(value);
             }
@@ -863,7 +896,7 @@ public interface ValueSupplier {
 
         public static <T> ExecutionTimeValue<T> value(Value<T> value) {
             if (value.isMissing()) {
-                return missing();
+                return missing(value.getPathToOrigin());
             } else {
                 return fixedValue(value.getWithoutSideEffect()).withSideEffect(value.getSideEffect());
             }
@@ -875,10 +908,31 @@ public interface ValueSupplier {
     }
 
     class MissingExecutionTimeValue extends ExecutionTimeValue<Object> {
+        private static final MissingExecutionTimeValue MISSING = new MissingExecutionTimeValue(ImmutableList.of());
+
+        private final List<DisplayName> path;
+
+        private MissingExecutionTimeValue(List<DisplayName> path) {
+            this.path = path;
+        }
 
         @Override
         public String toString() {
-            return "missing";
+            List<DisplayName> pathToOrigin = getPathToOrigin();
+            return pathToOrigin.isEmpty() ? "missing" : String.format("missing(path=%s)", pathToOrigin);
+        }
+
+        @Override
+        public List<DisplayName> getPathToOrigin() {
+            return path;
+        }
+
+        @Override
+        public ExecutionTimeValue<Object> pushWhenMissing(@Nullable DisplayName displayName) {
+            if (displayName == null) {
+                return this;
+            }
+            return new NamedMissingExecutionTimeValue(displayName, getPathToOrigin());
         }
 
         @Override
@@ -888,7 +942,7 @@ public interface ValueSupplier {
 
         @Override
         public ProviderInternal<Object> toProvider() {
-            return Providers.notDefined();
+            return Providers.nullableValue(toValue());
         }
 
         @Override
@@ -898,12 +952,47 @@ public interface ValueSupplier {
 
         @Override
         public Value<Object> toValue() {
-            return Value.missing();
+            return Value.missing(getPathToOrigin());
         }
 
         @Override
         public ExecutionTimeValue<Object> withSideEffect(@Nullable SideEffect<? super Object> sideEffect) {
             return this;
+        }
+    }
+
+    class NamedMissingExecutionTimeValue extends MissingExecutionTimeValue {
+        private final DisplayName providerDisplayName;
+
+        private NamedMissingExecutionTimeValue(DisplayName providerDisplayName, List<DisplayName> providerPathToOrigin) {
+            super(providerPathToOrigin);
+            this.providerDisplayName = providerDisplayName;
+        }
+
+        public DisplayName getProviderDisplayName() {
+            return providerDisplayName;
+        }
+
+        public List<DisplayName> getProviderPathToOrigin() {
+            return super.getPathToOrigin();
+        }
+
+        @Override
+        public ExecutionTimeValue<Object> pushWhenMissing(@Nullable DisplayName displayName) {
+            if (displayName == null) {
+                return missing(getPathToOrigin());
+            }
+            return super.pushWhenMissing(displayName);
+        }
+
+        @Override
+        public List<DisplayName> getPathToOrigin() {
+            return Missing.pathStartingWith(providerDisplayName, getProviderPathToOrigin());
+        }
+
+        @Override
+        public ProviderInternal<Object> toProvider() {
+            return Providers.missingValue(providerDisplayName, getProviderPathToOrigin());
         }
     }
 
@@ -1025,6 +1114,15 @@ public interface ValueSupplier {
             }
 
             return new ChangingExecutionTimeValue<>(provider.withSideEffect(sideEffect));
+        }
+
+        @Override
+        public ExecutionTimeValue<T> pushWhenMissing(@Nullable DisplayName displayName) {
+            if (displayName == null) {
+                return this;
+            }
+            // Whether the value is missing is only known when it is calculated, so the name is kept until then
+            return new ChangingExecutionTimeValue<>(MissingValuePathProvider.withPath(provider, ImmutableList.of(displayName)));
         }
     }
 }

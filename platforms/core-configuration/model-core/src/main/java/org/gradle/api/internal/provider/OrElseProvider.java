@@ -21,6 +21,7 @@ import org.gradle.internal.DisplayName;
 import org.gradle.internal.evaluation.EvaluationScopeContext;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
 import java.util.List;
 
 class OrElseProvider<T> extends AbstractMinimalProvider<T> {
@@ -67,9 +68,16 @@ class OrElseProvider<T> extends AbstractMinimalProvider<T> {
             }
             ExecutionTimeValue<? extends T> rightValue = right.calculateExecutionTimeValue();
             if (leftValue.isMissing()) {
-                return rightValue;
+                if (rightValue.isMissing()) {
+                    return ExecutionTimeValue.value(missingFromEither(leftValue.toValue(), rightValue.toValue()));
+                }
+                if (rightValue.hasFixedValue() || leftValue.getPathToOrigin().isEmpty()) {
+                    return rightValue;
+                }
+                // Keep the missing left side, which is reported if the right side turns out to be missing too
+                return ExecutionTimeValue.changingValue(new OrElseProvider(leftValue.toProvider(), rightValue.getChangingValue()));
             }
-            if (rightValue.isMissing()) {
+            if (rightValue.isMissing() && rightValue.getPathToOrigin().isEmpty()) {
                 // simplify
                 return leftValue;
             }
@@ -111,6 +119,6 @@ class OrElseProvider<T> extends AbstractMinimalProvider<T> {
         }
         DisplayName leftOrigin = leftPath.get(leftPath.size() - 1);
         DisplayName rightOrigin = rightPath.get(rightPath.size() - 1);
-        return Value.<T>missing().pushWhenMissing(Describables.of(leftOrigin, "or", rightOrigin));
+        return Value.missing(Collections.singletonList(Describables.of(leftOrigin, "or", rightOrigin)));
     }
 }
