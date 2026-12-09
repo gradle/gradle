@@ -239,6 +239,8 @@ In addition, for a Maven repository, and for an Ivy repository whose layout is M
 
 Resolving a module or an artifact with such a value now fails with an error that names the value, for example `Version '1.0/../lib' cannot contain '/'`.
 Previously, such a value could designate another directory of the repository, or a location outside the repository.
+A version catalog where a library or a plugin has such a group, name, plugin id or version now fails when it is loaded, with an error that names the alias.
+A version that no library or plugin references is not affected.
 
 The same rule applies to what a repository provides:
 
