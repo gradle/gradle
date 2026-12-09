@@ -28,7 +28,6 @@ import org.gradle.api.internal.ConventionMapping;
 import org.gradle.api.internal.IConventionAware;
 import org.gradle.api.internal.artifacts.configurations.RoleBasedConfigurationContainerInternal;
 import org.gradle.api.internal.file.FileTreeInternal;
-import org.gradle.api.internal.lambdas.SerializableLambdas;
 import org.gradle.api.internal.provider.PropertyFactory;
 import org.gradle.api.internal.tasks.DefaultSourceSetOutput;
 import org.gradle.api.internal.tasks.JvmConstants;
@@ -56,7 +55,6 @@ import org.gradle.api.tasks.javadoc.internal.JavadocExecutableUtils;
 import org.gradle.api.tasks.testing.JUnitXmlReport;
 import org.gradle.api.tasks.testing.Test;
 import org.gradle.internal.Cast;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.jvm.JavaModuleDetector;
 import org.gradle.jvm.tasks.Jar;
 import org.gradle.jvm.toolchain.JavaToolchainService;
@@ -105,22 +103,6 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
      * @since 0.9
      */
     public static final String BUILD_TASK_NAME = LifecycleBasePlugin.BUILD_TASK_NAME;
-
-    /**
-     * The build dependents task name.
-     *
-     * @since 0.9
-     */
-    @Deprecated
-    public static final String BUILD_DEPENDENTS_TASK_NAME = "buildDependents";
-
-    /**
-     * The build needed task name.
-     *
-     * @since 0.9
-     */
-    @Deprecated
-    public static final String BUILD_NEEDED_TASK_NAME = "buildNeeded";
 
     /**
      * Task group name for documentation-related tasks.
@@ -174,8 +156,6 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
         configureJavaDoc(project, javaPluginExtension);
 
         configureTest(project, javaPluginExtension);
-        configureBuildNeeded(project);
-        configureBuildDependents(project);
         configureArchiveDefaults(project);
         configureJavaExecTasks(project);
     }
@@ -362,34 +342,6 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
             Provider<JavaToolchainSpec> toolchainOverrideSpec = project.provider(() ->
                 JavadocExecutableUtils.getExecutableOverrideToolchainSpec(javadoc, propertyFactory));
             javadoc.getJavadocTool().convention(getToolchainTool(project, JavaToolchainService::javadocToolFor, toolchainOverrideSpec));
-        });
-    }
-
-    private void configureBuildNeeded(Project project) {
-        project.getTasks().register(BUILD_NEEDED_TASK_NAME, buildTask -> {
-            buildTask.setDescription("Assembles and tests this project and all projects it depends on.");
-            buildTask.setGroup(BasePlugin.BUILD_GROUP);
-            buildTask.dependsOn(BUILD_TASK_NAME);
-            buildTask.doFirst(SerializableLambdas.action(t -> {
-                DeprecationLogger.deprecateTask(BUILD_NEEDED_TASK_NAME)
-                    .willBeRemovedInGradle10()
-                    .withUpgradeGuideSection(9, "deprecate_build_needed_build_dependents_tasks")
-                    .nagUser();
-            }));
-        });
-    }
-
-    private void configureBuildDependents(Project project) {
-        project.getTasks().register(BUILD_DEPENDENTS_TASK_NAME, buildTask -> {
-            buildTask.setDescription("Assembles and tests this project and all projects that depend on it.");
-            buildTask.setGroup(BasePlugin.BUILD_GROUP);
-            buildTask.dependsOn(BUILD_TASK_NAME);
-            buildTask.doFirst(SerializableLambdas.action(t -> {
-                DeprecationLogger.deprecateTask(BUILD_DEPENDENTS_TASK_NAME)
-                    .willBeRemovedInGradle10()
-                    .withUpgradeGuideSection(9, "deprecate_build_needed_build_dependents_tasks")
-                    .nagUser();
-            }));
         });
     }
 

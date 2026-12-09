@@ -57,6 +57,18 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[plugin_changes_10]]
+== Plugin changes
+
+[[lowest_supported_kotlin_gradle_plugin_version_change_10]]
+=== Lowest supported Kotlin Gradle Plugin version change
+
+Starting with Gradle 10.0.0, the minimum supported Kotlin Gradle Plugin version is 2.4.20.
+Earlier versions are no longer supported as they rely on Gradle features that have been removed.
+For example, the Kotlin Multiplatform plugin fails because the <<removal_of_build_needed_build_dependents_tasks,`buildNeeded` and `buildDependents` tasks>> no longer exist.
+
+For Gradle 9.x, the minimum supported version was 2.0.0.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 
@@ -85,3 +97,27 @@ This removes:
 
 The property had no effect for any supported PMD version, since PMD 5.0 and later infer the language version from the rule sets.
 Remove any `targetJdk` configuration from your build.
+
+[[removal_of_build_needed_build_dependents_tasks]]
+=== Removal of the `buildNeeded` and `buildDependents` tasks
+
+Gradle 10.0.0 removes the `buildNeeded` and `buildDependents` tasks of the Java plugins, which were <<upgrading_version_9.adoc#deprecate_build_needed_build_dependents_tasks,deprecated in Gradle 9.6.0>>.
+This also removes the `JavaBasePlugin.BUILD_NEEDED_TASK_NAME` and `JavaBasePlugin.BUILD_DEPENDENTS_TASK_NAME` constants.
+
+Builds and plugins that look up either task by name, for example with `tasks.named("buildNeeded")`, now fail with an `UnknownTaskException`.
+
+The incremental building option of the link:https://www.jetbrains.com/help/teamcity/gradle.html[TeamCity Gradle runner] runs `buildDependents` in the projects affected by a change, so it no longer works with Gradle 10.
+Disable the option and run the tasks you need directly.
+
+To replace `buildNeeded`, run the specific task you need and let Gradle resolve its task dependencies, or use <<test_report_aggregation_plugin.adoc#test_report_aggregation_plugin,test report aggregation>> to run the tests of all projects that a project depends on.
+There is no direct replacement for `buildDependents`.
+For most workflows, run a task in all projects, for example `./gradlew test`, and rely on up-to-date checks and the build cache to skip work for unaffected projects.
+
+[[removal_of_getTaskDependencyFromProjectDependency]]
+=== Removal of `Configuration.getTaskDependencyFromProjectDependency()`
+
+Gradle 10.0.0 removes the `Configuration.getTaskDependencyFromProjectDependency(boolean, String)` method, which was <<upgrading_version_9.adoc#deprecate_getTaskDependencyFromProjectDependency,deprecated in Gradle 9.6.0>>.
+It existed to support the `buildNeeded` and `buildDependents` tasks, which are <<removal_of_build_needed_build_dependents_tasks,also removed>>.
+
+There is no direct replacement.
+To depend on the outputs of other projects, use <<artifact_views.adoc#artifact-views,Artifact Views>> to select their artifacts and let Gradle add the task dependencies.

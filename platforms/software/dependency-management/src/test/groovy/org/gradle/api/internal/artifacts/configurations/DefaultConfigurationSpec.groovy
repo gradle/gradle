@@ -20,12 +20,10 @@ import org.gradle.api.GradleException
 import org.gradle.api.InvalidUserCodeException
 import org.gradle.api.InvalidUserDataException
 import org.gradle.api.Named
-import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.artifacts.ArtifactView
 import org.gradle.api.artifacts.ConfigurablePublishArtifact
 import org.gradle.api.artifacts.Configuration
-import org.gradle.api.artifacts.ConfigurationContainer
 import org.gradle.api.artifacts.Dependency
 import org.gradle.api.artifacts.DependencyResolutionListener
 import org.gradle.api.artifacts.DependencySet
@@ -66,7 +64,6 @@ import org.gradle.api.internal.file.TestFiles
 import org.gradle.api.internal.project.ProjectDomainObjectContext
 import org.gradle.api.internal.project.ProjectIdentity
 import org.gradle.api.internal.project.ProjectState
-import org.gradle.api.internal.project.ProjectStateRegistry
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext
 import org.gradle.api.provider.Provider
 import org.gradle.api.specs.Spec
@@ -106,7 +103,6 @@ class DefaultConfigurationSpec extends Specification {
     def metaDataProvider = Mock(DependencyMetaDataProvider)
     def resolutionStrategy = Mock(ResolutionStrategyInternal)
     def attributesFactory = AttributeTestUtil.attributesFactory()
-    def projectStateRegistry = Mock(ProjectStateRegistry)
     def domainObjectCollectionCallbackActionDecorator = Mock(CollectionCallbackActionDecorator)
     def userCodeApplicationContext = Mock(UserCodeApplicationContext)
     def calculatedValueContainerFactory = TestUtil.calculatedValueContainerFactory()
@@ -542,39 +538,6 @@ class DefaultConfigurationSpec extends Specification {
         configuration.buildDependencies.getDependencies(targetTask) == requiredTasks
         configuration.incoming.dependencies.buildDependencies.getDependencies(targetTask) == requiredTasks
         configuration.incoming.files.buildDependencies.getDependencies(targetTask) == requiredTasks
-    }
-
-    @ExpectDeprecation("The Configuration.getTaskDependencyFromProjectDependency(boolean, String) method has been deprecated.")
-    def "task dependency from project dependency without common configuration"() {
-        // This test exists because a NullPointerException was thrown by getTaskDependencyFromProjectDependency()
-        // if the rootProject defined a task as the same name as a subproject task, but did not define the same configuration.
-
-        def configuration = conf()
-
-        def mainTask = Mock(Task)
-        def rootProject = Mock(Project)
-        def taskProject = Mock(Project)
-        mainTask.project >> taskProject
-        taskProject.rootProject >> rootProject
-
-        def otherTask = Mock(Task)
-        def otherTaskSet = [otherTask] as Set
-        def dependentProject = Mock(Project)
-        otherTask.project >> dependentProject
-
-        when:
-        def td = configuration.getTaskDependencyFromProjectDependency(false, "testit")
-
-        and:
-        rootProject.getTasksByName("testit", true) >> otherTaskSet
-
-        and:
-        def configurationContainer = Mock(ConfigurationContainer)
-        1 * dependentProject.configurations >> configurationContainer
-        1 * configurationContainer.findByName(configuration.name) >> null
-
-        then:
-        td.getDependencies(mainTask) == [] as Set
     }
 
     def "all artifacts collection has immediate artifacts"() {
@@ -1345,16 +1308,6 @@ This method is only meant to be called on configurations which allow the (non-de
         1 * resolver.resolveGraph(copy) >> graphResolved()
     }
 
-    @ExpectDeprecation("The Configuration.getTaskDependencyFromProjectDependency(boolean, String) method has been deprecated.")
-    def "provides task dependency from project dependency using 'dependents'"() {
-        def conf = conf("conf")
-        when:
-        def dep = conf.getTaskDependencyFromProjectDependency(false, "bar") as TasksFromDependentProjects
-        then:
-        dep.taskName == "bar"
-        dep.configurationName == "conf"
-    }
-
     def "defaultDependencies action does not trigger when config has dependencies"() {
         def conf = conf("conf")
         def defaultDependencyAction = Mock(Action)
@@ -1912,7 +1865,6 @@ This method is only meant to be called on configurations which allow the (non-de
 
         ConfigurationServicesBundle configurationServices = new DefaultConfigurationServicesBundle(
             new TestBuildOperationRunner(),
-            projectStateRegistry,
             calculatedValueContainerFactory,
             TestUtil.objectFactory(),
             TestFiles.fileCollectionFactory(),

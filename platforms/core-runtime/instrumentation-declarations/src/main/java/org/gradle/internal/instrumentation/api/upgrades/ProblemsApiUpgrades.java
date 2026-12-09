@@ -29,10 +29,11 @@ import org.gradle.internal.instrumentation.api.types.BytecodeInterceptorType;
  * Rewrites calls to {@code ProblemSpec.severity(Severity)} in plugins compiled against Gradle 9.
  *
  * <p>Gradle 10 removed the method. It had no effect since Gradle 9.6, because the reporting
- * method sets the severity. Kotlin Gradle Plugin 2.2.x and 2.3.x still call it.</p>
+ * method sets the severity. Android Gradle Plugin 9.5 and earlier depend on a Kotlin Gradle Plugin
+ * version that still calls it.</p>
  *
- * <p>The Kotlin Multiplatform plugin smoke tests cover this upgrade. One of them fails once no tested
- * Kotlin Gradle Plugin version calls the method: then remove this upgrade.</p>
+ * <p>A test in {@code AndroidPluginsSmokeTest} fails once no tested Android Gradle Plugin version
+ * depends on such a version: then remove this upgrade.</p>
  */
 @SpecificJvmCallInterceptors(
     generatedClassName = InterceptorDeclaration.JVM_BYTECODE_GENERATED_CLASS_NAME_FOR_API_UPGRADES,

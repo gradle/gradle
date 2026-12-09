@@ -34,10 +34,6 @@ def excludedTaskNames = [
     //     Toolchain download repositories have not been configured.
     "updateDaemonJvm",
 
-    // avoid cycles as these are added synthetically as dependencies/dependents by the Java plugin
-    JavaBasePlugin.BUILD_NEEDED_TASK_NAME,
-    JavaBasePlugin.BUILD_DEPENDENTS_TASK_NAME,
-
     // avoid self-dependencies
     SCHEDULE_ALL_TASK
 ]

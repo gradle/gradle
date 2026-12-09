@@ -64,10 +64,4 @@ abstract class AbstractKotlinPluginSmokeTest extends AbstractPluginValidatingSmo
     protected boolean isAndroidKotlinPlugin(String pluginId) {
         return pluginId.contains('android')
     }
-
-    protected static class KotlinDeprecations extends BaseDeprecations implements WithKotlinDeprecations {
-        KotlinDeprecations(SmokeTestGradleRunner runner) {
-            super(runner)
-        }
-    }
 }

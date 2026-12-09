@@ -22,6 +22,7 @@ import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.testkit.runner.TaskOutcome
 import org.gradle.util.internal.VersionNumber
+import spock.lang.Issue
 
 /**
  * For these tests to run you need to set ANDROID_SDK_ROOT to your Android SDK directory
@@ -330,6 +331,20 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
                 }
             }
         """.stripIndent()
+    }
+
+    /**
+     * AGP 9.5 and earlier depend on a Kotlin Gradle Plugin version that calls {@code ProblemSpec.severity(Severity)}, which Gradle 10 removed.
+     * {@code ProblemsApiUpgrades} rewrites these calls.
+     * This test fails once no tested AGP version depends on such a Kotlin Gradle Plugin version, as a reminder to remove the upgrade.
+     */
+    @Issue("https://github.com/gradle/gradle/issues/37341")
+    def "a tested AGP version still needs the ProblemSpec.severity() upgrade"() {
+        given:
+        def callers = AGP_VERSIONS.latests.findAll { VersionNumber.parse(it).baseVersion < VersionNumber.parse("9.6.0") }
+
+        expect:
+        assert !callers.empty: "No tested AGP version needs the ProblemSpec.severity() upgrade anymore. Remove ProblemsApiUpgrades and this test."
     }
 
     @Override

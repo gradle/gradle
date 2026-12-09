@@ -75,9 +75,6 @@
                 <td>copyRecursive</td>
             </tr>
             <tr>
-                <td>getTaskDependencyFromProjectDependency</td>
-            </tr>
-            <tr>
                 <td>defaultDependencies</td>
             </tr>
         </table>

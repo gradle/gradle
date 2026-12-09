@@ -31,7 +31,6 @@ import org.gradle.api.internal.file.FileCollectionFactory
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.api.internal.project.ProjectDomainObjectContext
 import org.gradle.api.internal.project.ProjectIdentity
-import org.gradle.api.internal.project.ProjectStateRegistry
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.specs.Spec
 import org.gradle.internal.Describables
@@ -62,7 +61,6 @@ class DefaultConfigurationContainerSpec extends Specification {
     private ListenerManager listenerManager = Mock()
     private FileCollectionFactory fileCollectionFactory = Mock()
     private BuildOperationRunner buildOperationRunner = Mock()
-    private ProjectStateRegistry projectStateRegistry = Mock()
     private UserCodeApplicationContext userCodeApplicationContext = Mock()
     private CalculatedValueContainerFactory calculatedValueContainerFactory = Mock()
 
@@ -75,7 +73,6 @@ class DefaultConfigurationContainerSpec extends Specification {
 
     ConfigurationServicesBundle configurationServices = new DefaultConfigurationServicesBundle(
         buildOperationRunner,
-        projectStateRegistry,
         calculatedValueContainerFactory,
         objectFactory,
         fileCollectionFactory,

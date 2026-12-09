@@ -18,7 +18,6 @@ package org.gradle.smoketests
 
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
-import org.gradle.util.GradleVersion
 import org.gradle.util.internal.VersionNumber
 
 import static org.gradle.testkit.runner.TaskOutcome.SUCCESS
@@ -105,13 +104,7 @@ class KotlinPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
         }
 
         when:
-        def result = kgpRunner(kotlinPluginVersion, 'test', 'integTest')
-            .deprecations(KotlinDeprecations) {
-                runner.expectLegacyDeprecationWarningIf(
-                    kotlinPluginVersion.baseVersion == KotlinGradlePluginVersions.KOTLIN_2_0_0,
-                    "Mutating dependency org.jetbrains.kotlin:kotlin-test-junit5: after it has been finalized has been deprecated. This will fail with an error in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_8.html#dependency_mutate_dependency_collector_after_finalize"
-                )
-            }.build()
+        def result = kgpRunner(kotlinPluginVersion, 'test', 'integTest').build()
 
         then:
         result.task(':test').outcome == SUCCESS
@@ -245,24 +238,6 @@ class KotlinPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
         if (testedPluginId == 'org.jetbrains.kotlin.native.cocoapods') {
             return []
         }
-        def kotlinVersionNumber = VersionNumber.parse(version)
-        def deprecations = [parentMethodInvocationDeprecation('kotlin')]
-        if (kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_20) {
-            // The Kotlin plugin calls the deprecated Configuration.setVisible(boolean) method until KT-78754 was fixed in Kotlin 2.3.20 / 2.4.0
-            deprecations << "The Configuration.setVisible(boolean) method has been deprecated. This is scheduled to be removed in Gradle 11. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#deprecate-visible-property".toString()
-        }
-        if (kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_1_20) {
-            deprecations << "Declaring a Usage attribute with a legacy value has been deprecated. This will fail with an error in Gradle 10. A Usage attribute was declared with value 'java-api-jars'. Declare a Usage attribute with value 'java-api' and a LibraryElements attribute with value 'jar' instead. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#deprecate_legacy_usage_values".toString()
-            deprecations << "Declaring a Usage attribute with a legacy value has been deprecated. This will fail with an error in Gradle 10. A Usage attribute was declared with value 'java-runtime-jars'. Declare a Usage attribute with value 'java-runtime' and a LibraryElements attribute with value 'jar' instead. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#deprecate_legacy_usage_values".toString()
-        }
-        // KGP 2.0.0 through 2.4.x declare an attribute of type KotlinNativeBundleArtifactsTypes, a plain
-        // enum that does not implement Named. Attribute.of allows this via a targeted compatibility
-        // exception and emits a KGP-specific deprecation warning.
-        // This test has no Kotlin/Native targets. Without them, only KGP 2.0.x declares the attribute,
-        // so only 2.0.x warns here. KGP 2.1.0 through 2.4.x also warn, but only in builds with native targets.
-        if (kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_0_0 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_1_0) {
-            deprecations << "Using the enum type KotlinNativeBundleArtifactsTypes as an attribute value type has been deprecated. This will fail with an error in Gradle 10. This enum does not implement Named. All Enums used as Attribute values should implement Named. This enum type is used by Kotlin Gradle Plugin 2.0.0 through 2.4.x. Upgrade to KGP 2.5.0 or later, in which the plugin no longer uses a plain enum for this attribute. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#kgp_native_bundle_attribute_enum".toString()
-        }
-        return deprecations
+        return [parentMethodInvocationDeprecation('kotlin')]
     }
 }

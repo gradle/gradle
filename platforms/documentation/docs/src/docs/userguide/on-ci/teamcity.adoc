@@ -49,9 +49,6 @@ You can also add a Gradle step manually by selecting *Gradle* as the runner type
 | *Gradle Home*
 | Path to a local Gradle installation. Ignored when the Wrapper is enabled. Falls back to the agent's `GRADLE_HOME` environment variable.
 
-| *Incremental Building*
-| Detects changed modules via VCS and runs `:buildDependents` only for affected projects. Available for classic build configurations.
-
 | *Debug / Stacktrace*
 | Toggle `-d` or `-s` flags. Debug logging may expose sensitive information in the build log.
 

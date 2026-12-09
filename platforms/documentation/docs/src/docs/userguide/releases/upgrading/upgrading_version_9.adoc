@@ -2913,7 +2913,7 @@ For most workflows, running all tasks with a given name (e.g., `./gradlew test`)
 [[deprecate_getTaskDependencyFromProjectDependency]]
 ==== Deprecation of `Configuration.getTaskDependencyFromProjectDependency()`
 
-The link:{javadocPath}/org/gradle/api/artifacts/Configuration.html#getTaskDependencyFromProjectDependency(boolean,java.lang.String)[`Configuration.getTaskDependencyFromProjectDependency(boolean, String)`] method has been deprecated and will be removed in Gradle 10.
+The `Configuration.getTaskDependencyFromProjectDependency(boolean, String)` method has been deprecated and will be removed in Gradle 10.
 
 It exists to support the `buildNeeded` and `buildDependents` tasks deprecated above, and has no other intended use.
 Its implementation is fundamentally incompatible with Isolated Projects and Configure on Demand.

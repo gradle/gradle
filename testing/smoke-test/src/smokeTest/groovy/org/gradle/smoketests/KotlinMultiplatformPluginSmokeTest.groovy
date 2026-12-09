@@ -16,12 +16,9 @@
 
 package org.gradle.smoketests
 
-import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
-import org.gradle.util.GradleVersion
 import org.gradle.util.internal.VersionNumber
-import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 import static org.gradle.testkit.runner.TaskOutcome.SUCCESS
@@ -41,18 +38,6 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
 
         when:
         def result = kgpRunner(kotlinVersionNumber, ':tasks')
-            .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_1_21,
-                "Declaring an 'is-' property with a Boolean type has been deprecated. Starting with Gradle 9.0, this property will be ignored by Gradle. The combination of method name and return type is not consistent with Java Bean property rules and will become unsupported in future versions of Groovy. Add a method named 'getMpp' with the same behavior and mark the old one with @Deprecated, or change the type of 'org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget.isMpp' (and the setter) to 'boolean'. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_8.html#groovy_boolean_properties",
-            )
-            .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion > KotlinGradlePluginVersions.KOTLIN_2_1_20 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21,
-                "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration",
-            )
-            .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_3_21 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_4_20,
-                "The Configuration.getTaskDependencyFromProjectDependency(boolean, String) method has been deprecated. This is scheduled to be removed in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#deprecate_getTaskDependencyFromProjectDependency"
-            )
             .build()
 
         then:
@@ -62,10 +47,10 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
         kotlinVersion << TestedVersions.kotlin.versions
     }
 
-    // KGP 2.5.0-Beta1 stopped registering IncrementalModuleInfoBuildService when Project Isolation is enabled, so only 2.0.x-2.4.x still fail.
+    // KGP 2.5.0-Beta1 stopped registering IncrementalModuleInfoBuildService when Project Isolation is enabled, so only 2.4.x still fails.
     @ToBeFixedForIsolatedProjects(
         because = "Kotlin accesses projects from tasks in task graph: https://github.com/JetBrains/kotlin/blob/d6383256f1addbe92344b932f7d278f42bfef5bb/libraries/tools/kotlin-gradle-plugin/src/common/kotlin/org/jetbrains/kotlin/compilerRunner/GradleKotlinCompilerRunner.kt#L304",
-        iterationMatchers = [".*kotlin=2\\.[0-4]\\..*"]
+        iterationMatchers = [".*kotlin=2\\.4\\..*"]
     )
     def 'can run tests with kotlin multiplatform with js project (kotlin=#kotlinVersion)'() {
         given:
@@ -79,33 +64,13 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
 
         when:
         def result = kgpRunner(kotlinVersionNumber, ':allTests', '-s')
-            .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_1_21,
-                "Declaring an 'is-' property with a Boolean type has been deprecated. Starting with Gradle 9.0, this property will be ignored by Gradle. The combination of method name and return type is not consistent with Java Bean property rules and will become unsupported in future versions of Groovy. Add a method named 'getMpp' with the same behavior and mark the old one with @Deprecated, or change the type of 'org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget.isMpp' (and the setter) to 'boolean'. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_8.html#groovy_boolean_properties",
-            )
-            .expectDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_0_20,
-                "Internal API BuildOperationExecutor.getCurrentOperation() has been deprecated. This is scheduled to be removed in Gradle 9.0.",
-                "https://youtrack.jetbrains.com/issue/KT-67110"
-            )
-            .expectLegacyDeprecationWarningIf(
-                GradleContextualExecuter.notConfigCache && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_1_20,
-                "Invocation of Task.project at execution time has been deprecated. This will fail with an error in Gradle 10. This API is incompatible with the configuration cache, which will become the only mode supported by Gradle in a future release. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_7.html#task_project"
-            )
-            .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion > KotlinGradlePluginVersions.KOTLIN_2_1_20 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21,
-                "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration",
-            )
             .build()
 
         then:
         result.task(':allTests').outcome == SUCCESS
 
         where:
-        kotlinVersion << TestedVersions.kotlin.versions.findAll {
-            // versions prior to 2.0.20 use deprecated APIs removed in Gradle 9.0
-            VersionNumber.parse(it) >= KotlinGradlePluginVersions.KOTLIN_2_0_20
-        }
+        kotlinVersion << TestedVersions.kotlin.versions
     }
 
     /**
@@ -133,14 +98,6 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
 
         when:
         def result = kgpRunner(kotlinVersionNumber, ':tasks')
-            .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion > KotlinGradlePluginVersions.KOTLIN_2_1_20 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21,
-                "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration",
-            )
-            .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_3_21 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_4_20,
-                "The Configuration.getTaskDependencyFromProjectDependency(boolean, String) method has been deprecated. This is scheduled to be removed in Gradle 10. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#deprecate_getTaskDependencyFromProjectDependency"
-            )
             .build()
 
         then:
@@ -155,10 +112,6 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
     def "kotlin project can consume kotlin multiplatform java project"() {
         given:
         def kotlinVersionNumber = VersionNumber.parse(kotlinVersion)
-        if (GradleContextualExecuter.isolatedProjects) {
-            // KMP 2.0.21 and earlier are not compatible with IP
-            Assumptions.assumeTrue(kotlinVersionNumber > VersionNumber.parse("2.0.21"))
-        }
 
         buildFile << """
             plugins {
@@ -188,19 +141,12 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
             ${mavenCentralRepository()}
 
             kotlin {
-                jvm {
-                    // Kotlin 2.1.20: Kotlin multiplatform plugin always configures Java sources compilation and 'withJava()' configuration is deprecated.
-                    ${if (kotlinVersionNumber.baseVersion < VersionNumber.parse("2.1.20")) { "withJava()" } else { "" }}
-                }
+                jvm()
             }
         """
 
         when:
         def testRunner = kgpRunner(kotlinVersionNumber, ':resolve', '--stacktrace')
-            .expectLegacyDeprecationWarningIf(
-                kotlinVersionNumber.baseVersion > KotlinGradlePluginVersions.KOTLIN_2_1_20 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21,
-                "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration",
-            )
         def result = testRunner.build()
 
         then:
@@ -208,23 +154,6 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
 
         where:
         kotlinVersion << TestedVersions.kotlin.versions
-    }
-
-    /**
-     * Kotlin Gradle Plugin 2.2.x and 2.3.x call {@code ProblemSpec.severity(Severity)}, which Gradle 10 removed.
-     * {@code ProblemsApiUpgrades} rewrites these calls, and the other tests in this class cover it.
-     * This test fails once no tested Kotlin version calls the method, as a reminder to remove the upgrade.
-     */
-    @Issue("https://github.com/gradle/gradle/issues/37341")
-    def "a tested Kotlin version still needs the ProblemSpec.severity() upgrade"() {
-        given:
-        def callers = TestedVersions.kotlin.versions.findAll {
-            def version = VersionNumber.parse(it).baseVersion
-            version >= KotlinGradlePluginVersions.KOTLIN_2_2_0 && version < KotlinGradlePluginVersions.KOTLIN_2_4_0
-        }
-
-        expect:
-        assert !callers.empty: "No tested Kotlin version calls ProblemSpec.severity() anymore. Remove ProblemsApiUpgrades and this test."
     }
 
     @Override
@@ -241,24 +170,7 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
 
     @Override
     List<String> getSubprojectExtensionDeprecations(String testedPluginId, String version) {
-        def kotlinVersionNumber = VersionNumber.parse(version)
-        def deprecations = [parentMethodInvocationDeprecation('kotlin')]
-        if (kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_20) {
-            // The Kotlin plugin calls the deprecated Configuration.setVisible(boolean) method until KT-78754 was fixed in Kotlin 2.3.20 / 2.4.0
-            deprecations << "The Configuration.setVisible(boolean) method has been deprecated. This is scheduled to be removed in Gradle 11. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#deprecate-visible-property".toString()
-        }
-        if (kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21) {
-            deprecations << "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration".toString()
-        }
-        // KGP 2.0.0 through 2.4.x declare an attribute of type KotlinNativeBundleArtifactsTypes, a plain
-        // enum that does not implement Named. Attribute.of allows this via a targeted compatibility
-        // exception and emits a KGP-specific deprecation warning.
-        // This test has no Kotlin/Native targets. Without them, only KGP 2.0.x declares the attribute,
-        // so only 2.0.x warns here. KGP 2.1.0 through 2.4.x also warn, but only in builds with native targets.
-        if (kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_0_0 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_1_0) {
-            deprecations << "Using the enum type KotlinNativeBundleArtifactsTypes as an attribute value type has been deprecated. This will fail with an error in Gradle 10. This enum does not implement Named. All Enums used as Attribute values should implement Named. This enum type is used by Kotlin Gradle Plugin 2.0.0 through 2.4.x. Upgrade to KGP 2.5.0 or later, in which the plugin no longer uses a plain enum for this attribute. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#kgp_native_bundle_attribute_enum".toString()
-        }
-        return deprecations
+        return [parentMethodInvocationDeprecation('kotlin')]
     }
 
     private void replaceCssSupportBlocksInBuildFile() {

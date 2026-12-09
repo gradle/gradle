@@ -24,7 +24,6 @@ import org.gradle.api.internal.attributes.AttributeDesugaring;
 import org.gradle.api.internal.attributes.AttributesFactory;
 import org.gradle.api.internal.collections.DomainObjectCollectionFactory;
 import org.gradle.api.internal.file.FileCollectionFactory;
-import org.gradle.api.internal.project.ProjectStateRegistry;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.problems.internal.ProblemsInternal;
@@ -46,7 +45,6 @@ import javax.inject.Inject;
 public final class DefaultConfigurationServicesBundle implements ConfigurationServicesBundle {
 
     private final BuildOperationRunner buildOperationRunner;
-    private final ProjectStateRegistry projectStateRegistry;
     private final CalculatedValueContainerFactory calculatedValueContainerFactory;
     private final ObjectFactory objectFactory;
     private final FileCollectionFactory fileCollectionFactory;
@@ -64,7 +62,6 @@ public final class DefaultConfigurationServicesBundle implements ConfigurationSe
     @Inject
     public DefaultConfigurationServicesBundle(
         BuildOperationRunner buildOperationRunner,
-        ProjectStateRegistry projectStateRegistry,
         CalculatedValueContainerFactory calculatedValueContainerFactory,
         ObjectFactory objectFactory,
         FileCollectionFactory fileCollectionFactory,
@@ -80,7 +77,6 @@ public final class DefaultConfigurationServicesBundle implements ConfigurationSe
         DependencyManagementInstanceIdentity instanceIdentity
     ) {
         this.buildOperationRunner = buildOperationRunner;
-        this.projectStateRegistry = projectStateRegistry;
         this.calculatedValueContainerFactory = calculatedValueContainerFactory;
         this.objectFactory = objectFactory;
         this.fileCollectionFactory = fileCollectionFactory;
@@ -99,11 +95,6 @@ public final class DefaultConfigurationServicesBundle implements ConfigurationSe
     @Override
     public BuildOperationRunner getBuildOperationRunner() {
         return buildOperationRunner;
-    }
-
-    @Override
-    public ProjectStateRegistry getProjectStateRegistry() {
-        return projectStateRegistry;
     }
 
     @Override
