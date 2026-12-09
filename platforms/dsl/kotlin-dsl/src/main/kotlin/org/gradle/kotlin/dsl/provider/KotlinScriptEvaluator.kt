@@ -355,18 +355,19 @@ class StandardKotlinScriptEvaluator(
             get() = this@StandardKotlinScriptEvaluator.implicitImports.list
 
         override fun corePluginIdsFor(classLoaderScope: ClassLoaderScope) = CorePluginIds { pluginId ->
-            !hasRootPackagePluginAccessors(classLoaderScope)
-                && corePluginRegistry.lookup(DefaultPluginId.unvalidated(pluginId)) != null
+            corePluginRegistry.lookup(DefaultPluginId.unvalidated(pluginId)) != null
+                && !hasRootPackagePluginAccessors(classLoaderScope)
         }
 
         private
-        val rootPackagePluginAccessorsByScope = ConcurrentHashMap<ClassLoaderScope, Boolean>()
+        val rootPackagePluginAccessorsByClassPath = ConcurrentHashMap<ClassPath, Boolean>()
 
         private
         fun hasRootPackagePluginAccessors(classLoaderScope: ClassLoaderScope): Boolean =
-            rootPackagePluginAccessorsByScope.computeIfAbsent(classLoaderScope) {
-                declaresRootPackagePluginAccessors(classPathProvider.exportClassPathFromHierarchyOf(it))
-            }
+            rootPackagePluginAccessorsByClassPath.computeIfAbsent(
+                classPathProvider.exportClassPathFromHierarchyOf(classLoaderScope),
+                ::declaresRootPackagePluginAccessors
+            )
     }
 
     private
