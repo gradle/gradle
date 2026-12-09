@@ -142,6 +142,40 @@ class PluginsBlockInterpretationIntegrationTest : AbstractCompileAvoidanceIntegr
     }
 
     @Test
+    fun `plugins block with core plugin accessor honors root package extension on the plugins block receiver of the same name`() {
+        withRootPackageAccessorInBuildSrc(
+            """val org.gradle.kotlin.dsl.PluginDependenciesSpecScope.`java-library`: PluginDependencySpec get() = id("my-convention")"""
+        )
+        withUniqueScript(
+            """
+            plugins {
+                `java-library`
+            }
+            """
+        )
+
+        configureProject("conventionTask")
+            .assertOutputContains("convention applied")
+    }
+
+    @Test
+    fun `plugins block with core plugin accessor honors root package inline extension with a reified type parameter of the same name`() {
+        withRootPackageAccessorInBuildSrc(
+            """inline val <reified T : PluginDependenciesSpec> T.`java-library`: PluginDependencySpec get() = id("my-convention")"""
+        )
+        withUniqueScript(
+            """
+            plugins {
+                `java-library`
+            }
+            """
+        )
+
+        configureProject("conventionTask")
+            .assertOutputContains("convention applied")
+    }
+
+    @Test
     fun `plugins block with core plugin accessor is applied without compiling it when buildSrc has root package precompiled script plugins`() {
         withKotlinDslPluginInBuildSrc()
         withFile(

@@ -17,6 +17,7 @@
 package org.gradle.kotlin.dsl.provider
 
 import org.gradle.internal.classpath.ClassPath
+import org.gradle.kotlin.dsl.PluginDependenciesSpecScope
 import org.gradle.model.internal.asm.AsmConstants.ASM_LEVEL
 import org.gradle.plugin.use.PluginDependenciesSpec
 import org.jetbrains.org.objectweb.asm.ClassReader
@@ -24,7 +25,6 @@ import org.jetbrains.org.objectweb.asm.ClassVisitor
 import org.jetbrains.org.objectweb.asm.MethodVisitor
 import org.jetbrains.org.objectweb.asm.Opcodes.ACC_PUBLIC
 import org.jetbrains.org.objectweb.asm.Opcodes.ACC_STATIC
-import org.jetbrains.org.objectweb.asm.Opcodes.ACC_SYNTHETIC
 import org.jetbrains.org.objectweb.asm.Type
 import java.io.File
 import java.util.jar.JarFile
@@ -34,7 +34,8 @@ import java.util.jar.JarFile
  * Tells whether the root package of [classPath] declares an extension property that applies to [PluginDependenciesSpec].
  *
  * Build scripts are in the root package, so such a property takes precedence over a core plugin accessor of the same name.
- * Besides [PluginDependenciesSpec] itself, this includes receivers that erase to `Object`, such as `Any`, `Any?` or an unbounded type parameter.
+ * Besides [PluginDependenciesSpec] itself, this includes [PluginDependenciesSpecScope], the receiver of the `plugins` block,
+ * and receivers that erase to `Object`, such as `Any`, `Any?` or an unbounded type parameter.
  */
 internal
 fun declaresRootPackagePluginAccessors(classPath: ClassPath): Boolean =
@@ -84,15 +85,16 @@ class PluginAccessorClassVisitor : ClassVisitor(ASM_LEVEL) {
     }
 
     /**
-     * Only public, non-synthetic methods can be the getter of an extension property that a build script sees.
+     * Only public methods can be the getter of an extension property that a build script sees.
+     * Synthetic ones count too: `@get:JvmSynthetic` and inline getters with a reified type parameter are synthetic, and Kotlin still resolves to them.
      */
     private
     fun isVisibleStaticMethod(access: Int): Boolean =
-        access and ACC_STATIC != 0 && access and ACC_PUBLIC != 0 && access and ACC_SYNTHETIC == 0
+        access and ACC_STATIC != 0 && access and ACC_PUBLIC != 0
 }
 
 
 private
-val pluginAccessorDescriptorPrefixes = listOf(PluginDependenciesSpec::class.java, Any::class.java).map { receiver ->
+val pluginAccessorDescriptorPrefixes = listOf(PluginDependenciesSpec::class.java, PluginDependenciesSpecScope::class.java, Any::class.java).map { receiver ->
     "(${Type.getDescriptor(receiver)})"
 }
