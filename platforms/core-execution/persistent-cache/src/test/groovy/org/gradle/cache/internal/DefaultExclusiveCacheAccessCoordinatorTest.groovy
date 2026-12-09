@@ -26,7 +26,6 @@ import org.gradle.cache.LockOptions
 import org.gradle.cache.MultiProcessSafeIndexedCache
 import org.gradle.cache.internal.indexed.PersistentIndexedCache
 import org.gradle.internal.serialize.BaseSerializerFactory
-import org.gradle.internal.serialize.Serializer
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.cache.LockTimeoutException
@@ -57,13 +56,15 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
     final PersistentIndexedCache<String, Integer> backingCache = Mock()
     IndexedCacheFormat createdFormat
     File createdFile
+    IndexedCacheParameters<?, ?> createdParameters
 
     private DefaultCacheCoordinator newAccess(FileLockManager.LockMode lockMode = OnDemand) {
         new DefaultCacheCoordinator("<display-name>", lockFile, mode(lockMode), cacheDir, lockManager, initializationAction, cleanupExecutor, executorFactory) {
             @Override
-            <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
+            <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, IndexedCacheParameters<K, V> cacheParameters) {
                 createdFormat = format
                 createdFile = cacheFile
+                createdParameters = cacheParameters
                 return backingCache
             }
         }
@@ -1100,12 +1101,41 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         access.owner == null
     }
 
+    def "passes the expiry of unused entries to the engine"() {
+        given:
+        def access = newAccess(None)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class).withUnusedEntryExpiry(30))
+
+        when:
+        access.useCache { cache.getIfPresent("key") }
+
+        then:
+        createdParameters.unusedEntryExpiryDays == 30
+
+        when:
+        access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+
+        then:
+        def e = thrown(DefaultCacheCoordinator.InvalidCacheReuseException)
+        e.message.contains("Requested expiry of unused entries (0 days) doesn't match current expiry (30 days)")
+
+        cleanup:
+        access?.close()
+    }
+
+    def "a cache keeps entries unless it asks for expiry"() {
+        expect:
+        IndexedCacheParameters.of('cache', String.class, Integer.class).unusedEntryExpiryDays == 0
+        IndexedCacheParameters.of('cache', String.class, Integer.class).withUnusedEntryExpiry(7).withLegacyFormat().unusedEntryExpiryDays == 7
+    }
+
     def "keeps a cache in the default and in the legacy format side by side"() {
         given:
         def createdFiles = []
         def access = new DefaultCacheCoordinator("<display-name>", lockFile, mode(None), cacheDir, lockManager, initializationAction, cleanupExecutor, executorFactory) {
             @Override
-            <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
+            <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, IndexedCacheParameters<K, V> cacheParameters) {
                 createdFiles << cacheFile
                 return backingCache
             }

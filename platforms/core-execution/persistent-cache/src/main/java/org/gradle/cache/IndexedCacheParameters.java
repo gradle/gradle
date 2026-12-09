@@ -27,25 +27,27 @@ public class IndexedCacheParameters<K, V> {
     private final Serializer<V> valueSerializer;
     private final @Nullable CacheDecorator cacheDecorator;
     private final boolean legacyFormat;
+    private final int unusedEntryExpiryDays;
 
     public static <K, V> IndexedCacheParameters<K, V> of(String cacheName, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
-        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, null, false);
+        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, null, false, 0);
     }
 
     public static <K, V> IndexedCacheParameters<K, V> of(String cacheName, Class<K> keyType, Serializer<V> valueSerializer) {
-        return new IndexedCacheParameters<K, V>(cacheName, SERIALIZER_FACTORY.getSerializerFor(keyType), valueSerializer, null, false);
+        return new IndexedCacheParameters<K, V>(cacheName, SERIALIZER_FACTORY.getSerializerFor(keyType), valueSerializer, null, false, 0);
     }
 
     public static <K, V> IndexedCacheParameters<K, V> of(String cacheName, Class<K> keyType, Class<V> valueType) {
-        return new IndexedCacheParameters<K, V>(cacheName, SERIALIZER_FACTORY.getSerializerFor(keyType), SERIALIZER_FACTORY.getSerializerFor(valueType), null, false);
+        return new IndexedCacheParameters<K, V>(cacheName, SERIALIZER_FACTORY.getSerializerFor(keyType), SERIALIZER_FACTORY.getSerializerFor(valueType), null, false, 0);
     }
 
-    private IndexedCacheParameters(String cacheName, Serializer<K> keySerializer, Serializer<V> valueSerializer, @Nullable CacheDecorator cacheDecorator, boolean legacyFormat) {
+    private IndexedCacheParameters(String cacheName, Serializer<K> keySerializer, Serializer<V> valueSerializer, @Nullable CacheDecorator cacheDecorator, boolean legacyFormat, int unusedEntryExpiryDays) {
         this.cacheName = cacheName;
         this.keySerializer = keySerializer;
         this.valueSerializer = valueSerializer;
         this.cacheDecorator = cacheDecorator;
         this.legacyFormat = legacyFormat;
+        this.unusedEntryExpiryDays = unusedEntryExpiryDays;
     }
 
     public String getCacheName() {
@@ -66,7 +68,7 @@ public class IndexedCacheParameters<K, V> {
     }
 
     public IndexedCacheParameters<K, V> withCacheDecorator(CacheDecorator cacheDecorator) {
-        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, cacheDecorator, legacyFormat);
+        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, cacheDecorator, legacyFormat, unusedEntryExpiryDays);
     }
 
     /**
@@ -82,6 +84,25 @@ public class IndexedCacheParameters<K, V> {
      * <p>Access to a cache in this format is best effort: once it fails, the cache ignores writes and answers misses.</p>
      */
     public IndexedCacheParameters<K, V> withLegacyFormat() {
-        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, cacheDecorator, true);
+        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, cacheDecorator, true, unusedEntryExpiryDays);
+    }
+
+    /**
+     * The number of days of use after which an entry that was not read or written is removed, or 0 if entries are kept.
+     */
+    public int getUnusedEntryExpiryDays() {
+        return unusedEntryExpiryDays;
+    }
+
+    /**
+     * Removes entries that were not read or written for about {@code days} days on which the cache was used.
+     *
+     * <p>The legacy format ignores this and keeps all entries.</p>
+     */
+    public IndexedCacheParameters<K, V> withUnusedEntryExpiry(int days) {
+        if (days < 1) {
+            throw new IllegalArgumentException("Expiry must be at least one day: " + days);
+        }
+        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, cacheDecorator, legacyFormat, days);
     }
 }

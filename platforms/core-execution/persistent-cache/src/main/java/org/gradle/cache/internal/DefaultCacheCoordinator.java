@@ -374,10 +374,10 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
                 LOG.debug("Creating new cache for {}, path {}, access {}", parameters.getCacheName(), cacheFile, this);
                 Supplier<PersistentIndexedCache<K, V>> indexedCacheFactory;
                 if (format == indexedCacheFormat) {
-                    indexedCacheFactory = () -> doCreateCache(format, cacheFile, parameters.getKeySerializer(), parameters.getValueSerializer());
+                    indexedCacheFactory = () -> doCreateCache(format, cacheFile, parameters);
                 } else {
                     // A file in a non-default format is shared with older Gradle versions and kept only as a courtesy to them.
-                    indexedCacheFactory = () -> new BestEffortPersistentIndexedCache<>(cacheFile, () -> doCreateCache(format, cacheFile, parameters.getKeySerializer(), parameters.getValueSerializer()));
+                    indexedCacheFactory = () -> new BestEffortPersistentIndexedCache<>(cacheFile, () -> doCreateCache(format, cacheFile, parameters));
                 }
 
                 DefaultMultiProcessSafeIndexedCache<K, V> store = new DefaultMultiProcessSafeIndexedCache<>(indexedCacheFactory, fileAccess);
@@ -423,8 +423,8 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
         return findCacheFile(formatFor(parameters), parameters).exists();
     }
 
-    <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
-        return format.open(cacheFile, keySerializer, valueSerializer);
+    <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, IndexedCacheParameters<K, V> parameters) {
+        return format.open(cacheFile, parameters.getKeySerializer(), parameters.getValueSerializer(), parameters.getUnusedEntryExpiryDays());
     }
 
     /**
@@ -593,6 +593,7 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
 
             checkCacheNameMatch(faultMessages, parameters.getCacheName());
             checkFormatMatch(faultMessages, format);
+            checkExpiryMatch(faultMessages, parameters.getUnusedEntryExpiryDays());
             checkCompatibleKeySerializer(faultMessages, parameters.getKeySerializer());
             checkCompatibleValueSerializer(faultMessages, parameters.getValueSerializer());
             checkCompatibleCacheDecorator(faultMessages, parameters.getCacheDecorator());
@@ -616,6 +617,12 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
         private void checkFormatMatch(Collection<String> faultMessages, IndexedCacheFormat format) {
             if (format != this.format) {
                 faultMessages.add(String.format(" * Requested file format (%s) doesn't match current file format (%s)", format, this.format));
+            }
+        }
+
+        private void checkExpiryMatch(Collection<String> faultMessages, int unusedEntryExpiryDays) {
+            if (unusedEntryExpiryDays != parameters.getUnusedEntryExpiryDays()) {
+                faultMessages.add(String.format(" * Requested expiry of unused entries (%d days) doesn't match current expiry (%d days)", unusedEntryExpiryDays, parameters.getUnusedEntryExpiryDays()));
             }
         }
 

@@ -33,13 +33,13 @@ import java.io.File;
 enum IndexedCacheFormat {
     LOG_HASH(".v2.bin") {
         @Override
-        <K, V> PersistentIndexedCache<K, V> open(File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
-            return new LogHashPersistentIndexedCache<>(cacheFile, keySerializer, valueSerializer);
+        <K, V> PersistentIndexedCache<K, V> open(File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer, int unusedEntryExpiryDays) {
+            return new LogHashPersistentIndexedCache<>(cacheFile, keySerializer, valueSerializer, unusedEntryExpiryDays);
         }
     },
     BTREE(".bin") {
         @Override
-        <K, V> PersistentIndexedCache<K, V> open(File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
+        <K, V> PersistentIndexedCache<K, V> open(File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer, int unusedEntryExpiryDays) {
             return new BTreePersistentIndexedCache<>(cacheFile, keySerializer, valueSerializer);
         }
     };
@@ -70,7 +70,10 @@ enum IndexedCacheFormat {
         return new File(baseDir, cacheName + fileExtension);
     }
 
-    abstract <K, V> PersistentIndexedCache<K, V> open(File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer);
+    /**
+     * {@code unusedEntryExpiryDays} 0 keeps entries; the BTree format always keeps them.
+     */
+    abstract <K, V> PersistentIndexedCache<K, V> open(File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer, int unusedEntryExpiryDays);
 
     static IndexedCacheFormat fromSystemProperty() {
         return fromEngineName(System.getProperty(ENGINE_PROPERTY));
