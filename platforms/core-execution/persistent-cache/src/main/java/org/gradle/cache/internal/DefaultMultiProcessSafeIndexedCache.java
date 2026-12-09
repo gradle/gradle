@@ -99,6 +99,14 @@ public class DefaultMultiProcessSafeIndexedCache<K, V> implements MultiProcessSa
     public void beforeLockRelease(FileLock.State currentCacheState) {
     }
 
+    /**
+     * Compacts the file. Requires the same file access as a write.
+     */
+    public void compact() {
+        PersistentIndexedCache<K, V> cache = getCache();
+        fileAccess.writeFile(() -> requireNonNull(cache).compact());
+    }
+
     @Nullable
     private PersistentIndexedCache<K, V> getCache() {
         if (cache == null) {

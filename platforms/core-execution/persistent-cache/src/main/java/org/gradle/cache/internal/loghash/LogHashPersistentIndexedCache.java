@@ -213,6 +213,7 @@ public class LogHashPersistentIndexedCache<K, V> implements PersistentIndexedCac
         return mode == Mode.WRITABLE && log.isCompactionDue();
     }
 
+    @Override
     public void compact() {
         compact(false);
     }

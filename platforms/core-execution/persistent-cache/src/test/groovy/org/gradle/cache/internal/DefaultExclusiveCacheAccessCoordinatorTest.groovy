@@ -29,6 +29,7 @@ import org.gradle.internal.serialize.BaseSerializerFactory
 import org.gradle.internal.serialize.Serializer
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.cache.LockTimeoutException
 import org.junit.Rule
 import spock.util.environment.RestoreSystemProperties
 
@@ -773,7 +774,10 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         accessType << [OnDemand, OnDemandEagerRelease]
     }
 
+    @RestoreSystemProperties
     def "releases file lock before running cleanup"() {
+        // A LogHash cache would take the lock again after cleanup to compact.
+        setEngineProperty("btree")
         def access = newAccess(accessType)
 
         given:
@@ -972,6 +976,139 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         null    | "cache.bin"    | false
         "btree" | "cache.bin"    | true
         "btree" | "cache.v2.bin" | false
+    }
+
+    def "cleanup compacts LogHash caches under the file lock when lock mode is #lockMode"() {
+        given:
+        def insideWriteFile = false
+        def compactedInsideWriteFile = false
+        def access = openWithUsedCache(lockMode) { Runnable r ->
+            insideWriteFile = true
+            try {
+                r.run()
+            } finally {
+                insideWriteFile = false
+            }
+        }
+
+        when:
+        access.cleanup()
+
+        then:
+        1 * backingCache.compact() >> { compactedInsideWriteFile = insideWriteFile }
+        compactedInsideWriteFile
+
+        where:
+        lockMode << [Exclusive, OnDemand, OnDemandEagerRelease]
+    }
+
+    @RestoreSystemProperties
+    def "cleanup neither compacts nor takes the file lock when no indexed cache is in the LogHash format"() {
+        given:
+        setEngineProperty("btree")
+        def access = openWithUsedCache(OnDemandEagerRelease)
+
+        when:
+        access.cleanup()
+
+        then:
+        0 * lockManager.lock(*_)
+        0 * backingCache.compact()
+    }
+
+    def "cleanup does not compact indexed caches when lock mode is none"() {
+        given:
+        def access = newAccess(None)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+        access.useCache { cache.put("key", 1) }
+
+        when:
+        access.cleanup()
+
+        then:
+        0 * backingCache.compact()
+    }
+
+    def "close does not compact indexed caches when lock mode is #lockMode"() {
+        given:
+        def access = openWithUsedCache(lockMode)
+
+        when:
+        access.close()
+
+        then:
+        0 * backingCache.compact()
+
+        where:
+        lockMode << [Exclusive, OnDemand, OnDemandEagerRelease]
+    }
+
+    def "swallows compaction failure in cleanup and close releases the lock when lock mode is #lockMode"() {
+        given:
+        def access = openWithUsedCache(lockMode)
+
+        when:
+        access.cleanup()
+        access.close()
+
+        then:
+        noExceptionThrown()
+        1 * backingCache.compact() >> { throw new RuntimeException("broken") }
+        1 * lock.close()
+        access.owner == null
+
+        where:
+        lockMode << [Exclusive, OnDemand]
+    }
+
+    def "swallows a lock timeout while acquiring the lock for compaction in cleanup"() {
+        given:
+        def access = openWithUsedCache(OnDemandEagerRelease)
+
+        when:
+        access.cleanup()
+        access.close()
+
+        then:
+        noExceptionThrown()
+        1 * lockManager.lock(lockFile, mode(Exclusive), "<display-name>", "", _) >> { throw new LockTimeoutException("timeout", lockFile) }
+        0 * backingCache.compact()
+        access.owner == null
+    }
+
+    def "cleanup does not wait for the file lock to compact when lock mode is OnDemand and another process took the lock"() {
+        given:
+        Consumer contendedAction
+        lockManager.lock(lockFile, mode(Exclusive), "<display-name>", "", _) >> {
+            File target, LockOptions options, String targetDisplayName, String operationDisplayName, Consumer<FileLockReleasedSignal> whenContended -> contendedAction = whenContended; return lock }
+        lock.getState() >> Stub(FileLock.State)
+        lock.writeFile(_) >> { Runnable r -> r.run() }
+        def access = newAccess(OnDemand)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+        access.useCache { cache.put("key", 1) }
+        contendedAction.accept({} as FileLockReleasedSignal)
+
+        when:
+        access.cleanup()
+        access.close()
+
+        then:
+        0 * lockManager._
+        0 * backingCache.compact()
+        access.owner == null
+    }
+
+    private DefaultCacheCoordinator openWithUsedCache(FileLockManager.LockMode lockMode, Closure writeFile = { Runnable r -> r.run() }) {
+        lockManager.lock(lockFile, mode(Exclusive), "<display-name>", "", _) >> lock
+        lock.getState() >> Stub(FileLock.State)
+        lock.writeFile(_) >> { Runnable r -> writeFile.call(r) }
+        def access = newAccess(lockMode)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+        access.useCache { cache.put("key", 1) }
+        return access
     }
 
     private static void setEngineProperty(String engine) {

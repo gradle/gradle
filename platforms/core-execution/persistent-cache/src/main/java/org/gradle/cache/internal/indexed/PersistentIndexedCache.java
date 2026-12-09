@@ -34,4 +34,11 @@ public interface PersistentIndexedCache<K, V> {
     void remove(K key);
 
     void close();
+
+    /**
+     * Drops unused space from the file if that is worth its cost, and does nothing otherwise.
+     * Failures are not propagated: the cache stays usable as it was.
+     */
+    default void compact() {
+    }
 }
