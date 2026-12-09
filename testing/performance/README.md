@@ -11,6 +11,8 @@ A performance test scenario is made up of 2 parts:
 A performance test configures various fixtures to describe each scenario. The fixtures will then run the scenario several times to warm up and then several more times, capturing metrics.
 The metrics are collected in a database under `~/.gradle-performance-test-data` and a report is generated into `build/performance-tests/report`.
 
+To add a scenario or a test project, see [Adding performance test scenarios and test projects](docs/adding-performance-tests.md).
+
 ### Performance test builds
 
 The build templates live in [`src/templates`](src/templates). Each template build is parameterized to some degree. For example, it is possible to define how many projects, source

@@ -9,3 +9,5 @@ Gradle version under test and using several other baseline Gradle versions. The 
 The Gradle version under test is often a Gradle distribution built from the same source git revision as the performance test suite, but may be any Gradle distribution. 
 
 The baseline Gradle versions are often one or more released versions of Gradle, but may be any Gradle distribution.
+
+To add a scenario or a test project, see [Adding performance test scenarios and test projects](../performance/docs/adding-performance-tests.md).
