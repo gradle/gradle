@@ -38,7 +38,6 @@ import static org.objectweb.asm.Opcodes.ACC_FINAL;
 import static org.objectweb.asm.Opcodes.ACC_PRIVATE;
 import static org.objectweb.asm.Opcodes.ACC_PROTECTED;
 import static org.objectweb.asm.Opcodes.ACC_PUBLIC;
-import static org.objectweb.asm.Opcodes.ACC_STATIC;
 import static org.objectweb.asm.Opcodes.ACC_SUPER;
 
 /**
@@ -186,7 +185,8 @@ public class ApiMemberSelector extends ClassVisitor {
     @Override
     public FieldVisitor visitField(int access, String name, String desc, @Nullable String signature, @Nullable Object value) {
         if (isCandidateApiMember(access, apiIncludesPackagePrivateMembers)) {
-            Object keepValue = (access & ACC_STATIC) == ACC_STATIC && ((access & ACC_FINAL) == ACC_FINAL) ? value : null;
+            // the compiler inlines the constant value of a final field into the classes that read it, whether the field is static or not
+            Object keepValue = (access & ACC_FINAL) == ACC_FINAL ? value : null;
             final FieldMember fieldMember = new FieldMember(access, name, signature, desc, keepValue);
             fields.add(fieldMember);
             return new FieldVisitor(Opcodes.ASM9) {
