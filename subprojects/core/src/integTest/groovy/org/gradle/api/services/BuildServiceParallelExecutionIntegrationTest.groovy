@@ -93,6 +93,129 @@ class BuildServiceParallelExecutionIntegrationTest extends AbstractIntegrationSp
         run ":a:ping", ":b:ping"
     }
 
+    def "tasks are not run in parallel when their lifecycle listener references an exclusive shared service"() {
+        given:
+        withParallelThreads(2)
+
+        settingsFile """
+            abstract class ExclusiveListener implements TaskLifecycleListener<Task> {
+                @ServiceReference("exclusive")
+                abstract Property<EmptyService> getService()
+            }
+
+            gradle.lifecycle.beforeProject { project ->
+                project.gradle.sharedServices.registerIfAbsent("exclusive", EmptyService) {
+                    maxParallelUsages = 1
+                }
+                project.tasks.named("ping") {
+                    addLifecycleListener(ExclusiveListener)
+                }
+            }
+        """
+
+        expect:
+        blockingServer.expectConcurrent(1, "a", "b")
+
+        run ":a:ping", ":b:ping"
+
+        blockingServer.expectConcurrent(1, "a", "b")
+
+        run ":a:ping", ":b:ping"
+    }
+
+    def "lifecycle listener runs while the task holds its exclusive shared service"() {
+        given:
+        withParallelThreads(2)
+
+        settingsFile """
+            abstract class ExclusiveListener implements TaskLifecycleListener<Task> {
+                @ServiceReference("exclusive")
+                abstract Property<EmptyService> getService()
+
+                void beforeExecution(Task task) {
+                    def projectName = task.path.split(':')[1]
+                    ${blockingServer.callFromBuildUsingExpression("projectName")}
+                }
+            }
+
+            gradle.lifecycle.beforeProject { project ->
+                project.gradle.sharedServices.registerIfAbsent("exclusive", EmptyService) {
+                    maxParallelUsages = 1
+                }
+                project.tasks.register("listened") {
+                    addLifecycleListener(ExclusiveListener)
+                }
+            }
+        """
+
+        expect:
+        blockingServer.expectConcurrent(1, "a", "b")
+
+        run ":a:listened", ":b:listened"
+
+        blockingServer.expectConcurrent(1, "a", "b")
+
+        run ":a:listened", ":b:listened"
+    }
+
+    def "lifecycle listener runs after execution while the task holds its exclusive shared service"() {
+        given:
+        withParallelThreads(2)
+
+        settingsFile """
+            abstract class ExclusiveListener implements TaskLifecycleListener<Task> {
+                @ServiceReference("exclusive")
+                abstract Property<EmptyService> getService()
+
+                void afterExecution(Task task, TaskState state) {
+                    def projectName = task.path.split(':')[1]
+                    ${blockingServer.callFromBuildUsingExpression("projectName")}
+                }
+            }
+
+            gradle.lifecycle.beforeProject { project ->
+                project.gradle.sharedServices.registerIfAbsent("exclusive", EmptyService) {
+                    maxParallelUsages = 1
+                }
+                project.tasks.register("listened") {
+                    addLifecycleListener(ExclusiveListener)
+                }
+            }
+        """
+
+        expect:
+        blockingServer.expectConcurrent(1, "a", "b")
+
+        run ":a:listened", ":b:listened"
+    }
+
+    def "exclusive shared service used by both the task and its lifecycle listener is leased once"() {
+        given:
+        withParallelThreads(2)
+
+        settingsFile """
+            abstract class ExclusiveListener implements TaskLifecycleListener<Task> {
+                @ServiceReference("exclusive")
+                abstract Property<EmptyService> getService()
+            }
+
+            gradle.lifecycle.beforeProject { project ->
+                def service = project.gradle.sharedServices.registerIfAbsent("exclusive", EmptyService) {
+                    maxParallelUsages = 1
+                }
+                project.tasks.named("ping") {
+                    usesService(service)
+                    addLifecycleListener(ExclusiveListener)
+                }
+            }
+        """
+
+        expect:
+        blockingServer.expectConcurrent(1, "a", "b")
+
+        run ":a:ping", ":b:ping"
+    }
+
     def "tasks run in parallel when sufficient max usages"() {
         given:
         withParallelThreads(2)

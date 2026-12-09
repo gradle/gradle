@@ -1,0 +1,67 @@
+plugins {
+    id("java-library")
+}
+
+dependencies {
+    implementation(platform("org.example:platform:1.0"))
+    implementation(testFixtures("org.example:lib:1.0"))
+    implementation("org.software:managed-library")
+    implementation("org.software:some-library:1.2")
+}
+
+// tag::relocation[]
+configurations.runtimeClasspath {
+    resolutionStrategy.dependencySubstitution {
+        all { DependencySubstitution dependency ->
+            if (dependency.requested instanceof ModuleComponentSelector && dependency.requested.group == "org.example") {
+                dependency.useModule("com.company.forks", dependency.requested.module, dependency.requested.versionConstraint)
+                dependency.because("We use our fork of org.example")
+            }
+        }
+    }
+}
+// end::relocation[]
+
+// tag::custom-versioning-scheme[]
+configurations.runtimeClasspath {
+    resolutionStrategy.dependencySubstitution {
+        all { DependencySubstitution dependency ->
+            def requested = dependency.requested
+            if (requested instanceof ModuleComponentSelector && requested.version.isEmpty()) {
+                def version = getVersionFor(requested.group, requested.module)
+                dependency.useModule(requested.group, requested.module, version.version)
+                dependency.because(version.because)
+            }
+        }
+    }
+}
+
+def getVersionFor(String group, String name) {
+    // Some custom logic that finds the version to use
+    [version: "1.0", because: "Tested by QA"]
+}
+// end::custom-versioning-scheme[]
+
+// tag::denying_version[]
+configurations.runtimeClasspath {
+    resolutionStrategy.dependencySubstitution {
+        all { DependencySubstitution dependency ->
+            def requested = dependency.requested
+            if (requested instanceof ModuleComponentSelector && requested.group == "org.software" && requested.module == "some-library" && requested.version == "1.2") {
+                dependency.useModule(requested.group, requested.module, "1.2.1")
+                dependency.because("Fixes critical bug in 1.2")
+            }
+        }
+    }
+}
+// end::denying_version[]
+
+tasks.register("showResolution") {
+    dependsOn(":each-dependency:showResolution")
+    def root = configurations.named("runtimeClasspath").flatMap { it.incoming.resolutionResult.rootComponent }
+    doLast {
+        root.get().dependencies.findAll { it instanceof ResolvedDependencyResult }.each {
+            println("substitution: ${it.requested.displayName} -> ${it.selected.id.displayName} (${it.resolvedVariant.displayName})")
+        }
+    }
+}
