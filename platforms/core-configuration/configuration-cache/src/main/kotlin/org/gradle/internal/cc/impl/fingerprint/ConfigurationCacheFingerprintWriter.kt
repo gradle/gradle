@@ -63,6 +63,7 @@ import org.gradle.internal.execution.WorkExecutionTracker
 import org.gradle.internal.extensions.core.fileSystemEntryType
 import org.gradle.internal.extensions.core.uri
 import org.gradle.internal.extensions.stdlib.uncheckedCast
+import org.gradle.internal.fingerprint.DirectorySensitivity
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.properties.InputBehavior
 import org.gradle.internal.serialize.graph.CloseableWriteContext
@@ -105,7 +106,7 @@ class ConfigurationCacheFingerprintWriter(
         val ignoreInputsDuringConfigurationCacheStore: Boolean
         val instrumentationAgentUsed: Boolean
         val ignoredFileSystemCheckInputs: String?
-        fun fingerprintOf(fileCollection: FileCollectionInternal): HashCode
+        fun fingerprintOf(fileCollection: FileCollectionInternal, directorySensitivity: DirectorySensitivity): HashCode
         fun hashCodeOf(file: File): HashCode
         fun hashCodeOfDirectoryChildrenNames(file: File): HashCode
         fun displayNameOf(file: File): String
@@ -404,7 +405,19 @@ class ConfigurationCacheFingerprintWriter(
             // See #fileOpened() above
             return
         }
-        captureWorkInputs(host.location(null).toString()) { it(fileCollection) }
+        captureWorkInputs(host.location(null).toString(), DirectorySensitivity.DEFAULT) { it(fileCollection) }
+    }
+
+    /**
+     * The observer got the files of the collection only, so a directory that appears, disappears
+     * or has no files in the collection must not change the fingerprint.
+     */
+    fun filesOfFileCollectionObserved(fileCollection: FileCollectionInternal) {
+        if (isInputTrackingDisabled() || isExecutingWork()) {
+            // See #fileOpened() above
+            return
+        }
+        captureWorkInputs(host.location(null).toString(), DirectorySensitivity.IGNORE_DIRECTORIES) { it(fileCollection) }
     }
 
     fun systemPropertiesPrefixedBy(prefix: String, snapshot: Map<String, String?>) {
@@ -541,7 +554,7 @@ class ConfigurationCacheFingerprintWriter(
 
     private
     fun captureWorkInputs(work: UnitOfWork, relevantInputBehaviors: EnumSet<InputBehavior>) {
-        captureWorkInputs(work.displayName) { visitStructure ->
+        captureWorkInputs(work.displayName, DirectorySensitivity.DEFAULT) { visitStructure ->
             work.visitMutableInputs(object : InputVisitor {
                 override fun visitInputFileProperty(propertyName: String, behavior: InputBehavior, value: InputFileValueSupplier) {
                     if (relevantInputBehaviors.contains(behavior)) {
@@ -553,13 +566,14 @@ class ConfigurationCacheFingerprintWriter(
     }
 
     private
-    inline fun captureWorkInputs(workDisplayName: String, content: ((FileCollectionInternal) -> Unit) -> Unit) {
+    inline fun captureWorkInputs(workDisplayName: String, directorySensitivity: DirectorySensitivity, content: ((FileCollectionInternal) -> Unit) -> Unit) {
         val fileSystemInputs = simplify(content)
         sink().write(
             ConfigurationCacheFingerprint.WorkInputs(
                 workDisplayName,
                 fileSystemInputs,
-                host.fingerprintOf(fileSystemInputs)
+                directorySensitivity,
+                host.fingerprintOf(fileSystemInputs, directorySensitivity)
             )
         )
     }
