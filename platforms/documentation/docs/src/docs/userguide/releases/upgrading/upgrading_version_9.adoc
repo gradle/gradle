@@ -3067,13 +3067,14 @@ If you rely on seeing attributeless variants or configurations in these reports,
 [[deprecate_exit_environment_var]]
 ==== Deprecation of setting an exit environment variable
 
-link:{javadocPath}/org/gradle/jvm/application/tasks/CreateStartScripts.html#getExitEnvironmentVar()[`CreateStartScripts.getExitEnvironmentVar()`] and link:{javadocPath}/org/gradle/jvm/application/tasks/CreateStartScripts.html#setExitEnvironmentVar(java.lang.String)[`CreateStartScripts.setExitEnvironmentVar(String)`] have been deprecated and will be removed in Gradle 10.0.0.
+`CreateStartScripts.getExitEnvironmentVar()` and `CreateStartScripts.setExitEnvironmentVar(String)` have been deprecated and will be removed in Gradle 10.0.0.
 
-As of this release, these methods are no-ops and have no effect, even with custom start script templates.
+As of this release, these methods have no effect on the default start scripts.
 This is a result of the link:https://github.com/gradle/gradle/pull/36510[Windows start script template no longer using an exit environment variable].
 
-If you are using a custom start script template that references the exit environment variable, update your template to remove this dependency.
-There is no replacement API, the exit environment variable concept has been removed entirely.
+The methods still set the value of the `exitEnvironmentVar` variable in custom start script templates.
+If your custom template needs a specific environment variable name, write it directly in the template instead of calling `setExitEnvironmentVar(String)`.
+There is no replacement API.
 
 [[changes_9.4.0]]
 == Upgrading from 9.3.1 and earlier
