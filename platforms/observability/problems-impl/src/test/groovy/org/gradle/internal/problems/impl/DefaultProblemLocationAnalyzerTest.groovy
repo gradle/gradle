@@ -16,17 +16,19 @@
 
 package org.gradle.internal.problems.impl
 
-import org.gradle.initialization.ClassLoaderScopeId
-import org.gradle.initialization.ClassLoaderScopeOrigin
-import org.gradle.initialization.ClassLoaderScopeRegistryListenerManager
 import org.gradle.internal.Describables
+import org.gradle.internal.problems.RegisteredScript
+import org.gradle.internal.problems.RegisteredScripts
 import org.gradle.internal.problems.failure.DefaultFailureFactory
 import org.gradle.internal.problems.failure.Failure
 import org.gradle.internal.problems.failure.StackTraceRelevance
 import spock.lang.Specification
 
 class DefaultProblemLocationAnalyzerTest extends Specification {
-    def scripts = new DefaultRegisteredScripts(Mock(ClassLoaderScopeRegistryListenerManager))
+    def scriptsByFileName = [:]
+    def scripts = Stub(RegisteredScripts) {
+        scriptFor(_) >> { String fileName -> scriptsByFileName[fileName] }
+    }
     def analyzer = new DefaultProblemLocationAnalyzer(scripts)
     def element = new StackTraceElement("class", "method", "filename", 7)
     def callerElement = new StackTraceElement("class", "method", "filename", 11)
@@ -45,7 +47,7 @@ class DefaultProblemLocationAnalyzerTest extends Specification {
         def shortDisplayName = Describables.of("<short source>")
 
         given:
-        scripts.childScopeCreated(Stub(ClassLoaderScopeId), Stub(ClassLoaderScopeId), new ClassLoaderScopeOrigin.Script("filename", longDisplayName, shortDisplayName))
+        scriptsByFileName["filename"] = new RegisteredScript("filename", longDisplayName, shortDisplayName)
 
         when:
         def location = analyzer.locationForUsage(failure, false)
@@ -72,8 +74,7 @@ class DefaultProblemLocationAnalyzerTest extends Specification {
         // and including the script anchor; everything below it (the Gradle boundary and beyond) is dropped.
         def boundedPrefix = (fullStack[0..2]) as StackTraceElement[]
 
-        scripts.childScopeCreated(Stub(ClassLoaderScopeId), Stub(ClassLoaderScopeId),
-            new ClassLoaderScopeOrigin.Script("build.gradle", Describables.of("<long>"), Describables.of("<short>")))
+        scriptsByFileName["build.gradle"] = new RegisteredScript("build.gradle", Describables.of("<long>"), Describables.of("<short>"))
 
         when:
         def full = analyzer.locationForUsage(failureFor(failureFactory, fullStack), false)

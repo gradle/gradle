@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package org.gradle.internal.problems.impl;
+package org.gradle.internal.problems.services;
 
 import org.gradle.api.internal.initialization.loadercache.ClassLoaderId;
 import org.gradle.initialization.ClassLoaderScopeId;
@@ -23,7 +23,8 @@ import org.gradle.initialization.ClassLoaderScopeRegistryListener;
 import org.gradle.initialization.ClassLoaderScopeRegistryListenerManager;
 import org.gradle.internal.classpath.ClassPath;
 import org.gradle.internal.hash.HashCode;
-import org.jspecify.annotations.NullMarked;
+import org.gradle.internal.problems.RegisteredScript;
+import org.gradle.internal.problems.RegisteredScripts;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Closeable;
@@ -34,10 +35,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * Records build script sources as their class loader scopes are created, so a source file name can be
  * resolved back to its script for the lifetime of the build session.
  */
-@NullMarked
-class DefaultRegisteredScripts implements RegisteredScripts, ClassLoaderScopeRegistryListener, Closeable {
+public final class DefaultRegisteredScripts implements RegisteredScripts, ClassLoaderScopeRegistryListener, Closeable {
 
-    private final Map<String, ClassLoaderScopeOrigin.Script> scriptsByFileName = new ConcurrentHashMap<>();
+    private final Map<String, RegisteredScript> scriptsByFileName = new ConcurrentHashMap<>();
     private final ClassLoaderScopeRegistryListenerManager listenerManager;
 
     public DefaultRegisteredScripts(ClassLoaderScopeRegistryListenerManager listenerManager) {
@@ -46,14 +46,15 @@ class DefaultRegisteredScripts implements RegisteredScripts, ClassLoaderScopeReg
     }
 
     @Override
-    public ClassLoaderScopeOrigin.@Nullable Script scriptFor(String fileName) {
+    public @Nullable RegisteredScript scriptFor(String fileName) {
         return scriptsByFileName.get(fileName);
     }
 
     @Override
     public void childScopeCreated(ClassLoaderScopeId parentId, ClassLoaderScopeId childId, @Nullable ClassLoaderScopeOrigin origin) {
-        if (origin instanceof ClassLoaderScopeOrigin.Script script) {
-            scriptsByFileName.put(script.getFileName(), script);
+        if (origin instanceof ClassLoaderScopeOrigin.Script) {
+            ClassLoaderScopeOrigin.Script script = (ClassLoaderScopeOrigin.Script) origin;
+            scriptsByFileName.put(script.getFileName(), new RegisteredScript(script.getFileName(), script.getLongDisplayName(), script.getShortDisplayName()));
         }
     }
 

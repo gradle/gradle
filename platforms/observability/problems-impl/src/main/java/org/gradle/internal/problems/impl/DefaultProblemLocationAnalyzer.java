@@ -16,8 +16,9 @@
 
 package org.gradle.internal.problems.impl;
 
-import org.gradle.initialization.ClassLoaderScopeOrigin;
 import org.gradle.internal.problems.ProblemLocationAnalyzer;
+import org.gradle.internal.problems.RegisteredScript;
+import org.gradle.internal.problems.RegisteredScripts;
 import org.gradle.internal.problems.failure.Failure;
 import org.gradle.internal.problems.failure.InternalStackTraceClassifier;
 import org.gradle.internal.problems.failure.StackFramePredicate;
@@ -99,7 +100,7 @@ class DefaultProblemLocationAnalyzer implements ProblemLocationAnalyzer {
         if (fileName == null) {
             return null;
         }
-        ClassLoaderScopeOrigin.Script source = registeredScripts.scriptFor(fileName);
+        RegisteredScript source = registeredScripts.scriptFor(fileName);
         if (source == null) {
             return null;
         }
