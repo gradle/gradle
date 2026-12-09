@@ -19,26 +19,19 @@ package org.gradle.internal.locking;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Sets;
 import org.gradle.StartParameter;
-import org.gradle.api.Action;
 import org.gradle.api.Describable;
-import org.gradle.api.artifacts.ArtifactSelectionDetails;
-import org.gradle.api.artifacts.DependencyArtifactSelector;
-import org.gradle.api.artifacts.VersionConstraint;
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.artifacts.dsl.LockMode;
-import org.gradle.api.artifacts.result.ComponentSelectionDescriptor;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.internal.DocumentationRegistry;
-import org.gradle.api.internal.artifacts.DefaultModuleIdentifier;
 import org.gradle.api.internal.artifacts.DependencyManagementInstanceIdentity;
-import org.gradle.api.internal.artifacts.DependencySubstitutionInternal;
-import org.gradle.api.internal.artifacts.dependencies.DefaultMutableVersionConstraint;
 import org.gradle.api.internal.artifacts.dsl.dependencies.DependencyLockingProvider;
 import org.gradle.api.internal.artifacts.dsl.dependencies.DependencyLockingState;
 import org.gradle.api.internal.artifacts.dsl.dependencies.LockEntryFilter;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DefaultDependencySubstitutionApplicator;
+import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRuleProvider;
 import org.gradle.api.internal.artifacts.ivyservice.dependencysubstitution.DependencySubstitutionRules;
-import org.gradle.api.internal.artifacts.ivyservice.resolveengine.result.ComponentSelectionDescriptorInternal;
 import org.gradle.api.internal.file.FilePropertyFactory;
 import org.gradle.api.internal.file.FileResolver;
 import org.gradle.api.internal.provider.PropertyFactory;
@@ -75,7 +68,7 @@ public class DefaultDependencyLockingProvider implements DependencyLockingProvid
     private final boolean partialUpdate;
     private final LockEntryFilter updateLockEntryFilter;
     private final DependencyManagementInstanceIdentity instanceIdentity;
-    private final DependencySubstitutionRules dependencySubstitutionRules;
+    private final DependencySubstitutionRuleProvider dependencySubstitutionRuleProvider;
     private final Property<LockMode> lockMode;
     private final RegularFileProperty lockFile;
     private final ListProperty<String> ignoredDependencies;
@@ -91,7 +84,7 @@ public class DefaultDependencyLockingProvider implements DependencyLockingProvid
         DomainObjectContext context,
         DependencyManagementInstanceIdentity instanceIdentity,
         String prefix,
-        DependencySubstitutionRules dependencySubstitutionRules,
+        DependencySubstitutionRuleProvider dependencySubstitutionRuleProvider,
         PropertyFactory propertyFactory,
         FilePropertyFactory filePropertyFactory,
         FileResourceListener listener,
@@ -99,7 +92,7 @@ public class DefaultDependencyLockingProvider implements DependencyLockingProvid
     ) {
         this.instanceIdentity = instanceIdentity;
         this.buildOperationRunner = buildOperationRunner;
-        this.dependencySubstitutionRules = dependencySubstitutionRules;
+        this.dependencySubstitutionRuleProvider = dependencySubstitutionRuleProvider;
         this.writeLocks = startParameter.isWriteDependencyLocks();
         List<String> lockedDependenciesToUpdate = startParameter.getLockedDependenciesToUpdate();
         partialUpdate = !lockedDependenciesToUpdate.isEmpty();
@@ -109,12 +102,6 @@ public class DefaultDependencyLockingProvider implements DependencyLockingProvid
         lockFile = filePropertyFactory.newFileProperty();
         ignoredDependencies = propertyFactory.listProperty(String.class);
         this.lockFileReaderWriter = new LockFileReaderWriter(fileResolver, context, instanceIdentity, prefix, lockFile, listener);
-    }
-
-    private static ComponentSelector toComponentSelector(ModuleComponentIdentifier lockIdentifier) {
-        String lockedVersion = lockIdentifier.getVersion();
-        VersionConstraint versionConstraint = DefaultMutableVersionConstraint.withVersion(lockedVersion);
-        return DefaultModuleComponentSelector.newSelector(DefaultModuleIdentifier.newId(lockIdentifier.getGroup(), lockIdentifier.getModule()), versionConstraint);
     }
 
     @Override
@@ -128,9 +115,10 @@ public class DefaultDependencyLockingProvider implements DependencyLockingProvid
             }
             if (lockedModules != null) {
                 Set<ModuleComponentIdentifier> results = Sets.newHashSetWithExpectedSize(lockedModules.size());
+                DependencySubstitutionRules substitutionRules = dependencySubstitutionRuleProvider.getRules();
                 for (String module : lockedModules) {
                     ModuleComponentIdentifier lockedIdentifier = parseLockNotation(lockOwner, module);
-                    if (!getCompoundLockEntryFilter().isSatisfiedBy(lockedIdentifier) && !isSubstitutedInComposite(lockedIdentifier)) {
+                    if (!getCompoundLockEntryFilter().isSatisfiedBy(lockedIdentifier) && isNotSubstituted(substitutionRules, lockedIdentifier)) {
                         results.add(lockedIdentifier);
                     }
                 }
@@ -144,6 +132,15 @@ public class DefaultDependencyLockingProvider implements DependencyLockingProvid
             }
         }
         return DefaultDependencyLockingState.EMPTY_LOCK_CONSTRAINT;
+    }
+
+    private static boolean isNotSubstituted(DependencySubstitutionRules substitutionRules, ModuleComponentIdentifier lockedIdentifier) {
+        if (substitutionRules.isEmpty()) {
+            return true;
+        }
+
+        ComponentSelector componentSelector = DefaultModuleComponentSelector.newSelector(lockedIdentifier.getModuleIdentifier(), lockedIdentifier.getVersion());
+        return DefaultDependencySubstitutionApplicator.applyRules(substitutionRules, componentSelector, ImmutableList.of()).target() == null;
     }
 
     private LockEntryFilter getCompoundLockEntryFilter() {
@@ -193,15 +190,6 @@ public class DefaultDependencyLockingProvider implements DependencyLockingProvid
         lockMode.finalizeValue();
         lockFile.finalizeValue();
         ignoredDependencies.finalizeValue();
-    }
-
-    private boolean isSubstitutedInComposite(ModuleComponentIdentifier lockedIdentifier) {
-        if (dependencySubstitutionRules.rulesMayAddProjectDependency()) {
-            LockingDependencySubstitution lockingDependencySubstitution = new LockingDependencySubstitution(toComponentSelector(lockedIdentifier));
-            dependencySubstitutionRules.getRuleAction().execute(lockingDependencySubstitution);
-            return lockingDependencySubstitution.didSubstitute();
-        }
-        return false;
     }
 
     private ModuleComponentIdentifier parseLockNotation(Describable lockOwner, String module) {
@@ -286,59 +274,4 @@ public class DefaultDependencyLockingProvider implements DependencyLockingProvid
         }
     }
 
-    private static class LockingDependencySubstitution implements DependencySubstitutionInternal {
-
-        private final ComponentSelector selector;
-        private boolean didSubstitute = false;
-
-        private LockingDependencySubstitution(ComponentSelector selector) {
-            this.selector = selector;
-        }
-
-        @Override
-        public ComponentSelector getRequested() {
-            return selector;
-        }
-
-        @Override
-        public void useTarget(Object notation) {
-            didSubstitute = true;
-        }
-
-        @Override
-        public void useTarget(Object notation, String reason) {
-            didSubstitute = true;
-        }
-
-        @Override
-        public void artifactSelection(Action<? super ArtifactSelectionDetails> action) {
-            // No need to execute the artifact selection action.
-            // We only care if the dependency selector was substituted.
-        }
-
-        boolean didSubstitute() {
-            return didSubstitute;
-        }
-
-        @Override
-        public void useTarget(Object notation, ComponentSelectionDescriptor ruleDescriptor) {
-            didSubstitute = true;
-        }
-
-        @Override
-        public @Nullable ComponentSelector getConfiguredTargetSelector() {
-            return selector;
-        }
-
-        @Override
-        public @Nullable ImmutableList<ComponentSelectionDescriptorInternal> getRuleDescriptors() {
-            throw new UnsupportedOperationException("Should not be called");
-        }
-
-        @Override
-        public @Nullable ImmutableList<DependencyArtifactSelector> getConfiguredArtifactSelectors() {
-            throw new UnsupportedOperationException("Should not be called");
-        }
-
-    }
 }
