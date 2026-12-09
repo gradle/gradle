@@ -373,6 +373,40 @@ class PrecompiledScriptPluginAccessorsTest : AbstractPrecompiledScriptPluginTest
         )
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/14437")
+    @Test
+    fun `reports the line of the plugins block with an invalid plugin request`() {
+
+        withDefaultSettings().appendText(
+            """
+            rootProject.name = "invalid-plugin"
+            """
+        )
+
+        withKotlinDslPlugin()
+
+        withPrecompiledKotlinScript(
+            "a.plugin.gradle.kts",
+            ""
+        )
+
+        withPrecompiledKotlinScript(
+            "invalid-plugin.gradle.kts",
+            """
+            import org.gradle.api.Project
+
+            plugins {
+                id("a.plugin") apply false
+            }
+            """
+        )
+
+        assertThat(
+            buildFailureOutput("assemble"),
+            containsString("${existing("src/main/kotlin/invalid-plugin.gradle.kts").path} line: 4")
+        )
+    }
+
     @Test
     fun `can use type-safe accessors with same name but different meaning in sibling plugins`() {
 

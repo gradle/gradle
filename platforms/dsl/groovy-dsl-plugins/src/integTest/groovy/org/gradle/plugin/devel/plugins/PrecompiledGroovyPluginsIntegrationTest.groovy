@@ -719,6 +719,34 @@ class PrecompiledGroovyPluginsIntegrationTest extends AbstractIntegrationSpec {
         )
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/14437")
+    def "reports the line of the first invalid plugin request"() {
+        given:
+        enablePrecompiledPluginsInBuildSrc()
+        buildFile("buildSrc/src/main/groovy/plugins/some-plugin.gradle", "")
+        buildFile("buildSrc/src/main/groovy/plugins/other-plugin.gradle", "")
+        buildFile("buildSrc/src/main/groovy/plugins/foo.gradle", """
+            plugins {
+                id 'some-plugin'
+                id 'other-plugin' apply false
+            }
+        """)
+
+        buildFile """
+            plugins {
+                id 'foo'
+            }
+        """
+
+        when:
+        fails("help")
+
+        then:
+        failure.assertHasFileName("Script '${file("buildSrc/src/main/groovy/plugins/foo.gradle")}'")
+        failure.assertHasLineNumber(4)
+        failureDescriptionContains("Invalid plugin request [id: 'other-plugin', apply: false].")
+    }
+
     def "can use classes from project sources"() {
         given:
         enablePrecompiledPluginsInBuildSrc()

@@ -114,7 +114,9 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
 
     private void validatePluginRequests(PrecompiledGroovyScript scriptPlugin, PluginRequests pluginRequests) {
         Set<String> validationErrors = new LinkedHashSet<>();
+        Integer firstInvalidRequestLineNumber = null;
         for (PluginRequestInternal pluginRequest : pluginRequests) {
+            int errorCountBefore = validationErrors.size();
             if (pluginRequest.getVersion() != null) {
                 String advice;
                 if ("org.gradle.kotlin.kotlin-dsl".equals(pluginRequest.getId().getId())) {
@@ -136,11 +138,14 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
                         "If the plugin comes from another module, declare that module as an implementation dependency of this project.",
                     pluginRequest));
             }
+            if (firstInvalidRequestLineNumber == null && validationErrors.size() > errorCountBefore) {
+                firstInvalidRequestLineNumber = pluginRequest.getLineNumber();
+            }
         }
         if (!validationErrors.isEmpty()) {
             throw new LocationAwareException(new IllegalArgumentException(String.join("\n", validationErrors)),
                 scriptPlugin.getBodySource().getResource().getLocation().getDisplayName(),
-                pluginRequests.iterator().next().getLineNumber());
+                firstInvalidRequestLineNumber);
         }
     }
 

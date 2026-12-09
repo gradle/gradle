@@ -325,7 +325,7 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
 
             loadClass(plugin.compiledScriptTypeName)
                 .getConstructor(PluginDependenciesSpec::class.java)
-                .newInstance(createSpec(1))
+                .newInstance(createSpec(pluginsBlockOf(plugin)?.fragment?.lineNumber ?: 1))
 
             pluginRequests
         }
