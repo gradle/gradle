@@ -1779,7 +1779,7 @@
   },
   {
     "name": "wrapper-main",
-    "path": "platforms/core-runtime/wrapper-main",
+    "path": "platforms/entry-points/wrapper-main",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": true
@@ -1793,7 +1793,7 @@
   },
   {
     "name": "wrapper-shared",
-    "path": "platforms/core-runtime/wrapper-shared",
+    "path": "platforms/entry-points/wrapper-shared",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
