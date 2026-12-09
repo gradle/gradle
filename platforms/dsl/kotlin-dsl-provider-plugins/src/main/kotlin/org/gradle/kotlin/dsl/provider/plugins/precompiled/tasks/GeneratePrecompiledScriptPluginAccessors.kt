@@ -302,11 +302,11 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
             add(buildString {
                 append("Invalid plugin request $pluginRequest. Plugin requests from precompiled scripts must not include a version number. ")
                 if (pluginRequest.id.id == "org.gradle.kotlin.kotlin-dsl") {
-                    append("If you have been using the `kotlin-dsl` helper function, then simply replace it by 'id(\"org.gradle.kotlin.kotlin-dsl\")'. ")
+                    append("If you have been using the `kotlin-dsl` helper function, replace it with 'id(\"org.gradle.kotlin.kotlin-dsl\")'. ")
                 } else {
-                    append("Please remove the version from the offending request. ")
+                    append("Remove the version from the request. ")
                 }
-                append("Make sure the module containing the requested plugin '${pluginRequest.id}' is an implementation dependency of $projectDesc.")
+                append("If the plugin comes from another module, declare that module as an implementation dependency of $projectDesc.")
             })
         }
         if (!pluginRequest.isApply) {

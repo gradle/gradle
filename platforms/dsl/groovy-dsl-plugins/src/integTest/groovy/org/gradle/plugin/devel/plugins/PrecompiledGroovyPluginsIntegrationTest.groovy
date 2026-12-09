@@ -610,7 +610,7 @@ class PrecompiledGroovyPluginsIntegrationTest extends AbstractIntegrationSpec {
         fails("help")
 
         then:
-        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', version: '42.0']. Plugin requests from precompiled scripts must not include a version number. Please remove the version from the offending request. Make sure the module containing the requested plugin 'some-plugin' is an implementation dependency")
+        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', version: '42.0']. Plugin requests from precompiled scripts must not include a version number. Remove the version from the request. If the plugin comes from another module, declare that module as an implementation dependency of this project.")
     }
 
     def "fails the build with help message for settings plugin spec with version"() {
@@ -635,7 +635,7 @@ class PrecompiledGroovyPluginsIntegrationTest extends AbstractIntegrationSpec {
         fails("help")
 
         then:
-        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', version: '42.0']. Plugin requests from precompiled scripts must not include a version number. Please remove the version from the offending request. Make sure the module containing the requested plugin 'some-plugin' is an implementation dependency")
+        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', version: '42.0']. Plugin requests from precompiled scripts must not include a version number. Remove the version from the request. If the plugin comes from another module, declare that module as an implementation dependency of this project.")
     }
 
     @Issue("https://github.com/gradle/gradle/issues/14437")
@@ -714,7 +714,7 @@ class PrecompiledGroovyPluginsIntegrationTest extends AbstractIntegrationSpec {
         failure.assertHasFileName("Script '${file("buildSrc/src/main/groovy/plugins/foo.gradle")}'")
         failureDescriptionContains(
             "Invalid plugin request [id: 'some-plugin', version: '42.0', apply: false]. Plugin requests from precompiled scripts must not include a version number. " +
-                "Please remove the version from the offending request. Make sure the module containing the requested plugin 'some-plugin' is an implementation dependency\n" +
+                "Remove the version from the request. If the plugin comes from another module, declare that module as an implementation dependency of this project.\n" +
                 "Invalid plugin request [id: 'some-plugin', version: '42.0', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'."
         )
     }
