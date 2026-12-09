@@ -269,6 +269,23 @@ fun Test.configureRerun() {
     }
 }
 
+/**
+ * Makes `-PtestFilter=<pattern>[,<pattern>]` select tests in the same way as `--tests <pattern>`.
+ *
+ * A new `--tests` value causes a configuration cache miss, because task arguments are part of the cache key.
+ * The value of this property is only read when the task runs, so the cache entry is reused for any filter.
+ * See https://github.com/gradle/gradle/issues/24550
+ */
+fun Test.configureTestFilter() {
+    val testFilter = providers.gradleProperty("testFilter")
+    inputs.property("testFilter", testFilter).optional(true)
+    doFirst {
+        testFilter.orNull?.let { patterns ->
+            (this as Test).setTestNameIncludePatterns(patterns.split(","))
+        }
+    }
+}
+
 fun Test.determineMaxRetries() = when {
     project.flakyTestStrategy == FlakyTestStrategy.ONLY -> 4
     else -> 2
@@ -299,6 +316,7 @@ fun configureTests() {
 
         addOsAsInputs()
         configureRerun()
+        configureTestFilter()
 
         if (BuildEnvironment.isCiServer) {
             develocity.testRetry {
