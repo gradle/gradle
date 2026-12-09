@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import com.gradle.develocity.agent.gradle.scan.BuildScanConfiguration
+import com.gradle.develocity.agent.gradle.DevelocityConfiguration
 import gradlebuild.AbstractBuildScanInfoCollectingService
 import gradlebuild.registerBuildScanInfoCollectingService
 import dev.detekt.gradle.Detekt
@@ -27,7 +27,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * and reports them as TeamCity build problems.
  */
 registerBuildScanInfoCollectingService(CollectFailedTaskPathsBuildService::class.java, ::shouldBeReportedAsTeamCityBuildProblem) { gradleRootProject, failedTasksInBuildLogic, failedTasksInMainBuild ->
-    gradleRootProject.extensions.findByType<BuildScanConfiguration>()?.run {
+    gradleRootProject.extensions.findByType<DevelocityConfiguration>()?.buildScan?.run {
         buildScanPublished {
             ((failedTasksInBuildLogic as List<*>) + (failedTasksInMainBuild as List<*>)).forEach {
                 println("##teamcity[buildProblem description='${buildScanUri}/console-log?task=$it']")
