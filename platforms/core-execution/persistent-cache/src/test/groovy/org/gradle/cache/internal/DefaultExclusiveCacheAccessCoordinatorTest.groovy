@@ -30,6 +30,7 @@ import org.gradle.internal.serialize.Serializer
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.junit.Rule
+import spock.util.environment.RestoreSystemProperties
 
 import java.util.function.Consumer
 import java.util.function.Supplier
@@ -53,11 +54,15 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
     final File cacheDir = tmpDir.file('caches')
     final FileLock lock = Mock()
     final PersistentIndexedCache<String, Integer> backingCache = Mock()
+    IndexedCacheFormat createdFormat
+    File createdFile
 
     private DefaultCacheCoordinator newAccess(FileLockManager.LockMode lockMode = OnDemand) {
         new DefaultCacheCoordinator("<display-name>", lockFile, mode(lockMode), cacheDir, lockManager, initializationAction, cleanupExecutor, executorFactory) {
             @Override
-            <K, V> PersistentIndexedCache<K, V> doCreateCache(File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
+            <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
+                createdFormat = format
+                createdFile = cacheFile
                 return backingCache
             }
         }
@@ -901,5 +906,79 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
 
         cleanup:
         access?.close()
+    }
+
+    @RestoreSystemProperties
+    def "stores indexed cache in #fileName when engine property is #engine"() {
+        given:
+        setEngineProperty(engine)
+        def access = newAccess(None)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+
+        when:
+        access.useCache { cache.getIfPresent("key") }
+
+        then:
+        createdFormat == format
+        createdFile == new File(cacheDir, fileName)
+
+        cleanup:
+        access?.close()
+
+        where:
+        engine    | format                      | fileName
+        null      | IndexedCacheFormat.LOG_HASH | "cache.v2.bin"
+        "loghash" | IndexedCacheFormat.LOG_HASH | "cache.v2.bin"
+        "btree"   | IndexedCacheFormat.BTREE    | "cache.bin"
+        "BTree"   | IndexedCacheFormat.LOG_HASH | "cache.v2.bin"
+        "unknown" | IndexedCacheFormat.LOG_HASH | "cache.v2.bin"
+    }
+
+    @RestoreSystemProperties
+    def "reads engine property when the coordinator is created"() {
+        given:
+        setEngineProperty("btree")
+        def access = newAccess(None)
+        setEngineProperty(null)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+
+        when:
+        access.useCache { cache.getIfPresent("key") }
+
+        then:
+        createdFormat == IndexedCacheFormat.BTREE
+        createdFile == new File(cacheDir, "cache.bin")
+
+        cleanup:
+        access?.close()
+    }
+
+    @RestoreSystemProperties
+    def "cache exists only when the file of the selected format exists (engine #engine, file #existingFile)"() {
+        given:
+        setEngineProperty(engine)
+        cacheDir.mkdirs()
+        new File(cacheDir, existingFile).createNewFile()
+        def access = newAccess(None)
+
+        expect:
+        access.cacheExists(IndexedCacheParameters.of('cache', String.class, Integer.class)) == exists
+
+        where:
+        engine  | existingFile   | exists
+        null    | "cache.v2.bin" | true
+        null    | "cache.bin"    | false
+        "btree" | "cache.bin"    | true
+        "btree" | "cache.v2.bin" | false
+    }
+
+    private static void setEngineProperty(String engine) {
+        if (engine == null) {
+            System.clearProperty(IndexedCacheFormat.ENGINE_PROPERTY)
+        } else {
+            System.setProperty(IndexedCacheFormat.ENGINE_PROPERTY, engine)
+        }
     }
 }

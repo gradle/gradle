@@ -30,7 +30,6 @@ import org.gradle.cache.InsufficientLockModeException;
 import org.gradle.cache.LockOptions;
 import org.gradle.cache.LockTimeoutException;
 import org.gradle.cache.MultiProcessSafeIndexedCache;
-import org.gradle.cache.internal.btree.BTreePersistentIndexedCache;
 import org.gradle.cache.internal.cacheops.CacheAccessOperationsStack;
 import org.gradle.cache.internal.indexed.PersistentIndexedCache;
 import org.gradle.internal.Cast;
@@ -68,6 +67,7 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
     private final CacheCleanupExecutor cleanupAction;
     private final ExecutorFactory executorFactory;
     private final FileAccess fileAccess;
+    private final IndexedCacheFormat indexedCacheFormat;
     private final Map<String, IndexedCacheEntry<?, ?>> caches = new HashMap<>();
     private final AbstractCrossProcessCacheAccess crossProcessCacheAccess;
     private final CacheAccessOperationsStack operations;
@@ -91,6 +91,7 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
         this.cleanupAction = cleanupAction;
         this.executorFactory = executorFactory;
         this.operations = new CacheAccessOperationsStack();
+        this.indexedCacheFormat = IndexedCacheFormat.fromSystemProperty();
 
         Consumer<FileLock> onFileLockAcquireAction = this::afterLockAcquire;
         Consumer<FileLock> onFileLockReleaseAction = this::beforeLockRelease;
@@ -325,9 +326,9 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
         try {
             IndexedCacheEntry<K, V> entry = Cast.uncheckedCast(caches.get(parameters.getCacheName()));
             if (entry == null) {
-                File cacheFile = findCacheFile(parameters);
+                File cacheFile = findCacheFile(indexedCacheFormat, parameters);
                 LOG.debug("Creating new cache for {}, path {}, access {}", parameters.getCacheName(), cacheFile, this);
-                Supplier<PersistentIndexedCache<K, V>> indexedCacheFactory = () -> doCreateCache(cacheFile, parameters.getKeySerializer(), parameters.getValueSerializer());
+                Supplier<PersistentIndexedCache<K, V>> indexedCacheFactory = () -> doCreateCache(indexedCacheFormat, cacheFile, parameters.getKeySerializer(), parameters.getValueSerializer());
 
                 MultiProcessSafeIndexedCache<K, V> indexedCache = new DefaultMultiProcessSafeIndexedCache<>(indexedCacheFactory, fileAccess);
                 CacheDecorator decorator = parameters.getCacheDecorator();
@@ -354,17 +355,17 @@ public class DefaultCacheCoordinator implements CacheCreationCoordinator, Exclus
         }
     }
 
-    private <K, V> File findCacheFile(IndexedCacheParameters<K, V> parameters) {
-        return new File(baseDir, parameters.getCacheName() + ".bin");
+    private File findCacheFile(IndexedCacheFormat format, IndexedCacheParameters<?, ?> parameters) {
+        return format.cacheFile(baseDir, parameters.getCacheName());
     }
 
     @Override
     public <K, V> boolean cacheExists(IndexedCacheParameters<K, V> parameters) {
-        return findCacheFile(parameters).exists();
+        return findCacheFile(indexedCacheFormat, parameters).exists();
     }
 
-    <K, V> PersistentIndexedCache<K, V> doCreateCache(File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
-        return new BTreePersistentIndexedCache<>(cacheFile, keySerializer, valueSerializer);
+    <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
+        return format.open(cacheFile, keySerializer, valueSerializer);
     }
 
     /**

@@ -60,7 +60,7 @@ class CacheProjectIntegrationTest extends AbstractIntegrationTest {
         userHomeDir = executer.gradleUserHomeDir
         buildFile = projectDir.file('build.gradle')
         visitedBaseDirs = []
-        artifactsCache = projectDir.file(".gradle/$version/executionHistory/executionHistory.bin")
+        artifactsCache = projectDir.file(".gradle/$version/executionHistory/executionHistory.v2.bin")
 
         repo = new MavenHttpRepository(server, mavenRepo)
 
