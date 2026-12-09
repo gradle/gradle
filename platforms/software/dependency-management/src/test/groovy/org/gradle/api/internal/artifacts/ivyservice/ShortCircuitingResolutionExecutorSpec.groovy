@@ -30,6 +30,7 @@ import org.gradle.internal.component.local.model.LocalVariantGraphResolveState
 import org.gradle.internal.component.model.DependencyMetadata
 import org.gradle.internal.model.CalculatedValue
 import org.gradle.util.AttributeTestUtil
+import org.gradle.util.TestUtil
 import spock.lang.Specification
 
 class ShortCircuitingResolutionExecutorSpec extends Specification {
@@ -39,7 +40,7 @@ class ShortCircuitingResolutionExecutorSpec extends Specification {
     def legacyParams = Mock(LegacyResolutionParameters)
 
     def delegate = Mock(ResolutionExecutor)
-    def dependencyResolver = new ShortCircuitingResolutionExecutor(delegate, new AttributeDesugaring(AttributeTestUtil.attributesFactory()), lockingProvider)
+    def dependencyResolver = new ShortCircuitingResolutionExecutor(delegate, new AttributeDesugaring(AttributeTestUtil.attributesFactory(), TestUtil.inMemoryCacheFactory()), lockingProvider)
 
     def "returns empty build dependencies when no dependencies"() {
         def depVisitor = Mock(TaskDependencyResolveContext)

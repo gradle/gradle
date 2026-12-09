@@ -23,19 +23,23 @@ import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.internal.Cast;
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector;
 import org.gradle.internal.component.local.model.DefaultProjectComponentSelector;
+import org.gradle.internal.model.InMemoryCacheFactory;
+import org.gradle.internal.model.InMemoryLoadingCache;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 
-import java.util.IdentityHashMap;
+import javax.inject.Inject;
 import java.util.Set;
 
 @ServiceScope(Scope.BuildTree.class)
 public class AttributeDesugaring {
-    private final IdentityHashMap<ImmutableAttributes, ImmutableAttributes> desugared = new IdentityHashMap<>();
+    private final InMemoryLoadingCache<ImmutableAttributes, ImmutableAttributes> desugared;
     private final AttributesFactory attributesFactory;
 
-    public AttributeDesugaring(AttributesFactory attributesFactory) {
+    @Inject
+    public AttributeDesugaring(AttributesFactory attributesFactory, InMemoryCacheFactory cacheFactory) {
         this.attributesFactory = attributesFactory;
+        this.desugared = cacheFactory.createIdentityCache(this::doDesugar);
     }
 
     /**
@@ -47,21 +51,23 @@ public class AttributeDesugaring {
         if (attributes.isEmpty()) {
             return attributes;
         }
-        return desugared.computeIfAbsent(attributes,  key -> {
-            AttributeContainerInternal mutable = attributesFactory.mutable();
-            Set<Attribute<?>> keySet = key.keySet();
-            for (Attribute<?> attribute : keySet) {
-                Object value = key.getAttribute(attribute);
-                Attribute<Object> desugared = Cast.uncheckedCast(attribute);
-                if (attribute.getType() == Boolean.class || attribute.getType() == String.class) {
-                    mutable.attribute(desugared, value);
-                } else {
-                    desugared = Cast.uncheckedCast(Attribute.of(attribute.getName(), String.class));
-                    mutable.attribute(desugared, desugarValue(value));
-                }
+        return desugared.get(attributes);
+    }
+
+    private ImmutableAttributes doDesugar(ImmutableAttributes key) {
+        AttributeContainerInternal mutable = attributesFactory.mutable();
+        Set<Attribute<?>> keySet = key.keySet();
+        for (Attribute<?> attribute : keySet) {
+            Object value = key.getAttribute(attribute);
+            Attribute<Object> desugared = Cast.uncheckedCast(attribute);
+            if (attribute.getType() == Boolean.class || attribute.getType() == String.class) {
+                mutable.attribute(desugared, value);
+            } else {
+                desugared = Cast.uncheckedCast(Attribute.of(attribute.getName(), String.class));
+                mutable.attribute(desugared, desugarValue(value));
             }
-            return mutable.asImmutable();
-        });
+        }
+        return mutable.asImmutable();
     }
 
     /**
