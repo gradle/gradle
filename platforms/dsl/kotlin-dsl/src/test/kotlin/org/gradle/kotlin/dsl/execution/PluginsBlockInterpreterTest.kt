@@ -225,7 +225,7 @@ class PluginsBlockInterpreterTest {
                 `java-library`
                 `my-convention`
             """.trimIndent(),
-            "Plugin accessor `my-convention` is not a core plugin accessor"
+            "Plugin accessor `my-convention` is not known to resolve to a core plugin"
         )
     }
 
@@ -233,7 +233,7 @@ class PluginsBlockInterpreterTest {
     fun `unsupported syntax - plugin accessor of a core plugin without accessor`() {
         assertDynamicInterpretationOf(
             """`kotlin.kotlin-dsl-project`""",
-            "Plugin accessor `kotlin.kotlin-dsl-project` is not a core plugin accessor"
+            "Plugin accessor `kotlin.kotlin-dsl-project` is not known to resolve to a core plugin"
         )
     }
 
@@ -571,7 +571,7 @@ class PluginsBlockInterpreterTest {
     fun `unsupported syntax - starts with unknown identifier`() {
         assertDynamicInterpretationOf(
             """garbage""",
-            "Plugin accessor garbage is not a core plugin accessor"
+            "Plugin accessor garbage is not known to resolve to a core plugin"
         )
     }
 

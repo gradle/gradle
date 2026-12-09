@@ -78,7 +78,7 @@ class PluginAccessorClassVisitor : ClassVisitor(ASM_LEVEL) {
     var found = false
 
     override fun visitMethod(access: Int, name: String?, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor? {
-        if (isVisibleStaticMethod(access) && pluginAccessorDescriptorPrefixes.any(descriptor::startsWith)) {
+        if (isVisibleStaticMethod(access) && isPluginAccessorGetterDescriptor(descriptor)) {
             found = true
         }
         return null
@@ -91,6 +91,10 @@ class PluginAccessorClassVisitor : ClassVisitor(ASM_LEVEL) {
     private
     fun isVisibleStaticMethod(access: Int): Boolean =
         access and ACC_STATIC != 0 && access and ACC_PUBLIC != 0
+
+    private
+    fun isPluginAccessorGetterDescriptor(descriptor: String): Boolean =
+        !descriptor.endsWith(")V") && pluginAccessorDescriptorPrefixes.any(descriptor::startsWith)
 }
 
 

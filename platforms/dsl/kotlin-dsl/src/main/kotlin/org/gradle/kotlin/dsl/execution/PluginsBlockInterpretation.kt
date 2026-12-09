@@ -40,7 +40,9 @@ sealed class PluginsBlockInterpretation {
 
 
 /**
- * Tells whether a plugin id is the id of a Gradle core plugin, such as `org.gradle.java-library`.
+ * Tells whether a plugin id, such as `org.gradle.java-library`, is the id of a Gradle core plugin that the accessor of the same name resolves to.
+ *
+ * It is not when the id is not the id of a core plugin, or when another declaration can take precedence over the core plugin accessor.
  */
 internal
 fun interface CorePluginIds {
@@ -65,7 +67,7 @@ fun interpretationOf(requests: List<ParsedPluginRequest>, corePluginIds: CorePlu
     val unknownAccessorRequest = requests.firstOrNull { it.isUnknownAccessor(corePluginIds) }
     return when (unknownAccessorRequest) {
         null -> PluginsBlockInterpretation.Static(requests.map { it.spec })
-        else -> PluginsBlockInterpretation.Dynamic("Plugin accessor ${unknownAccessorRequest.accessor} is not a core plugin accessor")
+        else -> PluginsBlockInterpretation.Dynamic("Plugin accessor ${unknownAccessorRequest.accessor} is not known to resolve to a core plugin")
     }
 }
 
