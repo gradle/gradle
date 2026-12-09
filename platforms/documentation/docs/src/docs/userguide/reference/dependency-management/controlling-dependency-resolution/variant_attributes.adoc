@@ -281,11 +281,11 @@ include::sample[dir="snippets/reference/dependency-management/controlling-depend
 include::sample[dir="snippets/reference/dependency-management/controlling-dependency-resolution/attributeMatching/groovy",files="build.gradle[tags=define_attribute]"]
 ====
 
-Attribute types support most Java primitive classes; such as `String`, `Boolean`, and any subtype of `Number` (including `Integer`).
+Attribute types can be `String`, `Boolean`, or `Integer`.
 Or anything extending link:{javadocPath}/org/gradle/api/Named.html[`Named`].
 Plain Java `Enum` types (that do not implement `Named`) are deprecated as attribute value types and will be rejected in Gradle 10; see <<upgrading_version_9.adoc#unsupported_attribute_value_type, the deprecation notice>> in the upgrade guide.
 
-Of the numeric types, only `Integer` can be published to Gradle Module Metadata; publishing an attribute with any other `Number` value fails.
+Other `Number` types, such as `Long` or `Double`, are deprecated as attribute value types and will be rejected in Gradle 10. See <<upgrading_version_9.adoc#number_attribute_value_type, the deprecation notice>> in the upgrade guide.
 
 A `Named` type does not survive publication: consumers of your module see only the serialized string.
 What `Named` does offer is a type you can attach members to, at the cost of a type that every build script using the attribute must be able to see.

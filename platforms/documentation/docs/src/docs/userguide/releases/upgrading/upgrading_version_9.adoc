@@ -298,6 +298,16 @@ A dependency that resolves to something else, such as a higher version from a re
 
 See <<module_identity_for_root_component,the original deprecation>> for examples and how to update your build.
 
+[[number_attribute_value_type]]
+==== Deprecation of `Number` attribute value types other than `Integer`
+
+Gradle 9.8.0 began accepting any subtype of `Number` as an attribute value type where it previously only accepted `Integer`.
+Gradle 10.0.0 will restore this behavior and will return to accepting only `Integer`.
+Gradle 9.10.0 deprecates every `Number` type other than `Integer`, such as `Long`, `Double`, `BigDecimal`, or a custom `Number` subclass declared in your build logic.
+Passing one to link:{javadocPath}/org/gradle/api/attributes/Attribute.html#of(java.lang.String,java.lang.Class)[`Attribute.of(String, Class)`], or declaring one as the type parameter of an `AttributeCompatibilityRule` or `AttributeDisambiguationRule`, now emits a deprecation warning.
+
+Prefer using `Integer` to model numeric quantities, or `String` otherwise.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 
@@ -1895,7 +1905,7 @@ Use the `sign(File...)` overloads instead.
 [[unsupported_attribute_value_type]]
 ==== Deprecation of unsupported attribute value types
 
-Attribute value types are limited to: `String`, `Boolean`, any subtype of `Number`, and any type that implements `org.gradle.api.Named`.
+Attribute value types are limited to: `String`, `Boolean`, `Integer`, and any type that implements `org.gradle.api.Named`.
 
 Passing any other type to link:{javadocPath}/org/gradle/api/attributes/Attribute.html#of(java.lang.String,java.lang.Class)[`Attribute.of(String, Class)`] — or declaring an unsupported type as the type parameter of an `AttributeCompatibilityRule` or `AttributeDisambiguationRule` — now emits a deprecation warning and will become an error in Gradle 10.
 

@@ -192,7 +192,7 @@ class DefaultMetadataProvider implements MetadataProvider {
         private void maybeThrowValidationError(@Nullable List<Attribute<?>> invalidAttributes) {
             if (invalidAttributes != null) {
                 TreeFormatter fm = new TreeFormatter();
-                fm.node("Invalid attributes types have been provider by component metadata supplier. Attributes must either be strings or booleans");
+                fm.node("Invalid attributes types have been provided by component metadata supplier. Attributes must be strings, booleans, or integers");
                 fm.startChildren();
                 for (Attribute<?> invalidAttribute : invalidAttributes) {
                     fm.node("Attribute '" + invalidAttribute.getName() + "' has type " + invalidAttribute.getType());
@@ -204,7 +204,7 @@ class DefaultMetadataProvider implements MetadataProvider {
 
         private static boolean isValidType(Attribute<?> attribute) {
             Class<?> type = attribute.getType();
-            return type == String.class || type == Boolean.class || type == Boolean.TYPE;
+            return type == String.class || type == Boolean.class || type == Boolean.TYPE || type == Integer.class;
         }
 
         ComponentMetadata build() {

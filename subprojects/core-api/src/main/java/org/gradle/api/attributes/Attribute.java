@@ -47,8 +47,8 @@ public class Attribute<T> implements Named {
      * of {@link Attribute}, so consumers are required to compare the attributes with the {@link #equals(Object)}
      * method.
      * @param name the name of the attribute
-     * @param type the class of the attribute; must be {@code String}, {@code Boolean}, a subtype of
-     *             {@link Number}, or a subtype of {@link Named}
+     * @param type the class of the attribute; must be {@code String}, {@code Boolean}, {@code Integer},
+     *             or a subtype of {@link Named}
      * @param <T> the type of the attribute
      * @return an attribute with the given name and type
      * @since 3.3
@@ -76,9 +76,15 @@ public class Attribute<T> implements Named {
                         "This may indicate a shaded or duplicated Gradle API on the classpath.",
                     type.getName(), name, type.getClassLoader(), Named.class.getClassLoader()
                 ));
+            } else if (AttributeTypeValidator.isDeprecatedNumberType(type)) {
+                DeprecationLogger.deprecateAction("Using a Number type other than Integer as an attribute value type")
+                    .withContext("Attribute '" + name + "' has type '" + type.getName() + "'. " + AttributeTypeValidator.SUPPORTED_TYPES_MESSAGE)
+                    .willBecomeAnErrorInGradle10()
+                    .withUpgradeGuideSection(9, "number_attribute_value_type")
+                    .nagUser();
             } else {
                 DeprecationLogger.deprecate("Using type '" + type.getName() + "' as a value type for attribute '" + name + "'")
-                    .withContext("Attribute values must be of type String, Boolean, a subtype of Number, or implement " + Named.class.getName() + ". Using an unsupported type may cause failures during dependency resolution, publishing, or configuration cache serialization.")
+                    .withContext(AttributeTypeValidator.SUPPORTED_TYPES_MESSAGE + " Using an unsupported type may cause failures during dependency resolution, publishing, or configuration cache serialization.")
                     .withProblemName("Unsupported type used as an attribute value type")
                     .willBecomeAnErrorInGradle10()
                     .withUpgradeGuideSection(9, "unsupported_attribute_value_type")
