@@ -877,6 +877,10 @@ public interface ValueSupplier {
             return Cast.uncheckedCast(MissingExecutionTimeValue.MISSING);
         }
 
+        public static <T> ExecutionTimeValue<T> missingOfNamedProvider(DisplayName providerDisplayName, List<DisplayName> providerPathToOrigin) {
+            return Cast.uncheckedCast(new NamedMissingExecutionTimeValue(providerDisplayName, ImmutableList.copyOf(providerPathToOrigin)));
+        }
+
         public static <T> ExecutionTimeValue<T> fixedValue(T value) {
             assert value != null;
             return new FixedExecutionTimeValue<>(value, false, null);
@@ -928,7 +932,7 @@ public interface ValueSupplier {
             if (displayName == null) {
                 return this;
             }
-            return new MissingExecutionTimeValue(Missing.pathStartingWith(displayName, path));
+            return new NamedMissingExecutionTimeValue(displayName, getPathToOrigin());
         }
 
         @Override
@@ -954,6 +958,41 @@ public interface ValueSupplier {
         @Override
         public ExecutionTimeValue<Object> withSideEffect(@Nullable SideEffect<? super Object> sideEffect) {
             return this;
+        }
+    }
+
+    class NamedMissingExecutionTimeValue extends MissingExecutionTimeValue {
+        private final DisplayName providerDisplayName;
+
+        private NamedMissingExecutionTimeValue(DisplayName providerDisplayName, List<DisplayName> providerPathToOrigin) {
+            super(providerPathToOrigin);
+            this.providerDisplayName = providerDisplayName;
+        }
+
+        public DisplayName getProviderDisplayName() {
+            return providerDisplayName;
+        }
+
+        public List<DisplayName> getProviderPathToOrigin() {
+            return super.getPathToOrigin();
+        }
+
+        @Override
+        public ExecutionTimeValue<Object> pushWhenMissing(@Nullable DisplayName displayName) {
+            if (displayName == null) {
+                return missing(getPathToOrigin());
+            }
+            return super.pushWhenMissing(displayName);
+        }
+
+        @Override
+        public List<DisplayName> getPathToOrigin() {
+            return Missing.pathStartingWith(providerDisplayName, getProviderPathToOrigin());
+        }
+
+        @Override
+        public ProviderInternal<Object> toProvider() {
+            return Providers.missingValue(providerDisplayName, getProviderPathToOrigin());
         }
     }
 

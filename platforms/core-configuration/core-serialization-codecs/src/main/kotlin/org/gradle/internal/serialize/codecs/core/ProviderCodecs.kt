@@ -113,6 +113,12 @@ class FixedValueReplacingProviderCodec(
     suspend fun WriteContext.encodeValue(value: ValueSupplier.ExecutionTimeValue<*>) {
         val sideEffect = value.sideEffect
         when {
+            value is ValueSupplier.NamedMissingExecutionTimeValue -> {
+                writeByte(6)
+                writeDisplayName(value.providerDisplayName)
+                writePathToOrigin(value.providerPathToOrigin)
+            }
+
             value.isMissing && value.pathToOrigin.isEmpty() -> {
                 // Can serialize a fixed value and discard the provider
                 writeByte(1)
@@ -164,6 +170,7 @@ class FixedValueReplacingProviderCodec(
 
             4.toByte() -> ValueSupplier.ExecutionTimeValue.changingValue<Any>(providerWithChangingValueCodec.run { decode() }!!.uncheckedCast())
             5.toByte() -> ValueSupplier.ExecutionTimeValue.missing<Any>(readPathToOrigin())
+            6.toByte() -> ValueSupplier.ExecutionTimeValue.missingOfNamedProvider<Any>(readDisplayName(), readPathToOrigin())
             else -> error("Unexpected provider value")
         }
 }
@@ -387,6 +394,24 @@ class ValueSourceProviderCodec(
 
 
 private
+fun WriteContext.writeDeclaredDisplayName(property: AbstractProperty<*, *>) {
+    val displayName = property.declaredDisplayName
+    writeBoolean(displayName != null)
+    if (displayName != null) {
+        writeDisplayName(displayName)
+    }
+}
+
+
+private
+fun ReadContext.readDeclaredDisplayName(property: AbstractProperty<*, *>) {
+    if (readBoolean()) {
+        property.attachOwner(null, readDisplayName())
+    }
+}
+
+
+private
 fun WriteContext.writePathToOrigin(pathToOrigin: List<DisplayName>) =
     writeCollection(pathToOrigin) { writeDisplayName(it) }
 
@@ -472,6 +497,7 @@ class PropertyCodec(
     override suspend fun WriteContext.encodeThis(value: DefaultProperty<*>) {
         encodePreservingIdentityOf(value) {
             writeClass(value.type)
+            writeDeclaredDisplayName(value)
             providerCodec.run { encodeProvider(value.provider) }
         }
     }
@@ -481,6 +507,7 @@ class PropertyCodec(
             val type: Class<Any> = readClass().uncheckedCast()
             val property = propertyFactory.property(type)
             isolate.identities.putInstance(id, property)
+            readDeclaredDisplayName(property)
 
             val provider = providerCodec.run { decodeProvider() }
             property.provider(provider)
@@ -500,6 +527,7 @@ class DirectoryPropertyCodec(
             writeBoolean(value.isDisallowChanges)
             write(value.fileResolver)
             write(value.fileCollectionResolver)
+            writeDeclaredDisplayName(value)
             providerCodec.run { encodeProvider(value.provider) }
         }
     }
@@ -512,6 +540,7 @@ class DirectoryPropertyCodec(
             val newPropFactory = filePropertyFactory.withResolvers(fileResolver, fileCollectionResolver)
             val property = newPropFactory.newDirectoryProperty() as DefaultDirectoryVar
             isolate.identities.putInstance(id, property)
+            readDeclaredDisplayName(property)
             val provider: Provider<Directory> = providerCodec.run { decodeProvider() }.uncheckedCast()
             property.value(provider)
             if (isDisallowChanges) property.disallowChanges()
@@ -530,6 +559,7 @@ class RegularFilePropertyCodec(
         encodePreservingIdentityOf(value) {
             writeBoolean(value.isDisallowChanges)
             write(value.fileResolver)
+            writeDeclaredDisplayName(value)
             providerCodec.run { encodeProvider(value.provider) }
         }
     }
@@ -541,6 +571,7 @@ class RegularFilePropertyCodec(
             val newPropFactory = filePropertyFactory.withResolver(fileResolver)
             val property = newPropFactory.newFileProperty() as DefaultRegularFileVar
             isolate.identities.putInstance(id, property)
+            readDeclaredDisplayName(property)
             val provider: Provider<RegularFile> = providerCodec.run { decodeProvider() }.uncheckedCast()
             property.value(provider)
             if (isDisallowChanges) property.disallowChanges()
@@ -558,6 +589,7 @@ class ListPropertyCodec(
     override suspend fun WriteContext.encodeThis(value: DefaultListProperty<*>) {
         encodePreservingIdentityOf(value) {
             writeClass(value.elementType)
+            writeDeclaredDisplayName(value)
             providerCodec.run { encodeValue(value.calculateOwnExecutionTimeValue()) }
         }
     }
@@ -567,6 +599,7 @@ class ListPropertyCodec(
             val type: Class<Any> = readClass().uncheckedCast()
             val property = propertyFactory.listProperty(type) as DefaultListProperty<*>
             isolate.identities.putInstance(id, property)
+            readDeclaredDisplayName(property)
             val value = providerCodec.run { decodeValue() }
             property.apply {
                 fromState(value.uncheckedCast())
@@ -584,6 +617,7 @@ class SetPropertyCodec(
     override suspend fun WriteContext.encodeThis(value: DefaultSetProperty<*>) {
         encodePreservingIdentityOf(value) {
             writeClass(value.elementType)
+            writeDeclaredDisplayName(value)
             providerCodec.run { encodeValue(value.calculateOwnExecutionTimeValue()) }
         }
     }
@@ -593,6 +627,7 @@ class SetPropertyCodec(
             val type: Class<Any> = readClass().uncheckedCast()
             val property = propertyFactory.setProperty(type) as DefaultSetProperty<*>
             isolate.identities.putInstance(id, property)
+            readDeclaredDisplayName(property)
             val value = providerCodec.run { decodeValue() }
             property.apply {
                 fromState(value.uncheckedCast())
@@ -611,6 +646,7 @@ class MapPropertyCodec(
         encodePreservingIdentityOf(value) {
             writeClass(value.keyType)
             writeClass(value.valueType)
+            writeDeclaredDisplayName(value)
             providerCodec.run { encodeValue(value.calculateOwnExecutionTimeValue()) }
         }
     }
@@ -621,6 +657,7 @@ class MapPropertyCodec(
             val valueType: Class<Any> = readClass().uncheckedCast()
             val property = propertyFactory.mapProperty(keyType, valueType) as DefaultMapProperty<*, *>
             isolate.identities.putInstance(id, property)
+            readDeclaredDisplayName(property)
             val value = providerCodec.run { decodeValue() }
             property.apply {
                 fromState(value.uncheckedCast())

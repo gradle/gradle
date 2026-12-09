@@ -28,6 +28,7 @@ import org.gradle.internal.DisplayName;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.function.Supplier;
 
@@ -45,6 +46,10 @@ public class Providers {
             throw new IllegalArgumentException(String.format("Cannot set the value of %s of type %s using an instance of type %s.", owner.getDisplayName(), targetType.getName(), value.getClass().getName()));
         }
         return new FixedValueProvider<>(value);
+    }
+
+    public static <T> ProviderInternal<T> missingValue(DisplayName displayName, List<DisplayName> pathToOrigin) {
+        return new NoValueProvider<>(ValueSupplier.Value.missing(pathToOrigin), displayName);
     }
 
     public static <T> ProviderInternal<T> nullableValue(ValueSupplier.Value<? extends T> value) {
@@ -259,10 +264,23 @@ public class Providers {
 
     private static class NoValueProvider<T> extends AbstractMinimalProvider<T> {
         private final Value<? extends T> value;
+        @Nullable
+        private final DisplayName displayName;
 
         public NoValueProvider(Value<? extends T> value) {
+            this(value, null);
+        }
+
+        public NoValueProvider(Value<? extends T> value, @Nullable DisplayName displayName) {
             assert value.isMissing();
             this.value = value;
+            this.displayName = displayName;
+        }
+
+        @Nullable
+        @Override
+        protected DisplayName getDeclaredDisplayName() {
+            return displayName;
         }
 
         @Override
@@ -283,7 +301,10 @@ public class Providers {
 
         @Override
         public <S> ProviderInternal<S> map(Transformer<? extends S, ? super T> transformer) {
-            return Cast.uncheckedCast(this);
+            if (displayName == null) {
+                return Cast.uncheckedCast(this);
+            }
+            return new NoValueProvider<>(calculateValue(ValueConsumer.IgnoreUnsafeRead).asType());
         }
 
         @Override
@@ -315,7 +336,7 @@ public class Providers {
         @Override
         public Provider<T> orElse(Provider<? extends T> provider) {
             requireNonNull(provider, "Cannot set a fallback for a provider using a null provider.");
-            if (value.getPathToOrigin().isEmpty()) {
+            if (displayName == null && value.getPathToOrigin().isEmpty()) {
                 return Cast.uncheckedCast(provider);
             }
             return new OrElseProvider<>(this, Providers.internal(provider));

@@ -263,6 +263,41 @@ The value of this property is derived from:
         "MapProperty<String, String>" | "Gradle property" | "custom1.source = providers.gradleProperty('ABC').map { [key: it] }"   | "\n  - Gradle property 'ABC'"
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/36637")
+    def "#type with no value captured by a task action is reported by its own name"() {
+        given:
+        buildFile """
+            interface SomeExtension {
+                $type getSource()
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            $setup
+            def source = custom.source
+
+            tasks.register('thing') {
+                doLast {
+                    source.get()
+                }
+            }
+        """
+
+        when:
+        fails("thing")
+
+        then:
+        failure.assertHasCause("Cannot query the value of extension 'custom' property 'source' because it has no value available.")
+
+        where:
+        type                          | setup
+        "Property<String>"            | ""
+        "ListProperty<String>"        | "custom.source.set(null as Iterable)"
+        "SetProperty<String>"         | "custom.source.set(null as Iterable)"
+        "MapProperty<String, String>" | "custom.source.set(null as Map)"
+        "DirectoryProperty"           | ""
+        "RegularFileProperty"         | ""
+    }
+
     def "can use property with no value as optional ad hoc task input property"() {
         given:
         buildFile """

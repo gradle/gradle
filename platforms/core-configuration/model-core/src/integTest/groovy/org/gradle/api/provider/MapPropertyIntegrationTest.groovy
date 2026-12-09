@@ -739,6 +739,32 @@ task thing {
         "the map has no value" | "custom.entries.set((Map) null)"       | "extension 'custom' property 'entries'"                | "entry 'key' of extension 'custom' property 'entries'"
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing map entry queried in a task action is reported by its name"() {
+        given:
+        buildFile << """
+            interface SomeExtension {
+                MapProperty<String, String> getEntries()
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            custom.entries.put('other', 'value')
+            def entry = custom.entries.getting('key')
+
+            tasks.register('thing') {
+                doLast {
+                    entry.get()
+                }
+            }
+        """
+
+        when:
+        fails("thing")
+
+        then:
+        failure.assertHasCause("Cannot query the value of entry 'key' of extension 'custom' property 'entries' because it has no value available.")
+    }
+
     @Issue('https://github.com/gradle/gradle/issues/23014')
     def "can put flatmap of task output into map property"() {
         given:

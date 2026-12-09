@@ -2550,6 +2550,22 @@ The value of this provider is derived from:
         restored.calculateValue(ValueSupplier.ValueConsumer.IgnoreUnsafeRead).pathToOrigin*.displayName == ["<a>", "<b>"]
     }
 
+    def "shallow copy of a property is not restored as the property its value comes from"() {
+        given:
+        def a = propertyWithNoValue()
+        def b = propertyWithNoValue()
+        a.attachOwner(owner(), displayName("<a>"))
+        b.attachOwner(owner(), displayName("<b>"))
+        a.set(b)
+
+        when:
+        def value = a.shallowCopy().calculateExecutionTimeValue()
+
+        then:
+        !(value instanceof ValueSupplier.NamedMissingExecutionTimeValue)
+        value.pathToOrigin*.displayName == ["<b>"]
+    }
+
     def "finalized property keeps where its missing value comes from in its execution time value"() {
         given:
         def a = propertyWithNoValue()

@@ -63,7 +63,7 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
         }
         List<DisplayName> pathToOrigin = ((ProviderInternal<?>) missingValue).calculateValue(ValueConsumer.IgnoreUnsafeRead).getPathToOrigin();
         // A property is reported by its own name, which starts its path if it has one, unlike a provider nested in its value
-        boolean startsWithOwnName = value instanceof PropertyInternal && ((PropertyInternal<?>) value).hasDeclaredDisplayName();
+        boolean startsWithOwnName = value instanceof PropertyInternal && ((PropertyInternal<?>) value).getDeclaredDisplayName() != null;
         return startsWithOwnName ? pathToOrigin.subList(1, pathToOrigin.size()) : pathToOrigin;
     }
 

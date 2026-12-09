@@ -1856,5 +1856,6 @@ The value of this property is derived from: <source>""")
         where:
         value                                                                                                       | expectedPath
         ValueSupplier.ExecutionTimeValue.missing([displayName("<origin>")])                                         | ["<origin>"]
+        ValueSupplier.ExecutionTimeValue.missingOfNamedProvider(displayName("<source>"), [displayName("<origin>")]) | ["<source>", "<origin>"]
     }
 }

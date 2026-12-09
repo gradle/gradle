@@ -58,7 +58,7 @@ public class FilteringProvider<T> extends AbstractMinimalProvider<T> {
         try (EvaluationScopeContext context = openScope()) {
             ExecutionTimeValue<? extends T> value = provider.calculateExecutionTimeValue();
             if (value.isMissing()) {
-                return value;
+                return value.pushWhenMissing(getDeclaredDisplayName());
             }
             if (value.hasChangingContent()) {
                 // Need the value contents in order to transform it to produce the value of this provider,

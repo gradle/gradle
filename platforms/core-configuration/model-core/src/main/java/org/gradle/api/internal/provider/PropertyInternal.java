@@ -18,8 +18,10 @@ package org.gradle.api.internal.provider;
 
 import org.gradle.api.internal.provider.support.LazyGroovySupport;
 import org.gradle.api.provider.SupportsConvention;
+import org.gradle.internal.DisplayName;
 import org.gradle.internal.state.ModelObject;
 import org.gradle.internal.state.OwnerAware;
+import org.jspecify.annotations.Nullable;
 
 public interface PropertyInternal<T> extends ProviderInternal<T>, HasConfigurableValueInternal, OwnerAware, LazyGroovySupport, SupportsConvention {
     /**
@@ -35,7 +37,8 @@ public interface PropertyInternal<T> extends ProviderInternal<T>, HasConfigurabl
     boolean isFinalized();
 
     /**
-     * Whether this property has a display name, which is then the first element of the path to the origin of its missing value.
+     * The display name of this property, if it has one, which is then the first element of the path to the origin of its missing value.
      */
-    boolean hasDeclaredDisplayName();
+    @Nullable
+    DisplayName getDeclaredDisplayName();
 }

@@ -370,6 +370,39 @@ The value of this provider is derived from:
     }
 
     @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "error message for missing value of #description in a task action names the property it comes from"() {
+        buildFile """
+            interface SomeExtension {
+                Property<String> getFlag()
+                Property<String> getSource()
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            custom.flag = 'set'
+            def provider = $expression
+
+            tasks.register('run') {
+                doLast {
+                    provider.get()
+                }
+            }
+        """
+
+        when:
+        fails 'run'
+
+        then:
+        failure.assertHasCause("""Cannot query the value of this provider because it has no value available.
+The value of this provider is derived from:
+  - extension 'custom' property 'source'""")
+
+        where:
+        description            | expression
+        "filtered provider"    | "custom.source.filter { true }"
+        "flat mapped provider" | "custom.flag.flatMap { custom.source }"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
     def "error message for missing value of provider combined with orElse in a task action names both sources"() {
         buildFile """
             interface SomeExtension {
