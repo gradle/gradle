@@ -148,7 +148,8 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
     internal
     val scriptIdentities: Provider<List<List<String>>>
         get() = plugins.map { scripts ->
-            scripts.map { script ->
+            // The scripts come in directory walk order, which differs between file systems
+            scripts.sortedBy { it.hashString }.map { script ->
                 listOf(script.id, script.scriptType.name, script.compiledScriptTypeName, script.hashString)
             }
         }
