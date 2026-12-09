@@ -16,9 +16,7 @@
 
 package org.gradle.internal.instantiation.generator;
 
-import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.Describable;
-import org.gradle.internal.DisplayName;
 import org.gradle.internal.instantiation.InstanceGenerator;
 import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler;
 import org.gradle.internal.instantiation.managed.ManagedObjectRegistry;
@@ -125,32 +123,6 @@ public class ManagedObjectFactory {
     }
 
     @NullMarked
-    private static abstract class ManagedPropertyName implements DisplayName {
-        abstract String getPath();
-        abstract @Nullable String getOwnerDisplayName();
-
-        @Override
-        public String toString() {
-            return getDisplayName();
-        }
-
-        @Override
-        public String getCapitalizedDisplayName() {
-            return StringUtils.capitalize(getDisplayName());
-        }
-
-        @Override
-        public String getDisplayName() {
-            String ownerDisplayName = getOwnerDisplayName();
-            if (ownerDisplayName != null) {
-                return ownerDisplayName + " property '" + getPath() + "'";
-            } else {
-                return "property '" + getPath() + "'";
-            }
-        }
-    }
-
-    @NullMarked
     private static class RootManagedPropertyName extends ManagedPropertyName {
         private final Cached<String> ownerDisplayName;
         private final String propertyName;
@@ -161,7 +133,7 @@ public class ManagedObjectFactory {
         }
 
         @Override
-        String getPath() {
+        public String getPath() {
             return propertyName;
         }
 
@@ -187,7 +159,7 @@ public class ManagedObjectFactory {
         }
 
         @Override
-        @Nullable String getOwnerDisplayName() {
+        public @Nullable String getOwnerDisplayName() {
             return parent.getOwnerDisplayName();
         }
     }

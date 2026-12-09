@@ -68,9 +68,16 @@ class OrElseProvider<T> extends AbstractMinimalProvider<T> {
             }
             ExecutionTimeValue<? extends T> rightValue = right.calculateExecutionTimeValue();
             if (leftValue.isMissing()) {
-                return rightValue;
+                if (rightValue.isMissing()) {
+                    return ExecutionTimeValue.value(missingFromEither(leftValue.toValue(), rightValue.toValue()));
+                }
+                if (rightValue.hasFixedValue() || leftValue.getPathToOrigin().isEmpty()) {
+                    return rightValue;
+                }
+                // Keep the missing left side, which is reported if the right side turns out to be missing too
+                return ExecutionTimeValue.changingValue(new OrElseProvider(leftValue.toProvider(), rightValue.getChangingValue()));
             }
-            if (rightValue.isMissing()) {
+            if (rightValue.isMissing() && rightValue.getPathToOrigin().isEmpty()) {
                 // simplify
                 return leftValue;
             }

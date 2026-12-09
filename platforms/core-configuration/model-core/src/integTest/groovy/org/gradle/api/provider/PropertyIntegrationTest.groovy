@@ -163,7 +163,8 @@ task thing(type: SomeTask) {
         failure.assertHasCause("Cannot query the value of task ':thing' property 'prop' because it has no value available.")
     }
 
-    def "fails when property with no value because source property has no value is queried"() {
+    @Issue("https://github.com/gradle/gradle/issues/36637")
+    def "fails when property with no value because source property has no value is queried #queried (source: #origin)"() {
         given:
         buildFile """
             interface SomeExtension {
@@ -185,7 +186,8 @@ task thing(type: SomeTask) {
             def custom2 = extensions.create('custom2', SomeExtension)
             custom2.source = custom1.source
 
-            custom1.source = providers.gradleProperty('ABC')
+            custom1.source = $source
+            $query
 
             tasks.register('thing', SomeTask) {
                 prop = custom2.source
@@ -197,17 +199,68 @@ task thing(type: SomeTask) {
 
         then:
         failure.assertHasDescription("Execution failed for task ':thing' (registered in build file 'build.gradle').")
-        if (GradleContextualExecuter.isConfigCache()) {
-            failure.assertHasCause("""Cannot query the value of task ':thing' property 'prop' because it has no value available.
-The value of this property is derived from:
-  - Gradle property 'ABC'""")
-        } else {
-            failure.assertHasCause("""Cannot query the value of task ':thing' property 'prop' because it has no value available.
+        failure.assertHasCause("""Cannot query the value of task ':thing' property 'prop' because it has no value available.
 The value of this property is derived from:
   - extension 'custom2' property 'source'
   - extension 'custom1' property 'source'
-  - Gradle property 'ABC'""")
-        }
+  - $origin""")
+
+        where:
+        queried                        | query                                             | source                                 | origin
+        "at execution"                 | ""                                                | "providers.gradleProperty('ABC')"      | "Gradle property 'ABC'"
+        "already during configuration" | "println('ABC is ' + custom2.source.getOrNull())" | "providers.gradleProperty('ABC')"      | "Gradle property 'ABC'"
+        "at execution"                 | ""                                                | "providers.environmentVariable('ABC')" | "environment variable 'ABC'"
+        "already during configuration" | "println('ABC is ' + custom2.source.getOrNull())" | "providers.environmentVariable('ABC')" | "environment variable 'ABC'"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36637")
+    def "fails when #type with no value because source property has no value is queried (source: #source)"() {
+        given:
+        buildFile """
+            interface SomeExtension {
+                $type getSource()
+            }
+
+            abstract class SomeTask extends DefaultTask {
+                @Internal
+                abstract $type getProp()
+
+                @TaskAction
+                def go() {
+                    prop.get()
+                }
+            }
+
+            def custom1 = extensions.create('custom1', SomeExtension)
+
+            def custom2 = extensions.create('custom2', SomeExtension)
+            custom2.source = custom1.source
+
+            $setup
+
+            tasks.register('thing', SomeTask) {
+                prop = custom2.source
+            }
+        """
+
+        when:
+        fails("thing")
+
+        then:
+        failure.assertHasDescription("Execution failed for task ':thing' (registered in build file 'build.gradle').")
+        failure.assertHasCause("""Cannot query the value of task ':thing' property 'prop' because it has no value available.
+The value of this property is derived from:
+  - extension 'custom2' property 'source'
+  - extension 'custom1' property 'source'$origin""")
+
+        where:
+        type                          | source            | setup                                                                  | origin
+        "ListProperty<String>"        | "no value"        | "custom1.source.set(null as Iterable)"                                 | ""
+        "SetProperty<String>"         | "no value"        | "custom1.source.set(null as Iterable)"                                 | ""
+        "MapProperty<String, String>" | "no value"        | "custom1.source.set(null as Map)"                                      | ""
+        "ListProperty<String>"        | "Gradle property" | "custom1.source = providers.gradleProperty('ABC').map { [it] }"        | "\n  - Gradle property 'ABC'"
+        "SetProperty<String>"         | "Gradle property" | "custom1.source = providers.gradleProperty('ABC').map { [it] as Set }" | "\n  - Gradle property 'ABC'"
+        "MapProperty<String, String>" | "Gradle property" | "custom1.source = providers.gradleProperty('ABC').map { [key: it] }"   | "\n  - Gradle property 'ABC'"
     }
 
     def "can use property with no value as optional ad hoc task input property"() {
@@ -1113,11 +1166,8 @@ assert custom.prop.get() == "value 4"
         fails 'myTask'
 
         then:
-        // The configuration cache does not keep the intermediate properties of a missing value
-        // https://github.com/gradle/gradle/issues/36637
-        def via = GradleContextualExecuter.isConfigCache() ? "" : " (via extension 'custom' property 'source')"
         verifyAll(receivedProblem) {
-            details == "This property isn't marked as optional and its value is derived from environment variable 'ABC'$via, which has no value"
+            details == "This property isn't marked as optional and its value is derived from environment variable 'ABC' (via extension 'custom' property 'source'), which has no value"
             solutions == [
                 "Make sure environment variable 'ABC' has a value",
                 "Mark property 'version' as optional",
@@ -1158,30 +1208,29 @@ assert custom.prop.get() == "value 4"
         fails 'myTask'
 
         then:
-        // The configuration cache does not keep the intermediate properties of a missing value
-        // https://github.com/gradle/gradle/issues/36637
-        def expectedOrigin = GradleContextualExecuter.isConfigCache() && originWithCc != null ? originWithCc : origin
-        def expectedVia = GradleContextualExecuter.isConfigCache() || via.isEmpty() ? "" : " (via $via)"
+        def expectedVia = via.isEmpty() ? "" : " (via $via)"
         verifyAll(receivedProblem) {
-            details == "This property isn't marked as optional and its value is derived from $expectedOrigin$expectedVia, which has no value"
+            details == "This property isn't marked as optional and its value is derived from $origin$expectedVia, which has no value"
             solutions == [
-                "Make sure $expectedOrigin has a value",
+                "Make sure $origin has a value",
                 "Mark property 'version' as optional",
             ]
         }
 
         where:
-        versionExpression                         | setup                           | origin                                                                       | via                               | originWithCc
-        "env.orElse(gp)"                          | ""                              | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
-        "env.orElse(gp).orElse(sp)"               | ""                              | "environment variable 'ENV' or Gradle property 'gp' or system property 'sp'" | ""                                | null
-        "env.orElse(gp.orElse(sp))"               | ""                              | "environment variable 'ENV' or Gradle property 'gp' or system property 'sp'" | ""                                | null
-        "env.map { it }.orElse(gp.map { it })"    | ""                              | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
-        "env.orElse(providers.provider { null })" | ""                              | "environment variable 'ENV'"                                                 | ""                                | null
-        "providers.provider { null }.orElse(env)" | ""                              | "environment variable 'ENV'"                                                 | ""                                | null
-        "custom.a.orElse(env)"                    | ""                              | "extension 'custom' property 'a' or environment variable 'ENV'"              | ""                                | "environment variable 'ENV'"
-        "custom.a.orElse(gp)"                     | "custom.a = env"                | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
-        "custom.a"                                | "custom.a = env.orElse(gp)"     | "environment variable 'ENV' or Gradle property 'gp'"                         | "extension 'custom' property 'a'" | null
-        "custom.a.orElse(custom.b)"               | "custom.a = env; custom.b = gp" | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
+        versionExpression                         | setup                           | origin                                                                       | via
+        "env.orElse(gp)"                          | ""                              | "environment variable 'ENV' or Gradle property 'gp'"                         | ""
+        "env.orElse(gp).orElse(sp)"               | ""                              | "environment variable 'ENV' or Gradle property 'gp' or system property 'sp'" | ""
+        "env.orElse(gp.orElse(sp))"               | ""                              | "environment variable 'ENV' or Gradle property 'gp' or system property 'sp'" | ""
+        "env.map { it }.orElse(gp.map { it })"    | ""                              | "environment variable 'ENV' or Gradle property 'gp'"                         | ""
+        "env.orElse(providers.provider { null })" | ""                              | "environment variable 'ENV'"                                                 | ""
+        "providers.provider { null }.orElse(env)" | ""                              | "environment variable 'ENV'"                                                 | ""
+        "custom.a.orElse(env)"                    | ""                              | "extension 'custom' property 'a' or environment variable 'ENV'"              | ""
+        "custom.a.orElse(gp)"                     | "custom.a = env"                | "environment variable 'ENV' or Gradle property 'gp'"                         | ""
+        "custom.a"                                | "custom.a = env.orElse(gp)"     | "environment variable 'ENV' or Gradle property 'gp'"                         | "extension 'custom' property 'a'"
+        "custom.a.orElse(custom.b)"               | "custom.a = env; custom.b = gp" | "environment variable 'ENV' or Gradle property 'gp'"                         | ""
+        "custom.a.orElse(custom.b)"               | ""                              | "extension 'custom' property 'a' or extension 'custom' property 'b'"         | ""
+        "env.orElse(custom.a)"                    | ""                              | "environment variable 'ENV' or extension 'custom' property 'a'"              | ""
     }
 
     def "filter is evaluated lazily"() {

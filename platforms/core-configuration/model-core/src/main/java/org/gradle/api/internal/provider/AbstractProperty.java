@@ -206,6 +206,10 @@ public abstract class AbstractProperty<T, S extends ValueSupplier> extends Abstr
 
     @Override
     public ExecutionTimeValue<? extends T> calculateExecutionTimeValue() {
+        return calculateOwnExecutionTimeValue().pushWhenMissing(displayName);
+    }
+
+    public ExecutionTimeValue<? extends T> calculateOwnExecutionTimeValue() {
         try (EvaluationScopeContext context = openScope()) {
             ExecutionTimeValue<? extends T> value = calculateOwnExecutionTimeValue(context, this.value);
             if (getProducerTask() == null) {

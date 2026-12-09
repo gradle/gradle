@@ -19,7 +19,6 @@ package org.gradle.api.file
 import org.gradle.api.problems.Severity
 import org.gradle.api.tasks.TasksWithInputsAndOutputs
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import spock.lang.Issue
 
@@ -862,15 +861,11 @@ class SomeTask extends DefaultTask {
         then:
         failure.assertHasDescription("A problem was found with the configuration of task ':consumer' (type 'ConsumerTask').")
         failure.assertTasksScheduled(':producer', ':consumer')
-        // A missing value restored from the configuration cache does not keep where it comes from
-        def expectedDetails = GradleContextualExecuter.isConfigCache()
-            ? "This property isn't marked as optional and its value is missing"
-            : "This property isn't marked as optional and its value is derived from task ':producer' property 'outFile', which has no value"
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
-            details == expectedDetails
+            details == "This property isn't marked as optional and its value is derived from task ':producer' property 'outFile', which has no value"
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
             additionalData.asMap == [
                 'typeName': 'ConsumerTask',

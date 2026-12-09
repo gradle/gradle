@@ -239,7 +239,7 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
      */
     public void fromState(ExecutionTimeValue<? extends C> value) {
         if (value.isMissing()) {
-            setSupplier(noValueSupplier());
+            setSupplier(new NoValueSupplier(value.toValue()));
         } else if (value.hasFixedValue()) {
             setSupplier(new FixedSupplier(value.getFixedValue(), Cast.uncheckedCast(value.getSideEffect())));
         } else {
@@ -386,7 +386,7 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
 
         @Override
         public ExecutionTimeValue<? extends C> calculateExecutionTimeValue() {
-            return ExecutionTimeValue.missingWithNoOrigin();
+            return ExecutionTimeValue.missing(value.getPathToOrigin());
         }
 
         @Override

@@ -723,22 +723,12 @@ task thing {
         fails("thing")
 
         then:
-        String expectedDetails
-        String expectedSolution
-        if (GradleContextualExecuter.isConfigCache()) {
-            // A missing value restored from the configuration cache does not keep where it comes from
-            expectedDetails = "This property isn't marked as optional and its value is missing"
-            expectedSolution = "Assign a value to 'prop'"
-        } else {
-            def derivedFrom = via == null ? origin : "$origin (via $via)"
-            expectedDetails = "This property isn't marked as optional and its value is derived from $derivedFrom, which has no value"
-            expectedSolution = "Make sure $origin has a value"
-        }
+        def derivedFrom = via == null ? origin : "$origin (via $via)"
         verifyAll(receivedProblem) {
             contextualLabel == "Type 'SomeTask' property 'prop' doesn't have a configured value"
-            details == expectedDetails
+            details == "This property isn't marked as optional and its value is derived from $derivedFrom, which has no value"
             solutions == [
-                expectedSolution,
+                "Make sure $origin has a value",
                 "Mark property 'prop' as optional"
             ]
         }

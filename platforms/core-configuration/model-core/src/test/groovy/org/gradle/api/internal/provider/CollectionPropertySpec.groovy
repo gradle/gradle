@@ -1642,4 +1642,30 @@ The value of this property is derived from: <source>""")
         "fixed provider"          | { p, v -> p.add(Providers.of(v)) }
         "changing provider"       | { p, v -> p.add(Providers.changing { v }) }
     }
+
+    def "missing execution time value reports where an element added from a provider comes from"() {
+        given:
+        def element = elementProperty()
+        element.attachOwner(owner(), displayName("<element>"))
+        def property = property()
+        property.add(element)
+
+        expect:
+        property.calculateExecutionTimeValue().pathToOrigin*.displayName == ["<element>"]
+    }
+
+    def "property restored from a missing execution time value keeps where it comes from"() {
+        given:
+        def property = property()
+
+        when:
+        property.fromState(value)
+
+        then:
+        property.calculateValue(ValueSupplier.ValueConsumer.IgnoreUnsafeRead).pathToOrigin*.displayName == expectedPath
+
+        where:
+        value                                                                                                       | expectedPath
+        ValueSupplier.ExecutionTimeValue.missing([displayName("<origin>")])                                         | ["<origin>"]
+    }
 }

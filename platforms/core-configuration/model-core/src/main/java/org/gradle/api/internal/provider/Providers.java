@@ -145,11 +145,11 @@ public class Providers {
         public ExecutionTimeValue<? extends T> calculateExecutionTimeValue() {
             Value<? extends T> fixedValue = value;
             if (fixedValue != null) {
-                return ExecutionTimeValue.value(fixedValue);
+                return super.calculateExecutionTimeValue();
             }
             ExecutionTimeValue<? extends T> executionTimeValue = provider.calculateExecutionTimeValue();
             if (executionTimeValue.isMissing()) {
-                return executionTimeValue;
+                return executionTimeValue.pushWhenMissing(getDeclaredDisplayName());
             }
             if (executionTimeValue.hasFixedValue()) {
                 value = fixedValue = executionTimeValue.toValue();
@@ -282,11 +282,6 @@ public class Providers {
         }
 
         @Override
-        public ExecutionTimeValue<? extends T> calculateExecutionTimeValue() {
-            return ExecutionTimeValue.missingWithNoOrigin();
-        }
-
-        @Override
         public <S> ProviderInternal<S> map(Transformer<? extends S, ? super T> transformer) {
             return Cast.uncheckedCast(this);
         }
@@ -320,7 +315,10 @@ public class Providers {
         @Override
         public Provider<T> orElse(Provider<? extends T> provider) {
             requireNonNull(provider, "Cannot set a fallback for a provider using a null provider.");
-            return Cast.uncheckedCast(provider);
+            if (value.getPathToOrigin().isEmpty()) {
+                return Cast.uncheckedCast(provider);
+            }
+            return new OrElseProvider<>(this, Providers.internal(provider));
         }
 
         @Override

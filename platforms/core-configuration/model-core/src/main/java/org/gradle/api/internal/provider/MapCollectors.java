@@ -125,7 +125,7 @@ public class MapCollectors {
         public ExecutionTimeValue<? extends Map<? extends K, ? extends V>> calculateExecutionTimeValue() {
             ExecutionTimeValue<? extends V> value = providerOfValue.calculateExecutionTimeValue();
             if (value.isMissing()) {
-                return ExecutionTimeValue.missingWithNoOrigin();
+                return ExecutionTimeValue.missing(value.getPathToOrigin());
             } else if (value.hasFixedValue()) {
                 // transform preserving side effects
                 return ExecutionTimeValue.value(value.toValue().transform(v -> ImmutableMap.of(key, v)));

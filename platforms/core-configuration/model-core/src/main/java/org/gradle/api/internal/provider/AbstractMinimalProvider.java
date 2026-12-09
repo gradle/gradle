@@ -149,7 +149,11 @@ public abstract class AbstractMinimalProvider<T> implements ProviderInternal<T>,
 
     @Override
     public ExecutionTimeValue<? extends T> calculateExecutionTimeValue() {
-        return ExecutionTimeValue.value(calculateOwnValue(ValueConsumer.IgnoreUnsafeRead));
+        Value<? extends T> value = calculateOwnValue(ValueConsumer.IgnoreUnsafeRead);
+        if (value.isMissing()) {
+            return ExecutionTimeValue.value(value).pushWhenMissing(getDeclaredDisplayName());
+        }
+        return ExecutionTimeValue.value(value);
     }
 
     @Override

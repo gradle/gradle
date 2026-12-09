@@ -31,6 +31,7 @@ import org.gradle.api.internal.provider.DefaultMapProperty
 import org.gradle.api.internal.provider.DefaultProperty
 import org.gradle.api.internal.provider.DefaultSetProperty
 import org.gradle.api.internal.provider.DefaultValueSourceProviderFactory.ValueSourceProvider
+import org.gradle.api.internal.provider.MissingValuePathProvider
 import org.gradle.api.internal.provider.PropertyFactory
 import org.gradle.api.internal.provider.ProviderInternal
 import org.gradle.api.internal.provider.ValueSourceProviderFactory
@@ -43,6 +44,8 @@ import org.gradle.api.services.internal.BuildServiceDetails
 import org.gradle.api.services.internal.BuildServiceProvider
 import org.gradle.api.services.internal.BuildServiceRegistryInternal
 import org.gradle.internal.build.BuildIdentity
+import org.gradle.internal.Describables
+import org.gradle.internal.DisplayName
 import org.gradle.internal.build.BuildStateRegistry
 import org.gradle.internal.cc.base.serialize.IsolateOwners
 import org.gradle.internal.configuration.problems.PropertyTrace
@@ -51,6 +54,7 @@ import org.gradle.internal.extensions.stdlib.uncheckedCast
 import org.gradle.internal.file.PathToFileResolver
 import org.gradle.internal.flow.services.BuildWorkResultProvider
 import org.gradle.internal.flow.services.RegisteredFlowAction
+import org.gradle.internal.instantiation.generator.ManagedPropertyName
 import org.gradle.internal.serialize.graph.Codec
 import org.gradle.internal.serialize.graph.IsolateContext
 import org.gradle.internal.serialize.graph.MutableIsolateContext
@@ -66,6 +70,7 @@ import org.gradle.internal.serialize.graph.encodePreservingIdentityOf
 import org.gradle.internal.serialize.graph.encodePreservingSharedIdentityOf
 import org.gradle.internal.serialize.graph.logPropertyProblem
 import org.gradle.internal.serialize.graph.readClassOf
+import org.gradle.internal.serialize.graph.readList
 import org.gradle.internal.serialize.graph.readNonNull
 import org.gradle.internal.serialize.graph.runReadOperation
 import org.gradle.internal.serialize.graph.serviceOf
@@ -73,6 +78,7 @@ import org.gradle.internal.serialize.graph.withCodec
 import org.gradle.internal.serialize.graph.withDebugFrame
 import org.gradle.internal.serialize.graph.withIsolate
 import org.gradle.internal.serialize.graph.withPropertyTrace
+import org.gradle.internal.serialize.graph.writeCollection
 
 
 fun defaultCodecForProviderWithChangingValue(
@@ -84,6 +90,7 @@ fun defaultCodecForProviderWithChangingValue(
     bind(buildServiceProviderCodec)
     bind(BuildServiceParameterCodec)
     bind(flowProvidersCodec)
+    bind(MissingValuePathProviderCodec)
     bind(BeanCodec)
 }.build()
 
@@ -106,10 +113,15 @@ class FixedValueReplacingProviderCodec(
     suspend fun WriteContext.encodeValue(value: ValueSupplier.ExecutionTimeValue<*>) {
         val sideEffect = value.sideEffect
         when {
-            value.isMissing -> {
+            value.isMissing && value.pathToOrigin.isEmpty() -> {
                 // Can serialize a fixed value and discard the provider
-                // TODO - should preserve information about the source, for diagnostics at execution time
                 writeByte(1)
+            }
+
+            value.isMissing -> {
+                // Can serialize a fixed value and discard the provider, keeping where the missing value comes from for diagnostics at execution time
+                writeByte(5)
+                writePathToOrigin(value.pathToOrigin)
             }
 
             value.hasFixedValue() && sideEffect == null -> {
@@ -151,8 +163,24 @@ class FixedValueReplacingProviderCodec(
             }
 
             4.toByte() -> ValueSupplier.ExecutionTimeValue.changingValue<Any>(providerWithChangingValueCodec.run { decode() }!!.uncheckedCast())
+            5.toByte() -> ValueSupplier.ExecutionTimeValue.missing<Any>(readPathToOrigin())
             else -> error("Unexpected provider value")
         }
+}
+
+
+object MissingValuePathProviderCodec : Codec<MissingValuePathProvider<*>> {
+
+    override suspend fun WriteContext.encode(value: MissingValuePathProvider<*>) {
+        writePathToOrigin(value.path)
+        write(value.provider)
+    }
+
+    override suspend fun ReadContext.decode(): MissingValuePathProvider<*> {
+        val path = readPathToOrigin()
+        val provider = readNonNull<ProviderInternal<Any>>()
+        return MissingValuePathProvider.withPath(provider, path).uncheckedCast()
+    }
 }
 
 
@@ -358,6 +386,44 @@ class ValueSourceProviderCodec(
 }
 
 
+private
+fun WriteContext.writePathToOrigin(pathToOrigin: List<DisplayName>) =
+    writeCollection(pathToOrigin) { writeDisplayName(it) }
+
+
+private
+fun ReadContext.readPathToOrigin(): List<DisplayName> =
+    readList { readDisplayName() }
+
+
+// The owner and the path of a managed property are written apart, as each is shared by many properties, unlike the full name
+private
+fun WriteContext.writeDisplayName(displayName: DisplayName) {
+    if (displayName is ManagedPropertyName) {
+        writeBoolean(true)
+        writeNullableString(displayName.ownerDisplayName)
+        writeString(displayName.path)
+    } else {
+        writeBoolean(false)
+        writeString(displayName.displayName)
+    }
+}
+
+
+private
+fun ReadContext.readDisplayName(): DisplayName =
+    if (readBoolean()) {
+        val ownerDisplayName = readNullableString()
+        val path = readString()
+        object : ManagedPropertyName() {
+            override fun getOwnerDisplayName() = ownerDisplayName
+            override fun getPath() = path
+        }
+    } else {
+        Describables.of(readString())
+    }
+
+
 /**
  * Base class for codecs that handle any type of [org.gradle.api.provider.Property] that extends [AbstractProperty].
  * <p>
@@ -492,7 +558,7 @@ class ListPropertyCodec(
     override suspend fun WriteContext.encodeThis(value: DefaultListProperty<*>) {
         encodePreservingIdentityOf(value) {
             writeClass(value.elementType)
-            providerCodec.run { encodeValue(value.calculateExecutionTimeValue()) }
+            providerCodec.run { encodeValue(value.calculateOwnExecutionTimeValue()) }
         }
     }
 
@@ -518,7 +584,7 @@ class SetPropertyCodec(
     override suspend fun WriteContext.encodeThis(value: DefaultSetProperty<*>) {
         encodePreservingIdentityOf(value) {
             writeClass(value.elementType)
-            providerCodec.run { encodeValue(value.calculateExecutionTimeValue()) }
+            providerCodec.run { encodeValue(value.calculateOwnExecutionTimeValue()) }
         }
     }
 
@@ -545,7 +611,7 @@ class MapPropertyCodec(
         encodePreservingIdentityOf(value) {
             writeClass(value.keyType)
             writeClass(value.valueType)
-            providerCodec.run { encodeValue(value.calculateExecutionTimeValue()) }
+            providerCodec.run { encodeValue(value.calculateOwnExecutionTimeValue()) }
         }
     }
 

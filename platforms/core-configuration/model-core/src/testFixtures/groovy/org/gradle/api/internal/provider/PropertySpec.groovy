@@ -2520,6 +2520,51 @@ The value of this provider is derived from:
   - <c>""")
     }
 
+    def "missing execution time value reports the properties its value is derived from"() {
+        given:
+        def a = propertyWithNoValue()
+        def b = propertyWithNoValue()
+        a.attachOwner(owner(), displayName("<a>"))
+        b.attachOwner(owner(), displayName("<b>"))
+        a.set(b)
+
+        expect:
+        a.calculateExecutionTimeValue().pathToOrigin*.displayName == ["<a>", "<b>"]
+        a.calculateExecutionTimeValue().toProvider().calculateValue(ValueSupplier.ValueConsumer.IgnoreUnsafeRead).pathToOrigin*.displayName == ["<a>", "<b>"]
+    }
+
+    def "property restored from its own missing execution time value is reported by its own name once"() {
+        given:
+        def a = propertyWithNoValue()
+        def b = propertyWithNoValue()
+        a.attachOwner(owner(), displayName("<a>"))
+        b.attachOwner(owner(), displayName("<b>"))
+        a.set(b)
+        def restored = propertyWithNoValue()
+        restored.attachOwner(owner(), displayName("<a>"))
+
+        when:
+        restored.set(a.calculateOwnExecutionTimeValue().toProvider())
+
+        then:
+        restored.calculateValue(ValueSupplier.ValueConsumer.IgnoreUnsafeRead).pathToOrigin*.displayName == ["<a>", "<b>"]
+    }
+
+    def "finalized property keeps where its missing value comes from in its execution time value"() {
+        given:
+        def a = propertyWithNoValue()
+        def b = propertyWithNoValue()
+        a.attachOwner(owner(), displayName("<a>"))
+        b.attachOwner(owner(), displayName("<b>"))
+        a.set(b)
+
+        when:
+        a.finalizeValue()
+
+        then:
+        a.calculateExecutionTimeValue().pathToOrigin*.displayName == ["<a>", "<b>"]
+    }
+
     def "has no producer task and missing execution time value when property has no value"() {
         def property = propertyWithNoValue()
 

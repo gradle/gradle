@@ -1831,4 +1831,30 @@ The value of this property is derived from: <source>""")
         property.get().size() == 100000
         property.getProducer().visitDependencies(context)
     }
+
+    def "missing execution time value reports where an entry put from a provider comes from"() {
+        given:
+        def value = valueProperty()
+        value.attachOwner(owner(), displayName("<value>"))
+        def property = property()
+        property.put("key", value)
+
+        expect:
+        property.calculateExecutionTimeValue().pathToOrigin*.displayName == ["<value>"]
+    }
+
+    def "property restored from a missing execution time value keeps where it comes from"() {
+        given:
+        def property = property()
+
+        when:
+        property.fromState(value)
+
+        then:
+        property.calculateValue(ValueSupplier.ValueConsumer.IgnoreUnsafeRead).pathToOrigin*.displayName == expectedPath
+
+        where:
+        value                                                                                                       | expectedPath
+        ValueSupplier.ExecutionTimeValue.missing([displayName("<origin>")])                                         | ["<origin>"]
+    }
 }

@@ -1382,7 +1382,7 @@ Hello, subproject1
         outputContains("service: value is 2")
     }
 
-    def "service can take another service as a parameter"() {
+    def "service can take another service as a parameter #description"() {
         serviceImplementation()
         buildFile << """
             interface ForwardingParams extends BuildServiceParameters {
@@ -1399,8 +1399,16 @@ Hello, subproject1
             def countingService = gradle.sharedServices.registerIfAbsent("counter", CountingService) {
                 parameters.initial = 10
             }
+
+            interface SomeExtension {
+                Property<CountingService> getCounter()
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            custom.counter = countingService
+
             def service = gradle.sharedServices.registerIfAbsent("service", ForwardingService) {
-                parameters.service = countingService
+                parameters.service = $reference
             }
 
             task first {
@@ -1438,6 +1446,11 @@ Hello, subproject1
         outputContains("service: value is 11")
         outputContains("service: value is 12")
         outputContains("service: closed with value 12")
+
+        where:
+        description                      | reference
+        "directly"                       | "countingService"
+        "through a property with a name" | "custom.counter"
     }
 
     def "can inject Gradle provided service #serviceType into build service"() {
