@@ -22,6 +22,11 @@ import org.gradle.api.BuildCancelledException
 import org.gradle.api.CircularReferenceException
 import org.gradle.api.Task
 import org.gradle.api.internal.TaskInternal
+import org.gradle.api.internal.project.ProjectIdentity
+import org.gradle.api.internal.project.ProjectInternal
+import org.gradle.api.internal.project.ProjectState
+import org.gradle.api.internal.project.taskfactory.TestTaskIdentities
+import org.gradle.api.internal.tasks.TaskContainerInternal
 import org.gradle.api.internal.tasks.TaskDependencyContainer
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext
 import org.gradle.api.internal.tasks.WorkNodeAction
@@ -29,7 +34,11 @@ import org.gradle.api.specs.Spec
 import org.gradle.api.tasks.TaskDependency
 import org.gradle.composite.internal.BuildTreeWorkGraphController
 import org.gradle.internal.build.BuildIdentity
+import org.gradle.internal.build.BuildState
 import org.gradle.internal.build.BuildStateRegistry
+import org.gradle.internal.build.BuildWorkGraphController
+import org.gradle.internal.resources.ResourceLock
+import org.gradle.internal.service.ServiceRegistry
 import org.gradle.internal.file.Stat
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.util.Path
@@ -936,6 +945,59 @@ class DefaultExecutionPlanTest extends AbstractExecutionPlanSpec {
         filtered(b)
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40149")
+    def "executes tasks that depend on an excluded task of an included build"() {
+        given: "an included build with a task that is excluded from the build"
+        def includedBuildPath = Path.path(":lib-build")
+        def includedTaskNodeFactory = new TaskNodeFactory(new BuildIdentity(includedBuildPath), Stub(BuildTreeWorkGraphController), Stub(BuildStateRegistry), nodeValidator, new TestBuildOperationRunner(), accessHierarchies, TestUtil.problemsService())
+        def includedDependencyResolver = new TaskDependencyResolver([new TaskNodeDependencyResolver(includedTaskNodeFactory)])
+        def includedPlan = new DefaultExecutionPlan(includedBuildPath.toString(), includedTaskNodeFactory, new OrdinalGroupFactory(), includedDependencyResolver, accessHierarchies.outputHierarchy, accessHierarchies.destroyableHierarchy, coordinator)
+        Task libCompileJava = createTask("compileJava", includedProject())
+        libCompileJava.getTaskDependencies() >> brokenDependencies()
+        libCompileJava.getMustRunAfter() >> brokenDependencies()
+        libCompileJava.getShouldRunAfter() >> brokenDependencies()
+        libCompileJava.getFinalizedBy() >> taskDependencyResolvingTo(libCompileJava, [])
+        def libCompileJavaNode = includedTaskNodeFactory.getOrCreateNode(libCompileJava)
+
+        and: "the included build task is filtered out of its own execution plan"
+        Spec<Task> excludeLibCompileJava = Mock()
+        excludeLibCompileJava.isSatisfiedBy(_) >> { Task t -> t != libCompileJava }
+        includedPlan.addFilter(excludeLibCompileJava)
+        includedPlan.addEntryTasks([libCompileJava])
+        includedPlan.determineExecutionPlan()
+        includedPlan.finalizePlan(false, true)
+
+        and: "the root build, whose compile task depends on the included build task"
+        def includedBuild = Mock(BuildState)
+        def includedWorkGraph = Mock(BuildWorkGraphController)
+        includedWorkGraph.locateTaskNode(libCompileJava) >> libCompileJavaNode
+        includedBuild.workGraph >> includedWorkGraph
+        def buildRegistry = Stub(BuildStateRegistry)
+        buildRegistry.getBuild(includedBuildPath) >> includedBuild
+        taskNodeFactory = new TaskNodeFactory(new BuildIdentity(Path.ROOT), Stub(BuildTreeWorkGraphController), buildRegistry, nodeValidator, new TestBuildOperationRunner(), accessHierarchies, TestUtil.problemsService())
+        dependencyResolver = new TaskDependencyResolver([new TaskNodeDependencyResolver(taskNodeFactory)])
+        executionPlan = newExecutionPlan()
+
+        Task compileJava = task("compileJava", dependsOn: [libCompileJava])
+        Task processResources = task("processResources")
+        Task classes = task("classes", dependsOn: [compileJava, processResources])
+        Task jar = task("jar", dependsOn: [classes])
+
+        when:
+        addToGraphAndPopulate([jar])
+
+        then: "the included build has no work to do"
+        includedPlan.tasks as List == []
+        includedPlan.filteredTasks == [libCompileJava] as Set
+
+        and: "all requested root tasks execute, skipping only the excluded included task"
+        def executedLocalTasks = executedNodes.findAll { it instanceof LocalTaskNode }.collect { it.task }
+        executedLocalTasks as Set == [compileJava, processResources, classes, jar] as Set
+        def failures = []
+        finalizedPlan.collectFailures(failures)
+        failures == []
+    }
+
     def "will execute a task whose dependencies have been filtered when an unrelated task fails"() {
         given:
         def failures = []
@@ -1320,6 +1382,25 @@ class DefaultExecutionPlanTest extends AbstractExecutionPlanSpec {
         task.getShouldRunAfter() >> brokenDependencies()
         task.getFinalizedBy() >> taskDependencyResolvingTo(task, [])
         return task
+    }
+
+    /**
+     * The `:lib` project of the `:lib-build` included build, for cross-build plan tests.
+     */
+    private ProjectInternal includedProject() {
+        def projectState = Mock(ProjectState)
+        def identity = ProjectIdentity.forSubproject(Path.path(":lib-build"), Path.path(":lib"))
+        def project = Mock(ProjectInternal, name: "lib")
+        _ * project.identityPath >> identity.buildTreePath
+        _ * project.projectIdentity >> identity
+        _ * project.gradle >> thisBuild
+        _ * project.owner >> projectState
+        _ * project.services >> Mock(ServiceRegistry)
+        _ * project.tasks >> Stub(TaskContainerInternal)
+        def lock = Mock(ResourceLock)
+        lock.tryLock() >> true
+        _ * projectState.taskExecutionLock >> lock
+        return project
     }
 
     private ScheduledWork scheduledWork(Node... nodes) {

@@ -196,7 +196,9 @@ public abstract class TaskInAnotherBuild extends TaskNode {
             if (!targetNode.isComplete()) {
                 return DependenciesState.NOT_COMPLETE;
             }
-            targetOutcome = targetNode.isExecuted() && targetNode.isSuccessful()
+            // A filtered (excluded) target is complete and successful, just like a filtered
+            // local task: it must not fail the tasks that depend on it. See Node.filtered().
+            targetOutcome = targetNode.isSuccessful()
                 ? DependenciesState.COMPLETE_AND_SUCCESSFUL
                 : DependenciesState.COMPLETE_AND_NOT_SUCCESSFUL;
         }
