@@ -78,6 +78,7 @@ public enum CacheLayout {
         .changedTo(106, "8.2-milestone-1")
         .changedTo(107, "8.11-rc-1")
         .changedTo(109, "9.10.0-rc-1")
+        .changedTo(110, "10.0.0-rc-1")
     ),
 
     RESOURCES(MODULES, "resources", introducedIn("1.9-rc-1")),
