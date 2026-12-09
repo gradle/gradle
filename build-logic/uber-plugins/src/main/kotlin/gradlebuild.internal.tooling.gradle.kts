@@ -20,6 +20,7 @@ plugins {
     id("gradlebuild.module-identity")
     id("gradlebuild.repositories")
     id("gradlebuild.code-quality")
+    id("gradlebuild.teamcity-import-test-data") // CI: Import Test tasks' JUnit XML if they're UP-TO-DATE or FROM-CACHE
 }
 
 java {
