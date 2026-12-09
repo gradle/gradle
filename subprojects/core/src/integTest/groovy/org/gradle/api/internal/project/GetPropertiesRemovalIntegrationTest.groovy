@@ -147,6 +147,14 @@ class GetPropertiesRemovalIntegrationTest extends AbstractIntegrationSpec {
         """
     }
 
+    def "hasProperty('properties') is true, as for every Groovy object"() {
+        buildFile "println('has properties: ' + hasProperty('properties'))"
+
+        expect:
+        succeeds("help")
+        outputContains("has properties: true")
+    }
+
     def "accessing 'properties' in a Kotlin build script fails at script compilation"() {
         buildKotlinFile "println(properties)"
 

@@ -153,7 +153,11 @@ A build that still uses the method fails in one of these ways:
 - A plugin compiled against an earlier Gradle version fails at runtime with a `NoSuchMethodError`.
 Update the plugin to a version that supports Gradle 10.0.0.
 
+The error for statically compiled Groovy comes from the instrumentation that Gradle applies to build logic.
+A unit test that applies such a plugin to a link:{javadocPath}/org/gradle/testfixtures/ProjectBuilder.html[`ProjectBuilder`] project runs without it, and gets the bean properties of the project object.
+
 `findProperty("properties")` and `property("properties")` fail with the same error as Groovy code that reads `properties`.
+`hasProperty("properties")` returns `true`, because Groovy gives every object a `properties` property.
 
 The `properties` task still lists the properties of a project.
 
@@ -231,12 +235,7 @@ def value = providers.gradleProperty("myProp")
 ----
 val myProp: String by project.properties
 ----
-| Delegate to the project:
-[source,kotlin]
-----
-val myProp: String by project
-----
-Or get the project property directly:
+| Get the project property directly:
 [source,kotlin]
 ----
 val myProp = project.property("myProp") as String
