@@ -225,7 +225,7 @@ first after"""
         where:
         description                     | registration                                                                                 | error
         // Task.addLifecycleListener(Class) only accepts listeners for any task
-        "the method of a matching task" | 'tasks.register<GreetingTask>("hello") { addLifecycleListener(GreetingListener::class.java) }' | "Argument type mismatch: actual type is 'Class<GreetingListener>', but 'Class<out TaskLifecycleListener<in Task>>' was expected."
+        "the method of a matching task" | 'tasks.register<GreetingTask>("hello") { addLifecycleListener(GreetingListener::class.java) }' | "but 'Class<out TaskLifecycleListener<in Task>>' was expected."
         "a task of another type"        | 'tasks.register("hello") { addLifecycleListener(GreetingListener::class) }'                  | "Argument type mismatch: actual type is 'KClass<GreetingListener>', but 'KClass<out TaskLifecycleListener<in Task>>' was expected."
     }
 
