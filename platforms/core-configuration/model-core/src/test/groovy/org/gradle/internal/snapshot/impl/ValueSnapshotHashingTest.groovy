@@ -16,6 +16,7 @@
 
 package org.gradle.internal.snapshot.impl
 
+import com.google.common.collect.ImmutableSet
 import org.gradle.api.attributes.Attribute
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher
 import org.gradle.internal.hash.HashCode
@@ -80,14 +81,102 @@ class ValueSnapshotHashingTest extends Specification {
         [1.0f] as float[]     | [2.0f] as float[]
     }
 
-    def "hash of a set depends on its iteration order, unlike equality"() {
-        def forward = ["a", "b", "c"] as LinkedHashSet
-        def backward = ["c", "b", "a"] as LinkedHashSet
-
+    def "unordered sets are equal and hash the same regardless of iteration order (#value vs #other)"() {
         expect:
-        snapshotter.snapshot(forward) == snapshotter.snapshot(backward)
-        hashOf(forward) != hashOf(backward)
-        hashOf(forward) == hashOf(["a", "b", "c"] as LinkedHashSet)
+        snapshotter.snapshot(value) == snapshotter.snapshot(other)
+        hashOf(value) == hashOf(other)
+
+        where:
+        value                                       | other
+        ImmutableSet.of("a", "b", "c")              | ImmutableSet.of("c", "b", "a")
+        new HashSet(["a", "b", "c"])                | ImmutableSet.of("c", "b", "a")
+        unmodifiable([1, "a", null])                | unmodifiable([null, "a", 1])
+        [ImmutableSet.of("a", "b")]                 | [ImmutableSet.of("b", "a")]
+        [x: ImmutableSet.of("a", "b")]              | [x: ImmutableSet.of("b", "a")]
+    }
+
+    def "ordered sets with a different iteration order are not equal and hash differently (#value vs #other)"() {
+        expect:
+        snapshotter.snapshot(value) != snapshotter.snapshot(other)
+        hashOf(value) != hashOf(other)
+
+        where:
+        value                                       | other
+        ["a", "b", "c"] as LinkedHashSet            | ["c", "b", "a"] as LinkedHashSet
+        [1, "a", null] as LinkedHashSet             | [null, "a", 1] as LinkedHashSet
+        [["a", "b"] as LinkedHashSet]               | [["b", "a"] as LinkedHashSet]
+        [x: ["a", "b"] as LinkedHashSet]            | [x: ["b", "a"] as LinkedHashSet]
+        new TreeSet(["a", "b", "c"])                | reverseTreeSet("a", "b", "c")
+    }
+
+    def "sets of the same kind with the same iteration order are equal and hash the same (#value vs #other)"() {
+        expect:
+        snapshotter.snapshot(value) == snapshotter.snapshot(other)
+        hashOf(value) == hashOf(other)
+
+        where:
+        value                                       | other
+        ["a", "b", "c"] as LinkedHashSet            | ["a", "b", "c"] as LinkedHashSet
+        new TreeSet(["a", "b", "c"])                | new TreeSet(["c", "b", "a"])
+        reverseTreeSet("a", "b", "c")               | ["c", "b", "a"] as LinkedHashSet
+        ImmutableSet.of("a", "b", "c")              | ImmutableSet.of("a", "b", "c")
+    }
+
+    def "an ordered and an unordered set with the same elements are not equal and hash differently (#value vs #other)"() {
+        expect:
+        snapshotter.snapshot(value) != snapshotter.snapshot(other)
+        hashOf(value) != hashOf(other)
+
+        where:
+        value                                       | other
+        ["a", "b"] as LinkedHashSet                 | ImmutableSet.of("a", "b")
+        new TreeSet(["a", "b"])                     | ImmutableSet.of("a", "b")
+        [] as LinkedHashSet                         | ImmutableSet.of()
+        [["a"] as LinkedHashSet]                    | [ImmutableSet.of("a")]
+    }
+
+    def "sets with different elements have different hashes (#value vs #other)"() {
+        expect:
+        snapshotter.snapshot(value) != snapshotter.snapshot(other)
+        hashOf(value) != hashOf(other)
+
+        where:
+        value                                       | other
+        ["a", "b"] as LinkedHashSet                 | ["a", "c"] as LinkedHashSet
+        ["a", "b"] as LinkedHashSet                 | ["a"] as LinkedHashSet
+        ["a", "b"] as LinkedHashSet                 | ["a", "b", "c"] as LinkedHashSet
+        [] as LinkedHashSet                         | [null] as LinkedHashSet
+        [["a"] as LinkedHashSet]                    | [["b"] as LinkedHashSet]
+        ImmutableSet.of("a", "b")                   | ImmutableSet.of("a", "c")
+        ImmutableSet.of("a", "b")                   | ImmutableSet.of("a")
+        ImmutableSet.of("a", "b")                   | ImmutableSet.of("a", "b", "c")
+        ImmutableSet.of()                           | unmodifiable([null])
+        [ImmutableSet.of("a")]                      | [ImmutableSet.of("b")]
+    }
+
+    def "a set and a list with the same elements have different hashes (#value vs #other)"() {
+        expect:
+        snapshotter.snapshot(value) != snapshotter.snapshot(other)
+        hashOf(value) != hashOf(other)
+
+        where:
+        value                                       | other
+        ["a", "b"] as LinkedHashSet                 | ["a", "b"]
+        [] as LinkedHashSet                         | []
+        [["a", "b"] as LinkedHashSet]               | [["a", "b"]]
+        ImmutableSet.of("a", "b")                   | ["a", "b"]
+        ImmutableSet.of()                           | []
+        [ImmutableSet.of("a", "b")]                 | [["a", "b"]]
+    }
+
+    private static Set<Object> unmodifiable(List<?> elements) {
+        Collections.unmodifiableSet(new LinkedHashSet<Object>(elements))
+    }
+
+    private static TreeSet<String> reverseTreeSet(String... elements) {
+        def set = new TreeSet<String>(Comparator.reverseOrder())
+        set.addAll(elements)
+        set
     }
 
     def "hash of a map depends on the order of its entries, like equality"() {

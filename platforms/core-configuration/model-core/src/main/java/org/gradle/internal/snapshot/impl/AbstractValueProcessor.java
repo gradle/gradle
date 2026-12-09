@@ -34,10 +34,12 @@ import java.io.File;
 import java.io.IOException;
 import java.io.ObjectOutputStream;
 import java.lang.reflect.Array;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.SortedSet;
 
 abstract class AbstractValueProcessor {
 
@@ -146,7 +148,8 @@ abstract class AbstractValueProcessor {
         for (Object element : set) {
             builder.add(processValue(element, visitor));
         }
-        return visitor.set(builder.build());
+        boolean ordered = set instanceof SortedSet || set instanceof LinkedHashSet;
+        return visitor.set(builder.build(), ordered);
     }
 
     private <T> T processList(List<?> value, ValueVisitor<T> visitor) {
@@ -265,7 +268,7 @@ abstract class AbstractValueProcessor {
 
         T list(ImmutableList<T> elements);
 
-        T set(ImmutableSet<T> elements);
+        T set(ImmutableSet<T> elements, boolean ordered);
 
         T map(ImmutableList<MapEntrySnapshot<T>> elements);
 

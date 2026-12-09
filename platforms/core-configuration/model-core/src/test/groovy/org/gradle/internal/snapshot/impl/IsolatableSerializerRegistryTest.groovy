@@ -16,9 +16,11 @@
 
 package org.gradle.internal.snapshot.impl
 
+import com.google.common.collect.ImmutableSet
 import org.gradle.api.Named
 import org.gradle.api.attributes.Attribute
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher
+import org.gradle.internal.hash.Hashing
 import org.gradle.internal.hash.TestHashCodes
 import org.gradle.internal.instantiation.InstantiatorFactory
 import org.gradle.internal.isolation.Isolatable
@@ -337,6 +339,25 @@ class IsolatableSerializerRegistryTest extends Specification {
 
         then:
         newIsolatables[0].isolate() == list
+    }
+
+    def "deserialized isolated Set keeps whether its order is part of the value"() {
+        def ordered = isolatableFactory.isolate(["foo", "bar"] as LinkedHashSet) as IsolatedSet
+        def unordered = isolatableFactory.isolate(ImmutableSet.of("foo", "bar")) as IsolatedSet
+
+        when:
+        serialize(ordered, unordered)
+
+        and:
+        Isolatable<?>[] newIsolatables = deserialize()
+
+        then:
+        newIsolatables[0] == ordered
+        (newIsolatables[0] as IsolatedSet).ordered
+        Hashing.hashHashable(newIsolatables[0]) == Hashing.hashHashable(ordered)
+        newIsolatables[1] == unordered
+        !(newIsolatables[1] as IsolatedSet).ordered
+        Hashing.hashHashable(newIsolatables[1]) == Hashing.hashHashable(unordered)
     }
 
     def serialize(Isolatable<?>... isolatables) {

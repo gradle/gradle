@@ -17,27 +17,54 @@
 package org.gradle.internal.snapshot.impl;
 
 import com.google.common.collect.ImmutableSet;
+import org.gradle.internal.hash.HashCode;
 import org.gradle.internal.hash.Hashable;
 import org.gradle.internal.hash.Hasher;
+import org.gradle.internal.hash.Hashing;
 import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 class AbstractSetSnapshot<T extends Hashable> implements Hashable {
     protected final ImmutableSet<T> elements;
+    // Sorted and linked sets keep their order as part of the value.
+    // Other sets, such as Set.of(), may iterate in a different order in every JVM.
+    protected final boolean ordered;
 
-    public AbstractSetSnapshot(ImmutableSet<T> elements) {
+    public AbstractSetSnapshot(ImmutableSet<T> elements, boolean ordered) {
         this.elements = elements;
+        this.ordered = ordered;
     }
 
     public ImmutableSet<T> getElements() {
         return elements;
     }
 
+    public boolean isOrdered() {
+        return ordered;
+    }
+
     @Override
     public void appendToHasher(Hasher hasher) {
-        hasher.putString("Set");
+        if (ordered) {
+            hasher.putString("Set");
+            hasher.putInt(elements.size());
+            for (T element : elements) {
+                element.appendToHasher(hasher);
+            }
+            return;
+        }
+        hasher.putString("UnorderedSet");
         hasher.putInt(elements.size());
+        List<HashCode> elementHashes = new ArrayList<>(elements.size());
         for (T element : elements) {
-            element.appendToHasher(hasher);
+            elementHashes.add(Hashing.hashHashable(element));
+        }
+        Collections.sort(elementHashes);
+        for (HashCode elementHash : elementHashes) {
+            hasher.putHash(elementHash);
         }
     }
 
@@ -49,8 +76,13 @@ class AbstractSetSnapshot<T extends Hashable> implements Hashable {
         if (obj == null || obj.getClass() != getClass()) {
             return false;
         }
-        AbstractSetSnapshot other = (AbstractSetSnapshot) obj;
-        return elements.equals(other.elements);
+        AbstractSetSnapshot<?> other = (AbstractSetSnapshot<?>) obj;
+        if (ordered != other.ordered) {
+            return false;
+        }
+        return ordered
+            ? elements.asList().equals(other.elements.asList())
+            : elements.equals(other.elements);
     }
 
     @Override

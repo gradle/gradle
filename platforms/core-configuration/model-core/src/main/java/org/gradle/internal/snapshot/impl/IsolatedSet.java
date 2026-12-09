@@ -25,8 +25,8 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 public class IsolatedSet extends AbstractSetSnapshot<Isolatable<?>> implements Isolatable<Set<Object>> {
-    public IsolatedSet(ImmutableSet<Isolatable<?>> elements) {
-        super(elements);
+    public IsolatedSet(ImmutableSet<Isolatable<?>> elements, boolean ordered) {
+        super(elements, ordered);
     }
 
     @Override
@@ -35,7 +35,7 @@ public class IsolatedSet extends AbstractSetSnapshot<Isolatable<?>> implements I
         for (Isolatable<?> element : elements) {
             builder.add(element.asSnapshot());
         }
-        return new SetValueSnapshot(builder.build());
+        return new SetValueSnapshot(builder.build(), ordered);
     }
 
     @Override

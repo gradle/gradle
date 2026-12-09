@@ -175,12 +175,16 @@ class SnapshotSerializerTest extends Specification {
         original == written
     }
 
-    def "serializes set properties"() {
-        def original = set(string("123"), set(string("456")))
+    def "serializes set properties (ordered: #ordered)"() {
+        def original = set(ordered, string("123"), set(ordered, string("456")))
         write(original)
 
         expect:
         original == written
+        (written as SetValueSnapshot).ordered == ordered
+
+        where:
+        ordered << [true, false]
     }
 
     def "serializes map properties"() {
@@ -257,8 +261,8 @@ class SnapshotSerializerTest extends Specification {
         return new ListValueSnapshot(ImmutableList.copyOf(elements))
     }
 
-    private SetValueSnapshot set(ValueSnapshot... elements) {
-        return new SetValueSnapshot(ImmutableSet.copyOf(elements))
+    private SetValueSnapshot set(boolean ordered, ValueSnapshot... elements) {
+        return new SetValueSnapshot(ImmutableSet.copyOf(elements), ordered)
     }
 
     private IntegerValueSnapshot integer(int value) {

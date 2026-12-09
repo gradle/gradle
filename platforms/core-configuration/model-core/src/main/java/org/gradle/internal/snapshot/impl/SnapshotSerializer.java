@@ -103,12 +103,13 @@ public class SnapshotSerializer extends AbstractSerializer<ValueSnapshot> {
                 ImmutableList<ValueSnapshot> listElements = readList(decoder, size);
                 return new ListValueSnapshot(listElements);
             case SET_SNAPSHOT:
+                boolean ordered = decoder.readBoolean();
                 size = decoder.readSmallInt();
                 ImmutableSet.Builder<ValueSnapshot> setBuilder = ImmutableSet.builder();
                 for (int i = 0; i < size; i++) {
                     setBuilder.add(read(decoder));
                 }
-                return new SetValueSnapshot(setBuilder.build());
+                return new SetValueSnapshot(setBuilder.build(), ordered);
             case MAP_SNAPSHOT:
                 size = decoder.readSmallInt();
                 ImmutableList.Builder<MapEntrySnapshot<ValueSnapshot>> mapBuilder = ImmutableList.builderWithExpectedSize(size);
@@ -199,6 +200,7 @@ public class SnapshotSerializer extends AbstractSerializer<ValueSnapshot> {
         } else if (snapshot instanceof SetValueSnapshot) {
             SetValueSnapshot setSnapshot = (SetValueSnapshot) snapshot;
             encoder.writeSmallInt(SET_SNAPSHOT);
+            encoder.writeBoolean(setSnapshot.isOrdered());
             encoder.writeSmallInt(setSnapshot.getElements().size());
             for (ValueSnapshot valueSnapshot : setSnapshot.getElements()) {
                 write(encoder, valueSnapshot);

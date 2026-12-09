@@ -388,7 +388,7 @@ task someTask {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/35338")
-    def "task is out of date when the iteration order of a set input property changes"() {
+    def "task is out of date when the iteration order of a linked set input property changes"() {
         buildFile << """
 task someTask {
     inputs.property("a", ['first', 'second', 'third'] as LinkedHashSet)
@@ -407,6 +407,31 @@ task someTask {
         then:
         executedAndNotSkipped(":someTask")
         outputContains("Value of input property 'a' has changed for task ':someTask'")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/35338")
+    def "task is up-to-date when the iteration order of an unordered set input property changes"() {
+        buildFile << """
+def a = objects.setProperty(String)
+a.set(['first', 'second', 'third'])
+println("iteration order: " + a.get().join(","))
+task someTask {
+    inputs.property("a", a)
+    outputs.file "out"
+    doLast ${Actions.name}.doNothing() // attach an action that is not defined by the build script
+}
+"""
+        given:
+        succeeds "someTask"
+        outputContains("iteration order: first,second,third")
+
+        when:
+        buildFile.replace("['first', 'second', 'third']", "['third', 'first', 'second']")
+        run "someTask"
+
+        then:
+        outputContains("iteration order: third,first,second")
+        skipped(":someTask")
     }
 
     @Issue("https://github.com/gradle/gradle/issues/35338")
