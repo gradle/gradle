@@ -111,6 +111,9 @@ class TestLogHashFileSystem implements LogHashFileSystem {
     final Set<String> readOnlyPaths = new HashSet<>();
     final List<Event> events = new ArrayList<>();
     boolean recording;
+    /** Counted while recording. */
+    int readCalls;
+    long readBytes;
     @Nullable Fault fault;
 
     TestLogHashFileSystem copy() {
@@ -283,6 +286,10 @@ class TestLogHashFileSystem implements LogHashFileSystem {
                 return -1;
             }
             int n = (int) Math.min(dst.remaining(), data.length - position);
+            if (recording) {
+                readCalls++;
+                readBytes += n;
+            }
             int stored = (int) Math.max(0, Math.min(n, data.bytes.length - position));
             if (stored > 0) {
                 dst.put(data.bytes, (int) position, stored);

@@ -32,6 +32,8 @@ import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.BasicFileAttributes
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.function.Supplier
 import java.util.zip.CRC32
 
@@ -39,6 +41,7 @@ import static org.gradle.cache.internal.loghash.EntryLog.COMPACTION_MIN_DEAD_BYT
 import static org.gradle.cache.internal.loghash.EntryLog.ENTRY_HEADER_SIZE
 import static org.gradle.cache.internal.loghash.FileHeader.FLAG_DIRTY
 import static org.gradle.cache.internal.loghash.FileHeader.HDR_BUCKET_COUNT
+import static org.gradle.cache.internal.loghash.FileHeader.HDR_CALENDAR_DAY
 import static org.gradle.cache.internal.loghash.FileHeader.HDR_DEAD_BYTES
 import static org.gradle.cache.internal.loghash.FileHeader.HDR_ENTRY_COUNT
 import static org.gradle.cache.internal.loghash.FileHeader.HDR_FLAGS
@@ -780,6 +783,19 @@ class LogHashPersistentIndexedCacheTest extends Specification {
 
     private static List<String> expectedDeadSpaceValues() {
         (0..<8).collect { deadSpaceValue(it) }
+    }
+
+    def "a cache with expiry uses the current UTC day"() {
+        given:
+        int before = LocalDate.now(ZoneOffset.UTC).toEpochDay()
+        def strings = new LogHashPersistentIndexedCache<String, String>(cacheFile, STRING_SERIALIZER, STRING_SERIALIZER, 30)
+
+        when:
+        strings.put("a", "1")
+        strings.close()
+
+        then:
+        header().getInt(HDR_CALENDAR_DAY) in [before, (int) LocalDate.now(ZoneOffset.UTC).toEpochDay()]
     }
 
     def "replaces a cache file written by the BTree implementation"() {

@@ -15,16 +15,22 @@
  */
 package org.gradle.cache.internal.loghash;
 
+import org.gradle.cache.internal.loghash.io.FastKeyHasher;
 import org.gradle.internal.serialize.BaseSerializerFactory;
 
 import java.io.File;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.IntSupplier;
 import java.util.zip.CRC32;
 
 import static org.gradle.cache.internal.loghash.FileHeader.HDR_FLAGS;
 import static org.gradle.cache.internal.loghash.FileHeader.HDR_STATE_CRC;
+import static org.gradle.cache.internal.loghash.FileHeader.HDR_BUCKET_COUNT;
 import static org.gradle.cache.internal.loghash.FileHeader.HEADER_SIZE;
+import static org.gradle.cache.internal.loghash.HashIndex.BUCKET_SIZE;
 
 final class LogHashTestSupport {
     static final File CACHE_FILE = new File("/caches/cache.bin");
@@ -34,7 +40,33 @@ final class LogHashTestSupport {
     }
 
     static LogHashPersistentIndexedCache<String, String> open(TestLogHashFileSystem fileSystem) {
-        return new LogHashPersistentIndexedCache<>(CACHE_FILE, BaseSerializerFactory.STRING_SERIALIZER, BaseSerializerFactory.STRING_SERIALIZER, fileSystem);
+        return open(fileSystem, 0, () -> {
+            throw new AssertionError("A cache without expiry reads the calendar");
+        });
+    }
+
+    static LogHashPersistentIndexedCache<String, String> open(TestLogHashFileSystem fileSystem, int expiryDays, IntSupplier currentEpochDay) {
+        return new LogHashPersistentIndexedCache<>(CACHE_FILE, BaseSerializerFactory.STRING_SERIALIZER, BaseSerializerFactory.STRING_SERIALIZER, fileSystem, expiryDays, currentEpochDay);
+    }
+
+    static long keyHash(String key) throws Exception {
+        long hash = new FastKeyHasher<>(BaseSerializerFactory.STRING_SERIALIZER).getHashCode(key);
+        return hash == 0 ? 1 : hash;
+    }
+
+    /** The stamp of every bucket that is not empty and not a tombstone, by key hash. */
+    static Map<Long, Integer> stamps(TestLogHashFileSystem fileSystem) {
+        ByteBuffer file = ByteBuffer.wrap(fileSystem.content(CACHE_FILE));
+        int bucketCount = file.getInt(HDR_BUCKET_COUNT);
+        Map<Long, Integer> stamps = new HashMap<>();
+        for (int bucket = 0; bucket < bucketCount; bucket++) {
+            int position = HEADER_SIZE + bucket * BUCKET_SIZE;
+            long hash = file.getLong(position);
+            if (hash != 0 && file.getLong(position + 8) != HashIndex.TOMBSTONE) {
+                stamps.put(hash, file.getShort(position + 8) & 0xFFFF);
+            }
+        }
+        return stamps;
     }
 
     /** A value that names its key and version, so a value read for the wrong key or version is unmistakable. */

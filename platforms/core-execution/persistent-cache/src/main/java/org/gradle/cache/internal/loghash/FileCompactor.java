@@ -46,19 +46,21 @@ final class FileCompactor {
     private final FileHeader header;
     private final HashIndex index;
     private final EntryLog<?> log;
+    private final ExpiryClock clock;
     private final CRC32 crc = new CRC32();
 
     private int copyBucketCount;
     private int copyEntryCount;
     private long copyAppendPosition;
 
-    FileCompactor(LogHashFileSystem fileSystem, File cacheFile, FileHeader header, HashIndex index, EntryLog<?> log) {
+    FileCompactor(LogHashFileSystem fileSystem, File cacheFile, FileHeader header, HashIndex index, EntryLog<?> log, ExpiryClock clock) {
         this.fileSystem = fileSystem;
         this.cacheFile = cacheFile;
         this.tempFile = new File(cacheFile.getPath() + ".new");
         this.header = header;
         this.index = index;
         this.log = log;
+        this.clock = clock;
     }
 
     /** Sizes the index for the live entries plus {@code extraEntries}. */
@@ -89,13 +91,13 @@ final class FileCompactor {
                     continue;
                 }
                 // Several buckets with the same hash only come from damage: the later entry wins, the other is left as dead space.
-                if (!HashIndex.insert(headBuffer, newBucketCount, hash, newAppendPosition)) {
+                if (!HashIndex.insert(headBuffer, newBucketCount, hash, newAppendPosition, live.stamps[i])) {
                     copied++;
                 }
                 newAppendPosition += length;
             }
             writer.flush();
-            header.fillClean(head, newBucketCount, copied);
+            header.fillClean(head, newBucketCount, copied, clock);
             out.writeFully(ByteBuffer.wrap(head), 0);
             out.force();
             out.close();
@@ -131,9 +133,9 @@ final class FileCompactor {
 
     private LivePointers collectLivePointers(LogHashFileSystem.Channel source) throws IOException {
         LivePointers live = new LivePointers(Math.max(16, Math.min(index.entryCount(), index.bucketCount())));
-        index.forEachOccupiedBucket(source, (hash, offset) -> {
+        index.forEachOccupiedBucket(source, (position, hash, offset, stamp) -> {
             if (log.isEntryOffset(offset)) {
-                live.add(offset, hash);
+                live.add(offset, hash, stamp);
             }
         });
         return live;
@@ -210,24 +212,28 @@ final class FileCompactor {
     private static final class LivePointers {
         long[] offsets;
         long[] hashes;
+        int[] stamps;
         int count;
 
         LivePointers(int initialCapacity) {
             offsets = new long[initialCapacity];
             hashes = new long[initialCapacity];
+            stamps = new int[initialCapacity];
         }
 
-        void add(long offset, long hash) {
+        void add(long offset, long hash, int stamp) {
             if (count == offsets.length) {
                 offsets = Arrays.copyOf(offsets, count * 2);
                 hashes = Arrays.copyOf(hashes, count * 2);
+                stamps = Arrays.copyOf(stamps, count * 2);
             }
             offsets[count] = offset;
             hashes[count] = hash;
+            stamps[count] = stamp;
             count++;
         }
 
-        /** Heap sort of both arrays by offset, without boxing. */
+        /** Heap sort of the arrays by offset, without boxing. */
         void sortByOffset() {
             for (int i = count / 2 - 1; i >= 0; i--) {
                 siftDown(i, count);
@@ -263,6 +269,9 @@ final class FileCompactor {
             long hash = hashes[a];
             hashes[a] = hashes[b];
             hashes[b] = hash;
+            int stamp = stamps[a];
+            stamps[a] = stamps[b];
+            stamps[b] = stamp;
         }
     }
 

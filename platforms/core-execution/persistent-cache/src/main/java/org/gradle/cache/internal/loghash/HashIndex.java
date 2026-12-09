@@ -23,8 +23,9 @@ import java.nio.ByteBuffer;
 import static org.gradle.cache.internal.loghash.FileHeader.HEADER_SIZE;
 
 /**
- * The on-disk open-addressing hash index after the header: buckets of {@code [keyHash:8][offset:8]}.
- * Key hash 0 marks an empty bucket, offset {@link #TOMBSTONE} a removed key.
+ * The on-disk open-addressing hash index after the header: buckets of {@code [keyHash:8][stamp:2][offset:6]}.
+ * Key hash 0 marks an empty bucket, all ones in the last 8 bytes a removed key. The stamp is the
+ * {@link ExpiryClock} cache day of the entry's last use.
  *
  * <p>A key's chain runs linearly from bucket {@code hash & (bucketCount - 1)} to the first empty bucket.
  * Tombstones keep chains intact; only a rewrite drops them.</p>
@@ -35,6 +36,9 @@ final class HashIndex {
     // Keeps the index that a rewrite builds in memory at 1 GB or less.
     static final int MAX_BUCKET_COUNT = 1 << 26;
     static final long TOMBSTONE = -1L;
+
+    private static final int STAMP_SHIFT = 48;
+    private static final long OFFSET_MASK = (1L << STAMP_SHIFT) - 1;
 
     private static final int PROBE_CHUNK_BUCKETS = 8;
     private static final int SCAN_CHUNK_BUCKETS = 4096;
@@ -54,11 +58,13 @@ final class HashIndex {
         private Kind kind = Kind.FULL;
         private long bucketPosition;
         private long entryOffset;
+        private int stamp;
 
-        private Slot set(Kind kind, long bucketPosition, long entryOffset) {
+        private Slot set(Kind kind, long bucketPosition, long stored) {
             this.kind = kind;
             this.bucketPosition = bucketPosition;
-            this.entryOffset = entryOffset;
+            this.entryOffset = offsetOf(stored);
+            this.stamp = stampOf(stored);
             return this;
         }
 
@@ -83,10 +89,14 @@ final class HashIndex {
         long entryOffset() {
             return entryOffset;
         }
+
+        int stamp() {
+            return stamp;
+        }
     }
 
     interface BucketVisitor {
-        void visit(long hash, long offset);
+        void visit(long bucketPosition, long hash, long offset, int stamp) throws IOException;
     }
 
     /** With 0 buckets every lookup misses without reading. */
@@ -134,13 +144,30 @@ final class HashIndex {
         return slot.set(Slot.Kind.FULL, -1, TOMBSTONE);
     }
 
-    void writeBucket(LogHashFileSystem.Channel ch, long position, long hash, long offset) throws IOException {
+    void writeBucket(LogHashFileSystem.Channel ch, long position, long hash, long offset, int stamp) throws IOException {
+        writeBucketField(ch, position, hash, pack(offset, stamp));
+    }
+
+    void writeTombstone(LogHashFileSystem.Channel ch, long position, long hash) throws IOException {
+        writeBucketField(ch, position, hash, TOMBSTONE);
+    }
+
+    private void writeBucketField(LogHashFileSystem.Channel ch, long position, long hash, long stored) throws IOException {
         ByteBuffer bucket = bucketBuffer;
         bucket.clear();
         bucket.putLong(hash);
-        bucket.putLong(offset);
+        bucket.putLong(stored);
         bucket.flip();
         ch.writeFully(bucket, position);
+    }
+
+    /** Writes only the stamp, so a torn write cannot damage the key hash or the offset. */
+    void writeStamp(LogHashFileSystem.Channel ch, long position, int stamp) throws IOException {
+        ByteBuffer bucket = bucketBuffer;
+        bucket.clear();
+        bucket.putShort((short) stamp);
+        bucket.flip();
+        ch.writeFully(bucket, position + 8);
     }
 
     /** Takes the slot of the lookup that preceded the write. */
@@ -168,15 +195,19 @@ final class HashIndex {
         return bucketCountFor(entryCount + 1) > bucketCount || occupiedSlots > entryCount;
     }
 
-    void recount(LogHashFileSystem.Channel ch, EntryLog<?> log) throws IOException {
+    /** Returns the newest stamp of an entry. */
+    int recount(LogHashFileSystem.Channel ch, EntryLog<?> log) throws IOException {
         entryCount = 0;
         occupiedSlots = 0;
-        forEachOccupiedBucket(ch, (hash, offset) -> {
+        int[] newestStamp = {0};
+        forEachOccupiedBucket(ch, (position, hash, offset, stamp) -> {
             occupiedSlots++;
             if (log.isEntryOffset(offset)) {
                 entryCount++;
+                newestStamp[0] = Math.max(newestStamp[0], stamp);
             }
         });
+        return newestStamp[0];
     }
 
     /** Visits tombstones too. */
@@ -190,14 +221,15 @@ final class HashIndex {
             for (int i = 0; i < count; i++) {
                 long hash = buffer.getLong(i * BUCKET_SIZE);
                 if (hash != 0) {
-                    visitor.visit(hash, buffer.getLong(i * BUCKET_SIZE + 8));
+                    long stored = buffer.getLong(i * BUCKET_SIZE + 8);
+                    visitor.visit(bucketPosition(bucket + i), hash, offsetOf(stored), stampOf(stored));
                 }
             }
         }
     }
 
     /** {@code file} holds the file from its start. Returns true if a bucket with the same hash was replaced. */
-    static boolean insert(ByteBuffer file, int bucketCount, long hash, long offset) {
+    static boolean insert(ByteBuffer file, int bucketCount, long hash, long offset, int stamp) {
         int mask = bucketCount - 1;
         int start = (int) (hash & mask);
         for (int probe = 0; probe < bucketCount; probe++) {
@@ -205,7 +237,7 @@ final class HashIndex {
             long stored = file.getLong(position);
             if (stored == 0 || stored == hash) {
                 file.putLong(position, hash);
-                file.putLong(position + 8, offset);
+                file.putLong(position + 8, pack(offset, stamp));
                 return stored != 0;
             }
         }
@@ -231,5 +263,17 @@ final class HashIndex {
 
     private static long bucketPosition(int bucket) {
         return HEADER_SIZE + (long) bucket * BUCKET_SIZE;
+    }
+
+    private static long pack(long offset, int stamp) {
+        return ((long) stamp << STAMP_SHIFT) | offset;
+    }
+
+    private static long offsetOf(long stored) {
+        return stored == TOMBSTONE ? TOMBSTONE : stored & OFFSET_MASK;
+    }
+
+    private static int stampOf(long stored) {
+        return (int) (stored >>> STAMP_SHIFT);
     }
 }
