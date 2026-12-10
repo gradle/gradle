@@ -22,6 +22,7 @@ import kotlinx.metadata.jvm.JvmMethodSignature
 import org.gradle.api.Project
 import org.gradle.api.internal.file.FileCollectionFactory
 import org.gradle.api.internal.initialization.ClassLoaderScope
+import org.gradle.api.logging.Logging
 import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.execution.InputFingerprinter
 import org.gradle.internal.execution.UnitOfWork
@@ -32,6 +33,7 @@ import org.gradle.kotlin.dsl.concurrent.withAsynchronousIO
 import org.gradle.kotlin.dsl.concurrent.withSynchronousIO
 import org.gradle.kotlin.dsl.concurrent.writeFile
 import org.gradle.kotlin.dsl.internal.sharedruntime.codegen.KOTLIN_DSL_PACKAGE_PATH
+import org.gradle.kotlin.dsl.internal.sharedruntime.codegen.PluginEntry
 import org.gradle.kotlin.dsl.internal.sharedruntime.codegen.fileHeader
 import org.gradle.kotlin.dsl.internal.sharedruntime.codegen.fileHeaderFor
 import org.gradle.kotlin.dsl.internal.sharedruntime.codegen.pluginEntriesFrom
@@ -62,8 +64,10 @@ import org.gradle.kotlin.dsl.support.bytecode.publicStaticMethod
 import org.gradle.kotlin.dsl.support.bytecode.writeFileFacadeClassHeader
 import org.gradle.kotlin.dsl.support.uppercaseFirstChar
 import org.gradle.kotlin.dsl.support.useToRun
+import org.gradle.plugin.internal.InvalidPluginIdException
 import org.gradle.plugin.use.PluginDependenciesSpec
 import org.gradle.plugin.use.PluginDependencySpec
+import org.gradle.plugin.use.internal.DefaultPluginId
 import org.jetbrains.org.objectweb.asm.ClassWriter
 import org.jetbrains.org.objectweb.asm.MethodVisitor
 import java.io.BufferedWriter
@@ -253,10 +257,6 @@ fun BufferedWriter.appendSourceCodeForPluginDependencySpecAccessors(
         """.trimIndent()
     )
 
-    defaultPackageTypesIn(accessors).forEach {
-        appendReproducibleNewLine("import $it")
-    }
-
     accessors.runEach {
 
         // Keep accessors separated by an empty line
@@ -303,20 +303,6 @@ fun BufferedWriter.appendSourceCodeForPluginDependencySpecAccessors(
         }
     }
 }
-
-
-private
-fun defaultPackageTypesIn(pluginDependencySpecAccessors: List<PluginDependencySpecAccessor>) =
-    defaultPackageTypesIn(
-        pluginImplementationClassesExposedBy(pluginDependencySpecAccessors)
-    )
-
-
-private
-fun pluginImplementationClassesExposedBy(pluginDependencySpecAccessors: List<PluginDependencySpecAccessor>) =
-    pluginDependencySpecAccessors
-        .filterIsInstance<PluginDependencySpecAccessor.ForPlugin>()
-        .map { it.implementationClass }
 
 
 private
@@ -374,8 +360,45 @@ fun pluginSpecsFrom(pluginDescriptorsClassPath: ClassPath): Sequence<PluginTree.
         .asFiles
         .asSequence()
         .filter { it.isFile && it.extension.equals("jar", true) }
-        .flatMap { pluginEntriesFrom(it).asSequence() }
+        .flatMap { validPluginEntriesFrom(it).asSequence() }
         .map { PluginTree.PluginSpec(it.pluginId, it.implementationClass) }
+
+
+private
+fun validPluginEntriesFrom(jar: File): List<PluginEntry> {
+    val (valid, invalid) = pluginEntriesFrom(jar).partition {
+        isValidPluginId(it.pluginId) && validClassNamePattern.matches(it.implementationClass)
+    }
+    if (invalid.isNotEmpty()) {
+        logger.warn("Ignoring {} plugin descriptor(s) with an invalid plugin id or implementation class in '{}'.", invalid.size, jar)
+    }
+    return valid
+}
+
+
+private
+fun isValidPluginId(id: String) =
+    try {
+        DefaultPluginId.validate(id)
+        true
+    } catch (_: InvalidPluginIdException) {
+        false
+    }
+
+
+private
+const val CLASS_NAME_SEGMENT = """[^.\r\n`;\[\]/<>:\\\p{Cf}]++"""
+
+
+/**
+ * Matches the names Kotlin can declare on the JVM, except invisible formatting characters such as bidi overrides.
+ */
+private
+val validClassNamePattern = Regex("""$CLASS_NAME_SEGMENT(?:\.$CLASS_NAME_SEGMENT)*+""")
+
+
+private
+val logger = Logging.getLogger(GeneratePluginSpecBuilderAccessors::class.java)
 
 
 private
