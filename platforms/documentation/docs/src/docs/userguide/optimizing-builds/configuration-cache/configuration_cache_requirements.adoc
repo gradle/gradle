@@ -268,7 +268,7 @@ Use a task input or output property or a script variable to capture the result o
 | `project.version`
 | A task input or output property or a script variable to capture the result of using `project.version` to calculate the actual parameter.
 
-| `project.properties`, `project.property(name)`, `project.hasProperty(name)`, `project.getProperty(name)` or `project.findProperty(name)`
+| `project.property(name)`, `project.hasProperty(name)`, `project.getProperty(name)` or `project.findProperty(name)`
 | link:{groovyDslPath}/org.gradle.api.provider.ProviderFactory.html#org.gradle.api.provider.ProviderFactory:gradleProperty(java.lang.String)[Value providers for Gradle properties].
 
 | `project.logger`
