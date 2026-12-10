@@ -16,13 +16,13 @@
 
 package org.gradle.api.internal.artifacts;
 
-import org.gradle.api.UnknownProjectException;
 import org.gradle.api.artifacts.ProjectDependency;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.dependencies.DefaultProjectDependency;
 import org.gradle.api.internal.artifacts.dsl.CapabilityNotationParser;
 import org.gradle.api.internal.artifacts.dsl.dependencies.ProjectFinder;
 import org.gradle.api.internal.attributes.AttributesFactory;
+import org.gradle.api.internal.project.ProjectPathSuggester;
 import org.gradle.api.internal.project.ProjectState;
 import org.gradle.api.internal.project.ProjectStateLookup;
 import org.gradle.api.model.ObjectFactory;
@@ -40,6 +40,7 @@ public class DefaultProjectDependencyFactory {
     private final AttributesFactory attributesFactory;
     private final ProjectStateLookup projectStateLookup;
     private final ProjectFinder projectFinder;
+    private final ProjectPathSuggester projectPathSuggester;
 
     public DefaultProjectDependencyFactory(
         Instantiator instantiator,
@@ -47,7 +48,8 @@ public class DefaultProjectDependencyFactory {
         ObjectFactory objectFactory,
         AttributesFactory attributesFactory,
         ProjectStateLookup projectStateLookup,
-        ProjectFinder projectFinder
+        ProjectFinder projectFinder,
+        ProjectPathSuggester projectPathSuggester
     ) {
         this.instantiator = instantiator;
         this.capabilityNotationParser = capabilityNotationParser;
@@ -55,6 +57,7 @@ public class DefaultProjectDependencyFactory {
         this.attributesFactory = attributesFactory;
         this.projectStateLookup = projectStateLookup;
         this.projectFinder = projectFinder;
+        this.projectPathSuggester = projectPathSuggester;
     }
 
     public ProjectDependency create(ProjectState projectState) {
@@ -64,13 +67,18 @@ public class DefaultProjectDependencyFactory {
     }
 
     public ProjectDependency create(String projectPath) {
-        return create(projectFinder.resolveIdentityPath(projectPath));
+        Path projectIdentityPath = projectFinder.resolveIdentityPath(projectPath);
+        ProjectState projectState = projectStateLookup.findProject(projectIdentityPath);
+        if (projectState == null) {
+            throw projectPathSuggester.unknownProjectInBuild(projectIdentityPath, projectFinder.getBuildPath(), projectStateLookup.getAllProjects());
+        }
+        return create(projectState);
     }
 
     public ProjectDependency create(Path projectIdentityPath) {
         ProjectState projectState = projectStateLookup.findProject(projectIdentityPath);
         if (projectState == null) {
-            throw new UnknownProjectException(String.format("Project with path '%s' could not be found.", projectIdentityPath.asString()));
+            throw projectPathSuggester.unknownProjectInBuildTree(projectIdentityPath, projectStateLookup.getAllProjects());
         }
         return create(projectState);
     }

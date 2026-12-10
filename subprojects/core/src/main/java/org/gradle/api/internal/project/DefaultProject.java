@@ -395,6 +395,9 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     protected abstract IsolatedProjectsProblemsReporter getIsolatedProjectsProblemsReporter();
 
     @Inject
+    protected abstract ProjectPathSuggester getProjectPathSuggester();
+
+    @Inject
     @Override
     public abstract ScriptHandlerInternal getBuildscript();
 
@@ -657,7 +660,7 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     public ProjectInternal project(ProjectIdentity referrer, String path) throws UnknownProjectException {
         ProjectInternal project = findProject(referrer, path);
         if (project == null) {
-            throw new UnknownProjectException(String.format("Project with path '%s' could not be found in %s.", path, this));
+            throw getProjectPathSuggester().unknownProject(path, toString(), getOwner());
         }
         return project;
     }

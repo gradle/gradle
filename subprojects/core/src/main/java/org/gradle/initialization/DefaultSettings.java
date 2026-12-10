@@ -37,6 +37,7 @@ import org.gradle.api.internal.initialization.ScriptHandlerFactory;
 import org.gradle.api.internal.plugins.DefaultObjectConfigurationAction;
 import org.gradle.api.internal.plugins.PluginManagerInternal;
 import org.gradle.api.internal.project.AbstractPluginAware;
+import org.gradle.api.internal.project.ProjectPathSuggester;
 import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.toolchain.management.ToolchainManagement;
@@ -177,7 +178,7 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
     public ProjectDescriptorInternal project(String path) {
         ProjectDescriptorInternal projectDescriptor = getProjectDescriptorRegistry().getProject(path);
         if (projectDescriptor == null) {
-            throw new UnknownProjectException(String.format("Project with path '%s' could not be found.", path));
+            throw getProjectPathSuggester().unknownProjectInSettings(path, getGradle().getIdentityPath(), getProjectDescriptorRegistry().getAllProjects());
         }
         return projectDescriptor;
     }
@@ -286,6 +287,9 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
 
     @Inject
     public abstract Problems getProblems();
+
+    @Inject
+    protected abstract ProjectPathSuggester getProjectPathSuggester();
 
     @Override
     public ProjectDescriptorRegistry getProjectRegistry() {

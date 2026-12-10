@@ -69,6 +69,7 @@ import org.gradle.api.internal.model.NamedObjectInstantiator;
 import org.gradle.api.internal.notations.DependencyConstraintNotationParser;
 import org.gradle.api.internal.notations.DependencyNotationParser;
 import org.gradle.api.internal.notations.ProjectDependencyFactory;
+import org.gradle.api.internal.project.ProjectPathSuggester;
 import org.gradle.api.internal.project.ProjectStateLookup;
 import org.gradle.api.internal.properties.GradleProperties;
 import org.gradle.api.internal.resources.ApiTextResourceAdapter;
@@ -179,7 +180,8 @@ class DependencyManagementBuildScopeServices implements ServiceRegistrationProvi
         CapabilityNotationParser capabilityNotationParser,
         ObjectFactory objectFactory,
         AttributesFactory attributesFactory,
-        ProjectStateLookup projectStateLookup
+        ProjectStateLookup projectStateLookup,
+        ProjectPathSuggester projectPathSuggester
     ) {
         return new DefaultProjectDependencyFactory(
             instantiator,
@@ -187,7 +189,8 @@ class DependencyManagementBuildScopeServices implements ServiceRegistrationProvi
             objectFactory,
             attributesFactory,
             projectStateLookup,
-            new UnknownProjectFinder("Project dependencies cannot be declared here.")
+            new UnknownProjectFinder("Project dependencies cannot be declared here."),
+            projectPathSuggester
         );
     }
 
