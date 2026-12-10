@@ -10,7 +10,12 @@
 <meta name="twitter:description" content="Gradle @version@ adds support for Java 24, Native Image toolchains, improved skipped test reporting, lazy dependency configuration for better performance, richer diagnostics via the Problems API, and a new integrity check mode for the configuration cache.">
 <meta name="twitter:image" content="https://gradle.org/images/releases/gradle-default.png">
 
-Gradle @version@ is the ninth patch release for Gradle 8.14 (released [@releaseDate@](https://gradle.org/releases/)).
+Gradle @version@ is the tenth patch release for Gradle 8.14 (released [@releaseDate@](https://gradle.org/releases/)).
+
+It fixes the following issues:
+- TODO
+
+Issues fixed in the ninth patch release:
 
 This release addresses two security vulnerabilities:
 - [Code injection in Kotlin DSL plugin accessors](https://github.com/gradle/gradle/security/advisories/GHSA-586q-8676-p43g) - 9.3 Critical
