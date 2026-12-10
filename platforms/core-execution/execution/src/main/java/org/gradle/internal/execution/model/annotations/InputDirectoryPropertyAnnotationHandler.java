@@ -56,7 +56,7 @@ public class InputDirectoryPropertyAnnotationHandler extends AbstractInputFilePr
         if (!isCollection) {
             validateNotOfKind(validationContext, getAnnotationType(), "a directory", REGULAR_FILE, propertyMetadata,
                 "Annotate with @InputFile for regular files",
-                "Change the property type to hold directories, for example DirectoryProperty or ListProperty<Directory>"
+                "Change the property type to DirectoryProperty for a single directory"
             );
         }
     }
