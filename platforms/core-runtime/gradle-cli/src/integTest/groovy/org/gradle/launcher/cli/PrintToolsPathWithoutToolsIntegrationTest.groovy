@@ -24,7 +24,10 @@ import org.gradle.test.preconditions.TestExecutionPreconditions
  * {@code --print-tools-path} with a distribution that has no {@code tools} directory, as the core distribution that
  * the tests of this project run on.
  */
-@Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "the tools directory is a directory of the distribution that runs the build")
+@Requires(
+    value = [TestExecutionPreconditions.NotEmbeddedExecutor, TestExecutionPreconditions.NotNoDaemonExecutor],
+    reason = "the tools directory is a directory of the distribution that runs the build, and the no-daemon executor runs the full distribution, which has one"
+)
 class PrintToolsPathWithoutToolsIntegrationTest extends AbstractIntegrationSpec {
 
     def setup() {
