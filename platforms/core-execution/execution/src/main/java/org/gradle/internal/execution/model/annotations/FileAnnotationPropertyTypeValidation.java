@@ -134,6 +134,12 @@ public final class FileAnnotationPropertyTypeValidation {
     }
 
     private static void addElementTypes(TypeOf<?> type, List<Class<?>> types) {
+        if (type.isWildcard()) {
+            TypeOf<?> upperBound = type.getUpperBound();
+            if (upperBound != null) {
+                addElementTypes(upperBound, types);
+            }
+        }
         if (type.isParameterized()) {
             for (TypeOf<?> typeArgument : type.getActualTypeArguments()) {
                 types.add(typeArgument.getConcreteClass());
