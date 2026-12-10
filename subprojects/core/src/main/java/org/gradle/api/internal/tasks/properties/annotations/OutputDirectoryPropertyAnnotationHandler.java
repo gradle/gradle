@@ -38,7 +38,7 @@ public class OutputDirectoryPropertyAnnotationHandler extends AbstractOutputProp
         if (!isCollection) {
             validateNotOfKind(validationContext, getAnnotationType(), "a directory", REGULAR_FILE, propertyMetadata,
                 "Annotate with @OutputFile for regular files",
-                "Change the property type to hold directories, for example DirectoryProperty or ListProperty<Directory>"
+                "Change the property type to DirectoryProperty for a single directory"
             );
         }
     }
