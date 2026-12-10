@@ -18,6 +18,8 @@ package org.gradle.api.invocation
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 
+import spock.lang.Issue
+
 import static org.gradle.integtests.fixtures.KotlinDslTestUtil.getKotlinDslBuildSrcConfig
 
 class GradleLifecycleIntegrationTest extends AbstractIntegrationSpec {
@@ -186,5 +188,65 @@ lifecycle: <evaluating> project ':a'
 lifecycle: gradle.afterProject ':a'
 lifecycle: gradle.lifecycle.afterProject ':a'
         """.trim()
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/32622")
+    def "beforeProject can apply a plugin by id when projects are loaded"() {
+        given:
+        createDir("build-logic") {
+            buildFile file("build.gradle"), """
+                plugins {
+                    id 'java-gradle-plugin'
+                }
+                gradlePlugin {
+                    plugins {
+                        settingsPlugin {
+                            id = 'my-settings-plugin'
+                            implementationClass = 'my.MySettingsPlugin'
+                        }
+                        projectPlugin {
+                            id = 'my-project-plugin'
+                            implementationClass = 'my.MyProjectPlugin'
+                        }
+                    }
+                }
+            """
+            javaFile file("src/main/java/my/MySettingsPlugin.java"), """
+                package my;
+
+                import org.gradle.api.Plugin;
+                import org.gradle.api.initialization.Settings;
+
+                public class MySettingsPlugin implements Plugin<Settings> {
+                    public void apply(Settings settings) {
+                        settings.getGradle().getLifecycle().beforeProject(project ->
+                            project.getPluginManager().apply("my-project-plugin")
+                        );
+                    }
+                }
+            """
+            javaFile file("src/main/java/my/MyProjectPlugin.java"), """
+                package my;
+
+                import org.gradle.api.Plugin;
+                import org.gradle.api.Project;
+
+                public class MyProjectPlugin implements Plugin<Project> {
+                    public void apply(Project project) {}
+                }
+            """
+        }
+        settingsFile """
+            pluginManagement {
+                includeBuild 'build-logic'
+            }
+            plugins {
+                id 'my-settings-plugin'
+            }
+            gradle.rootProject {}
+        """
+
+        expect:
+        succeeds("help")
     }
 }

@@ -24,7 +24,10 @@ import org.gradle.internal.operations.BuildOperationProgressEventEmitter;
 import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.operations.CallableBuildOperation;
 import org.gradle.internal.operations.RunnableBuildOperation;
+import org.gradle.internal.service.scopes.Scope;
+import org.gradle.internal.service.scopes.ServiceScope;
 
+@ServiceScope(Scope.Build.class)
 public class NotifyingBuildLoader implements BuildLoader {
     private static final NotifyProjectsLoadedBuildOperationType.Result PROJECTS_LOADED_OP_RESULT = new NotifyProjectsLoadedBuildOperationType.Result() {
     };
@@ -66,6 +69,14 @@ public class NotifyingBuildLoader implements BuildLoader {
                 return null;
             }
         });
+    }
+
+    /**
+     * Notifies the {@code projectsLoaded} listeners. This is separate from {@link #load(SettingsInternal, GradleInternal)}
+     * so that callers can finish setting up the root project's parent class loader scope first, as listeners may apply plugins.
+     */
+    public void notifyProjectsLoaded(final GradleInternal gradle) {
+        final String buildPath = gradle.getIdentityPath().toString();
         buildOperationRunner.run(new RunnableBuildOperation() {
             @Override
             public void run(BuildOperationContext context) {

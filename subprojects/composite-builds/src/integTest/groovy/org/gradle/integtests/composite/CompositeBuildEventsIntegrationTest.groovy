@@ -342,7 +342,9 @@ class CompositeBuildEventsIntegrationTest extends AbstractCompositeBuildIntegrat
         outputContains("build B finished")
         outputContains("build C finished")
 
-        events(10)
+        // The root build fails while making included build substitutions available, before notifying its projectsLoaded listeners
+        events(9)
+        outputDoesNotContain("# projectsLoaded [:]")
         loggedOncePerBuild("buildFinished failure=null", [":buildB"])
         loggedOncePerBuild("buildFinished failure=org.gradle.api.GradleScriptException: A problem occurred evaluating project ':buildC'.", [":buildC"])
         // Root build also receives the failures from its children, including the buildFinished { } failure
