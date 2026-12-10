@@ -19,10 +19,11 @@ Discovers the schema universes of a Gradle build over the Tooling API and writes
 content-addressed, under <build-dir>/.gradle/xdl/, with a multiverse manifest the xdl LSP loads.
 
 Commands:
-  sync <build-dir>   Discover and write universes.
-  show <build-dir>   Render the discovered universes (text tree or HTML).
-  gc   <build-dir>   Prune stale sync generations.
-  help               Show this help.
+  sync   <build-dir>     Discover and write universes.
+  show   <build-dir>     Render the discovered universes (text tree or HTML).
+  gc     <build-dir>     Prune stale sync generations.
+  skills <project-dir>   Install the distribution's agent skills into the project.
+  help                   Show this help.
 
 sync options:
   --gradle-installation <dir>   Drive this Gradle installation (default: the one this program ships in).
@@ -34,6 +35,12 @@ show options:
 gc options:
   --keep <N>                    Keep the N most recent manifest generations (default: 1).
   -n, --dry-run                 Report what would be pruned without deleting anything.
+
+skills options:
+  --gradle-installation <dir>   Install the skills of this Gradle installation (default: the one this program ships in).
+
+skills copies each skill into <project-dir>/.agents/skills and links it from <project-dir>/.claude/skills.
+It REMOVES the existing skill directories and links at those names before reinstalling them.
 
 Exit codes: 0 ok · 1 build/connection or read failure · 2 usage error
 ```

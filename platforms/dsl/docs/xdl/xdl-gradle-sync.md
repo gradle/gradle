@@ -297,6 +297,17 @@ behind the command line.
   bundles no copy of Mermaid, are in the doc comment of `Show`. What `gc` keeps and deletes is in
   the doc comment of `Gc.run`. `Gc.run` reads the lines of the kept manifests itself today
   (`docs/specs/multiverse-manifest.md` §0).
+- **`skills` installs the distribution's agent skills, and runs no Gradle.** It copies the flat raw
+  skills of the installation's `tools/skills` into `<project-dir>/.agents/skills`, and links each
+  from `<project-dir>/.claude/skills` with a relative symbolic link. Like `sync`, it defaults the
+  source to the installation that holds the program (`--gradle-installation` overrides it), so the
+  skills it installs are the ones that match the build's wrapper. It is a deterministic rewrite —
+  it removes the skill names the source ships from both trees and reinstalls them, so it self-heals
+  and never touches a skill the user keeps under another name. It fails (exit 1, no change) when the
+  installation ships no skills or when the source overlaps the destination; on a filesystem without
+  symbolic links it installs the skills, skips the links, and tells the user to copy them by hand.
+  `Skills.kt` holds the logic. The full mechanism — the version stamp and the skills' load-time
+  staleness check — is in `version-specific-skills.md`.
 
 Two behaviors of `sync` do not meet the contract today. Given a directory below the root build's,
 such as a subproject's, it writes the manifest under that directory, and not beside the universe
