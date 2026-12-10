@@ -48,7 +48,6 @@ import static org.gradle.util.internal.CollectionUtils.join;
 public class DefaultListenerManager implements ScopedListenerManager {
     private static final List<Class<? extends Annotation>> ANNOTATIONS = ImmutableList.of(StatefulListener.class, ListenerService.class);
     private final Map<Object, ListenerDetails> allListeners = new LinkedHashMap<>();
-    private final Map<Object, ListenerDetails> allLoggers = new LinkedHashMap<>();
     private final Map<Class<?>, EventBroadcast<?>> broadcasters = new ConcurrentHashMap<>();
     private final List<Registration> pendingServices = new ArrayList<>();
     private final List<Registration> pendingRegistrations = new ArrayList<>();
@@ -151,20 +150,6 @@ public class DefaultListenerManager implements ScopedListenerManager {
     }
 
     @Override
-    public void useLogger(Object logger) {
-        ListenerDetails details = null;
-        synchronized (lock) {
-            if (!allLoggers.containsKey(logger)) {
-                details = new ListenerDetails(logger);
-                allLoggers.put(logger, details);
-            }
-        }
-        if (details != null) {
-            details.useAsLogger();
-        }
-    }
-
-    @Override
     public <T> boolean hasListeners(Class<T> listenerClass) {
         EventBroadcast<T> broadcaster = getBroadcasterInternal(listenerClass);
         return !broadcaster.listeners.isEmpty();
@@ -179,7 +164,7 @@ public class DefaultListenerManager implements ScopedListenerManager {
     @Override
     public <T> AnonymousListenerBroadcast<T> createAnonymousBroadcaster(Class<T> listenerClass) {
         assertCanBroadcast(listenerClass);
-        return new AnonymousListenerBroadcast<>(listenerClass, getBroadcasterInternal(listenerClass).getDispatch(true));
+        return new AnonymousListenerBroadcast<>(listenerClass, getBroadcasterInternal(listenerClass).getDispatch());
     }
 
     private <T> EventBroadcast<T> getBroadcasterInternal(Class<T> listenerClass) {
@@ -199,9 +184,6 @@ public class DefaultListenerManager implements ScopedListenerManager {
 
                 for (ListenerDetails listener : allListeners.values()) {
                     broadcaster.maybeAdd(listener);
-                }
-                for (ListenerDetails logger : allLoggers.values()) {
-                    broadcaster.maybeSetLogger(logger);
                 }
 
                 broadcasters.put(listenerClass, broadcaster);
@@ -240,7 +222,6 @@ public class DefaultListenerManager implements ScopedListenerManager {
     private abstract class EventBroadcast<T>  {
         protected final Class<T> type;
         private final ListenerDispatch dispatch;
-        private final ListenerDispatch dispatchNoLogger;
 
         private final Set<ListenerDetails> listeners = new LinkedHashSet<>();
 
@@ -248,29 +229,26 @@ public class DefaultListenerManager implements ScopedListenerManager {
         private volatile ProxyDispatchAdapter<T> source;
 
         @Nullable
-        private ListenerDetails logger;
+        private final Dispatch<MethodInvocation> parentDispatch;
 
-        @Nullable
-        private Dispatch<MethodInvocation> parentDispatch;
-
-        private ImmutableList<Dispatch<MethodInvocation>> allWithLogger = ImmutableList.of();
-        private ImmutableList<Dispatch<MethodInvocation>> allWithNoLogger = ImmutableList.of();
+        private ImmutableList<Dispatch<MethodInvocation>> allDispatchers = ImmutableList.of();
 
         protected volatile boolean initialized;
         protected final Object initializationLock = new Object();
 
         EventBroadcast(Class<T> type) {
             this.type = type;
-            dispatch = new ListenerDispatch(type, true);
-            dispatchNoLogger = new ListenerDispatch(type, false);
+            dispatch = new ListenerDispatch(type);
             if (parent != null) {
-                parentDispatch = parent.getBroadcasterInternal(type).getDispatch(true);
-                initLoggers();
+                parentDispatch = parent.getBroadcasterInternal(type).getDispatch();
+                initDispatchers();
+            } else {
+                parentDispatch = null;
             }
         }
 
-        Dispatch<MethodInvocation> getDispatch(boolean includeLogger) {
-            return includeLogger ? dispatch : dispatchNoLogger;
+        Dispatch<MethodInvocation> getDispatch() {
+            return dispatch;
         }
 
         @SuppressWarnings("DataFlowIssue")
@@ -285,13 +263,22 @@ public class DefaultListenerManager implements ScopedListenerManager {
             return source.getSource();
         }
 
-        protected List<Dispatch<MethodInvocation>> getListeners(boolean withLogger) {
-            return withLogger ? allWithLogger : allWithNoLogger;
+        protected List<Dispatch<MethodInvocation>> getDispatchers() {
+            return allDispatchers;
         }
 
-        protected void initLoggers() {
-            this.allWithLogger = initAllWithLogger();
-            this.allWithNoLogger = initAllWithNoLogger();
+        protected void initDispatchers() {
+            if (parentDispatch == null && listeners.isEmpty()) {
+                allDispatchers = ImmutableList.of();
+                return;
+            }
+
+            ImmutableList.Builder<Dispatch<MethodInvocation>> dispatchers = ImmutableList.builder();
+            if (parentDispatch != null) {
+                dispatchers.add(parentDispatch);
+            }
+            dispatchers.addAll(listeners);
+            allDispatchers = dispatchers.build();
         }
 
         /**
@@ -330,69 +317,19 @@ public class DefaultListenerManager implements ScopedListenerManager {
             listeners.remove(listener);
         }
 
-        /**
-         * Set the logger for this broadcaster if it is of the correct type
-         *
-         * @throws IllegalStateException If this broadcaster is immutable
-         */
-        public final void maybeSetLogger(ListenerDetails candidate) {
-            if (!type.isInstance(candidate.listener)) {
-                return;
-            }
-
-            assertMutable("set logger");
-            doSetLogger(candidate);
-        }
-
-        protected void doSetLogger(ListenerDetails candidate) {
-            if (logger == null && parent != null) {
-                parentDispatch = parent.getBroadcasterInternal(type).getDispatch(false);
-            }
-            logger = candidate;
-        }
-
-        private ImmutableList<Dispatch<MethodInvocation>> initAllWithNoLogger() {
-            if (parentDispatch == null && listeners.isEmpty()) {
-                return ImmutableList.of();
-            }
-
-            ImmutableList.Builder<Dispatch<MethodInvocation>> dispatchers = ImmutableList.builder();
-            if (parentDispatch != null) {
-                dispatchers.add(parentDispatch);
-            }
-            dispatchers.addAll(listeners);
-            return dispatchers.build();
-        }
-
-        private ImmutableList<Dispatch<MethodInvocation>> initAllWithLogger() {
-            if (logger == null && parentDispatch == null && listeners.isEmpty()) {
-                return ImmutableList.of();
-            }
-
-            ImmutableList.Builder<Dispatch<MethodInvocation>> result = ImmutableList.builder();
-            if (logger != null) {
-                result.add(logger);
-            }
-            if (parentDispatch != null) {
-                result.add(parentDispatch);
-            }
-            result.addAll(listeners);
-            return result.build();
-        }
-
         protected final void maybeInitialize() {
             if (!initialized) {
                 synchronized (initializationLock) {
                     if (!initialized) {
                         maybeAddPendingRegistrations(EventBroadcast.this.type);
-                        initLoggers();
+                        initDispatchers();
                         initialized = true;
                     }
                 }
             }
         }
 
-        protected abstract List<Dispatch<MethodInvocation>> startDispatch(boolean includeLogger);
+        protected abstract List<Dispatch<MethodInvocation>> startDispatch();
 
         protected abstract void endDispatch();
 
@@ -400,18 +337,15 @@ public class DefaultListenerManager implements ScopedListenerManager {
 
         private class ListenerDispatch extends AbstractBroadcastDispatch<T> {
 
-            private final boolean includeLogger;
-
-            ListenerDispatch(Class<T> type, boolean includeLogger) {
+            ListenerDispatch(Class<T> type) {
                 super(type);
-                this.includeLogger = includeLogger;
             }
 
             @Override
             public void dispatch(MethodInvocation invocation) {
                 maybeInitialize();
 
-                List<Dispatch<MethodInvocation>> dispatchers = startDispatch(includeLogger);
+                List<Dispatch<MethodInvocation>> dispatchers = startDispatch();
                 try {
                     dispatch(invocation, dispatchers);
                 } finally {
@@ -441,11 +375,6 @@ public class DefaultListenerManager implements ScopedListenerManager {
             executeNowOrLater(() -> ExclusiveEventBroadcast.super.doRemove(listener));
         }
 
-        @Override
-        protected void doSetLogger(final ListenerDetails candidate) {
-            executeNowOrLater(() -> ExclusiveEventBroadcast.super.doSetLogger(candidate));
-        }
-
         /**
          * Try to execute the given operation now if the broadcast lock is
          * uncontested, otherwise queue it for later.
@@ -454,7 +383,7 @@ public class DefaultListenerManager implements ScopedListenerManager {
             if (broadcasterLock.tryLock()) {
                 try {
                     operation.run();
-                    initLoggers();
+                    initDispatchers();
                 } finally {
                     broadcasterLock.unlock();
                 }
@@ -466,7 +395,7 @@ public class DefaultListenerManager implements ScopedListenerManager {
         }
 
         @Override
-        protected List<Dispatch<MethodInvocation>> startDispatch(boolean includeLogger) {
+        protected List<Dispatch<MethodInvocation>> startDispatch() {
             if (broadcasterLock.isHeldByCurrentThread()) {
                 throw new IllegalStateException(String.format(
                     "Cannot notify listeners of type %s as these listeners are already being notified.",
@@ -477,7 +406,7 @@ public class DefaultListenerManager implements ScopedListenerManager {
             broadcasterLock.lock();
 
             // Ensure we retrieve listeners while holding lock.
-            return getListeners(includeLogger);
+            return getDispatchers();
         }
 
         @Override
@@ -488,7 +417,7 @@ public class DefaultListenerManager implements ScopedListenerManager {
                         for (Runnable queuedOperation : queuedOperations) {
                             queuedOperation.run();
                         }
-                        initLoggers();
+                        initDispatchers();
                     }
                 }
             } finally {
@@ -515,8 +444,8 @@ public class DefaultListenerManager implements ScopedListenerManager {
         }
 
         @Override
-        protected List<Dispatch<MethodInvocation>> startDispatch(boolean includeLogger) {
-            return getListeners(includeLogger);
+        protected List<Dispatch<MethodInvocation>> startDispatch() {
+            return getDispatchers();
         }
 
         @Override
@@ -586,12 +515,6 @@ public class DefaultListenerManager implements ScopedListenerManager {
                 }
             } finally {
                 notifyingLock.unlock();
-            }
-        }
-
-        void useAsLogger() {
-            for (EventBroadcast<?> broadcaster : broadcasters.values()) {
-                broadcaster.maybeSetLogger(this);
             }
         }
 

@@ -33,7 +33,7 @@ They can:
 * Vary configuration by environment (dev vs. CI)
 * Provide user-specific data (e.g., credentials via providers)
 * Define machine-specific details (e.g., JDK/SDK locations)
-* Register build listeners and custom loggers
+* Register build listeners
 
 One important <<sharing_build_logic_between_subprojects.adoc#sec:using_buildsrc,limitation>> is that init scripts cannot access classes from `buildSrc` in the target build.
 

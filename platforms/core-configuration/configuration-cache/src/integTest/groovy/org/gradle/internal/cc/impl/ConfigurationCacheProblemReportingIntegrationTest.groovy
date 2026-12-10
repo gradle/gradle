@@ -787,13 +787,12 @@ class ConfigurationCacheProblemReportingIntegrationTest extends AbstractConfigur
         "Gradle.addBuildListener"                     | "gradle.addBuildListener(new BuildAdapter())"
         "Gradle.addListener"                          | "gradle.addListener(new BuildAdapter())"
         "Gradle.buildFinished"                        | "gradle.buildFinished {}"
-        "Gradle.useLogger"                            | "gradle.useLogger(new TaskExecutionAdapter())"
         "TaskExecutionGraph.addTaskExecutionListener" | "gradle.taskGraph.addTaskExecutionListener(new TaskExecutionAdapter())"
         "TaskExecutionGraph.beforeTask"               | "gradle.taskGraph.beforeTask {}"
         "TaskExecutionGraph.afterTask"                | "gradle.taskGraph.afterTask {}"
     }
 
-    def "reports unsupported build listener #listenerType registration on #registrationPoint"() {
+    def "reports unsupported build listener #listenerType registration on addListener"() {
         given:
         buildFile("""
             class TestAdapter implements TestListener {
@@ -807,7 +806,7 @@ class ConfigurationCacheProblemReportingIntegrationTest extends AbstractConfigur
                 @Override void onOutput(TestDescriptor testDescriptor, TestOutputEvent outputEvent) {}
             }
 
-            gradle.$registrationPoint(new ${listenerType}())
+            gradle.addListener(new ${listenerType}())
         """)
 
         expect:
@@ -815,28 +814,22 @@ class ConfigurationCacheProblemReportingIntegrationTest extends AbstractConfigur
         configurationCacheFails 'help'
 
         where:
-        [registrationPoint, listenerType] << [
-            ["addListener", "useLogger"],
-            ["BuildAdapter", "TaskExecutionAdapter", "TestAdapter", "TestOutputAdapter"]
-        ].combinations()
+        listenerType << ["BuildAdapter", "TaskExecutionAdapter", "TestAdapter", "TestOutputAdapter"]
     }
 
-    def "reports registration of unsupported build listener implementing supported listener too on #registrationPoint"() {
+    def "reports registration of unsupported build listener implementing supported listener too on addListener"() {
         given:
         buildFile("""
             class SneakyListener extends TaskExecutionAdapter implements TaskExecutionGraphListener {
                 @Override void graphPopulated(TaskExecutionGraph graph) {}
             }
 
-            gradle.$registrationPoint(new SneakyListener())
+            gradle.addListener(new SneakyListener())
         """)
 
         expect:
         executer.noDeprecationChecks()
         configurationCacheFails 'help'
-
-        where:
-        registrationPoint << ["addListener", "useLogger"]
     }
 
     def "does not report problems on configuration listener registration on #registrationPoint"() {
@@ -874,36 +867,6 @@ class ConfigurationCacheProblemReportingIntegrationTest extends AbstractConfigur
         "Gradle.afterProject"                              | "gradle.afterProject {}"
         "Gradle.projectsEvaluated"                         | "gradle.projectsEvaluated {}"
         "Gradle.taskGraph.whenReady"                       | "gradle.taskGraph.whenReady {}"
-        "Gradle.useLogger(ProjectEvaluationListener)"      | "gradle.useLogger(new ProjectEvaluationAdapter())"
-        "Gradle.useLogger(TaskExecutionGraphListener)"     | "gradle.useLogger({g -> } as TaskExecutionGraphListener)"
-        "Gradle.useLogger(DependencyResolutionListener)"   | "gradle.useLogger(new DependencyResolutionAdapter())"
-    }
-
-    def "using #loggerClass for useLogger is deprecated with CC enabled"() {
-        given:
-        buildFile """
-            class DeprecatedListener extends BuildAdapter {}
-
-            class NonDeprecatedListener implements ProjectEvaluationListener {
-                @Override void beforeEvaluate(Project project) {}
-                @Override void afterEvaluate(Project project, ProjectState state) {}
-            }
-
-            gradle.useLogger(new $loggerClass())
-
-            tasks.register("run") {}
-        """
-
-        executer.expectDocumentedDeprecationWarning("The Gradle.useLogger(Object) method has been deprecated. " +
-            "This is scheduled to be removed in Gradle 10. " +
-            "Consult the upgrading guide for further information: " +
-            "https://docs.gradle.org/current/userguide/upgrading_version_8.html#deprecated_use_logger")
-
-        expect:
-        configurationCacheRunLenient("run")
-
-        where:
-        loggerClass << ["DeprecatedListener", "NonDeprecatedListener"]
     }
 
     def "summarizes unsupported properties"() {

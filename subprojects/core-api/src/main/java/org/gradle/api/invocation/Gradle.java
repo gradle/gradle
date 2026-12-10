@@ -386,24 +386,6 @@ public interface Gradle extends PluginAware, ExtensionAware {
     void removeListener(Object listener);
 
     /**
-     * Uses the given object as a logger.
-     *
-     * The logger object may implement any of the listener interfaces supported by
-     * {@link #addListener(Object)}.
-     * <p>
-     * Each listener interface has exactly one associated logger. When you call this
-     * method with a logger of a given listener type, the new logger will replace whichever logger is currently
-     * associated with the listener type. This allows you to selectively replace the standard logging which Gradle
-     * provides with your own implementation, for certain types of events.
-     *
-     * @param logger The logger to use.
-     * @deprecated Will be removed in Gradle 10. Logging customization through listeners is no longer supported.
-     * @since 0.9
-     */
-    @Deprecated
-    void useLogger(Object logger);
-
-    /**
      * Returns this {@code Gradle} instance.
      *
      * This method is useful in init scripts to explicitly access Gradle

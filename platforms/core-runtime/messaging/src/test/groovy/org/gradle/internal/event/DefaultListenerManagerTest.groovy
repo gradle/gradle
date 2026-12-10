@@ -78,19 +78,6 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         0 * _
     }
 
-    def canAddLoggerBeforeObtainingBroadcaster() {
-        given:
-        manager.useLogger(fooListener1)
-        def broadcaster = manager.getBroadcaster(TestFooListener.class)
-
-        when:
-        broadcaster.foo("param")
-
-        then:
-        1 * fooListener1.foo("param")
-        0 * _
-    }
-
     def "cannot use listener type that does not have @EventScope annotation"() {
         when:
         manager.getBroadcaster(Runnable.class)
@@ -107,19 +94,6 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         then:
         def e = thrown(IllegalArgumentException)
         e.message == "Listener type ${TestListenerWithWrongScope.name} with service scope 'Global' cannot be used to generate events in scope 'BuildTree'."
-    }
-
-    def canAddLoggerAfterObtainingBroadcaster() {
-        given:
-        manager.useLogger(fooListener1)
-        def broadcaster = manager.getBroadcaster(TestFooListener.class)
-
-        when:
-        broadcaster.foo("param")
-
-        then:
-        1 * fooListener1.foo("param")
-        0 * _
     }
 
     def canHaveListenersOfDifferentTypes() {
@@ -184,23 +158,6 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
 
         then:
         1 * fooListener3.foo("param")
-        0 * _
-    }
-
-    def loggersReceiveMessagesBeforeListeners() {
-        given:
-        manager.addListener(fooListener1)
-        def broadcaster = manager.getBroadcaster(TestFooListener.class)
-        manager.useLogger(fooListener2)
-
-        when:
-        broadcaster.foo("param")
-
-        then:
-        1 * fooListener2.foo("param")
-
-        then:
-        1 * fooListener1.foo("param")
         0 * _
     }
 
@@ -391,21 +348,6 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         0 * _
     }
 
-    def replacedLoggersDontGetMessages() {
-        given:
-        manager.useLogger(fooListener1)
-        manager.useLogger(fooListener2)
-        def testFooListener = manager.getBroadcaster(TestFooListener.class)
-        manager.useLogger(fooListener3)
-
-        when:
-        testFooListener.foo("param")
-
-        then:
-        1 * fooListener3.foo("param")
-        0 * _
-    }
-
     def collectsFailureAndContinuesToNotifyListeners() {
         given:
         def failure = new RuntimeException()
@@ -559,67 +501,6 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         manager.getBroadcaster(TestFooListener.class).foo("param")
 
         then:
-        0 * _
-    }
-
-    def loggerReceivesEventsFromChildren() {
-        given:
-        def listener1 = Mock(BuildScopeListener)
-        def listener2 = Mock(BuildScopeListener)
-        manager.useLogger(listener1)
-        def child = manager.createChild(Scope.Build)
-        def broadcaster = child.getBroadcaster(BuildScopeListener.class)
-
-        when:
-        broadcaster.foo("param")
-
-        then:
-        1 * listener1.foo("param")
-        0 * _
-
-        when:
-        manager.useLogger(listener2) // replace listener
-        broadcaster.foo("param")
-
-        then:
-        1 * listener2.foo("param")
-        0 * _
-    }
-
-    def loggerDoesNotReceiveEventsFromParent() {
-        given:
-        manager.createChild().useLogger(fooListener1)
-
-        when:
-        manager.getBroadcaster(TestFooListener.class).foo("param")
-
-        then:
-        0 * _
-    }
-
-    def loggerInChildHasPrecedenceOverLoggerInParent() {
-        given:
-        def listener1 = Mock(BuildScopeListener)
-        def listener2 = Mock(BuildScopeListener)
-        def listener3 = Mock(BuildScopeListener)
-        manager.useLogger(listener1)
-        def child = manager.createChild(Scope.Build)
-        def broadcaster = child.getBroadcaster(BuildScopeListener.class)
-        child.useLogger(listener2)
-
-        when:
-        broadcaster.foo("param")
-
-        then:
-        1 * listener2.foo("param")
-        0 * _
-
-        when:
-        child.useLogger(listener3)
-        broadcaster.foo("param2")
-
-        then:
-        1 * listener3.foo("param2")
         0 * _
     }
 

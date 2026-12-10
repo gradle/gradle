@@ -96,12 +96,4 @@ public interface ListenerManager {
      * been (or will be) registered with this manager.
      */
     <T> AnonymousListenerBroadcast<T> createAnonymousBroadcaster(Class<T> listenerClass);
-
-    /**
-     * Uses the given object as a logger. Each listener class has exactly one logger associated with it. Any existing
-     * logger for the listener class is discarded. Loggers are otherwise treated the same way as listeners.
-     *
-     * @param logger The new logger to use.
-     */
-    void useLogger(Object logger);
 }
