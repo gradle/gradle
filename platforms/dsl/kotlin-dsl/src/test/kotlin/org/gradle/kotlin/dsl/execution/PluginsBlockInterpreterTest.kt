@@ -17,6 +17,7 @@
 package org.gradle.kotlin.dsl.execution
 
 import org.gradle.kotlin.dsl.execution.ResidualProgram.PluginRequestSpec
+import org.gradle.kotlin.dsl.fixtures.testCorePluginIds
 import org.gradle.kotlin.dsl.support.expectedKotlinDslPluginsVersion
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
@@ -168,6 +169,79 @@ class PluginsBlockInterpreterTest {
         assertStaticInterpretationOf(
             """`kotlin-dsl` apply false""",
             PluginRequestSpec("org.gradle.kotlin.kotlin-dsl", version = expectedKotlinDslPluginsVersion, apply = false)
+        )
+    }
+
+    @Test
+    fun `single plugin - core plugin accessor`() {
+        assertStaticInterpretationOf(
+            """java""",
+            PluginRequestSpec("org.gradle.java")
+        )
+    }
+
+    @Test
+    fun `single plugin - quoted core plugin accessor`() {
+        assertStaticInterpretationOf(
+            """`java-library`""",
+            PluginRequestSpec("org.gradle.java-library")
+        )
+    }
+
+    @Test
+    fun `single plugin - core plugin accessor apply`() {
+        assertStaticInterpretationOf(
+            """`maven-publish` apply false""",
+            PluginRequestSpec("org.gradle.maven-publish", apply = false)
+        )
+    }
+
+    @Test
+    fun `single plugin - core plugin accessor version`() {
+        assertStaticInterpretationOf(
+            """java version "1.0"""",
+            PluginRequestSpec("org.gradle.java", version = "1.0")
+        )
+    }
+
+    @Test
+    fun `multiple plugins - core plugin accessors and id()`() {
+        assertStaticInterpretationOf(
+            """
+                `java-library`
+                id("org.acme.plugin") version "1.0"
+                `maven-publish`
+            """.trimIndent(),
+            PluginRequestSpec("org.gradle.java-library"),
+            PluginRequestSpec("org.acme.plugin", version = "1.0"),
+            PluginRequestSpec("org.gradle.maven-publish")
+        )
+    }
+
+    @Test
+    fun `unsupported syntax - plugin accessor of a non core plugin`() {
+        assertDynamicInterpretationOf(
+            """
+                `java-library`
+                `my-convention`
+            """.trimIndent(),
+            "Plugin accessor `my-convention` is not known to resolve to a core plugin"
+        )
+    }
+
+    @Test
+    fun `unsupported syntax - plugin accessor of a core plugin without accessor`() {
+        assertDynamicInterpretationOf(
+            """`kotlin.kotlin-dsl-project`""",
+            "Plugin accessor `kotlin.kotlin-dsl-project` is not known to resolve to a core plugin"
+        )
+    }
+
+    @Test
+    fun `unsupported syntax - qualified plugin accessor`() {
+        assertDynamicInterpretationOf(
+            """org.acme.java""",
+            "Expecting token of type RBRACE, but got DOT instead"
         )
     }
 
@@ -486,14 +560,6 @@ class PluginsBlockInterpreterTest {
     }
 
     @Test
-    fun `unsupported syntax - plugin spec accessor`() {
-        assertDynamicInterpretationOf(
-            """java""",
-            "Expecting token of type RBRACE, but got IDENTIFIER ('java') instead"
-        )
-    }
-
-    @Test
     fun `unsupported syntax - version catalog alias`() {
         assertDynamicInterpretationOf(
             """alias(libs.plugins.jmh)""",
@@ -502,10 +568,10 @@ class PluginsBlockInterpreterTest {
     }
 
     @Test
-    fun `syntax error - starts with unknown identifier`() {
+    fun `unsupported syntax - starts with unknown identifier`() {
         assertDynamicInterpretationOf(
             """garbage""",
-            "Expecting token of type RBRACE, but got IDENTIFIER ('garbage') instead"
+            "Plugin accessor garbage is not known to resolve to a core plugin"
         )
     }
 
@@ -521,7 +587,7 @@ class PluginsBlockInterpreterTest {
     fun `syntax error - id() without parens`() {
         assertDynamicInterpretationOf(
             """id "plugin-id"""",
-            "Expecting token of type RBRACE, but got IDENTIFIER ('id') instead"
+            "Expecting token of type RBRACE, but got OPEN_QUOTE instead"
         )
     }
 
@@ -601,7 +667,7 @@ class PluginsBlockInterpreterTest {
     fun `syntax error - kotlin() without parens`() {
         assertDynamicInterpretationOf(
             """kotlin "plugin-id"""",
-            "Expecting token of type RBRACE, but got IDENTIFIER ('kotlin') instead"
+            "Expecting token of type RBRACE, but got OPEN_QUOTE instead"
         )
     }
 
@@ -715,7 +781,7 @@ class PluginsBlockInterpreterTest {
     private
     fun assertStaticInterpretationOf(pluginsBlock: String, vararg specs: PluginRequestSpec) {
         assertThat(
-            interpret(Program.Plugins(fragment("plugins", pluginsBlock))),
+            interpret(Program.Plugins(fragment("plugins", pluginsBlock)), testCorePluginIds),
             equalTo(
                 PluginsBlockInterpretation.Static(specs.asList())
             )
@@ -725,7 +791,7 @@ class PluginsBlockInterpreterTest {
     private
     fun assertDynamicInterpretationOf(pluginsBlock: String, reason: String) {
         assertThat(
-            interpret(Program.Plugins(fragment("plugins", pluginsBlock))),
+            interpret(Program.Plugins(fragment("plugins", pluginsBlock)), testCorePluginIds),
             equalTo(
                 PluginsBlockInterpretation.Dynamic(reason)
             )

@@ -37,6 +37,7 @@ import org.gradle.kotlin.dsl.fixtures.assertStandardOutputOf
 import org.gradle.kotlin.dsl.fixtures.classLoaderFor
 import org.gradle.kotlin.dsl.fixtures.sharedTestClasspathSnapshotCache
 import org.gradle.kotlin.dsl.fixtures.sharedTestIncrementalCompilationCache
+import org.gradle.kotlin.dsl.fixtures.testCorePluginIds
 import org.gradle.kotlin.dsl.fixtures.testRuntimeClassPath
 import org.gradle.kotlin.dsl.support.KotlinCompilerOptions
 import org.gradle.kotlin.dsl.support.KotlinScriptHost
@@ -133,6 +134,8 @@ class InterpreterTest : TestWithTempFiles() {
         val testClasspathSnapshotCache = sharedTestClasspathSnapshotCache
         val testIncrementalCompilationCache = sharedTestIncrementalCompilationCache
         val host = mock<Interpreter.Host> {
+
+            on { corePluginIdsFor(any()) } doReturn testCorePluginIds
 
             on { serviceRegistryFor(any(), any()) } doReturn mockServiceRegistry
 
@@ -462,6 +465,9 @@ class InterpreterTest : TestWithTempFiles() {
         val testIncrementalCompilationCache = sharedTestIncrementalCompilationCache
 
         val host = mock<Interpreter.Host> {
+
+            on { corePluginIdsFor(any()) } doReturn testCorePluginIds
+
             on { cachedClassFor(any()) } doAnswer { invocation ->
                 val programId = invocation.getArgument<ProgramId>(0)
                 programCache[programId]
