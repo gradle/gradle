@@ -17,7 +17,6 @@
 package org.gradle.workers.internal
 
 import org.gradle.integtests.fixtures.BuildOperationsFixture
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
@@ -65,14 +64,12 @@ class WorkerExecutorParallelBuildOperationsIntegrationTest extends AbstractWorke
         withMultipleActionTaskTypeInBuildScript()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root, cross-project task reference")
     def "worker-based task completes as soon as work items are finished (while another task is executing in parallel)"() {
         when:
-        createDirs("childProject")
-        settingsFile << """
+        settingsFile """
             include ':childProject'
         """
-        buildFile << """
+        buildFile """
             task workTask(type: MultipleWorkItemTask) {
                 doLast {
                     submitWorkItem("workTask")
@@ -83,17 +80,17 @@ class WorkerExecutorParallelBuildOperationsIntegrationTest extends AbstractWorke
             slowTask.doLast {
                 ${blockingHttpServer.callFromBuild("slowTask2")}
             }
-
-            project(':childProject') {
-                task dependsOnWorkTask(type: MultipleWorkItemTask) {
-                    doLast {
-                        submitWorkItem("dependsOnWorkTask")
-                    }
-
-                    dependsOn project(':').workTask
-                }
-            }
         """
+        withMultipleActionTaskTypeInBuildScript("childProject/build.gradle")
+        buildFile("childProject/build.gradle", """
+            task dependsOnWorkTask(type: MultipleWorkItemTask) {
+                doLast {
+                    submitWorkItem("dependsOnWorkTask")
+                }
+
+                dependsOn ':workTask'
+            }
+        """)
 
         then:
         blockingHttpServer.expectConcurrent("workTask", "slowTask")
@@ -207,5 +204,15 @@ This means workTask and slowTask would be expected to run concurrently in this c
         buildFile << """
             $multipleActionTaskType
         """
+    }
+
+    def withMultipleActionTaskTypeInBuildScript(String path) {
+        buildFile(path, """
+            ${parallelParameterType.importDeclarations}
+            ${parallelParameterType.body}
+            ${parallelWorkAction.importDeclarations}
+            ${parallelWorkAction.body}
+            $multipleActionTaskType
+        """)
     }
 }
