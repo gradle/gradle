@@ -12,9 +12,14 @@
 
 Gradle @version@ is the fourth patch release for Gradle 9.9.0 (released [@releaseDate@](https://gradle.org/releases/)).
 
-The following issues were resolved:
+This release addresses two security vulnerabilities:
+- [Code injection in Kotlin DSL plugin accessors](https://github.com/gradle/gradle/security/advisories/GHSA-586q-8676-p43g) - 9.3 Critical
+- [Repository content filter `includeModule` matches by regular expression](https://github.com/gradle/gradle/security/advisories/GHSA-882j-w269-vr32) - 8.9 High
 
-* TODO
+It also upgrades third-party dependencies that have known vulnerabilities:
+- Apache Commons Codec 1.23.0 (CVE-2026-119078)
+- Apache MINA SSHD 2.20.1 (CVE-2026-94002, CVE-2026-94029, CVE-2026-77185, CVE-2026-93994)
+- dd-plist 1.31 (GHSA-xjjv-qfjr-95c3, GHSA-mw7c-28pj-jpmr, GHSA-vqvm-6237-5phf)
 
 Issues fixed in the third patch release:
 
