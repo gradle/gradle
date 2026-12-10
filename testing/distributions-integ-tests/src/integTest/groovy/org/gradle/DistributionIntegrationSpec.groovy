@@ -16,7 +16,6 @@
 
 package org.gradle
 
-import groovy.json.JsonSlurper
 import org.apache.commons.io.IOUtils
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.archive.JarTestFixture
@@ -198,12 +197,13 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
     ]
 
     /**
-     * The plugins of the agent skills in tools/skills, each in the directory of its name: the Gradle skills and the
-     * plugin of the XDL languages that they layer on.
+     * The flat raw agent skills in tools/skills, each a directory of its name: the base xdl-authoring skill and the two
+     * Gradle skills that layer on it. No marketplace or plugin manifests.
      */
-    def toolsSkillPlugins = [
-        "xdl-gradle-lang",
-        "xdl-lang",
+    def toolsSkills = [
+        "xdl-authoring",
+        "xdl-gradle-authoring",
+        "xdl-gradle-plugin-authoring",
     ]
 
     def forbiddenLibraries = [
@@ -542,50 +542,29 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
     }
 
     /**
-     * Checks tools/skills, the agent skills that use the programs of tools/: one marketplace file that lists the plugins of
-     * the directory, each plugin with its manifest, and no evals, which hold the expected answers of the skills' evals.
+     * Checks tools/skills, the agent skills that use the programs of tools/: flat raw skill directories, each with a
+     * SKILL.md, no marketplace or plugin manifests, and no evals, which hold the expected answers of the skills' evals.
      */
     protected void checkToolsSkills(TestFile contentsDir, Map<String, Integer> zipModes) {
         def skillsDir = contentsDir.file("tools/skills")
-        def json = new JsonSlurper()
 
-        // The marketplace file lists exactly the plugins of the directory, each at its directory
-        assert skillsDir.list().toList().sort() == ([".claude-plugin"] + toolsSkillPlugins).sort()
-        def marketplace = json.parse(skillsDir.file(".claude-plugin/marketplace.json")) as Map
-        assert marketplace.name == "xdl-gradle"
-        def entries = marketplace.plugins as List<Map>
-        assert entries.collect { it.name }.sort() == toolsSkillPlugins
-        entries.each { entry -> assert entry.source == "./${entry.name}".toString() }
-
-        // Each plugin has its manifest, under the name of its marketplace entry
-        Map<String, Map> manifests = toolsSkillPlugins.collectEntries { plugin ->
-            def manifest = json.parse(skillsDir.file("$plugin/.claude-plugin/plugin.json")) as Map
-            assert manifest.name == plugin
-            [plugin, manifest]
+        // Exactly the flat raw skills, one directory each — no marketplace file, no grouping directory
+        assert skillsDir.list().toList().sort() == toolsSkills.sort()
+        toolsSkills.each { skill ->
+            skillsDir.file("$skill/SKILL.md").assertIsFile()
         }
-        // The Gradle skills depend on xdl-lang, which the marketplace resolves among its own plugins
-        assert manifests["xdl-gradle-lang"].dependencies == ["xdl-lang"]
 
-        // The two Gradle skills, and no evals in any plugin
-        assert skillsDir.file("xdl-gradle-lang/skills").list().toList().sort() == ["xdl-gradle-authoring", "xdl-gradle-plugin-authoring"]
-        ["xdl-gradle-authoring", "xdl-gradle-plugin-authoring"].each { skill ->
-            skillsDir.file("xdl-gradle-lang/skills/$skill/SKILL.md").assertIsFile()
+        // No marketplace/plugin manifests anywhere, and no evals (they hold the skills' expected answers)
+        def manifestPaths = skillsDir.allDescendants().findAll {
+            def last = it.tokenize("/").last()
+            last == "marketplace.json" || last == "plugin.json" || it.tokenize("/").contains(".claude-plugin")
         }
+        assert manifestPaths.isEmpty(): "tools/skills ships marketplace/plugin manifests: $manifestPaths"
         def evalsPaths = skillsDir.allDescendants().findAll { it.tokenize("/").contains("evals") }
         assert evalsPaths.isEmpty()
 
-        // xdl-lang, with its skill, its license and the hooks that start the language server, executable in the zip
-        skillsDir.file("xdl-lang/skills/xdl-authoring/SKILL.md").assertIsFile()
-        skillsDir.file("xdl-lang/LICENSE").assertIsFile()
-        skillsDir.file("xdl-lang/hooks/hooks.json").assertIsFile()
-        def hookScripts = skillsDir.file("xdl-lang/hooks").list().findAll { it.endsWith(".sh") }
-        assert !hookScripts.isEmpty()
-        def rootFolder = contentsDir.name
-        hookScripts.each { script ->
-            def path = "tools/skills/xdl-lang/hooks/$script"
-            def mode = zipModes["$rootFolder/$path".toString()]
-            assert mode != null && (mode & 0111) == 0111: "$path is not executable in the zip (mode ${mode == null ? 'none' : Integer.toOctalString(mode)})"
-        }
+        // The base skill carries the license of the xdl-lang archive it was lifted from
+        skillsDir.file("xdl-authoring/LICENSE").assertIsFile()
     }
 
     protected static List<String> startScriptClasspath(TestFile script, String prefix, String separator, String libDirPrefix) {

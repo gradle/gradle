@@ -44,12 +44,12 @@ This is the *consumer* layer. Two neighbours own the rest:
 Load reference files on demand — don't read them all up front.
 
 ### 0. Preflight — require the base skill
-This skill REQUIRES the `xdl-authoring` skill (from the `xdl-lang` plugin). If `xdl-authoring`
-is not available to you, STOP and tell the user: "xdl-gradle-lang requires the xdl-lang plugin.
-Install xdl-lang first, then retry." Do not proceed in a degraded mode — the Gradle skills build
-on base-language mechanics this skill does not restate. (On Claude the `xdl-lang` plugin is pulled
-in automatically via `.claude-plugin/plugin.json`'s `dependencies`; on other harnesses it must be
-installed separately — this check is the portable guard.)
+This skill REQUIRES the `xdl-authoring` skill. If `xdl-authoring` is not available to you, STOP and
+tell the user: "The Gradle XDL skills require the xdl-authoring skill — install the XDL skills, then
+retry." Do not proceed in a degraded mode — the Gradle skills build on base-language mechanics this
+skill does not restate. (`xdl-gradle-sync skills` installs all the skills together — the two Gradle
+skills and `xdl-authoring` — so `xdl-authoring` is normally present; this check guards the case where
+a Gradle skill was installed on its own.)
 
 ### 1. Delegate base mechanics, and find the XDL programs
 For any `.xdls`/`.xdl` syntax, semantics, or generic validation question, use the

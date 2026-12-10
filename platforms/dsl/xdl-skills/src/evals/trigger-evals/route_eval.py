@@ -12,11 +12,11 @@ handles the task itself and invokes no command. That measure then does not tell 
 description from a bad one (measurement not recorded).
 
 The script runs the local `claude` CLI, which needs no API key. It asks the judge `RUNS`
-times per query, and takes the most frequent pick. The plugin `xdl-lang`, which holds
-`xdl-authoring`, is an input directory, which `--xdl-lang` names, such as the
-`skills/xdl-lang` of the `tools/` of a distribution.
+times per query, and takes the most frequent pick. The base xdl-authoring skill is an input
+directory, which `--xdl-authoring` names, such as the `skills/xdl-authoring` of the `tools/`
+of a distribution.
 
-    python3 route_eval.py --xdl-lang <dir> [RUNS]   # default 3 runs/query
+    python3 route_eval.py --xdl-authoring <dir> [RUNS]   # default 3 runs/query
 """
 import argparse, json, os, random, re, shutil, subprocess, sys, tempfile, time, concurrent.futures as cf
 from collections import Counter
@@ -29,8 +29,8 @@ OUT = Path(tempfile.gettempdir()) / "xdl_route_eval_results.json"
 MODEL = os.environ.get("ROUTE_EVAL_MODEL", "claude-opus-4-8")
 _ap = argparse.ArgumentParser(description="3-way routing eval of the XDL skills.")
 _ap.add_argument("runs", nargs="?", type=int, default=3, metavar="RUNS", help="runs per query (default 3)")
-_ap.add_argument("--xdl-lang", type=Path, required=True,
-                 help="the directory of the plugin xdl-lang")
+_ap.add_argument("--xdl-authoring", type=Path, required=True,
+                 help="the directory of the base xdl-authoring skill")
 ARGS = _ap.parse_args()
 RUNS = ARGS.runs
 WORKERS = 4   # keep low to avoid API throttling
@@ -38,14 +38,14 @@ WORKERS = 4   # keep low to avoid API throttling
 RATE_LIMIT_RE = re.compile(r"rate.?limit|temporarily limiting|overloaded|\b429\b|\b529\b", re.I)
 
 SKILL_DIRS = {
-    "xdl-authoring": ARGS.xdl_lang / "skills/xdl-authoring",
-    "xdl-gradle-authoring": SKILLS_ROOT / "xdl-gradle-lang/skills/xdl-gradle-authoring",
-    "xdl-gradle-plugin-authoring": SKILLS_ROOT / "xdl-gradle-lang/skills/xdl-gradle-plugin-authoring",
+    "xdl-authoring": ARGS.xdl_authoring,
+    "xdl-gradle-authoring": SKILLS_ROOT / "xdl-gradle-authoring",
+    "xdl-gradle-plugin-authoring": SKILLS_ROOT / "xdl-gradle-plugin-authoring",
 }
 LABELS = list(SKILL_DIRS) + ["none"]
 if not (SKILL_DIRS["xdl-authoring"] / "SKILL.md").is_file():
-    sys.exit(f"route_eval: no skill xdl-authoring under {ARGS.xdl_lang} — name the plugin xdl-lang with "
-             f"--xdl-lang <dir> (harness error)")
+    sys.exit(f"route_eval: no skill xdl-authoring under {ARGS.xdl_authoring} — name the base xdl-authoring skill with "
+             f"--xdl-authoring <dir> (harness error)")
 
 
 def description_of(skill_dir):

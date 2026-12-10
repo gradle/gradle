@@ -3,8 +3,8 @@
 The `xdl-*` projects of `platforms/dsl/` register XDL as a Gradle scripting language
 (`*.gradle.xdl`) and provide the surrounding tooling — read-side `Provider<T>` facades, reaction
 dispatch, LSP schema-universe discovery, and the language server's extension for Gradle's `ClassRef`
-slots. `xdl-skills` holds the agent skills of the Gradle domain, the plugin `xdl-gradle-lang` with its
-marketplace, the harnesses of the skill evals, and the tests that hold them to the code.
+slots. `xdl-skills` holds the agent skills of the Gradle domain as flat raw skill directories, the
+harnesses of the skill evals, and the tests that hold them to the code.
 `xdl-integ-tests` holds integration tests that run the distribution across the projects of the
 integration, such as a sync read by the language server, and the coverage check of `@StableContract`
 (`gradle-scripting-language.md` §8). See `gradle-scripting-language.md`, beside
@@ -49,9 +49,9 @@ projects of this build point into that repository in these forms:
 
 The Gradle distribution holds a `tools/` directory beside `lib/`, which no Gradle
 classloader reads. `tools/bin` holds the start scripts of `xdl-lsp`, `xdl-fmt`, `xdl-lsp-client`
-and `xdl-gradle-sync`, `tools/lib` their jars, and `tools/skills` a Claude Code marketplace,
-`xdl-gradle`, with the plugins `xdl-gradle-lang` and `xdl-lang`. `distributions-full` assembles it
-(`distributionTools` in its build script, and `xdl-skills` for the skills).
+and `xdl-gradle-sync`, `tools/lib` their jars, and `tools/skills` the flat raw agent skills
+(`xdl-authoring`, `xdl-gradle-authoring`, `xdl-gradle-plugin-authoring`). `distributions-full`
+assembles it (`distributionTools` in its build script, and `xdl-skills` for the skills).
 `gradle --print-tools-path` prints the absolute path of `tools/` on one line and exits, with no
 daemon (`PrintToolsPathAction` in `DefaultCommandLineActionFactory`). An editor or an agent runs
 the programs from there, so that they are of the version of the Gradle that runs the build.

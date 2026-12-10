@@ -36,7 +36,7 @@ import java.io.File
 
 /**
  * The schema text that the Gradle skills' markdown restates, in the ` ```schema ` fences under
- * `src/main/skills/xdl-gradle-lang/`. A checked fence parses. Each of its declarations whose simple
+ * the Gradle skills of `src/main/skills/`. A checked fence parses. Each of its declarations whose simple
  * name the bootstrap schema ([BootstrapSchemas.all]) declares matches that declaration in its kind, its `closed`
  * modifier and its properties. A root matches in its `with` clause and its block name too, and an alias in its
  * right-hand side.

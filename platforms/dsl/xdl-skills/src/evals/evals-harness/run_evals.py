@@ -13,15 +13,14 @@ The harness runs the local `claude` CLI, which needs no API key. An eval that ca
 `locate_tools` finds in its `tools` directory. Without them, the agent answers the eval with
 no tooling, and the harness reports its tooling as "unavailable".
 
-The plugin `xdl-lang`, which holds `xdl-authoring`, is an input directory, which
-`--xdl-lang` names, such as the `skills/xdl-lang` of the `tools/` of a distribution. The
-harness installs `xdl-authoring` beside the two Gradle skills, and runs the evals of the
-Gradle skills only: the evals of `xdl-authoring` are XDL's, and `xdl-lang` as XDL publishes
-it holds none.
+The base xdl-authoring skill is an input directory, which `--xdl-authoring` names, such as
+the `skills/xdl-authoring` of the `tools/` of a distribution. The harness installs
+`xdl-authoring` beside the two Gradle skills, and runs the evals of the Gradle skills only:
+the evals of `xdl-authoring` are XDL's, and the skill as XDL publishes it holds none.
 
-    python3 run_evals.py --skill xdl-gradle-authoring --xdl-lang <dir>
-    python3 run_evals.py --skill xdl-gradle-plugin-authoring --eval-id 4 --keep --xdl-lang <dir>
-    python3 run_evals.py --skill all --xdl-lang <dir>
+    python3 run_evals.py --skill xdl-gradle-authoring --xdl-authoring <dir>
+    python3 run_evals.py --skill xdl-gradle-plugin-authoring --eval-id 4 --keep --xdl-authoring <dir>
+    python3 run_evals.py --skill all --xdl-authoring <dir>
 """
 import argparse, json, os, random, re, shlex, shutil, signal, subprocess, sys, tempfile, time, concurrent.futures as cf
 from pathlib import Path
@@ -31,11 +30,11 @@ SKILLS_ROOT = HERE.parents[2] / "src/main/skills"
 MODEL = os.environ.get("EVAL_MODEL", "claude-opus-4-8")
 
 
-def skill_dirs(xdl_lang):
+def skill_dirs(xdl_authoring):
     return {
-        "xdl-authoring": xdl_lang / "skills/xdl-authoring",
-        "xdl-gradle-authoring": SKILLS_ROOT / "xdl-gradle-lang/skills/xdl-gradle-authoring",
-        "xdl-gradle-plugin-authoring": SKILLS_ROOT / "xdl-gradle-lang/skills/xdl-gradle-plugin-authoring",
+        "xdl-authoring": xdl_authoring,
+        "xdl-gradle-authoring": SKILLS_ROOT / "xdl-gradle-authoring",
+        "xdl-gradle-plugin-authoring": SKILLS_ROOT / "xdl-gradle-plugin-authoring",
     }
 
 
@@ -135,7 +134,7 @@ TOOLING_NOTE = (
 # `write_gradlew`, and runs `xdl-gradle-sync`. Without a distribution that has the programs, it
 # scaffolds no build, and marks the tooling of the eval unavailable.
 FIXTURE_DIR = HERE / "fixtures"
-_GALLERY_EX = SKILLS_ROOT / "xdl-gradle-lang/skills"
+_GALLERY_EX = SKILLS_ROOT
 GALLERY = {   # the source of each workspace path, a path under `_GALLERY_EX`
     "settings.gradle.xdl": "xdl-gradle-authoring/reference/examples/settings.gradle.xdl",
     "app/build.gradle.xdl": "xdl-gradle-authoring/reference/examples/build.gradle.xdl",
@@ -387,14 +386,14 @@ def main():
     ap.add_argument("--keep", action="store_true", help="keep workspaces for inspection")
     ap.add_argument("--nudge", action="store_true",
                     help="tell the agent to consult SKILL.md + load its references first")
-    ap.add_argument("--xdl-lang", type=Path, required=True,
-                    help="the directory of the plugin xdl-lang")
+    ap.add_argument("--xdl-authoring", type=Path, required=True,
+                    help="the directory of the base xdl-authoring skill")
     args = ap.parse_args()
 
-    SKILL_DIRS.update(skill_dirs(args.xdl_lang))
+    SKILL_DIRS.update(skill_dirs(args.xdl_authoring))
     if not (SKILL_DIRS["xdl-authoring"] / "SKILL.md").is_file():
-        sys.exit(f"run_evals: no skill xdl-authoring under {args.xdl_lang} — name the plugin xdl-lang with "
-                 f"--xdl-lang <dir> (harness error)")
+        sys.exit(f"run_evals: no skill xdl-authoring under {args.xdl_authoring} — name the base xdl-authoring skill "
+                 f"with --xdl-authoring <dir> (harness error)")
 
     # Harness-error preflight: the whole harness drives the `claude` CLI.
     if shutil.which("claude") is None:

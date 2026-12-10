@@ -20,15 +20,13 @@ MATRIX = HERE / "routing-matrix.json"
 
 # The `trigger-eval.json` that the script writes for each skill, by the `name:` of the skill's `SKILL.md`.
 #
-# Deliberate: the file of `xdl-authoring` is beside this script, and not in the `evals/` of the skill. The plugin
-# `xdl-lang`, which holds the skill, is an input of these evals, read from any directory that `--xdl-lang` of
-# `route_eval.py` names.
+# Deliberate: the file of `xdl-authoring` is beside this script, and not in the `evals/` of the skill. The base
+# xdl-authoring skill is an input of these evals, read from any directory that `--xdl-authoring` of `route_eval.py`
+# names.
 TARGETS = {
     "xdl-authoring": HERE / "xdl-authoring.trigger-eval.json",
-    "xdl-gradle-authoring":
-        SKILLS_ROOT / "xdl-gradle-lang" / "skills" / "xdl-gradle-authoring" / "evals" / "trigger-eval.json",
-    "xdl-gradle-plugin-authoring":
-        SKILLS_ROOT / "xdl-gradle-lang" / "skills" / "xdl-gradle-plugin-authoring" / "evals" / "trigger-eval.json",
+    "xdl-gradle-authoring": SKILLS_ROOT / "xdl-gradle-authoring" / "evals" / "trigger-eval.json",
+    "xdl-gradle-plugin-authoring": SKILLS_ROOT / "xdl-gradle-plugin-authoring" / "evals" / "trigger-eval.json",
 }
 
 

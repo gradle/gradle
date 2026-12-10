@@ -1,7 +1,7 @@
 # Evaluating the XDL skills with the Gradle skills
 
-There are three ways to check the Gradle skills of `xdl-gradle-lang` in `src/main/skills/`, together
-with the base skill `xdl-authoring` of the plugin `xdl-lang`, which they layer on. Two
+There are three ways to check the Gradle skills in `src/main/skills/`, together
+with the base skill `xdl-authoring`, which they layer on. Two
 run the `claude` CLI, so they cost time and usage and give slightly different results each run; you
 run these by hand. The third is a plain consistency check that runs as part of `check`.
 
@@ -11,9 +11,9 @@ run these by hand. The third is a plain consistency check that runs as part of `
 | **Behavior** (`run_evals.py`) | answer quality per Gradle skill, graded against `evals/evals.json` expectations | `evals-harness/` | `./gradlew :xdl-skills:behaviorEvals` (runs `claude`, manual) |
 | **Trigger-eval drift** (`generate.py --check`) | the generated `trigger-eval.json` still match `routing-matrix.json` | `trigger-evals/` | part of `check`; no `claude` needed |
 
-The two harnesses read the plugin `xdl-lang` as an input directory, which `--xdl-lang` names; the
-Gradle tasks pass the plugin unpacked from the archive of XDL that the distribution ships in
-`tools/skills/`. That archive holds no `evals/`, so the behavior harness runs the evals of the two
+The two harnesses read the base `xdl-authoring` skill as an input directory, which `--xdl-authoring`
+names; the Gradle tasks pass the skill assembled from the XDL archive into the distribution's flat
+`tools/skills/`. That skill holds no `evals/`, so the behavior harness runs the evals of the two
 Gradle skills only. XDL keeps a smaller copy of the behavior harness in its repository, in
 `agents/skills/evals-harness/`, which runs `xdl-authoring` alone, and the edit planner eval in
 `agents/edit-planner-eval/`; its `agents/skills/EVALS.md` describes them.
@@ -31,7 +31,7 @@ deliberately **NOT a `check` dependency** — it makes many nested `claude` call
 scores vary between runs (neither measured in a recorded run). Exit is **non-zero on harness errors only** (claude not on PATH,
 or nothing could be graded — e.g. sustained API throttling), never on eval scores, so it can't flake a
 build. `claude` and `python3` must be on the Gradle daemon's PATH. Each harness also runs standalone
-(`python3 run_evals.py --skill all --xdl-lang <dir>`, `python3 route_eval.py --xdl-lang <dir>`) — see the READMEs in each dir for flags,
+(`python3 run_evals.py --skill all --xdl-authoring <dir>`, `python3 route_eval.py --xdl-authoring <dir>`) — see the READMEs in each dir for flags,
 the `--nudge` A/B, and the `tooling:`/`fixture:` eval mechanisms.
 
 ## What is and isn't auto-guarded

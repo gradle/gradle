@@ -18,16 +18,16 @@ three skills and runs the evals of the two Gradle skills.
 ## Usage
 
 ```bash
-python3 run_evals.py --skill all --xdl-lang <dir>                           # both Gradle skills
-python3 run_evals.py --skill xdl-gradle-authoring --xdl-lang <dir>          # one skill
-python3 run_evals.py --skill xdl-gradle-plugin-authoring --eval-id 4 --xdl-lang <dir>   # one eval
-python3 run_evals.py --skill xdl-gradle-authoring --jobs 4 --keep --xdl-lang <dir>      # keep the workspaces
-EVAL_MODEL=claude-sonnet-5 python3 run_evals.py --skill all --xdl-lang <dir>  # use a different model
+python3 run_evals.py --skill all --xdl-authoring <dir>                           # both Gradle skills
+python3 run_evals.py --skill xdl-gradle-authoring --xdl-authoring <dir>          # one skill
+python3 run_evals.py --skill xdl-gradle-plugin-authoring --eval-id 4 --xdl-authoring <dir>   # one eval
+python3 run_evals.py --skill xdl-gradle-authoring --jobs 4 --keep --xdl-authoring <dir>      # keep the workspaces
+EVAL_MODEL=claude-sonnet-5 python3 run_evals.py --skill all --xdl-authoring <dir>  # use a different model
 ```
 
-`xdl-authoring` is the skill of the plugin `xdl-lang`, which the harness reads as an input directory:
-`--xdl-lang` names it, such as `tools/skills/xdl-lang` of a distribution. The two Gradle skills are
-read from `xdl-gradle-lang` in `src/main/skills/` of the project.
+`xdl-authoring` is the base skill, which the harness reads as an input directory: `--xdl-authoring`
+names it, such as `tools/skills/xdl-authoring` of a distribution. The two Gradle skills are read
+directly from `src/main/skills/` of the project.
 
 Needs the `claude` CLI on PATH; no API key. Per-eval detail is written to
 `$TMPDIR/xdl_evals_<skill>.json`.
@@ -56,8 +56,8 @@ with a `--nudge` run to find out why an eval failed:
 ./gradlew :xdl-skills:routeEvals
 ```
 
-The tasks pass `--xdl-lang` with the plugin `xdl-lang` unpacked from the archive that the
-distribution ships in `tools/skills/`. `behaviorEvals` passes `XDL_DISTRO`, the distribution under
+The tasks pass `--xdl-authoring` with the base `xdl-authoring` skill assembled from the XDL archive
+into the distribution's flat `tools/skills/`. `behaviorEvals` passes `XDL_DISTRO`, the distribution under
 test, whose `tools/bin` holds the CLIs, so the tooling and fixture evals can run for real. `claude` and
 `python3` must be on the Gradle daemon's PATH.
 

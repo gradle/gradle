@@ -21,10 +21,10 @@ plugins {
     id("gradlebuild.xdl-stable-contract-consumer")
 }
 
-description = "The Claude Code plugin of the Gradle XDL skills, xdl-gradle-lang, which the distribution ships in tools/skills with the plugin xdl-lang, the tests that hold the skills to the code, and their evals (prototype)"
+description = "The Gradle XDL skills, which the distribution ships as raw skill directories in tools/skills with the base xdl-authoring skill, the tests that hold the skills to the code, and their evals (prototype)"
 
-// The plugin xdl-lang of the XDL languages, which xdl-gradle-lang layers on, as the archive that XDL publishes: a zip
-// with the plugin under the root entry `xdl-lang/`, without the `evals/` of its skill.
+// The base xdl-authoring skill, which the Gradle skills layer on, from the archive that XDL publishes: a zip with the
+// plugin under the root entry `xdl-lang/`, holding the skill at `xdl-lang/skills/xdl-authoring/`, without its `evals/`.
 val xdlLangPlugin = configurations.dependencyScope("xdlLangPlugin")
 val xdlLangPluginArchive = configurations.resolvable("xdlLangPluginArchive") {
     extendsFrom(xdlLangPlugin.get())
@@ -49,9 +49,6 @@ dependencies {
     testImplementation(projects.xdlRuntime)
     // `Codegen.generate`, whose output the plugin gallery's generated facades equal.
     testImplementation(projects.xdlPlugins)
-
-    // The JSON parser of `AgentPluginManifestSpec`, which reads the plugin manifests and `marketplace.json`.
-    testImplementation(libs.gson)
 
     testImplementation(testLibs.kotestRunnerJunit5)
     testImplementation(testLibs.kotestAssertionsCore)
@@ -99,19 +96,43 @@ tasks.withType<Test>().configureEach {
 }
 
 // region The skills of the distribution
-// The marketplace of tools/skills: the marketplace file and xdl-gradle-lang of `src/main/skills`, and xdl-lang unpacked
-// from its archive. The marketplace file lists both plugins, so xdl-gradle-lang resolves its dependency on xdl-lang in
-// its own marketplace.
+// The raw skills of tools/skills: the two Gradle skills of `src/main/skills` and the base xdl-authoring skill, each a
+// flat skill directory with no marketplace or plugin manifests. xdl-authoring comes from the xdl-lang archive, whose
+// skill sits at `xdl-lang/skills/xdl-authoring/`; the leading `xdl-lang/skills/` is stripped so it lands flat beside
+// the Gradle skills.
 val assembleDistributionSkills = tasks.register<Sync>("assembleDistributionSkills") {
     description = "Assembles the agent skills of the distribution's tools directory (tools/skills)"
     into(layout.buildDirectory.dir("distribution-skills"))
     from(skillsDir) {
         // The `evals/` of each skill hold the expected answers of the behavior evals, which the archive of xdl-lang
         // leaves out too.
-        exclude("*/skills/*/evals")
+        exclude("*/evals")
     }
     val archives = project.serviceOf<ArchiveOperations>()
-    from(xdlLangPluginArchive.flatMap { it.elements }.map { archive -> archive.map { archives.zipTree(it.asFile) } })
+    val xdlLangZip = xdlLangPluginArchive.flatMap { it.elements }.map { archive -> archive.map { archives.zipTree(it.asFile) } }
+    from(xdlLangZip) {
+        // Lift the base skill out of the archive's plugin layout to a flat `xdl-authoring/`: keep only the skill, drop
+        // the archive's plugin manifests and hooks and the skill's `evals/`, and strip the leading `xdl-lang/skills/`.
+        include("xdl-lang/skills/xdl-authoring/**")
+        exclude("xdl-lang/skills/xdl-authoring/evals/**")
+        includeEmptyDirs = false
+        eachFile { relativePath = RelativePath(true, *relativePath.segments.drop(2).toTypedArray()) }
+    }
+    from(xdlLangZip) {
+        // Keep the archive's license beside the skill it covers (the only xdl-lang content the distribution now ships).
+        include("xdl-lang/LICENSE")
+        includeEmptyDirs = false
+        eachFile { relativePath = RelativePath(true, "xdl-authoring", relativePath.lastName) }
+    }
+    // Guard: fail loudly if the archive no longer yields the base skill, rather than shipping an empty one. Reads the
+    // task's own output file (a lazy Provider, config-cache-safe), so an upstream repackaging surfaces as a build error.
+    val assembledBaseSkill = layout.buildDirectory.file("distribution-skills/xdl-authoring/SKILL.md")
+    doLast {
+        check(assembledBaseSkill.get().asFile.isFile) {
+            "assembled tools/skills has no xdl-authoring/SKILL.md; the xdl-lang archive layout may have changed " +
+                "(expected the base skill at xdl-lang/skills/xdl-authoring/)"
+        }
+    }
 }
 
 // Consumed by the distribution projects to assemble tools/skills.
@@ -124,8 +145,8 @@ configurations.consumable("distributionSkillsElements") {
     }
 }
 
-// `AgentPluginManifestSpec` reads the manifests of the assembled directory, since the marketplace file names
-// `./xdl-lang`, which only that directory holds.
+// `DistributionSkillsLayoutSpec` reads the assembled directory, since the base xdl-authoring skill is unpacked from
+// the archive and only that directory holds the full flat skill set.
 abstract class DistributionSkillsDirectory : CommandLineArgumentProvider {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -149,10 +170,10 @@ tasks.test {
 // costs model usage and time, and its results vary from run to run.
 //
 // A task fails on an error of its harness, such as an absent `claude` or no eval graded, and never on an eval
-// score. The tasks run `claude` and `python3` from the `PATH` of the Gradle daemon. They pass the harnesses the plugin
-// xdl-lang that tools/skills ships, with `--xdl-lang`.
+// score. The tasks run `claude` and `python3` from the `PATH` of the Gradle daemon. They pass the harnesses the base
+// xdl-authoring skill that tools/skills ships, with `--xdl-authoring`.
 
-val xdlLangDir = layout.buildDirectory.dir("distribution-skills/xdl-lang")
+val xdlAuthoringDir = layout.buildDirectory.dir("distribution-skills/xdl-authoring")
 val runEvalsScript = evalsDir.file("evals-harness/run_evals.py")
 val routeEvalScript = evalsDir.file("trigger-evals/route_eval.py")
 
@@ -160,7 +181,7 @@ val behaviorEvals = tasks.register<Exec>("behaviorEvals") {
     group = "verification"
     description = "Run the behavior evals of the two Gradle skills, with the three skills installed (evals-harness/run_evals.py)."
     workingDir = layout.projectDirectory.asFile
-    commandLine("python3", runEvalsScript.asFile.absolutePath, "--skill", "all", "--xdl-lang", xdlLangDir.get().asFile.absolutePath)
+    commandLine("python3", runEvalsScript.asFile.absolutePath, "--skill", "all", "--xdl-authoring", xdlAuthoringDir.get().asFile.absolutePath)
     dependsOn(assembleDistributionSkills)
     // The distribution under test, whose tools/bin holds the programs that the tooling and fixture evals run.
     //
@@ -178,7 +199,7 @@ val routeEvals = tasks.register<Exec>("routeEvals") {
     group = "verification"
     description = "Run the routing (triggering) evals of the three skills (trigger-evals/route_eval.py)."
     workingDir = layout.projectDirectory.asFile
-    commandLine("python3", routeEvalScript.asFile.absolutePath, "--xdl-lang", xdlLangDir.get().asFile.absolutePath)
+    commandLine("python3", routeEvalScript.asFile.absolutePath, "--xdl-authoring", xdlAuthoringDir.get().asFile.absolutePath)
     dependsOn(assembleDistributionSkills)
     outputs.upToDateWhen { false }
 }
@@ -203,11 +224,10 @@ val checkTriggerEvals = tasks.register<Exec>("checkTriggerEvals") {
     commandLine("python3", triggerEvals.file("generate.py").asFile.absolutePath, "--check")
     inputs.file(triggerEvals.file("routing-matrix.json")).withPropertyName("routingMatrix")
     inputs.file(triggerEvals.file("generate.py")).withPropertyName("generator")
-    val gradleSkills = skillsDir.dir("xdl-gradle-lang/skills")
     inputs.files(
         triggerEvals.file("xdl-authoring.trigger-eval.json"),
-        gradleSkills.file("xdl-gradle-authoring/evals/trigger-eval.json"),
-        gradleSkills.file("xdl-gradle-plugin-authoring/evals/trigger-eval.json"),
+        skillsDir.file("xdl-gradle-authoring/evals/trigger-eval.json"),
+        skillsDir.file("xdl-gradle-plugin-authoring/evals/trigger-eval.json"),
     ).withPropertyName("triggerEvals")
 }
 tasks.named("check") { dependsOn(checkTriggerEvals) }

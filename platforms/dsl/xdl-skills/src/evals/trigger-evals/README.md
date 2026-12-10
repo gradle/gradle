@@ -12,10 +12,9 @@ Because they overlap, the main risk is a request reaching the wrong one. So most
 near-misses: a query that belongs to one skill but reads like another.
 
 The eval lives beside the Gradle skills because its near-misses are between all three; with
-`xdl-authoring` alone it would test nothing. It reads the plugin `xdl-lang`, which holds
-`xdl-authoring`, as an input directory: `route_eval.py --xdl-lang <dir>` names it, such as
-`tools/skills/xdl-lang` of a distribution. The two Gradle skills are read from `xdl-gradle-lang` in
-`src/main/skills/` of the project.
+`xdl-authoring` alone it would test nothing. It reads the base `xdl-authoring` skill as an input
+directory: `route_eval.py --xdl-authoring <dir>` names it, such as `tools/skills/xdl-authoring` of a
+distribution. The two Gradle skills are read directly from `src/main/skills/` of the project.
 
 ## Files
 
@@ -23,14 +22,15 @@ The eval lives beside the Gradle skills because its near-misses are between all 
   a `negative_in` list: the skills whose set should include it as a "should not trigger" case. Edit
   queries here.
 - `generate.py` — writes each skill's `trigger-eval.json` from the matrix. It reads nothing from
-  `xdl-lang`.
+  the `xdl-authoring` skill.
   - `python3 generate.py` — regenerate the three files.
   - `python3 generate.py --check` — fail if a generated file no longer matches the matrix. This runs
     inside `./gradlew check` (task `checkTriggerEvals` of `:xdl-skills`).
 - `<skill>/evals/trigger-eval.json` of each Gradle skill, and `xdl-authoring.trigger-eval.json` here
   for `xdl-authoring` — the generated per-skill sets (9–10 positive, 10 negative each), in the format
   the `skill-creator` plugin expects. The set of `xdl-authoring` is here because the generator cannot
-  write into `xdl-lang`, an input. `route_eval.py` does not read these; it reads the matrix directly.
+  write into the `xdl-authoring` skill, an input. `route_eval.py` does not read these; it reads the
+  matrix directly.
 - `route_eval.py` — the routing harness (below).
 
 ## route_eval.py
@@ -40,8 +40,8 @@ and asks which skill should handle each query. It compares the answer to `expect
 table of expected vs. chosen.
 
 ```bash
-python3 route_eval.py --xdl-lang <dir> [RUNS]             # default 3 runs per query, majority vote
-ROUTE_EVAL_MODEL=claude-sonnet-5 python3 route_eval.py --xdl-lang <dir>   # use a different judge model
+python3 route_eval.py --xdl-authoring <dir> [RUNS]             # default 3 runs per query, majority vote
+ROUTE_EVAL_MODEL=claude-sonnet-5 python3 route_eval.py --xdl-authoring <dir>   # use a different judge model
 ```
 
 It reads the descriptions live from each `SKILL.md`. The workflow is: run it, edit a description, run
