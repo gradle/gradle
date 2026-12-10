@@ -57,6 +57,21 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[runtime_and_dsl_changes_10]]
+== Runtime requirements and DSL changes
+
+[[kotlin_dsl_scripts_run_first]]
+=== Kotlin DSL scripts run before Groovy DSL scripts
+
+When a directory contains both a Groovy DSL script and a Kotlin DSL script with the same name, such as `build.gradle` and `build.gradle.kts`, Gradle now runs the Kotlin DSL script and ignores the Groovy DSL script.
+This applies to settings scripts, build scripts, and the `init` script in the Gradle User Home.
+Gradle 9.10.0 <<upgrading_version_9.adoc#kotlin_dsl_script_precedence,deprecated running the Groovy DSL script first>>.
+
+Gradle looks for scripts in this order: `.gradle.kts`, `.gradle`, `.gradle.dcl`.
+Gradle still reports a problem for each directory that contains more than one script with the same name.
+
+To keep running the Groovy DSL script, rename or remove the Kotlin DSL script.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 

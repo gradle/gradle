@@ -17,7 +17,7 @@
 package org.gradle.initialization
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.internal.scripts.ScriptingLanguages
+import spock.lang.Issue
 
 class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
 
@@ -25,29 +25,14 @@ class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
         enableProblemsApiCheck()
     }
 
-
-    /**
-     * If this test breaks, it means a new scripting language has been added.
-     * It's important that this test covers all accepted extensions.
-     *
-     * Please update the tests in this file, and add the new extension to the list below.
-     */
-    def "list of extensions are what we expect"() {
-        ScriptingLanguages.all().collect {it.extension} == [
-            ".gradle",
-            ".gradle.kts",
-            ".gradle.dcl"
-        ]
-    }
-
     def "warns when multiple settings files exist in the same directory"() {
         given:
         // Create multiple settings files
         file("settings.gradle") << """
-            // This is the selected settings file
+            // This file exists but should be ignored
         """
         file("settings.gradle.kts") << """
-            // This file exists but should be ignored
+            // This is the selected settings file
         """
         file("settings.gradle.dcl") << """
             // This file exists but should be ignored
@@ -62,11 +47,11 @@ class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
             definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
             definition.id.displayName == 'Multiple script files in one directory'
             contextualLabel == "Multiple settings script files were found in directory '${testDirectory}'"
-            details.contains("Selected 'settings.gradle'")
-            details.contains("ignoring 'settings.gradle.kts'")
+            details.contains("Selected 'settings.gradle.kts'")
+            details.contains("ignoring 'settings.gradle', 'settings.gradle.dcl'")
             solutions.size() == 1
             def solution = solutions[0]
-            solution.contains("Delete the files 'settings.gradle.kts'")
+            solution.contains("Delete the files 'settings.gradle', 'settings.gradle.dcl'")
             solution.contains("in directory '${testDirectory}'")
         }
     }
@@ -107,18 +92,16 @@ class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
             definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
             definition.id.displayName == 'Multiple script files in one directory'
             contextualLabel == "Multiple settings script files were found in directory '${testDirectory}'"
-            details.contains("Selected 'settings.gradle'")
-            details.contains("'settings.gradle.kts'")
-            details.contains("'settings.gradle.dcl'")
+            details.contains("Selected 'settings.gradle.kts'")
+            details.contains("ignoring 'settings.gradle', 'settings.gradle.dcl'")
             solutions.size() == 1
             def solution = solutions[0]
-            solution.contains("Delete the files")
-            solution.contains("'settings.gradle.kts'")
-            solution.contains("'settings.gradle.dcl'")
+            solution.contains("Delete the files 'settings.gradle', 'settings.gradle.dcl'")
         }
     }
 
-    def "uses the selected settings file (Groovy over Kotlin)"() {
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "uses the selected settings file (Kotlin over Groovy)"() {
         given:
         file("settings.gradle") << """
             rootProject.name = 'from-groovy'
@@ -139,7 +122,7 @@ class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
         succeeds('checkName')
 
         then:
-        outputContains('Root project name: from-groovy')
+        outputContains('Root project name: from-kotlin')
 
         and:
         // Still reports the problem
@@ -176,30 +159,8 @@ class MultipleSettingsFilesIntegrationTest extends AbstractIntegrationSpec {
             definition.id.displayName == 'Multiple script files in one directory'
             contextualLabel.contains("Multiple settings script files were found in directory")
             contextualLabel.contains("included")
-            details.contains("Selected 'settings.gradle'")
-            details.contains("ignoring 'settings.gradle.kts'")
-        }
-    }
-
-    def "warns even when only using Kotlin settings file in practice"() {
-        given:
-        // Create settings.gradle but make it invalid
-        file("settings.gradle") << """
-            // This file exists but we'll verify Groovy is selected
-            rootProject.name = 'from-groovy'
-        """
-        file("settings.gradle.kts") << """
-            rootProject.name = "from-kotlin"
-        """
-
-        when:
-        succeeds('help')
-
-        then:
-        // Even though Kotlin file might work fine, if both exist, a warning should be shown
-        verifyAll(receivedProblem) {
-            definition.id.fqid == 'Gradle:Build Definition:Multiple script files in one directory'
-            details.contains("Selected 'settings.gradle'")
+            details.contains("Selected 'settings.gradle.kts'")
+            details.contains("ignoring 'settings.gradle'")
         }
     }
 }

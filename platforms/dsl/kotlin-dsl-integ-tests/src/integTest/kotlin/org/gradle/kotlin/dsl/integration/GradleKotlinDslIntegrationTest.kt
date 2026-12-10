@@ -447,6 +447,7 @@ class GradleKotlinDslIntegrationTest : AbstractKotlinIntegrationTest() {
     @Test
     fun `build with groovy settings and kotlin-dsl build script succeeds`() {
 
+        existing("settings.gradle.kts").delete()
         withFile(
             "settings.gradle",
             """

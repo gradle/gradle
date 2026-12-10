@@ -187,6 +187,25 @@ try {
         c > b
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/34110")
+    def "runs init.gradle.kts when user home dir also contains init.gradle"() {
+        given:
+        executer.requireOwnGradleUserHomeDir()
+        executer.gradleUserHomeDir.file("init.gradle") << """
+            println("init from Groovy")
+        """
+        executer.gradleUserHomeDir.file("init.gradle.kts") << """
+            println("init from Kotlin")
+        """
+
+        when:
+        run()
+
+        then:
+        outputContains("init from Kotlin")
+        outputDoesNotContain("init from Groovy")
+    }
+
     def "init script can inject configuration into the root project and all projects"() {
         given:
         createDirs("a", "b")
