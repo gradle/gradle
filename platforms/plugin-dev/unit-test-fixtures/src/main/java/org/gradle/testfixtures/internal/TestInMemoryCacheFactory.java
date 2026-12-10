@@ -129,7 +129,9 @@ public class TestInMemoryCacheFactory implements CacheFactory {
         @Override
         public <K, V> IndexedCache<K, V> createIndexedCache(IndexedCacheParameters<K, V> parameters) {
             assertNotClosed();
-            return createIndexedCache(parameters.getCacheName(), parameters.getValueSerializer());
+            // Each on-disk format has its own file.
+            String name = parameters.isLegacyFormat() ? parameters.getCacheName() + " (legacy format)" : parameters.getCacheName();
+            return createIndexedCache(name, parameters.getValueSerializer());
         }
 
         private <K, V> IndexedCache<K, V> createIndexedCache(String name, Serializer<V> valueSerializer) {

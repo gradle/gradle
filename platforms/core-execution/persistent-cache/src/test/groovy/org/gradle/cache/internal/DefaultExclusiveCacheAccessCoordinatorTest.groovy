@@ -24,12 +24,13 @@ import org.gradle.cache.FileLockReleasedSignal
 import org.gradle.cache.IndexedCacheParameters
 import org.gradle.cache.LockOptions
 import org.gradle.cache.MultiProcessSafeIndexedCache
-import org.gradle.cache.internal.btree.BTreePersistentIndexedCache
+import org.gradle.cache.internal.indexed.PersistentIndexedCache
 import org.gradle.internal.serialize.BaseSerializerFactory
-import org.gradle.internal.serialize.Serializer
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.cache.LockTimeoutException
 import org.junit.Rule
+import spock.util.environment.RestoreSystemProperties
 
 import java.util.function.Consumer
 import java.util.function.Supplier
@@ -52,12 +53,18 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
     final File lockFile = tmpDir.file('lock.bin')
     final File cacheDir = tmpDir.file('caches')
     final FileLock lock = Mock()
-    final BTreePersistentIndexedCache<String, Integer> backingCache = Mock()
+    final PersistentIndexedCache<String, Integer> backingCache = Mock()
+    IndexedCacheFormat createdFormat
+    File createdFile
+    IndexedCacheParameters<?, ?> createdParameters
 
     private DefaultCacheCoordinator newAccess(FileLockManager.LockMode lockMode = OnDemand) {
         new DefaultCacheCoordinator("<display-name>", lockFile, mode(lockMode), cacheDir, lockManager, initializationAction, cleanupExecutor, executorFactory) {
             @Override
-            <K, V> BTreePersistentIndexedCache<K, V> doCreateCache(File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
+            <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, IndexedCacheParameters<K, V> cacheParameters) {
+                createdFormat = format
+                createdFile = cacheFile
+                createdParameters = cacheParameters
                 return backingCache
             }
         }
@@ -768,7 +775,10 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         accessType << [OnDemand, OnDemandEagerRelease]
     }
 
+    @RestoreSystemProperties
     def "releases file lock before running cleanup"() {
+        // A LogHash cache would take the lock again after cleanup to compact.
+        setEngineProperty("btree")
         def access = newAccess(accessType)
 
         given:
@@ -901,5 +911,338 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
 
         cleanup:
         access?.close()
+    }
+
+    @RestoreSystemProperties
+    def "stores indexed cache in #fileName when engine property is #engine"() {
+        given:
+        setEngineProperty(engine)
+        def access = newAccess(None)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+
+        when:
+        access.useCache { cache.getIfPresent("key") }
+
+        then:
+        createdFormat == format
+        createdFile == new File(cacheDir, fileName)
+
+        cleanup:
+        access?.close()
+
+        where:
+        engine    | format                      | fileName
+        null      | IndexedCacheFormat.LOG_HASH | "cache.v2.bin"
+        "loghash" | IndexedCacheFormat.LOG_HASH | "cache.v2.bin"
+        "btree"   | IndexedCacheFormat.BTREE    | "cache.bin"
+        "BTree"   | IndexedCacheFormat.LOG_HASH | "cache.v2.bin"
+        "unknown" | IndexedCacheFormat.LOG_HASH | "cache.v2.bin"
+    }
+
+    @RestoreSystemProperties
+    def "reads engine property when the coordinator is created"() {
+        given:
+        setEngineProperty("btree")
+        def access = newAccess(None)
+        setEngineProperty(null)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+
+        when:
+        access.useCache { cache.getIfPresent("key") }
+
+        then:
+        createdFormat == IndexedCacheFormat.BTREE
+        createdFile == new File(cacheDir, "cache.bin")
+
+        cleanup:
+        access?.close()
+    }
+
+    @RestoreSystemProperties
+    def "cache exists only when the file of the selected format exists (engine #engine, file #existingFile)"() {
+        given:
+        setEngineProperty(engine)
+        cacheDir.mkdirs()
+        new File(cacheDir, existingFile).createNewFile()
+        def access = newAccess(None)
+
+        expect:
+        access.cacheExists(IndexedCacheParameters.of('cache', String.class, Integer.class)) == exists
+
+        where:
+        engine  | existingFile   | exists
+        null    | "cache.v2.bin" | true
+        null    | "cache.bin"    | false
+        "btree" | "cache.bin"    | true
+        "btree" | "cache.v2.bin" | false
+    }
+
+    def "cleanup compacts LogHash caches under the file lock when lock mode is #lockMode"() {
+        given:
+        def insideWriteFile = false
+        def compactedInsideWriteFile = false
+        def access = openWithUsedCache(lockMode) { Runnable r ->
+            insideWriteFile = true
+            try {
+                r.run()
+            } finally {
+                insideWriteFile = false
+            }
+        }
+
+        when:
+        access.cleanup()
+
+        then:
+        1 * backingCache.compact() >> { compactedInsideWriteFile = insideWriteFile }
+        compactedInsideWriteFile
+
+        where:
+        lockMode << [Exclusive, OnDemand, OnDemandEagerRelease]
+    }
+
+    @RestoreSystemProperties
+    def "cleanup neither compacts nor takes the file lock when no indexed cache is in the LogHash format"() {
+        given:
+        setEngineProperty("btree")
+        def access = openWithUsedCache(OnDemandEagerRelease)
+
+        when:
+        access.cleanup()
+
+        then:
+        0 * lockManager.lock(*_)
+        0 * backingCache.compact()
+    }
+
+    def "cleanup does not compact indexed caches when lock mode is none"() {
+        given:
+        def access = newAccess(None)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+        access.useCache { cache.put("key", 1) }
+
+        when:
+        access.cleanup()
+
+        then:
+        0 * backingCache.compact()
+    }
+
+    def "close does not compact indexed caches when lock mode is #lockMode"() {
+        given:
+        def access = openWithUsedCache(lockMode)
+
+        when:
+        access.close()
+
+        then:
+        0 * backingCache.compact()
+
+        where:
+        lockMode << [Exclusive, OnDemand, OnDemandEagerRelease]
+    }
+
+    def "swallows compaction failure in cleanup and close releases the lock when lock mode is #lockMode"() {
+        given:
+        def access = openWithUsedCache(lockMode)
+
+        when:
+        access.cleanup()
+        access.close()
+
+        then:
+        noExceptionThrown()
+        1 * backingCache.compact() >> { throw new RuntimeException("broken") }
+        1 * lock.close()
+        access.owner == null
+
+        where:
+        lockMode << [Exclusive, OnDemand]
+    }
+
+    def "swallows a lock timeout while acquiring the lock for compaction in cleanup"() {
+        given:
+        def access = openWithUsedCache(OnDemandEagerRelease)
+
+        when:
+        access.cleanup()
+        access.close()
+
+        then:
+        noExceptionThrown()
+        1 * lockManager.lock(lockFile, mode(Exclusive), "<display-name>", "", _) >> { throw new LockTimeoutException("timeout", lockFile) }
+        0 * backingCache.compact()
+        access.owner == null
+    }
+
+    def "cleanup does not wait for the file lock to compact when lock mode is OnDemand and another process took the lock"() {
+        given:
+        Consumer contendedAction
+        lockManager.lock(lockFile, mode(Exclusive), "<display-name>", "", _) >> {
+            File target, LockOptions options, String targetDisplayName, String operationDisplayName, Consumer<FileLockReleasedSignal> whenContended -> contendedAction = whenContended; return lock }
+        lock.getState() >> Stub(FileLock.State)
+        lock.writeFile(_) >> { Runnable r -> r.run() }
+        def access = newAccess(OnDemand)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+        access.useCache { cache.put("key", 1) }
+        contendedAction.accept({} as FileLockReleasedSignal)
+
+        when:
+        access.cleanup()
+        access.close()
+
+        then:
+        0 * lockManager._
+        0 * backingCache.compact()
+        access.owner == null
+    }
+
+    def "passes the expiry of unused entries to the engine"() {
+        given:
+        def access = newAccess(None)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class).withUnusedEntryExpiry(30))
+
+        when:
+        access.useCache { cache.getIfPresent("key") }
+
+        then:
+        createdParameters.unusedEntryExpiryDays == 30
+
+        when:
+        access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+
+        then:
+        def e = thrown(DefaultCacheCoordinator.InvalidCacheReuseException)
+        e.message.contains("Requested expiry of unused entries (0 days) doesn't match current expiry (30 days)")
+
+        cleanup:
+        access?.close()
+    }
+
+    def "a cache keeps entries unless it asks for expiry"() {
+        expect:
+        IndexedCacheParameters.of('cache', String.class, Integer.class).unusedEntryExpiryDays == 0
+        IndexedCacheParameters.of('cache', String.class, Integer.class).withUnusedEntryExpiry(7).withLegacyFormat().unusedEntryExpiryDays == 7
+    }
+
+    def "keeps a cache in the default and in the legacy format side by side"() {
+        given:
+        def createdFiles = []
+        def access = new DefaultCacheCoordinator("<display-name>", lockFile, mode(None), cacheDir, lockManager, initializationAction, cleanupExecutor, executorFactory) {
+            @Override
+            <K, V> PersistentIndexedCache<K, V> doCreateCache(IndexedCacheFormat format, File cacheFile, IndexedCacheParameters<K, V> cacheParameters) {
+                createdFiles << cacheFile
+                return backingCache
+            }
+        }
+        access.open()
+        def parameters = IndexedCacheParameters.of('cache', String.class, Integer.class)
+
+        when:
+        def cache = access.newCache(parameters)
+        def legacy = access.newCache(parameters.withLegacyFormat())
+
+        then:
+        !cache.is(legacy)
+        access.newCache(parameters).is(cache)
+        access.newCache(parameters.withLegacyFormat()).is(legacy)
+
+        when:
+        access.useCache {
+            cache.getIfPresent("key")
+            legacy.getIfPresent("key")
+        }
+
+        then:
+        createdFiles == [new File(cacheDir, "cache.v2.bin"), new File(cacheDir, "cache.bin")]
+
+        cleanup:
+        access?.close()
+    }
+
+    def "legacy format request is best effort"() {
+        given:
+        def access = newAccess(None)
+        access.open()
+        def legacy = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class).withLegacyFormat())
+
+        when:
+        access.useCache {
+            legacy.put("key", 1)
+            legacy.getIfPresent("key")
+            legacy.remove("key")
+        }
+
+        then:
+        noExceptionThrown()
+        1 * backingCache.put("key", 1) >> { throw new RuntimeException("broken") }
+        0 * backingCache.get(_)
+        0 * backingCache.remove(_)
+
+        cleanup:
+        access?.close()
+    }
+
+    @RestoreSystemProperties
+    def "default and legacy format requests share one cache when the rollback switch selects the legacy format"() {
+        given:
+        setEngineProperty("btree")
+        def access = newAccess(None)
+        access.open()
+        def parameters = IndexedCacheParameters.of('cache', String.class, Integer.class)
+
+        when:
+        def cache = access.newCache(parameters)
+        def legacy = access.newCache(parameters.withLegacyFormat())
+        access.useCache { legacy.put("key", 1) }
+
+        then:
+        legacy.is(cache)
+        createdFormat == IndexedCacheFormat.BTREE
+        createdFile == new File(cacheDir, "cache.bin")
+        1 * backingCache.put("key", 1) >> { throw new RuntimeException("broken") }
+        thrown(RuntimeException)
+
+        cleanup:
+        access?.close()
+    }
+
+    @RestoreSystemProperties
+    def "legacy cache exists when its file exists (engine #engine)"() {
+        given:
+        setEngineProperty(engine)
+        cacheDir.mkdirs()
+        new File(cacheDir, "cache.bin").createNewFile()
+        def access = newAccess(None)
+
+        expect:
+        access.cacheExists(IndexedCacheParameters.of('cache', String.class, Integer.class).withLegacyFormat())
+
+        where:
+        engine << [null, "btree"]
+    }
+
+    private DefaultCacheCoordinator openWithUsedCache(FileLockManager.LockMode lockMode, Closure writeFile = { Runnable r -> r.run() }) {
+        lockManager.lock(lockFile, mode(Exclusive), "<display-name>", "", _) >> lock
+        lock.getState() >> Stub(FileLock.State)
+        lock.writeFile(_) >> { Runnable r -> writeFile.call(r) }
+        def access = newAccess(lockMode)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+        access.useCache { cache.put("key", 1) }
+        return access
+    }
+
+    private static void setEngineProperty(String engine) {
+        if (engine == null) {
+            System.clearProperty(IndexedCacheFormat.ENGINE_PROPERTY)
+        } else {
+            System.setProperty(IndexedCacheFormat.ENGINE_PROPERTY, engine)
+        }
     }
 }

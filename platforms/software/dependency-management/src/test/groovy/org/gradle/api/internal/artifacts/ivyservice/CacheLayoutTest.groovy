@@ -54,7 +54,7 @@ class CacheLayoutTest extends Specification {
 
         then:
         // If you change the value here, update the docs in dependency_resolution.adoc#sub:cache_copy
-        def expectedVersion = 109
+        def expectedVersion = 110
         cacheLayout.name == 'metadata'
         cacheLayout.key == "metadata-2.${expectedVersion}"
         cacheLayout.version == CacheVersion.parse("2.${expectedVersion}")
@@ -75,5 +75,8 @@ class CacheLayoutTest extends Specification {
         cacheLayout.versionMapping.getVersionUsedBy(GradleVersion.version("8.0")).get() == CacheVersion.parse("2.100")
         cacheLayout.versionMapping.getVersionUsedBy(GradleVersion.version("9.8")).get() == CacheVersion.parse("2.107")
         cacheLayout.versionMapping.getVersionUsedBy(GradleVersion.version("9.10.0-rc-1")).get() == CacheVersion.parse("2.109")
+        cacheLayout.versionMapping.getVersionUsedBy(GradleVersion.version("9.10.0")).get() == CacheVersion.parse("2.109")
+        cacheLayout.versionMapping.getVersionUsedBy(GradleVersion.version("10.0.0-rc-1")).get() == CacheVersion.parse("2.110")
+        cacheLayout.versionMapping.getVersionUsedBy(GradleVersion.version("10.0.0")).get() == CacheVersion.parse("2.110")
     }
 }

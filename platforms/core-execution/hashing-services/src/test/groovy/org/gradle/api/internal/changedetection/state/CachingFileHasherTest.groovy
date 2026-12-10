@@ -45,7 +45,20 @@ class CachingFileHasherTest extends Specification {
     def setup() {
         file.write("some-content")
         1 * cacheAccess.createIndexedCache({ it.cacheName == "fileHashes"  }, _, _) >> cache
-        hasher = new CachingFileHasher(target, cacheAccess, new StringInterner(), timeStampInspector, "fileHashes", fileSystem, 1000, statisticsCollector)
+        hasher = new CachingFileHasher(target, cacheAccess, new StringInterner(), timeStampInspector, "fileHashes", false, fileSystem, 1000, statisticsCollector)
+    }
+
+    def "asks for expiry of unused entries when told to"() {
+        when:
+        new CachingFileHasher(target, cacheAccess, new StringInterner(), timeStampInspector, "fileHashes", expireUnusedEntries, fileSystem, 1000, statisticsCollector)
+
+        then:
+        1 * cacheAccess.createIndexedCache({ it.unusedEntryExpiryDays == expiryDays }, 1000, true) >> cache
+
+        where:
+        expireUnusedEntries | expiryDays
+        true                | 30
+        false               | 0
     }
 
     def "hashes file when hash not cached"() {
