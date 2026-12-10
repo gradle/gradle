@@ -74,6 +74,20 @@ class ProjectAccessorsAvoidanceIntegrationTest : AbstractCompileAvoidanceIntegra
         }
     }
 
+    @Test
+    fun `regenerates project accessors when only an annotation of a Java buildSrc type changes`() {
+        withJavaExtensionInBuildSrc()
+        withUniqueScript(scriptUsingExtension)
+        configureProjectRecordingAccessorGeneration()
+
+        withJavaExtensionInBuildSrc(classAnnotations = "@Deprecated")
+        executer.noDeprecationChecks()
+        configureProjectRecordingAccessorGeneration().run {
+            assertTrue(accessorGenerations.any { it.executed() }, "Expected accessors to be regenerated, but all were reused: $accessorGenerations")
+            assertThat(output, containsString("'val Project.myExtension: Foo' is deprecated. Deprecated in Java."))
+        }
+    }
+
     private
     val scriptUsingExtension = """
         plugins {
@@ -92,6 +106,19 @@ class ProjectAccessorsAvoidanceIntegrationTest : AbstractCompileAvoidanceIntegra
             """
             $extensionBody
             companion object { const val CACHE_BUSTER = "$cacheBuster" }
+            """,
+            classAnnotations
+        )
+        withFile("buildSrc/src/main/kotlin/my-plugin.gradle.kts", """extensions.add("myExtension", $extensionType())""")
+    }
+
+    private
+    fun withJavaExtensionInBuildSrc(classAnnotations: String = "") {
+        withKotlinDslPluginInBuildSrc()
+        val extensionType = givenJavaClassInBuildSrcContains(
+            """
+            public String greeting() { return "foo"; }
+            public static final String CACHE_BUSTER = "$cacheBuster";
             """,
             classAnnotations
         )
