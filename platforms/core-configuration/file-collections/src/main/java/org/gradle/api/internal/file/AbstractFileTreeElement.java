@@ -29,6 +29,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
 
 public abstract class AbstractFileTreeElement implements FileTreeElement {
     private final Chmod chmod;
@@ -76,6 +77,7 @@ public abstract class AbstractFileTreeElement implements FileTreeElement {
     public boolean copyTo(File target) {
         validateTimeStamps();
         try {
+            removeStaleTargetWithDifferentType(target);
             if (isDirectory()) {
                 GFileUtils.mkdirs(target);
             } else {
@@ -86,6 +88,28 @@ public abstract class AbstractFileTreeElement implements FileTreeElement {
             return true;
         } catch (Exception e) {
             throw new CopyFileElementException(String.format("Could not copy %s to '%s'.", getDisplayName(), target), e);
+        }
+    }
+
+    /**
+     * Deletes a stale destination whose type does not match this element, e.g. when a
+     * copy source changed from a file to a directory (or the other way around) since
+     * the previous build. Without this, creating the directory or opening the file
+     * fails with a raw {@link IOException} and only deleting the output recovers.
+     */
+    private void removeStaleTargetWithDifferentType(File target) throws IOException {
+        if (Files.isSymbolicLink(target.toPath())) {
+            // Never follow the link: remove it if it does not already point to
+            // something of the type being copied.
+            if (isDirectory() != target.isDirectory()) {
+                Files.delete(target.toPath());
+            }
+        } else if (isDirectory()) {
+            if (target.exists() && !target.isDirectory()) {
+                GFileUtils.forceDelete(target);
+            }
+        } else if (target.isDirectory()) {
+            GFileUtils.deleteDirectory(target);
         }
     }
 

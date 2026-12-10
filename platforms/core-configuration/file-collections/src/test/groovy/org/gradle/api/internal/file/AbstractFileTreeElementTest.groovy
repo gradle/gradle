@@ -51,6 +51,32 @@ class AbstractFileTreeElementTest extends AbstractProjectBuilderSpec {
         dest.getText() == "content"
     }
 
+    def canCopyFileOverExistingDirectory() {
+        given:
+        def src = writeToFile("src", "content")
+        def dest = temporaryFolder.file("dest").createDir()
+        dest.file("child.txt").write("stale")
+
+        when:
+        new TestFileTreeElement(src, chmod).copyTo(dest)
+
+        then:
+        dest.assertIsFile()
+        dest.getText() == "content"
+    }
+
+    def canCopyDirectoryOverExistingFile() {
+        given:
+        def src = temporaryFolder.file("src").createDir()
+        def dest = writeToFile("dest", "stale")
+
+        when:
+        new TestFileTreeElement(src, chmod).copyTo(dest)
+
+        then:
+        dest.assertIsDir()
+    }
+
     def copiedFileHasExpectedPermissions() throws Exception {
         given:
         def src = writeToFile("src", "")
