@@ -146,10 +146,7 @@ class WorkerExecutorIntegrationTest extends AbstractWorkerExecutorIntegrationTes
     def "can use work actions from multiple projects when running with --parallel"() {
         createDirs("project1", "project2", "project3", "project4", "project5")
         settingsFile """
-            import javax.inject.Inject
-            import org.gradle.workers.WorkAction
             import org.gradle.workers.WorkParameters
-            import org.gradle.workers.WorkerExecutor
 
             include('project1')
             include('project2')

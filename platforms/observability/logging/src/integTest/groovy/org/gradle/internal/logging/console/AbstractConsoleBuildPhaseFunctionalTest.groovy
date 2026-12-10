@@ -372,7 +372,6 @@ abstract class AbstractConsoleBuildPhaseFunctionalTest extends AbstractConsoleGr
     }
 
     def setupTransformBuild() {
-        createDirs("lib", "util")
         settingsFile """
             include 'lib'
             include 'util'

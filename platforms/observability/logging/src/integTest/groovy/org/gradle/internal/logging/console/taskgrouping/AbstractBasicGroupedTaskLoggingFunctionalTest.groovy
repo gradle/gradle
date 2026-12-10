@@ -35,7 +35,6 @@ abstract class AbstractBasicGroupedTaskLoggingFunctionalTest extends AbstractCon
         server.start()
 
         given:
-        createDirs("1", "2", "3")
         settingsFile "include '1', '2', '3'"
 
         ['1', '2', '3'].each {
@@ -147,7 +146,6 @@ abstract class AbstractBasicGroupedTaskLoggingFunctionalTest extends AbstractCon
         server.start()
 
         given:
-        createDirs("1", "2", "3")
         settingsFile "include '1', '2', '3'"
 
         ['1', '2', '3'].each {

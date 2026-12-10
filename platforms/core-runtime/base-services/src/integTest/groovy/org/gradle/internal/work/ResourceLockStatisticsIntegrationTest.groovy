@@ -21,7 +21,6 @@ import org.gradle.internal.operations.DefaultBuildOperationsParameters
 
 class ResourceLockStatisticsIntegrationTest extends AbstractIntegrationSpec {
     def "displays resource lock statistics after build finishes"() {
-        createDirs("child")
         settingsFile """
             include ':child'
         """
