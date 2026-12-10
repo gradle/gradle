@@ -138,6 +138,61 @@ task deleteCacheFiles(type: Delete) {
         file('b/build/testproject-1.0.jar').assertIsCopyOf(module2.jarFile)
     }
 
+    void "in-memory cache entries are segregated between different repositories within a build"() {
+        given:
+        def repo1 = ivyHttpRepo('ivy-repo-a')
+        def module1 = repo1.module('org.gradle', 'testproject', '1.0').publish()
+        def repo2 = ivyHttpRepo('ivy-repo-b')
+        def module2 = repo2.module('org.gradle', 'testproject', '1.0').publishWithChangedContent()
+
+        and:
+        settingsFile << "include 'a','b'"
+        def header = """
+            configurations {
+                test
+            }
+            dependencies {
+                test "org.gradle:testproject:1.0"
+            }
+            task retrieve(type: Sync) {
+                into 'build'
+                from configurations.test
+            }
+        """
+
+        file("a/build.gradle") << """
+            $header
+            repositories {
+                ivy { url = "${repo1.uri}" }
+            }
+            configurations.test.files
+        """
+
+        file("b/build.gradle") << """
+            $header
+            repositories {
+                ivy { url = "${repo2.uri}" }
+            }
+        """
+
+        when:
+        module1.ivy.expectGet()
+        module1.jar.expectGet()
+        module2.ivy.expectHead()
+        module2.ivy.sha1.expectGet()
+        module2.ivy.expectGet()
+        module2.jar.expectHead()
+        module2.jar.sha1.expectGet()
+        module2.jar.expectGet()
+
+        then:
+        succeeds 'retrieve'
+
+        and:
+        file('a/build/testproject-1.0.jar').assertIsCopyOf(module1.jarFile)
+        file('b/build/testproject-1.0.jar').assertIsCopyOf(module2.jarFile)
+    }
+
     def 'dependency cache can be relocated'() {
         given:
         def module = ivyHttpRepo.module('group', 'projectA', '1.2').publish()
