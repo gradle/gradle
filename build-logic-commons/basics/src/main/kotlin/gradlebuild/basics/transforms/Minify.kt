@@ -182,8 +182,12 @@ abstract class Minify : TransformAction<Minify.Parameters> {
                 }
             }
         }
+        // Parallel transforms can race to write the library, and on Windows a rename does not replace an existing file
         if (!partial.renameTo(library)) {
-            error("Minification: could not move the class library of the current JVM to $library")
+            partial.delete()
+            if (!library.isFile) {
+                error("Minification: could not move the class library of the current JVM to $library")
+            }
         }
         return library
     }
