@@ -15,6 +15,6 @@
  */
 
 /**
- * A {@link org.gradle.api.Plugin} for generating IDEA files.
+ * A {@link org.gradle.api.Plugin} for configuring how IntelliJ IDEA imports the build.
  */
 package org.gradle.plugins.ide.idea;

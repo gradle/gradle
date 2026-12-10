@@ -304,16 +304,9 @@ Note that Zinc's Nailgun based daemon mode is not supported.
 [[sec:eclipse_integration]]
 == Eclipse Integration
 
-When the Eclipse plugin encounters a Scala project, it adds additional configuration for Scala tooling. Specifically, the plugin adds a Scala nature and dependency container to the generated Eclipse metadata.
+When the Eclipse plugin encounters a Scala project, it adds a Scala nature, a Scala builder and the Scala classpath container to the Eclipse model. Buildship uses this model when it imports the project.
 
 [[sec:intellij_idea_integration]]
 == IntelliJ IDEA Integration
 
-When the IDEA plugin encounters a Scala project, it adds additional configuration to make the project work with IDEA out of the box. Specifically, the plugin adds a Scala SDK (IntelliJ IDEA 14+) and a Scala compiler library that matches the Scala version on the project's class path. The Scala plugin is backwards compatible with earlier versions of IntelliJ IDEA and it is possible to add a Scala facet instead of the default Scala SDK by configuring `targetVersion` on link:{groovyDslPath}/org.gradle.plugins.ide.idea.model.IdeaModel.html[IdeaModel].
-
-====
-include::sample[dir="snippets/reference/platforms/jvm/ideaTargetVersion/kotlin",files="build.gradle.kts[tags=scala-idea-target-version]"]
-include::sample[dir="snippets/reference/platforms/jvm/ideaTargetVersion/groovy",files="build.gradle[tags=scala-idea-target-version]"]
-====
-
-NOTE: The `targetVersion` property on `IdeaModel` is deprecated and will be removed in Gradle 10.
+The IDEA plugin does not add Scala-specific configuration. When IntelliJ IDEA imports the build, its Scala plugin sets up the Scala SDK.

@@ -98,7 +98,7 @@ abstract class AbstractSmokeTest extends Specification {
         static newNode = SMOKE_TESTED_PLUGINS.get("com.github.node-gradle.node")
         static ktlint = SMOKE_TESTED_PLUGINS.get("org.jlleitschuh.gradle.ktlint")
         static ktlintIdea = SMOKE_TESTED_PLUGINS.get("org.jlleitschuh.gradle.ktlint-idea")
-        static avro = SMOKE_TESTED_PLUGINS.get("com.github.davidmc24.gradle.plugin.avro")
+        static avro = SMOKE_TESTED_PLUGINS.get("eu.eventloopsoftware.avro-gradle-plugin")
         static nohttp = SMOKE_TESTED_PLUGINS.get("io.spring.nohttp")
         static jenkinsJpi = SMOKE_TESTED_PLUGINS.get("org.jenkins-ci.jpi")
         static paparazzi = SMOKE_TESTED_PLUGINS.get("app.cash.paparazzi")

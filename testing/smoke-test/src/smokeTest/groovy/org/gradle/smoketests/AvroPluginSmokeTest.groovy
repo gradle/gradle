@@ -16,11 +16,12 @@
 
 package org.gradle.smoketests
 
+// TODO(eclipse/idea): fails now, no author to pester for a fix... delete?
 class AvroPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
     @Override
     Map<String, Versions> getPluginsToValidate() {
         [
-            'com.github.davidmc24.gradle.plugin.avro': TestedVersions.avro,
+            'eu.eventloopsoftware.avro-gradle-plugin': TestedVersions.avro,
         ]
     }
 

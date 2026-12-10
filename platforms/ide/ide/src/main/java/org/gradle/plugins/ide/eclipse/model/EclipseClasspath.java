@@ -45,8 +45,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The build path settings for the generated Eclipse project. Used by the
- * {@link org.gradle.plugins.ide.eclipse.GenerateEclipseClasspath} task to generate an Eclipse .classpath file.
+ * The build path settings for the Eclipse project, surfaced to the IDE through the Tooling API models.
  * <p>
  * The following example demonstrates the various configuration options.
  * Keep in mind that all properties have sensible defaults; only configure them explicitly
@@ -64,7 +63,7 @@ import java.util.Set;
  * }
  *
  * eclipse {
- *   //if you want parts of paths in resulting file to be replaced by variables (files):
+ *   //if you want parts of paths in the classpath to be replaced by variables (files):
  *   pathVariables 'GRADLE_HOME': file('/best/software/gradle'), 'TOMCAT_HOME': file('../tomcat')
  *
  *   classpath {
@@ -96,15 +95,14 @@ import java.util.Set;
  * }
  * </pre>
  *
- * For tackling edge cases, users can perform advanced configuration on the resulting XML file.
- * It is also possible to affect the way that the Eclipse plugin merges the existing configuration
+ * For tackling edge cases, users can perform advanced configuration on the classpath model
  * via beforeMerged and whenMerged closures.
  * <p>
  * The beforeMerged and whenMerged closures receive a {@link Classpath} object.
  * <p>
  * Examples of advanced configuration:
  *
- * <pre class='autoTestedWithDeprecations'>
+ * <pre class='autoTested'>
  * plugins {
  *     id 'java'
  *     id 'eclipse'
@@ -113,20 +111,13 @@ import java.util.Set;
  * eclipse {
  *   classpath {
  *     file {
- *       //if you want to mess with the resulting XML in whatever way you fancy
- *       withXml {
- *         def node = it.asNode()
- *         node.appendNode('xml', 'is what I love')
- *       }
- *
- *       //closure executed after .classpath content is loaded from existing file
- *       //but before gradle build information is merged
+ *       //closure executed on the empty model
+ *       //before gradle build information is merged
  *       beforeMerged { classpath -&gt;
  *         //you can tinker with the {@link Classpath} here
  *       }
  *
- *       //closure executed after .classpath content is loaded from existing file
- *       //and after gradle build information is merged
+ *       //closure executed after gradle build information is merged
  *       whenMerged { classpath -&gt;
  *         //you can tinker with the {@link Classpath} here
  *       }
@@ -405,8 +396,7 @@ public abstract class EclipseClasspath {
     }
 
     /**
-     * Enables advanced configuration like tinkering with the output XML or affecting the way
-     * that the contents of an existing .classpath file is merged with Gradle build information.
+     * Enables advanced configuration of the classpath model through the beforeMerged{} and whenMerged{} closures.
      * The object passed to the whenMerged{} and beforeMerged{} closures is of type {@link Classpath}.
      * <p>
      * See {@link EclipseProject} for an example.
@@ -417,8 +407,7 @@ public abstract class EclipseClasspath {
     }
 
     /**
-     * Enables advanced configuration like tinkering with the output XML or affecting the way
-     * that the contents of an existing .classpath file is merged with Gradle build information.
+     * Enables advanced configuration of the classpath model through the beforeMerged{} and whenMerged{} closures.
      * The object passed to the whenMerged{} and beforeMerged{} closures is of type {@link Classpath}.
      * <p>
      * See {@link EclipseProject} for an example.

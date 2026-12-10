@@ -21,6 +21,8 @@ import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 
 @Requires(JdkVersionTestPreconditions.Jdk25OrLater)
+// TODO(eclipse/idea): fails now, pester author to fix
+//  https://github.com/micronaut-projects/micronaut-gradle-plugin/pull/1264#issuecomment-7510818545
 class MicronautPluginsSmokeTest extends AbstractPluginValidatingSmokeTest {
     @Override
     String getBuildScriptConfigurationForValidation() {

@@ -86,6 +86,38 @@ This removes:
 The property had no effect for any supported PMD version, since PMD 5.0 and later infer the language version from the rule sets.
 Remove any `targetJdk` configuration from your build.
 
+[[ide_task_removal]]
+=== Removal of the file generation tasks of IDE plugins
+
+The file generation tasks of the <<idea_plugin.adoc#idea_plugin,`idea`>> and <<eclipse_plugin.adoc#eclipse_plugin,`eclipse`>> plugins were <<upgrading_version_9.adoc#ide_task_deprecation,deprecated in Gradle 9.6.0>> and are now removed.
+All modern IDEs import Gradle projects through their built-in Gradle integration (IntelliJ IDEA's Gradle import, Eclipse Buildship), which does not use these generated files.
+
+The removed tasks are:
+
+* `idea` / `ideaProject` / `ideaModule` / `ideaWorkspace` (generated `.ipr`, `.iml`, `.iws` files)
+* `eclipse` / `eclipseProject` / `eclipseClasspath` / `eclipseJdt` / `eclipseWtp` / `eclipseWtpComponent` / `eclipseWtpFacet` (generated `.project`, `.classpath`, `.settings/` files)
+* `openIdea`
+* associated `clean*` tasks
+
+The model properties that only affected the generated files are removed with them:
+
+* `idea.module.iml { ... }`, `idea.project.ipr { ... }`, `idea.workspace { ... }`, `idea.targetVersion`, `idea.pathVariables`, `idea.module.pathVariables`, `idea.project.projectLibraries`, and the `pathFactory` properties
+* `eclipse.wtp.facet { ... }` and the `file { ... }` merging hooks on `EclipseJdt` and `eclipse.wtp.component`, including the `PropertiesFileContentMerger` type that backed `EclipseJdt.file`
++
+NOTE: `eclipse.jdt.javaRuntimeName` is *not* removed, as it affects the JRE classpath container in the Tooling API model.
+* the `withXml { ... }` hook and the XML transformer accessors on `XmlFileContentMerger` — they only affected the persisted files; the `beforeMerged { ... }` and `whenMerged { ... }` hooks on the eclipse project and classpath models remain, as they affect the model consumed by the IDE
+* the types that represented the generated XML files: `Module`, `Project`, `Workspace`, `ProjectLibrary` (idea) and `Jdt`, `Facet`, `WtpFacet`, `WtpComponent`, `WbDependentModule` (eclipse)
+
+The plugins themselves are *not* removed.
+The `idea { ... }` and `eclipse { ... }` model configuration that affects how IDEs understand your project (source directories, language levels, dependency scopes, `eclipse.wtp.component`, etc.) continues to work unchanged and is picked up automatically by the Gradle integration built into IDEs.
+
+The `idea` plugin no longer adds a Scala SDK or a Scala compiler library to Scala projects. This configuration only affected the generated files, and the removed `idea.targetVersion` property only chose between a Scala SDK and a Scala facet in them. When IntelliJ IDEA imports the build, its Scala plugin sets up the Scala SDK.
+
+If you used the removed hooks to write additional Eclipse settings files (for example `eclipse.jdt.file.withProperties { ... }` to add entries to `.settings/org.eclipse.jdt.core.prefs`), register a custom task for the file — for properties files, link:{javadocPath}/org/gradle/plugins/ide/api/PropertiesGeneratorTask.html[`PropertiesGeneratorTask`] remains available as a base class — and wire it into Buildship's synchronization via `eclipse.synchronizationTasks(...)`, which runs it on every project import and refresh.
+
+NOTE: A plugin compiled against one of the removed classes (for example a plugin that configures link:{javadocPath}/org/gradle/plugins/ide/idea/model/IdeaModule.html[`IdeaModule`] via the removed `GenerateIdeaModule` task type) fails at plugin application time with a `NoClassDefFoundError` or `NoSuchMethodError`, even in builds that never use IDE integration.
+If applying a plugin fails this way, update to a plugin version that no longer references the removed API.
+
 [[removal_of_jvm_ecosystem_utilities]]
 === Removal of the internal `JvmEcosystemUtilities` type
 
