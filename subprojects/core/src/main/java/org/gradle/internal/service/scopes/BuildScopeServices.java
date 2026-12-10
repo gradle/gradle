@@ -135,7 +135,6 @@ import org.gradle.execution.taskgraph.TaskExecutionGraphInternal;
 import org.gradle.features.internal.binding.ProjectFeatureDeclarations;
 import org.gradle.features.internal.initialization.SharedModelDefaultsSettingsProcessor;
 import org.gradle.groovy.scripts.internal.ScriptSourceListener;
-import org.gradle.initialization.BuildLoader;
 import org.gradle.initialization.BuildOperationSettingsProcessor;
 import org.gradle.initialization.DefaultSettingsPreparer;
 import org.gradle.initialization.DefaultTaskExecutionPreparer;
@@ -445,7 +444,7 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
     }
 
     @Provides
-    protected BuildLoader createBuildLoader(
+    protected NotifyingBuildLoader createBuildLoader(
         GradlePropertiesController gradlePropertiesController,
         BuildOperationRunner buildOperationRunner,
         BuildOperationProgressEventEmitter emitter
@@ -569,7 +568,7 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
         ProjectConfigurer projectConfigurer,
         BuildSourceBuilder buildSourceBuilder,
         BuildInclusionCoordinator inclusionCoordinator,
-        BuildLoader buildLoader,
+        NotifyingBuildLoader buildLoader,
         BuildOperationRunner buildOperationRunner,
         BuildModelParameters buildModelParameters
     ) {
