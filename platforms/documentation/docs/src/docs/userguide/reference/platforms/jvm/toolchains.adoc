@@ -581,9 +581,7 @@ Gradle picks a toolchain according to the <<sec:precedence,precedence rules>>.
 [[sec:precedence]]
 == Toolchain installations precedence
 
-If the JVM running Gradle matches the toolchain specification, Gradle selects it without probing the other installations.
-
-Otherwise, Gradle sorts the matching JDK/JRE installations and picks the first one.
+Gradle will sort all the JDK/JRE installations matching the toolchain specification of the build and will pick the first one.
 Sorting is done based on the following rules:
 
 . the installation currently running Gradle is preferred over any other

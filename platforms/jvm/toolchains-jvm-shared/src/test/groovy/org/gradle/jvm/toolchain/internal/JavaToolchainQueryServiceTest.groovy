@@ -280,28 +280,27 @@ class JavaToolchainQueryServiceTest extends Specification {
         toolchain.getInstallationPath().toString() == systemSpecificAbsolutePath("/path/17")
     }
 
-    def "probes other toolchains only when the current JVM lacks the required capabilities"() {
+    def "probes other installations only when the current JVM does not match"() {
         given:
-        def current = locationFor("17")
-        def otherJdk = locationFor("17-jdk")
-        def registry = Mock(JavaInstallationRegistry)
-        def queryService = createQueryService(registry, newJvmMetadataDetector(), createProvisioningService(), current.location)
+        def probed = []
+        def queryService = setupInstallations(["17.0.1.jdk", "17.0.2", "21.0.1.jdk"], locationFor(current), { probed << it; it })
         def filter = createSpec()
-        filter.languageVersion.set(JavaLanguageVersion.of(17))
+        filter.languageVersion.set(JavaLanguageVersion.of(version))
 
         when:
         def toolchain = queryService.findMatchingToolchain(filter, capabilities).get()
 
         then:
-        1 * registry.findToolchain(current.location) >> Optional.of(new JvmToolchainMetadata(newMetadata(current, "17"), current))
-        otherProbes * registry.toolchains() >> [new JvmToolchainMetadata(newMetadata(otherJdk, "17"), otherJdk)]
-        toolchain.installationPath.asFile == locationFor(expected).location
-        !toolchain.fallbackToolchain
+        toolchain.installationPath.toString() == systemSpecificAbsolutePath("/path/${expected}")
+        probed.toSet() == probes.toSet()
 
         where:
-        capabilities           | otherProbes | expected
-        [] as Set              | 0           | "17"
-        [JAVA_COMPILER] as Set | 1           | "17-jdk"
+        current      | version | capabilities           | expected     | probes
+        "17.0.1.jdk" | 17      | [] as Set              | "17.0.1.jdk" | ["17.0.1.jdk"]
+        "17.0.1.jdk" | 17      | [JAVA_COMPILER] as Set | "17.0.1.jdk" | ["17.0.1.jdk"]
+        "17.0.1.jdk" | 21      | [] as Set              | "21.0.1.jdk" | ["17.0.1.jdk", "17.0.2", "21.0.1.jdk"]
+        "17.0.2"     | 17      | [JAVA_COMPILER] as Set | "17.0.1.jdk" | ["17.0.1.jdk", "17.0.2", "21.0.1.jdk"]
+        "17.0.3.jdk" | 17      | [] as Set              | "17.0.1.jdk" | ["17.0.1.jdk", "17.0.2", "21.0.1.jdk"]
     }
 
     /**
@@ -530,15 +529,19 @@ class JavaToolchainQueryServiceTest extends Specification {
         Collection<String> locations,
         JvmMetadataDetector detector = newJvmMetadataDetector()
     ) {
-        def installations = locations.collect {
-            def location = locationFor(it)
+        // Probe lazily, like the real registry does
+        def toolchain = { String name ->
+            def location = locationFor(name)
             new JvmToolchainMetadata(detector.getMetadata(location), location)
         }
 
-        def registry = Stub(JavaInstallationRegistry)
-        registry.toolchains() >> installations
-        registry.findToolchain(_ as File) >> { File home -> Optional.ofNullable(installations.find { it.location.location == home }) }
-        registry
+        return Stub(JavaInstallationRegistry) {
+            toolchains() >> { locations.collect(toolchain) }
+            findToolchain(_ as File) >> { File home ->
+                def name = locations.find { locationFor(it).location == home }
+                name == null ? null : toolchain(name)
+            }
+        }
     }
 
     private static def versionRange(int begin, int end) {
