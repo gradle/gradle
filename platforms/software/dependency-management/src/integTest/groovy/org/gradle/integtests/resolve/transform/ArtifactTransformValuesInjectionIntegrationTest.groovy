@@ -158,6 +158,73 @@ class ArtifactTransformValuesInjectionIntegrationTest extends AbstractDependency
         "MapProperty<String, Number>" | "[a: 1, b: 2]" | "[a:1, b:2]" | "[:]"
     }
 
+    def "transform can receive #propertyType in parameter annotated with @#annotation"() {
+        createDirs("a", "b")
+        file("inputs/dir/file.txt") << "content"
+        file("inputs/file.txt") << "content"
+        settingsFile << """
+            include 'a', 'b'
+        """
+        setupBuildWithColorAttributes()
+        settingsScriptClasses("""
+            abstract class MakeGreen implements TransformAction<Parameters> {
+                interface Parameters extends TransformParameters {
+                    @${annotation} @PathSensitive(PathSensitivity.NONE)
+                    ${propertyType} getProp()
+                    ${propertyType ==~ /.*(Property|FileCollection).*/ ? '' : "void setProp(${propertyType} value)"}
+                }
+
+                @Inject
+                abstract ObjectFactory getObjects()
+
+                @InputArtifact
+                abstract Provider<FileSystemLocation> getInput()
+
+                void transform(TransformOutputs outputs) {
+                    File inputFile = input.get().asFile
+                    println "processing \${inputFile.name} with \${objects.fileCollection().from(parameters.prop).files*.name}"
+                    outputs.file(inputFile.name + ".green").text = "ok"
+                }
+            }
+        """)
+        configureEachProject("""
+            dependencies {
+                registerTransform(MakeGreen) {
+                    from.attribute(color, 'blue')
+                    to.attribute(color, 'green')
+                    parameters {
+                        ${configuration}
+                    }
+                }
+            }
+        """)
+        buildFile("a/build.gradle", """
+            dependencies {
+                implementation project(':b')
+            }
+        """)
+
+        when:
+        run(":a:resolve")
+
+        then:
+        outputContains("processing b.jar with [${expectedName}]")
+        outputContains("result = [b.jar.green]")
+
+        where:
+        annotation       | propertyType                 | configuration                                                                  | expectedName
+        'InputFile'      | 'List<File>'                 | "prop = [layout.settingsDirectory.file('inputs/file.txt').asFile]"             | 'file.txt'
+        'InputFile'      | 'Set<String>'                | "prop = [layout.settingsDirectory.file('inputs/file.txt').asFile.path] as Set" | 'file.txt'
+        'InputFile'      | 'File[]'                     | "prop = [layout.settingsDirectory.file('inputs/file.txt').asFile] as File[]"   | 'file.txt'
+        'InputFile'      | 'ListProperty<RegularFile>'  | "prop.add(layout.settingsDirectory.file('inputs/file.txt'))"                   | 'file.txt'
+        'InputFile'      | 'ConfigurableFileCollection' | "prop.from(layout.settingsDirectory.file('inputs/file.txt'))"                  | 'file.txt'
+        'InputDirectory' | 'Set<File>'                  | "prop = [layout.settingsDirectory.dir('inputs/dir').asFile] as Set"            | 'dir'
+        'InputDirectory' | 'List<String>'               | "prop = [layout.settingsDirectory.dir('inputs/dir').asFile.path]"              | 'dir'
+        'InputDirectory' | 'File[]'                     | "prop = [layout.settingsDirectory.dir('inputs/dir').asFile] as File[]"         | 'dir'
+        'InputDirectory' | 'SetProperty<Directory>'     | "prop.add(layout.settingsDirectory.dir('inputs/dir'))"                         | 'dir'
+        'InputDirectory' | 'ConfigurableFileCollection' | "prop.from(layout.settingsDirectory.dir('inputs/dir'))"                        | 'dir'
+    }
+
     @Issue("https://github.com/gradle/gradle/issues/16982")
     def "transform can set convention on parameter of type #type"() {
         given:

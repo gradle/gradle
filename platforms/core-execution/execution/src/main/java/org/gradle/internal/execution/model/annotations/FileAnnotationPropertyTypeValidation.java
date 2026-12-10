@@ -35,7 +35,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 
 import static org.gradle.internal.deprecation.Documentation.userManual;
 
@@ -87,14 +86,12 @@ public final class FileAnnotationPropertyTypeValidation {
     }
 
     /**
-     * Reports a problem through {@code visitor} if the declared type of the property, or any of its type arguments or array component types, is of the given {@code unsupportedKind}.
-     * Pass {@link TypeValidationContext#visitPropertyError} for combinations that can never work at execution time,
-     * and {@link TypeValidationContext#visitPropertyWarning}, which is a deprecation at execution time, for combinations that can still work.
+     * Reports a warning if the declared type of the property, or any of its type arguments or array component types, is of the given {@code unsupportedKind}.
      *
      * @return whether a problem was reported
      */
     public static boolean validateNotOfKind(
-        Consumer<Action<? super TypeAwareProblemBuilder>> visitor,
+        TypeValidationContext validationContext,
         Class<? extends Annotation> annotationType,
         String expectedKind,
         LocationKind unsupportedKind,
@@ -117,7 +114,7 @@ public final class FileAnnotationPropertyTypeValidation {
                 describedProblem.solution(solution);
             }
         };
-        visitor.accept(problemSpec);
+        validationContext.visitPropertyWarning(problemSpec);
         return true;
     }
 
