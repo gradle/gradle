@@ -288,9 +288,8 @@ In a build with 60 subprojects, compiling all build scripts from a cold cache to
 #### Fewer Kotlin DSL accessor regenerations after build logic changes
 
 Editing only the body of build logic no longer regenerates Kotlin DSL [type-safe accessors](userguide/kotlin_dsl.html#type-safe-accessors).
-This applies to the accessors of [precompiled script plugins](userguide/implementing_gradle_plugins_precompiled.html), which Gradle regenerates only when a script's `plugins {}` block, file name, or package changes, and to the accessors of build scripts, which Gradle regenerates only when the ABI of the build script classpath changes.
-
-See the [Type-safe model accessors](userguide/kotlin_dsl.html#type-safe-accessors) section in the Gradle User Manual for more details.
+This applies to the accessors of [precompiled script plugins](userguide/implementing_gradle_plugins_precompiled.html), which Gradle no longer regenerates when only the code after a script's `plugins {}` block changes.
+It also applies to the accessors of build scripts, which Gradle no longer regenerates when the build script classpath changes without an ABI change.
 
 ### General improvements
 Gradle provides various incremental updates and performance optimizations to ensure the continued reliability of the build ecosystem.
