@@ -53,6 +53,7 @@ dependencies {
     testImplementation(projects.modelCore)
     testImplementation(projects.fileTemp)
     testImplementation(projects.core)
+    testImplementation(projects.testingBase)
     testImplementation(libs.kotlinStdlib)
     testImplementation(libs.inject)
 

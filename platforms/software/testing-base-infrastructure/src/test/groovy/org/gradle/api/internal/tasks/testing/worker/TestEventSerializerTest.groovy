@@ -26,9 +26,16 @@ import org.gradle.api.internal.tasks.testing.DefaultTestSuiteDescriptor
 import org.gradle.api.internal.tasks.testing.TestCompleteEvent
 import org.gradle.api.internal.tasks.testing.TestFrameworkFailureDetails
 import org.gradle.api.internal.tasks.testing.TestStartEvent
+import org.gradle.api.internal.tasks.testing.source.DefaultClasspathResourceSource
+import org.gradle.api.internal.tasks.testing.source.DefaultDirectorySource
+import org.gradle.api.internal.tasks.testing.source.DefaultFilePosition
+import org.gradle.api.internal.tasks.testing.source.DefaultFileSource
 import org.gradle.api.tasks.testing.TestFailure
 import org.gradle.api.tasks.testing.TestOutputEvent
 import org.gradle.api.tasks.testing.TestResult
+import org.gradle.api.tasks.testing.source.ClasspathResourceSource
+import org.gradle.api.tasks.testing.source.DirectorySource
+import org.gradle.api.tasks.testing.source.FileSource
 import org.gradle.internal.id.CompositeIdGenerator
 import org.gradle.internal.serialize.SerializerSpec
 
@@ -108,6 +115,52 @@ class TestEventSerializerTest extends SerializerSpec {
         result.id == id
         result.className == "some-class"
         result.name == "some-test"
+    }
+
+    def "serializes DefaultTestDescriptor with file source with #description"() {
+        def file = new File("some-dir/some-file").absoluteFile
+        def descriptor = new DefaultTestDescriptor(new CompositeIdGenerator.CompositeId(1L, 2L), "some-class", "some-test", new DefaultFileSource(file, position))
+
+        when:
+        def result = serialize(descriptor)
+
+        then:
+        def source = result.source as FileSource
+        source.file == file
+        source.position?.line == line
+        source.position?.column == column
+
+        where:
+        description       | position                         | line | column
+        "line and column" | new DefaultFilePosition(7, 2)    | 7    | 2
+        "line only"       | new DefaultFilePosition(7, null) | 7    | null
+        "no position"     | null                             | null | null
+    }
+
+    def "serializes DefaultTestDescriptor with directory source"() {
+        def dir = new File("some-dir").absoluteFile
+        def descriptor = new DefaultTestDescriptor(new CompositeIdGenerator.CompositeId(1L, 2L), "some-class", "some-test", new DefaultDirectorySource(dir))
+
+        when:
+        def result = serialize(descriptor)
+
+        then:
+        def source = result.source as DirectorySource
+        source.file == dir
+    }
+
+    def "serializes DefaultTestDescriptor with classpath resource source"() {
+        def resourceSource = new DefaultClasspathResourceSource("some/resource.feature", new DefaultFilePosition(3, null))
+        def descriptor = new DefaultTestDescriptor(new CompositeIdGenerator.CompositeId(1L, 2L), "some-class", "some-test", resourceSource)
+
+        when:
+        def result = serialize(descriptor)
+
+        then:
+        def source = result.source as ClasspathResourceSource
+        source.classpathResourceName == "some/resource.feature"
+        source.position.line == 3
+        source.position.column == null
     }
 
     def "serializes DefaultTestMethodDescriptor"() {
@@ -215,7 +268,7 @@ class TestEventSerializerTest extends SerializerSpec {
         result.details.stacktrace.contains('java.lang.RuntimeException: boom')
     }
 
-    Object serialize(Object source, Class type = source.getClass()) {
+    <T> T serialize(T source, Class<T> type = source.getClass()) {
         return super.serialize(source, serializer.build(type))
     }
 }

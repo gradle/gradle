@@ -22,7 +22,9 @@ import org.gradle.api.internal.tasks.testing.TestCompleteEvent
 import org.gradle.api.internal.tasks.testing.TestDescriptorInternal
 import org.gradle.api.internal.tasks.testing.TestStartEvent
 import org.gradle.api.internal.tasks.testing.junit.result.TestClassResult
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResult
 import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore
+import org.gradle.api.internal.tasks.testing.source.DefaultNoSource
 import org.gradle.api.tasks.testing.TestFailure
 import org.gradle.api.tasks.testing.TestResult
 import spock.lang.Specification
@@ -275,7 +277,7 @@ class TestTreeModelTest extends Specification {
             Closure<?> writeAction
     ) {
         def storeDir = tempDir.resolve(name)
-        def writer = new SerializableTestResultStore(storeDir).openWriter(0)
+        def writer = store(storeDir).openWriter(0)
         try {
             writeAction(writer)
         } finally {
@@ -350,12 +352,16 @@ class TestTreeModelTest extends Specification {
     }
 
     private static TestTreeModel loadModel(Path... storeDirs) {
-        return TestTreeModel.loadModelFromStores(storeDirs.collect { new SerializableTestResultStore(it) })
+        return TestTreeModel.loadModelFromStores(storeDirs.collect { store(it) })
+    }
+
+    private static SerializableTestResultStore store(Path storeDir) {
+        return new SerializableTestResultStore(storeDir, new SerializableTestResult.Codec(storeDir.toAbsolutePath()))
     }
 
     private static List<TestClassResult> loadClasses(Path storeDir) {
         List<TestClassResult> classes = []
-        TestTreeModelResultsProvider.useResultsFrom(storeDir) { provider ->
+        TestTreeModelResultsProvider.useResultsFrom(store(storeDir)) { provider ->
             provider.visitClasses { classes << it }
         }
         return classes
@@ -390,6 +396,7 @@ class TestTreeModelTest extends Specification {
             getDisplayName() >> name
             getClassName() >> className
             getParent() >> parent
+            getSource() >> DefaultNoSource.getInstance()
         }
     }
 

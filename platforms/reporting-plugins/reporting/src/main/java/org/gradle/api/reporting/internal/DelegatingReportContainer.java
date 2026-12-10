@@ -22,6 +22,7 @@ import org.gradle.api.internal.DelegatingNamedDomainObjectSet;
 import org.gradle.api.reporting.Report;
 import org.gradle.api.reporting.ReportContainer;
 import org.gradle.api.tasks.Internal;
+import org.gradle.util.internal.ConfigureUtil;
 
 import java.util.Map;
 
@@ -52,6 +53,8 @@ public abstract class DelegatingReportContainer<T extends Report> extends Delega
 
     @Override
     public ReportContainer<T> configure(Closure cl) {
-        return getDelegate().configure(cl);
+        // Configure this container rather than the delegate, so members of subclasses resolve in the closure
+        ConfigureUtil.configureSelf(cl, this);
+        return this;
     }
 }

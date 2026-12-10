@@ -24,6 +24,7 @@ Class <org.gradle.api.tasks.compile.JavaCompile> extends/implements org.gradle.a
 Class <org.gradle.api.tasks.diagnostics.AbstractReportTask> extends/implements org.gradle.api.internal.ConventionTask that is Gradle Internal API in (AbstractReportTask.java:0)
 Class <org.gradle.api.tasks.diagnostics.ConventionReportTask> extends/implements org.gradle.api.internal.ConventionTask that is Gradle Internal API in (ConventionReportTask.java:0)
 Class <org.gradle.api.tasks.testing.AbstractTestTask> extends/implements org.gradle.api.internal.ConventionTask that is Gradle Internal API in (AbstractTestTask.java:0)
+Class <org.gradle.api.tasks.testing.TestReportEntryContributorParameters$None> extends/implements org.gradle.api.internal.parameters.NoneParameters that is Gradle Internal API in (TestReportEntryContributorParameters.java:0)
 Class <org.gradle.ide.visualstudio.plugins.VisualStudioPlugin> extends/implements org.gradle.plugins.ide.internal.IdePlugin that is Gradle Internal API in (VisualStudioPlugin.java:0)
 Class <org.gradle.ide.xcode.plugins.XcodePlugin> extends/implements org.gradle.plugins.ide.internal.IdePlugin that is Gradle Internal API in (XcodePlugin.java:0)
 Class <org.gradle.jvm.application.tasks.CreateStartScripts> extends/implements org.gradle.api.internal.ConventionTask that is Gradle Internal API in (CreateStartScripts.java:0)

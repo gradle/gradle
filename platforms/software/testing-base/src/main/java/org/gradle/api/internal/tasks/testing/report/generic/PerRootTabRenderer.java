@@ -47,6 +47,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static org.gradle.reporting.HtmlWriterTools.addClipboardCopyButton;
@@ -107,25 +108,6 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
         return (total - info.getFailedLeafCount()) * 100 / total;
     }
 
-    private static TestResult.ResultType getResultType(PerRootInfo info) {
-        if (info.isLeaf()) {
-            // For leaf nodes, we use the result type of the single result
-            return getLeafResult(info).getResultType();
-        }
-        // For container nodes, we use failure if any of its own results failed, so its failure isn't hidden if all
-        // its children passed, and otherwise the worst result type of its children.
-        //
-        // This ignores the container's other results because containers made out of all skipped tests
-        // may be marked as successful in the result, but we want to show them as skipped if all their children are skipped.
-        if (info.getFailedLeafCount() > 0 || info.getResults().stream().anyMatch(r -> r.getResultType() == TestResult.ResultType.FAILURE)) {
-            return TestResult.ResultType.FAILURE;
-        }
-        if (info.getSkippedLeafCount() > 0) {
-            return TestResult.ResultType.SKIPPED;
-        }
-        return TestResult.ResultType.SUCCESS;
-    }
-
     private static SerializableTestResult getLeafResult(PerRootInfo info) {
         if (info.getResults().size() > 1) {
             throw new IllegalStateException("Leaf nodes should only have one result");
@@ -167,7 +149,7 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
             htmlWriter.endElement();
 
             htmlWriter.startElement("td");
-            htmlWriter.startElement("div").attribute("class", "infoBox " + getStatusClass(getResultType(info)) + " successRate");
+            htmlWriter.startElement("div").attribute("class", "infoBox " + getStatusClass(info.getOverallResultType()) + " successRate");
             htmlWriter.startElement("div").attribute("class", "percent").characters(getFormattedSuccessRate(info)).endElement();
             htmlWriter.startElement("p").characters("successful").endElement();
             htmlWriter.endElement();
@@ -222,10 +204,12 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
      */
     public static final class ForChildren extends PerRootTabRenderer {
         private final boolean shrink;
+        private final Predicate<TestTreeModel> hasPage;
 
-        public ForChildren(boolean shrink, int rootIndex, int perRootInfoIndex) {
+        public ForChildren(boolean shrink, Predicate<TestTreeModel> hasPage, int rootIndex, int perRootInfoIndex) {
             super(rootIndex, perRootInfoIndex);
             this.shrink = shrink;
+            this.hasPage = hasPage;
         }
 
         @Override
@@ -255,7 +239,7 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
             ImmutableList.Builder<Pair<String, ChildTableRenderer>> childTableRenderers = ImmutableList.builder();
             addResultTabIfNeeded("Failed", TestResult.ResultType.FAILURE, children, childTableRenderers);
             addResultTabIfNeeded("Skipped", TestResult.ResultType.SKIPPED, children, childTableRenderers);
-            childTableRenderers.add(Pair.of("All", new ChildTableRenderer(shrink, children)));
+            childTableRenderers.add(Pair.of("All", new ChildTableRenderer(shrink, hasPage, children)));
             return childTableRenderers.build();
         }
 
@@ -267,10 +251,10 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
         ) {
             // Match the status shown for each child, so containers are matched by the results of their children.
             List<ChildEntry> matchedChildren = children.stream()
-                .filter(e -> getResultType(e.perRootInfo) == resultType)
+                .filter(e -> e.perRootInfo.getOverallResultType() == resultType)
                 .collect(Collectors.toList());
             if (!matchedChildren.isEmpty()) {
-                childListRenderers.add(Pair.of(name, new ChildTableRenderer(shrink, matchedChildren)));
+                childListRenderers.add(Pair.of(name, new ChildTableRenderer(shrink, hasPage, matchedChildren)));
             }
         }
 
@@ -288,10 +272,12 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
             private static final Comparator<ChildEntry> CHILD_PATH_COMPARATOR = Comparator.comparing(e -> e.model.getPath());
 
             private final boolean shrink;
+            private final Predicate<TestTreeModel> hasPage;
             private final List<ChildEntry> children;
 
-            public ChildTableRenderer(boolean shrink, List<ChildEntry> children) {
+            public ChildTableRenderer(boolean shrink, Predicate<TestTreeModel> hasPage, List<ChildEntry> children) {
                 this.shrink = shrink;
+                this.hasPage = hasPage;
                 this.children = children;
             }
 
@@ -333,14 +319,14 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
                 htmlWriter.startElement("tbody");
                 for (ChildEntry pair : sortedByName) {
                     PerRootInfo perRootInfo = pair.perRootInfo;
-                    String statusClass = getStatusClass(getResultType(perRootInfo));
+                    String statusClass = getStatusClass(perRootInfo.getOverallResultType());
                     htmlWriter.startElement("tr");
 
                     htmlWriter.startElement("td").attribute("class", statusClass);
 
                     String displayName = SerializableTestResult.getCombinedDisplayName(perRootInfo.getResults());
                     // Don't link to leaf tests that don't have their own HTML file
-                    if (pair.model.hasUsefulDetails()) {
+                    if (hasPage.test(pair.model)) {
                         htmlWriter.startElement("a")
                             .attribute("href", GenericPageRenderer.getUrlTo(
                                 shrink,
@@ -381,26 +367,6 @@ public abstract class PerRootTabRenderer extends ReportRenderer<TestTreeModel, S
     public static final class ForFailure extends PerRootTabRenderer {
         public ForFailure(int rootIndex, int perRootInfoIndex) {
             super(rootIndex, perRootInfoIndex);
-        }
-
-        /**
-         * Returns the title of the tab for the failure details of the given info, or {@code null} if there are no details to show.
-         * Only non-successful leaves with at least one failure or an assumption failure have details.
-         */
-        @Nullable
-        public static String getTabTitle(PerRootInfo info) {
-            if (!info.isLeaf()) {
-                return null;
-            }
-            SerializableTestResult result = getLeafResult(info);
-            if (result.getFailures().isEmpty() && result.getAssumptionFailure() == null) {
-                return null;
-            }
-            return switch (result.getResultType()) {
-                case FAILURE -> "failure";
-                case SKIPPED -> "skip reason";
-                default -> null;
-            };
         }
 
         @Override
