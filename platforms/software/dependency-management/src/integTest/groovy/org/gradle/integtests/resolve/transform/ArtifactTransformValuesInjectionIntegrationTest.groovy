@@ -204,6 +204,13 @@ class ArtifactTransformValuesInjectionIntegrationTest extends AbstractDependency
             }
         """)
 
+        executer.expectDocumentedDeprecationWarning(
+            "Property 'prop' has @${annotation} annotation used on property of type '${propertyType}'. " +
+            "Reason: A property of type '${propertyType}' represents a collection of files, but @${annotation} expects ${annotation == 'InputFile' ? 'a regular file' : 'a directory'}. " +
+            "This behavior has been deprecated. This will fail with an error in Gradle 10. " +
+            documentationRegistry.getDocumentationRecommendationFor("information", "validation_problems", "incorrect_use_of_file_annotation")
+        )
+
         when:
         run(":a:resolve")
 
