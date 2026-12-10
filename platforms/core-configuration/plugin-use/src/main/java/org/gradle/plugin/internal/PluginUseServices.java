@@ -21,6 +21,7 @@ import org.gradle.api.internal.BuildDefinition;
 import org.gradle.api.internal.artifacts.DependencyManagementParameters;
 import org.gradle.api.internal.artifacts.DependencyManagementServices;
 import org.gradle.api.internal.artifacts.DependencyResolutionServices;
+import org.gradle.api.internal.classpath.RuntimeApiInfo;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.file.FileResolver;
 import org.gradle.api.internal.initialization.ScriptClassPathResolver;
@@ -65,6 +66,7 @@ import org.gradle.plugin.use.internal.PluginDependencyResolutionServices;
 import org.gradle.plugin.use.internal.PluginRepositoryHandlerProvider;
 import org.gradle.plugin.use.internal.PluginRequestApplicator;
 import org.gradle.plugin.use.internal.PluginResolverFactory;
+import org.gradle.plugin.use.resolve.internal.DistributionCompanionModules;
 import org.gradle.plugin.use.resolve.service.internal.ClientInjectedClasspathPluginResolver;
 import org.gradle.plugin.use.resolve.service.internal.DefaultInjectedClasspathPluginResolver;
 import org.gradle.plugin.use.resolve.service.internal.InjectedClasspathInstrumentationStrategy;
@@ -76,6 +78,11 @@ import java.util.Collections;
 import java.util.List;
 
 public class PluginUseServices extends AbstractGradleModuleServices {
+
+    @Override
+    public void registerGlobalServices(ServiceRegistration registration) {
+        registration.addProvider(new GlobalScopeServices());
+    }
 
     @Override
     public void registerBuildServices(ServiceRegistration registration) {
@@ -90,6 +97,13 @@ public class PluginUseServices extends AbstractGradleModuleServices {
     @Override
     public void registerProjectServices(ServiceRegistration registration) {
         registration.addProvider(new ProjectScopeServices());
+    }
+
+    private static class GlobalScopeServices implements ServiceRegistrationProvider {
+        @Provides
+        DistributionCompanionModules createDistributionCompanionModules(RuntimeApiInfo runtimeApiInfo) {
+            return DistributionCompanionModules.from(runtimeApiInfo.getDistributionCompanionModulesProperties());
+        }
     }
 
     private static class SettingsScopeServices implements ServiceRegistrationProvider {

@@ -24,6 +24,7 @@ import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.plugin.use.resolve.internal.CompositePluginResolver;
 import org.gradle.plugin.use.resolve.internal.CorePluginResolver;
+import org.gradle.plugin.use.resolve.internal.DistributionCompanionModules;
 import org.gradle.plugin.use.resolve.internal.NoopPluginResolver;
 import org.gradle.plugin.use.resolve.internal.PluginArtifactRepositories;
 import org.gradle.plugin.use.resolve.internal.PluginResolver;
@@ -41,6 +42,7 @@ public class PluginResolverFactory {
     private final DocumentationRegistry documentationRegistry;
     private final ClientInjectedClasspathPluginResolver injectedClasspathPluginResolver;
     private final List<PluginResolverContributor> pluginResolverContributors;
+    private final DistributionCompanionModules distributionCompanionModules;
     private final DependencyFactory dependencyFactory;
 
     public PluginResolverFactory(
@@ -48,12 +50,14 @@ public class PluginResolverFactory {
         DocumentationRegistry documentationRegistry,
         ClientInjectedClasspathPluginResolver injectedClasspathPluginResolver,
         List<PluginResolverContributor> pluginResolverContributors,
+        DistributionCompanionModules distributionCompanionModules,
         DependencyFactory dependencyFactory
     ) {
         this.corePluginRegistry = corePluginRegistryProvider.getCorePluginRegistry();
         this.documentationRegistry = documentationRegistry;
         this.injectedClasspathPluginResolver = injectedClasspathPluginResolver;
         this.pluginResolverContributors = pluginResolverContributors;
+        this.distributionCompanionModules = distributionCompanionModules;
         this.dependencyFactory = dependencyFactory;
     }
 
@@ -86,7 +90,7 @@ public class PluginResolverFactory {
      */
     private void addDefaultResolvers(PluginArtifactRepositories pluginResolveContext, List<PluginResolver> resolvers) {
         resolvers.add(new NoopPluginResolver(corePluginRegistry));
-        resolvers.add(new CorePluginResolver(documentationRegistry, corePluginRegistry, dependencyFactory));
+        resolvers.add(new CorePluginResolver(documentationRegistry, corePluginRegistry, distributionCompanionModules, dependencyFactory));
 
         injectedClasspathPluginResolver.collectResolversInto(resolvers);
 

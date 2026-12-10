@@ -45,6 +45,7 @@ import gradlebuild.packaging.tasks.GenerateClasspathModuleProperties
 import gradlebuild.packaging.tasks.GenerateSingleModuleProperties
 import gradlebuild.packaging.support.PomLicenseUtils
 import gradlebuild.packaging.tasks.GenerateLicenseFile
+import gradlebuild.packaging.tasks.MergeDistributionCompanionModules
 import gradlebuild.packaging.tasks.PluginsManifest
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
@@ -104,6 +105,8 @@ val toolsRuntimeOnly = bucket("toolsRuntimeOnly")
 toolsRuntimeOnly.description = "To define dependencies that the classpath of every program of the distribution's tools directory (tools/) takes"
 val distributionSkillsOnly = bucket("distributionSkillsOnly")
 distributionSkillsOnly.description = "To define projects whose agent skills merge into the distribution's tools directory (tools/skills)"
+val distributionCompanionModulesOnly = bucket("distributionCompanionModulesOnly")
+distributionCompanionModulesOnly.description = "To define projects whose plugins' companion modules merge into the companion modules manifest of 'gradle-runtime-api-info'"
 
 // Use lazy API to not attempt to find platform project during script compilation
 coreRuntimeOnly.dependencies.addLater(provider {
@@ -152,6 +155,17 @@ val distributionSkillsPath = configurations.create("distributionSkillsPath") {
     extendsFrom(distributionSkillsOnly)
 }
 distributionSkillsPath.description = "Resolves the directories of agent skills merged into the distribution's tools directory (tools/skills)"
+val distributionCompanionModulesPath = configurations.create("distributionCompanionModulesPath") {
+    attributes {
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named("gradle-distribution-companion-modules"))
+    }
+    isCanBeResolved = true
+    isCanBeConsumed = false
+    // Each declared project contributes its own companion modules file, and nothing it depends on.
+    isTransitive = false
+    extendsFrom(distributionCompanionModulesOnly)
+}
+distributionCompanionModulesPath.description = "Resolves the companion modules files merged into the companion modules manifest of 'gradle-runtime-api-info'"
 val toolsRuntimeClasspath = configurations.create("toolsRuntimeClasspath") {
     isCanBeResolved = true
     isCanBeConsumed = false
@@ -205,6 +219,12 @@ val apiMapping = tasks.register<GenerateApiMapping>("apiMapping") {
 val pluginsManifest = pluginsManifestTask("pluginsManifest", runtimeClasspath, coreRuntimeClasspath, GradleModuleApiAttribute.API)
 val implementationPluginsManifest = pluginsManifestTask("implementationPluginsManifest", runtimeClasspath, coreRuntimeClasspath, GradleModuleApiAttribute.IMPLEMENTATION)
 
+// Which modules join the script classpath of a build that requests a plugin of the distribution? Read once per daemon by core plugin resolution
+val distributionCompanionModulesManifest = tasks.register<MergeDistributionCompanionModules>("distributionCompanionModulesManifest") {
+    companionModulesFiles.from(distributionCompanionModulesPath)
+    manifestFile = generatedPropertiesFileFor("distribution-companion-modules")
+}
+
 // At runtime, Gradle expects to have instrumentation metadata
 val instrumentedSuperTypesMergeTask = tasks.named(INSTRUMENTED_SUPER_TYPES_MERGE_TASK)
 val upgradedPropertiesMergeTask = tasks.named(UPGRADED_PROPERTIES_MERGE_TASK)
@@ -226,6 +246,7 @@ val runtimeApiInfoJar = tasks.register<Jar>("runtimeApiInfoJar") {
     from(defaultImports)
     from(pluginsManifest)
     from(implementationPluginsManifest)
+    from(distributionCompanionModulesManifest)
     from(instrumentedSuperTypesMergeTask)
     from(upgradedPropertiesMergeTask)
     from(runtimeApiInfoPomProperties)

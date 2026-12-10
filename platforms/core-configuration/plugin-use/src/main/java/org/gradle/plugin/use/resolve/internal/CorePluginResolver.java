@@ -20,8 +20,6 @@ import com.google.common.collect.ImmutableList;
 import org.gradle.api.artifacts.Dependency;
 import org.gradle.api.artifacts.dsl.DependencyFactory;
 import org.gradle.api.internal.DocumentationRegistry;
-import org.gradle.api.internal.plugins.ClassloaderBackedPluginDescriptorLocator;
-import org.gradle.api.internal.plugins.PluginDescriptor;
 import org.gradle.api.internal.plugins.PluginImplementation;
 import org.gradle.api.internal.plugins.PluginRegistry;
 import org.gradle.plugin.management.internal.InvalidPluginRequestException;
@@ -38,11 +36,18 @@ public class CorePluginResolver implements PluginResolver {
 
     private final DocumentationRegistry documentationRegistry;
     private final PluginRegistry pluginRegistry;
+    private final DistributionCompanionModules distributionCompanionModules;
     private final DependencyFactory dependencyFactory;
 
-    public CorePluginResolver(DocumentationRegistry documentationRegistry, PluginRegistry pluginRegistry, DependencyFactory dependencyFactory) {
+    public CorePluginResolver(
+        DocumentationRegistry documentationRegistry,
+        PluginRegistry pluginRegistry,
+        DistributionCompanionModules distributionCompanionModules,
+        DependencyFactory dependencyFactory
+    ) {
         this.documentationRegistry = documentationRegistry;
         this.pluginRegistry = pluginRegistry;
+        this.distributionCompanionModules = distributionCompanionModules;
         this.dependencyFactory = dependencyFactory;
     }
 
@@ -59,40 +64,26 @@ public class CorePluginResolver implements PluginResolver {
         }
 
         validate(pluginRequest);
-        return PluginResolutionResult.found(new SimplePluginResolution(plugin, companionDependenciesOf(id, plugin, dependencyFactory)));
+        return PluginResolutionResult.found(new SimplePluginResolution(plugin, companionDependenciesOf(plugin)));
     }
 
     /**
-     * The distribution-companion dependencies the plugin's descriptor declares
-     * ({@link PluginDescriptor#getDistributionCompanionModules()}): module coordinates a
-     * distribution plugin requires on the consuming build's script classpath, resolved at the
-     * running distribution's version (a distribution plugin is versioned as part of Gradle, and its
-     * companions are served by the distribution's embedded repository at that same version). The
-     * resolution visits them as ordinary plugin dependencies, so the request applicator adds them
-     * to the still-unresolved script classpath exactly like a repository-resolved plugin's jars.
+     * The companion modules of the plugin ({@link DistributionCompanionModules}), as dependencies at
+     * the running distribution's version: a distribution plugin is versioned as part of Gradle, and
+     * its companions are served by the distribution's embedded repository at that same version. The
+     * resolution visits them as ordinary plugin dependencies, so the request applicator adds them to
+     * the still-unresolved script classpath exactly like a repository-resolved plugin's jars.
      */
-    private static List<Dependency> companionDependenciesOf(PluginId id, PluginImplementation<?> plugin, DependencyFactory dependencyFactory) {
-        Class<?> pluginClass = plugin.asClass();
-        ClassLoader pluginClassLoader = pluginClass == null ? null : pluginClass.getClassLoader();
-        if (pluginClassLoader == null) {
-            // A bootstrap-loaded (or classless) plugin implementation has no descriptor to consult.
+    private List<Dependency> companionDependenciesOf(PluginImplementation<?> plugin) {
+        PluginId pluginId = plugin.getPluginId();
+        List<DistributionCompanionModules.Module> modules = pluginId == null ? ImmutableList.of() : distributionCompanionModules.of(pluginId);
+        if (modules.isEmpty()) {
             return ImmutableList.of();
         }
-        PluginDescriptor descriptor = new ClassloaderBackedPluginDescriptorLocator(pluginClassLoader).findPluginDescriptor(id.getName());
-        if (descriptor == null) {
-            return ImmutableList.of();
-        }
-        ImmutableList.Builder<Dependency> dependencies = ImmutableList.builder();
-        for (String module : descriptor.getDistributionCompanionModules()) {
-            int separator = module.indexOf(':');
-            if (separator <= 0 || separator == module.length() - 1) {
-                throw new IllegalStateException(
-                    format("Plugin '%s' declares an invalid distribution companion module '%s' in %s; expected 'group:name'.", id, module, descriptor)
-                );
-            }
-            dependencies.add(dependencyFactory.create(
-                module.substring(0, separator), module.substring(separator + 1), GradleVersion.current().getVersion()
-            ));
+        String version = GradleVersion.current().getVersion();
+        ImmutableList.Builder<Dependency> dependencies = ImmutableList.builderWithExpectedSize(modules.size());
+        for (DistributionCompanionModules.Module module : modules) {
+            dependencies.add(dependencyFactory.create(module.getGroup(), module.getName(), version));
         }
         return dependencies.build();
     }

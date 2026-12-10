@@ -54,6 +54,9 @@ dependencies {
     // by no published metadata, and present in lib/ — so the repository has nothing to serve for it.)
     distributionRepositoryOnly(projects.xdlCommonEcosystem)
     distributionRepositoryOnly(projects.xdlPluginDevelopment)
+    // Which of those libraries a build's settings classpath gets when it requests a built-in
+    // ecosystem plugin: the plugin carriers' companion modules, in gradle-runtime-api-info.
+    distributionCompanionModulesOnly(projects.xdlPluginDevelopmentPlugin)
 
     // The agent skills of tools/skills: the plugins xdl-gradle-lang and xdl-lang, with the marketplace file that lists
     // both. An agent installs them from the directory that `--print-tools-path` prints, so the skills and the programs

@@ -23,14 +23,17 @@ import gradlebuild.xdl.publishGeneratedXdlSources
  * Packs the per-carrier manifests into a distribution ecosystem plugin jar. For every plugin carrier
  * under `src/main/xdl/` (an `.xdl` with a top-level `plugin { }` block) it emits the standard
  * `META-INF/gradle-plugins/<plugin-id>.properties` descriptor: the implementation class binding
- * (synthesized here because these bundled modules don't apply `java-gradle-plugin`) plus
- * `distribution-companion-modules` naming the ecosystem's PUBLISHED schema library — the
- * `org.gradle:<schemaModule>` artifact core plugin resolution injects into the settings classpath
- * when the plugin is applied, served at the distribution version by the embedded Maven repository
- * (`repo/` in the image). Transitive schema libraries (e.g. the common ecosystem) arrive through
- * the published metadata, so the descriptor names only the ecosystem's own library. The plugin id
+ * (synthesized here because these bundled modules don't apply `java-gradle-plugin`). The plugin id
  * is the carrier's file name, so a module declares no ids here. The jar also carries the
  * Kotlin-DSL-extensions opt-out marker (see `NO_KOTLIN_DSL_EXTENSIONS_MARKER`).
+ *
+ * The module also offers the distribution build its companion modules (variant
+ * `distributionCompanionModulesElements`): each plugin id mapped to the ecosystem's PUBLISHED schema
+ * library — the `org.gradle:<schemaModule>` artifact core plugin resolution injects into the settings
+ * classpath when the plugin is requested, served at the distribution version by the embedded Maven
+ * repository (`repo/` in the image). Transitive schema libraries (e.g. the common ecosystem) arrive
+ * through the published metadata, so it names only the ecosystem's own library. The distribution
+ * merges them into `gradle-runtime-api-info` (see `gradlebuild.distributions`).
  */
 
 plugins {
@@ -57,15 +60,24 @@ xdlBuiltinEcosystem.schemaModules.convention(listOf("gradle-${project.name.remov
 val generatedDir = layout.buildDirectory.dir("generated/xdl-carrier-manifests")
 
 val writeXdlCarrierManifests = tasks.register<GenerateXdlCarrierManifests>("writeXdlCarrierManifests") {
-    description = "Generates the plugin descriptor and built-in-ecosystem marker for each plugin carrier in the module"
+    description = "Generates the plugin descriptor, built-in-ecosystem marker and companion modules for each plugin carrier in the module"
     group = "build"
     carrierFiles.from(project.fileTree("src/main/xdl") { include("*.xdl") })
     schemaModules = xdlBuiltinEcosystem.schemaModules
     outputDir = generatedDir
+    companionModulesFile = layout.buildDirectory.file("generated/xdl-distribution-companion-modules/distribution-companion-modules.properties")
 }
 
 sourceSets.main {
-    // The task's @OutputDirectory is its sole output, so passing the provider registers that dir and
-    // wires `builtBy` — no `mapOf("builtBy" to …)`.
-    output.dir(writeXdlCarrierManifests)
+    // Only the task's @OutputDirectory goes into the jar, not its companion modules file; the mapped
+    // provider still carries the task dependency — no `mapOf("builtBy" to …)`.
+    output.dir(writeXdlCarrierManifests.flatMap { it.outputDir })
+}
+
+// Consumed by the distribution projects to generate the companion modules manifest of `gradle-runtime-api-info`.
+configurations.consumable("distributionCompanionModulesElements") {
+    attributes {
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named("gradle-distribution-companion-modules"))
+    }
+    outgoing.artifact(writeXdlCarrierManifests.flatMap { it.companionModulesFile })
 }

@@ -17,6 +17,7 @@
 package org.gradle.plugin.use.resolve.internal
 
 import org.gradle.api.Plugin
+import org.gradle.api.artifacts.ExternalModuleDependency
 import org.gradle.api.artifacts.component.ModuleComponentSelector
 import org.gradle.api.artifacts.dsl.DependencyFactory
 import org.gradle.api.internal.DocumentationRegistry
@@ -28,6 +29,7 @@ import org.gradle.plugin.management.internal.DefaultPluginRequest
 import org.gradle.plugin.management.internal.InvalidPluginRequestException
 import org.gradle.plugin.management.internal.PluginRequestInternal
 import org.gradle.plugin.use.internal.DefaultPluginId
+import org.gradle.util.GradleVersion
 import spock.lang.Specification
 
 class CorePluginResolverTest extends Specification {
@@ -45,7 +47,13 @@ class CorePluginResolverTest extends Specification {
 
     def dependencyFactory = Mock(DependencyFactory)
 
-    def resolver = new CorePluginResolver(docRegistry, pluginRegistry, dependencyFactory)
+    def resolver = resolverWithCompanionModules([:])
+
+    CorePluginResolver resolverWithCompanionModules(Map<String, String> modulesByPluginId) {
+        def manifest = new Properties()
+        manifest.putAll(modulesByPluginId)
+        new CorePluginResolver(docRegistry, pluginRegistry, DistributionCompanionModules.from(manifest), dependencyFactory)
+    }
 
     PluginRequestInternal request(String id, String version = null) {
         new DefaultPluginRequest(DefaultPluginId.of(id), true, PluginRequestInternal.Origin.OTHER, "source display name", 1, version, null, null, null)
@@ -84,6 +92,47 @@ class CorePluginResolverTest extends Specification {
         then:
         1 * pluginManager.apply(impl)
         1 * pluginRegistry.lookup(DefaultPluginId.of("org.gradle.foo")) >> impl
+    }
+
+    def "visits the companion modules of the plugin as dependencies at the running version"() {
+        given:
+        def resolver = resolverWithCompanionModules("org.gradle.foo": "org.gradle:foo-schema, org.gradle:foo-extras")
+        def request = request("foo")
+        def plugin = Stub(PluginImplementation) {
+            getPluginId() >> DefaultPluginId.of("org.gradle.foo")
+        }
+        def schema = Stub(ExternalModuleDependency)
+        def extras = Stub(ExternalModuleDependency)
+        def visitor = Mock(PluginResolutionVisitor)
+
+        when:
+        resolver.resolve(request).getFound(request).accept(visitor)
+
+        then:
+        1 * pluginRegistry.lookup(DefaultPluginId.of("foo")) >> plugin
+        1 * dependencyFactory.create("org.gradle", "foo-schema", GradleVersion.current().version) >> schema
+        1 * dependencyFactory.create("org.gradle", "foo-extras", GradleVersion.current().version) >> extras
+        1 * visitor.visitDependency(schema)
+        1 * visitor.visitDependency(extras)
+        0 * visitor._
+    }
+
+    def "visits no dependency for a plugin without companion modules"() {
+        given:
+        def resolver = resolverWithCompanionModules("org.gradle.other": "org.gradle:other-schema")
+        def request = request("foo")
+        def plugin = Stub(PluginImplementation) {
+            getPluginId() >> DefaultPluginId.of("org.gradle.foo")
+        }
+        def visitor = Mock(PluginResolutionVisitor)
+
+        when:
+        resolver.resolve(request).getFound(request).accept(visitor)
+
+        then:
+        1 * pluginRegistry.lookup(DefaultPluginId.of("foo")) >> plugin
+        0 * dependencyFactory._
+        0 * visitor._
     }
 
     def "cannot have version number"() {

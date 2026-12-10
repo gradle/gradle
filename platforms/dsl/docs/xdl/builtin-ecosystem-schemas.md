@@ -61,13 +61,16 @@ and on its own it would be blind to distribution schemas.
 The design keeps the classpath path as the ONE channel: for each applied built-in ecosystem, the ecosystem's **published library** is injected into that same resolution, so its schemas arrive 
 through the same transform as everything else and the universe is uniformly resolution-derived — for build evaluation and for the sync/LSP model alike. Three pieces:
 
-1. **The companion declaration — carried by the plugin infrastructure itself.** Each carrier's standard plugin descriptor (`META-INF/gradle-plugins/<plugin-id>.properties`) declares 
-   `distribution-companion-modules=org.gradle:<schema-module>` next to `implementation-class` (transitive schema libraries such as the common ecosystem arrive through the published metadata, so 
-   only the ecosystem's own library is named). Core plugin resolution (`CorePluginResolver`, in gradle core) reads the descriptor beside the implementation class it just looked up and returns a 
-   resolution that VISITS each companion as an ordinary plugin dependency at `GradleVersion.current()` — `DefaultPluginRequestApplicator` then adds it to the still-unresolved settings classpath 
-   through the exact seam repository-resolved plugins use (`PluginResolutionVisitor.visitDependency` → `addScriptClassPathDependency`). No bespoke manifest scan, no hand-rolled loader lists, no 
-   ordering subtleties: the declaration lives in the plugin infrastructure's own resource and is read at the infrastructure's own moment. The mechanism is general — any distribution plugin can 
-   declare companion modules. Core plugin resolution reads the declaration whatever the language of the settings script, while the repository and the pin below 
+1. **The companion declaration — a manifest of the distribution.** The build of each ecosystem module (`gradlebuild.xdl-builtin-ecosystem`) maps every carrier's plugin id to 
+   `org.gradle:<schema-module>` (transitive schema libraries such as the common ecosystem arrive through the published metadata, so only the ecosystem's own library is named), and the 
+   distribution build merges these into `distribution-companion-modules.properties` in `gradle-runtime-api-info` (`distributionCompanionModulesOnly` in 
+   `packaging/distributions-full/build.gradle.kts`). A daemon reads the manifest once (`DistributionCompanionModules`, a global service). Core plugin resolution (`CorePluginResolver`, in 
+   gradle core) looks up the id of the plugin it just located and returns a resolution that VISITS each companion as an ordinary plugin dependency at `GradleVersion.current()` — 
+   `DefaultPluginRequestApplicator` then adds it to the still-unresolved settings classpath through the exact seam repository-resolved plugins use (`PluginResolutionVisitor.visitDependency` → 
+   `addScriptClassPathDependency`). No scan at runtime, no hand-rolled loader lists, no ordering subtleties: the build generates the manifest, and the plugin infrastructure reads it at its own 
+   moment, so a request for any other core plugin costs a map lookup. (Reading the declaration from each plugin's descriptor instead walked the jars of the distribution on every core plugin 
+   request: the 1,500 requests of a 500-project build made it 4–6% slower in the performance tests.) The mechanism is general — any distribution plugin module can offer companion modules 
+   (variant `distributionCompanionModulesElements`). Core plugin resolution reads them whatever the language of the settings script, while the repository and the pin below 
    are the XDL provider's (see "Known limitations"). A companion the repository cannot serve fails resolution loudly, naming the coordinates. (Libs and carriers also carry a purpose-named opt-out marker, 
    `META-INF/gradle/no-kotlin-dsl-extensions.marker` — empty, presence-only, distribution-BUILD metadata: the Kotlin DSL extensions generation excludes marker-bearing jars, keeping the 
    carriers' plugin ids and the libs' generated facades out of the generated public API. The runtime never reads it.)

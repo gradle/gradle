@@ -22,12 +22,12 @@ import org.gradle.api.provider.ListProperty
  * Configures the manifests for a built-in XDL ecosystem plugin module.
  *
  * A built-in ecosystem's plugin is applied by id (a distribution plugin), so its jar never lands on
- * the settings plugin classpath — instead its standard plugin descriptor declares the ecosystem's
- * PUBLISHED schema library as a `distribution-companion-modules` entry, and core plugin resolution
- * injects that library into the settings classpath resolution (served at the distribution version
- * by the image-embedded Maven repository). One descriptor is written per plugin carrier in the
- * module (the ids come from the `.xdl` file names, so there is nothing to declare here). See
- * `platforms/dsl/docs/xdl/builtin-ecosystem-schemas.md`.
+ * the settings plugin classpath — instead the distribution's companion modules manifest (in
+ * `gradle-runtime-api-info`) maps its plugin ids to the ecosystem's PUBLISHED schema library, and
+ * core plugin resolution injects that library into the settings classpath resolution (served at the
+ * distribution version by the image-embedded Maven repository). One entry is written per plugin
+ * carrier in the module (the ids come from the `.xdl` file names, so there is nothing to declare
+ * here). See `platforms/dsl/docs/xdl/builtin-ecosystem-schemas.md`.
  */
 interface XdlBuiltinEcosystemExtension {
 

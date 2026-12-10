@@ -21,10 +21,12 @@ import gradlebuild.packaging.NO_KOTLIN_DSL_EXTENSIONS_MARKER
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
@@ -42,11 +44,15 @@ import java.util.Properties
  *   (that is the external plugin-development plugin, unused for bundled plugins), so the descriptor
  *   `java-gradle-plugin` would otherwise synthesize from the `gradlePlugin {}` extension is written
  *   here instead, matching how every other Gradle bundled plugin ships a hand-authored descriptor.
- *   The descriptor also carries `distribution-companion-modules` — the published schema library
- *   coordinates core plugin resolution injects into the settings classpath when the plugin is
- *   applied (resolved at the distribution version from the image-embedded Maven repository).
  * - the [NO_KOTLIN_DSL_EXTENSIONS_MARKER] opt-out (once per module): the carrier's plugin ids must
  *   not become generated Kotlin DSL accessors; distribution-BUILD metadata the runtime never reads.
+ *
+ * Outside the jar, it also writes [companionModulesFile]: each carrier's plugin id mapped to the
+ * published schema library coordinates that core plugin resolution injects into the settings
+ * classpath when the plugin is requested (resolved at the distribution version from the
+ * image-embedded Maven repository). The distribution build merges these files into the
+ * `distribution-companion-modules.properties` of `gradle-runtime-api-info`, which a daemon reads
+ * once, so core plugin resolution never consults the descriptors for them.
  *
  * The implementation class mirrors `xdl-gradle-plugin`'s own resolution
  * (`xdl.gradleplugin.internal.PluginRegistrationReader` / `CarrierNaming`): the `implementationClass`
@@ -67,6 +73,9 @@ abstract class GenerateXdlCarrierManifests : DefaultTask() {
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
 
+    @get:OutputFile
+    abstract val companionModulesFile: RegularFileProperty
+
     @TaskAction
     fun generate() {
         val root = outputDir.get().asFile
@@ -79,16 +88,18 @@ abstract class GenerateXdlCarrierManifests : DefaultTask() {
             .filter { it.name.endsWith(".xdl") }
             .map { it to it.readText() }
             .filter { (_, text) -> PLUGIN_BLOCK.containsMatchIn(text) }
+        val companions = Properties()
         carriers.forEach { (carrier, text) ->
             val pluginId = carrier.name.removeSuffix(".xdl")
 
             val implementationClass = IMPLEMENTATION_CLASS.find(text)?.groupValues?.get(1) ?: carrierFqn(pluginId)
             val descriptor = Properties().apply {
                 setProperty("implementation-class", implementationClass)
-                setProperty("distribution-companion-modules", companionModules)
             }
             ReproduciblePropertiesWriter.store(descriptor, descriptorsDir.resolve("$pluginId.properties"))
+            companions.setProperty(pluginId, companionModules)
         }
+        ReproduciblePropertiesWriter.store(companions, companionModulesFile.get().asFile)
         if (carriers.isNotEmpty()) {
             root.resolve(NO_KOTLIN_DSL_EXTENSIONS_MARKER).apply {
                 parentFile.mkdirs()

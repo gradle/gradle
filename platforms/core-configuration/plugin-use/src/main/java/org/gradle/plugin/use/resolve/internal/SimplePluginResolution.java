@@ -32,10 +32,9 @@ public class SimplePluginResolution implements PluginResolution {
     }
 
     /**
-     * @param companionDependencies dependencies the plugin's descriptor declares as required on the
-     * script classpath alongside the plugin (see
-     * {@link org.gradle.api.internal.plugins.PluginDescriptor#getDistributionCompanionModules()});
-     * visited so the applicator adds them to the script classpath before it resolves.
+     * @param companionDependencies dependencies the plugin requires on the script classpath
+     * alongside it (see {@link DistributionCompanionModules}); visited so the applicator adds them
+     * to the script classpath before it resolves.
      */
     public SimplePluginResolution(PluginImplementation<?> plugin, List<Dependency> companionDependencies) {
         this.plugin = plugin;
