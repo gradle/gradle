@@ -10,7 +10,13 @@
 <meta name="twitter:description" content="We are excited to announce Gradle @version@.">
 <meta name="twitter:image" content="https://gradle.org/assets/images/releases/gradle-default.png">
 
-Gradle @version@ is the fourth patch release for Gradle 9.9.0 (released [@releaseDate@](https://gradle.org/releases/)).
+Gradle @version@ is the fifth patch release for Gradle 9.9.0 (released [@releaseDate@](https://gradle.org/releases/)).
+
+The following issues were resolved:
+
+* TODO
+
+Issues fixed in the fourth patch release:
 
 This release addresses two security vulnerabilities:
 - [Code injection in Kotlin DSL plugin accessors](https://github.com/gradle/gradle/security/advisories/GHSA-586q-8676-p43g) - 9.3 Critical
