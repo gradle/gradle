@@ -1564,12 +1564,8 @@ org:leaf2:1.0
         settingsFile """
             include 'impl'
             rootProject.name = 'root'
-            gradle.lifecycle.beforeProject { project ->
-                project.apply plugin: 'java-library'
-                project.group = 'org.foo'
-                project.version = '1.0'
-            }
         """
+        javaLibraryInEveryProject("1.0")
 
         buildFile """
             base {

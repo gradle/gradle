@@ -197,7 +197,7 @@ class HtmlDependencyReportTaskIntegrationTest extends AbstractIntegrationSpec {
         json.project.configurations[0].dependencies[1].name == "foo:bar:2.0"
     }
 
-    @ToBeFixedForIsolatedProjects(because = "htmlDependencyReport reads the configurations of the other projects in its projects property", issue = "https://github.com/gradle/gradle/issues/40166")
+    @ToBeFixedForIsolatedProjects(because = "htmlDependencyReport reads the description and configurations of the other projects in its projects property", issue = "https://github.com/gradle/gradle/issues/40166")
     def "generates report for multiple projects"() {
         given:
         createDirs("a", "b")
@@ -247,7 +247,7 @@ class HtmlDependencyReportTaskIntegrationTest extends AbstractIntegrationSpec {
         file("build/reports/project/dependencies/root.js").assertExists();
     }
 
-    @ToBeFixedForIsolatedProjects(because = "htmlDependencyReport reads the configurations of the other projects in its projects property", issue = "https://github.com/gradle/gradle/issues/40166")
+    @ToBeFixedForIsolatedProjects(because = "htmlDependencyReport reads the description and configurations of the other projects in its projects property", issue = "https://github.com/gradle/gradle/issues/40166")
     def "generates index.html file"() {
         given:
         createDirs("a", "b")
