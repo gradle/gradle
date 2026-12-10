@@ -32,7 +32,7 @@ trait WithKotlinGradlePluginValidationProblems implements ValidationMessageCheck
                     type('org.jetbrains.kotlin.gradle.plugin.mpp.apple.swiftexport.CopySwiftExportIntermediatesForConsumer').property(propertyName)
                         .annotation('InputDirectory').propertyType('RegularFileProperty').represents('a regular file').expects('a directory')
                         .solution('Annotate with @InputFile for regular files')
-                        .solution('Change the property type to hold directories, for example DirectoryProperty or ListProperty<Directory>')
+                        .solution('Change the property type to DirectoryProperty for a single directory')
                         .includeLink()
                 }
             }
@@ -55,7 +55,7 @@ trait WithKotlinGradlePluginValidationProblems implements ValidationMessageCheck
                 type("org.jetbrains.kotlin.gradle.targets.$setupTask").property('destinationProvider')
                     .annotation('OutputDirectory').propertyType('RegularFileProperty').represents('a regular file').expects('a directory')
                     .solution('Annotate with @OutputFile for regular files')
-                    .solution('Change the property type to hold directories, for example DirectoryProperty or ListProperty<Directory>')
+                    .solution('Change the property type to DirectoryProperty for a single directory')
                     .includeLink()
             }
         }
