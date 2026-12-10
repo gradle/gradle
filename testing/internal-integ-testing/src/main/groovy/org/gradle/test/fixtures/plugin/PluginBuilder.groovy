@@ -21,6 +21,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.Task
 import org.gradle.api.initialization.Settings
+import org.gradle.integtests.fixtures.BuildGradleTestFile
 import org.gradle.integtests.fixtures.GroovyBuildScriptLanguage
 import org.gradle.integtests.fixtures.executer.GradleExecuter
 import org.gradle.model.ModelMap
@@ -52,8 +53,8 @@ class PluginBuilder {
         this.projectDir = projectDir
     }
 
-    TestFile getBuildFile() {
-        file("build.gradle")
+    BuildGradleTestFile getBuildFile() {
+        new BuildGradleTestFile(projectDir, "build.gradle")
     }
 
     TestFile file(String path) {

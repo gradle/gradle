@@ -17,10 +17,10 @@
 package org.gradle.integtests.composite
 
 import org.gradle.api.internal.project.ProjectInternal
+import org.gradle.integtests.fixtures.SettingsGradleTestFile
 import org.gradle.integtests.fixtures.build.BuildTestFile
 import org.gradle.integtests.resolve.AbstractProjectDependencyConflictResolutionIntegrationSpec
 import org.gradle.internal.build.BuildState
-import org.gradle.test.fixtures.file.TestFile
 
 /**
  * This is a variation of {@link org.gradle.integtests.resolve.MultiProjectProjectDependencyConflictResolutionIntegrationTest}
@@ -42,7 +42,7 @@ class CompositeBuildIncludesMultiProjectProjectDependencyConflictResolutionInteg
     }
 
     @Override
-    TestFile getSettingsFile() {
+    SettingsGradleTestFile getSettingsFile() {
         return multiProject.settingsFile;
     }
 
