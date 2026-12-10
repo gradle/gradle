@@ -17,7 +17,6 @@
 package org.gradle.api.problems.internal;
 
 import org.gradle.api.problems.DeliveryProblemGroup;
-import org.gradle.api.problems.ProblemGroup;
 import org.gradle.api.problems.SecondLevelProblemGroup;
 import org.gradle.api.problems.UndefinedProblemGroup;
 import org.gradle.problems.internal.rendering.ProblemGroupRenderer;
@@ -43,13 +42,6 @@ final class PredefinedDeliveryProblemGroup extends DeliveryProblemGroup implemen
     }
 
     @Override
-    @Deprecated
-    public String getDisplayName() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_DISPLAY_NAME);
-        return getDisplayNameInternal();
-    }
-
-    @Override
     public String getDisplayNameInternal() {
         return NAME;
     }
@@ -57,14 +49,6 @@ final class PredefinedDeliveryProblemGroup extends DeliveryProblemGroup implemen
     @Override
     public String getDescription() {
         return PredefinedProblemGroupDescriptions.DELIVERY;
-    }
-
-    @Override
-    @Nullable
-    @Deprecated
-    public ProblemGroup getParent() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_PARENT);
-        return null;
     }
 
     @Override

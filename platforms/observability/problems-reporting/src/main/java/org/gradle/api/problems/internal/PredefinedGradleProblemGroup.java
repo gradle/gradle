@@ -18,7 +18,6 @@ package org.gradle.api.problems.internal;
 
 import org.gradle.api.problems.GradleProblemGroup;
 import org.gradle.api.problems.GradleSecondLevelProblemGroup;
-import org.gradle.api.problems.ProblemGroup;
 import org.gradle.api.problems.UndefinedProblemGroup;
 import org.gradle.problems.internal.rendering.ProblemGroupRenderer;
 import org.jspecify.annotations.Nullable;
@@ -51,13 +50,6 @@ final class PredefinedGradleProblemGroup extends GradleProblemGroup implements G
     }
 
     @Override
-    @Deprecated
-    public String getDisplayName() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_DISPLAY_NAME);
-        return getDisplayNameInternal();
-    }
-
-    @Override
     public String getDisplayNameInternal() {
         return NAME;
     }
@@ -65,14 +57,6 @@ final class PredefinedGradleProblemGroup extends GradleProblemGroup implements G
     @Override
     public String getDescription() {
         return PredefinedProblemGroupDescriptions.GRADLE;
-    }
-
-    @Override
-    @Nullable
-    @Deprecated
-    public ProblemGroup getParent() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_PARENT);
-        return null;
     }
 
     @Override
