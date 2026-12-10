@@ -17,7 +17,6 @@
 package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.vcs.fixtures.GitFileRepository
 import org.junit.Rule
 
@@ -135,17 +134,16 @@ Required by:
         "rootProject.name='someLib'" | "buildC"  | "someLib"      | "configured root project name"
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects in nested included build")
     def "includes build identifier in dependency resolution results with #display"() {
         repoC.file("a/.gitkeepdir").touch()
-        repoC.file("settings.gradle") << """
+        settingsFile(repoC.file("settings.gradle"), """
             ${settings}
             include 'a'
-        """
-        repoC.file("build.gradle") << """
-            allprojects { apply plugin: 'java-library' }
+            gradle.lifecycle.beforeProject { project -> project.apply plugin: 'java-library' }
+        """)
+        buildFile(repoC.file("build.gradle"), """
             dependencies { implementation project(':a') }
-        """
+        """)
         repoC.commit("initial version")
         repoC.createLightWeightTag("1.2")
 

@@ -18,37 +18,34 @@ package org.gradle.plugin.use
 
 import org.gradle.test.fixtures.file.LeaksFileHandles
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 @LeaksFileHandles
 class PluginUseClassLoadingIntegrationSpec extends AbstractPluginSpec {
 
-    @ToBeFixedForIsolatedProjects(because = "plugin use cross-project classloading")
     def "plugin classes are reused if possible"() {
         given:
         publishPlugin()
-        settingsFile << """
+        settingsFile """
             include "p1"
             include "p2"
         """
 
         when:
-        file("p1/build.gradle") << USE
-        file("p2/build.gradle") << USE
-
-        buildFile """
-            evaluationDependsOnChildren()
-            task verify {
-                def p1PluginClass = project(":p1").pluginClass
-                def p2PluginClass = project(":p2").pluginClass
-                doLast {
-                    p1PluginClass.is(p2PluginClass)
-                }
-            }
-        """
+        ["p1", "p2"].each {
+            buildFile("$it/build.gradle", """
+                $USE
+                println "\${path} plugin class: \${System.identityHashCode(pluginClass)}"
+            """)
+        }
 
         then:
-        succeeds "verify"
+        succeeds "help"
+
+        and:
+        def p1PluginClass = output.find(/:p1 plugin class: (\d+)/) { it[1] }
+        def p2PluginClass = output.find(/:p2 plugin class: (\d+)/) { it[1] }
+        p1PluginClass != null
+        p1PluginClass == p2PluginClass
     }
 
     @Issue("GRADLE-3503")
