@@ -84,7 +84,7 @@ class PerformanceTestBuildTypeTest {
         val expectedRunnerParams =
             listOf(
                 "-PperformanceBaselines=%performance.baselines%",
-                "-PtestJavaVersion=17",
+                "-PtestJavaVersion=25",
                 "-PtestJavaVendor=openjdk",
                 "-PautoDownloadIde=true",
                 "-PrunIdeInHeadlessMode=true",
@@ -160,7 +160,7 @@ class PerformanceTestBuildTypeTest {
         val expectedRunnerParams =
             listOf(
                 "-PperformanceBaselines=%performance.baselines%",
-                "-PtestJavaVersion=17",
+                "-PtestJavaVersion=25",
                 "-PtestJavaVendor=openjdk",
                 "-PautoDownloadIde=true",
                 "-PrunIdeInHeadlessMode=true",

@@ -67,10 +67,10 @@ abstract class AdHocPerformanceScenario(
             )
             text(
                 "testJavaVersion",
-                "17",
+                "25",
                 display = ParameterDisplay.PROMPT,
                 allowEmpty = false,
-                description = "The java version to run the performance tests, e.g. 8/11/17",
+                description = "The java version to run the performance tests, e.g. 8/11/25",
             )
             select(
                 "testJavaVendor",
