@@ -18,6 +18,8 @@ package org.gradle.integtests.tooling.r55
 
 import org.gradle.integtests.tooling.fixture.TargetGradleVersion
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
+import org.gradle.test.precondition.Requires
+import org.gradle.test.preconditions.FileSystemTestPreconditions
 import org.gradle.tooling.model.eclipse.EclipseProject
 import org.gradle.tooling.model.eclipse.EclipseWorkspace
 import org.gradle.tooling.model.eclipse.EclipseWorkspaceProject
@@ -85,6 +87,29 @@ class ReservedProjectNamesCrossVersionSpec extends ToolingApiSpecification {
 
         then:
         collectProjects(model).collect({ it.name }).containsAll(["root", "a", "explicitName"])
+    }
+
+    @TargetGradleVersion(">=10.0")
+    @Requires(FileSystemTestPreconditions.Symlinks)
+    def "gradle projects in symlinked directories are recognized and not wrongly deduplicated"() {
+        given:
+        file("c_v1").createLink(file("c").createDir())
+        settingsFile << """
+        include 'c_v1'
+        """
+
+        when:
+        EclipseProject model = withConnection { connection ->
+            return connection.action(new LoadEclipseModel(eclipseWorkspace([
+                project("root", projectDir),
+                project("c_v1", file("c"))
+            ]))).run()
+        }
+
+        then:
+        def projects = collectProjects(model)
+        projects.collect({ it.name }).contains("c_v1")
+        !projects.collect({ it.name }).contains("root-c_v1")
     }
 
     def "model can be fetched via connection "() {
