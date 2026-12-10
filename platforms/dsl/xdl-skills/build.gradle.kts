@@ -103,10 +103,21 @@ tasks.withType<Test>().configureEach {
 val assembleDistributionSkills = tasks.register<Sync>("assembleDistributionSkills") {
     description = "Assembles the agent skills of the distribution's tools directory (tools/skills)"
     into(layout.buildDirectory.dir("distribution-skills"))
+    // The base Gradle version the Gradle skills target, stamped into their SKILL.md over `@SKILL_VERSION@`. The
+    // provider is realized in the per-file action (execution time), not at configuration time.
+    val skillVersion = gradleModule.identity.version.map { it.baseVersion.version }
+    inputs.property("skillVersion", skillVersion)
     from(skillsDir) {
         // The `evals/` of each skill hold the expected answers of the behavior evals, which the archive of xdl-lang
         // leaves out too.
         exclude("*/evals")
+        // Stamp only the Gradle skills' SKILL.md with the version they target; the base xdl-authoring skill, from the
+        // archive, is version-agnostic and carries no stamp. The provider is realized once per file (execution time),
+        // and each line has its placeholder replaced with a plain Kotlin `String.replace`.
+        filesMatching(listOf("xdl-gradle-authoring/SKILL.md", "xdl-gradle-plugin-authoring/SKILL.md")) {
+            val version = skillVersion.get()
+            filter { line -> line.replace("@SKILL_VERSION@", version) }
+        }
     }
     val archives = project.serviceOf<ArchiveOperations>()
     val xdlLangZip = xdlLangPluginArchive.flatMap { it.elements }.map { archive -> archive.map { archives.zipTree(it.asFile) } }
@@ -146,13 +157,20 @@ configurations.consumable("distributionSkillsElements") {
 }
 
 // `DistributionSkillsLayoutSpec` reads the assembled directory, since the base xdl-authoring skill is unpacked from
-// the archive and only that directory holds the full flat skill set.
+// the archive and only that directory holds the full flat skill set. It also checks the Gradle skills' stamped
+// version against `skillVersion`, the base Gradle version.
 abstract class DistributionSkillsDirectory : CommandLineArgumentProvider {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val skills: DirectoryProperty
 
-    override fun asArguments() = listOf("-DdistributionSkillsRoot=${skills.get().asFile.absolutePath}")
+    @get:Input
+    abstract val skillVersion: Property<String>
+
+    override fun asArguments() = listOf(
+        "-DdistributionSkillsRoot=${skills.get().asFile.absolutePath}",
+        "-DskillVersion=${skillVersion.get()}",
+    )
 }
 
 tasks.test {
@@ -160,6 +178,7 @@ tasks.test {
     jvmArgumentProviders.add(
         objects.newInstance<DistributionSkillsDirectory>().apply {
             skills = layout.buildDirectory.dir("distribution-skills")
+            skillVersion = gradleModule.identity.version.map { it.baseVersion.version }
         }
     )
 }

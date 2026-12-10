@@ -20,6 +20,7 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import java.io.File
 
 // The flat raw skills the distribution ships in tools/skills: the two Gradle skills of this project and the base
@@ -39,6 +40,8 @@ class DistributionSkillsLayoutSpec : FunSpec({
     val skillsRoot = File(
         System.getProperty("distributionSkillsRoot") ?: error("distributionSkillsRoot system property not set by the build"),
     )
+    val skillVersion = System.getProperty("skillVersion") ?: error("skillVersion system property not set by the build")
+    val gradleSkills = listOf("xdl-gradle-authoring", "xdl-gradle-plugin-authoring")
 
     test("tools/skills holds exactly the flat raw skills") {
         val dirs = (skillsRoot.listFiles() ?: emptyArray()).filter { it.isDirectory }.map { it.name }.sorted()
@@ -60,6 +63,25 @@ class DistributionSkillsLayoutSpec : FunSpec({
             .toList()
         withClue("the raw-skills layout must ship no marketplace.json/plugin.json/.claude-plugin: $offenders") {
             offenders shouldContainExactly emptyList()
+        }
+    }
+
+    gradleSkills.forEach { skill ->
+        test("$skill is stamped with the base Gradle version, with no placeholder left") {
+            val text = skillsRoot.resolve("$skill/SKILL.md").readText()
+            withClue("$skill/SKILL.md must name the stamped version $skillVersion") {
+                text shouldContain "Gradle `$skillVersion`"
+            }
+            withClue("$skill/SKILL.md must have no unresolved @SKILL_VERSION@ placeholder") {
+                text.contains("@SKILL_VERSION@") shouldBe false
+            }
+        }
+    }
+
+    test("the base xdl-authoring skill is not stamped") {
+        val text = skillsRoot.resolve("xdl-authoring/SKILL.md").readText()
+        withClue("xdl-authoring is version-agnostic and must carry no version stamp or placeholder") {
+            text.contains("@SKILL_VERSION@") shouldBe false
         }
     }
 })

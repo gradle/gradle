@@ -43,7 +43,55 @@ This is the *consumer* layer. Two neighbours own the rest:
 
 Load reference files on demand — don't read them all up front.
 
-### 0. Preflight — require the base skill
+### 0. Preflight — check the skill version (HARD GATE)
+**This is a hard gate. It runs first, every time this skill loads, and it is not optional.** Until
+the gate has run and any version mismatch has been reconciled with the user, do **not** follow any
+other guidance in this skill and do **not** run any Gradle command or build action for the user's
+task — **not `./gradlew --print-tools-path`, not a sync, not a build, nothing.** None of those
+checks the version and none substitutes for this gate; the only Gradle command the gate itself runs
+is `./gradlew --version`, below. Do not skip, defer, or assume the result of this gate. (The one
+exception is non-interactive automation — CI and the eval harness set `XDL_SKILLS_SKIP_VERSION_CHECK`
+in the environment. Never set it yourself, and never treat it as license to skip the gate in
+interactive use.)
+
+This skill targets Gradle `@SKILL_VERSION@` — the version it was installed for. Run the gate:
+
+1. **Read the build's Gradle version — the first Gradle you run.** If the build root has no
+   `./gradlew`, there is no intended version to check against: the gate finds no target and passes,
+   so proceed (e.g. you are scaffolding a new build). Otherwise run `./gradlew --version` **before
+   any tools-path lookup, sync, or build**, read the `Gradle X.Y.Z` line, and strip any
+   `-<timestamp>`/`-rc-N`/`-milestone-N` qualifier to the three-component base.
+2. **Compare** that base with this skill's target, `@SKILL_VERSION@`:
+   - **Equal** → the gate passes; continue.
+   - **Different** (wrapper newer *or* older) → **STOP. Do not proceed with the task, and do not run
+     anything else first.** The skill no longer matches the build and its guidance may be wrong. Tell
+     the user the installed skill targets `@SKILL_VERSION@` but the wrapper is that other version, and
+     get their decision before doing anything else:
+     - **Resync** → find the tools path with `./gradlew --print-tools-path` and run
+       `"<tools>/bin/xdl-gradle-sync" skills <build-root>`, then **STOP** and ask the user to restart
+       or reload so the new skills load — the loaded skill cannot update itself mid-session. If
+       `--print-tools-path` or the command fails, report it and print the exact command for the user
+       to run by hand; still stop.
+     - **Proceed anyway** → only when the user explicitly says so; then continue, but state plainly
+       that the guidance may not match the build's Gradle version.
+
+     **A pre-stated follow-up is not "Proceed anyway."** Naming a target Gradle version, or asking
+     for commands that use it (e.g. "upgrade the wrapper to `<V>`, then …"), is the task — not
+     permission to run on a mismatched skill. When the check finds a mismatch you still STOP and ask
+     the user to choose resync or proceed; do not run the requested follow-up commands until they
+     choose.
+   - **A wrapper is present but `--version` could not be read** → you have not verified the version,
+     so do not silently continue: tell the user it could not be verified and ask whether to proceed.
+
+**Re-gate after any wrapper change.** The gate is not only a load-time check — it re-fires whenever
+the build's Gradle version changes during the session. If you run `gradle wrapper --gradle-version
+<V>` (or edit `gradle-wrapper.properties` / the distribution URL), or you scaffold a new build whose
+pinned version differs from this skill's target `@SKILL_VERSION@`, the installed skills may no longer
+match the new wrapper. Treat that exactly like a mismatch above: re-run the check against the new
+version and reconcile it (resync + reload) before continuing to rely on this skill — do not keep
+following its guidance on the strength of the load-time check alone.
+
+### 0b. Preflight — require the base skill
 This skill REQUIRES the `xdl-authoring` skill. If `xdl-authoring` is not available to you, STOP and
 tell the user: "The Gradle XDL skills require the xdl-authoring skill — install the XDL skills, then
 retry." Do not proceed in a degraded mode — the Gradle skills build on base-language mechanics this

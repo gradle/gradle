@@ -217,55 +217,80 @@ Gradle version.
 ## Skill preflight version check
 
 Every installed **Gradle** skill begins its workflow with the same preflight (the base
-`xdl-authoring` skill has none). It runs **first**, before any other precondition the skill checks
-(including requiring the base skill), so that a drift is resolved — and the session reloaded —
-before any work or other checks happen.
+`xdl-authoring` skill has none). It is a **hard gate**: it runs **first**, every time the skill
+loads, before any other precondition the skill checks (including requiring the base skill) and
+before **any** Gradle command or build action the task would run. Until the gate has run and any
+mismatch has been reconciled with the user, no other guidance in the skill is followed.
+
+**Nothing else substitutes for the gate, and the agent does not skip it.** In particular
+`./gradlew --print-tools-path` and a `sync` are *not* version checks — the only Gradle command the
+gate itself runs is `./gradlew --version`. The gate is not optional, not deferrable, and its result
+is not assumed. The sole bypass is non-interactive automation: CI and the eval harness set
+`XDL_SKILLS_SKIP_VERSION_CHECK` in the environment (the source skills they install carry the
+unstamped `@SKILL_VERSION@` placeholder, which has no concrete version to compare). It is an
+automation switch only — the agent never sets it and never reads it as license to skip the gate in
+interactive use.
 
 ### Steps
 
-1. **Skip switch.** If the environment variable `XDL_SKILLS_SKIP_VERSION_CHECK` is set, skip the
-   entire preflight. This is the single documented escape hatch for CI, eval harnesses, and scripted
-   runs that deliberately use skills from a source other than the wrapper.
+1. **Read the build's Gradle version — the first Gradle the agent runs.** If the build root has
+   **no wrapper** (no `./gradlew`), there is no intended version to check against: the gate finds no
+   target and passes, so proceed (e.g. scaffolding a new build). Otherwise run the build's own
+   `./gradlew --version` — **before any tools-path lookup, sync, or build** — parse the
+   `Gradle X.Y.Z` line, and strip any qualifier to the three-component base.
 
-2. **Determine the wrapper version.** If the build root has **no wrapper** (no `./gradlew`), **skip
-   the check silently** and proceed: without a wrapper there is no way to know the intended Gradle
-   version, so there is nothing to compare against and no basis to prompt. Otherwise run the build's
-   own `./gradlew --version`, parse the `Gradle X.Y.Z` line, and strip any qualifier to the
-   three-component base.
+2. **Compare** the wrapper base to the skill's stamped base.
 
-3. **Compare** the wrapper base to the skill's stamped base.
-
-   - **Equal** → silent; proceed with the task.
-   - **Any difference** (wrapper newer *or* older than the stamp) → the skill and the build have
-     drifted. Tell the user the installed skill targets `<stamp>` but the wrapper is `<wrapper>`,
-     and **offer to resync**.
+   - **Equal** → the gate passes; proceed with the task.
+   - **Any difference** (wrapper newer *or* older than the stamp) → **stop; do not proceed and do not
+     run anything else first.** The skill and the build have drifted. Tell the user the installed
+     skill targets `<stamp>` but the wrapper is `<wrapper>`, and get their decision (below) before
+     doing anything else.
    - **Wrapper present but version undeterminable** (`./gradlew --version` fails or cannot be
-     parsed) → **warn once** that the version could not be verified, then proceed with the skill as
-     installed. (A missing wrapper is not this case — step 2 already skipped it silently.)
+     parsed) → the version is not verified, so do **not** silently continue: tell the user it could
+     not be verified and ask whether to proceed.
 
-### On the offer
+### On the mismatch
 
-- **Accept** → the skill resolves the wrapper's tools path via `./gradlew --print-tools-path`, runs
+- **Resync** → the skill resolves the wrapper's tools path via `./gradlew --print-tools-path` (now
+  allowed, because it is the reconciliation the user chose — not task work), runs
   `"<tools>/bin/xdl-gradle-sync" skills <project-dir>` (letting `--gradle-installation` default to
   the wrapper the program ships in), then **stops** and tells the user to **restart or reload** —
   as appropriate for their harness — so the freshly installed skill files load. The currently
   loaded skill cannot hot-reload mid-session, so continuing would still act on the stale guidance.
   If `--print-tools-path` or the installer itself fails (a distribution without the XDL tools, or a
-  non-zero exit — a second `gradlew` invocation can fail even though the step‑2 `--version`
-  succeeded), the skill **reports the failure and prints the exact command for the user to run by
-  hand** rather than proceeding silently. It still stops; it does not continue on stale guidance.
-- **Decline** → proceed with the task, but state **explicitly** that the guidance may not match the
-  build's Gradle version.
+  non-zero exit — this `gradlew` invocation can fail even though the step‑1 `--version` succeeded),
+  the skill **reports the failure and prints the exact command for the user to run by hand** rather
+  than proceeding silently. It still stops; it does not continue on stale guidance.
+- **Proceed anyway** → only when the user explicitly chooses to; then proceed with the task, but
+  state **explicitly** that the guidance may not match the build's Gradle version.
+
+A **pre-stated follow-up is not** a "proceed anyway" choice. The user naming a target Gradle version,
+or asking up front for commands that use it (e.g. "upgrade the wrapper to `<V>`, then …"), is the
+*task* — not consent to run on a mismatched skill. When the check (or the re-gate below) finds a
+mismatch, the agent still stops and asks the user to choose resync or proceed, and does not run the
+requested follow-up commands until they choose.
 
 Because the resync reinstalls the **entire** skill set (including the unstamped `xdl-authoring`), a
 single acceptance realigns everything at once; after the reload, every stamped skill's preflight
 sees an equal version and stays silent.
 
+### Re-gate after a wrapper change
+
+The gate is not only a load-time check: the installed skills can also go stale **during** a session,
+because the agent itself can change the build's Gradle version — running `gradle wrapper
+--gradle-version <V>`, editing `gradle-wrapper.properties` or the distribution URL, or scaffolding a
+new build pinned to a version other than the skill's stamp. The load-time preflight ran against the
+*old* version and cannot catch this. So the skills instruct the agent to treat a wrapper version
+change like a fresh mismatch: re-run the check against the new version and reconcile it (resync +
+reload) before continuing to rely on the skill, rather than trusting the load-time result for the
+rest of the session.
+
 Each Gradle skill's preflight is **independent**, so when both Gradle skills load in one session
 they may each raise the offer. This is harmless: the first acceptance resyncs the whole set and
 stops for a reload, so no other prompt in that session matters (the already-loaded skills keep their
 old stamps on disk until the reload, which is exactly why the session must stop). If the user
-declines, each loaded Gradle skill may surface its caveat once.
+chooses to proceed anyway, each loaded Gradle skill may surface its caveat once.
 
 ## First install (bootstrap)
 

@@ -63,6 +63,9 @@ def claude(prompt, cwd, timeout, skip_perms=False, extra_env=None, retries=6):
     # `XDL_DISTRO` names the distribution to the harness, and a user's environment has no such
     # variable, so the agent finds the programs only as the skills say.
     env = {k: v for k, v in os.environ.items() if k not in ("CLAUDECODE", "XDL_DISTRO")}
+    # The harness installs the skills from the source tree, whose SKILL.md still carries the
+    # `@SKILL_VERSION@` placeholder, so their version preflight would always see a mismatch. Skip it.
+    env["XDL_SKILLS_SKIP_VERSION_CHECK"] = "1"
     if extra_env:
         extra_env = dict(extra_env)
         prepend = extra_env.pop("PATH_PREPEND", None)
