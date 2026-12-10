@@ -72,6 +72,37 @@ Plugins compiled against earlier Gradle versions that call `severity()` keep wor
 
 The Tooling API keeps its own `Severity.ADVICE`, because Gradle versions before 9.6.0 still report it.
 
+[[removal_of_problems_api_legacy_identity]]
+=== Removal of display names, `ProblemGroup.getParent()` and subclassing from the problem identity API
+
+Gradle 10.0.0 removes these parts of the incubating Problems API, which were <<upgrading_version_9.adoc#problems_api_legacy_identity,deprecated in Gradle 9.9.0>>:
+
+- `ProblemGroup.getDisplayName()` and `ProblemId.getDisplayName()`
+- `ProblemGroup.getParent()`
+- The protected constructors of `ProblemGroup` and `ProblemId`
+
+Use `getName()` instead of `getDisplayName()`.
+The name of a group or ID from the <<reporting_problems.adoc#sec:predefined_problem_groups,predefined hierarchy>> is the text that Gradle shows.
+A group or ID from the deprecated `create()` methods still has a display name, which Gradle shows in the console and reports.
+
+`ProblemGroup.getParent()` has no replacement.
+The groups from `problems.groups` have a fixed place in the predefined hierarchy.
+
+Plugins can no longer subclass `ProblemGroup` or `ProblemId`.
+A direct subclass written in Java or Kotlin fails to compile.
+A direct subclass written in Groovy, and any subclass of a group type such as `SecondLevelProblemGroup`, fails when it is created.
+Create the group from the predefined hierarchy and the ID from the group:
+
+[source,kotlin]
+----
+val group = problems.groups.others.group("Sample Group")
+val id = group.problemId("Recipient not set")
+----
+
+Plugins compiled against earlier Gradle versions that call the removed methods or subclass these types fail when Gradle runs that code.
+
+The Tooling API keeps its own `ProblemGroup.getParent()`, which clients use to show the group hierarchy.
+
 [[removal_of_pmd_target_jdk]]
 === Removal of `targetJdk` on the PMD plugin
 
