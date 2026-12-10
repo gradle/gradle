@@ -34,7 +34,6 @@ dependencies {
     implementation(projects.enterpriseOperations)
     implementation(projects.fileOperations)
     implementation(projects.functional)
-    implementation(projects.modelGroovy)
     implementation(projects.resources)
     implementation(projects.serviceRegistryBuilder)
     implementation(projects.time)

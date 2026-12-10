@@ -131,7 +131,6 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "logging-api",
         "messaging",
         "model-core",
-        "model-groovy",
         "model-reflect",
         "native",
         "normalization",
@@ -203,7 +202,7 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
      * Change this whenever you add or remove subprojects for distribution-packaged plugins (lib/plugins).
      */
     int getPackagedPluginsJarCount() {
-        101
+        100
     }
 
     /**

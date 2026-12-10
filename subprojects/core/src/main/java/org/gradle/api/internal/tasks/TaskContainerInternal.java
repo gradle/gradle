@@ -22,17 +22,9 @@ import org.gradle.internal.code.UserCodeSource;
 import org.gradle.internal.metaobject.DynamicObject;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
-import org.gradle.model.internal.core.ModelPath;
-import org.gradle.model.internal.type.ModelType;
-
-import java.util.Collection;
 
 @ServiceScope(Scope.Project.class)
 public interface TaskContainerInternal extends TaskContainer, PolymorphicDomainObjectContainerInternal<Task> {
-
-    // The path to the project's task container in the model registry
-    ModelPath MODEL_PATH = ModelPath.path("tasks");
-    ModelType<TaskContainerInternal> MODEL_TYPE = ModelType.of(TaskContainerInternal.class);
 
     DynamicObject getTasksAsDynamicObject();
 
@@ -52,16 +44,6 @@ public interface TaskContainerInternal extends TaskContainer, PolymorphicDomainO
      * Ensures that all configuration has been applied to the given task, and the task is ready to be added to the task graph.
      */
     void prepareForExecution(Task task);
-
-    /**
-     * Adds a previously constructed task into the container.  For internal use with software model bridging.
-     */
-    boolean addInternal(Task task);
-
-    /**
-     * Adds a previously constructed task into the container.  For internal use with software model bridging.
-     */
-    boolean addAllInternal(Collection<? extends Task> task);
 
     /**
      * Creates an instance of the given task type without invoking its constructors. This is used to recreate a task instance from the configuration cache.

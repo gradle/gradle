@@ -99,9 +99,9 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as NoDataCompileOperation, _) >> classPathScriptRunner
+        1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
-        1 * scriptCompiler.compile(DefaultScript, target, targetScope, { it.transformer != null }, !null) >> scriptRunner
+        1 * scriptCompiler.compile(DefaultScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         1 * scriptRunner.run(target, _ as ServiceRegistry)
@@ -121,9 +121,9 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation, _) >> classPathScriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
-        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }, !null) >> scriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         _ * scriptRunner.hasMethods >> true
@@ -147,9 +147,9 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation, _) >> classPathScriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
-        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }, !null) >> scriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         _ * scriptRunner.hasMethods >> false
@@ -172,9 +172,9 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation, _) >> classPathScriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
-        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }, !null) >> scriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.data >> new BuildScriptData(false)
         _ * scriptRunner.runDoesSomething >> true
         _ * scriptRunner.hasMethods >> true
@@ -197,9 +197,9 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation, _) >> classPathScriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
-        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }, !null) >> scriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.data >> new BuildScriptData(false)
         _ * scriptRunner.runDoesSomething >> true
         _ * scriptRunner.hasMethods >> false
@@ -221,9 +221,9 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation, _) >> classPathScriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
-        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }, !null) >> scriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.data >> new BuildScriptData(false)
         _ * scriptRunner.runDoesSomething >> false
         _ * scriptRunner.hasMethods >> false
@@ -241,9 +241,9 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as NoDataCompileOperation, _) >> classPathScriptRunner
+        1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
-        1 * scriptCompiler.compile(DefaultScript, target, targetScope, { it.transformer != null }, !null) >> scriptRunner
+        1 * scriptCompiler.compile(DefaultScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         1 * scriptRunner.run(target, { scriptServices -> scriptServices.get(ScriptPluginFactory) == nestedScriptPluginFactory })
