@@ -20,22 +20,52 @@ import org.gradle.internal.hash.HashCode;
 import org.gradle.internal.hash.Hasher;
 import org.jspecify.annotations.Nullable;
 
+import java.nio.charset.StandardCharsets;
+
 public final class SnapshotHashing {
+    private static final byte UTF_16_MARKER = (byte) 0xFF;
+
     private SnapshotHashing() {
     }
 
     /**
-     * Hashes the UTF-16 code units. {@link Hasher#putString(CharSequence)} encodes as UTF-8, which maps every
-     * unpaired surrogate to the same replacement and so cannot tell such strings apart.
+     * Hashes the UTF-8 bytes, or the UTF-16 code units if the string has an unpaired surrogate.
+     * UTF-8 maps every unpaired surrogate to {@code '?'}, so such strings cannot be told apart by their UTF-8 bytes.
      */
     public static void putString(Hasher hasher, String value) {
+        // UTF-8 is injective on strings without unpaired surrogates, and the branch depends only on the string.
+        // The marker frame cannot be the UTF-8 frame of another string, because 0xFF never occurs in UTF-8.
+        if (!hasUnpairedSurrogate(value)) {
+            hasher.putBytes(value.getBytes(StandardCharsets.UTF_8));
+        } else {
+            hasher.putByte(UTF_16_MARKER);
+            hasher.putBytes(utf16CodeUnits(value));
+        }
+    }
+
+    private static boolean hasUnpairedSurrogate(String value) {
+        int length = value.length();
+        for (int i = 0; i < length; i++) {
+            char c = value.charAt(i);
+            if (Character.isSurrogate(c)) {
+                if (Character.isHighSurrogate(c) && i + 1 < length && Character.isLowSurrogate(value.charAt(i + 1))) {
+                    i++;
+                } else {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static byte[] utf16CodeUnits(String value) {
         byte[] codeUnits = new byte[value.length() * 2];
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
             codeUnits[2 * i] = (byte) (c >> 8);
             codeUnits[2 * i + 1] = (byte) c;
         }
-        hasher.putBytes(codeUnits);
+        return codeUnits;
     }
 
     /**

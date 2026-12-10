@@ -26,6 +26,8 @@ import org.gradle.internal.state.ManagedFactoryRegistry
 import org.gradle.util.TestUtil
 import spock.lang.Specification
 
+import java.nio.charset.StandardCharsets
+
 class ValueSnapshotHashingTest extends Specification {
     def classLoaderHasher = Stub(ClassLoaderHierarchyHasher) {
         getClassLoaderHash(_) >> TestHashCodes.hashCodeFrom(123)
@@ -84,6 +86,51 @@ class ValueSnapshotHashingTest extends Specification {
         Attribute.of("?", String) | Attribute.of("\uD800", String)
         Attribute.of("a", String) | Attribute.of("a", Integer)
         [1.0f] as float[]     | [2.0f] as float[]
+    }
+
+    def "different strings have different hashes (#value vs #other)"() {
+        expect:
+        snapshotter.snapshot(value) != snapshotter.snapshot(other)
+        hashOf(value) != hashOf(other)
+
+        where:
+        value                 | other
+        "?"                   | "\uD800"
+        "\uD880"              | "\u0600"
+        "\uD800"              | "\uDC00"
+        "\uD83D\uDE00"        | "\uD83D"
+        "\uD83D\uDE00"        | "\uDE00"
+        "a\uD800"             | "a?"
+        "\u00E9"              | "e\u0301"
+        "\uD800\uDC00"        | "\uDC00\uD800"
+        "\uD880"              | utf16MarkerImitation("\uD880")
+        "a\uD800"             | utf16MarkerImitation("a\uD800")
+    }
+
+    def "equal strings have equal hashes (#value)"() {
+        def copy = new String(value.toCharArray())
+
+        expect:
+        !copy.is(value)
+        hashOf(value) == hashOf(copy)
+
+        where:
+        value << ["abc", "\u00E9\u4E2D", "\uD83D\uDE00", "a\uD800b"]
+    }
+
+    def "string hash uses the UTF-8 bytes unless the string has an unpaired surrogate (#value)"() {
+        def hasher = Hashing.newHasher()
+        ValueSnapshotType.STRING.appendTo(hasher)
+        hasher.putBytes(value.getBytes(StandardCharsets.UTF_8))
+
+        expect:
+        (hashOf(new StringValueSnapshot(value)) == hasher.hash()) == hashesUtf8
+
+        where:
+        value                          | hashesUtf8
+        "abc"                          | true
+        "\u00E9\u4E2D\uD83D\uDE00"     | true
+        "a\uD800b"                     | false
     }
 
     def "hash of a set does not depend on its iteration order, like equality (#value vs #other)"() {
@@ -207,6 +254,17 @@ class ValueSnapshotHashingTest extends Specification {
         managedBean("a")                | IsolatedManagedValue
         Thread.State.RUNNABLE           | IsolatedEnumValueSnapshot
         new SerializableBean(prop: "a") | IsolatedJavaSerializedValueSnapshot
+    }
+
+    // A string of (char) 0xFF followed by the UTF-16BE bytes of the value as chars, imitating the fallback frame
+    private static String utf16MarkerImitation(String value) {
+        def chars = [(char) 0xFF]
+        value.chars.each { char c ->
+            int codeUnit = c as int
+            chars << (char) (codeUnit >> 8)
+            chars << (char) (codeUnit & 0xFF)
+        }
+        new String(chars as char[])
     }
 
     private static FirstBean managedBean(String prop) {
