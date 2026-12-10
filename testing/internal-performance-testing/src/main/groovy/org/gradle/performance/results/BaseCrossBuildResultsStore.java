@@ -47,9 +47,10 @@ public class BaseCrossBuildResultsStore<R extends CrossBuildPerformanceResults> 
     private static final String EXECUTIONS_FOR_NAME_SQL_TEMPLATE = """
         select h.id, h.startTime, h.endTime, h.versionUnderTest, h.operatingSystem, h.jvm, h.vcsBranch,
                h.vcsCommit, h.testGroup, h.channel, h.host, h.teamCityBuildId
-        from (%s) as h
+        from testExecution as h
+        join (select t.id from (%s) as t group by t.id order by max(t.startTime) desc limit ?) as executionIds
+          on executionIds.id = h.id
         order by h.startTime desc
-        limit ?
         """;
 
     private final String resultType;
@@ -177,8 +178,7 @@ public class BaseCrossBuildResultsStore<R extends CrossBuildPerformanceResults> 
         return withConnection("load results", connection -> {
             List<String> distinctChannelPatterns = distinctValues(channelPatterns);
             List<String> distinctTeamcityBuildIds = distinctValues(teamcityBuildIds);
-            String historyProjection = "id, startTime, endTime, versionUnderTest, operatingSystem, jvm, vcsBranch, vcsCommit, testGroup, channel, host, teamCityBuildId";
-            String baseHistorySql = createHistoryFilterUnionSql(historyProjection, distinctChannelPatterns, distinctTeamcityBuildIds);
+            String baseHistorySql = createHistoryFilterUnionSql("id, startTime", distinctChannelPatterns, distinctTeamcityBuildIds);
             String executionsForNameSql = EXECUTIONS_FOR_NAME_SQL_TEMPLATE.formatted(baseHistorySql);
             String operationsForExecutionSql = "select displayName, tasks, args, gradleOpts, daemon, totalTime, cleanTasks from testOperation where testExecution = ?";
             try (
