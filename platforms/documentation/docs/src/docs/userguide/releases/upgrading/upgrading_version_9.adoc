@@ -343,7 +343,8 @@ To prepare for Gradle 10, choose one of these options:
 ==== Deprecation of file annotations that don't match the property type
 
 Using a file annotation on a property whose type represents a different kind of location is deprecated and will become an error in Gradle 10.
-For example, `@InputFile` on a `DirectoryProperty`, or `@OutputDirectory` on a `RegularFileProperty`.
+For example, `@InputFile` on a `DirectoryProperty`, `@OutputDirectory` on a `RegularFileProperty`, or `@InputFile` on a collection of files.
+The <<validation_problems.adoc#the_validate_plugins_task,`validatePlugins` task>> reports it as a warning, and fails with an error when `failOnWarning` is set, which is the default.
 
 To fix the problem, use the annotation that matches the property type, or change the property type.
 See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.

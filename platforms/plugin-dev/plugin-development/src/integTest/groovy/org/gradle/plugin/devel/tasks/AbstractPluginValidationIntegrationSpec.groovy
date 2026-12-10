@@ -1032,13 +1032,21 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
                 @TaskAction public void execute() {}
             }
         """
+        def warning = "Type 'MyTask' property 'prop' has @${annotation.simpleName} annotation used on property of type '${propertyType}'. " +
+            "Reason: A property of type '${propertyType}' represents ${actualKind}, but @${annotation.simpleName} expects ${expectedKind}."
+        expectDeprecatedValidationWarning(warning, "incorrect_use_of_file_annotation")
 
         expect:
         assertValidationFailsWith(1)
 
         and:
-        verifyAll(receivedProblem(0)) {
-            severity == Severity.ERROR
+        def problemsReportedOnlyAtRuntime = verifyProblemsReportedOnlyAtRuntime(
+            "Gradle:Build Definition:${failureAtRuntime}",
+            "Gradle:Deprecation:Incorrect use of @${annotation.simpleName} annotation",
+            "${warning} This behavior has been deprecated."
+        )
+        verifyAll(receivedProblem(problemsReportedOnlyAtRuntime)) {
+            severity == deprecatedValidationWarningSeverity
             fqid == "Gradle:Plugin Validation:Incorrect use of @${annotation.simpleName} annotation"
             contextualLabel == "Type 'MyTask' property 'prop' has @${annotation.simpleName} annotation used on property of type '${propertyType}'"
             details == "A property of type '${propertyType}' represents ${actualKind}, but @${annotation.simpleName} expects ${expectedKind}"
@@ -1051,15 +1059,15 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
         }
 
         where:
-        annotation        | propertyType                 | actualKind              | expectedKind     | expectedSolutions
-        InputFile         | 'ConfigurableFileCollection' | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
-        InputFile         | 'FileTree'                   | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
-        InputFile         | 'List<File>'                 | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
-        InputFile         | 'File[]'                     | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
-        InputFile         | 'ListProperty<RegularFile>'  | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
-        InputFile         | 'ListProperty<Directory>'    | 'a collection of files' | 'a regular file' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
-        InputDirectory    | 'ConfigurableFileCollection' | 'a collection of files' | 'a directory'    | ['Annotate with @InputFiles for collections of files', 'Change the property type to DirectoryProperty for a single directory']
-        InputDirectory    | 'Set<File>'                  | 'a collection of files' | 'a directory'    | ['Annotate with @InputFiles for collections of files', 'Change the property type to DirectoryProperty for a single directory']
+        annotation        | propertyType                 | actualKind              | expectedKind     | failureAtRuntime                 | expectedSolutions
+        InputFile         | 'ConfigurableFileCollection' | 'a collection of files' | 'a regular file' | 'Property has unsupported value' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputFile         | 'FileTree'                   | 'a collection of files' | 'a regular file' | 'Value not set'                  | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputFile         | 'List<File>'                 | 'a collection of files' | 'a regular file' | 'Value not set'                  | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputFile         | 'File[]'                     | 'a collection of files' | 'a regular file' | 'Value not set'                  | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputFile         | 'ListProperty<RegularFile>'  | 'a collection of files' | 'a regular file' | 'Property has unsupported value' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputFile         | 'ListProperty<Directory>'    | 'a collection of files' | 'a regular file' | 'Property has unsupported value' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputDirectory    | 'ConfigurableFileCollection' | 'a collection of files' | 'a directory'    | 'Property has unsupported value' | ['Annotate with @InputFiles for collections of files', 'Change the property type to DirectoryProperty for a single directory']
+        InputDirectory    | 'Set<File>'                  | 'a collection of files' | 'a directory'    | 'Value not set'                  | ['Annotate with @InputFiles for collections of files', 'Change the property type to DirectoryProperty for a single directory']
 
         normalization = annotation.simpleName.startsWith('Input') ? '@PathSensitive(PathSensitivity.NONE)' : ''
     }
@@ -1135,6 +1143,12 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
 
 
     abstract void assertValidationFailsWith(int errorCount)
+
+    abstract void expectDeprecatedValidationWarning(String message, String section)
+
+    abstract Severity getDeprecatedValidationWarningSeverity()
+
+    abstract int verifyProblemsReportedOnlyAtRuntime(String failureFqid, String deprecationFqid, String deprecationLabel)
 
     abstract TestFile source(String path)
 }

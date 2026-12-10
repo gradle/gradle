@@ -625,7 +625,7 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
         OutputDirectory | 'RegularFileProperty'        | 'a regular file'        | 'a directory'    | ''
         // A single output only works for a collection with exactly one element
         OutputFile      | 'ConfigurableFileCollection' | 'a collection of files' | 'a regular file' | 'getProp().from("out");'
-        // An @Optional input collection only works without a value
+        // An input collection only works without a value
         InputFile       | 'List<File>'                 | 'a collection of files' | 'a regular file' | ''
         InputDirectory  | 'Set<File>'                  | 'a collection of files' | 'a directory'    | ''
         // A collection property has an empty list as its value by default

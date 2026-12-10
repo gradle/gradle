@@ -16,7 +16,6 @@
 package org.gradle.internal.execution.model.annotations;
 
 import org.gradle.api.tasks.InputFile;
-import org.gradle.api.tasks.Optional;
 import org.gradle.internal.properties.InputFilePropertyType;
 import org.gradle.internal.properties.annotations.PropertyMetadata;
 import org.gradle.internal.reflect.validation.TypeValidationContext;
@@ -42,14 +41,12 @@ public class InputFilePropertyAnnotationHandler extends AbstractInputFilePropert
     @Override
     public void validatePropertyMetadata(PropertyMetadata propertyMetadata, TypeValidationContext validationContext) {
         super.validatePropertyMetadata(propertyMetadata, validationContext);
-        boolean isCollection = validateNotOfKind(
-            propertyMetadata.isAnnotationPresent(Optional.class) ? validationContext::visitPropertyWarning : validationContext::visitPropertyError,
-            getAnnotationType(), "a regular file", FILE_COLLECTION, propertyMetadata,
+        boolean isCollection = validateNotOfKind(validationContext, getAnnotationType(), "a regular file", FILE_COLLECTION, propertyMetadata,
             "Annotate with @InputFiles for collections of files",
             "Change the property type to RegularFileProperty for a single regular file"
         );
         if (!isCollection) {
-            validateNotOfKind(validationContext::visitPropertyWarning, getAnnotationType(), "a regular file", DIRECTORY, propertyMetadata,
+            validateNotOfKind(validationContext, getAnnotationType(), "a regular file", DIRECTORY, propertyMetadata,
                 "Annotate with @InputDirectory for directories",
                 "Change the property type to hold regular files, for example RegularFileProperty or ListProperty<RegularFile>"
             );

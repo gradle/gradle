@@ -31,12 +31,12 @@ public class OutputDirectoryPropertyAnnotationHandler extends AbstractOutputProp
 
     @Override
     public void validatePropertyMetadata(PropertyMetadata propertyMetadata, TypeValidationContext validationContext) {
-        boolean isCollection = validateNotOfKind(validationContext::visitPropertyWarning, getAnnotationType(), "a directory", FILE_COLLECTION, propertyMetadata,
+        boolean isCollection = validateNotOfKind(validationContext, getAnnotationType(), "a directory", FILE_COLLECTION, propertyMetadata,
             "Annotate with @OutputDirectories for collections of directories",
             "Change the property type to DirectoryProperty for a single directory"
         );
         if (!isCollection) {
-            validateNotOfKind(validationContext::visitPropertyWarning, getAnnotationType(), "a directory", REGULAR_FILE, propertyMetadata,
+            validateNotOfKind(validationContext, getAnnotationType(), "a directory", REGULAR_FILE, propertyMetadata,
                 "Annotate with @OutputFile for regular files",
                 "Change the property type to hold directories, for example DirectoryProperty or ListProperty<Directory>"
             );
