@@ -16,15 +16,21 @@
 
 package org.gradle.api.internal.tasks.properties;
 
+import org.gradle.api.internal.provider.PropertyInternal;
+import org.gradle.api.internal.provider.ProviderInternal;
+import org.gradle.api.internal.provider.ValueSupplier.ValueConsumer;
 import org.gradle.api.problems.ProblemSpec;
-import org.gradle.api.provider.HasConfigurableValue;
 import org.gradle.api.provider.Provider;
+import org.gradle.internal.DisplayName;
 import org.gradle.internal.properties.PropertyValue;
 import org.gradle.internal.reflect.validation.TypeValidationContext;
 import org.gradle.util.internal.DeferredUtil;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 import static org.gradle.internal.deprecation.Documentation.userManual;
 
@@ -43,20 +49,65 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
 
     private static final String VALUE_NOT_SET = "VALUE_NOT_SET";
 
-    public static void reportValueNotSet(String propertyName, TypeValidationContext context, boolean hasConfigurableValue) {
+    static final class NestedProvider {
+        private final Provider<?> provider;
+
+        NestedProvider(Provider<?> provider) {
+            this.provider = provider;
+        }
+    }
+
+    private static List<DisplayName> pathToOrigin(@Nullable Object value, @Nullable Object missingValue) {
+        if (!(missingValue instanceof ProviderInternal)) {
+            return Collections.emptyList();
+        }
+        List<DisplayName> pathToOrigin = ((ProviderInternal<?>) missingValue).calculateValue(ValueConsumer.IgnoreUnsafeRead).getPathToOrigin();
+        // A property is reported by its own name, which starts its path if it has one, unlike a provider nested in its value
+        boolean startsWithOwnName = value instanceof PropertyInternal && ((PropertyInternal<?>) value).hasDeclaredDisplayName();
+        return startsWithOwnName ? pathToOrigin.subList(1, pathToOrigin.size()) : pathToOrigin;
+    }
+
+    public static void reportValueNotSet(String propertyName, TypeValidationContext context, @Nullable Object valueHolder, boolean assignable) {
+        boolean nested = valueHolder instanceof NestedProvider;
+        @Nullable Object missingValue = nested ? ((NestedProvider) valueHolder).provider : valueHolder;
+        List<DisplayName> pathToOrigin = pathToOrigin(valueHolder, missingValue);
         context.visitPropertyError(problem -> {
             ProblemSpec problemSpec = problem.forProperty(propertyName)
                 .id(problem.getGradleGroup().getBuildDefinition().problemId("Value not set"))
                 .contextualLabel("doesn't have a configured value")
-                .documentedAt(userManual("validation_problems", VALUE_NOT_SET.toLowerCase(Locale.ROOT)))
-                .details("This property isn't marked as optional and no value has been configured");
-            if (hasConfigurableValue) {
-                problemSpec.solution("Assign a value to '" + propertyName + "'");
+                .documentedAt(userManual("validation_problems", VALUE_NOT_SET.toLowerCase(Locale.ROOT)));
+
+            String missingValueName = nested ? "one of its elements" : "its value";
+            String assignee = String.format(nested ? "an element of '%s'" : "'%s'", propertyName);
+
+            if (!pathToOrigin.isEmpty()) {
+                problemSpec.details(String.format("This property isn't marked as optional and %s is derived from %s, which has no value", missingValueName, describeOrigin(pathToOrigin)));
+                problemSpec.solution(String.format("Make sure %s has a value", originOf(pathToOrigin)));
             } else {
-                problemSpec.solution("The value of '" + propertyName + "' is calculated, make sure a valid value can be calculated");
+                problemSpec.details(String.format("This property isn't marked as optional and %s is missing", missingValueName));
+                if (assignable) {
+                    problemSpec.solution(String.format("Assign a value to %s", assignee));
+                } else {
+                    problemSpec.solution(String.format("The value of %s is calculated, make sure a valid value can be calculated", assignee));
+                }
             }
-            problemSpec.solution("Mark property '" + propertyName + "' as optional");
+            problemSpec.solution(String.format("Mark property '%s' as optional", propertyName));
         });
+    }
+
+    private static String originOf(List<DisplayName> pathToOrigin) {
+        return pathToOrigin.get(pathToOrigin.size() - 1).getDisplayName();
+    }
+
+    private static String describeOrigin(List<DisplayName> pathToOrigin) {
+        String origin = originOf(pathToOrigin);
+        if (pathToOrigin.size() == 1) {
+            return origin;
+        }
+        return pathToOrigin.stream()
+            .limit(pathToOrigin.size() - 1)
+            .map(DisplayName::getDisplayName)
+            .collect(Collectors.joining(", ", origin + " (via ", ")"));
     }
 
     @Override
@@ -68,7 +119,7 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
             validationAction.validate(propertyName, () -> unnested, context);
         } else {
             if (!optional) {
-                reportValueNotSet(propertyName, context, hasConfigurableValue(unnested));
+                reportValueNotSet(propertyName, context, unnested, value.isAssignable());
             }
         }
     }
@@ -79,14 +130,6 @@ public abstract class AbstractValidatingProperty implements ValidatingProperty {
             return ((Provider<?>) value).isPresent();
         }
         return value != null;
-    }
-
-    static boolean hasConfigurableValue(@Nullable Object value) {
-        // TODO We should check the type of the property here, not its value
-        //   With the current code we'd assume a `Provider<String>` to be configurable when
-        //   the getter returns `null`. The property type is not currently available in this
-        //   context, though.
-        return value == null || HasConfigurableValue.class.isAssignableFrom(value.getClass());
     }
 
     @Override

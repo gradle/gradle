@@ -427,7 +427,7 @@ class ArtifactTransformValuesInjectionIntegrationTest extends AbstractDependency
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
             contextualLabel == "Property 'fileInput' doesn't have a configured value"
-            details == "This property isn't marked as optional and no value has been configured"
+            details == "This property isn't marked as optional and its value is missing"
             solutions == ["Assign a value to 'fileInput'", "Mark property 'fileInput' as optional"]
             additionalData.asMap == ['propertyName': 'fileInput']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
@@ -437,7 +437,7 @@ class ArtifactTransformValuesInjectionIntegrationTest extends AbstractDependency
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
             contextualLabel == "Property 'incrementalNonFileInput' doesn't have a configured value"
-            details == "This property isn't marked as optional and no value has been configured"
+            details == "This property isn't marked as optional and its value is missing"
             solutions == ["Assign a value to 'incrementalNonFileInput'", "Mark property 'incrementalNonFileInput' as optional"]
             additionalData.asMap == ['propertyName': 'incrementalNonFileInput']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
@@ -447,7 +447,7 @@ class ArtifactTransformValuesInjectionIntegrationTest extends AbstractDependency
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
             contextualLabel == "Property 'missingInput' doesn't have a configured value"
-            details == "This property isn't marked as optional and no value has been configured"
+            details == "This property isn't marked as optional and its value is missing"
             solutions == ["Assign a value to 'missingInput'", "Mark property 'missingInput' as optional"]
             additionalData.asMap == ['propertyName': 'missingInput']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"

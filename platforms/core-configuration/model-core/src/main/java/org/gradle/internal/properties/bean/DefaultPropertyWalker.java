@@ -150,6 +150,11 @@ public class DefaultPropertyWalker implements PropertyWalker {
             return Provider.class.isAssignableFrom(declaredType);
         }
 
+        @Override
+        public boolean isAssignable() {
+            return isConfigurable() || !isProvider();
+        }
+
         private boolean isConfigurable() {
             return HasConfigurableValue.class.isAssignableFrom(declaredType);
         }

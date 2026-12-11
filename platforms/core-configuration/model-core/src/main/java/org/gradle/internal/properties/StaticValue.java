@@ -23,6 +23,7 @@ import org.gradle.api.internal.provider.PropertyInternal;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.api.provider.HasConfigurableValue;
 import org.gradle.internal.state.ModelObject;
+import org.gradle.util.internal.DeferredUtil;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -67,6 +68,11 @@ public class StaticValue implements PropertyValue {
     @Override
     public Object call() {
         return value;
+    }
+
+    @Override
+    public boolean isAssignable() {
+        return DeferredUtil.unpackNestableDeferred(value) instanceof HasConfigurableValue;
     }
 
     @Override

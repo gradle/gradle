@@ -1016,10 +1016,10 @@ assert custom.prop.get() == "value 4"
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
             contextualLabel == "Type 'MyTask' property 'strings' doesn't have a configured value"
-            details == "This property isn't marked as optional and no value has been configured"
+            details == "This property isn't marked as optional and its value is derived from Gradle property 'my', which has no value"
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
             solutions == [
-                "Assign a value to 'strings'",
+                "Make sure Gradle property 'my' has a value",
                 "Mark property 'strings' as optional",
             ]
             additionalData.asMap == [
@@ -1027,6 +1027,161 @@ assert custom.prop.get() == "value 4"
                 'propertyName' : 'strings',
             ]
         }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing input value is reported with its source #sourceExpression as #inputType"() {
+        enableProblemsApiCheck()
+
+        given:
+        String versionInput
+        if (inputType == "Property") {
+            versionInput = """
+                @Input
+                abstract Property<String> getVersion()
+
+                MyTask() {
+                    version.set(project.$sourceExpression)
+                }
+            """
+        } else {
+            versionInput = """
+                @Input
+                final Provider<String> version = project.$sourceExpression
+            """
+        }
+        buildFile """
+            abstract class MyTask extends DefaultTask {
+                $versionInput
+
+                @TaskAction
+                def action() {}
+            }
+
+            tasks.register("myTask", MyTask)
+        """
+
+        when:
+        fails 'myTask'
+
+        then:
+        failure.assertHasErrorOutput("Type 'MyTask' property 'version' doesn't have a configured value")
+        verifyAll(receivedProblem) {
+            details == "This property isn't marked as optional and its value is derived from $expectedSource, which has no value"
+            solutions == [
+                "Make sure $expectedSource has a value",
+                "Mark property 'version' as optional",
+            ]
+        }
+
+        where:
+        sourceExpression                                  | expectedSource
+        "providers.environmentVariable('ABC')"            | "environment variable 'ABC'"
+        "providers.environmentVariable('ABC').map { it }" | "environment variable 'ABC'"
+        "providers.systemProperty('abc')"                 | "system property 'abc'"
+        "providers.gradleProperty('abc')"                 | "Gradle property 'abc'"
+        combined:
+        inputType << ["Property", "Provider"]
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing input value is reported with its source when derived through other properties"() {
+        enableProblemsApiCheck()
+
+        buildFile """
+            interface SomeExtension {
+                Property<String> getSource()
+            }
+
+            abstract class MyTask extends DefaultTask {
+                @Input
+                abstract Property<String> getVersion()
+
+                @TaskAction
+                def action() {}
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            custom.source = providers.environmentVariable('ABC')
+
+            tasks.register("myTask", MyTask) {
+                version = custom.source
+            }
+        """
+
+        when:
+        fails 'myTask'
+
+        then:
+        // The configuration cache does not keep the intermediate properties of a missing value
+        // https://github.com/gradle/gradle/issues/36637
+        def via = GradleContextualExecuter.isConfigCache() ? "" : " (via extension 'custom' property 'source')"
+        verifyAll(receivedProblem) {
+            details == "This property isn't marked as optional and its value is derived from environment variable 'ABC'$via, which has no value"
+            solutions == [
+                "Make sure environment variable 'ABC' has a value",
+                "Mark property 'version' as optional",
+            ]
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "missing input value is reported with its sources when combined with orElse: #versionExpression"() {
+        enableProblemsApiCheck()
+
+        buildFile """
+            interface SomeExtension {
+                Property<String> getA()
+                Property<String> getB()
+            }
+
+            abstract class MyTask extends DefaultTask {
+                @Input
+                abstract Property<String> getVersion()
+
+                @TaskAction
+                def action() {}
+            }
+
+            def custom = extensions.create('custom', SomeExtension)
+            def env = providers.environmentVariable('ENV')
+            def gp = providers.gradleProperty('gp')
+            def sp = providers.systemProperty('sp')
+            $setup
+
+            tasks.register("myTask", MyTask) {
+                version = $versionExpression
+            }
+        """
+
+        when:
+        fails 'myTask'
+
+        then:
+        // The configuration cache does not keep the intermediate properties of a missing value
+        // https://github.com/gradle/gradle/issues/36637
+        def expectedOrigin = GradleContextualExecuter.isConfigCache() && originWithCc != null ? originWithCc : origin
+        def expectedVia = GradleContextualExecuter.isConfigCache() || via.isEmpty() ? "" : " (via $via)"
+        verifyAll(receivedProblem) {
+            details == "This property isn't marked as optional and its value is derived from $expectedOrigin$expectedVia, which has no value"
+            solutions == [
+                "Make sure $expectedOrigin has a value",
+                "Mark property 'version' as optional",
+            ]
+        }
+
+        where:
+        versionExpression                         | setup                           | origin                                                                       | via                               | originWithCc
+        "env.orElse(gp)"                          | ""                              | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
+        "env.orElse(gp).orElse(sp)"               | ""                              | "environment variable 'ENV' or Gradle property 'gp' or system property 'sp'" | ""                                | null
+        "env.orElse(gp.orElse(sp))"               | ""                              | "environment variable 'ENV' or Gradle property 'gp' or system property 'sp'" | ""                                | null
+        "env.map { it }.orElse(gp.map { it })"    | ""                              | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
+        "env.orElse(providers.provider { null })" | ""                              | "environment variable 'ENV'"                                                 | ""                                | null
+        "providers.provider { null }.orElse(env)" | ""                              | "environment variable 'ENV'"                                                 | ""                                | null
+        "custom.a.orElse(env)"                    | ""                              | "extension 'custom' property 'a' or environment variable 'ENV'"              | ""                                | "environment variable 'ENV'"
+        "custom.a.orElse(gp)"                     | "custom.a = env"                | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
+        "custom.a"                                | "custom.a = env.orElse(gp)"     | "environment variable 'ENV' or Gradle property 'gp'"                         | "extension 'custom' property 'a'" | null
+        "custom.a.orElse(custom.b)"               | "custom.a = env; custom.b = gp" | "environment variable 'ENV' or Gradle property 'gp'"                         | ""                                | null
     }
 
     def "filter is evaluated lazily"() {

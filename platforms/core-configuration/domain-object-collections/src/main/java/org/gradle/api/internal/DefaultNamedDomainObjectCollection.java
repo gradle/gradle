@@ -42,6 +42,8 @@ import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
 import org.gradle.internal.Actions;
 import org.gradle.internal.Cast;
+import org.gradle.internal.Describables;
+import org.gradle.internal.DisplayName;
 import org.gradle.internal.ImmutableActionSet;
 import org.gradle.internal.evaluation.EvaluationScopeContext;
 import org.gradle.internal.metaobject.AbstractDynamicObject;
@@ -890,6 +892,11 @@ public class DefaultNamedDomainObjectCollection<T> extends DefaultDomainObjectCo
         @Override
         public boolean calculatePresence(ValueConsumer consumer) {
             return findDomainObject(getName()) != null;
+        }
+
+        @Override
+        protected DisplayName getDeclaredDisplayName() {
+            return Describables.quoted(getTypeDisplayName(), getName());
         }
 
         @Override

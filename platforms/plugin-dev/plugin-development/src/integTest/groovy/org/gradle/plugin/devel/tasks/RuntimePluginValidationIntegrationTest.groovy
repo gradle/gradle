@@ -18,6 +18,7 @@ package org.gradle.plugin.devel.tasks
 
 import org.gradle.api.problems.Severity
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import spock.lang.Issue
 
@@ -551,14 +552,24 @@ class RuntimePluginValidationIntegrationTest extends AbstractIntegrationSpec imp
 
         then:
         failure.assertHasDescription("A problem was found with the configuration of task ':run' (type 'MyTask').")
+        // A missing value restored from the configuration cache does not keep where it comes from
+        String expectedDetails
+        String expectedSolution
+        if (GradleContextualExecuter.isConfigCache()) {
+            expectedDetails = "This property isn't marked as optional and its value is missing"
+            expectedSolution = "The value of 'message' is calculated, make sure a valid value can be calculated"
+        } else {
+            expectedDetails = "This property isn't marked as optional and its value is derived from task ':run' property 'greeting', which has no value"
+            expectedSolution = "Make sure task ':run' property 'greeting' has a value"
+        }
         verifyAll(receivedProblem) {
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
             contextualLabel == "Type 'MyTask' property 'message' doesn't have a configured value"
-            details == "This property isn't marked as optional and no value has been configured"
+            details == expectedDetails
             solutions == [
-                "The value of 'message' is calculated, make sure a valid value can be calculated",
+                expectedSolution,
                 "Mark property 'message' as optional",
             ]
             additionalData.asMap == [
