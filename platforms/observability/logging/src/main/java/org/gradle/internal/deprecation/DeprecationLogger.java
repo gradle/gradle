@@ -131,6 +131,16 @@ public class DeprecationLogger {
     }
 
     /**
+     * Output: ${behaviour} This behavior has been deprecated.
+     */
+    @CheckReturnValue
+    public static DeprecationMessageBuilder.DeprecateBehaviour deprecateIndirectBehaviour(String behaviour) {
+        DeprecationMessageBuilder.DeprecateBehaviour builder = deprecateBehaviour(behaviour);
+        builder.setIndirectUsage();
+        return builder;
+    }
+
+    /**
      * Output: ${action} has been deprecated.
      */
     @CheckReturnValue

@@ -18,7 +18,6 @@ package org.gradle.api.tasks.diagnostics
 
 import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.resolve.locking.LockfileFixture
 import org.gradle.util.GradleVersion
 
@@ -1465,23 +1464,21 @@ org:leaf:[1.5,2.0] FAILED
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     void "marks project dependencies that cannot be resolved as 'FAILED'"() {
         given:
         createDirs("A", "B", "C")
-        settingsFile << "include 'A', 'B', 'C'; rootProject.name='root'"
+        settingsFile "include 'A', 'B', 'C'; rootProject.name='root'"
 
-        buildFile << """
+        buildFile """
             configurations.create('conf')
             dependencies {
               conf project(':A')
               conf project(':B')
             }
-
-            project(':B') {
-                configurations.create('default')
-                dependencies.add("default", dependencies.project(':C'))
-            }
+        """
+        buildFile "B/build.gradle", """
+            configurations.create('default')
+            dependencies.add("default", dependencies.project(':C'))
         """
 
         when:
@@ -1562,33 +1559,30 @@ org:leaf2:1.0
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def "deals with dependency cycle to root"() {
         given:
-        createDirs("impl")
-        settingsFile << "include 'impl'; rootProject.name='root'"
+        settingsFile """
+            include 'impl'
+            rootProject.name = 'root'
+        """
+        javaLibraryInEveryProject("1.0")
 
-        buildFile << """
-            allprojects {
-                apply plugin: 'java-library'
-                group = 'org.foo'
-                version = '1.0'
-            }
+        buildFile """
             base {
                 archivesName = 'root'
             }
             dependencies {
                 implementation project(":impl")
             }
-            project(":impl") {
-                dependencies {
-                    implementation project(":")
-                }
-            }
             task insight(type: DependencyInsightReportTask) {
                 showingAllVariants = false
                 setDependencySpec { true }
                 configuration = configurations.runtimeClasspath
+            }
+        """
+        buildFile "impl/build.gradle", """
+            dependencies {
+                implementation project(":")
             }
         """
 
@@ -1623,37 +1617,31 @@ root project 'root'
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def "selects a module component dependency with a given name"() {
         given:
         mavenRepo.module("org", "leaf1").dependsOnModules("leaf2").publish()
         mavenRepo.module("org", "leaf2").dependsOnModules("leaf3").publish()
         mavenRepo.module("org", "leaf3").publish()
 
-        createDirs("impl")
-        settingsFile << "include 'impl'; rootProject.name='root'"
+        settingsFile """
+            include 'impl'
+            rootProject.name = 'root'
+        """
+        javaLibraryInEveryProject("1.0-SNAPSHOT")
 
-        buildFile << """
-            allprojects {
-                apply plugin: 'java-library'
-                group = 'org.foo'
-                version = '1.0-SNAPSHOT'
-                repositories {
-                    maven { url = "${mavenRepo.uri}" }
-                }
-            }
+        buildFile """
             dependencies {
                 implementation project(':impl')
-            }
-            project(':impl') {
-                dependencies {
-                    implementation 'org:leaf1:1.0'
-                }
             }
             task insight(type: DependencyInsightReportTask) {
                 showingAllVariants = false
                 setDependencySpec { it.requested instanceof ModuleComponentSelector && it.requested.module == 'leaf2' }
                 configuration = configurations.runtimeClasspath
+            }
+        """
+        buildFile "impl/build.gradle", """
+            dependencies {
+                implementation 'org:leaf1:1.0'
             }
         """
 
@@ -1681,37 +1669,31 @@ org:leaf2:1.0
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def "selects a project component dependency with a given project path"() {
         given:
         mavenRepo.module("org", "leaf1").dependsOnModules("leaf2").publish()
         mavenRepo.module("org", "leaf2").dependsOnModules("leaf3").publish()
         mavenRepo.module("org", "leaf3").publish()
 
-        createDirs("impl")
-        settingsFile << "include 'impl'; rootProject.name='root'"
+        settingsFile """
+            include 'impl'
+            rootProject.name = 'root'
+        """
+        javaLibraryInEveryProject("1.0-SNAPSHOT")
 
-        buildFile << """
-            allprojects {
-                apply plugin: 'java-library'
-                group = 'org.foo'
-                version = '1.0-SNAPSHOT'
-                repositories {
-                    maven { url = "${mavenRepo.uri}" }
-                }
-            }
+        buildFile """
             dependencies {
                 implementation project(':impl')
-            }
-            project(':impl') {
-                dependencies {
-                    implementation 'org:leaf1:1.0'
-                }
             }
             task insight(type: DependencyInsightReportTask) {
                 showingAllVariants = false
                 setDependencySpec { it.requested instanceof ProjectComponentSelector && it.requested.projectPath == ':impl' }
                 configuration = configurations.compileClasspath
+            }
+        """
+        buildFile "impl/build.gradle", """
+            dependencies {
+                implementation 'org:leaf1:1.0'
             }
         """
 
@@ -1736,7 +1718,6 @@ project ':impl'
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def "selects a module component dependency with a given name with dependency command line option"() {
         given:
         mavenRepo.module("org", "leaf1").dependsOnModules("leaf2").publish()
@@ -1744,31 +1725,26 @@ project ':impl'
         mavenRepo.module("org", "leaf3").publish()
         mavenRepo.module("org", "leaf4").publish()
 
-        createDirs("api", "impl")
-        settingsFile << "include 'api', 'impl'; rootProject.name='root'"
+        settingsFile """
+            include 'api', 'impl'
+            rootProject.name = 'root'
+        """
+        javaLibraryInEveryProject("1.0-SNAPSHOT")
 
-        buildFile << """
-            allprojects {
-                apply plugin: 'java-library'
-                group = 'org.foo'
-                version = '1.0-SNAPSHOT'
-                repositories {
-                    maven { url = "${mavenRepo.uri}" }
-                }
-            }
+        buildFile """
             dependencies {
                 api project(':impl')
             }
-            project(':api') {
-                dependencies {
-                    api 'org:leaf1:1.0'
-                }
+        """
+        buildFile "api/build.gradle", """
+            dependencies {
+                api 'org:leaf1:1.0'
             }
-            project(':impl') {
-                dependencies {
-                    api project(':api')
-                    api 'org:leaf4:1.0'
-                }
+        """
+        buildFile "impl/build.gradle", """
+            dependencies {
+                api project(':api')
+                api 'org:leaf4:1.0'
             }
         """
 
@@ -1854,7 +1830,6 @@ org:leaf2:1.0
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def "selects a project component dependency with a given name with dependency command line option"() {
         given:
         mavenRepo.module("org", "leaf1").dependsOnModules("leaf2").publish()
@@ -1862,37 +1837,32 @@ org:leaf2:1.0
         mavenRepo.module("org", "leaf3").publish()
         mavenRepo.module("org", "leaf4").publish()
 
-        createDirs("api", "impl", "some", "some/deeply", "some/deeply/nested")
-        settingsFile << "include 'api', 'impl', 'some:deeply:nested'; rootProject.name='root'"
+        settingsFile """
+            include 'api', 'impl', 'some:deeply:nested'
+            rootProject.name = 'root'
+        """
+        javaLibraryInEveryProject("1.0-SNAPSHOT")
 
-        buildFile << """
-            allprojects {
-                apply plugin: 'java-library'
-                group = 'org.foo'
-                version = '1.0-SNAPSHOT'
-                repositories {
-                    maven { url = "${mavenRepo.uri}" }
-                }
-            }
+        buildFile """
             dependencies {
                 api project(':impl')
                 api project(':some:deeply:nested')
             }
-            project(':api') {
-                dependencies {
-                    api 'org:leaf1:1.0'
-                }
+        """
+        buildFile "api/build.gradle", """
+            dependencies {
+                api 'org:leaf1:1.0'
             }
-            project(':impl') {
-                dependencies {
-                    api project(':api')
-                    api 'org:leaf4:1.0'
-                }
+        """
+        buildFile "impl/build.gradle", """
+            dependencies {
+                api project(':api')
+                api 'org:leaf4:1.0'
             }
-            project(':some:deeply:nested') {
-                dependencies {
-                    api 'org:leaf3:1.0'
-                }
+        """
+        buildFile "some/deeply/nested/build.gradle", """
+            dependencies {
+                api 'org:leaf3:1.0'
             }
         """
 
@@ -1958,38 +1928,32 @@ project ':some:deeply:nested'
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def "renders tree with a mix of project and external dependencies"() {
         given:
         mavenRepo.module("org", "leaf1").dependsOnModules("leaf2").publish()
         mavenRepo.module("org", "leaf2").dependsOnModules("leaf3").publish()
         mavenRepo.module("org", "leaf3").publish()
 
-        createDirs("api", "impl")
-        settingsFile << "include 'api', 'impl'; rootProject.name='root'"
+        settingsFile """
+            include 'api', 'impl'
+            rootProject.name = 'root'
+        """
+        javaLibraryInEveryProject("1.0-SNAPSHOT")
 
-        buildFile << """
-            allprojects {
-                apply plugin: 'java-library'
-                group = 'org.foo'
-                version = '1.0-SNAPSHOT'
-                repositories {
-                    maven { url = "${mavenRepo.uri}" }
-                }
-            }
+        buildFile """
             dependencies {
                 api project(':impl')
             }
-            project(':api') {
-                dependencies {
-                    api 'org:leaf2:1.0'
-                }
+        """
+        buildFile "api/build.gradle", """
+            dependencies {
+                api 'org:leaf2:1.0'
             }
-            project(':impl') {
-                dependencies {
-                    api project(':api')
-                    api 'org:leaf1:1.0'
-                }
+        """
+        buildFile "impl/build.gradle", """
+            dependencies {
+                api project(':api')
+                api 'org:leaf1:1.0'
             }
         """
 
@@ -3048,5 +3012,20 @@ org:foo:1.2 -> 1.5
 \\--- org:bar:1.0
      \\--- compileClasspath
 """)
+    }
+
+    private void javaLibraryInEveryProject(String version) {
+        settingsFile """
+            dependencyResolutionManagement {
+                repositories {
+                    maven { url = "${mavenRepo.uri}" }
+                }
+            }
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java-library'
+                project.group = 'org.foo'
+                project.version = '${version}'
+            }
+        """
     }
 }

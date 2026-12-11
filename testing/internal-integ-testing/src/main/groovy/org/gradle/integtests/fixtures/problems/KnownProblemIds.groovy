@@ -77,6 +77,8 @@ class KnownProblemIds {
         'Provisioning:Tools and Toolchains': 'Tools and Toolchains',
         'Others:My plugin': 'My plugin',
         'Others:Undefined': 'Undefined',
+        'Verification': 'Verification',
+        'Verification:Testing': 'Testing',
 
         // groups from integration tests, all below Others
         'Others:Generic': 'Generic',
@@ -112,6 +114,11 @@ class KnownProblemIds {
         'Gradle:Build Definition:Reserved configuration name used': ['Reserved configuration name used'],
         'Gradle:Build Definition:Configuring project with invalid directory': ['Configuring project with invalid directory'],
         'Gradle:Build Logic:Configuration method call not allowed': ['Configuration method call not allowed'],
+        'Verification:Testing:Invalid custom test report entry name': ['Invalid custom test report entry name'],
+        'Verification:Testing:Duplicate custom test report entry name': ['Duplicate custom test report entry name'],
+        'Verification:Testing:Custom test report entry cannot be registered': ['Custom test report entry cannot be registered'],
+        'Verification:Testing:Custom test report entries cannot be used with a custom TestReporter': ['Custom test report entries cannot be used with a custom TestReporter'],
+        'Verification:Testing:Custom test report entry cannot be rendered': ['Custom test report entry cannot be rendered'],
         'Gradle:Build Logic:Detached configuration cannot extend other configurations': ['Detached configuration cannot extend other configurations'],
         'Gradle:Build Definition:Duplicate project feature registration': ['Duplicate project feature registration'],
         'Gradle:Build Logic:Project feature binds to BuildModel\\.None': ['Project feature binds to BuildModel\\.None'],
@@ -149,6 +156,7 @@ class KnownProblemIds {
         'Gradle:Deprecation:Task usage': ['Task usage'],
         'Gradle:Deprecation:Executing Gradle on JVM versions \\d+ and lower': ['Executing Gradle on JVM versions ' + (SupportedJavaVersions.FUTURE_MINIMUM_DAEMON_JAVA_VERSION - 1) + ' and lower'],
         'Gradle:Deprecation:Included build script': ['Included build script'],
+        'Gradle:Deprecation:Groovy DSL script runs instead of Kotlin DSL script': ['Groovy DSL script runs instead of Kotlin DSL script'],
         'Gradle:Deprecation:Included build task': ['Included build task'],
         'Gradle:Deprecation:Init script': ['Init script'],
         'Gradle:Deprecation:Plugin': ['Plugin'],

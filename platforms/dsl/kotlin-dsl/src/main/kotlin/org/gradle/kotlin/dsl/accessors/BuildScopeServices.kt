@@ -19,6 +19,7 @@ package org.gradle.kotlin.dsl.accessors
 import org.gradle.api.internal.file.FileCollectionFactory
 import org.gradle.internal.build.BuildState
 import org.gradle.internal.buildoption.InternalOptions
+import org.gradle.internal.classloader.ClasspathHasher
 import org.gradle.internal.execution.ExecutionEngine
 import org.gradle.internal.execution.InputFingerprinter
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher
@@ -56,6 +57,7 @@ object BuildScopeServices : ServiceRegistrationProvider {
         executionEngine: ExecutionEngine,
         inputFingerprinter: InputFingerprinter,
         workspaceProvider: KotlinDslWorkspaceProvider,
+        classpathHasher: ClasspathHasher,
         internalOptions: InternalOptions,
     ) = ProjectAccessorsClassPathGenerator(
         fileCollectionFactory,
@@ -63,6 +65,7 @@ object BuildScopeServices : ServiceRegistrationProvider {
         executionEngine,
         inputFingerprinter,
         workspaceProvider,
+        classpathHasher,
         internalOptions,
     )
 }

@@ -32,6 +32,7 @@ import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.configuration.project.BuiltInCommand;
 import org.gradle.initialization.layout.BuildLayout;
 import org.gradle.initialization.layout.BuildLayoutFactory;
+import org.gradle.initialization.scripts.KotlinScriptPrecedenceDeprecation;
 import org.gradle.internal.build.BuildIdentity;
 import org.gradle.internal.build.BuildIncluder;
 import org.gradle.internal.build.BuildStateRegistry;
@@ -257,6 +258,7 @@ public class DefaultSettingsPreparer implements SettingsPreparer {
         ScriptResolutionResult resolutionResult = buildLayout.getSettingsFileResolution();
         if (resolutionResult != null) {
             new ScriptResolutionResultReporter(problems).reportResolutionProblemsOf(resolutionResult);
+            KotlinScriptPrecedenceDeprecation.nagIfKotlinScriptIsIgnored(resolutionResult);
         }
 
         SettingsState state = settingsProcessor.process(gradle, buildLayout, classLoaderScope, startParameter);
