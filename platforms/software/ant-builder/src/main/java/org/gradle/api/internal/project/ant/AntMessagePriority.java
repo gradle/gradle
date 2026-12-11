@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.project.ant;
 
+import org.gradle.api.logging.LogLevel;
 import org.jspecify.annotations.NullMarked;
 
 /**
@@ -23,11 +24,24 @@ import org.jspecify.annotations.NullMarked;
  */
 @NullMarked
 public enum AntMessagePriority {
-    DEBUG,
-    VERBOSE,
-    INFO,
-    WARN,
-    ERROR;
+    DEBUG(LogLevel.DEBUG),
+    VERBOSE(LogLevel.DEBUG),
+    INFO(LogLevel.INFO),
+    WARN(LogLevel.WARN),
+    ERROR(LogLevel.ERROR);
+
+    private final LogLevel defaultLogLevel;
+
+    AntMessagePriority(LogLevel defaultLogLevel) {
+        this.defaultLogLevel = defaultLogLevel;
+    }
+
+    /**
+     * Returns the Gradle log level that messages of this priority are logged at by default.
+     */
+    public LogLevel getDefaultLogLevel() {
+        return defaultLogLevel;
+    }
 
     public static AntMessagePriority from(int messagePriority) {
         switch (messagePriority) {

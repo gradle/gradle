@@ -19,7 +19,6 @@ import com.google.common.collect.Lists;
 import org.gradle.api.Action;
 import org.gradle.api.internal.ClassPathRegistry;
 import org.gradle.api.internal.classpath.ModuleRegistry;
-import org.gradle.api.internal.project.IsolatedAntBuilder;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
@@ -85,21 +84,13 @@ public class DefaultIsolatedAntBuilder implements IsolatedAntBuilder, Stoppable 
 
         this.baseAntLoader = new CachingClassLoader(new MultiParentClassLoader(antLoader, loggingLoader));
 
-        // Need gradle core to pick up ant logging adapter, BasicAntBuilder and such
-        ClassPath gradleCoreUrls = moduleRegistry.getModule("gradle-ant").getImplementationClasspath();
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("gradle-core-api").getImplementationClasspath());
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("gradle-core").getImplementationClasspath());
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("gradle-logging-api").getImplementationClasspath());
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("gradle-logging").getImplementationClasspath());
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("groovy").getImplementationClasspath());
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("groovy-ant").getImplementationClasspath());
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("groovy-datetime").getImplementationClasspath());
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("groovy-groovydoc").getImplementationClasspath());
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("groovy-json").getImplementationClasspath());
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("groovy-templates").getImplementationClasspath());
-        gradleCoreUrls = gradleCoreUrls.plus(moduleRegistry.getModule("groovy-xml").getImplementationClasspath());
-
-        this.antAdapterLoader = VisitableURLClassLoader.fromClassPath("gradle-core-loader", baseAntLoader, gradleCoreUrls);
+        // The ant-builder project and what it needs besides Ant itself. We list these by hand because the
+        // runtime classpath of groovy-ant also brings Groovy's own Ant tasks and their dependencies.
+        ClassPath antBuilderClasspath = moduleRegistry.getModule("gradle-ant-builder").getImplementationClasspath()
+            .plus(moduleRegistry.getModule("gradle-logging-api").getImplementationClasspath())
+            .plus(moduleRegistry.getModule("groovy").getImplementationClasspath())
+            .plus(moduleRegistry.getModule("groovy-ant").getImplementationClasspath());
+        this.antAdapterLoader = VisitableURLClassLoader.fromClassPath("ant-builder-loader", baseAntLoader, antBuilderClasspath);
 
         gradleApiGroovyLoader = groovySystemLoaderFactory.forClassLoader(this.getClass().getClassLoader());
         antAdapterGroovyLoader = groovySystemLoaderFactory.forClassLoader(antAdapterLoader);
@@ -185,7 +176,7 @@ public class DefaultIsolatedAntBuilder implements IsolatedAntBuilder, Stoppable 
             Method addBuildListener = projectClass.getDeclaredMethod("addBuildListener", buildListenerClass);
             Method removeBuildListener = projectClass.getDeclaredMethod("removeBuildListener", buildListenerClass);
             Method getBuildListeners = projectClass.getDeclaredMethod("getBuildListeners");
-            Vector<?> listeners = (Vector) getBuildListeners.invoke(project);
+            Vector<?> listeners = (Vector<?>) getBuildListeners.invoke(project);
             removeBuildListener.invoke(project, listeners.get(0));
             addBuildListener.invoke(project, antLogger);
         } catch (Exception ex) {

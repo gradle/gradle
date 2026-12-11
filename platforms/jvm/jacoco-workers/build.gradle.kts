@@ -5,10 +5,10 @@ plugins {
 description = "Implements logic for generating jacoco reports"
 
 dependencies {
-    api(projects.ant)
     api(projects.antWorker)
     api(projects.baseServices)
     api(projects.coreApi)
+    api(projects.isolatedAntBuilder)
 
     api(projects.internalInstrumentationApi)
     api(libs.jspecify)

@@ -19,6 +19,9 @@ dependencies {
     pluginsRuntimeOnly(projects.softwareDiagnostics) {
         because("This should travel with dependency management.")
     }
+    pluginsRuntimeOnly(projects.antBuilder) {
+        because("DefaultIsolatedAntBuilder loads it through the module registry into the isolated Ant classloader.")
+    }
     pluginsRuntimeOnly(projects.workers) {
         because("This is a core extension module (see DynamicModulesClassPathProvider.GRADLE_EXTENSION_MODULES)")
     }

@@ -5,9 +5,9 @@ plugins {
 description = "Implements generation of groovydoc"
 
 dependencies {
-    api(projects.ant)
     api(projects.antWorker)
     api(projects.coreApi)
+    api(projects.isolatedAntBuilder)
 
     implementation(projects.baseServices)
     implementation(projects.daemonServerWorker)

@@ -2,26 +2,29 @@ plugins {
     id("gradlebuild.distribution.api-java")
 }
 
+description = "Runs Ant in a classloader that is isolated from Gradle's"
+
 dependencies {
-    api(projects.ant)
     api(projects.baseServices)
     api(projects.buildProcessServices)
     api(projects.classloaders)
     api(projects.concurrent)
+    api(projects.coreApi)                 // PatternSet, DirectoryTree (AntBuilderDelegate)
     api(projects.serviceProvider)
+    api(projects.stdlibJavaExtensions)
     api(libs.inject)
     api(libs.jspecify)
 
     implementation(projects.groovyLoader)
     implementation(projects.loggingApi)
-    implementation(projects.stdlibJavaExtensions)
+    implementation(projects.modelCore)    // DynamicObject, DynamicObjectUtil (AntBuilderDelegate)
     implementation(libs.guava)
     implementation(libs.slf4jApi)
 
     integTestImplementation(testFixtures(projects.core))
     integTestImplementation(testFixtures(projects.logging))
-    integTestImplementation(libs.log4jToSlf4j)    // TestAntTask: org.apache.log4j
     integTestImplementation(libs.jclToSlf4j)      // TestAntTask: org.apache.commons.logging
+    integTestImplementation(libs.log4jToSlf4j)    // TestAntTask: org.apache.log4j
 
     integTestDistributionRuntimeOnly(projects.distributionsJvm) {
         because("DefaultIsolatedAntBuilderTest loads modules from the distribution")

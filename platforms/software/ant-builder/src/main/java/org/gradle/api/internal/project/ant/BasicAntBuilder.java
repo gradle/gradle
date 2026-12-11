@@ -27,7 +27,7 @@ import java.util.List;
 
 public class BasicAntBuilder extends groovy.ant.AntBuilder implements Closeable {
     private final Field nodeField;
-    private final List children;
+    private final List<?> children;
 
     @SuppressWarnings("this-escape")
     public BasicAntBuilder() {
@@ -41,7 +41,7 @@ public class BasicAntBuilder extends groovy.ant.AntBuilder implements Closeable 
             Target target = (Target) collectorField.get(this);
             Field childrenField = Target.class.getDeclaredField("children");
             childrenField.setAccessible(true);
-            children = (List) childrenField.get(target);
+            children = (List<?>) childrenField.get(target);
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

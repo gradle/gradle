@@ -14,12 +14,10 @@
  * limitations under the License.
  */
 
-package org.gradle.api.internal.project.ant;
+package org.gradle.api.internal.project.antbuilder;
 
 import org.gradle.api.internal.ClassPathRegistry;
 import org.gradle.api.internal.classpath.ModuleRegistry;
-import org.gradle.api.internal.project.IsolatedAntBuilder;
-import org.gradle.api.internal.project.antbuilder.DefaultIsolatedAntBuilder;
 import org.gradle.internal.classloader.ClassLoaderFactory;
 import org.gradle.internal.service.Provides;
 import org.gradle.internal.service.ServiceRegistration;

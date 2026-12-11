@@ -13,18 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.gradle.api.internal.project;
+package org.gradle.api.internal.project.antbuilder;
 
 import org.gradle.api.Action;
-import org.gradle.api.internal.project.antbuilder.AntBuilderDelegate;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
+import org.jspecify.annotations.NullMarked;
 
 import java.io.File;
 
 /**
  * Executes a closure against an isolated Ant builder instance.
  */
+@NullMarked
 @ServiceScope(Scope.Build.class)
 public interface IsolatedAntBuilder {
 

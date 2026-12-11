@@ -23,7 +23,6 @@ import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.internal.exceptions.MarkedVerificationException;
 import org.gradle.api.internal.file.FileCollectionInternal;
-import org.gradle.api.internal.project.ant.AntLoggingAdapter;
 import org.gradle.api.internal.project.antbuilder.AntBuilderDelegate;
 import org.gradle.api.plugins.internal.ant.AntWorkAction;
 import org.gradle.internal.logging.ConsoleRenderer;
@@ -142,8 +141,8 @@ public abstract class CodeNarcInvoker extends AntWorkAction<CodeNarcActionParame
         try {
             List<Object> buildListeners = (List<Object>) ant.getProject().invokeMethod("getBuildListeners");
             for (Object it : buildListeners) {
-                // We cannot use instanceof or getClass().equals(AntLoggingAdapter.class) since they're in different class loaders
-                if (it.getClass().getName().equals(AntLoggingAdapter.class.getName())) {
+                // The adapter lives in the isolated Ant classloader, so we can only compare by name.
+                if (it.getClass().getName().equals("org.gradle.api.internal.project.ant.AntLoggingAdapter")) {
                     it.getClass().getMethod("setLifecycleLogLevel", String.class).invoke(it, lifecycleLogLevel);
                 }
             }

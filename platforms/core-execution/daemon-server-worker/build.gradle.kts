@@ -36,7 +36,6 @@ dependencies {
     api(libs.inject)
     api(libs.jspecify)
 
-    implementation(projects.ant)
     implementation(projects.baseServices)
     implementation(projects.buildProcessServices)
     implementation(projects.concurrent)

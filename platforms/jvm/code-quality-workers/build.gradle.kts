@@ -5,10 +5,10 @@ plugins {
 description = "Implements execution of code quality tools within a separate worker process"
 
 dependencies {
-    api(projects.ant)
     api(projects.antWorker)
     api(projects.baseServices)
     api(projects.coreApi)
+    api(projects.isolatedAntBuilder)
     api(projects.stdlibJavaExtensions)
 
     api(libs.jspecify)
@@ -16,10 +16,10 @@ dependencies {
     implementation(projects.daemonServerWorker)
     implementation(projects.fileCollections)
     implementation(projects.logging)
-    implementation(libs.guava)
     implementation(libs.commonsIo)
     implementation(libs.groovy)
     implementation(libs.groovyXml)
+    implementation(libs.guava)
     implementation(libs.slf4jApi)
 }
 

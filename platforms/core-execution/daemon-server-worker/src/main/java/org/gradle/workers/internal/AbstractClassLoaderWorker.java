@@ -16,7 +16,7 @@
 
 package org.gradle.workers.internal;
 
-import org.gradle.api.internal.project.IsolatedAntBuilder;
+import org.gradle.api.internal.project.antbuilder.IsolatedAntBuilder;
 import org.gradle.internal.Cast;
 import org.gradle.internal.Factory;
 import org.gradle.internal.instantiation.InstantiatorFactory;

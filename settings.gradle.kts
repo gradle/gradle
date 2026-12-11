@@ -214,7 +214,7 @@ val software = platform("software") {
     uses(core)
     uses(reportingPlugins)
     uses(essentialPlugins)
-    subproject("ant")
+    subproject("ant-builder")
     subproject("ant-worker")
     subproject("base-compiler-worker")
     subproject("build-init")

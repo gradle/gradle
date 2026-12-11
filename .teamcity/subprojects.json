@@ -1,7 +1,7 @@
 [
   {
-    "name": "ant",
-    "path": "platforms/software/ant",
+    "name": "ant-builder",
+    "path": "platforms/software/ant-builder",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false

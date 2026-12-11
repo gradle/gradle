@@ -16,8 +16,8 @@
 
 package org.gradle.api.plugins.internal.ant;
 
-import org.gradle.api.internal.project.IsolatedAntBuilder;
 import org.gradle.api.internal.project.antbuilder.AntBuilderDelegate;
+import org.gradle.api.internal.project.antbuilder.IsolatedAntBuilder;
 import org.gradle.internal.jvm.Jvm;
 import org.gradle.workers.WorkAction;
 import org.slf4j.Logger;
