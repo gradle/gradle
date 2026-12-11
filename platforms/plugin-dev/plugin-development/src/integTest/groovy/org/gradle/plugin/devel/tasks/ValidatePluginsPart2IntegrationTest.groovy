@@ -791,6 +791,7 @@ class ValidatePluginsPart2IntegrationTest extends AbstractIntegrationSpec implem
             import org.gradle.work.*;
             import kotlin.*;
 
+            @DisableCachingByDefault(because = "test task")
             abstract class MyTask : DefaultTask() {
                 @get:Nested
                 var my$typeName: $typeName = $producer
