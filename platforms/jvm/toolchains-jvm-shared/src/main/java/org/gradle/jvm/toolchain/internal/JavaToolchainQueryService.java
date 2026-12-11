@@ -44,7 +44,6 @@ import java.io.File;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -201,20 +200,34 @@ public class JavaToolchainQueryService {
             return asToolchainOrThrow(InstallationLocation.userDefined(((SpecificExecutableToolchainSpec) spec).getJavaHome(), "specific executable"), spec, requiredCapabilities, false);
         }
 
-        return findInstalledToolchain(spec, requiredCapabilities).orElseGet(() -> downloadToolchain(spec, requiredCapabilities));
+        JavaToolchain toolchain = findInstalledToolchain(spec, requiredCapabilities);
+        if (toolchain != null) {
+            return toolchain;
+        }
+
+        return downloadToolchain(spec, requiredCapabilities);
     }
 
-    private Optional<JavaToolchain> findInstalledToolchain(JavaToolchainSpec spec, Set<JavaInstallationCapability> requiredCapabilities) {
+    private @Nullable JavaToolchain findInstalledToolchain(JavaToolchainSpec spec, Set<JavaInstallationCapability> requiredCapabilities) {
         Predicate<JvmInstallationMetadata> matcher = new JvmInstallationMetadataMatcher(spec, requiredCapabilities);
+        Predicate<JvmToolchainMetadata> matches = result -> result.metadata.isValidInstallation() && matcher.test(result.metadata);
 
-        return registry.toolchains().stream()
-            .filter(result -> result.metadata.isValidInstallation())
-            .filter(result -> matcher.test(result.metadata))
-            .min(Comparator.comparing(result -> result.metadata, new JvmInstallationMetadataComparator(currentJavaHome)))
-            .map(result -> {
-                warnIfAutoProvisionedToolchainUsedWithoutRepositoryDefinitions(result);
-                return new JavaToolchain(result.metadata, fileFactory, new JavaToolchainInput(spec), false);
-            });
+        // Avoid probing the remaining toolchains if the current jvm matches. This optimization
+        // is only valid because the current jvm is always sorted first by JvmInstallationMetadataComparator.
+        JvmToolchainMetadata selected = registry.findToolchain(currentJavaHome);
+        if (selected == null || !matches.test(selected)) {
+            selected = registry.toolchains().stream()
+                .filter(matches)
+                .min(Comparator.comparing(result -> result.metadata, new JvmInstallationMetadataComparator(currentJavaHome)))
+                .orElse(null);
+        }
+
+        if (selected == null) {
+            return null;
+        }
+
+        warnIfAutoProvisionedToolchainUsedWithoutRepositoryDefinitions(selected);
+        return new JavaToolchain(selected.metadata, fileFactory, new JavaToolchainInput(spec), false);
     }
 
     private void warnIfAutoProvisionedToolchainUsedWithoutRepositoryDefinitions(JvmToolchainMetadata candidate) {

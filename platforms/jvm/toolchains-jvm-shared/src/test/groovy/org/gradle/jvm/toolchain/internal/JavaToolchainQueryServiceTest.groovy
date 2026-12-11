@@ -280,6 +280,29 @@ class JavaToolchainQueryServiceTest extends Specification {
         toolchain.getInstallationPath().toString() == systemSpecificAbsolutePath("/path/17")
     }
 
+    def "probes other installations only when the current JVM does not match"() {
+        given:
+        def probed = []
+        def queryService = setupInstallations(["17.0.1.jdk", "17.0.2", "21.0.1.jdk"], locationFor(current), { probed << it; it })
+        def filter = createSpec()
+        filter.languageVersion.set(JavaLanguageVersion.of(version))
+
+        when:
+        def toolchain = queryService.findMatchingToolchain(filter, capabilities).get()
+
+        then:
+        toolchain.installationPath.toString() == systemSpecificAbsolutePath("/path/${expected}")
+        probed.toSet() == probes.toSet()
+
+        where:
+        current      | version | capabilities           | expected     | probes
+        "17.0.1.jdk" | 17      | [] as Set              | "17.0.1.jdk" | ["17.0.1.jdk"]
+        "17.0.1.jdk" | 17      | [JAVA_COMPILER] as Set | "17.0.1.jdk" | ["17.0.1.jdk"]
+        "17.0.1.jdk" | 21      | [] as Set              | "21.0.1.jdk" | ["17.0.1.jdk", "17.0.2", "21.0.1.jdk"]
+        "17.0.2"     | 17      | [JAVA_COMPILER] as Set | "17.0.1.jdk" | ["17.0.1.jdk", "17.0.2", "21.0.1.jdk"]
+        "17.0.3.jdk" | 17      | [] as Set              | "17.0.1.jdk" | ["17.0.1.jdk", "17.0.2", "21.0.1.jdk"]
+    }
+
     /**
      * This test validates that caching of toolchains works correctly,
      * i.e. that a cached toolchain for the current JVM does not get returned for a non-configured case.
@@ -506,14 +529,19 @@ class JavaToolchainQueryServiceTest extends Specification {
         Collection<String> locations,
         JvmMetadataDetector detector = newJvmMetadataDetector()
     ) {
-        def installations = locations.collect {
-            def location = locationFor(it)
+        // Probe lazily, like the real registry does
+        def toolchain = { String name ->
+            def location = locationFor(name)
             new JvmToolchainMetadata(detector.getMetadata(location), location)
         }
 
-        def registry = Stub(JavaInstallationRegistry)
-        registry.toolchains() >> installations
-        registry
+        return Stub(JavaInstallationRegistry) {
+            toolchains() >> { locations.collect(toolchain) }
+            findToolchain(_ as File) >> { File home ->
+                def name = locations.find { locationFor(it).location == home }
+                name == null ? null : toolchain(name)
+            }
+        }
     }
 
     private static def versionRange(int begin, int end) {

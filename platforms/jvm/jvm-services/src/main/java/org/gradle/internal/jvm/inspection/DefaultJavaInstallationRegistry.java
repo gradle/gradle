@@ -45,8 +45,8 @@ import javax.inject.Inject;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Objects;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
@@ -146,6 +146,17 @@ public class DefaultJavaInstallationRegistry implements JavaInstallationRegistry
         }
     }
 
+    @Override
+    public @Nullable JvmToolchainMetadata findToolchain(File javaHome) {
+        for (InstallationLocation location : listInstallations()) {
+            if (location.getLocation().equals(javaHome)) {
+                return resolveMetadata(location);
+            }
+        }
+
+        return null;
+    }
+
     private JvmToolchainMetadata resolveMetadata(InstallationLocation location) {
         JvmInstallationMetadata metadata = metadataDetector.getMetadata(location);
         return new JvmToolchainMetadata(metadata, location);
@@ -190,7 +201,7 @@ public class DefaultJavaInstallationRegistry implements JavaInstallationRegistry
         }
         return true;
     }
-    
+
     @Nullable
     private InstallationLocation canonicalize(InstallationLocation location) {
         final File file = location.getLocation();
