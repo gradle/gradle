@@ -17,9 +17,15 @@
 package org.gradle.internal.snapshot.impl;
 
 import com.google.common.collect.ImmutableSet;
+import org.gradle.internal.hash.HashCode;
 import org.gradle.internal.hash.Hashable;
 import org.gradle.internal.hash.Hasher;
+import org.gradle.internal.hash.Hashing;
 import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 class AbstractSetSnapshot<T extends Hashable> implements Hashable {
     protected final ImmutableSet<T> elements;
@@ -36,8 +42,14 @@ class AbstractSetSnapshot<T extends Hashable> implements Hashable {
     public void appendToHasher(Hasher hasher) {
         hasher.putString("Set");
         hasher.putInt(elements.size());
+        // Set equality ignores iteration order, so the hash must too
+        List<HashCode> elementHashes = new ArrayList<>(elements.size());
         for (T element : elements) {
-            element.appendToHasher(hasher);
+            elementHashes.add(Hashing.hashHashable(element));
+        }
+        Collections.sort(elementHashes);
+        for (HashCode elementHash : elementHashes) {
+            hasher.putHash(elementHash);
         }
     }
 

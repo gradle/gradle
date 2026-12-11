@@ -16,6 +16,7 @@
 
 package org.gradle.internal.snapshot.impl;
 
+import org.gradle.internal.hash.Hasher;
 import org.gradle.internal.isolation.Isolatable;
 import org.gradle.internal.snapshot.ValueSnapshot;
 import org.gradle.internal.state.ManagedFactory;
@@ -48,6 +49,13 @@ public class IsolatedManagedValue extends AbstractManagedValueSnapshot<Isolatabl
             return type.cast(isolate());
         }
         return type.cast(factory.fromState(type, state.isolate()));
+    }
+
+    @Override
+    public void appendToHasher(Hasher hasher) {
+        ValueSnapshotType.MANAGED.appendTo(hasher);
+        SnapshotHashing.putString(hasher, targetType.getName());
+        state.appendToHasher(hasher);
     }
 
     public int getFactoryId() {
