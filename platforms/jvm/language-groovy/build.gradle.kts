@@ -60,6 +60,7 @@ dependencies {
 
     testFixturesImplementation(libs.guava)
 
+    integTestImplementation(testFixtures(projects.languageJava))
     integTestImplementation(testFixtures(projects.modelReflect))
     integTestImplementation(testFixtures(projects.testingBase))
     integTestImplementation(libs.commonsLang)
