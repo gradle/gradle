@@ -34,6 +34,7 @@ import java.util.stream.Collectors;
 
 /**
  * Like the dynamic resource-based engine, but its containers never register any dynamic tests.
+ * Each test definition runs as a {@code CONTAINER_AND_TEST} node without children and prints a line when it executes.
  */
 public class EmptyDynamicResourceBasedTestEngine implements TestEngine {
     public static final Logger LOGGER = LoggerFactory.getLogger(EmptyDynamicResourceBasedTestEngine.class);
@@ -74,6 +75,7 @@ public class EmptyDynamicResourceBasedTestEngine implements TestEngine {
             if (test instanceof ResourceBasedTestDescriptor) {
                 listener.executionStarted(test);
                 LOGGER.info(() -> "Executing resource-based test: " + test);
+                System.out.println("Executed " + test.getDisplayName());
                 listener.executionFinished(test, TestExecutionResult.successful());
             } else {
                 throw new IllegalStateException("Cannot execute test: " + test + " of type: " + test.getClass().getName());

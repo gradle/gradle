@@ -57,4 +57,45 @@ class EmptyDynamicNonClassBasedTestingIntegrationTest extends AbstractNonClassBa
         then:
         outputContains("Test task ':test' discovered 1 test suite (SomeTestSpec.rbt) but executed no tests.")
     }
+
+    def "warns although childless container and test nodes executed"() {
+        given:
+        buildFile """
+            plugins {
+                id 'java-library'
+            }
+
+            ${mavenCentralRepository()}
+
+            testing.suites.test {
+                ${enableEngineForSuite()}
+
+                targets.all {
+                    testTask.configure {
+                        testDefinitionDirs.from("$DEFAULT_DEFINITIONS_LOCATION")
+                        testLogging.showStandardStreams = true
+                    }
+                }
+            }
+        """
+        file("$DEFAULT_DEFINITIONS_LOCATION/SomeTestSpec.rbt") << """<?xml version="1.0" encoding="UTF-8" ?>
+            <tests>
+                <test name="foo" />
+                <test name="bar" />
+            </tests>
+        """
+
+        when:
+        succeeds("test")
+
+        then:
+        // The engine executes both test definitions as CONTAINER_AND_TEST nodes without children
+        outputContains("Executed SomeTestSpec.rbt - foo")
+        outputContains("Executed SomeTestSpec.rbt - bar")
+
+        and:
+        // Gradle reports those nodes as suites, so it counts no executed tests and warns anyway.
+        // This false positive goes away once such nodes are reported as tests.
+        outputContains("Test task ':test' discovered 1 test suite (SomeTestSpec.rbt) but executed no tests.")
+    }
 }
