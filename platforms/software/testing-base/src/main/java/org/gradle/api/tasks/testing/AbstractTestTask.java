@@ -127,7 +127,6 @@ import java.util.stream.Collectors;
  */
 @DisableCachingByDefault(because = "Abstract super-class, not to be instantiated directly")
 public abstract class AbstractTestTask extends ConventionTask implements VerificationTask, Reporting<TestTaskReports> {
-
     private static final int MAX_SUITE_NAMES_IN_WARNING = 5;
 
     /**
@@ -736,8 +735,9 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
                 if (getFailOnNoDiscoveredTests().get()) {
                     if (testCountLogger.getTotalDiscoveredItems() == 0) {
                         throw new GradleException("There are test sources present and no filters are applied, but the test task did not discover any tests to execute. This is likely due to a misconfiguration. Please check your test configuration. If this is not a misconfiguration, this error can be disabled by setting the 'failOnNoDiscoveredTests' property to false.");
+                    } else {
+                        getLogger().warn(createNoExecutedTestsWarningMessage(testCountLogger.getDiscoveredSuiteNames()));
                     }
-                    getLogger().warn(createNoExecutedTestsWarningMessage(testCountLogger.getDiscoveredSuiteNames()));
                 }
             } else if (shouldFailOnNoMatchingTests()) {
                 throw new GradleException(createNoMatchingTestErrorMessage());
@@ -747,7 +747,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
 
     private String createNoExecutedTestsWarningMessage(Set<String> suiteNames) {
         int suiteCount = suiteNames.size();
-        String listedNames = suiteNames.stream().limit(MAX_SUITE_NAMES_IN_WARNING).collect(Collectors.joining(", "));
+        String listedNames = suiteNames.stream().sorted().limit(MAX_SUITE_NAMES_IN_WARNING).collect(Collectors.joining(", "));
         if (suiteCount > MAX_SUITE_NAMES_IN_WARNING) {
             listedNames += ", ...";
         }
@@ -867,7 +867,6 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      * This can happen when every discovered suite registers its tests dynamically and registers none,
      * for example a JUnit Jupiter {@code @TestFactory} that returns an empty stream.
      * Setting this property to false disables both the failure and the warning.
-     * </p>
      *
      * @since 9.0.0
      */

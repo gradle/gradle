@@ -73,7 +73,7 @@ class JUnitJupiterNoExecutedTestsIntegrationTest extends AbstractIntegrationSpec
         succeeds("test")
 
         then:
-        outputContains("Test task ':test' discovered 1 test suite (ZeroInvocationsTest) but executed no tests.")
+        outputContains("Test task ':test' discovered 1 test suite (ZeroInvocationsTest) but executed no tests. This may indicate a misconfiguration. $OPT_OUT")
     }
 
     def "does not warn when another test executes"() {
@@ -111,7 +111,7 @@ class JUnitJupiterNoExecutedTestsIntegrationTest extends AbstractIntegrationSpec
         outputDoesNotContain("executed no tests")
     }
 
-    def "lists at most five discovered suites"() {
+    def "lists only the first five discovered suites when more than five execute no tests"() {
         given:
         (1..6).each { writeEmptyFactoryTest("EmptyFactory${it}Test") }
 
@@ -119,11 +119,20 @@ class JUnitJupiterNoExecutedTestsIntegrationTest extends AbstractIntegrationSpec
         succeeds("test")
 
         then:
-        def warning = output.readLines().find { it.contains("executed no tests") }
-        warning != null
-        def listed = (warning =~ /discovered 6 test suites \((.*), \.\.\.\) but executed no tests/)
-        listed.find()
-        listed.group(1).split(", ").size() == 5
+        outputContains("Test task ':test' discovered 6 test suites (EmptyFactory1Test, EmptyFactory2Test, EmptyFactory3Test, EmptyFactory4Test, EmptyFactory5Test, ...) but executed no tests. This may indicate a misconfiguration. $OPT_OUT")
+    }
+
+    def "lists discovered suites in sorted order"() {
+        given:
+        writeEmptyFactoryTest("ZuluTest")
+        writeEmptyFactoryTest("MikeTest")
+        writeEmptyFactoryTest("AlphaTest")
+
+        when:
+        succeeds("test")
+
+        then:
+        outputContains("Test task ':test' discovered 3 test suites (AlphaTest, MikeTest, ZuluTest) but executed no tests. This may indicate a misconfiguration. $OPT_OUT")
     }
 
     def "does not warn when the test filter matches no tests"() {
@@ -135,7 +144,7 @@ class JUnitJupiterNoExecutedTestsIntegrationTest extends AbstractIntegrationSpec
 
         then:
         failure.assertHasCause("No tests found for given includes: [EmptyFactoryTest](--tests filter)")
-        outputDoesNotContain("executed no tests")
+        outputDoesNotContain("Test task ':test' discovered 1 test suite (EmptyFactoryTest) but executed no tests. This may indicate a misconfiguration. $OPT_OUT")
     }
 
     def "does not warn when the test task is up-to-date"() {

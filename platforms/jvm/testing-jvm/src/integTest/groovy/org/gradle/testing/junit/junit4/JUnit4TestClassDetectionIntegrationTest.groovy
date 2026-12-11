@@ -133,4 +133,64 @@ class JUnit4TestClassDetectionIntegrationTest extends AbstractJUnit4TestClassDet
         def results = resultsFor(testDirectory)
         results.testPath('example.SubTest', 'ok').onlyRoot().assertHasResult(TestResult.ResultType.SUCCESS)
     }
+
+    def "warns when a parameterized test without parameters executes no tests"() {
+        given:
+        buildFile << """
+            apply plugin: 'java'
+            ${mavenCentralRepository()}
+            dependencies {
+                ${testFrameworkDependencies}
+            }
+            test.${configureTestFramework}
+        """.stripIndent()
+        javaFile "src/test/java/EmptyParameterizedTest.java", """
+            import java.util.Collection;
+            import java.util.Collections;
+            import org.junit.Test;
+            import org.junit.runner.RunWith;
+            import org.junit.runners.Parameterized;
+
+            @RunWith(Parameterized.class)
+            public class EmptyParameterizedTest {
+                @Parameterized.Parameters
+                public static Collection<Object[]> data() {
+                    return Collections.emptyList();
+                }
+
+                @Test
+                public void parameterized() {}
+            }
+        """
+
+        when:
+        succeeds 'test'
+
+        then:
+        outputContains("Test task ':test' discovered 1 test suite (EmptyParameterizedTest) but executed no tests. This may indicate a misconfiguration. If this is expected, this warning can be disabled by setting the 'failOnNoDiscoveredTests' property to false.")
+    }
+
+    def "fails without warning about discovered suites when no tests are discovered"() {
+        given:
+        buildFile << """
+            apply plugin: 'java'
+            ${mavenCentralRepository()}
+            dependencies {
+                ${testFrameworkDependencies}
+            }
+            test.${configureTestFramework}
+        """.stripIndent()
+        javaFile "src/test/java/NotATest.java", """
+            public class NotATest {
+                public void notATest() {}
+            }
+        """
+
+        when:
+        fails 'test'
+
+        then:
+        failure.assertHasCause("There are test sources present and no filters are applied, but the test task did not discover any tests to execute.")
+        outputDoesNotContain("executed no tests")
+    }
 }
