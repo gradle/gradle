@@ -34,6 +34,7 @@ import static org.gradle.performance.results.report.Tag.FixedTag.FAILED;
 import static org.gradle.performance.results.report.Tag.FixedTag.FROM_CACHE;
 import static org.gradle.performance.results.report.Tag.FixedTag.IMPROVED;
 import static org.gradle.performance.results.report.Tag.FixedTag.NEARLY_FAILED;
+import static org.gradle.performance.results.report.Tag.FixedTag.PASSED_ON_RETRY;
 import static org.gradle.performance.results.report.Tag.FixedTag.REGRESSED;
 import static org.gradle.performance.results.report.Tag.FixedTag.UNKNOWN;
 import static org.gradle.performance.results.report.Tag.FixedTag.UNTAGGED;
@@ -45,12 +46,8 @@ public class IndexPageGenerator extends AbstractTablePageGenerator {
 
     @Override
     public void render(final ResultsStore store, Writer writer) {
-        long successCount = executionDataProvider.getReportScenarios().stream().filter(PerformanceReportScenario::isSuccessful).count();
-        long smallRegressions = executionDataProvider.getReportScenarios().stream()
-            .filter(PerformanceReportScenario::isRegressed)
-            .filter(scenario -> !failsBuild(scenario))
-            .count();
-        long failureCount = executionDataProvider.getReportScenarios().size() - successCount - smallRegressions;
+        long failureCount = executionDataProvider.getReportScenarios().stream().filter(this::isFailed).count();
+        long successCount = executionDataProvider.getReportScenarios().size() - failureCount;
 
         new TableHtml(writer) {
             @Override
@@ -90,9 +87,9 @@ public class IndexPageGenerator extends AbstractTablePageGenerator {
                     return "alert-success";
                 } else if (scenario.isUnknown()) {
                     return "alert-dark";
-                } else if (!scenario.isSuccessful()) {
-                    return failsBuild(scenario) ? "alert-danger" : "alert-warning";
-                } else if (scenario.isAboutToRegress()) {
+                } else if (isFailed(scenario)) {
+                    return "alert-danger";
+                } else if (!scenario.isSuccessful() || scenario.isAboutToRegress()) {
                     return "alert-warning";
                 } else if (scenario.isImproved()) {
                     return "alert-success";
@@ -117,6 +114,8 @@ public class IndexPageGenerator extends AbstractTablePageGenerator {
                     result.add(FAILED);
                 } else if (scenario.isRegressed()) {
                     result.add(failsBuild(scenario) ? REGRESSED : NEARLY_FAILED);
+                } else if (scenario.isPassedOnRetry()) {
+                    result.add(PASSED_ON_RETRY);
                 } else if (scenario.isAboutToRegress()) {
                     result.add(NEARLY_FAILED);
                 } else if (scenario.isImproved()) {
@@ -170,6 +169,13 @@ public class IndexPageGenerator extends AbstractTablePageGenerator {
                 }
             }
         };
+    }
+
+    private boolean isFailed(PerformanceReportScenario scenario) {
+        if (scenario.isFromCache()) {
+            return false;
+        }
+        return scenario.isUnknown() || scenario.isBuildFailed() || (scenario.isRegressed() && failsBuild(scenario));
     }
 
     private boolean failsBuild(PerformanceReportScenario scenario) {

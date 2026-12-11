@@ -68,9 +68,10 @@ public class CrossVersionResultsStore extends AbstractWritableResultsStore<Cross
     private static final String EXECUTIONS_FOR_NAME_SQL_TEMPLATE = """
         select h.id, h.startTime, h.endTime, h.targetVersion, h.tasks, h.args, h.gradleOpts, h.daemon,
                h.operatingSystem, h.jvm, h.vcsBranch, h.vcsCommit, h.channel, h.host, h.cleanTasks, h.teamCityBuildId
-        from (%s) as h
+        from testExecution as h
+        join (select t.id from (%s) as t group by t.id order by max(t.startTime) desc limit ?) as executionIds
+          on executionIds.id = h.id
         order by h.startTime desc
-        limit ?
         """;
 
     private static final String OPERATIONS_FOR_EXECUTION_SQL_TEMPLATE = """
@@ -256,10 +257,8 @@ public class CrossVersionResultsStore extends AbstractWritableResultsStore<Cross
         return withConnection("load results", connection -> {
             List<String> distinctChannelPatterns = distinctValues(channelPatterns);
             List<String> distinctTeamcityBuildIds = distinctValues(teamcityBuildIds);
-            String historyProjection = "id, startTime, endTime, targetVersion, tasks, args, gradleOpts, daemon, operatingSystem, jvm, vcsBranch, vcsCommit, channel, host, cleanTasks, teamCityBuildId";
-            String baseHistorySql = createHistoryFilterUnionSql(historyProjection, distinctChannelPatterns, distinctTeamcityBuildIds);
-            String executionsForNameSql = EXECUTIONS_FOR_NAME_SQL_TEMPLATE.formatted(baseHistorySql);
             String operationExecutionIdsSql = createHistoryFilterUnionSql("id, startTime", distinctChannelPatterns, distinctTeamcityBuildIds);
+            String executionsForNameSql = EXECUTIONS_FOR_NAME_SQL_TEMPLATE.formatted(operationExecutionIdsSql);
             String operationsForExecutionSql = OPERATIONS_FOR_EXECUTION_SQL_TEMPLATE.formatted(operationExecutionIdsSql);
             try (
                 PreparedStatement executionsForName = connection.prepareStatement(executionsForNameSql);
