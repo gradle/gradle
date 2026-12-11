@@ -38,8 +38,12 @@ class PerformanceTestJvmOptions {
     }
 
     static List<String> normalizeGradleJvmOptions(boolean useDaemon, List<String> originalJvmOptions) {
+        normalizeGradleJvmOptions(useDaemon, Jvm.current().javaVersionMajor, originalJvmOptions)
+    }
+
+    static List<String> normalizeGradleJvmOptions(boolean useDaemon, int buildJvmMajorVersion, List<String> originalJvmOptions) {
         if (!useDaemon) {
-            def extraArgs = JpmsConfiguration.forDaemonProcesses(Jvm.current().javaVersionMajor, true)
+            def extraArgs = JpmsConfiguration.forDaemonProcesses(buildJvmMajorVersion, true)
             if (extraArgs.isEmpty()) {
                 return originalJvmOptions
             }

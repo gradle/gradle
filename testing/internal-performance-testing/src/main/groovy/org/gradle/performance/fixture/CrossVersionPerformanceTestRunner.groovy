@@ -71,6 +71,7 @@ class CrossVersionPerformanceTestRunner implements PerformanceTestRunner<CrossVe
     String testProject
     File workingDir
     boolean useDaemon = true
+    Integer buildJvmMajorVersion
     boolean useToolingApi = false
 
     List<String> tasksToRun = []
@@ -261,7 +262,7 @@ class CrossVersionPerformanceTestRunner implements PerformanceTestRunner<CrossVe
     }
 
     private List<String> resolveGradleOpts() {
-        PerformanceTestJvmOptions.normalizeGradleJvmOptions(useDaemon, PerformanceTestJvmOptions.normalizeJvmOptions(this.gradleOpts))
+        PerformanceTestJvmOptions.normalizeGradleJvmOptions(useDaemon, buildJvmMajorVersion ?: Jvm.current().javaVersionMajor, PerformanceTestJvmOptions.normalizeJvmOptions(this.gradleOpts))
     }
 
     def <T extends LongRunningOperation> ToolingApiAction<T> toolingApi(String displayName, Function<ProjectConnection, T> initialAction) {
