@@ -586,7 +586,7 @@ Prints Gradle, Groovy, Ant, Launcher & Daemon JVM, and operating system version 
 
 `--print-tools-path` incubating-label:[]::
 Prints the absolute path of the `tools` directory of the Gradle installation on one line of standard output and exit without executing any tasks.
-The directory holds the programs that the distribution ships for editors and other tools, such as the XDL language server, under `bin`.
+The directory contains programs that the distribution includes for editors and other tools, under `bin`.
 Gradle fails with a message on standard error if the installation has no `tools` directory.
 With the <<gradle_wrapper.adoc#gradle_wrapper,Gradle Wrapper>>, add `--quiet`, since the Wrapper reports the download of a distribution on standard output: `./gradlew --quiet --print-tools-path`.
 `--help` and `--version` take precedence over this option.

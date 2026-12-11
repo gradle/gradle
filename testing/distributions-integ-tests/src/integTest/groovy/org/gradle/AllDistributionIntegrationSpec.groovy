@@ -39,7 +39,6 @@ class AllDistributionIntegrationSpec extends DistributionIntegrationSpec {
 
     @Override
     int getDistributionSizeMiB() {
-        // 237 MiB stock + the XDL modules, the embedded Maven repository (repo/) and the XDL tools (tools/, 8.5 MiB).
         return 252
     }
 

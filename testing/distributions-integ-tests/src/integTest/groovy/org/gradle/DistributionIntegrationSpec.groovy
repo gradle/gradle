@@ -36,9 +36,7 @@ import static org.hamcrest.MatcherAssert.assertThat
 abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
 
     protected static final NATIVE_PLATFORM_BINARIES = 16
-    // 143 stock third-party jars + the six org.gradle.xdl toolkit jars on the core runtime, the -jvm jars of
-    // xdl-conventions, xdl-data, xdl-defaults, xdl-eval, xdl-schema and xdl-text.
-    protected static final THIRD_PARTY_LIB_COUNT = 143 + 6
+    protected static final THIRD_PARTY_LIB_COUNT = 149
 
     @Shared
     String baseVersion = GradleVersion.current().baseVersion.version
@@ -236,10 +234,7 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
      * Change this whenever you add or remove subprojects for distribution-packaged plugins (lib/plugins).
      */
     int getPackagedPluginsJarCount() {
-        // 100 stock plugins + the XDL code generator (xdl-plugins), the built-in XDL ecosystem library
-        // and carriers (xdl-common-ecosystem, xdl-plugin-development, xdl-plugin-development-plugin), and the
-        // model builders of the XDL sync with their models (xdl-tooling-builders, xdl-tooling-models).
-        100 + 6
+        106
     }
 
     /**
@@ -271,9 +266,6 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
      * Change this whenever the modules of the XDL toolkit on the classpaths of the programs of tools/ change.
      */
     int getToolsXdlLibJarsCount() {
-        // xdl-lsp, xdl-lsp-core, xdl-lsp-planner, xdl-lsp-editor, xdl-editor-core, xdl-editor-model, xdl-fmt-cli,
-        // xdl-lsp-client, xdl-format, xdl-lsp-manifest, xdl-json, and the six libraries that lib/ holds too
-        // (xdl-conventions, xdl-text, xdl-schema, xdl-data, xdl-eval, xdl-defaults).
         17
     }
 
@@ -281,8 +273,6 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
      * Change this whenever the third-party libraries on the classpaths of the programs of tools/ change.
      */
     int getToolsThirdPartyLibJarsCount() {
-        // LSP4J and its JSON-RPC, Gson with error_prone_annotations, the Kotlin standard library with the JetBrains
-        // annotations, slf4j-api, and slf4j-nop, the binding of the sync.
         8
     }
 

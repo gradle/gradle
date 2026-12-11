@@ -37,7 +37,6 @@ class SrcDistributionIntegrationSpec extends DistributionIntegrationSpec {
 
     @Override
     int getDistributionSizeMiB() {
-        // 79 MiB stock + the sources of the XDL projects.
         return 80
     }
 

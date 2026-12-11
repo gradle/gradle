@@ -122,11 +122,6 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
         actionCreators.add(new BuildActionsFactory(loggingServices, basicServices, currentGradleInstallation()));
     }
 
-    /**
-     * This method is left visible so that tests can override it to inject a Gradle installation.
-     *
-     * @return the Gradle installation that runs this process
-     */
     @VisibleForTesting
     CurrentGradleInstallation currentGradleInstallation() {
         return CurrentGradleInstallation.locate();
