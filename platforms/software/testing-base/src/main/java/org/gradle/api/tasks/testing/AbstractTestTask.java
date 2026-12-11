@@ -109,6 +109,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Abstract class for all test tasks.
@@ -125,6 +127,8 @@ import java.util.List;
  */
 @DisableCachingByDefault(because = "Abstract super-class, not to be instantiated directly")
 public abstract class AbstractTestTask extends ConventionTask implements VerificationTask, Reporting<TestTaskReports> {
+
+    private static final int MAX_SUITE_NAMES_IN_WARNING = 5;
 
     /**
      * Wraps a list of listeners to subscribe, and lazily configures an anonymous broadcaster with those listeners when requested.
@@ -725,16 +729,31 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
         if (testCountLogger.getTotalTests() == 0) {
             // No tests were executed, the following rules apply:
             // - If there are no filters, and no tests or test suites were discovered, fail
+            // - If there are no filters, and test suites were discovered but none of them ran a test, warn
             // - If there are filters and the task is configured to fail when no tests match the filters, throw an exception
             // - Otherwise, this is fine - the task should succeed with no warnings or errors
             if (testsAreNotFiltered()) {
-                if (testCountLogger.getTotalDiscoveredItems() == 0 && getFailOnNoDiscoveredTests().get()) {
-                    throw new GradleException("There are test sources present and no filters are applied, but the test task did not discover any tests to execute. This is likely due to a misconfiguration. Please check your test configuration. If this is not a misconfiguration, this error can be disabled by setting the 'failOnNoDiscoveredTests' property to false.");
+                if (getFailOnNoDiscoveredTests().get()) {
+                    if (testCountLogger.getTotalDiscoveredItems() == 0) {
+                        throw new GradleException("There are test sources present and no filters are applied, but the test task did not discover any tests to execute. This is likely due to a misconfiguration. Please check your test configuration. If this is not a misconfiguration, this error can be disabled by setting the 'failOnNoDiscoveredTests' property to false.");
+                    }
+                    getLogger().warn(createNoExecutedTestsWarningMessage(testCountLogger.getDiscoveredSuiteNames()));
                 }
             } else if (shouldFailOnNoMatchingTests()) {
                 throw new GradleException(createNoMatchingTestErrorMessage());
             }
         }
+    }
+
+    private String createNoExecutedTestsWarningMessage(Set<String> suiteNames) {
+        int suiteCount = suiteNames.size();
+        String listedNames = suiteNames.stream().limit(MAX_SUITE_NAMES_IN_WARNING).collect(Collectors.joining(", "));
+        if (suiteCount > MAX_SUITE_NAMES_IN_WARNING) {
+            listedNames += ", ...";
+        }
+        return "Test task '" + getPath() + "' discovered " + suiteCount + (suiteCount == 1 ? " test suite" : " test suites")
+            + " (" + listedNames + ") but executed no tests. This may indicate a misconfiguration. "
+            + "If this is expected, this warning can be disabled by setting the 'failOnNoDiscoveredTests' property to false.";
     }
 
     private boolean shouldFailOnNoMatchingTests() {
@@ -843,6 +862,12 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
 
     /**
      * Whether the task should fail if test sources are present, but no tests are discovered during test execution.  Defaults to true.
+     * <p>
+     * When true, the task also logs a warning if test suites are discovered, but none of them execute a test.
+     * This can happen when every discovered suite registers its tests dynamically and registers none,
+     * for example a JUnit Jupiter {@code @TestFactory} that returns an empty stream.
+     * Setting this property to false disables both the failure and the warning.
+     * </p>
      *
      * @since 9.0.0
      */
