@@ -58,7 +58,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             contextualLabel == 'Type \'MyTask\' property \'tree.nonAnnotated\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -470,7 +470,6 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
                 'Add an input annotation',
-                'Mark it as @Internal',
             ]
             additionalData.asMap == [
                 'typeName' : 'MyTransformAction',
@@ -485,7 +484,6 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
                 'Add an input annotation',
-                'Mark it as @Internal',
             ]
             additionalData.asMap == [
                 'typeName' : 'MyTransformAction',
@@ -645,7 +643,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             contextualLabel == 'Type \'MyTransformParameters\' property \'badTime\' is missing an input annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -660,7 +658,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             contextualLabel == 'Type \'MyTransformParameters\' property \'oldThing\' is missing an input annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
