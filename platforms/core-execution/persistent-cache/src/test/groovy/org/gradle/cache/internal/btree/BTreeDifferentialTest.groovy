@@ -24,6 +24,10 @@ import org.jspecify.annotations.Nullable
 import org.junit.Rule
 import spock.lang.Specification
 
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.function.IntSupplier
+
 import static org.gradle.cache.internal.btree.BTreePersistentIndexedCache.NODE_CACHE_BYTES
 
 /**
@@ -93,6 +97,21 @@ class BTreeDifferentialTest extends Specification {
         }
     }
 
+    def "compacted files match the reference (#config)"() {
+        when:
+        int compared = runDifferential(config)
+
+        then:
+        compared > config.keys + config.ops
+
+        where:
+        config << (600..<600 + 14 * SCALE).collect { int seed ->
+            new Config(seed, SMALL_NODE_SIZES[seed % 7], 3 + seed % 6, 400, 1500, seed % 2 == 0 ? 0 : 10).compactingAfterFill()
+        } + (700..<700 + 2 * SCALE).collect { int seed ->
+            new Config(seed, (short) 512, 512, 2500, 3000, 0).compactingAfterFill()
+        }
+    }
+
     def "large values match the reference (#config)"() {
         when:
         int compared = runDifferential(config)
@@ -135,6 +154,7 @@ class BTreeDifferentialTest extends Specification {
         final int ops
         final int largeValuePercent
         final long nodeCacheBytes
+        boolean compactAfterFill
 
         Config(long seed, short maxChildren, int maxFree, int keys, int ops, int largeValuePercent, long nodeCacheBytes = NODE_CACHE_BYTES) {
             this.seed = seed
@@ -146,9 +166,15 @@ class BTreeDifferentialTest extends Specification {
             this.nodeCacheBytes = nodeCacheBytes
         }
 
+        Config compactingAfterFill() {
+            compactAfterFill = true
+            return this
+        }
+
         @Override
         String toString() {
-            return "seed=" + seed + " maxChildIndexEntries=" + maxChildren + " maxFreeListEntries=" + maxFree + " keys=" + keys + " ops=" + ops + " large%=" + largeValuePercent + " nodeCacheBytes=" + nodeCacheBytes
+            return "seed=" + seed + " maxChildIndexEntries=" + maxChildren + " maxFreeListEntries=" + maxFree + " keys=" + keys + " ops=" + ops + " large%=" + largeValuePercent + " nodeCacheBytes=" + nodeCacheBytes +
+                (compactAfterFill ? " compacted" : "")
         }
     }
 
@@ -187,6 +213,18 @@ class BTreeDifferentialTest extends Specification {
                     byte[] value = value(random, config)
                     step("put " + key + " " + value.length) { Engine e -> e.put(key, value) }
                     model.put(key, value)
+                }
+                if (config.compactAfterFill) {
+                    for (String key : new ArrayList<>(model.keySet())) {
+                        if (random.nextBoolean()) {
+                            step("remove " + key) { Engine e -> e.remove(key) }
+                            model.remove(key)
+                        }
+                    }
+                    trace.add("compact")
+                    compactCandidateForBoth()
+                    compareFiles()
+                    step("verify") { Engine e -> e.verify() }
                 }
                 for (int i = 0; i < config.ops; i++) {
                     int r = random.nextInt(1000)
@@ -277,6 +315,21 @@ class BTreeDifferentialTest extends Specification {
             File file = referenceFile
             referenceFile = candidateFile
             candidateFile = file
+            openBoth()
+        }
+
+        /**
+         * The candidate compacts its file, and both implementations continue on copies of the compacted file.
+         */
+        private void compactCandidateForBoth() {
+            closeBoth()
+            def cache = new BTreePersistentIndexedCache<String, byte[]>(candidateFile, KEYS, VALUES, config.maxChildren, config.maxFree, config.nodeCacheBytes)
+            try {
+                cache.compactUnconditionally()
+            } finally {
+                cache.close()
+            }
+            Files.copy(candidateFile.toPath(), referenceFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
             openBoth()
         }
 
@@ -394,6 +447,10 @@ class BTreeDifferentialTest extends Specification {
 
     static Engine candidate(File file, short maxChildren, int maxFree, Serializer<byte[]> values = VALUES, long nodeCacheBytes = NODE_CACHE_BYTES) {
         return new CandidateEngine(new BTreePersistentIndexedCache<String, byte[]>(file, KEYS, values, maxChildren, maxFree, nodeCacheBytes))
+    }
+
+    static Engine candidate(File file, short maxChildren, int maxFree, Serializer<byte[]> values, long nodeCacheBytes, int expiryDays, IntSupplier today) {
+        return new CandidateEngine(new BTreePersistentIndexedCache<String, byte[]>(file, KEYS, values, maxChildren, maxFree, nodeCacheBytes, expiryDays, today))
     }
 
     static Engine reference(File file, short maxChildren, int maxFree, Serializer<byte[]> values = VALUES) {
