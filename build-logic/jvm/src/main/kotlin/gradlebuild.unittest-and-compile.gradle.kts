@@ -269,6 +269,32 @@ fun Test.configureRerun() {
     }
 }
 
+/**
+ * Makes `-PtestFilter=<pattern>[,<pattern>]` select tests in the same way as `--tests <pattern>`.
+ *
+ * A new `--tests` value causes a configuration cache miss, because task arguments are part of the cache key.
+ * The value of this property is only read when the task runs, so the cache entry is reused for any filter.
+ * See https://github.com/gradle/gradle/issues/24550
+ */
+fun Test.configureTestFilter() {
+    addLifecycleListener(TestFilterFromProperty::class)
+}
+
+/**
+ * Sets the filter before the inputs of the task are snapshotted, so the filter is an input of the task as with `--tests`.
+ */
+internal
+abstract class TestFilterFromProperty : TaskLifecycleListener<Test> {
+    @get:Inject
+    abstract val providers: ProviderFactory
+
+    override fun beforeExecution(task: Test) {
+        providers.gradleProperty("testFilter").orNull?.let { patterns ->
+            task.setTestNameIncludePatterns(patterns.split(","))
+        }
+    }
+}
+
 fun Test.determineMaxRetries() = when {
     project.flakyTestStrategy == FlakyTestStrategy.ONLY -> 4
     else -> 2
@@ -299,6 +325,7 @@ fun configureTests() {
 
         addOsAsInputs()
         configureRerun()
+        configureTestFilter()
 
         if (BuildEnvironment.isCiServer) {
             develocity.testRetry {
