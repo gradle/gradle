@@ -22,8 +22,10 @@ import org.gradle.api.provider.ListProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
 import java.io.PrintWriter
 
+@DisableCachingByDefault(because = "Not worth caching")
 abstract class GeneratorTask : DefaultTask() {
     private val markerComment = "<!-- This diagram is generated. Use `./gradlew :architectureDoc` to update it -->"
     private val startDiagram = "```mermaid"
