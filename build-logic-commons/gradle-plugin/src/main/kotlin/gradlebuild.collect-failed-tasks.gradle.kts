@@ -14,42 +14,60 @@
  * limitations under the License.
  */
 import com.gradle.develocity.agent.gradle.scan.BuildScanConfiguration
-import gradlebuild.AbstractBuildScanInfoCollectingService
-import gradlebuild.registerBuildScanInfoCollectingService
+import com.gradle.develocity.agent.gradle.DevelocityConfiguration
 import dev.detekt.gradle.Detekt
-import org.gradle.tooling.events.task.TaskFailureResult
-import org.gradle.tooling.events.task.TaskOperationResult
-import java.io.Serializable
-import java.util.concurrent.CopyOnWriteArrayList
+import gradlebuild.basics.parentOrRoot
+import org.gradle.api.internal.TaskInternal
+import javax.inject.Inject
 
 /**
- * Register a build service that monitors compilation tasks and code quality tasks (Checkstyle/CodeNarc/detekt)
- * and reports them as TeamCity build problems.
+ * Reports failed compilation tasks and code quality tasks (Checkstyle/CodeNarc/detekt) as TeamCity build problems.
+ * Each build problem links to the output of the failed task in the Build Scan.
+ *
+ * Every project registers a listener with its own tasks, which writes a file for each failed task.
+ * The root project of the main build reads the files when the Build Scan is published.
+ * The files are how the failed tasks of the build-logic build get to the main build, which publishes the Build Scan.
+ *
+ * TODO: Replace the files when Gradle has a way to pass data from the tasks of an included build to the build that includes it.
  */
-registerBuildScanInfoCollectingService(CollectFailedTaskPathsBuildService::class.java, ::shouldBeReportedAsTeamCityBuildProblem) { gradleRootProject, failedTasksInBuildLogic, failedTasksInMainBuild ->
-    gradleRootProject.extensions.findByType<BuildScanConfiguration>()?.run {
-        buildScanPublished {
-            ((failedTasksInBuildLogic as List<*>) + (failedTasksInMainBuild as List<*>)).forEach {
-                println("##teamcity[buildProblem description='${buildScanUri}/console-log?task=$it']")
-            }
+abstract class FailedTaskCollector : TaskLifecycleListener<Task> {
+    @get:Inject
+    abstract val layout: ProjectLayout
+
+    override fun afterExecution(task: Task, state: TaskState) {
+        if (state.failure != null) {
+            // The path of the task in the build tree, for example `:build-logic:cleanup:compileJava`
+            val taskPath = (task as TaskInternal).identityPath.asString()
+            val failedTasksDir = failedTasksDir(layout.settingsDirectory.parentOrRoot().asFile)
+            failedTasksDir.mkdirs()
+            failedTasksDir.resolve(taskPath.replace(':', '_')).writeText(taskPath)
         }
+    }
+
+    companion object {
+        /**
+         * A directory per TeamCity build, so that a build never reports the failed tasks of another build that used the same checkout.
+         */
+        fun failedTasksDir(repoRoot: File): File = repoRoot.resolve("build/failed-tasks/${System.getenv("BUILD_ID")}")
     }
 }
 
-fun shouldBeReportedAsTeamCityBuildProblem(task: Task) = task is Checkstyle || task is Detekt || task is AbstractCompile || task is CodeNarc
+if (System.getenv("TEAMCITY_VERSION") != null) {
+    tasks.withType<AbstractCompile>().addLifecycleListener(FailedTaskCollector::class.java)
+    tasks.withType<Checkstyle>().addLifecycleListener(FailedTaskCollector::class.java)
+    tasks.withType<CodeNarc>().addLifecycleListener(FailedTaskCollector::class.java)
+    tasks.withType<Detekt>().addLifecycleListener(FailedTaskCollector::class.java)
 
-abstract class CollectFailedTaskPathsBuildService : AbstractBuildScanInfoCollectingService() {
-    private val failedTaskPaths = CopyOnWriteArrayList<String>()
-    override val collectedInformation: Serializable = failedTaskPaths
-
-    override fun shouldInclude(taskPath: String): Boolean {
-        // https://github.com/gradle/gradle/issues/21351
-        return super.shouldInclude(taskPath) || taskPath.contains("detekt")
-    }
-
-    override fun action(taskPath: String, taskResult: TaskOperationResult) {
-        if (taskResult is TaskFailureResult) {
-            failedTaskPaths.add(taskPath)
+    if (path == ":" && name == "gradle") {
+        val repoRoot = layout.settingsDirectory.asFile
+        extensions.findByType<DevelocityConfiguration>()?.buildScan?.run {
+            buildScanPublished {
+                val failedTasksDir = FailedTaskCollector.failedTasksDir(repoRoot)
+                failedTasksDir.listFiles()?.sorted()?.forEach { failedTask ->
+                    println("##teamcity[buildProblem description='${buildScanUri}/console-log?task=${failedTask.readText()}']")
+                }
+                failedTasksDir.deleteRecursively()
+            }
         }
     }
 }
