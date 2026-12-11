@@ -57,6 +57,77 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[runtime_requirements_and_dsl_changes_10]]
+== Runtime requirements and DSL changes
+
+[[daemon_jvm_args_merged_with_defaults]]
+=== Daemon JVM arguments are merged with the defaults
+
+Gradle starts the Daemon with these default JVM arguments:
+
+----
+-Xmx512m -Xms256m -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError
+----
+
+Previously, JVM arguments from `org.gradle.jvmargs` or the Tooling API's `setJvmArguments` and `addJvmArguments` replaced all of the defaults.
+For example, `org.gradle.jvmargs=-Xmx2g` started a Daemon with no Metaspace limit and no heap dump on `OutOfMemoryError`.
+
+Gradle now adds each default unless you configure the same setting yourself:
+
+* `-Xmx512m -Xms256m` is added unless you set `-Xmx` or `-Xms`.
+* `-XX:MaxMetaspaceSize=768m` is added unless you set `-XX:MaxMetaspaceSize`.
+* `-XX:+HeapDumpOnOutOfMemoryError` is added unless you set `-XX:+HeapDumpOnOutOfMemoryError` or `-XX:-HeapDumpOnOutOfMemoryError`.
+
+The defaults come before your arguments on the command line.
+For example, with `org.gradle.jvmargs=-Xmx2g` the Daemon now starts with:
+
+----
+-XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError -Xmx2g
+----
+
+This also applies to Tooling API clients of any version that connect to Gradle 10.0.0 or later.
+
+Note that builds that set `org.gradle.jvmargs` and previously ran without a Metaspace limit may now run out of Metaspace.
+This may result in an error like `java.lang.OutOfMemoryError: Metaspace`, or the Daemon stopping after the build due to low Metaspace.
+Builds that load many plugins or large compiler plugins are the most likely to exceed the limit.
+To raise the limit, set `-XX:MaxMetaspaceSize` in `org.gradle.jvmargs`:
+
+[source,properties]
+.gradle.properties
+----
+org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g
+----
+
+See <<config_gradle.adoc#sec:configuring_jvm_memory,Configuring JVM memory>> for more details.
+
+[[daemon_default_metaspace_limit]]
+=== The default Daemon Metaspace limit has been raised to 768MB
+
+The default `-XX:MaxMetaspaceSize` of the Daemon has been raised from 384MB to 768MB, because builds that apply commonly used plugins can come close to or exceed 384MB.
+
+To change the limit, set `-XX:MaxMetaspaceSize` in `org.gradle.jvmargs`:
+
+[source,properties]
+.gradle.properties
+----
+org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g
+----
+
+[[no_daemon_jvm_args]]
+=== `--no-daemon` builds compare the JVM arguments merged with the defaults
+
+With `--no-daemon`, Gradle runs the build in the client JVM if that JVM was started with the JVM arguments the build requires, and starts a single-use Daemon otherwise.
+The required JVM arguments now include the defaults that Gradle adds to `org.gradle.jvmargs`.
+
+If you pass the same JVM arguments as `org.gradle.jvmargs` to the client through `GRADLE_OPTS` to avoid the single-use Daemon, add the defaults that `org.gradle.jvmargs` doesn't override as well.
+For example, with `org.gradle.jvmargs=-Xmx2g`:
+
+----
+GRADLE_OPTS="-Xmx2g -XX:MaxMetaspaceSize=768m -XX:+HeapDumpOnOutOfMemoryError"
+----
+
+See <<gradle_daemon.adoc#sec:disabling_the_daemon,Disabling the Daemon>> for more details.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 
