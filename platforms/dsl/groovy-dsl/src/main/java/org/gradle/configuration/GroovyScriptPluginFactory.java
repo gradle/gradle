@@ -135,14 +135,9 @@ public class GroovyScriptPluginFactory implements ScriptPluginFactory {
                 script.init(scriptTarget, scriptServices);
                 scriptTarget.attachScript(script);
             }
-            if (!runner.getRunDoesSomething()) {
-                return;
+            if (runner.getRunDoesSomething()) {
+                runner.run(target, services);
             }
-
-            Runnable buildScriptRunner = () -> runner.run(target, services);
-
-            boolean hasImperativeStatements = runner.getData().getHasImperativeStatements();
-            scriptTarget.addConfiguration(buildScriptRunner, !hasImperativeStatements);
         }
 
         private ScriptTarget initialPassTarget(Object target) {

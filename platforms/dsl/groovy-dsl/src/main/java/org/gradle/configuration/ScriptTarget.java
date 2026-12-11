@@ -47,14 +47,6 @@ public interface ScriptTarget {
 
     PluginManagerInternal getPluginManager();
 
-    /**
-     * Add a configuration action to be applied to the target.
-     *
-     * @param runnable The action. Should be run in the order provided.
-     * @param deferrable true when the action can be deferred
-     */
-    void addConfiguration(Runnable runnable, boolean deferrable);
-
     default Permits getPluginsBlockPermits() {
         return Permits.none();
     }

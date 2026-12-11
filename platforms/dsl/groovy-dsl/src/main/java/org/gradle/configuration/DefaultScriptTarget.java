@@ -68,9 +68,4 @@ public class DefaultScriptTarget implements ScriptTarget {
     public void attachScript(Script script) {
         throw new UnsupportedOperationException();
     }
-
-    @Override
-    public void addConfiguration(Runnable runnable, boolean deferrable) {
-        runnable.run();
-    }
 }
