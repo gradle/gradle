@@ -791,9 +791,9 @@
             <sha256 value="889e1e07300265211222ad70b0644b9af0954eb2f9eaf06544c0e436967f434f" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="gradle.plugin.org.jetbrains.gradle.plugin.idea-ext" name="gradle-idea-ext" version="1.3">
-         <artifact name="gradle-idea-ext-1.3.jar">
-            <sha256 value="a50ba79776c223679c878af380f7b7efac5d8b6e0865c8d3d6207450e0135a30" origin="Verified" reason="Artifact is not signed"/>
+      <component group="gradle.plugin.org.jetbrains.gradle.plugin.idea-ext" name="gradle-idea-ext" version="1.4.1">
+         <artifact name="gradle-idea-ext-1.4.1.jar">
+            <sha256 value="ba7a051e4c151cfe1d4a8c460a3200d587a6970c08ff2b843233dae1287b1576" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="gradle.plugin.org.ysb33r.gradle" name="gradle-cloudci-plugin" version="2.3">
@@ -859,9 +859,9 @@
             <sha256 value="fc9a93dd241f6b045cbff0481cf4e1901becd0e12fb45166a8f17f95823f0b1a" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="me.champeau.jmh" name="jmh-gradle-plugin" version="0.7.3">
-         <artifact name="jmh-gradle-plugin-0.7.3.jar">
-            <sha256 value="d7097e619541d90e0a970b2a68573e22ad01d2999ee5365d56d59830765bf98f" origin="Verified" reason="Artifact is not signed"/>
+      <component group="me.champeau.jmh" name="jmh-gradle-plugin" version="0.7.4">
+         <artifact name="jmh-gradle-plugin-0.7.4.jar">
+            <sha256 value="9c067e1752a9cb3313ea3c29152f65864289a1759322b4106192b83c62cfa6ee" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="net.jcip" name="jcip-annotations" version="1.0">
