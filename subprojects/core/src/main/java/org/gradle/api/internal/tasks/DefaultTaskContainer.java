@@ -560,10 +560,6 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
     }
 
     @Override
-    public void discoverTasks() {
-    }
-
-    @Override
     public void prepareForExecution(Task task) {
         assert task.getProject() == project;
     }

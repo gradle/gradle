@@ -35,7 +35,6 @@ class TaskNameResolverTest extends Specification {
         def candidates = resolver.selectWithName('task', projectState, false)
 
         then:
-        1 * tasks.discoverTasks()
         1 * tasks.names >> (['task'] as SortedSet)
         0 * tasks._
 
@@ -74,8 +73,6 @@ class TaskNameResolverTest extends Specification {
         def results = resolver.selectWithName('task', projectState, true)
 
         then:
-        1 * tasks.discoverTasks()
-        1 * childTasks.discoverTasks()
         1 * tasks.names >> (['task'] as SortedSet)
         1 * childTasks.names >> (['task'] as SortedSet)
         1 * tasks.getByName('task') >> task1
@@ -108,7 +105,6 @@ class TaskNameResolverTest extends Specification {
         def results = resolver.selectWithName('task', projectState, true)
 
         then:
-        1 * tasks.discoverTasks()
         1 * tasks.names >> (['task'] as SortedSet)
         1 * tasks.getByName('task') >> task1
         0 * tasks._
@@ -138,8 +134,6 @@ class TaskNameResolverTest extends Specification {
         def results = resolver.selectWithName('task', projectState, true)
 
         then:
-        1 * tasks.discoverTasks()
-        1 * childTasks.discoverTasks()
         1 * tasks.names >> (['not-a-task'] as SortedSet)
         1 * tasks.findByName('task') >> null
         1 * childTasks.names >> (['task'] as SortedSet)
@@ -171,7 +165,6 @@ class TaskNameResolverTest extends Specification {
         result.keySet() == ['task1', 'task2'] as Set
 
         and:
-        1 * tasks.discoverTasks()
         1 * tasks.names >> (['task1', 'task2'] as SortedSet)
         0 * tasks._
 
@@ -203,10 +196,8 @@ class TaskNameResolverTest extends Specification {
         result.keySet() == ['task1', 'task2', 'task3'] as Set
 
         and:
-        1 * tasks.discoverTasks()
         1 * tasks.names >> (['task1', 'task2'] as SortedSet)
         0 * tasks._
-        1 * childTasks.discoverTasks()
         1 * childTasks.names >> (['task1', 'task3'] as SortedSet)
         0 * childTasks._
 
@@ -242,10 +233,8 @@ class TaskNameResolverTest extends Specification {
         result.keySet() == ['task1', 'task2', 'task3'] as Set
 
         and:
-        1 * tasks.discoverTasks()
         1 * tasks.names >> (['task1', 'task2'] as SortedSet)
         0 * tasks._
-        1 * childTasks.discoverTasks()
         1 * childTasks.names >> (['task1', 'task3'] as SortedSet)
         0 * childTasks._
 
