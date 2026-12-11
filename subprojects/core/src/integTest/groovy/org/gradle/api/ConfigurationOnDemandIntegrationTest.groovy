@@ -331,6 +331,26 @@ project(':api') {
         result.assertTasksScheduledInOrder(":api:foo", ":impl:bar")
     }
 
+    @ToBeFixedForIsolatedProjects(because = "looks up a task of another project")
+    def "configures parent projects when looking up a task by path in a nested project"() {
+        createDirs("a", "a/b", "c")
+        settingsFile << "include 'a', 'a:b', 'c'"
+        file("a/b/build.gradle") << "task foo"
+        file("c/build.gradle") << """
+            task bar {
+                dependsOn(tasks.findByPath(":a:b:foo"))
+            }
+        """
+
+        when:
+        run("c:bar")
+
+        then:
+        // :a and :a:b finish configuring while :c is being configured
+        fixture.assertProjectsConfigured(":", ":a", ":a:b", ":c")
+        result.assertTasksScheduledInOrder(":a:b:foo", ":c:bar")
+    }
+
     def "supports buildSrc"() {
         file("buildSrc/src/main/java/FooTask.java") << """
             import org.gradle.api.DefaultTask;
