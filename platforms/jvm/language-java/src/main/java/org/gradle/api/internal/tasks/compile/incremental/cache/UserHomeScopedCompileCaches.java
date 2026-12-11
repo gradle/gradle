@@ -36,6 +36,7 @@ public class UserHomeScopedCompileCaches implements GeneralCompileCaches, Closea
     private final Cache<HashCode, ClassSetAnalysisData> classpathEntrySnapshotCache;
     private final PersistentCache cache;
     private final Cache<HashCode, ClassAnalysis> classAnalysisCache;
+    private final Cache<HashCode, HashCode> classAbiHashCache;
 
     public UserHomeScopedCompileCaches(GlobalScopedCacheBuilderFactory cacheBuilderFactory, InMemoryCacheDecoratorFactory inMemoryCacheDecoratorFactory, StringInterner interner) {
         cache = cacheBuilderFactory
@@ -56,6 +57,13 @@ public class UserHomeScopedCompileCaches implements GeneralCompileCaches, Closea
             new ClassAnalysis.Serializer(interner)
         ).withCacheDecorator(inMemoryCacheDecoratorFactory.decorator(400000, true));
         this.classAnalysisCache = new MinimalPersistentCache<>(cache.createIndexedCache(classCacheParameters));
+
+        IndexedCacheParameters<HashCode, HashCode> classAbiHashCacheParameters = IndexedCacheParameters.of(
+            "classAbiHash",
+            new HashCodeSerializer(),
+            new HashCodeSerializer()
+        ).withCacheDecorator(inMemoryCacheDecoratorFactory.decorator(400000, true));
+        this.classAbiHashCache = new MinimalPersistentCache<>(cache.createIndexedCache(classAbiHashCacheParameters));
     }
 
     @Override
@@ -71,5 +79,10 @@ public class UserHomeScopedCompileCaches implements GeneralCompileCaches, Closea
     @Override
     public Cache<HashCode, ClassAnalysis> getClassAnalysisCache() {
         return classAnalysisCache;
+    }
+
+    @Override
+    public Cache<HashCode, HashCode> getClassAbiHashCache() {
+        return classAbiHashCache;
     }
 }
