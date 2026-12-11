@@ -133,8 +133,8 @@ For example, <<#missing_normalization_annotation,`missing_normalization_annotati
 . Every task and transform must state its caching intent explicitly.
 See <<#disable_caching_by_default,`disable_caching_by_default`>>.
 
-When stricter validation is disabled, `validatePlugins` emits a deprecation warning for each of these problems.
-In Gradle 10, they are errors in every plugin build.
+When stricter validation is disabled, `validatePlugins` still detects these two problems and emits a deprecation warning for each one.
+In Gradle 10, they will be errors in every plugin build.
 See the <<upgrading_version_9.adoc#deprecated_plugin_validation_without_stricter_checks,upgrade guide>>.
 
 If you plan to publish a plugin, enable stricter validation from day one.

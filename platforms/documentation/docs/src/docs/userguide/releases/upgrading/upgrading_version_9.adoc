@@ -323,9 +323,10 @@ The `validatePlugins` task reports two problems only when <<validation_problems.
 * <<validation_problems.adoc#disable_caching_by_default,a task or artifact transform that does not state whether it is cacheable>>.
 
 Gradle 9.10.0 emits a deprecation warning for each of these problems when stricter validation is disabled.
-In Gradle 10, `validatePlugins` reports them as errors in every plugin build.
+In Gradle 10, `validatePlugins` will report them as errors in every plugin build.
+The warning appears only when `validatePlugins` runs, not when it is up to date or loaded from the build cache.
 
-This affects build logic that is not published, such as `buildSrc` and included builds, and plugin builds that set `enableStricterValidation = false`.
+This affects plugin builds that do not apply a publishing plugin, such as most `buildSrc` and included builds, and plugin builds that set `enableStricterValidation = false`.
 
 To find the problems, enable stricter validation and run `validatePlugins`:
 
@@ -341,6 +342,9 @@ Then fix each problem:
 
 * Annotate file inputs with `@PathSensitive`, `@Classpath` or `@CompileClasspath`.
 * Annotate tasks with `@CacheableTask`, `@DisableCachingByDefault(because = "...")` or `@UntrackedTask(because = "...")`, and artifact transforms with `@CacheableTransform` or `@DisableCachingByDefault(because = "...")`.
+
+If you cannot fix the problems yet, set `ignoreFailures = true` on the `validatePlugins` task.
+Gradle then emits no deprecation warning for these problems, and in Gradle 10 the task will log them instead of failing.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
