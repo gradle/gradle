@@ -1,0 +1,33 @@
+// tag::run-ant[]
+def antToolScope = configurations.dependencyScope("antTool")
+def antClasspath = configurations.resolvable("antClasspath") {
+    extendsFrom(antToolScope)
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    antTool("org.apache.ant:ant:1.10.17")
+    antTool("org.glassfish.jaxb:jaxb-xjc:4.0.9")
+}
+
+tasks.register("generateJaxbClasses", GenerateJaxbClasses) {
+    toolClasspath.from(antClasspath)
+    schema = layout.projectDirectory.file("src/main/schema/order.xsd")
+    packageName = "com.example.order"
+    outputDir = layout.buildDirectory.dir("generated/jaxb")
+}
+// end::run-ant[]
+
+tasks.register("printGeneratedClasses") {
+    def generated = tasks.named("generateJaxbClasses", GenerateJaxbClasses).flatMap { it.outputDir }
+    inputs.dir(generated)
+    doLast {
+        def dir = generated.get().asFile
+        def paths = []
+        dir.eachFileRecurse(groovy.io.FileType.FILES) { paths << dir.toPath().relativize(it.toPath()).toString().replace(File.separator, "/") }
+        paths.sort().each { println(it) }
+    }
+}

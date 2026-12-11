@@ -14,9 +14,6 @@
                 <td>artifacts</td>
             </tr>
             <tr>
-                <td>ant</td>
-            </tr>
-            <tr>
                 <td>buildDir</td>
             </tr>
             <tr>
@@ -119,9 +116,6 @@
                     <td>Name</td>
                 </tr>
             </thead>
-            <tr>
-                <td>ant</td>
-            </tr>
             <tr>
                 <td>repositories</td>
             </tr>

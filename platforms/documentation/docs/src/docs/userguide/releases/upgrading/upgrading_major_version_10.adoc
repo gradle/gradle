@@ -85,3 +85,23 @@ This removes:
 
 The property had no effect for any supported PMD version, since PMD 5.0 and later infer the language version from the rule sets.
 Remove any `targetJdk` configuration from your build.
+
+[[removal_of_ant_integration]]
+=== Removal of the Ant integration
+
+Gradle 10.0.0 removes Gradle's built-in integration with Ant, which was <<upgrading_version_9.adoc#deprecated_ant_builder,deprecated in Gradle 9.9.0>>.
+This removes:
+
+- The `AntBuilder` type, and with it `ant.importBuild()`
+- The `AntTarget` task type
+- The `AntBuilderAware` interface
+- `Project.getAnt()`, `Project.ant(Closure)`, `Project.ant(Action)`, and `Project.createAntBuilder()`
+- `Task.getAnt()`
+- `FileCollection.addToAntBuilder(Object, String)` and `FileCollection.addToAntBuilder(Object, String, AntType)`
+- The `FileCollection.AntType` enum
+- `PatternSet.addToAntBuilder(Object, String)`
+
+The `ant` object is no longer available to build scripts, and a build can no longer import an Ant build.
+To migrate, see <<migrating_from_ant.adoc#migrating_from_ant,Migrating Builds From Apache Ant>>.
+
+This change does not remove the Ant classes, such as Ant's filters, from the classpath of build scripts.

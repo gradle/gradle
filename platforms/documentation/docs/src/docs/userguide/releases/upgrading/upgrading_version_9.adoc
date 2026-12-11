@@ -1503,18 +1503,18 @@ Ant classes will also stop being implicitly available to build scripts; see <<an
 
 The following types and methods will be removed:
 
-* link:{javadocPath}/org/gradle/api/AntBuilder.html[`AntBuilder`]
-* link:{javadocPath}/org/gradle/api/tasks/ant/AntTarget.html[`AntTarget`]
-* link:{javadocPath}/org/gradle/api/tasks/AntBuilderAware.html[`AntBuilderAware`]
-* link:{javadocPath}/org/gradle/api/Project.html#getAnt()[`Project.getAnt()`]
-* link:{javadocPath}/org/gradle/api/Project.html#ant(groovy.lang.Closure)[`Project.ant(Closure)`]
-* link:{javadocPath}/org/gradle/api/Project.html#ant(org.gradle.api.Action)[`Project.ant(Action)`]
-* link:{javadocPath}/org/gradle/api/Project.html#createAntBuilder()[`Project.createAntBuilder()`]
-* link:{javadocPath}/org/gradle/api/Task.html#getAnt()[`Task.getAnt()`]
-* link:{javadocPath}/org/gradle/api/file/FileCollection.html#addToAntBuilder(java.lang.Object,java.lang.String)[`FileCollection.addToAntBuilder(Object, String)`]
-* link:{javadocPath}/org/gradle/api/file/FileCollection.html#addToAntBuilder(java.lang.Object,java.lang.String,org.gradle.api.file.FileCollection.AntType)[`FileCollection.addToAntBuilder(Object, String, AntType)`]
-* link:{javadocPath}/org/gradle/api/file/FileCollection.AntType.html[`FileCollection.AntType`]
-* link:{javadocPath}/org/gradle/api/tasks/util/PatternSet.html#addToAntBuilder(java.lang.Object,java.lang.String)[`PatternSet.addToAntBuilder(Object, String)`]
+* `AntBuilder`
+* `AntTarget`
+* `AntBuilderAware`
+* `Project.getAnt()`
+* `Project.ant(Closure)`
+* `Project.ant(Action)`
+* `Project.createAntBuilder()`
+* `Task.getAnt()`
+* `FileCollection.addToAntBuilder(Object, String)`
+* `FileCollection.addToAntBuilder(Object, String, AntType)`
+* `FileCollection.AntType`
+* `PatternSet.addToAntBuilder(Object, String)`
 
 ===== Switch to Gradle equivalent
 
@@ -1535,111 +1535,15 @@ First, declare configurations for Ant and the tool you want to execute.
 Then, register the task that executes Ant, using the resolvable configuration as its classpath.
 
 ====
-[.multi-language-sample]
-=====
-.build.gradle.kts
-[source,kotlin]
-----
-val antTool = configurations.dependencyScope("antTool")
-val antClasspath = configurations.resolvable("antClasspath") {
-    extendsFrom(antTool)
-}
-
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    antTool("org.apache.ant:ant:1.10.17")
-    antTool("org.glassfish.jaxb:jaxb-xjc:4.0.9")
-}
-
-tasks.register<GenerateJaxbClasses>("generateJaxbClasses") {
-    toolClasspath.from(antClasspath)
-    schema = layout.projectDirectory.file("src/main/schema/order.xsd")
-    packageName = "com.example.order"
-    outputDir = layout.buildDirectory.dir("generated/jaxb")
-}
-----
-=====
-[.multi-language-sample]
-=====
-.build.gradle
-[source,groovy]
-----
-def antToolScope = configurations.dependencyScope("antTool")
-def antClasspath = configurations.resolvable("antClasspath") {
-    extendsFrom(antToolScope)
-}
-
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    antTool("org.apache.ant:ant:1.10.17")
-    antTool("org.glassfish.jaxb:jaxb-xjc:4.0.9")
-}
-
-tasks.register("generateJaxbClasses", GenerateJaxbClasses) {
-    toolClasspath.from(antClasspath)
-    schema = layout.projectDirectory.file("src/main/schema/order.xsd")
-    packageName = "com.example.order"
-    outputDir = layout.buildDirectory.dir("generated/jaxb")
-}
-----
-=====
+include::sample[dir="snippets/releases/migrating/antSeparateProcess/kotlin",files="build.gradle.kts[tags=run-ant]"]
+include::sample[dir="snippets/releases/migrating/antSeparateProcess/groovy",files="build.gradle[tags=run-ant]"]
 ====
 
 The task generates an Ant build file, then executes Ant with link:{javadocPath}/org/gradle/process/ExecOperations.html#javaexec(org.gradle.api.Action)[`ExecOperations.javaexec()`].
 
-.buildSrc/src/main/java/GenerateJaxbClasses.java
-[source,java]
-----
-@CacheableTask
-public abstract class GenerateJaxbClasses extends DefaultTask {
-    @Classpath
-    public abstract ConfigurableFileCollection getToolClasspath();
-
-    @InputFile
-    @PathSensitive(PathSensitivity.RELATIVE)
-    public abstract RegularFileProperty getSchema();
-
-    @Input
-    public abstract Property<String> getPackageName();
-
-    @OutputDirectory
-    public abstract DirectoryProperty getOutputDir();
-
-    @Inject
-    protected abstract ExecOperations getExecOperations();
-
-    @TaskAction
-    public void generate() throws IOException {
-        File buildFile = new File(getTemporaryDir(), "build.xml");
-        Files.writeString(buildFile.toPath(), """
-            <project name="jaxb">
-                <taskdef name="xjc" classname="com.sun.tools.xjc.XJCTask"/>
-                <target name="generate">
-                    <xjc schema="${schema}" destdir="${destdir}" package="${package}"/>
-                </target>
-            </project>
-            """);
-
-        getExecOperations().javaexec(spec -> {
-            spec.classpath(getToolClasspath());
-            spec.getMainClass().set("org.apache.tools.ant.Main");
-            spec.args(
-                "-buildfile", buildFile.getAbsolutePath(),
-                "-Dschema=" + getSchema().get().getAsFile().getAbsolutePath(),
-                "-Ddestdir=" + getOutputDir().get().getAsFile().getAbsolutePath(),
-                "-Dpackage=" + getPackageName().get(),
-                "generate"
-            );
-        });
-    }
-}
-----
+====
+include::sample[dir="snippets/releases/migrating/antSeparateProcess/common",files="buildSrc/src/main/java/GenerateJaxbClasses.java[tags=task]"]
+====
 
 [[legacy_dependency_lock_format]]
 ==== Deprecation of the legacy dependency lock file format
