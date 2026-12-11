@@ -16,6 +16,8 @@
 
 package org.gradle.api.internal.artifacts.repositories.resolver
 
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.repositories.IvyArtifactRepository
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier
 import org.gradle.internal.component.external.model.DefaultModuleComponentArtifactIdentifier
 import org.gradle.internal.component.external.model.DefaultModuleComponentArtifactMetadata
@@ -110,34 +112,98 @@ class IvyResourcePatternTest extends Specification {
 
     def "computes module version path"() {
         def ivyPattern = new IvyResourcePattern(pattern)
-        def moduleId = DefaultModuleComponentIdentifier.newId(DefaultModuleIdentifier.newId(group, module), version)
+        def moduleId = newModuleComponentIdentifier(id)
 
         expect:
         ivyPattern.toModuleVersionPath(moduleId).path == expectedPath
 
         where:
-        group        | module | version | pattern                                                                                  | expectedPath
-        'org.gradle' | 'test' | '1.0'   | 'prefix/[organisation]/[module]/[revision]/[artifact]-[revision](-[classifier])(.[ext])' | 'prefix/org.gradle/test/1.0'
-        'org.gradle' | 'test' | '1.1'   | 'prefix/[organisation]/[module]/[revision]/[artifact]-[revision]-artifact.bin'           | 'prefix/org.gradle/test/1.1'
-        'org.gradle' | 'test' | '1.2'   | 'repo/[organisation]-[module]-[revision]/[artifact]-[revision]-artifact.bin'             | 'repo/org.gradle-test-1.2'
+        id                              | pattern                                                                                  | expectedPath
+        'org.gradle:test:1.0'           | 'prefix/[organisation]/[module]/[revision]/[artifact]-[revision](-[classifier])(.[ext])' | 'prefix/org.gradle/test/1.0'
+        'org.gradle:test:1.1'           | 'prefix/[organisation]/[module]/[revision]/[artifact]-[revision]-artifact.bin'           | 'prefix/org.gradle/test/1.1'
+        'org.gradle:test:1.2'           | 'repo/[organisation]-[module]-[revision]/[artifact]-[revision]-artifact.bin'             | 'repo/org.gradle-test-1.2'
+        // the artifact token does not have to start the file name part
+        'org.gradle:test:1.3'           | 'repo/[organisation]/[revision]/prefix-[artifact]-[revision].jar'                        | 'repo/org.gradle/1.3'
+        // the directory part does not have to mention the module, see https://github.com/gradle/gradle/issues/33674
+        'org.example:lib:1.2'           | '[orgPath]/releases/download/v[revision]/[artifact]-[revision](-[classifier]).[ext]'     | 'org/example/releases/download/v1.2'
+        // the patterns of the reproducer in https://github.com/gradle/gradle/issues/33674
+        'GitHubUsername:demo-lib:4.4.4' | '[organisation]/releases/download/v[revision]/[module]-[revision].[ext]'                 | 'GitHubUsername/releases/download/v4.4.4'
+        'GitHubUsername:demo-lib:4.4.4' | '[organisation]/releases/download/v[revision]/[module]-[revision](-[classifier]).[ext]'  | 'GitHubUsername/releases/download/v4.4.4'
+        'org.example:lib:1.3'           | '[organisation]/releases/download/v[revision]/[module]-[revision].[ext]'                 | 'org.example/releases/download/v1.3'
+        // the module token can name the file instead of the artifact token, also after a prefix
+        'org.gradle:test:1.4'           | 'repo/[organisation]/[revision]/prefix-[module]-[revision].jar'                          | 'repo/org.gradle/1.4'
+        // the artifact token in the directory part stands for the module name
+        'org.gradle:test:1.5'           | 'repo/[organisation]/[artifact]/[revision]/[artifact]-[revision].[ext]'                  | 'repo/org.gradle/test/1.5'
+        // an optional part whose token a module version does not define is left out
+        'org.gradle:test:1.6'           | 'repo/[organisation]/[module](/[branch])/[revision]/[artifact]-[revision].[ext]'         | 'repo/org.gradle/test/1.6'
     }
 
-    def "cannot compute module version path if pattern doesn't end with /[artifact]"() {
+    def "computes module version path relative to the repository URL"() {
+        def ivyPattern = new IvyResourcePattern(new URI(repositoryUrl), pattern)
+        def moduleId = newModuleComponentIdentifier("org.gradle:test:1.0")
+
+        expect:
+        ivyPattern.toModuleVersionPath(moduleId).uri == new URI(expectedUri)
+
+        where:
+        repositoryUrl                            | pattern                                       | expectedUri
+        'http://host/repo/'                      | IvyArtifactRepository.GRADLE_ARTIFACT_PATTERN | 'http://host/repo/org.gradle/test/1.0'
+        // parentheses in the repository URL that do not enclose a token are literal characters
+        'file:/C:/Program%20Files%20(x86)/repo/' | IvyArtifactRepository.GRADLE_ARTIFACT_PATTERN | 'file:/C:/Program%20Files%20(x86)/repo/org.gradle/test/1.0'
+        // the files are at the root of the repository
+        'http://host/'                           | '[artifact]-[revision].[ext]'                 | 'http://host/'
+        'http://host'                            | '[artifact]-[revision].[ext]'                 | 'http://host/'
+    }
+
+    def "cannot compute module version path when the file name part of the pattern has no artifact or module token"() {
         def ivyPattern = new IvyResourcePattern(pattern)
-        def moduleId = DefaultModuleComponentIdentifier.newId(DefaultModuleIdentifier.newId(group, module), version)
+        def moduleId = newModuleComponentIdentifier("org.gradle:test:1.0")
 
         when:
-        ivyPattern.toModuleVersionPath(moduleId).path
+        ivyPattern.toModuleVersionPath(moduleId)
 
         then:
         UnsupportedOperationException e = thrown()
-        e.message == 'Cannot locate module version for non standard Ivy layout.'
+        e.message == "Cannot determine the module version directory for ${ivyPattern}: the file name part of the pattern must contain a non-optional [artifact] or [module] token."
 
         where:
-        group        | module | version | pattern
-        'org.gradle' | 'test' | '1.0'   | 'prefix/[organisation]/[module]/[revision]/foo'
-        'org.gradle' | 'test' | '1.0'   | 'prefix/[organisation]/[module]/[revision]/[revision]'
-        'org.gradle' | 'test' | '1.0'   | 'prefix/[organisation]/[module]/[artifact]/[revision]'
+        pattern << [
+            "/non/ivy/pattern",
+            // no directory part at all
+            "blah-(optional-[artifact])-x",
+            "[module]-[revision].[ext]",
+            // the artifact and module tokens are in directory segments, so the last '/' does not separate a directory from a file
+            'prefix/[organisation]/[module]/[artifact]/[revision]',
+            'xxx/a-[organisation]-a/b-[module]-b/c-[artifact]-c/d-[revision]-d/xxx',
+            // the artifact or module token is optional, so the file name is not necessarily derived from it
+            'prefix/[organisation]/[module]/[revision]/(x[artifact])-[revision]',
+            'prefix/[organisation]/[revision]/(x[module])-[revision].[ext]',
+            // the last '/' is inside an optional part, so it does not always separate a directory from a file
+            '/prefix/(lib-[module]/)[artifact]-[revision].[ext]',
+        ]
+    }
+
+    def "cannot compute module version path when the directory part of the pattern has a token that a module version does not define"() {
+        def ivyPattern = new IvyResourcePattern(pattern)
+
+        when:
+        ivyPattern.toModuleVersionPath(newModuleComponentIdentifier("org.gradle:test:1.0"))
+
+        then:
+        UnsupportedOperationException e = thrown()
+        e.message == "Cannot determine the module version directory for ${ivyPattern}: the directory part of the pattern contains the $token token, which a module version does not define."
+
+        where:
+        pattern                                                                       | token
+        IvyArtifactRepository.IVY_ARTIFACT_PATTERN                                    | '[type]'
+        '[organisation]/[module]/[revision]/[type]s/[artifact]-[revision].[ext]'      | '[type]'
+        '[organisation]/[module]/[revision]/[classifier]/[artifact]-[revision].[ext]' | '[classifier]'
+        '[organisation]/[module]/[revision]/[ext]/[artifact]-[revision].[ext]'        | '[ext]'
+    }
+
+    private static ModuleComponentIdentifier newModuleComponentIdentifier(String groupArtifactVersion) {
+        def gav = groupArtifactVersion.split(':')
+        return DefaultModuleComponentIdentifier.newId(DefaultModuleIdentifier.newId(gav[0], gav[1]), gav[2])
     }
 
     private static ModuleComponentArtifactMetadata artifact(String group, String name, String version) {
