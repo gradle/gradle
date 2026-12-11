@@ -110,7 +110,6 @@ Class <org.gradle.api.specs.NotSpec> is not annotated (directly or via an enclos
 Class <org.gradle.api.specs.OrSpec> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (OrSpec.java:0)
 Class <org.gradle.api.specs.Spec> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (Spec.java:0)
 Class <org.gradle.api.specs.Specs> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (Specs.java:0)
-Class <org.gradle.api.tasks.ant.AntTarget> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (AntTarget.java:0)
 Class <org.gradle.api.tasks.application.CreateStartScripts> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (CreateStartScripts.java:0)
 Class <org.gradle.api.tasks.compile.AbstractCompile> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (AbstractCompile.java:0)
 Class <org.gradle.api.tasks.compile.BaseForkOptions> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (BaseForkOptions.java:0)

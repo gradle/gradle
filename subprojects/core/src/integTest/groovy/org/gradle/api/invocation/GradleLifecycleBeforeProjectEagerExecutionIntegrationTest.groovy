@@ -101,7 +101,6 @@ class GradleLifecycleBeforeProjectEagerExecutionIntegrationTest extends Abstract
         mutableStateAccess << [
             "addDeferredConfiguration{}",
             "afterEvaluate{}",
-            "ant{}",
             "apply{}",
             "artifacts",
             "artifacts{}",
@@ -113,7 +112,6 @@ class GradleLifecycleBeforeProjectEagerExecutionIntegrationTest extends Abstract
             "configurationActions",
             "configurations",
             "configurations{}",
-            "createAntBuilder()",
             "defaultTasks",
             "defaultTasks('help')",
             "dependencies {}",
@@ -128,7 +126,6 @@ class GradleLifecycleBeforeProjectEagerExecutionIntegrationTest extends Abstract
             "findProperty('foo')",
             "fireDeferredConfiguration()",
             "getAllTasks(true)",
-            "getAnt()",
             "getTasksByName('foo', true)",
             "group",
             "hasProperty('foo')",

@@ -405,7 +405,6 @@ public class GradleUserManualPlugin implements Plugin<Project> {
         attributes.put("javadocReferenceUrl", extension.getJavadocs().getJavadocReferenceUrl().get().toString());
         attributes.put("minJdkVersion", extension.getJavadocs().getMinJdkVersion().get().toString());
 
-        attributes.put("antManual", "https://ant.apache.org/manual");
         attributes.put("docsUrl", "https://docs.gradle.org");
 
         attributes.put("gradleVersion", extension.getGradleVersion().get());

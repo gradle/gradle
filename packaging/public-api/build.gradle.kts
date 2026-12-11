@@ -44,7 +44,7 @@ dependencies {
     externalApi(libs.jsr305)
     // SLF4J logging is part of our public API
     externalApi(libs.slf4jApi)
-    // We only need this because of AntTarget :o
+    // TODO Gradle 10: Remove Ant from the public API when we remove it from the buildscript classpath
     externalApi(libs.ant)
 
     // Modules that are part of the legacy gradleApi() dependency
