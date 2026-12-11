@@ -148,6 +148,7 @@ public class DefaultBaseRepositoryFactory implements BaseRepositoryFactory {
         MavenArtifactRepository mavenRepository = createMavenRepository(new NamedMavenRepositoryDescriber(PLUGIN_PORTAL_DEFAULT_URL));
         mavenRepository.setUrl(System.getProperty(PLUGIN_PORTAL_OVERRIDE_URL_PROPERTY, PLUGIN_PORTAL_DEFAULT_URL));
         mavenRepository.metadataSources(MavenArtifactRepository.MetadataSources::mavenPom);
+        mavenRepository.mavenContent(MavenRepositoryContentDescriptor::releasesOnly);
         return mavenRepository;
     }
 
