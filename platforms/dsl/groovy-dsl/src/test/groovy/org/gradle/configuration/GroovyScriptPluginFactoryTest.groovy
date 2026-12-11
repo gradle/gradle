@@ -31,7 +31,6 @@ import org.gradle.groovy.scripts.ScriptCompiler
 import org.gradle.groovy.scripts.ScriptCompilerFactory
 import org.gradle.groovy.scripts.ScriptRunner
 import org.gradle.groovy.scripts.ScriptSource
-import org.gradle.groovy.scripts.internal.BuildScriptData
 import org.gradle.groovy.scripts.internal.NoDataCompileOperation
 import org.gradle.internal.classloader.ClasspathHasher
 import org.gradle.internal.classpath.ClassPath
@@ -102,7 +101,6 @@ class GroovyScriptPluginFactoryTest extends Specification {
         1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(DefaultScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         1 * scriptRunner.run(target, _ as ServiceRegistry)
         0 * scriptRunner._
@@ -124,7 +122,6 @@ class GroovyScriptPluginFactoryTest extends Specification {
         1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         _ * scriptRunner.hasMethods >> true
         1 * scriptRunner.script >> script
@@ -149,7 +146,6 @@ class GroovyScriptPluginFactoryTest extends Specification {
         1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         _ * scriptRunner.hasMethods >> false
         0 * target.setScript(_)
@@ -173,7 +169,6 @@ class GroovyScriptPluginFactoryTest extends Specification {
         1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(false)
         _ * scriptRunner.runDoesSomething >> false
         _ * scriptRunner.hasMethods >> false
         0 * scriptRunner._
@@ -193,7 +188,6 @@ class GroovyScriptPluginFactoryTest extends Specification {
         1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(DefaultScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         1 * scriptRunner.run(target, { scriptServices -> scriptServices.get(ScriptPluginFactory) == nestedScriptPluginFactory })
         0 * scriptRunner._

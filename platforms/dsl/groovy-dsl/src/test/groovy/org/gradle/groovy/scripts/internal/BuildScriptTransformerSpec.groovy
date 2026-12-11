@@ -65,7 +65,7 @@ class BuildScriptTransformerSpec extends Specification {
         metadataCacheDir = new File(testProjectDir, "metadata")
     }
 
-    private CompiledScript<Script, BuildScriptData> parse(String script) {
+    private CompiledScript<Script, ?> parse(String script) {
         def source = new TextResourceScriptSource(new StringTextResource("test script", script))
         def sourceHashCode = Hashing.hashString(script)
         def target = Mock(ScriptTarget) {
@@ -76,7 +76,7 @@ class BuildScriptTransformerSpec extends Specification {
         }
         def loader = getClass().getClassLoader()
         def transformer = new BuildScriptTransformer(target)
-        def operation = new FactoryBackedCompileOperation<BuildScriptData>("id", 'stage', transformer, transformer, new BuildScriptDataSerializer())
+        def operation = new NoDataCompileOperation("id", 'stage', transformer)
         scriptCompilationHandler.compileToDir(source, loader, scriptCacheDir, metadataCacheDir, operation, ProjectScript)
         return scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, DefaultClassPath.of(scriptCacheDir), metadataCacheDir, operation, ProjectScript)
     }
@@ -85,7 +85,6 @@ class BuildScriptTransformerSpec extends Specification {
         expect:
         def scriptData = parse(script)
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
 
         where:
@@ -108,7 +107,6 @@ class BuildScriptTransformerSpec extends Specification {
 
         expect:
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
     }
 
@@ -122,7 +120,6 @@ class BuildScriptTransformerSpec extends Specification {
 
         expect:
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
     }
 
@@ -136,7 +133,6 @@ class BuildScriptTransformerSpec extends Specification {
 
         expect:
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
     }
 
@@ -157,7 +153,6 @@ buildscript {
 
         expect:
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
     }
 
@@ -168,7 +163,6 @@ import java.lang.*
 import static java.lang.String.*
 """)
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
     }
 
@@ -178,7 +172,6 @@ import static java.lang.String.*
 private void doSomething() { thing = true }
 """)
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         scriptData.hasMethods
     }
 
@@ -186,7 +179,6 @@ private void doSomething() { thing = true }
         expect:
         def scriptData = parse(script)
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
 
         where:
@@ -208,7 +200,6 @@ return 12
         expect:
         def scriptData = parse(script)
         scriptData.runDoesSomething
-        scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
 
         where:
