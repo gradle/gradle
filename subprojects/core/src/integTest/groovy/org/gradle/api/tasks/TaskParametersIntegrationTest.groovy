@@ -443,18 +443,10 @@ task someTask {
             contextualLabel == "Type 'InvalidTask' property 'inputFile' test problem. Reason: This is a test. This behavior has been deprecated."
             details == 'This will fail with an error in Gradle 10.'
             solutions == ['Execution optimizations are disabled to ensure correctness.']
-            additionalData.asMap == ['type': 'USER_CODE_DIRECT']
+            additionalData.asMap == ['type': 'USER_CODE_INDIRECT']
+            oneLocation(TaskLocation).buildTreePath == ':invalid'
         }
         verifyAll(receivedProblem(1)) {
-            severity == Severity.WARNING
-            fqid == "Gradle:Deprecation:test problem"
-            definition.id.displayName == 'test problem'
-            contextualLabel == "Type 'InvalidTask' property 'inputFile' test problem. Reason: This is a test. This behavior has been deprecated."
-            details == 'This will fail with an error in Gradle 10.'
-            solutions == ['Execution optimizations are disabled to ensure correctness.']
-            additionalData.asMap == ['type': 'USER_CODE_DIRECT']
-        }
-        verifyAll(receivedProblem(2)) {
             severity == Severity.WARNING
             fqid == 'Gradle:Plugin Validation:test problem'
             definition.id.displayName == 'test problem'

@@ -37,6 +37,7 @@ import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import java.util.stream.Collectors
 import java.util.zip.ZipEntry
@@ -165,7 +166,7 @@ abstract class TestFilesCleanupService @Inject constructor(
     private
     fun readTestResults(taskPath: String): TestTaskResults? {
         val binaryResultsDir = testTaskPathToBinaryResultsDir[taskPath] ?: return null
-        val store = SerializableTestResultStore(binaryResultsDir.get().toPath())
+        val store = openResultStore(binaryResultsDir.get().toPath())
         if (!store.hasResults()) {
             return TestTaskResults(ranAnyTest = false, containsFailedTest = false)
         }
@@ -181,6 +182,21 @@ abstract class TestFilesCleanupService @Inject constructor(
             }
         })
         return TestTaskResults(ranAnyTest, containsFailedTest)
+    }
+
+    // The store's constructor differs between the wrapper Gradle and the Gradle built from this tree (Gradleception,
+    // smoke tests), so it is chosen at runtime.
+    // TODO: Call the constructor that takes a codec directly once the wrapper is updated to a Gradle that has it.
+    private
+    fun openResultStore(resultsDir: Path): SerializableTestResultStore {
+        val storeClass = SerializableTestResultStore::class.java
+        val codecClass = try {
+            Class.forName("${storeClass.packageName}.SerializableTestResult\$Codec", true, storeClass.classLoader)
+        } catch (e: ClassNotFoundException) {
+            return storeClass.getConstructor(Path::class.java).newInstance(resultsDir)
+        }
+        val codec = codecClass.getConstructor(Path::class.java).newInstance(resultsDir)
+        return storeClass.getConstructor(Path::class.java, codecClass).newInstance(resultsDir, codec)
     }
 
     private

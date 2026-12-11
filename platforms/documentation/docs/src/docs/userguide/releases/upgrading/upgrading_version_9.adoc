@@ -283,6 +283,21 @@ At the end of the build, Gradle prints one link to the <<java_testing.adoc#sec:a
 
 A `Test` task with `ignoreFailures` enabled no longer logs a warning when tests fail.
 
+[[test_event_reporter_close_throws_overload_removed]]
+==== Incubating `createTestEventReporter` overload with `closeThrowsOnTestFailures` removed
+
+The incubating link:{javadocPath}/org/gradle/api/tasks/testing/TestEventReporterFactory.html[`TestEventReporterFactory`] method `createTestEventReporter(String, Directory, Directory, boolean)` was removed.
+Options for a reporter are now configured with a link:{javadocPath}/org/gradle/api/tasks/testing/TestEventReporterSpec.html[`TestEventReporterSpec`] instead:
+
+[source,java]
+----
+// Before
+getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, false);
+
+// After
+getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, spec -> spec.getCloseThrowsOnTestFailures().set(false));
+----
+
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]
@@ -297,6 +312,22 @@ Gradle 9.10.0 also warns in two more cases where a dependency resolves to the cu
 A dependency that resolves to something else, such as a higher version from a repository or the other project, already behaves as it will in Gradle 10, and Gradle does not warn about it.
 
 See <<module_identity_for_root_component,the original deprecation>> for examples and how to update your build.
+
+[[kotlin_dsl_script_precedence]]
+==== Deprecation of running Groovy DSL scripts before Kotlin DSL scripts
+
+When a directory contains both a Groovy DSL script and a Kotlin DSL script with the same name, such as `build.gradle` and `build.gradle.kts`, Gradle runs the Groovy DSL script and ignores the Kotlin DSL script.
+Starting with Gradle 10, Gradle runs the Kotlin DSL script and ignores the Groovy DSL script.
+
+This applies to settings scripts, build scripts, and the `init` script in the Gradle User Home.
+Gradle emits a deprecation warning for each directory that contains both scripts.
+Gradle does not emit the warning for scripts in `init.d` directories, where it runs all scripts, for a Kotlin DSL script next to a `.gradle.dcl` script, or for a project whose build file name is set in the settings script.
+
+To prepare for Gradle 10, choose one of these options:
+
+* Delete the script you no longer use.
+* If you are migrating a build to the Kotlin DSL, keep both scripts. In Gradle 10, Gradle runs the Kotlin DSL script, so finish porting the build before you upgrade.
+* To keep running the Groovy DSL script for a project, set its build file name explicitly in the settings script, for example `project(":app").buildFileName = "build.gradle"`.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
@@ -1451,7 +1482,7 @@ Otherwise, implement a `java.io.FilterReader` and pass it to `filter(Map, Class)
 This is a migration path for Gradle 10.
 Builds running on Gradle 9.x need no change.
 When you upgrade to Gradle 10 and want to keep using Ant's filters, add Ant to the classpath of your build logic.
-If your build uses convention plugins, add Ant as a dependency of the build that contains them, for example with `implementation("org.apache.ant:ant:1.10.17")`.
+If your build uses convention plugins, add Ant as a dependency of the build that contains them, for example with `implementation("org.apache.ant:ant:1.10.18")`.
 Otherwise, add Ant to the `classpath` configuration in the `buildscript` block of your build script:
 
 ====
@@ -1467,7 +1498,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("org.apache.ant:ant:1.10.17")
+        classpath("org.apache.ant:ant:1.10.18")
     }
 }
 
@@ -1490,7 +1521,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("org.apache.ant:ant:1.10.17")
+        classpath("org.apache.ant:ant:1.10.18")
     }
 }
 
@@ -1560,7 +1591,7 @@ repositories {
 }
 
 dependencies {
-    antTool("org.apache.ant:ant:1.10.17")
+    antTool("org.apache.ant:ant:1.10.18")
     antTool("org.glassfish.jaxb:jaxb-xjc:4.0.9")
 }
 
@@ -1587,7 +1618,7 @@ repositories {
 }
 
 dependencies {
-    antTool("org.apache.ant:ant:1.10.17")
+    antTool("org.apache.ant:ant:1.10.18")
     antTool("org.glassfish.jaxb:jaxb-xjc:4.0.9")
 }
 

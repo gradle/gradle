@@ -44,6 +44,7 @@ import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.IgnoreEmptyDirectories
+import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
@@ -68,6 +69,7 @@ import org.gradle.internal.hash.HashCode
 import org.gradle.internal.project.DefaultImmutableProjectDescriptor
 import org.gradle.internal.project.ImmutableProjectDescriptor
 import org.gradle.internal.resource.StringTextResource
+import org.gradle.internal.scripts.ScriptResolutionResult
 import org.gradle.kotlin.dsl.accessors.AccessorFormats
 import org.gradle.kotlin.dsl.accessors.ProjectSchemaProvider
 import org.gradle.kotlin.dsl.accessors.TypedProjectSchema
@@ -78,7 +80,6 @@ import org.gradle.kotlin.dsl.concurrent.IO
 import org.gradle.kotlin.dsl.concurrent.writeFile
 import org.gradle.kotlin.dsl.provider.plugins.precompiled.PrecompiledScriptException
 import org.gradle.kotlin.dsl.provider.plugins.precompiled.PrecompiledScriptPlugin
-import org.gradle.kotlin.dsl.provider.plugins.precompiled.scriptPluginFilesOf
 import org.gradle.kotlin.dsl.support.KotlinScriptType
 import org.gradle.kotlin.dsl.support.get
 import org.gradle.kotlin.dsl.support.serviceOf
@@ -94,6 +95,7 @@ import java.io.File
 import java.io.PrintStream
 import java.net.URLClassLoader
 import java.nio.file.Files
+import java.util.function.Consumer
 import javax.inject.Inject
 
 
@@ -138,13 +140,21 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
     internal
     abstract val plugins: ListProperty<PrecompiledScriptPlugin>
 
-    @get:InputFiles
-    @get:IgnoreEmptyDirectories
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    @Suppress("unused")
+    /**
+     * Identifies the scripts and the metadata files written for them.
+     *
+     * The plugin requests come from the compiled `plugins` blocks tracked by [compiledPluginsBlocksDir].
+     * The script text is only used for error reporting, so editing the script body cannot change the generated accessors.
+     */
+    @get:Input
     internal
-    val scriptFiles: Provider<Set<File>>
-        get() = scriptPluginFilesOf(plugins)
+    val scriptIdentities: Provider<List<List<String>>>
+        get() = plugins.map { scripts ->
+            // The scripts come in directory walk order, which differs between file systems
+            scripts.sortedBy { it.hashString }.map { script ->
+                listOf(script.id, script.scriptType.name, script.compiledScriptTypeName, script.hashString)
+            }
+        }
 
     /**
      *  ## Computation and sharing of type-safe accessors
@@ -153,8 +163,8 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
      * 3. Re-group precompiled script plugins by project schema.
      * 4. For each group, emit the type-safe accessors implied by the schema to a package named after the schema
      * hash code.
-     * 5. For each group, for each script plugin in the group, write the generated package name to a file named
-     * after the contents of the script plugin file. This is so the file can be easily found by
+     * 5. For each script plugin in a group, write the generated package name to a file named
+     * after the script's metadata key so it can be found by
      * [org.gradle.kotlin.dsl.provider.PrecompiledScriptsEnvironment].
      */
     @TaskAction
@@ -474,7 +484,7 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
         val descriptor = settings.rootProject as ProjectDescriptorInternal
         val identity = ProjectIdentity.forRootProject(settings.gradle.owner.identityPath, descriptor.name)
         return DefaultImmutableProjectDescriptor(
-            identity, descriptor.projectDir, { descriptor.buildFile }, null, emptyList()
+            identity, descriptor.projectDir, { descriptor.resolveBuildFile() }, null, emptyList()
         )
     }
 
@@ -510,6 +520,7 @@ abstract class GeneratePrecompiledScriptPluginAccessors @Inject internal constru
         }
 
         override fun getAllInitScripts(): List<File> = emptyList()
+        override fun getAllInitScripts(userInitScriptResolutionConsumer: Consumer<ScriptResolutionResult>): List<File> = emptyList()
         override fun newInstance(): StartParameterInternal = throw UnsupportedOperationException()
         override fun newBuild(): StartParameterInternal = throw UnsupportedOperationException()
     }

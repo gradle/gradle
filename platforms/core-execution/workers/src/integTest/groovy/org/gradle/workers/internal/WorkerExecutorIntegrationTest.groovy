@@ -18,7 +18,6 @@ package org.gradle.workers.internal
 
 import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
 import org.gradle.internal.work.WorkerLeaseService
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
@@ -144,17 +143,17 @@ class WorkerExecutorIntegrationTest extends AbstractWorkerExecutorIntegrationTes
     }
 
     @Issue("https://github.com/gradle/gradle/issues/12636")
-    @ToBeFixedForIsolatedProjects(because = "allprojects, configure projects from root")
     def "can use work actions from multiple projects when running with --parallel"() {
         createDirs("project1", "project2", "project3", "project4", "project5")
-        settingsFile << """
+        settingsFile """
+            import org.gradle.workers.WorkParameters
+
             include('project1')
             include('project2')
             include('project3')
             include('project4')
             include('project5')
-        """
-        buildFile << """
+
             abstract class SubmitsAndWaits extends DefaultTask {
                 @Inject
                 abstract WorkerExecutor getWorkerExecutor()
@@ -173,8 +172,8 @@ class WorkerExecutorIntegrationTest extends AbstractWorkerExecutorIntegrationTes
                 }
             }
 
-            allprojects {
-                task run(type: SubmitsAndWaits)
+            gradle.lifecycle.beforeProject { project ->
+                project.tasks.register("run", SubmitsAndWaits)
             }
         """
 

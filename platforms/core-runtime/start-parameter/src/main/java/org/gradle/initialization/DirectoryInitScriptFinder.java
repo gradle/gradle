@@ -16,7 +16,7 @@
 package org.gradle.initialization;
 
 import org.gradle.internal.scripts.DefaultScriptFileResolver;
-import org.jspecify.annotations.Nullable;
+import org.gradle.internal.scripts.ScriptResolutionResult;
 
 import java.io.File;
 import java.util.Collection;
@@ -34,9 +34,8 @@ public abstract class DirectoryInitScriptFinder implements InitScriptFinder {
         scripts.addAll(found);
     }
 
-    @Nullable
-    protected File resolveScriptFile(File dir, String basename) {
-        return resolver().resolveScriptFile(dir, basename).getSelectedCandidate();
+    protected ScriptResolutionResult resolveScript(File dir, String basename) {
+        return resolver().resolveScriptFile(dir, basename);
     }
 
     private List<File> initScriptsIn(File initScriptsDir) {

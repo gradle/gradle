@@ -11,6 +11,7 @@ This project is a implementation dependency of many other testing-related subpro
 
 dependencies {
     api(projects.baseServices)
+    api(projects.buildDiscoveryImpl)
     api(projects.buildOperations)
     api(projects.core)
     api(projects.coreApi)
@@ -21,12 +22,15 @@ dependencies {
     api(projects.stdlibJavaExtensions)
     api(projects.loggingApi)
     api(projects.messaging)
+    api(projects.modelCore)
     api(projects.native)
     api(projects.problemsApi)
     api(projects.reportRendering)
     api(projects.reporting)
     api(projects.serialization)
+    api(projects.serviceLookup)
     api(projects.serviceProvider)
+    api(projects.snapshots)
     api(projects.testingBaseInfrastructure)
     api(projects.time)
     api(projects.workerProcessServices)
@@ -41,7 +45,6 @@ dependencies {
     implementation(projects.processServicesApi)
     implementation(projects.baseServicesGroovy)
     implementation(projects.concurrent)
-    implementation(projects.modelCore)
 
     implementation(libs.commonsLang)
     implementation(libs.commonsIo)

@@ -218,6 +218,50 @@ class ExclusiveRepositoryContentFilteringIntegrationTest extends AbstractHttpDep
         ]
     }
 
+    def "includeModule matches the group and module name literally"() {
+        def exclusiveRepo = mavenHttpRepo('exclusive')
+        def otherRepo = mavenHttpRepo('other')
+        def named = exclusiveRepo.module('com.acme.foo', 'com.acme.foo.gradle.plugin', '1.0').publish()
+        def lookAlike = otherRepo.module('com.acme-foo', 'com.acme-foo.gradle.plugin', '1.0').publish()
+
+        given:
+        buildFile << """
+            repositories {
+                exclusiveContent {
+                   forRepository {
+                      maven { url = "${exclusiveRepo.uri}" }
+                   }
+                   filter {
+                      includeModule('com.acme.foo', 'com.acme.foo.gradle.plugin')
+                   }
+                }
+                maven { url = "${otherRepo.uri}" }
+            }
+            dependencies {
+                conf "com.acme.foo:com.acme.foo.gradle.plugin:1.0"
+                conf "com.acme-foo:com.acme-foo.gradle.plugin:1.0"
+            }
+        """
+
+        when:
+        named.pom.expectGet()
+        named.artifact.expectGet()
+
+        // request for the look-alike module is served by the repository publishing it
+        lookAlike.pom.expectGet()
+        lookAlike.artifact.expectGet()
+
+        run 'checkDeps'
+
+        then:
+        resolve.expectGraph {
+            root(':', ':test:') {
+                module('com.acme.foo:com.acme.foo.gradle.plugin:1.0')
+                module('com.acme-foo:com.acme-foo.gradle.plugin:1.0')
+            }
+        }
+    }
+
     def "can reuse an existing repo"() {
         def foo = ivyHttpRepo.module('org', 'foo', '1.0').publish()
         def bar = mavenHttpRepo.module('other', 'bar', '2.0').publish()

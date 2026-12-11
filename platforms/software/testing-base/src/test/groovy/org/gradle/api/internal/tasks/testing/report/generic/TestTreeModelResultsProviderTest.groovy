@@ -23,6 +23,7 @@ import org.gradle.api.internal.tasks.testing.DefaultTestSuiteDescriptor
 import org.gradle.api.internal.tasks.testing.TestCompleteEvent
 import org.gradle.api.internal.tasks.testing.TestStartEvent
 import org.gradle.api.internal.tasks.testing.results.DefaultTestResult
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResult
 import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore
 import org.gradle.api.tasks.testing.TestOutputEvent
 import org.gradle.api.tasks.testing.TestResult
@@ -44,7 +45,7 @@ class TestTreeModelResultsProviderTest extends Specification {
         TestTreeModelResultsProvider captured = null
         long classId = -1
         def outputWhileInUse = new StringWriter()
-        TestTreeModelResultsProvider.useResultsFrom(storeDir) { provider ->
+        TestTreeModelResultsProvider.useResultsFrom(store(storeDir)) { provider ->
             captured = provider
             provider.visitClasses { classId = it.id }
             provider.writeAllOutput(classId, TestOutputEvent.Destination.StdOut, outputWhileInUse)
@@ -60,9 +61,13 @@ class TestTreeModelResultsProviderTest extends Specification {
         thrown(IllegalStateException)
     }
 
+    private static SerializableTestResultStore store(Path storeDir) {
+        return new SerializableTestResultStore(storeDir, new SerializableTestResult.Codec(storeDir.toAbsolutePath()))
+    }
+
     private Path writeStore() {
         def storeDir = tempDir.resolve("store")
-        def writer = new SerializableTestResultStore(storeDir).openWriter(0)
+        def writer = store(storeDir).openWriter(0)
         try {
             def root = new DefaultTestSuiteDescriptor(1, "root")
             def testA = new DecoratingTestDescriptor(new DefaultTestDescriptor(2, "com.example.MySuite", "testA"), root)

@@ -47,9 +47,9 @@ abstract class AbstractCompileAvoidanceIntegrationTest : AbstractKotlinIntegrati
         javaSourceFile("buildSrc", classBody, classAnnotations)
 
     protected
-    fun givenKotlinClassInBuildSrcContains(classBody: String): String {
+    fun givenKotlinClassInBuildSrcContains(classBody: String, classAnnotations: String = ""): String {
         withKotlinDslPluginInBuildSrc()
-        return kotlinClassSourceFile("buildSrc", classBody)
+        return kotlinClassSourceFile("buildSrc", classBody, classAnnotations)
     }
 
     protected
@@ -105,12 +105,13 @@ abstract class AbstractCompileAvoidanceIntegrationTest : AbstractKotlinIntegrati
     }
 
     protected
-    fun kotlinClassSourceFile(baseDir: String, classBody: String): String {
+    fun kotlinClassSourceFile(baseDir: String, classBody: String, classAnnotations: String = ""): String {
         val className = "Foo"
         val packageName = kotlinScriptSourceFile(
             baseDir,
             className,
             """
+            $classAnnotations
             class $className {
                 $classBody
             }
