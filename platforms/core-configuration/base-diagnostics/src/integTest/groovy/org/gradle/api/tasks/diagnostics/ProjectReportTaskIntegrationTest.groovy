@@ -17,7 +17,6 @@ package org.gradle.api.tasks.diagnostics
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.features.internal.TestScenarioFixture
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.util.internal.TextUtil
 import spock.lang.Issue
 
@@ -218,7 +217,6 @@ Root project 'my-root-project'
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Accesses project.description for another project")
     def "project project structure and project types for multi-project build using declarative dcl"() {
         given: "a build-logic build registering an ecosystem plugin defining several project types via several plugins"
         testScenario {
@@ -249,7 +247,7 @@ Root project 'my-root-project'
         }.prepareToExecute()
 
         and: "a build that applies that ecosystem plugin to a multi-project build, with each project using a different project type"
-        settingsFile << """
+        settingsFile """
             ${pluginsFromIncludedBuild}
 
             rootProject.name = 'example'
@@ -257,16 +255,16 @@ Root project 'my-root-project'
             include("lib")
             include("app")
             include("util")
-        """
-        buildFile << """
-            project(":lib") {
-                description = "Sample library project"
-            }
-            project(":util") {
-                description = "Utilities and common code"
-            }
-            project(":app") {
-                description = "Sample application project"
+
+            gradle.lifecycle.beforeProject { project ->
+                def descriptions = [
+                    ":lib": "Sample library project",
+                    ":util": "Utilities and common code",
+                    ":app": "Sample application project"
+                ]
+                if (descriptions.containsKey(project.path)) {
+                    project.description = descriptions[project.path]
+                }
             }
         """
 

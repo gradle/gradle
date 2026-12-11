@@ -17,7 +17,6 @@
 package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.vcs.fixtures.GitFileRepository
 import org.junit.Rule
 
@@ -111,17 +110,16 @@ Required by:
         "rootProject.name='someLib'" | "buildB"  | "someLib"      | "configured root project name"
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects { apply plugin: 'java-library' } in included build")
     def "includes build identifier in dependency resolution results with #display"() {
         repo.file("a/.gitkeepdir").touch()
-        repo.file("settings.gradle") << """
+        settingsFile(repo.file("settings.gradle"), """
             ${settings}
             include 'a'
-        """
-        repo.file("build.gradle") << """
-            allprojects { apply plugin: 'java-library' }
+            gradle.lifecycle.beforeProject { project -> project.apply plugin: 'java-library' }
+        """)
+        buildFile(repo.file("build.gradle"), """
             dependencies { implementation project(':a') }
-        """
+        """)
         repo.commit("initial version")
         repo.createLightWeightTag("1.2")
         dependency(dependencyName)

@@ -17,7 +17,6 @@
 package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.build.BuildTestFile
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
@@ -334,7 +333,6 @@ The following types/formats are supported:
         deeperCheckout.file('.git').assertExists()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects in included build, BlockingHttpServer timeout downstream")
     def 'can resolve the same version for latest.integration within the same build session'() {
         given:
         BlockingHttpServer server = new BlockingHttpServer()
@@ -358,14 +356,13 @@ The following types/formats are supported:
                 Foo(Bar d) {}
             }
         """
-        buildFile << """
-            project(':bar') {
-                apply plugin: 'java'
-                dependencies {
-                    implementation 'org.test:dep:latest.integration'
-                }
+        buildFile("bar/build.gradle", """
+            apply plugin: 'java'
+            dependencies {
+                implementation 'org.test:dep:latest.integration'
             }
-
+        """)
+        buildFile """
             configurations.compileClasspath.incoming.afterResolve {
                 ${server.callFromBuild("block")}
             }

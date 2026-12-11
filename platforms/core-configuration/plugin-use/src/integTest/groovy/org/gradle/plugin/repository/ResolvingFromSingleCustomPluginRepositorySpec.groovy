@@ -25,7 +25,6 @@ import org.gradle.test.fixtures.maven.MavenRepository
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestEnvironmentPreconditions
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 
 @LeaksFileHandles
@@ -124,7 +123,6 @@ class ResolvingFromSingleCustomPluginRepositorySpec extends AbstractDependencyRe
         repoType << [IVY, MAVEN]
     }
 
-    @ToBeFixedForIsolatedProjects(because = "plugin repository cross-project")
     def "can apply plugin from #repoType repo to subprojects"() {
         given:
         publishTestPlugin(repoType)
@@ -132,16 +130,14 @@ class ResolvingFromSingleCustomPluginRepositorySpec extends AbstractDependencyRe
           plugins {
               id "org.example.plugin" version "1.0" apply false
           }
-
-          subprojects {
-            apply plugin: 'org.example.plugin'
-          }
         """
+        buildFile("sub/build.gradle", """
+            apply plugin: 'org.example.plugin'
+        """)
 
         and:
         useCustomRepository(PathType.ABSOLUTE)
-        createDirs("sub")
-        settingsFile << """
+        settingsFile """
             include 'sub'
         """
 

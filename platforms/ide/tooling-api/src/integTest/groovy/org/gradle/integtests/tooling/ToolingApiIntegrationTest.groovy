@@ -20,7 +20,6 @@ import org.gradle.api.logging.LogLevel
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.fixtures.OtherGradleVersionFixture
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.executer.GradleHandle
 import org.gradle.integtests.tooling.fixture.TextUtil
 import org.gradle.integtests.tooling.fixture.ToolingApi
@@ -144,16 +143,16 @@ class ToolingApiIntegrationTest extends AbstractIntegrationSpec implements Other
         notThrown(Throwable)
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects { task ... } in generated root script")
     def "tooling api searches up from the project directory to find the wrapper properties"() {
-        settingsFile << "include 'child'"
-        buildFile << """
-        wrapper { distributionUrl = '${otherVersion.binDistribution.toURI()}' }
-        allprojects {
+        settingsFile "include 'child'"
+        def checkTask = """
             task check { doLast { assert gradle.gradleVersion == '${otherVersion.version.version}' } }
-        }
         """
-        projectDir.file('child').createDir()
+        buildFile """
+        wrapper { distributionUrl = '${otherVersion.binDistribution.toURI()}' }
+        $checkTask
+        """
+        buildFile "child/build.gradle", checkTask
         otherVersion.binDistribution.makeReadable()
         executer.withTasks('wrapper').run()
 

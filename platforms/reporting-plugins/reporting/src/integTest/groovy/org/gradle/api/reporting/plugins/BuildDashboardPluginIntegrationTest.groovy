@@ -331,7 +331,7 @@ class BuildDashboardPluginIntegrationTest extends WellBehavedPluginTest {
         unavailableReports.empty
     }
 
-    @ToBeFixedForIsolatedProjects(because = "reporting plugin uses cross-project configuration")
+    @ToBeFixedForIsolatedProjects(because = "reporting plugin uses cross-project configuration", issue = "https://github.com/gradle/gradle/issues/40165")
     void 'reports from subprojects are aggregated'() {
         given:
         goodCode()

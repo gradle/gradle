@@ -20,7 +20,6 @@ import org.gradle.cache.internal.BuildScopeCacheDir
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import spock.lang.Issue
 import org.gradle.integtests.fixtures.TestResources
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.util.GradleVersion
 import org.junit.Rule
 
@@ -293,21 +292,19 @@ Group
 BUILD SUCCESSFUL"""
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Accesses project.task for another project")
     def "help for tasks same type different descriptions"() {
         setup:
-        createDirs("someproj")
-        settingsFile.text = """
+        settingsFile """
 include ":someproj"
 """
-        buildFile.text = """
+        buildFile """
         task hello {
             description = "hello task from root"
         }
-        project(":someproj"){
-            task hello {
-                description = "hello task from someproj"
-            }
+"""
+        buildFile "someproj/build.gradle", """
+        task hello {
+            description = "hello task from someproj"
         }
 """
         when:
@@ -318,7 +315,7 @@ include ":someproj"
 
 Paths
      :hello (registered in build file 'build.gradle')
-     :someproj:hello (registered in build file 'build.gradle')
+     :someproj:hello (registered in build file 'someproj${File.separatorChar}build.gradle')
 
 Type
      Task (org.gradle.api.Task)
@@ -336,29 +333,24 @@ Group
 BUILD SUCCESSFUL"""
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Accesses project.task for another project")
     def "help for tasks same type different groups"() {
         setup:
-        createDirs("someproj1", "someproj2")
-        settingsFile.text = """
+        settingsFile """
 include ":someproj1"
 include ":someproj2"
 """
-        buildFile.text = """
+        buildFile """
         task hello {
             group = "group of root task"
         }
-        project(":someproj1"){
-            task hello {
-                group = "group of subproject task"
-            }
-        }
-        project(":someproj2"){
-            task hello {
-                group = "group of subproject task"
-            }
-        }
 """
+        ["someproj1", "someproj2"].each {
+            buildFile "$it/build.gradle", """
+            task hello {
+                group = "group of subproject task"
+            }
+"""
+        }
         when:
         executer.withArgument("--no-problems-report")
         run "help", "--task", "hello"
@@ -367,8 +359,8 @@ include ":someproj2"
 
 Paths
      :hello (registered in build file 'build.gradle')
-     :someproj1:hello (registered in build file 'build.gradle')
-     :someproj2:hello (registered in build file 'build.gradle')
+     :someproj1:hello (registered in build file 'someproj1${File.separatorChar}build.gradle')
+     :someproj2:hello (registered in build file 'someproj2${File.separatorChar}build.gradle')
 
 Type
      Task (org.gradle.api.Task)
@@ -387,12 +379,15 @@ Groups
 BUILD SUCCESSFUL"""
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Accesses project.task for another project")
     def "matchingTasksOfSameType"() {
         setup:
         createDirs("subproj1")
-        settingsFile << "include ':subproj1'"
-        buildFile << "allprojects{ apply plugin:'java'}"
+        settingsFile """
+            include ':subproj1'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+            }
+        """
         when:
         executer.withArgument("--no-problems-report")
         run "help", "--task", ":jar"
@@ -442,19 +437,14 @@ BUILD SUCCESSFUL"""
 
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Accesses project.task for another project")
     def "multipleMatchingTasksOfDifferentType"() {
         setup:
-        createDirs("subproj1")
-        settingsFile << "include ':subproj1'"
-        buildFile << """task someTask(type:Jar){
+        settingsFile "include ':subproj1'"
+        buildFile """task someTask(type:Jar){
             description = "an archiving operation"
-        }
-
-        project(":subproj1"){
-            task someTask(type:Copy){
-                description = "a copy operation"
-            }
+        }"""
+        buildFile "subproj1/build.gradle", """task someTask(type:Copy){
+            description = "a copy operation"
         }"""
 
         when:
@@ -464,7 +454,7 @@ BUILD SUCCESSFUL"""
         output.contains """Detailed task information for someTask
 
 Path
-     :subproj1:someTask (registered in build file 'build.gradle')
+     :subproj1:someTask (registered in build file 'subproj1${File.separatorChar}build.gradle')
 
 Type
      Copy (org.gradle.api.tasks.Copy)
@@ -574,7 +564,6 @@ BUILD SUCCESSFUL"""
         )
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Accesses project.task for another project")
     def "listsEnumAndBooleanCmdOptionValues"() {
         createDirs("proj1", "proj2")
         when:
@@ -584,9 +573,9 @@ BUILD SUCCESSFUL"""
         output.contains """Detailed task information for hello
 
 Paths
-     :hello (registered in build file 'build.gradle')
-     :proj1:hello (registered in build file 'build.gradle')
-     :proj2:hello (registered in build file 'build.gradle')
+     :hello (registered in settings file 'settings.gradle')
+     :proj1:hello (registered in settings file 'settings.gradle')
+     :proj2:hello (registered in settings file 'settings.gradle')
 
 Type
      CustomTask (CustomTask)
@@ -613,7 +602,6 @@ Group
 BUILD SUCCESSFUL"""
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Accesses project.task for another project")
     def "listsCommonDynamicAvailableValues"() {
         createDirs("sub1", "sub2")
         when:
@@ -623,8 +611,8 @@ BUILD SUCCESSFUL"""
         output.contains """Detailed task information for hello
 
 Paths
-     :sub1:hello (registered in build file 'build.gradle')
-     :sub2:hello (registered in build file 'build.gradle')
+     :sub1:hello (registered in settings file 'settings.gradle')
+     :sub2:hello (registered in settings file 'settings.gradle')
 
 Type
      CustomTask (CustomTask)
