@@ -212,6 +212,43 @@ class CucumberNonClassBasedTestingIntegrationTest extends AbstractIntegrationSpe
         failure.assertNotOutput("Selected test name cannot be null or empty")
     }
 
+    def "fails without warning when a feature file has no scenarios"() {
+        given:
+        buildFile """
+            plugins {
+                id 'java'
+            }
+
+            ${mavenCentralRepository()}
+
+            testing.suites.test {
+                useJUnitJupiter()
+
+                dependencies {
+                    implementation("io.cucumber:cucumber-java:7.15.0")
+                    runtimeOnly("io.cucumber:cucumber-junit-platform-engine:7.15.0")
+                }
+
+                targets.all {
+                    testTask.configure {
+                        testDefinitionDirs.from("$DEFAULT_DEFINITIONS_LOCATION")
+                    }
+                }
+            }
+        """
+        file("$DEFAULT_DEFINITIONS_LOCATION/empty.feature") << """
+            Feature: No scenarios
+        """
+        writeCucumberStepDefinitions()
+
+        when:
+        fails("test")
+
+        then:
+        failure.assertHasCause("There are test sources present and no filters are applied, but the test task did not discover any tests to execute.")
+        outputDoesNotContain("executed no tests")
+    }
+
     private writeAlwaysFailingCucumberStepDefinitions(String path = "src/test/java") {
         def stepDefFile = file("$path/HelloStepdefs.java")
         stepDefFile.parentFile.mkdirs()

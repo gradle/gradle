@@ -76,6 +76,26 @@ Gradle provides a [Configuration Cache](userguide/configuration_cache.html) that
 ### Test reporting and execution
 Gradle provides a [set of features and abstractions](userguide/java_testing.html) for testing JVM code, along with test reports to display results.
 
+#### Warning when discovered tests do not execute
+Previously, a test task passed silently when it discovered test suites even if none of them actually executed a test.
+For example, a misconfigured JUnit Jupiter `@TestFactory` that returned no dynamic tests, or a TestNG `@DataProvider` that returned no data, would produce a successful build without testing anything.
+
+Now, the test task logs a warning that names the discovered suites in this case:
+
+```
+Test task ':test' discovered 1 test suite (EmptyFactoryTest) but executed no tests. This may indicate a misconfiguration. If this is expected, this warning can be disabled by setting the 'failOnNoDiscoveredTests' property to false.
+```
+
+This new warning complements the existing failure when no tests are discovered at all:
+
+```
+There are test sources present and no filters are applied, but the test task did not discover any tests to execute. This is likely due to a misconfiguration. Please check your test configuration. If this is not a misconfiguration, this error can be disabled by setting the 'failOnNoDiscoveredTests' property to false.
+```
+
+Together, these provide notice to users when tests may be misconfigured, instead of builds silently succeeding while not actually testing anything.
+
+See [When no tests are executed](userguide/java_testing.html#sec:no_tests_executed) for the causes and how to disable the warning.
+
 ### CLI, logging, and problem reporting
 Gradle provides an intuitive [command-line interface](userguide/command_line_interface.html), detailed [logs](userguide/logging.html), and a structured [problems report](userguide/reporting_problems.html#sec:generated_html_report) that helps developers quickly identify and resolve build issues.
 

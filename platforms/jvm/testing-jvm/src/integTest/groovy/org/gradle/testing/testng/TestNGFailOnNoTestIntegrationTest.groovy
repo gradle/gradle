@@ -66,4 +66,38 @@ class TestNGFailOnNoTestIntegrationTest extends TestNGTestFrameworkIntegrationTe
         fails('test')
         failure.assertHasCause("There are test sources present and no filters are applied, but the test task did not discover any tests to execute. This is likely due to a misconfiguration. Please check your test configuration.")
     }
+
+    def "warns when a test with an empty data provider executes no tests"() {
+        given:
+        buildFile << """
+            apply plugin:'java-library'
+            ${mavenCentralRepository()}
+            dependencies {
+                testImplementation 'org.testng:testng:$LATEST_TESTNG_VERSION'
+            }
+            test {
+                useTestNG()
+            }
+        """
+        javaFile "src/test/java/EmptyDataProviderTest.java", """
+            import org.testng.annotations.DataProvider;
+            import org.testng.annotations.Test;
+
+            public class EmptyDataProviderTest {
+                @DataProvider
+                public Object[][] data() {
+                    return new Object[0][];
+                }
+
+                @Test(dataProvider = "data")
+                public void parameterized(String value) {}
+            }
+        """
+
+        when:
+        succeeds('test')
+
+        then:
+        outputContains("Test task ':test' discovered 1 test suite (EmptyDataProviderTest) but executed no tests. This may indicate a misconfiguration. If this is expected, this warning can be disabled by setting the 'failOnNoDiscoveredTests' property to false.")
+    }
 }

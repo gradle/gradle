@@ -432,6 +432,24 @@ If `scanForTestClasses` is false and no include or exclude patterns are specifie
 
 NOTE: With http://junit.org/junit5/docs/current/user-guide[JUnit Platform], only `includes` and `excludes` are used to filter test classes — `scanForTestClasses` has no effect.
 
+[[sec:no_tests_executed]]
+=== When no tests are executed
+
+If test sources are present and no test filters are applied, but the test task does not discover any tests, the task fails.
+This usually means the test task uses a different test framework than the tests, or the test framework's engine is missing from the test runtime classpath.
+
+If the test task discovers test suites, but none of them executes a test, the task logs a warning that names (up to five of) those suites.
+This happens when every discovered suite is meant to register its tests while running, but actually registers none, for example:
+
+ * A JUnit Jupiter `@TestFactory` that returns no dynamic tests
+ * A JUnit Jupiter `@ParameterizedTest` with `allowZeroInvocations = true` and an empty argument source
+ * A JUnit 4 `Parameterized` test whose `@Parameters` method returns no parameters
+ * A TestNG test whose `@DataProvider` returns no data
+ * A JUnit Platform engine for non-class-based tests that registers no dynamic tests
+
+If no tests running despite suites being discovered is expected, set the `failOnNoDiscoveredTests` property on link:{groovyDslPath}/org.gradle.api.tasks.testing.Test.html[Test] to `false`.
+This disables both the failure and the warning.
+
 [[sec:test_logging]]
 == Test logging
 
