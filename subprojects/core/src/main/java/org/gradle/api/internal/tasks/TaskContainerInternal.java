@@ -29,11 +29,6 @@ public interface TaskContainerInternal extends TaskContainer, PolymorphicDomainO
     DynamicObject getTasksAsDynamicObject();
 
     /**
-     * Force the task graph to come into existence.
-     */
-    void realize();
-
-    /**
      * Ensures that all configuration has been applied to the given task, and the task is ready to be added to the task graph.
      */
     void prepareForExecution(Task task);

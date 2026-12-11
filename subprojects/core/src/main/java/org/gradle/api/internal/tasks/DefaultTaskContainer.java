@@ -556,10 +556,6 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
     }
 
     @Override
-    public void realize() {
-    }
-
-    @Override
     public void prepareForExecution(Task task) {
         assert task.getProject() == project;
     }
