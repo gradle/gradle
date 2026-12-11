@@ -57,6 +57,42 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[task_changes_10]]
+== Task changes
+
+[[validate_plugins_runs_stricter_checks]]
+=== `validatePlugins` fails on two more problems in every plugin build
+
+In Gradle 9, the `validatePlugins` task reported two problems only when <<validation_problems.adoc#stricter_validation,stricter validation>> was enabled.
+Gradle 10.0.0 reports them as errors in every plugin build:
+
+* <<validation_problems.adoc#missing_normalization_annotation,a file input without a normalization strategy>>, on any task or artifact transform,
+* <<validation_problems.adoc#disable_caching_by_default,a task or artifact transform that does not state whether it is cacheable>>.
+
+This affects plugin builds that do not publish their plugins, such as included builds with build logic, and plugin builds that set `enableStricterValidation = false`.
+In these builds, `validatePlugins` runs as part of `check` and now fails when it finds one of these problems.
+
+Fix each problem in the plugin code:
+
+* Annotate file inputs with `@PathSensitive`, `@Classpath` or `@CompileClasspath`.
+* Annotate tasks with `@CacheableTask`, `@DisableCachingByDefault(because = "...")` or `@UntrackedTask(because = "...")`.
+* Annotate artifact transforms with `@CacheableTransform` or `@DisableCachingByDefault(because = "...")`.
+
+To keep building while you fix the problems, let `validatePlugins` log them:
+
+.build.gradle.kts
+[source,kotlin]
+----
+tasks.validatePlugins {
+    ignoreFailures = true
+}
+----
+
+Gradle validates tasks and artifact transforms of applied plugins at execution time as before, so builds that use a plugin with these problems keep working.
+
+The `enableStricterValidation` property remains.
+It opts in to checks that a later Gradle version adds to every plugin build; Gradle 10.0.0 has none.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 
