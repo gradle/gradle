@@ -28,6 +28,7 @@ import org.gradle.api.internal.project.ProjectStateLookup;
 import org.gradle.api.internal.tasks.TaskDependencyUtil;
 import org.gradle.api.invocation.Gradle;
 import org.gradle.api.tasks.TaskDependency;
+import org.gradle.internal.FileUtils;
 import org.gradle.internal.build.BuildProjectRegistry;
 import org.gradle.internal.build.BuildState;
 import org.gradle.internal.build.IncludedBuildState;
@@ -507,13 +508,14 @@ public class EclipseModelBuilder implements ParameterizedToolingModelBuilder<Ecl
     private List<EclipseWorkspaceProject> gatherExternalProjects(ProjectInternal rootProject, List<EclipseWorkspaceProject> projects) {
         // The eclipse workspace contains projects from root and included builds. Check projects from all builds
         // so that models built for included builds do not consider projects from parent builds as external.
-        Set<File> gradleProjectLocations = collectAllProjects(new ArrayList<>(), getRootBuild(rootProject.getGradle()), new HashSet<>()).stream().map(p -> p.getProjectDir().getAbsoluteFile()).collect(Collectors.toSet());
+        // Eclipse resolves symbolic links in project locations, so compare canonical files.
+        Set<File> gradleProjectLocations = collectAllProjects(new ArrayList<>(), getRootBuild(rootProject.getGradle()), new HashSet<>()).stream().map(p -> FileUtils.canonicalize(p.getProjectDir())).collect(Collectors.toSet());
         List<EclipseWorkspaceProject> externalProjects = new ArrayList<>();
         for (EclipseWorkspaceProject project : projects) {
             if (project == null || project.getLocation() == null || project.getName() == null || project.getLocation() == null) {
                 continue;
             }
-            if (!gradleProjectLocations.contains(project.getLocation().getAbsoluteFile())) {
+            if (!gradleProjectLocations.contains(FileUtils.canonicalize(project.getLocation()))) {
                 externalProjects.add(project);
             }
         }
