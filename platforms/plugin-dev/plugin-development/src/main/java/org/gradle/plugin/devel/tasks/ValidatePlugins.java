@@ -246,7 +246,10 @@ public abstract class ValidatePlugins extends DefaultTask {
     public abstract Property<Boolean> getFailOnWarning();
 
     /**
-     * Enable the stricter validation for cacheable tasks for all tasks.
+     * Enables validation checks that a later major version of Gradle runs in every plugin build.
+     *
+     * <p>Gradle 10.0.0 has no such checks: the checks that stricter validation enabled in Gradle 9 now run in every plugin build.</p>
+     *
      * @since 6.0
      */
     @Input
