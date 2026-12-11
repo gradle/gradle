@@ -100,6 +100,13 @@ Gradle provides [Tooling APIs](userguide/third_party_integration.html) that faci
 ### Performance improvements
 Gradle continuously improves [build performance](userguide/performance.html) through caching, parallelism, and reduced overhead across all phases of the build.
 
+#### Incremental Scala compilation after build cache hits
+
+The [Zinc analysis](userguide/scala_plugin.html#sec:scala_incremental_compilation) of `ScalaCompile` tasks is now stored in the build cache together with the compiled classes.
+Previously, Gradle dropped the analysis when it loaded the classes from the cache, so the next change recompiled all sources.
+
+See the [Incremental compilation](userguide/scala_plugin.html#sec:scala_incremental_compilation) section in the Gradle User Manual for more details.
+
 ### General improvements
 Gradle provides various incremental updates and optimizations to ensure the continued reliability of the build ecosystem.
 

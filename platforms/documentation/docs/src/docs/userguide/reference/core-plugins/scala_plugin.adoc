@@ -299,6 +299,20 @@ The Zinc-based Scala Compiler supports joint compilation of Java and Scala code.
 
 Incremental compilation requires dependency analysis of the source code. The results of this analysis are stored in the file designated by `scalaCompileOptions.incrementalOptions.analysisFile` (which has a sensible default). In a multi-project build, analysis files are passed on to downstream `ScalaCompile` tasks to enable incremental compilation across project boundaries. For `ScalaCompile` tasks added by the Scala plugin, no configuration is necessary to make this work. For other `ScalaCompile` tasks that you might add, the property `scalaCompileOptions.incrementalOptions.publishedCode` needs to be configured to point to the classes folder or Jar archive by which the code is passed on to compile class paths of downstream `ScalaCompile` tasks. Note that if `publishedCode` is not set correctly, downstream tasks may not recompile code affected by upstream changes, leading to incorrect compilation results.
 
+Gradle stores the analysis file in the <<build_cache.adoc#build_cache,build cache>> together with the compiled classes, so compilation stays incremental after Gradle loads the classes from the cache.
+So that the cache entry also works in another checkout or on another machine, the analysis records paths relative to the project directory and the Gradle User Home.
+
+Files in any other location are referred to by their absolute path.
+This is the case for dependencies from a local file repository, such as `mavenLocal()` or a `flatDir` repository outside the project directory, because Gradle does not copy their files into the Gradle User Home.
+If these files are in a different location than in the build that stored the cache entry, the first compilation after loading the classes from the cache may recompile all sources.
+
+If this applies to your build, turn off caching for `ScalaCompile` tasks with link:{javadocPath}/org/gradle/api/tasks/TaskOutputs.html#doNotCacheIf(java.lang.String,org.gradle.api.specs.Spec)[TaskOutputs.doNotCacheIf()]:
+
+====
+include::sample[dir="snippets/reference/platforms/jvm/scalaDoNotCache/kotlin",files="build.gradle.kts[tags=do-not-cache]"]
+include::sample[dir="snippets/reference/platforms/jvm/scalaDoNotCache/groovy",files="build.gradle[tags=do-not-cache]"]
+====
+
 Note that Zinc's Nailgun based daemon mode is not supported.
 
 [[sec:eclipse_integration]]
