@@ -331,7 +331,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "base-diagnostics",
           "build-cache-http",
           "declarative-dsl-provider",
@@ -757,7 +756,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "declarative-dsl-provider",
           "instrumentation-reporting",
           "plugins-jvm-test-suite",
@@ -1133,7 +1131,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "base-diagnostics",
           "declarative-dsl-tooling-builders",
           "file-watching",
@@ -1251,7 +1248,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "build-cache-core",
           "build-cache-http",
           "code-quality",
@@ -1703,7 +1699,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "build-cache-core",
           "core-api",
           "instrumentation-agent-services",
@@ -1904,7 +1899,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "build-cache-core",
           "build-cache-http",
           "core-api",
@@ -2178,7 +2172,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "ear",
           "instrumentation-reporting",
           "plugins-distribution",
@@ -2460,7 +2453,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "build-cache-http",
           "build-configuration",
           "ear",
@@ -2741,7 +2733,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "build-cache",
           "build-cache-core",
           "build-cache-local",
@@ -3107,7 +3098,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "base-diagnostics",
           "declarative-dsl-core",
           "file-watching",
@@ -3288,7 +3278,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "antlr",
           "base-diagnostics",
           "base-services",
@@ -3479,7 +3468,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "antlr",
           "base-diagnostics",
           "base-services",
@@ -3832,7 +3820,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "build-cache-core",
           "build-cache-http",
           "instrumentation-agent-services",
@@ -4045,7 +4032,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "base-services",
           "build-cache-spi",
           "build-profile",
@@ -4394,7 +4380,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "build-cache",
           "build-operations-trace",
           "domain-object-collections",
@@ -4714,7 +4699,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "antlr",
           "base-diagnostics",
           "base-services",
@@ -4931,7 +4915,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "base-services",
           "build-profile",
           "input-tracking",
@@ -5267,7 +5250,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "antlr",
           "base-diagnostics",
           "base-services",
@@ -5443,7 +5425,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "base-services",
           "build-cache-spi",
           "build-profile",
@@ -5645,7 +5626,6 @@
       },
       {
         "subprojects": [
-          "ant-impl",
           "antlr",
           "base-diagnostics",
           "base-ide-plugins",

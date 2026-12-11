@@ -19,7 +19,6 @@ package org.gradle.api.internal.project.ant
 import org.apache.tools.ant.BuildEvent
 import org.apache.tools.ant.Project
 import org.apache.tools.ant.Task
-import org.gradle.api.AntBuilder.AntMessagePriority
 import org.gradle.api.logging.LogLevel
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.logging.events.CategorisedOutputEvent
@@ -43,7 +42,7 @@ class AntLoggingAdapterTest extends Specification {
 
     def "ant message priority #antPriority is mapped to #gradleLogLevel when lifecycle logging is set to #lifecyLevel"() {
         when:
-        antLoggingAdapter.setLifecycleLogLevel(lifecyLevel)
+        antLoggingAdapter.setLifecycleLogLevel(lifecyLevel?.name())
         antLoggingAdapter.messageLogged(buildEvent(antPriority))
 
         then:

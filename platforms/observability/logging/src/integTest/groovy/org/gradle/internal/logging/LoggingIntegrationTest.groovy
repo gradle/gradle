@@ -85,7 +85,6 @@ class LoggingIntegrationTest extends AbstractIntegrationSpec {
                 'An error log message.',
                 'An error message which is logged at ERROR level',
                 'external ERROR error message',
-                '[ant:echo] An error message logged from Ant',
                 'A severe log message logged using JUL',
                 'init : ERROR err',
                 'init :buildSrc ERROR err'
@@ -93,7 +92,6 @@ class LoggingIntegrationTest extends AbstractIntegrationSpec {
             warning(
                 'A warning log message.',
                 'A task error message which is logged at WARN level',
-                '[ant:echo] A warn message logged from Ant',
                 'A warning log message logged using JUL'
             )
             lifecycle(
@@ -111,7 +109,6 @@ class LoggingIntegrationTest extends AbstractIntegrationSpec {
                 'A message which is logged at INFO level',
                 'Text which is logged at INFO level',
                 'A task message which is logged at INFO level',
-                '[ant:echo] An info message logged from Ant',
                 'An info log message logged using SLF4j',
                 'An info log message logged using JCL',
                 'An info log message logged using Log4j',
@@ -132,7 +129,6 @@ class LoggingIntegrationTest extends AbstractIntegrationSpec {
             )
             debug(
                 'A debug log message.',
-                '[ant:echo] A debug message logged from Ant',
                 'A fine log message logged using JUL'
             )
             trace(
@@ -181,7 +177,6 @@ class LoggingIntegrationTest extends AbstractIntegrationSpec {
         List<String> allArgs = logLevel.args + ['-I', initScript]
 
         when:
-        expectAntDeprecations(level)
         executer.noExtraLogging().inDirectory(loggingDir).withArguments(allArgs)
         run "log"
         then:
@@ -204,7 +199,6 @@ class LoggingIntegrationTest extends AbstractIntegrationSpec {
         List<String> allArgs = logLevel.args + ['-I', initScript] + ['-I', customLoggerInitScript]
 
         when:
-        expectAntDeprecations(level)
         executer.noExtraLogging().inDirectory(loggingDir).withArguments(allArgs)
         run "log"
         then:
@@ -328,21 +322,6 @@ class LoggingIntegrationTest extends AbstractIntegrationSpec {
         outputContains("tool:named-lifecycle")
         outputContains("tool:named-quiet")
         outputContains("tool:no-marker")
-    }
-
-    // The build logs from Ant, which is deprecated. Remove the Ant logging from the build in Gradle 10.
-    private void expectAntDeprecations(String level) {
-        if (level == 'quiet') {
-            // Deprecation warnings are not logged at the quiet level
-            return
-        }
-        // One for each line of the build using Ant
-        4.times {
-            executer.expectDocumentedDeprecationWarning(
-                "The Project.getAnt() method has been deprecated. This is scheduled to be removed in Gradle 10. " +
-                    "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_ant_builder"
-            )
-        }
     }
 }
 

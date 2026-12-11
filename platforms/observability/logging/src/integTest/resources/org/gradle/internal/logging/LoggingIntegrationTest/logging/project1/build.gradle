@@ -52,12 +52,6 @@ task log(dependsOn: [logInfo, logLifecycle, nestedBuildLog]) {
     }
 }
 
-// warn is the default log level for echo
-ant.echo('A warn message logged from Ant')
-ant.echo('An error message logged from Ant', level: org.apache.tools.ant.types.LogLevel.ERR)
-ant.echo('An info message logged from Ant', level: org.apache.tools.ant.types.LogLevel.INFO)
-ant.echo('A debug message logged from Ant', level: org.apache.tools.ant.types.LogLevel.DEBUG)
-
 // START SNIPPET use-slf4j
 org.slf4j.Logger slf4jLogger = org.slf4j.LoggerFactory.getLogger('some-logger')
 slf4jLogger.info('An info log message logged using SLF4j')

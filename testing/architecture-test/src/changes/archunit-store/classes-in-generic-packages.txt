@@ -5,7 +5,6 @@ Class <org.gradle.StartParameter> is in a generic package in (StartParameter.jav
 Class <org.gradle.TaskExecutionRequest> is in a generic package in (TaskExecutionRequest.java:0)
 Class <org.gradle.api.Action> is in a generic package in (Action.java:0)
 Class <org.gradle.api.ActionConfiguration> is in a generic package in (ActionConfiguration.java:0)
-Class <org.gradle.api.AntBuilder> is in a generic package in (AntBuilder.java:0)
 Class <org.gradle.api.BuildCancelledException> is in a generic package in (BuildCancelledException.java:0)
 Class <org.gradle.api.Buildable> is in a generic package in (Buildable.java:0)
 Class <org.gradle.api.CircularReferenceException> is in a generic package in (CircularReferenceException.java:0)
