@@ -285,6 +285,21 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
 
     @Override
     public void executionFinished(TestIdentifier testIdentifier, TestExecutionResult testExecutionResult) {
+        if (isChildlessContainerAndTest(testIdentifier)) {
+            reportStartedUnlessAlreadyStarted(testIdentifier);
+            Throwable throwable = testExecutionResult.getThrowable().orElse(null);
+            if (testExecutionResult.getStatus() == ABORTED) {
+                reportContainerAndTestAsTest(testIdentifier, throwable == null ? null : DefaultTestFailure.fromTestAssumptionFailure(throwable), SKIPPED);
+            } else if (testExecutionResult.getStatus() == FAILED) {
+                Throwable failure = throwable != null ? throwable : new AssertionError("test failed but did not report an exception");
+                reportContainerAndTestAsTest(testIdentifier, FAILURE_MAPPER.createFailure(failure, true), null);
+            } else {
+                reportContainerAndTestAsTest(testIdentifier, null, null);
+            }
+            markNotRunning(testIdentifier);
+            resultProcessor.completed(getId(testIdentifier), completeEvent());
+            return;
+        }
         if (testExecutionResult.getStatus() == ABORTED) {
             testExecutionResult.getThrowable().ifPresent(throwable -> resultProcessor.failure(getId(testIdentifier), DefaultTestFailure.fromTestAssumptionFailure(throwable)));
             reportSkipped(testIdentifier);
@@ -329,11 +344,38 @@ public class JUnitPlatformTestExecutionListener implements TestExecutionListener
         }
     }
 
+    /**
+     * JUnit Platform counts a node of type {@code CONTAINER_AND_TEST} as a test, but Gradle reports it as a suite.
+     * When such a node ends without having started any children, Gradle reports a test for it inside that suite.
+     */
+    private boolean isChildlessContainerAndTest(TestIdentifier testIdentifier) {
+        // An engine thread can finish a node while testPlanExecutionFinished clears the plan, so read it once
+        TestPlan testPlan = currentTestPlan;
+        return testIdentifier.isContainer() && testIdentifier.isTest()
+            && testPlan != null
+            && testPlan.getDescendants(testIdentifier).stream().noneMatch(this::wasStarted);
+    }
+
+    private void reportContainerAndTestAsTest(TestIdentifier testIdentifier, @Nullable TestFailure failure, @Nullable ResultType resultType) {
+        TestDescriptorInternal testDescriptor = createTestDescriptor(testIdentifier, testIdentifier.getLegacyReportingName(), testIdentifier.getDisplayName());
+        resultProcessor.started(testDescriptor, startEvent(getId(testIdentifier)));
+        if (failure != null) {
+            resultProcessor.failure(testDescriptor.getId(), failure);
+        }
+        resultProcessor.completed(testDescriptor.getId(), completeEvent(resultType));
+    }
+
     private void reportSkipped(TestIdentifier testIdentifier) {
         Objects.requireNonNull(currentTestPlan);
         currentTestPlan.getChildren(testIdentifier).stream()
             .filter(child -> !wasStarted(child))
             .forEach(this::executionSkipped);
+        if (isChildlessContainerAndTest(testIdentifier)) {
+            reportContainerAndTestAsTest(testIdentifier, null, SKIPPED);
+            markNotRunning(testIdentifier);
+            resultProcessor.completed(getId(testIdentifier), completeEvent());
+            return;
+        }
         markNotRunning(testIdentifier);
         if (testIdentifier.isTest()) {
             resultProcessor.completed(getId(testIdentifier), completeEvent(SKIPPED));

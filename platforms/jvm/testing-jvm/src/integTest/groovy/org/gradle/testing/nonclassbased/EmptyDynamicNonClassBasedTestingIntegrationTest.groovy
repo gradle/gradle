@@ -17,7 +17,8 @@
 package org.gradle.testing.nonclassbased
 
 /**
- * Tests Non-Class-Based Testing with an engine whose test definitions register no dynamic tests.
+ * Tests Non-Class-Based Testing with an engine that runs each test definition file as a container that may register tests,
+ * and each test in it as a {@code CONTAINER_AND_TEST} node without children.
  */
 class EmptyDynamicNonClassBasedTestingIntegrationTest extends AbstractNonClassBasedTestingIntegrationTest {
     @Override
@@ -25,41 +26,7 @@ class EmptyDynamicNonClassBasedTestingIntegrationTest extends AbstractNonClassBa
         return [TestEngines.EMPTY_RESOURCE_BASED_DYNAMIC]
     }
 
-    def "warns when test definitions register no tests"() {
-        given:
-        buildFile """
-            plugins {
-                id 'java-library'
-            }
-
-            ${mavenCentralRepository()}
-
-            testing.suites.test {
-                ${enableEngineForSuite()}
-
-                targets.all {
-                    testTask.configure {
-                        testDefinitionDirs.from("$DEFAULT_DEFINITIONS_LOCATION")
-                    }
-                }
-            }
-        """
-        file("$DEFAULT_DEFINITIONS_LOCATION/SomeTestSpec.rbt") << """<?xml version="1.0" encoding="UTF-8" ?>
-            <tests>
-                <test name="foo" />
-                <test name="bar" />
-            </tests>
-        """
-
-        when:
-        succeeds("test")
-
-        then:
-        outputContains("Test task ':test' discovered 1 test suite (SomeTestSpec.rbt) but executed no tests.")
-    }
-
-    def "warns although childless container and test nodes executed"() {
-        given:
+    def setup() {
         buildFile """
             plugins {
                 id 'java-library'
@@ -78,6 +45,24 @@ class EmptyDynamicNonClassBasedTestingIntegrationTest extends AbstractNonClassBa
                 }
             }
         """
+    }
+
+    def "warns when test definition files register no tests"() {
+        given:
+        file("$DEFAULT_DEFINITIONS_LOCATION/SomeTestSpec.rbt") << """<?xml version="1.0" encoding="UTF-8" ?>
+            <tests>
+            </tests>
+        """
+
+        when:
+        succeeds("test")
+
+        then:
+        outputContains("Test task ':test' discovered 1 test suite (SomeTestSpec.rbt) but executed no tests. This may indicate a misconfiguration. If this is expected, this warning can be disabled by setting the 'failOnNoDiscoveredTests' property to false.")
+    }
+
+    def "counts container and test nodes without children as executed tests"() {
+        given:
         file("$DEFAULT_DEFINITIONS_LOCATION/SomeTestSpec.rbt") << """<?xml version="1.0" encoding="UTF-8" ?>
             <tests>
                 <test name="foo" />
@@ -89,13 +74,11 @@ class EmptyDynamicNonClassBasedTestingIntegrationTest extends AbstractNonClassBa
         succeeds("test")
 
         then:
-        // The engine executes both test definitions as CONTAINER_AND_TEST nodes without children
         outputContains("Executed SomeTestSpec.rbt - foo")
         outputContains("Executed SomeTestSpec.rbt - bar")
+        outputDoesNotContain("executed no tests")
 
         and:
-        // Gradle reports those nodes as suites, so it counts no executed tests and warns anyway.
-        // This false positive goes away once such nodes are reported as tests.
-        outputContains("Test task ':test' discovered 1 test suite (SomeTestSpec.rbt) but executed no tests.")
+        resultsFor().assertTestPathsExecuted(":SomeTestSpec.rbt:SomeTestSpec.rbt - foo:SomeTestSpec.rbt - foo", ":SomeTestSpec.rbt:SomeTestSpec.rbt - bar:SomeTestSpec.rbt - bar")
     }
 }
