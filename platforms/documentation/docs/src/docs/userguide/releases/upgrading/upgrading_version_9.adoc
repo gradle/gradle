@@ -225,10 +225,10 @@ Previously, such a URL could designate any path on the host of the repository, o
 Gradle always publishes the name of the file as its `url`, so metadata published by Gradle is not affected.
 
 [[coordinates_cannot_be_paths]]
-==== Module coordinates and artifact names cannot contain a path
+==== Module coordinates and artifact attributes cannot contain a path
 
 Gradle locates the files of a module in a repository by substituting the coordinates of the module and the name of the artifact into the layout of the repository.
-Each value that the layout uses is now validated before it is used to locate a file.
+Gradle now validates each value that the layout uses before it locates a file.
 The group, the module name, the version, and the name, type, extension and classifier of an artifact cannot:
 
 * contain `/` or `\`,
@@ -241,6 +241,7 @@ Resolving a module or an artifact with such a value now fails with an error that
 Previously, such a value could designate another directory of the repository, or a location outside the repository.
 A version catalog where a library or a plugin has such a group, name, plugin id or version now fails when it is loaded, with an error that names the alias.
 A version that no library or plugin references is not affected.
+Fix the value in the build script or the version catalog.
 
 The same rule applies to what a repository provides:
 
