@@ -45,6 +45,7 @@ import org.gradle.internal.Describables;
 import org.gradle.internal.execution.InputFingerprinter;
 import org.gradle.internal.execution.InputVisitor.InputFileValueSupplier;
 import org.gradle.internal.execution.WorkValidationException;
+import org.gradle.internal.execution.WorkValidationUtils;
 import org.gradle.internal.execution.model.InputNormalizer;
 import org.gradle.internal.fingerprint.CurrentFileCollectionFingerprint;
 import org.gradle.internal.fingerprint.DirectorySensitivity;
@@ -400,6 +401,7 @@ public class DefaultTransform implements Transform {
                 getParameterObjectDisplayName(parameterObject), validationMessages.size());
             throw problems.getReporter().throwing(exception, validationMessages);
         }
+        WorkValidationUtils.reportAsDeprecation(validationContext.getWarnings(), false);
 
         for (Map.Entry<String, ValueSnapshot> entry : result.getValueSnapshots().entrySet()) {
             hasher.putString(entry.getKey());

@@ -298,6 +298,16 @@ getTestEventReporterFactory().createTestEventReporter("root", resultsDir, report
 getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, spec -> spec.getCloseThrowsOnTestFailures().set(false));
 ----
 
+[[file_annotation_on_file_collection]]
+==== `@InputFile` and `@InputDirectory` on a collection of files fail validation
+
+A property annotated with `@InputFile` or `@InputDirectory` whose type is a collection of files, and that is not `@Optional`, now fails validation.
+Such a property could never be used as an input, so the task failed when it ran.
+Now `validatePlugins` and the task's validation report it as an error up front.
+
+Use `@InputFiles` for a collection of files.
+See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
+
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]
@@ -328,6 +338,18 @@ To prepare for Gradle 10, choose one of these options:
 * Delete the script you no longer use.
 * If you are migrating a build to the Kotlin DSL, keep both scripts. In Gradle 10, Gradle runs the Kotlin DSL script, so finish porting the build before you upgrade.
 * To keep running the Groovy DSL script for a project, set its build file name explicitly in the settings script, for example `project(":app").buildFileName = "build.gradle"`.
+
+[[file_annotation_property_type_mismatch]]
+==== Deprecation of file annotations that don't match the property type
+
+Using a file annotation on a property whose type represents a different kind of location is deprecated and will become an error in Gradle 10.
+For example, `@InputFile` on a `DirectoryProperty`, `@OutputDirectory` on a `RegularFileProperty`, or `@InputFile` on a collection of files.
+The <<validation_problems.adoc#the_validate_plugins_task,`validatePlugins` task>> reports it as a warning, and fails with an error when `failOnWarning` is set, which is the default.
+
+To fix the problem, use the annotation that matches the property type, or change the property type.
+See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of a file annotation>> for details.
+
+If the warning comes from a third-party plugin, such as the Kotlin Gradle Plugin, update the plugin once a fixed version is available, or report the problem to its authors.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier

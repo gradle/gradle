@@ -363,6 +363,21 @@ Fix it by choosing the annotation that matches the intent:
 
 If you really do want to track the file's absolute path as a string (not its contents), return a `String` and keep `@Input`.
 
+[[incorrect_use_of_file_annotation]]
+=== Incorrect use of a file annotation
+
+A property's file annotation does not match the kind of location its type represents.
+For example, link:{javadocPath}/org/gradle/api/tasks/InputFile.html[`@InputFile`] on a link:{javadocPath}/org/gradle/api/file/DirectoryProperty.html[`DirectoryProperty`], or link:{javadocPath}/org/gradle/api/tasks/OutputDirectory.html[`@OutputDirectory`] on a link:{javadocPath}/org/gradle/api/file/ConfigurableFileCollection.html[`ConfigurableFileCollection`].
+Gradle also checks type arguments and array element types, for example the `Directory` in a `Provider<List<Directory>>`.
+
+Fix it by changing the annotation or the property type so that they match:
+
+* `@InputFile` or `@OutputFile` for a regular file, such as a `RegularFileProperty`.
+* `@InputDirectory` or `@OutputDirectory` for a directory, such as a `DirectoryProperty`.
+* `@InputFiles` or `@OutputFiles` for a collection of files, such as a `ConfigurableFileCollection`, and `@OutputDirectories` for a collection of directories.
+
+`@InputDirectory` also accepts a type that can hold a `ConfigurableFileTree`, such as `FileCollection` or `FileTree`, and uses the root directory of the tree.
+
 [[service_reference_must_be_a_build_service]]
 === Property annotated with `@ServiceReference` is not a `BuildService`
 

@@ -40,6 +40,7 @@ import org.gradle.api.problems.Severity
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.test.fixtures.file.TestFile
+import spock.lang.Issue
 
 import javax.inject.Inject
 
@@ -1008,6 +1009,130 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
         }
     }
 
+    @Issue([
+        "https://github.com/gradle/gradle/issues/16972",
+        "https://github.com/gradle/gradle/issues/27843",
+        "https://github.com/gradle/gradle/issues/35914",
+    ])
+    def "reports @#annotation.simpleName used on property of type #propertyType"() {
+        javaTaskSource << """
+            import java.io.File;
+            import java.util.*;
+            import org.gradle.api.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.provider.*;
+            import org.gradle.api.tasks.*;
+            import org.gradle.work.*;
+
+            @DisableCachingByDefault(because = "test task")
+            public abstract class MyTask extends DefaultTask {
+                @${annotation.simpleName} ${normalization}
+                ${getterOf(propertyType)}
+
+                @TaskAction public void execute() {}
+            }
+        """
+        def warning = "Type 'MyTask' property 'prop' has @${annotation.simpleName} annotation used on property of type '${propertyType}'. " +
+            "Reason: A property of type '${propertyType}' represents ${actualKind}, but @${annotation.simpleName} expects ${expectedKind}."
+        expectDeprecatedValidationWarning(warning, "incorrect_use_of_file_annotation")
+
+        expect:
+        assertValidationFailsWith(1)
+
+        and:
+        def problemsReportedOnlyAtRuntime = verifyProblemsReportedOnlyAtRuntime(
+            "Gradle:Build Definition:${failureAtRuntime}",
+            "Gradle:Deprecation:Incorrect use of @${annotation.simpleName} annotation",
+            "${warning} This behavior has been deprecated."
+        )
+        verifyAll(receivedProblem(problemsReportedOnlyAtRuntime)) {
+            severity == deprecatedValidationWarningSeverity
+            fqid == "Gradle:Plugin Validation:Incorrect use of @${annotation.simpleName} annotation"
+            contextualLabel == "Type 'MyTask' property 'prop' has @${annotation.simpleName} annotation used on property of type '${propertyType}'"
+            details == "A property of type '${propertyType}' represents ${actualKind}, but @${annotation.simpleName} expects ${expectedKind}"
+            solutions == expectedSolutions
+            additionalData.asMap == [
+                'typeName' : 'MyTask',
+                'propertyName' : 'prop',
+            ]
+            originLocations == []
+        }
+
+        where:
+        annotation        | propertyType                 | actualKind              | expectedKind     | failureAtRuntime                 | expectedSolutions
+        InputFile         | 'ConfigurableFileCollection' | 'a collection of files' | 'a regular file' | 'Property has unsupported value' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputFile         | 'FileTree'                   | 'a collection of files' | 'a regular file' | 'Value not set'                  | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputFile         | 'List<File>'                 | 'a collection of files' | 'a regular file' | 'Value not set'                  | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputFile         | 'File[]'                     | 'a collection of files' | 'a regular file' | 'Value not set'                  | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputFile         | 'ListProperty<RegularFile>'  | 'a collection of files' | 'a regular file' | 'Property has unsupported value' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputFile         | 'ListProperty<Directory>'    | 'a collection of files' | 'a regular file' | 'Property has unsupported value' | ['Annotate with @InputFiles for collections of files', 'Change the property type to RegularFileProperty for a single regular file']
+        InputDirectory    | 'ConfigurableFileCollection' | 'a collection of files' | 'a directory'    | 'Property has unsupported value' | ['Annotate with @InputFiles for collections of files', 'Change the property type to DirectoryProperty for a single directory']
+        InputDirectory    | 'Set<File>'                  | 'a collection of files' | 'a directory'    | 'Value not set'                  | ['Annotate with @InputFiles for collections of files', 'Change the property type to DirectoryProperty for a single directory']
+
+        normalization = annotation.simpleName.startsWith('Input') ? '@PathSensitive(PathSensitivity.NONE)' : ''
+    }
+
+    def "allows @#annotation.simpleName on property of type #propertyType"() {
+        javaTaskSource << """
+            import java.io.File;
+            import org.gradle.api.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.provider.*;
+            import org.gradle.api.tasks.*;
+            import org.gradle.work.*;
+
+            @DisableCachingByDefault(because = "test task")
+            public abstract class MyTask extends DefaultTask {
+                @Optional @${annotation.simpleName} ${normalization}
+                ${getterOf(propertyType)}
+
+                @TaskAction public void execute() {}
+            }
+        """
+
+        expect:
+        assertValidationSucceeds()
+
+        where:
+        annotation        | propertyType
+        InputFile         | 'File'
+        InputFile         | 'RegularFileProperty'
+        InputFile         | 'RegularFile'
+        InputFile         | 'Provider<RegularFile>'
+        InputFile         | 'java.nio.file.Path'
+        InputDirectory    | 'File'
+        InputDirectory    | 'DirectoryProperty'
+        InputDirectory    | 'Provider<Directory>'
+        InputDirectory    | 'ConfigurableFileTree'
+        InputDirectory    | 'FileTree'
+        OutputFile        | 'File'
+        OutputFile        | 'RegularFileProperty'
+        OutputFile        | 'Provider<RegularFile>'
+        OutputFiles       | 'ConfigurableFileCollection'
+        OutputFiles       | 'ListProperty<RegularFile>'
+        OutputFiles       | 'RegularFileProperty'
+        OutputFiles       | 'java.util.List<RegularFile>'
+        OutputFiles       | 'RegularFile[]'
+        OutputDirectory   | 'File'
+        OutputDirectory   | 'DirectoryProperty'
+        OutputDirectory   | 'Directory'
+        OutputDirectory   | 'Provider<Directory>'
+        OutputDirectories | 'SetProperty<Directory>'
+        OutputDirectories | 'ListProperty<Directory>'
+        OutputDirectories | 'DirectoryProperty'
+        OutputDirectories | 'java.util.Map<String, Directory>'
+        OutputDirectories | 'MapProperty<String, Directory>'
+
+        normalization = annotation.simpleName.startsWith('Input') ? '@PathSensitive(PathSensitivity.NONE)' : ''
+    }
+
+    private static String getterOf(String propertyType) {
+        if (propertyType.contains("Property") || propertyType == "ConfigurableFileCollection") {
+            return "public abstract ${propertyType} getProp();"
+        }
+        return "public ${propertyType} getProp() { return null; }"
+    }
+
     abstract String getIterableSymbol()
 
     abstract String getNameSymbolFor(String name)
@@ -1018,6 +1143,12 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
 
 
     abstract void assertValidationFailsWith(int errorCount)
+
+    abstract void expectDeprecatedValidationWarning(String message, String section)
+
+    abstract Severity getDeprecatedValidationWarningSeverity()
+
+    abstract int verifyProblemsReportedOnlyAtRuntime(String failureFqid, String deprecationFqid, String deprecationLabel)
 
     abstract TestFile source(String path)
 }

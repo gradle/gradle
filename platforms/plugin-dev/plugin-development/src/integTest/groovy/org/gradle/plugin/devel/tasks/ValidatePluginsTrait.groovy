@@ -17,6 +17,7 @@
 package org.gradle.plugin.devel.tasks
 
 import groovy.transform.SelfType
+import org.gradle.api.problems.Severity
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.test.fixtures.file.TestFile
@@ -61,5 +62,20 @@ trait ValidatePluginsTrait implements CommonPluginValidationTrait, ValidationMes
     @Override
     TestFile source(String path) {
         return file(path)
+    }
+
+    @Override
+    void expectDeprecatedValidationWarning(String message, String section) {
+    }
+
+    // validatePlugins fails on warnings by default and reports them as errors
+    @Override
+    Severity getDeprecatedValidationWarningSeverity() {
+        Severity.ERROR
+    }
+
+    @Override
+    int verifyProblemsReportedOnlyAtRuntime(String failureFqid, String deprecationFqid, String deprecationLabel) {
+        0
     }
 }
