@@ -21,7 +21,6 @@ import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.tooling.fixture.ToolingApiVersion
 import org.gradle.integtests.tooling.r930.KotlinDslPluginRelatedToolingApiSpecification
-import org.gradle.test.fixtures.file.TestFile
 import org.gradle.tooling.BuildException
 import org.gradle.tooling.IntermediateResultHandler
 import org.gradle.tooling.ProjectConnection
@@ -32,14 +31,12 @@ import java.util.regex.Pattern
 
 class ResilientGradleBuildBuilderCrossVersionSpec extends KotlinDslPluginRelatedToolingApiSpecification {
 
-    TestFile initScriptFile
     GradleBuildModelCollector modelCollector
 
     def setup() {
         modelCollector = new GradleBuildModelCollector()
         settingsFile.delete() // This is automatically created by `ToolingApiSpecification`
 
-        initScriptFile = file("init.gradle")
         initScriptFile << """
             import org.gradle.tooling.provider.model.ToolingModelBuilderRegistry
             import org.gradle.tooling.provider.model.ToolingModelBuilder

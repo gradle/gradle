@@ -19,10 +19,12 @@ package org.gradle.integtests.tooling.fixture
 import groovy.transform.stc.ClosureParams
 import groovy.transform.stc.SimpleType
 import org.gradle.integtests.fixtures.AvailableJavaHomes
+import org.gradle.integtests.fixtures.BuildGradleKtsTestFile
 import org.gradle.integtests.fixtures.CommonTestFilesFixture
 import org.gradle.integtests.fixtures.LanguageSpecificTestFileFixture
 import org.gradle.integtests.fixtures.ProjectDirectoryCreator
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
+import org.gradle.integtests.fixtures.SettingsGradleKtsTestFile
 import org.gradle.integtests.fixtures.build.BuildTestFile
 import org.gradle.integtests.fixtures.build.BuildTestFixture
 import org.gradle.integtests.fixtures.build.KotlinDslTestProjectInitiation
@@ -166,13 +168,13 @@ abstract class ToolingApiSpecification extends Specification implements CommonTe
     }
 
     @Override
-    TestFile getBuildFileKts() {
+    BuildGradleKtsTestFile getBuildFileKts() {
         validateKotlinCompatibility()
         KotlinDslTestProjectInitiation.super.getBuildFileKts()
     }
 
     @Override
-    TestFile getSettingsFileKts() {
+    SettingsGradleKtsTestFile getSettingsFileKts() {
         validateKotlinCompatibility()
         KotlinDslTestProjectInitiation.super.getSettingsFileKts()
     }

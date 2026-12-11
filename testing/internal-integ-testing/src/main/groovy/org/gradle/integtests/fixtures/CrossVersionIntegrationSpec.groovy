@@ -69,12 +69,12 @@ abstract class CrossVersionIntegrationSpec extends Specification {
         return previous.version.baseVersion.version
     }
 
-    protected TestFile getBuildFile() {
-        testDirectory.file('build.gradle')
+    protected BuildGradleTestFile getBuildFile() {
+        new BuildGradleTestFile(testDirectory, 'build.gradle')
     }
 
-    protected TestFile getSettingsFile() {
-        testDirectory.file('settings.gradle')
+    protected SettingsGradleTestFile getSettingsFile() {
+        new SettingsGradleTestFile(testDirectory, 'settings.gradle')
     }
 
     TestFile getTestDirectory() {

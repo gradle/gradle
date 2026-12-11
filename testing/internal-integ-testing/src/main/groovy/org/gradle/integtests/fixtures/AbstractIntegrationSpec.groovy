@@ -192,8 +192,8 @@ abstract class AbstractIntegrationSpec extends Specification implements CommonTe
         return "junit:junit:4.13"
     }
 
-    TestFile getBuildKotlinFile() {
-        getBuildFile(KOTLIN)
+    BuildGradleKtsTestFile getBuildKotlinFile() {
+        new BuildGradleKtsTestFile(testDirectory, KOTLIN.fileNameFor("build"))
     }
 
     TestFile buildKotlinFile(@Language(value = "kotlin") String script) {
@@ -204,8 +204,8 @@ abstract class AbstractIntegrationSpec extends Specification implements CommonTe
         testDirectory.file(*path, dsl.fileNameFor("build"))
     }
 
-    protected TestFile getSettingsKotlinFile() {
-        getSettingsFile(KOTLIN)
+    protected SettingsGradleKtsTestFile getSettingsKotlinFile() {
+        new SettingsGradleKtsTestFile(testDirectory, KOTLIN.fileNameFor("settings"))
     }
 
     TestFile settingsKotlinFile(@Language(value = "kotlin") String script) {

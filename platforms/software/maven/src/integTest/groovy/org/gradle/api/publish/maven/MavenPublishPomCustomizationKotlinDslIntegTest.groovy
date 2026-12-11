@@ -18,19 +18,8 @@ package org.gradle.api.publish.maven
 
 
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
-import org.gradle.test.fixtures.file.TestFile
 
 class MavenPublishPomCustomizationKotlinDslIntegTest extends AbstractMavenPublishIntegTest {
-
-    @Override
-    TestFile getBuildFile() {
-        return super.getBuildKotlinFile()
-    }
-
-    @Override
-    TestFile getSettingsFile() {
-        return super.getSettingsKotlinFile()
-    }
 
     def setup() {
         requireOwnGradleUserHomeDir("need to isolate Kotlin DSL extensions API jar")
@@ -38,8 +27,8 @@ class MavenPublishPomCustomizationKotlinDslIntegTest extends AbstractMavenPublis
 
     def "can customize POM using Kotlin DSL"() {
         given:
-        settingsFile << 'rootProject.name = "customizePom"'
-        buildFile << """
+        settingsKotlinFile << 'rootProject.name = "customizePom"'
+        buildKotlinFile << """
             plugins {
                 `maven-publish`
             }

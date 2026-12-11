@@ -51,12 +51,9 @@ class ResilientGradleBuildBuilderCrossVersionSpec extends KotlinDslPluginRelated
     private BuildException buildFailure
 
     GradleBuildModelCollector modelCollector
-    TestFile initScriptFile
-
     def setup() {
         settingsFile.delete() // This is automatically created by `ToolingApiSpecification`
         modelCollector = new GradleBuildModelCollector()
-        initScriptFile = file("init.gradle")
         initScriptFile << """
             import org.gradle.tooling.provider.model.ToolingModelBuilderRegistry
             import org.gradle.tooling.provider.model.ToolingModelBuilder
