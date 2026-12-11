@@ -171,7 +171,9 @@ public abstract class ValidatePlugins extends DefaultTask {
         );
         List<? extends ProblemInternal> warnings = parsedProblems.getWarnings();
         List<? extends ProblemInternal> errors = parsedProblems.getErrors();
-        nagAboutFutureErrors(parsedProblems.getFutureErrors());
+        if (!getIgnoreFailures().get()) {
+            nagAboutFutureErrors(parsedProblems.getFutureErrors());
+        }
 
         if (errors.isEmpty() && warnings.isEmpty()) {
             getLogger().info("Plugin validation finished without warnings.");
