@@ -21,6 +21,8 @@ import org.gradle.api.internal.MutationGuard;
 import org.gradle.api.internal.lambdas.SerializableLambdas;
 import org.gradle.api.internal.provider.CollectionProviderInternal;
 import org.gradle.api.internal.provider.ProviderInternal;
+import org.gradle.api.specs.Spec;
+import org.gradle.api.specs.Specs;
 import org.gradle.internal.Cast;
 import org.jspecify.annotations.Nullable;
 
@@ -32,10 +34,16 @@ public class FilteredElementSource<T, S extends T> implements ElementSource<S> {
 
     protected final ElementSource<T> collection;
     protected final CollectionFilter<S> filter;
+    private final Spec<String> nameFilter;
 
     public FilteredElementSource(ElementSource<T> collection, CollectionFilter<S> filter) {
+        this(collection, filter, Specs.satisfyAll());
+    }
+
+    public FilteredElementSource(ElementSource<T> collection, CollectionFilter<S> filter, Spec<String> nameFilter) {
         this.collection = collection;
         this.filter = filter;
+        this.nameFilter = nameFilter;
     }
 
     @Override
@@ -149,7 +157,7 @@ public class FilteredElementSource<T, S extends T> implements ElementSource<S> {
 
     @Override
     public Iterator<S> iterator() {
-        collection.realizePending(filter.getType());
+        collection.realizePending(filter.getType(), nameFilter);
         return new FilteringIterator<T, S>(collection, filter);
     }
 
@@ -183,6 +191,11 @@ public class FilteredElementSource<T, S extends T> implements ElementSource<S> {
     @Override
     public void realizePending(Class<?> type) {
         collection.realizePending(type);
+    }
+
+    @Override
+    public void realizePending(Class<?> type, Spec<String> nameFilter) {
+        collection.realizePending(type, nameFilter);
     }
 
     @Override

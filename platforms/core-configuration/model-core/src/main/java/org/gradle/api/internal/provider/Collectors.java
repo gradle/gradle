@@ -20,6 +20,7 @@ import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterables;
+import org.gradle.api.Named;
 import org.gradle.api.provider.Provider;
 import org.jspecify.annotations.Nullable;
 
@@ -351,6 +352,22 @@ public class Collectors {
         @Nullable
         public Class<? extends T> getType() {
             return type;
+        }
+
+        /**
+         * Returns the name of the element provided by this collector, when the underlying
+         * provider is a {@link Named} provider. Returns {@code null} for collection
+         * providers and unnamed providers, which cannot be filtered by name.
+         */
+        @Nullable
+        public String getName() {
+            if (delegate instanceof ElementFromProvider) {
+                ProviderInternal<?> provider = ((ElementFromProvider<?>) delegate).provider;
+                if (provider instanceof Named) {
+                    return ((Named) provider).getName();
+                }
+            }
+            return null;
         }
 
         @Override

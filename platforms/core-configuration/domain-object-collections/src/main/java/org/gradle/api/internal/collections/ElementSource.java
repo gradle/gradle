@@ -20,6 +20,7 @@ import org.gradle.api.Action;
 import org.gradle.api.internal.MutationGuard;
 import org.gradle.api.internal.provider.CollectionProviderInternal;
 import org.gradle.api.internal.provider.ProviderInternal;
+import org.gradle.api.specs.Spec;
 
 import java.util.Collection;
 import java.util.Iterator;
@@ -87,6 +88,13 @@ public interface ElementSource<T> extends Iterable<T> {
     void realizePending();
 
     void realizePending(Class<?> type);
+
+    /**
+     * Realizes all pending elements of the given type whose names satisfy the given filter.
+     * Elements without a name (unnamed providers and collection providers) cannot be filtered
+     * by name and are always realized.
+     */
+    void realizePending(Class<?> type, Spec<String> nameFilter);
 
     boolean addPending(ProviderInternal<? extends T> provider);
 

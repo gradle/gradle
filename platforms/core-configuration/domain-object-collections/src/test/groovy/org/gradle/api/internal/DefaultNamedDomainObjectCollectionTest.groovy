@@ -267,6 +267,22 @@ class DefaultNamedDomainObjectCollectionTest extends AbstractNamedDomainObjectCo
         assertSchemaIs([:])
     }
 
+    def "iterating an unfiltered collection still realizes all pending elements"() {
+        given:
+        def foo = new CountingNamedProvider("foo", new Bean("foo"))
+        def bar = new CountingNamedProvider("bar", new Bean("bar"))
+        container.addLater(foo)
+        container.addLater(bar)
+
+        when:
+        def result = container.toList()
+
+        then:
+        result*.name == ["foo", "bar"]
+        foo.realizeCount == 1
+        bar.realizeCount == 1
+    }
+
     protected void assertSchemaIs(Map<String, String> expectedSchema) {
         def actualSchema = container.collectionSchema
         Map<String, String> actualSchemaMap = actualSchema.elements.collectEntries { schema ->
@@ -300,6 +316,20 @@ class DefaultNamedDomainObjectCollectionTest extends AbstractNamedDomainObjectCo
     static class BeanSub2 extends Bean {
         BeanSub2(String name) {
             super(name)
+        }
+    }
+
+    static class CountingNamedProvider extends TestNamedProvider<Bean> {
+        int realizeCount = 0
+
+        CountingNamedProvider(String name, Bean bean) {
+            super(name, bean)
+        }
+
+        @Override
+        Value<? extends Bean> calculateValue(ValueConsumer consumer) {
+            realizeCount++
+            return super.calculateValue(consumer)
         }
     }
 }

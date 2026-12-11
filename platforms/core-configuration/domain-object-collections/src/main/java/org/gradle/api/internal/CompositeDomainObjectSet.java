@@ -401,6 +401,11 @@ public class CompositeDomainObjectSet<T> extends DelegatingDomainObjectSet<T> {
         }
 
         @Override
+        public void realizePending(Class<?> type, Spec<String> nameFilter) {
+
+        }
+
+        @Override
         public boolean addPending(ProviderInternal<? extends T> provider) {
             throw new UnsupportedOperationException();
         }

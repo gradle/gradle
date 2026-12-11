@@ -146,4 +146,26 @@ class TaskDependencyIntegrationTest extends AbstractIntegrationSpec {
         failure.assertHasDescription("Could not determine the dependencies of task ':foo'")
     }
 
+    def "using tasks named with a filter as a task dependency only realizes matching tasks"() {
+        given:
+        buildFile << """
+            tasks.register("foo") {
+                println "foo realized"
+            }
+            tasks.register("bar") {
+                println "bar realized"
+            }
+            tasks.register("consumer") {
+                dependsOn(tasks.named { name -> name == "foo" })
+            }
+        """
+
+        when:
+        succeeds("consumer", "--dry-run")
+
+        then:
+        output.contains("foo realized")
+        !output.contains("bar realized")
+    }
+
 }

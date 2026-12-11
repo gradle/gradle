@@ -32,6 +32,7 @@ import org.gradle.api.UnknownDomainObjectException;
 import org.gradle.api.internal.collections.CollectionEventRegister;
 import org.gradle.api.internal.collections.CollectionFilter;
 import org.gradle.api.internal.collections.ElementSource;
+import org.gradle.api.internal.collections.FilteredElementSource;
 import org.gradle.api.internal.plugins.DslObject;
 import org.gradle.api.internal.provider.AbstractMinimalProvider;
 import org.gradle.api.internal.provider.ProviderInternal;
@@ -117,7 +118,17 @@ public class DefaultNamedDomainObjectCollection<T> extends DefaultDomainObjectCo
         Instantiator instantiator,
         Namer<? super T> namer
     ) {
-        this(elementFilter.getType(), collection.filteredStore(elementFilter), collection.filteredEvents(elementFilter), collection.filteredIndex(nameFilter, elementFilter), instantiator, namer);
+        this(elementFilter.getType(), collection.filteredStore(nameFilter, elementFilter), collection.filteredEvents(elementFilter), collection.filteredIndex(nameFilter, elementFilter), instantiator, namer);
+    }
+
+    /**
+     * Creates the store for a name-filtered view of this collection. The name filter is passed
+     * through so that iterating the view only realizes pending elements whose names may match,
+     * instead of realizing every pending element of the type.
+     */
+    @Override
+    protected <S extends T> ElementSource<S> filteredStore(Spec<String> nameFilter, CollectionFilter<S> filter) {
+        return new FilteredElementSource<T, S>(getStore(), filter, nameFilter);
     }
 
     @Override
