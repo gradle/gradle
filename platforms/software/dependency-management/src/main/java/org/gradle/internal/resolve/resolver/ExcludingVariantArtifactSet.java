@@ -71,6 +71,11 @@ public class ExcludingVariantArtifactSet implements ResolvedVariant, VariantReso
     }
 
     @Override
+    public ImmutableAttributes getAttributesWithoutArtifactExtension() {
+        return delegate.getAttributesWithoutArtifactExtension();
+    }
+
+    @Override
     public ImmutableCapabilities getCapabilities() {
         return delegate.getCapabilities();
     }

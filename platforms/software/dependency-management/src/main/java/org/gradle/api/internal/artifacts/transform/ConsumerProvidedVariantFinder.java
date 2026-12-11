@@ -33,9 +33,13 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Finds all the variants that can be created from a given set of producer variants using
@@ -83,7 +87,20 @@ public class ConsumerProvidedVariantFinder {
      *      variant compatible with the requested attributes.
      */
     public List<TransformedVariant> findCandidateTransformationChains(List<ResolvedVariant> sources, ImmutableAttributes requested) {
-        return transformCache.query(sources, requested);
+        // Search first without reading artifact extensions, which can realize the tasks producing the artifacts. Every chain
+        // found with all attributes is also found this way at the same length, so only these roots can start the shortest chains.
+        List<TransformedVariant> possibleChains = transformCache.query(sources, ResolvedVariant::getAttributesWithoutArtifactExtension, requested);
+        if (possibleChains.isEmpty()) {
+            return possibleChains;
+        }
+        Set<ResolvedVariant> roots = possibleChains.stream().map(TransformedVariant::getRoot).collect(Collectors.toCollection(() -> Collections.newSetFromMap(new IdentityHashMap<>())));
+        List<ResolvedVariant> possibleRoots = sources.stream().filter(roots::contains).collect(Collectors.toList());
+        List<TransformedVariant> chains = transformCache.query(possibleRoots, ResolvedVariant::getAttributes, requested);
+        if (!chains.isEmpty() && chains.get(0).getTransformChain().length() == possibleChains.get(0).getTransformChain().length()) {
+            return chains;
+        }
+        // Longer chains may start from other sources
+        return transformCache.query(sources, ResolvedVariant::getAttributes, requested);
     }
 
     /**
@@ -235,11 +252,11 @@ public class ConsumerProvidedVariantFinder {
         }
 
         private List<TransformedVariant> query(
-            List<ResolvedVariant> sources, ImmutableAttributes requested
+            List<ResolvedVariant> sources, Function<ResolvedVariant, ImmutableAttributes> sourceAttributes, ImmutableAttributes requested
         ) {
             List<ImmutableAttributes> variantAttributes = new ArrayList<>(sources.size());
             for (ResolvedVariant variant : sources) {
-                variantAttributes.add(variant.getAttributes());
+                variantAttributes.add(sourceAttributes.apply(variant));
             }
             List<CachedVariant> cached = cache.computeIfAbsent(new CacheKey(variantAttributes, requested), key -> action.apply(key.variantAttributes, key.requested));
             List<TransformedVariant> output = new ArrayList<>(cached.size());

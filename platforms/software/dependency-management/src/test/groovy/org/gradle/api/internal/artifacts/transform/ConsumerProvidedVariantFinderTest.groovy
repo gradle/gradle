@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.artifacts.transform
 
+import org.gradle.api.attributes.Attribute
 import org.gradle.api.attributes.AttributeContainer
 import org.gradle.api.internal.artifacts.TransformRegistration
 import org.gradle.api.internal.artifacts.VariantTransformRegistry
@@ -397,6 +398,66 @@ class ConsumerProvidedVariantFinderTest extends Specification {
         0 * attributeMatcher._
     }
 
+    def "does not compute all attributes of variants that cannot be the root of a chain"() {
+        def requested = AttributeTestUtil.attributes([usage: "requested"])
+        def fromSource = AttributeTestUtil.attributes(usage: "fromSource")
+        def compatible = AttributeTestUtil.attributes(usage: "compatible")
+        def transform = registration(fromSource, compatible)
+
+        def sourceVariant = variant([usage: "source"])
+        def lazyVariant = Mock(ResolvedVariant) {
+            getAttributesWithoutArtifactExtension() >> AttributeTestUtil.attributes([usage: "other"])
+        }
+
+        given:
+        transformRegistry.registrations >> [transform]
+        attributeMatcher.isMatchingCandidate(sourceVariant.getAttributes(), fromSource) >> true
+        attributeMatcher.isMatchingCandidate(AttributeTestUtil.attributes([usage: "other"]), fromSource) >> false
+        attributeMatcher.isMatchingCandidate(compatible, requested) >> true
+
+        when:
+        def result = transformations.findCandidateTransformationChains([lazyVariant, sourceVariant], requested)
+
+        then:
+        result.size() == 1
+        assertTransformChain(result.first(), sourceVariant, compatible, transform)
+        0 * lazyVariant.getAttributes()
+    }
+
+    def "uses all attributes of possible roots"() {
+        def requested = AttributeTestUtil.attributes([usage: "requested"])
+        def fromSource = AttributeTestUtil.attributes(usage: "fromSource")
+        def compatible = AttributeTestUtil.attributes(usage: "compatible")
+        def transform = registration(fromSource, compatible)
+
+        def known = AttributeTestUtil.attributes([usage: "source"])
+        def all = AttributeTestUtil.attributes([usage: "source", color: "blue"])
+        def lazyVariant = Mock(ResolvedVariant) {
+            getAttributesWithoutArtifactExtension() >> known
+            getAttributes() >> all
+        }
+
+        given:
+        transformRegistry.registrations >> [transform]
+        attributeMatcher.isMatchingCandidate(known, fromSource) >> true
+        attributeMatcher.isMatchingCandidate(all, fromSource) >> matchesWithAllAttributes
+        attributeMatcher.isMatchingCandidate(compatible, requested) >> true
+        attributeMatcher.isMatchingCandidate(_, requested) >> true
+
+        when:
+        def result = transformations.findCandidateTransformationChains([lazyVariant], requested)
+
+        then:
+        result.size() == (matchesWithAllAttributes ? 1 : 0)
+        if (matchesWithAllAttributes) {
+            assert result.first().root == lazyVariant
+            assert result.first().attributes.getAttribute(Attribute.of("color", String)) == "blue"
+        }
+
+        where:
+        matchesWithAllAttributes << [true, false]
+    }
+
     def "returns empty list when no transforms are available to produce requested variant"() {
         def requested = AttributeTestUtil.attributes([usage: "requested"])
 
@@ -524,6 +585,7 @@ class ConsumerProvidedVariantFinderTest extends Specification {
     private ResolvedVariant variant(AttributeContainerInternal attributes) {
         return Mock(ResolvedVariant) {
             getAttributes() >> attributes
+            getAttributesWithoutArtifactExtension() >> attributes
         }
     }
 }
