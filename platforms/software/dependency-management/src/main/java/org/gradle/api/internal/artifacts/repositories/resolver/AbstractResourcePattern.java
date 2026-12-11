@@ -16,6 +16,7 @@
 package org.gradle.api.internal.artifacts.repositories.resolver;
 
 import com.google.common.base.Strings;
+import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.internal.artifacts.repositories.PatternHelper;
@@ -27,9 +28,11 @@ import org.jspecify.annotations.Nullable;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 abstract class AbstractResourcePattern implements ResourcePattern {
     public static final String CLASSIFIER_KEY = "classifier";
+    private static final Pattern PATH_PARAMETERS = Pattern.compile(";[^/]*");
     private final ExternalResourceName pattern;
     private final boolean revisionIsOptional;
     private final boolean organisationIsOptional;
@@ -37,6 +40,7 @@ abstract class AbstractResourcePattern implements ResourcePattern {
     private final boolean classifierIsOptional;
     private final boolean extensionIsOptional;
     private final boolean typeIsOptional;
+    private final boolean groupIsSplitIntoPath;
     @Nullable
     private ExternalResourceName rootPath;
 
@@ -57,6 +61,7 @@ abstract class AbstractResourcePattern implements ResourcePattern {
         this.classifierIsOptional = isOptionalToken(CLASSIFIER_KEY);
         this.extensionIsOptional = isOptionalToken(PatternHelper.EXT_KEY);
         this.typeIsOptional = isOptionalToken(PatternHelper.TYPE_KEY);
+        this.groupIsSplitIntoPath = pattern.getPath().contains(PatternHelper.getTokenString(PatternHelper.ORGANISATION_PATH_KEY));
     }
 
     @Override
@@ -91,6 +96,77 @@ abstract class AbstractResourcePattern implements ResourcePattern {
         }
         String directory = path.substring(0, path.lastIndexOf('/', firstVariable) + 1);
         return pattern.getRoot().resolve(directory);
+    }
+
+    /**
+     * Substitutes the given values into the given pattern, and resolves the result against the root of this pattern.
+     *
+     * @throws InvalidUserDataException when a value is not valid as an element of a path, or when the result is outside the root path of this pattern.
+     */
+    protected ExternalResourceName locate(String pattern, Map<String, String> attributes) {
+        validate(pattern, attributes);
+        String path = substituteTokens(pattern, attributes);
+        // The validation above is what keeps a location in the repository. This protects against a value that would not be validated.
+        if (!isInRepository(path)) {
+            throw new InvalidUserDataException(String.format("Cannot use location '%s' as it is outside the root '%s' of %s.", path, toRootPath().getDisplayName(), this));
+        }
+        return getBase().getRoot().resolve(path);
+    }
+
+    private boolean isInRepository(String path) {
+        try {
+            ExternalResourceName root = toRootPath();
+            if (!getBase().getRoot().resolve(path).isSameOrDescendantOf(root)) {
+                return false;
+            }
+            // Some servers remove the parameters of a path element before they handle '..', so that '..;x' designates the parent directory
+            // The root is handled the same way, as the URL of the repository can have parameters
+            return path.indexOf(';') < 0 || withoutPathParameters(path).isSameOrDescendantOf(withoutPathParameters(root.getPath()));
+        } catch (IllegalArgumentException e) {
+            // The path designates a location above the root of the host
+            return false;
+        }
+    }
+
+    private ExternalResourceName withoutPathParameters(String path) {
+        return getBase().getRoot().resolve(PATH_PARAMETERS.matcher(path).replaceAll(""));
+    }
+
+    /**
+     * Validates the values that the given pattern uses. A value that has no token in the pattern is not part of the location.
+     */
+    private void validate(String pattern, Map<String, String> attributes) {
+        if (hasToken(pattern, PatternHelper.ORGANISATION_KEY) || hasToken(pattern, PatternHelper.ORGANISATION_KEY2) || hasToken(pattern, PatternHelper.ORGANISATION_PATH_KEY)) {
+            String group = attributes.get(PatternHelper.ORGANISATION_KEY);
+            if (isGroupSplitIntoPath()) {
+                CoordinatePathSyntax.validateDotSeparatedGroup("Group", group);
+            } else {
+                CoordinatePathSyntax.validate("Group", group);
+            }
+        }
+        validate(pattern, attributes, PatternHelper.MODULE_KEY, "Module name");
+        validate(pattern, attributes, PatternHelper.REVISION_KEY, "Version");
+        validate(pattern, attributes, PatternHelper.ARTIFACT_KEY, "Artifact name");
+        validate(pattern, attributes, PatternHelper.TYPE_KEY, "Artifact type");
+        validate(pattern, attributes, PatternHelper.EXT_KEY, "Artifact extension");
+        validate(pattern, attributes, CLASSIFIER_KEY, "Artifact classifier");
+    }
+
+    private static void validate(String pattern, Map<String, String> attributes, String key, String description) {
+        if (hasToken(pattern, key)) {
+            CoordinatePathSyntax.validate(description, attributes.get(key));
+        }
+    }
+
+    private static boolean hasToken(String pattern, String key) {
+        return pattern.contains(PatternHelper.getTokenString(key));
+    }
+
+    /**
+     * Returns true when this pattern turns the dots of the group into path separators.
+     */
+    protected boolean isGroupSplitIntoPath() {
+        return groupIsSplitIntoPath;
     }
 
     protected String substituteTokens(String pattern, Map<String, String> attributes) {

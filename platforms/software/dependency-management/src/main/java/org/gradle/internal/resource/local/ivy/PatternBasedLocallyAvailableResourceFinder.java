@@ -15,6 +15,7 @@
  */
 package org.gradle.internal.resource.local.ivy;
 
+import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.file.EmptyFileVisitor;
 import org.gradle.api.file.FileVisitDetails;
 import org.gradle.api.internal.artifacts.repositories.resolver.ResourcePattern;
@@ -24,6 +25,8 @@ import org.gradle.internal.Factory;
 import org.gradle.internal.component.external.model.ModuleComponentArtifactMetadata;
 import org.gradle.internal.hash.ChecksumService;
 import org.gradle.internal.resource.local.AbstractLocallyAvailableResourceFinder;
+
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.LinkedList;
@@ -42,8 +45,9 @@ public class PatternBasedLocallyAvailableResourceFinder extends AbstractLocallyA
             public Factory<List<File>> apply(final ModuleComponentArtifactMetadata artifact) {
                 return () -> {
                     final List<File> files = new LinkedList<>();
-                    if (artifact != null) {
-                        getMatchingFiles(artifact).visit(new EmptyFileVisitor() {
+                    MinimalFileTree matchingFiles = artifact == null ? null : getMatchingFiles(artifact);
+                    if (matchingFiles != null) {
+                        matchingFiles.visit(new EmptyFileVisitor() {
                             @Override
                             public void visitFile(FileVisitDetails fileDetails) {
                                 files.add(fileDetails.getFile());
@@ -54,8 +58,16 @@ public class PatternBasedLocallyAvailableResourceFinder extends AbstractLocallyA
                 };
             }
 
+            @Nullable
             private MinimalFileTree getMatchingFiles(ModuleComponentArtifactMetadata artifact) {
-                String patternString = pattern.getLocation(artifact).getPath();
+                String patternString;
+                try {
+                    patternString = pattern.getLocation(artifact).getPath();
+                } catch (InvalidUserDataException | IllegalArgumentException e) {
+                    // The pattern has no location for this artifact, for example a file that its module locates by a URL in another directory.
+                    // Such an artifact has no local candidate, and is still located in its repository.
+                    return null;
+                }
                 return new SingleIncludePatternFileTree(baseDir, patternString);
             }
 

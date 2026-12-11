@@ -202,6 +202,28 @@ class ResolvingFromSingleCustomPluginRepositorySpec extends AbstractDependencyRe
         repoType << [IVY, MAVEN]
     }
 
+    def "reports why the marker of a plugin cannot be used"() {
+        given:
+        repo = mavenRepo
+        mavenRepo.module("org.example.foo", "org.example.foo.gradle.plugin", "1.1").parent("org.example", "missing-parent", "1.0").publish()
+        buildFile """
+          plugins {
+              id "org.example.foo" version "1.1"
+          }
+        """
+
+        and:
+        useCustomRepository(PathType.ABSOLUTE)
+
+        when:
+        fails("help")
+
+        then:
+        failure.assertHasErrorOutput("Plugin [id: 'org.example.foo', version: '1.1'] was not found in any of the following sources:")
+        failure.assertHasCause("Could not resolve org.example.foo:org.example.foo.gradle.plugin:1.1.")
+        failure.assertHasCause("Could not find org.example:missing-parent:1.0.")
+    }
+
     def "Works with subprojects and relative #repoType repo specification."() {
         given:
         publishTestPlugin(repoType)

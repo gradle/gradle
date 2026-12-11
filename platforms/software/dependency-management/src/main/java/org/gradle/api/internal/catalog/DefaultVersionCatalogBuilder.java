@@ -34,6 +34,7 @@ import org.gradle.api.internal.artifacts.configurations.RoleBasedConfigurationCo
 import org.gradle.api.internal.artifacts.dependencies.AbstractVersionConstraint;
 import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint;
 import org.gradle.api.internal.artifacts.dependencies.DefaultMutableVersionConstraint;
+import org.gradle.api.internal.artifacts.repositories.resolver.CoordinatePathSyntax;
 import org.gradle.api.internal.catalog.parser.DependenciesModelHelper;
 import org.gradle.api.internal.catalog.parser.StrictVersionParser;
 import org.gradle.api.internal.catalog.parser.TomlCatalogFileParser;
@@ -339,7 +340,7 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
         MutableVersionConstraint versionBuilder = new DefaultMutableVersionConstraint("");
         versionSpec.execute(versionBuilder);
         ImmutableVersionConstraint version = versionConstraintInterner.intern(DefaultImmutableVersionConstraint.of(versionBuilder));
-        validateVersion(alias, version);
+        validateStandaloneVersion(alias, version);
         versionConstraints.put(alias, new VersionModel(version, currentContext));
         return alias;
     }
@@ -432,6 +433,9 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
         return "any of " + namesOrName;
     }
 
+    /**
+     * Validates a version that a library or a plugin uses, and that is then part of the location of a module in a repository.
+     */
     private void validateVersion(String alias, ImmutableVersionConstraint version) {
         validateEntry(alias, "strict version", version.getStrictVersion(), INVALID_VERSION_NOTATION);
         validateEntry(alias, "version", version.getRequiredVersion(), INVALID_VERSION_NOTATION);
@@ -439,7 +443,21 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
         for (String rejected : version.getRejectedVersions()) {
             validateEntry(alias, "rejected version", rejected, INVALID_VERSION_NOTATION);
         }
-        validateEntry(alias, "branch", version.getBranch(), INVALID_VERSION_NOTATION);
+        // A branch is not part of the location of a module in a repository, and can be a path
+        validateNoForbiddenSequence(alias, "branch", version.getBranch(), INVALID_VERSION_NOTATION);
+    }
+
+    /**
+     * Validates a version that is declared on its own. A build can use it for something else than a module, so it can be a path until a library or a plugin references it.
+     */
+    private void validateStandaloneVersion(String alias, ImmutableVersionConstraint version) {
+        validateNoForbiddenSequence(alias, "strict version", version.getStrictVersion(), INVALID_VERSION_NOTATION);
+        validateNoForbiddenSequence(alias, "version", version.getRequiredVersion(), INVALID_VERSION_NOTATION);
+        validateNoForbiddenSequence(alias, "preferred version", version.getPreferredVersion(), INVALID_VERSION_NOTATION);
+        for (String rejected : version.getRejectedVersions()) {
+            validateNoForbiddenSequence(alias, "rejected version", rejected, INVALID_VERSION_NOTATION);
+        }
+        validateNoForbiddenSequence(alias, "branch", version.getBranch(), INVALID_VERSION_NOTATION);
     }
 
     private void validateModule(String alias, @Nullable String group, @Nullable String name) {
@@ -448,6 +466,21 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
     }
 
     private void validateEntry(String alias, String kind, @Nullable String value, VersionCatalogProblemId problemId) {
+        validateNoForbiddenSequence(alias, kind, value, problemId);
+        if (value == null || value.isEmpty()) {
+            return;
+        }
+        // Fail here, with the alias, instead of when a repository refuses to look for the module
+        String problem = CoordinatePathSyntax.findProblem(value);
+        if (problem != null) {
+            throw throwVersionCatalogProblemException(getProblemsService(), getProblemsService().getInternalReporter().internalCreate(builder ->
+                configureVersionCatalogError(builder, "on alias '" + alias + "' " + kind + " '" + CoordinatePathSyntax.escapeControlCharacters(value) + "' " + problem, problemId)
+                    .details("A " + kind + " is used to locate a module in a repository, and cannot designate another directory")
+                    .solution("Use a " + kind + " that is not a path")));
+        }
+    }
+
+    private void validateNoForbiddenSequence(String alias, String kind, @Nullable String value, VersionCatalogProblemId problemId) {
         if (value == null) {
             return;
         }
@@ -526,6 +559,7 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
                     }
                 }));
             } else {
+                validateVersion(versionRef, model.getVersion());
                 return new DependencyModel(group, name, versionRef, model.getVersion(), context);
             }
         }
@@ -555,6 +589,7 @@ public abstract class DefaultVersionCatalogBuilder implements VersionCatalogBuil
                     }
                 }));
             } else {
+                validateVersion(versionRef, model.getVersion());
                 return new PluginModel(id, versionRef, model.getVersion(), context);
             }
         }

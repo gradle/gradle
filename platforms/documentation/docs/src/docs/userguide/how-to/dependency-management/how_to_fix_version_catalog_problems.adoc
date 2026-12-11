@@ -121,6 +121,9 @@ library("some-alias", "com.mycompany:some-lib:1.1").withoutVersion()
 some-alias = { module="com.mycompany:some-lib", version="1.1" }
 ----
 
+The value also cannot be a path: it cannot contain `/`, `\` or a control character, or consist only of dots.
+See <<upgrading_version_9.adoc#coordinates_cannot_be_paths,Module coordinates and artifact attributes cannot contain a path>>.
+
 [[unsupported_file_format]]
 == 7. Fixing Unsupported Catalog File Formats
 
@@ -190,6 +193,8 @@ some-alias = { group="my-lib", name="1.0" }
 **Error:** The plugin alias notation does not separate the plugin ID from the version, or the plugin ID contains invalid characters.
 
 **Solution:** Use the correct format, `plugin.id:version`, and only valid characters.
+The value also cannot be a path: it cannot contain `/`, `\` or a control character, or consist only of dots.
+See <<upgrading_version_9.adoc#coordinates_cannot_be_paths,Module coordinates and artifact attributes cannot contain a path>>.
 
 [source,toml]
 ----
@@ -243,3 +248,5 @@ library("some-alias", "org.sample:lib").version("1.0")
 **Error:** A version string uses syntax that cannot be parsed (for example, the strict version modifier `!!` was placed without a base version before it), or it contains invalid characters.
 
 **Solution:** Place a valid version number before the `!!` modifier, e.g. `1.0!!`, or remove the modifier when it is not needed. Remove any invalid characters.
+The value also cannot be a path: it cannot contain `/`, `\` or a control character, or consist only of dots.
+See <<upgrading_version_9.adoc#coordinates_cannot_be_paths,Module coordinates and artifact attributes cannot contain a path>>.
