@@ -883,18 +883,6 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     }
 
     @Override
-    public void addDeferredConfiguration(Runnable configuration) {
-        onMutableStateAccess("deferredConfiguration");
-        delegate.addDeferredConfiguration(configuration);
-    }
-
-    @Override
-    public void fireDeferredConfiguration() {
-        onMutableStateAccess("deferredConfiguration");
-        delegate.fireDeferredConfiguration();
-    }
-
-    @Override
     public Path getIdentityPath() {
         return delegate.getIdentityPath();
     }

@@ -99,7 +99,6 @@ class GradleLifecycleBeforeProjectEagerExecutionIntegrationTest extends Abstract
 
         where:
         mutableStateAccess << [
-            "addDeferredConfiguration{}",
             "afterEvaluate{}",
             "ant{}",
             "apply{}",
@@ -126,7 +125,6 @@ class GradleLifecycleBeforeProjectEagerExecutionIntegrationTest extends Abstract
             "evaluationDependsOnChildren()",
             "extensions",
             "findProperty('foo')",
-            "fireDeferredConfiguration()",
             "getAllTasks(true)",
             "getAnt()",
             "getTasksByName('foo', true)",

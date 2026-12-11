@@ -42,11 +42,11 @@ public class TasksFactory {
         // project under the lock that covers all of them instead.
         BuildProjectRegistry projects = ((ProjectInternal) root).getOwner().getOwner().getProjects();
         allTasks = projects.fromMutableStateOfAllProjects(access -> {
-            // Same shape as DefaultProject.getAllTasks(true): tasks are discovered per project and
-            // collected into a sorted set.
+            // Same shape as DefaultProject.getAllTasks(true): each project is configured and its
+            // tasks are collected into a sorted set.
             Map<Project, Set<Task>> result = new TreeMap<>();
             for (ProjectState projectState : projects.getAllProjects()) {
-                projectState.ensureTasksDiscovered();
+                projectState.ensureConfigured();
                 ProjectInternal project = access.getMutableModel(projectState);
                 result.put(project, new TreeSet<>(project.getTasks()));
             }

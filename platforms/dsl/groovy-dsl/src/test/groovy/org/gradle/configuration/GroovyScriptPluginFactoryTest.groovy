@@ -31,7 +31,6 @@ import org.gradle.groovy.scripts.ScriptCompiler
 import org.gradle.groovy.scripts.ScriptCompilerFactory
 import org.gradle.groovy.scripts.ScriptRunner
 import org.gradle.groovy.scripts.ScriptSource
-import org.gradle.groovy.scripts.internal.BuildScriptData
 import org.gradle.groovy.scripts.internal.NoDataCompileOperation
 import org.gradle.internal.classloader.ClasspathHasher
 import org.gradle.internal.classpath.ClassPath
@@ -102,13 +101,12 @@ class GroovyScriptPluginFactoryTest extends Specification {
         1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(DefaultScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         1 * scriptRunner.run(target, _ as ServiceRegistry)
         0 * scriptRunner._
     }
 
-    void "configures a project object using script with imperative and inheritable code"() {
+    void "configures a project object using script with methods"() {
         given:
         def target = Mock(ProjectInternal) {
             getExtensions() >> Mock(ExtensionContainerInternal)
@@ -124,17 +122,15 @@ class GroovyScriptPluginFactoryTest extends Specification {
         1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         _ * scriptRunner.hasMethods >> true
         1 * scriptRunner.script >> script
         1 * target.setScript(script)
-        0 * target.addDeferredConfiguration(_)
         1 * scriptRunner.run(target, _ as ServiceRegistry)
         0 * scriptRunner._
     }
 
-    void "configures a project object using script with imperative code"() {
+    void "configures a project object using script without methods"() {
         given:
         def target = Mock(ProjectInternal) {
             getExtensions() >> Mock(ExtensionContainerInternal)
@@ -150,61 +146,10 @@ class GroovyScriptPluginFactoryTest extends Specification {
         1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         _ * scriptRunner.hasMethods >> false
         0 * target.setScript(_)
-        0 * target.addDeferredConfiguration(_)
         1 * scriptRunner.run(target, _ as ServiceRegistry)
-        0 * scriptRunner._
-    }
-
-    void "configures a project object using script with inheritable and deferred code"() {
-        given:
-        def target = Mock(ProjectInternal) {
-            getExtensions() >> Mock(ExtensionContainerInternal)
-        }
-
-        when:
-        def configurer = factory.create(scriptSource, scriptHandler, targetScope, baseScope, true)
-        configurer.apply(target)
-
-        then:
-        1 * loggingManagerFactory.createLoggingManager() >> loggingManager
-        1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
-        1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
-        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(false)
-        _ * scriptRunner.runDoesSomething >> true
-        _ * scriptRunner.hasMethods >> true
-        1 * scriptRunner.script >> script
-        1 * target.setScript(script)
-        1 * target.addDeferredConfiguration(_)
-        0 * scriptRunner._
-    }
-
-    void "configures a project object using script with deferred code"() {
-        given:
-        def target = Mock(ProjectInternal) {
-            getExtensions() >> Mock(ExtensionContainerInternal)
-        }
-
-        when:
-        def configurer = factory.create(scriptSource, scriptHandler, targetScope, baseScope, true)
-        configurer.apply(target)
-
-        then:
-        1 * loggingManagerFactory.createLoggingManager() >> loggingManager
-        1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
-        1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
-        1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(false)
-        _ * scriptRunner.runDoesSomething >> true
-        _ * scriptRunner.hasMethods >> false
-        0 * target.setScript(_)
-        1 * target.addDeferredConfiguration(_)
         0 * scriptRunner._
     }
 
@@ -224,7 +169,6 @@ class GroovyScriptPluginFactoryTest extends Specification {
         1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(false)
         _ * scriptRunner.runDoesSomething >> false
         _ * scriptRunner.hasMethods >> false
         0 * scriptRunner._
@@ -244,7 +188,6 @@ class GroovyScriptPluginFactoryTest extends Specification {
         1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(DefaultScript, target, targetScope, { it.transformer != null }) >> scriptRunner
-        _ * scriptRunner.data >> new BuildScriptData(true)
         _ * scriptRunner.runDoesSomething >> true
         1 * scriptRunner.run(target, { scriptServices -> scriptServices.get(ScriptPluginFactory) == nestedScriptPluginFactory })
         0 * scriptRunner._

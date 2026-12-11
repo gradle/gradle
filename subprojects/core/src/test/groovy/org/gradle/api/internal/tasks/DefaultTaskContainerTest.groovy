@@ -556,20 +556,6 @@ class DefaultTaskContainerTest extends AbstractPolymorphicDomainObjectContainerS
         container.getByPath(":project:task") == task
     }
 
-    void "realizes task graph"() {
-        given:
-        def aTask = addTask("a")
-        def bTask = addTask("b")
-        aTask.dependsOn(bTask)
-
-        when:
-        container.realize()
-
-        then:
-        0 * aTask.getTaskDependencies()
-        0 * bTask.getTaskDependencies()
-    }
-
     void "invokes rule at most once when locating a task"() {
         def rule = Mock(Rule)
 
@@ -1635,7 +1621,7 @@ class DefaultTaskContainerTest extends AbstractPolymorphicDomainObjectContainerS
 
         otherProject.owner >> otherProjectState
         otherProjectState.owner >> buildState
-        1 * otherProjectState.ensureTasksDiscovered()
+        1 * otherProjectState.ensureConfigured()
         otherProject.tasks >> otherTaskContainer
 
         otherTaskContainer.findByName(taskName) >> task

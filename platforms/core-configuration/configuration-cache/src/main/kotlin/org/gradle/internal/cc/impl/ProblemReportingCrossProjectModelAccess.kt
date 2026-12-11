@@ -443,14 +443,6 @@ class ProblemReportingCrossProjectModelAccess(
             shouldNotBeUsed()
         }
 
-        override fun addDeferredConfiguration(configuration: Runnable) {
-            shouldNotBeUsed()
-        }
-
-        override fun fireDeferredConfiguration() {
-            shouldNotBeUsed()
-        }
-
         override fun stepEvaluationListener(listener: ProjectEvaluationListener, action: Action<ProjectEvaluationListener>): ProjectEvaluationListener? {
             shouldNotBeUsed()
         }

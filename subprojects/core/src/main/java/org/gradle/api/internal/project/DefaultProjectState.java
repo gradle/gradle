@@ -198,11 +198,6 @@ class DefaultProjectState implements ProjectState, Closeable {
         controller.ensureSelfConfigured();
     }
 
-    @Override
-    public void ensureTasksDiscovered() {
-        controller.ensureTasksDiscovered();
-    }
-
     // endregion
 
     @Override

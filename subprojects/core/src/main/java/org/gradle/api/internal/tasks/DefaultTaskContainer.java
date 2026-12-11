@@ -532,7 +532,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         if (targetProject == null) {
             return null;
         }
-        targetProject.getOwner().ensureTasksDiscovered();
+        targetProject.getOwner().ensureConfigured();
         return targetProject.getTasks().findByName(taskName);
     }
 
@@ -553,20 +553,6 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
     @Override
     public DynamicObject getTasksAsDynamicObject() {
         return getElementsAsDynamicObject();
-    }
-
-    @Override
-    public void realize() {
-    }
-
-    @Override
-    public void discoverTasks() {
-        project.fireDeferredConfiguration();
-    }
-
-    @Override
-    public void prepareForExecution(Task task) {
-        assert task.getProject() == project;
     }
 
     @Override
