@@ -4,9 +4,11 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.services.ServiceReference;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.work.DisableCachingByDefault;
 
 import java.net.URI;
 
+@DisableCachingByDefault(because = "Downloads from a web server")
 public abstract class Download extends DefaultTask {
     // This property provides access to the service instance
     @ServiceReference("web")
