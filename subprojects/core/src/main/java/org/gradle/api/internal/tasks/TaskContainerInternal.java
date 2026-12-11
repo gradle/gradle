@@ -29,11 +29,6 @@ public interface TaskContainerInternal extends TaskContainer, PolymorphicDomainO
     DynamicObject getTasksAsDynamicObject();
 
     /**
-     * Ensures that all configuration has been applied to the given task, and the task is ready to be added to the task graph.
-     */
-    void prepareForExecution(Task task);
-
-    /**
      * Creates an instance of the given task type without invoking its constructors. This is used to recreate a task instance from the configuration cache.
      *
      * TODO:configuration-cache - review this
