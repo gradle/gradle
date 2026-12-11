@@ -243,3 +243,10 @@ library("some-alias", "org.sample:lib").version("1.0")
 **Error:** A version string uses syntax that cannot be parsed (for example, the strict version modifier `!!` was placed without a base version before it), or it contains invalid characters.
 
 **Solution:** Place a valid version number before the `!!` modifier, e.g. `1.0!!`, or remove the modifier when it is not needed. Remove any invalid characters.
+
+[[invalid_catalog_import]]
+== 20. Fixing Invalid Catalog Import References
+
+**Error:** A `fromCatalog()` call references a catalog or library alias that doesn't exist, is used outside a catalog declared in settings, or creates a circular import.
+
+**Solution:** Declare the referenced catalog in `dependencyResolutionManagement.versionCatalogs` and make sure it contains the library alias. If the imports form a cycle, remove one of the references.

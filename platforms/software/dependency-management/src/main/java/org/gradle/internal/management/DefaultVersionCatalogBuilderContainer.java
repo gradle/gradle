@@ -77,7 +77,9 @@ public class DefaultVersionCatalogBuilderContainer extends AbstractNamedDomainOb
 
     @Override
     protected VersionCatalogBuilder doCreate(String name) {
-        return objects.newInstance(DefaultVersionCatalogBuilder.class, name, strings, versions, objects, dependencyResolutionServices);
+        DefaultVersionCatalogBuilder builder = objects.newInstance(DefaultVersionCatalogBuilder.class, name, strings, versions, objects, dependencyResolutionServices);
+        builder.setCatalogLookup(catalogName -> (DefaultVersionCatalogBuilder) findByName(catalogName));
+        return builder;
     }
 
     @Override
