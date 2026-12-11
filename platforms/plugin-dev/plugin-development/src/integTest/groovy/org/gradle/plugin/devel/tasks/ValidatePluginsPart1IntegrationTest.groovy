@@ -138,14 +138,14 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         ann << [InputArtifact, InputArtifactDependencies]
     }
 
-    def "can enable stricter validation"() {
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "detects missing normalization on work that is not cacheable (enableStricterValidation = #stricterValidation)"() {
         enableProblemsApiCheck()
-        buildFile << """
+        buildFile """
             dependencies {
                 implementation localGroovy()
             }
-            def strictProp = providers.gradleProperty("strict")
-            validatePlugins.enableStricterValidation = strictProp.present
+            validatePlugins.enableStricterValidation = $stricterValidation
         """
 
         groovyTaskSource << """
@@ -170,15 +170,6 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         """
 
         expect:
-        expectMissingNormalizationDeprecation("MyTask", "dirProp", "InputDirectory")
-        expectMissingNormalizationDeprecation("MyTask", "fileProp", "InputFile")
-        expectMissingNormalizationDeprecation("MyTask", "filesProp", "InputFiles")
-        assertValidationSucceeds()
-
-        when:
-        file("gradle.properties").text = "strict=true"
-
-        then:
         assertValidationFailsWith(3)
 
         and:
@@ -218,6 +209,9 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             ]
             originLocations == []
         }
+
+        where:
+        stricterValidation << [false, true]
     }
 
     def "can validate task classes using external types"() {
@@ -672,7 +666,8 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
 
     }
 
-    def "detects missing DisableCachingByDefault annotations"() {
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "detects missing DisableCachingByDefault annotations (enableStricterValidation = #stricterValidation)"() {
         javaTaskSource << """
             import org.gradle.api.*;
             import org.gradle.api.tasks.*;
@@ -686,8 +681,8 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             public abstract class MyTransformAction implements TransformAction<TransformParameters.None> {
             }
         """
-        buildFile << """
-            validatePlugins.enableStricterValidation = true
+        buildFile """
+            validatePlugins.enableStricterValidation = $stricterValidation
         """
 
         expect:
@@ -719,70 +714,36 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
              additionalData.asMap == [ 'typeName' : 'MyTransformAction' ]
              originLocations == []
          }
+
+        where:
+        stricterValidation << [false, true]
     }
 
     @Issue("https://github.com/gradle/gradle/issues/22600")
-    def "deprecates missing cacheability annotations without stricter validation"() {
-        javaTaskSource << """
-            import org.gradle.api.*;
-            import org.gradle.api.tasks.*;
-
-            public abstract class MyTask extends DefaultTask {
-            }
-        """
-        file("src/main/java/MyTransformAction.java") << """
-            import org.gradle.api.artifacts.transform.*;
-
-            public abstract class MyTransformAction implements TransformAction<TransformParameters.None> {
-            }
-        """
-
-        expect:
-        expectStricterValidationDeprecation("Type 'MyTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault. Reason: The task author should make clear why a task is not cacheable")
-        expectStricterValidationDeprecation("Type 'MyTransformAction' must be annotated either with @CacheableTransform or with @DisableCachingByDefault. Reason: The transform action author should make clear why a transform action is not cacheable")
-        assertValidationSucceeds()
-
-        and:
-        verifyAll(receivedProblem(0)) {
-            severity == Severity.WARNING
-            fqid == 'Gradle:Deprecation:Not cacheable without reason'
-            contextualLabel == "Type 'MyTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault. Reason: The task author should make clear why a task is not cacheable. This behavior has been deprecated."
-        }
-        verifyAll(receivedProblem(1)) {
-            severity == Severity.WARNING
-            fqid == 'Gradle:Deprecation:Not cacheable without reason'
-            contextualLabel == "Type 'MyTransformAction' must be annotated either with @CacheableTransform or with @DisableCachingByDefault. Reason: The transform action author should make clear why a transform action is not cacheable. This behavior has been deprecated."
-        }
-    }
-
-    @Issue("https://github.com/gradle/gradle/issues/22600")
-    def "deprecates missing normalization without stricter validation"() {
+    def "ignored failures keep the build passing with missing cacheability annotations"() {
         javaTaskSource << """
             import org.gradle.api.*;
             import org.gradle.api.file.*;
             import org.gradle.api.tasks.*;
-            import org.gradle.work.*;
 
-            @DisableCachingByDefault(because = "test task")
             public abstract class MyTask extends DefaultTask {
                 @InputFile
                 public abstract RegularFileProperty getFileProp();
             }
         """
+        buildFile """
+            validatePlugins.ignoreFailures = true
+        """
 
         expect:
-        expectMissingNormalizationDeprecation("MyTask", "fileProp", "InputFile")
         assertValidationSucceeds()
-
-        and:
-        verifyAll(receivedProblem(0)) {
-            severity == Severity.WARNING
-            fqid == 'Gradle:Deprecation:Missing normalization'
-        }
+        outputContains("Plugin validation finished with errors.")
+        outputContains("Type 'MyTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault")
+        outputContains("Type 'MyTask' property 'fileProp' is annotated with @InputFile but missing a normalization strategy")
     }
 
     @Issue("https://github.com/gradle/gradle/issues/22600")
-    def "deprecates missing normalization on a transform without stricter validation"() {
+    def "detects missing normalization on a transform action that is not cacheable"() {
         javaFile("src/main/java/MyTransformAction.java", """
             import org.gradle.api.artifacts.transform.*;
             import org.gradle.api.file.*;
@@ -797,19 +758,18 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         """)
 
         expect:
-        expectMissingNormalizationDeprecation("MyTransformAction", "input", "InputArtifact")
-        assertValidationSucceeds()
+        assertValidationFailsWith(1)
 
         and:
-        verifyAll(receivedProblem(0)) {
-            severity == Severity.WARNING
-            fqid == 'Gradle:Deprecation:Missing normalization'
-            contextualLabel.startsWith("Type 'MyTransformAction' property 'input' is annotated with @InputArtifact but missing a normalization strategy.")
+        verifyAll(receivedProblem) {
+            severity == Severity.ERROR
+            fqid == 'Gradle:Plugin Validation:Missing normalization'
+            contextualLabel == "Type 'MyTransformAction' property 'input' is annotated with @InputArtifact but missing a normalization strategy"
         }
     }
 
     @Issue("https://github.com/gradle/gradle/issues/22600")
-    def "deprecates missing normalization on nested properties and transform parameters without stricter validation"() {
+    def "detects missing normalization on nested properties and transform parameters"() {
         javaFile("src/main/java/NestedBean.java", """
             import org.gradle.api.file.*;
             import org.gradle.api.tasks.*;
@@ -842,25 +802,23 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         """
 
         expect:
-        expectMissingNormalizationDeprecation("MyTask", "nested.fileProp", "InputFile")
-        expectMissingNormalizationDeprecation("MyTransformParameters", "fileProp", "InputFile")
-        assertValidationSucceeds()
+        assertValidationFailsWith(2)
 
         and:
         verifyAll(receivedProblem(0)) {
-            severity == Severity.WARNING
-            fqid == 'Gradle:Deprecation:Missing normalization'
-            contextualLabel.startsWith("Type 'MyTask' property 'nested.fileProp' is annotated with @InputFile but missing a normalization strategy.")
+            severity == Severity.ERROR
+            fqid == 'Gradle:Plugin Validation:Missing normalization'
+            contextualLabel == "Type 'MyTask' property 'nested.fileProp' is annotated with @InputFile but missing a normalization strategy"
         }
         verifyAll(receivedProblem(1)) {
-            severity == Severity.WARNING
-            fqid == 'Gradle:Deprecation:Missing normalization'
-            contextualLabel.startsWith("Type 'MyTransformParameters' property 'fileProp' is annotated with @InputFile but missing a normalization strategy.")
+            severity == Severity.ERROR
+            fqid == 'Gradle:Plugin Validation:Missing normalization'
+            contextualLabel == "Type 'MyTransformParameters' property 'fileProp' is annotated with @InputFile but missing a normalization strategy"
         }
     }
 
     @Issue("https://github.com/gradle/gradle/issues/22600")
-    def "missing normalization on a cacheable task is an error and emits no deprecation"() {
+    def "detects missing normalization on a cacheable task"() {
         javaTaskSource << """
             import org.gradle.api.*;
             import org.gradle.api.file.*;
@@ -885,7 +843,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
     }
 
     @Issue("https://github.com/gradle/gradle/issues/22600")
-    def "emits stricter validation deprecations when validation fails with other errors"() {
+    def "reports missing cacheability annotations together with other errors"() {
         javaTaskSource << """
             import org.gradle.api.*;
             import org.gradle.api.file.*;
@@ -905,39 +863,19 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         """)
 
         expect:
-        expectStricterValidationDeprecation("Type 'OtherTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault. Reason: The task author should make clear why a task is not cacheable")
-        assertValidationFailsWith(1)
+        assertValidationFailsWith(2)
 
         and:
         verifyAll(receivedProblem(0)) {
-            severity == Severity.WARNING
-            fqid == 'Gradle:Deprecation:Not cacheable without reason'
+            severity == Severity.ERROR
+            fqid == 'Gradle:Plugin Validation:Missing normalization'
+            contextualLabel == "Type 'MyTask' property 'fileProp' is annotated with @InputFile but missing a normalization strategy"
         }
         verifyAll(receivedProblem(1)) {
             severity == Severity.ERROR
-            fqid == 'Gradle:Plugin Validation:Missing normalization'
+            fqid == 'Gradle:Plugin Validation:Not cacheable without reason'
+            contextualLabel == "Type 'OtherTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault"
         }
-    }
-
-    @Issue("https://github.com/gradle/gradle/issues/22600")
-    def "logs stricter validation problems without a deprecation when failures are ignored"() {
-        javaTaskSource << """
-            import org.gradle.api.*;
-            import org.gradle.api.tasks.*;
-
-            public abstract class MyTask extends DefaultTask {
-            }
-        """
-        buildFile """
-            validatePlugins.ignoreFailures = true
-        """
-
-        expect:
-        assertValidationSucceeds()
-
-        and:
-        outputContains("Plugin validation finished with errors.")
-        outputContains("Type 'MyTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault")
     }
 
     def "untracked tasks don't need a disable caching by default reason"() {
@@ -948,9 +886,6 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             @UntrackedTask(because = "untracked for validation test")
             public abstract class MyTask extends DefaultTask {
             }
-        """
-        buildFile << """
-            validatePlugins.enableStricterValidation = true
         """
 
         expect:
