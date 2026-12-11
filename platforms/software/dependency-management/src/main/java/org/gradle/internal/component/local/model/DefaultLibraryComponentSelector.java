@@ -22,7 +22,6 @@ import com.google.common.collect.ImmutableSet;
 import org.gradle.api.artifacts.capability.CapabilitySelector;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.artifacts.component.LibraryBinaryIdentifier;
-import org.gradle.api.artifacts.component.LibraryComponentSelector;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.component.ComponentSelectorInternal;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
@@ -31,7 +30,8 @@ import org.jspecify.annotations.Nullable;
 import java.util.Collections;
 import java.util.List;
 
-public class DefaultLibraryComponentSelector implements LibraryComponentSelector, ComponentSelectorInternal {
+@SuppressWarnings("deprecation")
+public class DefaultLibraryComponentSelector implements org.gradle.api.artifacts.component.LibraryComponentSelector, ComponentSelectorInternal {
 
     private final String projectPath;
     private final String libraryName;

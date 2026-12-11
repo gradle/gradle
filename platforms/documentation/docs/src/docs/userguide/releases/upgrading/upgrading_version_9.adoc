@@ -329,6 +329,16 @@ To prepare for Gradle 10, choose one of these options:
 * If you are migrating a build to the Kotlin DSL, keep both scripts. In Gradle 10, Gradle runs the Kotlin DSL script, so finish porting the build before you upgrade.
 * To keep running the Groovy DSL script for a project, set its build file name explicitly in the settings script, for example `project(":app").buildFileName = "build.gradle"`.
 
+[[deprecated_library_component_selector]]
+==== Deprecation of `LibraryComponentSelector`
+
+The link:{javadocPath}/org/gradle/api/artifacts/component/LibraryComponentSelector.html[`LibraryComponentSelector`] interface is deprecated and will be removed in Gradle 10.
+
+This type belongs to the <<deprecated_software_model,deprecated software model>>, and Gradle does not use it in dependency resolution results.
+Requested components in a resolution result are described by a link:{javadocPath}/org/gradle/api/artifacts/component/ModuleComponentSelector.html[`ModuleComponentSelector`] or a link:{javadocPath}/org/gradle/api/artifacts/component/ProjectComponentSelector.html[`ProjectComponentSelector`].
+
+If your build or plugin checks for `LibraryComponentSelector`, remove that check.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 
