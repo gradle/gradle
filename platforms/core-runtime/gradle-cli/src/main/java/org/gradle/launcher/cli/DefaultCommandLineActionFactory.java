@@ -60,9 +60,15 @@ import org.gradle.launcher.configuration.InitialProperties;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -258,6 +264,11 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
      * prints one line on standard error and fails.
      */
     private static class PrintToolsPathAction implements Action<ExecutionListener> {
+        /**
+         * The permissions that the wrapper gives a start script when it installs a distribution, with {@code chmod 755}.
+         */
+        private static final Set<PosixFilePermission> START_SCRIPT_PERMISSIONS = Collections.unmodifiableSet(PosixFilePermissions.fromString("rwxr-xr-x"));
+
         private final CurrentGradleInstallation currentGradleInstallation;
 
         PrintToolsPathAction(CurrentGradleInstallation currentGradleInstallation) {
@@ -281,8 +292,9 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
         }
 
         /**
-         * Makes the start scripts of {@code tools/bin} executable where they are not. A wrapper older than the
-         * {@code tools} directory installs them without that permission, and sets it for {@code bin/gradle} only.
+         * Makes the start scripts of {@code tools/bin} executable where they are not, with the permissions that the
+         * wrapper gives them. A wrapper older than the {@code tools} directory installs them without that permission,
+         * and sets it for {@code bin/gradle} only.
          *
          * <p>Deliberate: a script that cannot be changed, as in an installation that the user cannot write, is left as
          * it is, and the path is printed. The path is correct, and the program that runs the script reports the
@@ -296,7 +308,11 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
             for (File script : scripts) {
                 // A `.bat` file is the start script for Windows, where every file can be executed.
                 if (script.isFile() && !script.getName().endsWith(".bat") && !script.canExecute()) {
-                    script.setExecutable(true, false);
+                    try {
+                        Files.setPosixFilePermissions(script.toPath(), START_SCRIPT_PERMISSIONS);
+                    } catch (IOException | UnsupportedOperationException ignored) {
+                        // The script stays as it is.
+                    }
                 }
             }
         }

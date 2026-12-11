@@ -378,7 +378,10 @@ class DefaultCommandLineActionFactoryTest extends Specification {
         def script = toolsDir.file("bin/some-tool").createFile()
         def batchScript = toolsDir.file("bin/some-tool.bat").createFile()
         def jar = toolsDir.file("lib/some-tool.jar").createFile()
-        [script, batchScript, jar].each { it.setExecutable(false, false) }
+        // The permissions with which a wrapper unzips a file, for a user whose umask is 077.
+        [script, batchScript, jar].each { it.permissions = "rw-------" }
+        def executableScript = toolsDir.file("bin/other-tool").createFile()
+        executableScript.permissions = "rwx------"
         installation = new GradleInstallation(tmpDir.file("gradle-home"))
 
         when:
@@ -387,11 +390,14 @@ class DefaultCommandLineActionFactoryTest extends Specification {
 
         then:
         outputs.stdOut == toolsDir.absolutePath + System.lineSeparator()
-        script.canExecute()
+
+        and: "the script has the permissions that the wrapper gives it"
+        script.permissions == "rwxr-xr-x"
 
         and: "it changes no other file of the tools"
-        !batchScript.canExecute()
-        !jar.canExecute()
+        executableScript.permissions == "rwx------"
+        batchScript.permissions == "rw-------"
+        jar.permissions == "rw-------"
         0 * executionListener._
     }
 

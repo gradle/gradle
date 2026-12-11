@@ -144,8 +144,8 @@ class InstallTest extends Specification {
         install.createDist(configuration)
 
         then:
-        gradleHomeDir.file("bin/gradle").canExecute()
-        gradleHomeDir.file("tools/bin/some-tool").canExecute()
+        gradleHomeDir.file("bin/gradle").permissions == "rwxr-xr-x"
+        gradleHomeDir.file("tools/bin/some-tool").permissions == "rwxr-xr-x"
 
         and: "it changes no other file of the tools"
         !gradleHomeDir.file("tools/bin/some-tool.bat").canExecute()
