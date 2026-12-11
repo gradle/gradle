@@ -21,7 +21,6 @@ import com.google.common.base.Strings;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.api.artifacts.capability.CapabilitySelector;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
-import org.gradle.api.artifacts.component.LibraryBinaryIdentifier;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.component.ComponentSelectorInternal;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
@@ -81,8 +80,8 @@ public class DefaultLibraryComponentSelector implements org.gradle.api.artifacts
     public boolean matchesStrictly(ComponentIdentifier identifier) {
         assert identifier != null : "identifier cannot be null";
 
-        if (identifier instanceof LibraryBinaryIdentifier) {
-            LibraryBinaryIdentifier projectComponentIdentifier = (LibraryBinaryIdentifier) identifier;
+        if (identifier instanceof org.gradle.api.artifacts.component.LibraryBinaryIdentifier) {
+            org.gradle.api.artifacts.component.LibraryBinaryIdentifier projectComponentIdentifier = (org.gradle.api.artifacts.component.LibraryBinaryIdentifier) identifier;
             return Objects.equal(projectComponentIdentifier.getProjectPath(), projectPath)
                 && Objects.equal(projectComponentIdentifier.getLibraryName(), libraryName)
                 && Objects.equal(projectComponentIdentifier.getVariant(), variant);
