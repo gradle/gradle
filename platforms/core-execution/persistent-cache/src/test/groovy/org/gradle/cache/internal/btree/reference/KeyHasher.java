@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package org.gradle.cache.internal.btree;
+package org.gradle.cache.internal.btree.reference;
 
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.serialize.Serializer;

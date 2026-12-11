@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package org.gradle.cache.internal.btree;
+package org.gradle.cache.internal.btree.reference;
 
 import com.google.common.io.CountingOutputStream;
 import org.gradle.internal.file.RandomAccessFileOutputStream;

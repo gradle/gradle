@@ -34,6 +34,7 @@ import org.jspecify.annotations.Nullable;
 import java.io.File;
 
 public class CachingFileHasher implements FileHasher {
+    private static final int UNUSED_ENTRY_EXPIRY_DAYS = 30;
     private final IndexedCache<String, FileInfo> cache;
     private final FileHasher delegate;
     private final FileSystem fileSystem;
@@ -47,14 +48,16 @@ public class CachingFileHasher implements FileHasher {
         StringInterner stringInterner,
         FileTimeStampInspector timestampInspector,
         String cacheName,
+        boolean expireUnusedEntries,
         FileSystem fileSystem,
         int inMemorySize,
         FileHasherStatistics.Collector statisticsCollector
     ) {
         this.delegate = delegate;
         this.fileSystem = fileSystem;
+        IndexedCacheParameters<String, FileInfo> parameters = IndexedCacheParameters.of(cacheName, new InterningStringSerializer(stringInterner), new FileInfoSerializer());
         this.cache = store.createIndexedCache(
-            IndexedCacheParameters.of(cacheName, new InterningStringSerializer(stringInterner), new FileInfoSerializer()),
+            expireUnusedEntries ? parameters.withUnusedEntryExpiry(UNUSED_ENTRY_EXPIRY_DAYS) : parameters,
             inMemorySize,
             true);
         this.stringInterner = stringInterner;

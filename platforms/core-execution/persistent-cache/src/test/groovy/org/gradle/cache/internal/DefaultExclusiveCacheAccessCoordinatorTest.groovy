@@ -23,10 +23,10 @@ import org.gradle.cache.FileLockManager
 import org.gradle.cache.FileLockReleasedSignal
 import org.gradle.cache.IndexedCacheParameters
 import org.gradle.cache.LockOptions
+import org.gradle.cache.LockTimeoutException
 import org.gradle.cache.MultiProcessSafeIndexedCache
-import org.gradle.cache.internal.btree.BTreePersistentIndexedCache
+import org.gradle.cache.internal.indexed.PersistentIndexedCache
 import org.gradle.internal.serialize.BaseSerializerFactory
-import org.gradle.internal.serialize.Serializer
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.junit.Rule
@@ -52,12 +52,14 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
     final File lockFile = tmpDir.file('lock.bin')
     final File cacheDir = tmpDir.file('caches')
     final FileLock lock = Mock()
-    final BTreePersistentIndexedCache<String, Integer> backingCache = Mock()
+    final PersistentIndexedCache<String, Integer> backingCache = Mock()
+    IndexedCacheParameters<?, ?> createdParameters
 
     private DefaultCacheCoordinator newAccess(FileLockManager.LockMode lockMode = OnDemand) {
         new DefaultCacheCoordinator("<display-name>", lockFile, mode(lockMode), cacheDir, lockManager, initializationAction, cleanupExecutor, executorFactory) {
             @Override
-            <K, V> BTreePersistentIndexedCache<K, V> doCreateCache(File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
+            <K, V> PersistentIndexedCache<K, V> doCreateCache(File cacheFile, IndexedCacheParameters<K, V> parameters) {
+                createdParameters = parameters
                 return backingCache
             }
         }
@@ -901,5 +903,170 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
 
         cleanup:
         access?.close()
+    }
+
+    def "cleanup compacts indexed caches under the file lock when lock mode is #lockMode"() {
+        given:
+        def insideWriteFile = false
+        def compactedInsideWriteFile = false
+        def access = openWithUsedCache(lockMode) { Runnable r ->
+            insideWriteFile = true
+            try {
+                r.run()
+            } finally {
+                insideWriteFile = false
+            }
+        }
+
+        when:
+        access.cleanup()
+
+        then:
+        1 * backingCache.compact() >> { compactedInsideWriteFile = insideWriteFile }
+        compactedInsideWriteFile
+
+        where:
+        lockMode << [Exclusive, OnDemand, OnDemandEagerRelease]
+    }
+
+    def "cleanup neither compacts nor takes the file lock when no indexed cache file exists"() {
+        given:
+        def access = openWithUsedCache(OnDemandEagerRelease)
+        cacheDir.file('cache.bin').delete()
+
+        when:
+        access.cleanup()
+
+        then:
+        0 * lockManager.lock(*_)
+        0 * backingCache.compact()
+    }
+
+    def "cleanup does not compact indexed caches when lock mode is none"() {
+        given:
+        def access = newAccess(None)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+        access.useCache { cache.put("key", 1) }
+        cacheDir.file('cache.bin').createFile()
+
+        when:
+        access.cleanup()
+
+        then:
+        0 * backingCache.compact()
+    }
+
+    def "close does not compact indexed caches when lock mode is #lockMode"() {
+        given:
+        def access = openWithUsedCache(lockMode)
+
+        when:
+        access.close()
+
+        then:
+        0 * backingCache.compact()
+
+        where:
+        lockMode << [Exclusive, OnDemand, OnDemandEagerRelease]
+    }
+
+    def "swallows compaction failure in cleanup and close releases the lock when lock mode is #lockMode"() {
+        given:
+        def access = openWithUsedCache(lockMode)
+
+        when:
+        access.cleanup()
+        access.close()
+
+        then:
+        noExceptionThrown()
+        1 * backingCache.compact() >> { throw new RuntimeException("broken") }
+        1 * lock.close()
+        access.owner == null
+
+        where:
+        lockMode << [Exclusive, OnDemand]
+    }
+
+    def "swallows a lock timeout while acquiring the lock for compaction in cleanup"() {
+        given:
+        def access = openWithUsedCache(OnDemandEagerRelease)
+
+        when:
+        access.cleanup()
+        access.close()
+
+        then:
+        noExceptionThrown()
+        1 * lockManager.lock(lockFile, mode(Exclusive), "<display-name>", "", _) >> { throw new LockTimeoutException("timeout", lockFile) }
+        0 * backingCache.compact()
+        access.owner == null
+    }
+
+    def "cleanup does not wait for the file lock to compact when lock mode is OnDemand and another process took the lock"() {
+        given:
+        Consumer contendedAction
+        lockManager.lock(lockFile, mode(Exclusive), "<display-name>", "", _) >> {
+            File target, LockOptions options, String targetDisplayName, String operationDisplayName, Consumer<FileLockReleasedSignal> whenContended -> contendedAction = whenContended; return lock }
+        lock.getState() >> Stub(FileLock.State)
+        lock.writeFile(_) >> { Runnable r -> r.run() }
+        def access = newAccess(OnDemand)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+        access.useCache { cache.put("key", 1) }
+        cacheDir.file('cache.bin').createFile()
+        contendedAction.accept({} as FileLockReleasedSignal)
+
+        when:
+        access.cleanup()
+        access.close()
+
+        then:
+        0 * lockManager._
+        0 * backingCache.compact()
+        access.owner == null
+    }
+
+    private DefaultCacheCoordinator openWithUsedCache(FileLockManager.LockMode lockMode, Closure writeFile = { Runnable r -> r.run() }) {
+        lockManager.lock(lockFile, mode(Exclusive), "<display-name>", "", _) >> lock
+        lock.getState() >> Stub(FileLock.State)
+        lock.writeFile(_) >> { Runnable r -> writeFile.call(r) }
+        def access = newAccess(lockMode)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+        access.useCache { cache.put("key", 1) }
+        // The backing cache is a mock, so nothing creates the file
+        cacheDir.file('cache.bin').createFile()
+        return access
+    }
+
+    def "passes the expiry of unused entries to the engine"() {
+        given:
+        def access = newAccess(None)
+        access.open()
+        def cache = access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class).withUnusedEntryExpiry(30))
+
+        when:
+        access.useCache { cache.getIfPresent("key") }
+
+        then:
+        createdParameters.unusedEntryExpiryDays == 30
+
+        when:
+        access.newCache(IndexedCacheParameters.of('cache', String.class, Integer.class))
+
+        then:
+        def e = thrown(DefaultCacheCoordinator.InvalidCacheReuseException)
+        e.message.contains("Requested expiry of unused entries (0 days) doesn't match current expiry (30 days)")
+
+        cleanup:
+        access?.close()
+    }
+
+    def "a cache keeps entries unless it asks for expiry"() {
+        expect:
+        IndexedCacheParameters.of('cache', String.class, Integer.class).unusedEntryExpiryDays == 0
+        IndexedCacheParameters.of('cache', String.class, Integer.class).withUnusedEntryExpiry(7).withCacheDecorator(Stub(CacheDecorator)).unusedEntryExpiryDays == 7
     }
 }
