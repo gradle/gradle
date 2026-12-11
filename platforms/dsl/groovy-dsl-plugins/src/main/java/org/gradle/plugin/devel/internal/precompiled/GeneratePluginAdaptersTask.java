@@ -19,7 +19,6 @@ package org.gradle.plugin.devel.internal.precompiled;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileSystemOperations;
-import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.internal.initialization.ClassLoaderScope;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.tasks.CacheableTask;
@@ -38,7 +37,6 @@ import org.gradle.groovy.scripts.internal.ScriptCompilationHandler;
 import org.gradle.initialization.ClassLoaderScopeRegistry;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.classpath.DefaultClassPath;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.exceptions.LocationAwareException;
 import org.gradle.plugin.management.PluginRequest;
 import org.gradle.plugin.management.internal.PluginRequestInternal;
@@ -52,12 +50,9 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
-
-import static org.gradle.util.internal.TextUtil.normaliseFileSeparators;
 
 @CacheableTask
 public abstract class GeneratePluginAdaptersTask extends DefaultTask {
@@ -72,9 +67,6 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
 
     @Inject
     abstract protected CompileOperationFactory getCompileOperationFactory();
-
-    @Inject
-    abstract protected ProjectLayout getProjectLayout();
 
     @InputFiles
     @SkipWhenEmpty
@@ -121,34 +113,39 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
     }
 
     private void validatePluginRequests(PrecompiledGroovyScript scriptPlugin, PluginRequests pluginRequests) {
-        Set<String> validationErrors = new HashSet<>();
+        Set<String> validationErrors = new LinkedHashSet<>();
+        Integer firstInvalidRequestLineNumber = null;
         for (PluginRequestInternal pluginRequest : pluginRequests) {
+            int errorCountBefore = validationErrors.size();
             if (pluginRequest.getVersion() != null) {
                 String advice;
                 if ("org.gradle.kotlin.kotlin-dsl".equals(pluginRequest.getId().getId())) {
-                    advice = "If you have been using the `kotlin-dsl` helper function, then simply replace it by 'id(\"org.gradle.kotlin.kotlin-dsl\")'";
+                    advice = "If you have been using the `kotlin-dsl` helper function, replace it with 'id(\"org.gradle.kotlin.kotlin-dsl\")'.";
                 } else {
-                    advice = "Please remove the version from the offending request";
+                    advice = "Remove the version from the request.";
                 }
                 validationErrors.add(String.format("Invalid plugin request %s. " +
                         "Plugin requests from precompiled scripts must not include a version number. " +
-                        "%s. Make sure the module containing the " +
-                        "requested plugin '%s' is an implementation dependency",
-                    pluginRequest, advice, pluginRequest.getId()));
+                        "%s " +
+                        "If the plugin comes from another module, declare that module as an implementation dependency of this project.",
+                    pluginRequest, advice));
             }
             if (!pluginRequest.isApply()) {
-                DeprecationLogger.deprecateIndirectUsage("'apply false' in precompiled script plugins")
-                    .withAdvice("Remove 'apply false' from the plugin request for '" + pluginRequest.getId() + "' in '" + projectRelativePathOf(scriptPlugin) + "'.")
-                    .withContext("'apply false' does not do anything as the plugin will already be added to the classpath when added as a dependency to the precompiled script plugin's build file.")
-                    .willBecomeAnErrorInGradle10()
-                    .withUpgradeGuideSection(9, "deprecate_apply_false_in_precompiled_script_plugins")
-                    .nagUser();
+                validationErrors.add(String.format("Invalid plugin request %s. " +
+                        "Plugin requests from precompiled scripts must not use 'apply false'. " +
+                        "To apply the plugin, remove 'apply false'. " +
+                        "To only put the plugin on the classpath, remove the request. " +
+                        "If the plugin comes from another module, declare that module as an implementation dependency of this project.",
+                    pluginRequest));
+            }
+            if (firstInvalidRequestLineNumber == null && validationErrors.size() > errorCountBefore) {
+                firstInvalidRequestLineNumber = pluginRequest.getLineNumber();
             }
         }
         if (!validationErrors.isEmpty()) {
             throw new LocationAwareException(new IllegalArgumentException(String.join("\n", validationErrors)),
                 scriptPlugin.getBodySource().getResource().getLocation().getDisplayName(),
-                pluginRequests.iterator().next().getLineNumber());
+                firstInvalidRequestLineNumber);
         }
     }
 
@@ -217,12 +214,6 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
         } catch (IOException e) {
             throw UncheckedException.throwAsUncheckedException(e);
         }
-    }
-
-    private String projectRelativePathOf(PrecompiledGroovyScript scriptPlugin) {
-        Path scriptPath = Paths.get(scriptPlugin.getFileName());
-        Path projectDir = getProjectLayout().getProjectDirectory().getAsFile().toPath();
-        return normaliseFileSeparators(projectDir.relativize(scriptPath).toString());
     }
 
 }
