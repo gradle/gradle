@@ -674,34 +674,6 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     }
 
     @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder getAnt() {
-        onMutableStateAccess("ant");
-        return delegate.getAnt();
-    }
-
-    @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder createAntBuilder() {
-        onMutableStateAccess("antBuilder");
-        return delegate.createAntBuilder();
-    }
-
-    @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder ant(Closure configureClosure) {
-        onMutableStateAccess("ant");
-        return delegate.ant(configureClosure);
-    }
-
-    @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder ant(Action<? super org.gradle.api.AntBuilder> configureAction) {
-        onMutableStateAccess("ant");
-        return delegate.ant(configureAction);
-    }
-
-    @Override
     public String getBuildTreePath() {
         return delegate.getBuildTreePath();
     }

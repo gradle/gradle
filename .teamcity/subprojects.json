@@ -2,22 +2,8 @@
   {
     "name": "ant",
     "path": "platforms/software/ant",
-    "unitTests": false,
-    "functionalTests": false,
-    "crossVersionTests": false
-  },
-  {
-    "name": "ant-api",
-    "path": "platforms/software/ant-api",
-    "unitTests": false,
-    "functionalTests": false,
-    "crossVersionTests": false
-  },
-  {
-    "name": "ant-impl",
-    "path": "platforms/software/ant-impl",
     "unitTests": true,
-    "functionalTests": true,
+    "functionalTests": false,
     "crossVersionTests": false
   },
   {

@@ -1,6 +1,278 @@
 {
     "acceptedApiChanges": [
         {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Class org.gradle.api.AntBuilder",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Constructor org.gradle.api.AntBuilder()",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Method org.gradle.api.AntBuilder.getAnt()",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Method org.gradle.api.AntBuilder.getLifecycleLogLevel()",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Method org.gradle.api.AntBuilder.getProperties()",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Method org.gradle.api.AntBuilder.getReferences()",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Method org.gradle.api.AntBuilder.importBuild(java.lang.Object)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Method org.gradle.api.AntBuilder.importBuild(java.lang.Object,java.lang.String)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Method org.gradle.api.AntBuilder.importBuild(java.lang.Object,java.lang.String,org.gradle.api.Transformer)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Method org.gradle.api.AntBuilder.importBuild(java.lang.Object,org.gradle.api.Transformer)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Method org.gradle.api.AntBuilder.setLifecycleLogLevel(java.lang.String)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder",
+            "member": "Method org.gradle.api.AntBuilder.setLifecycleLogLevel(org.gradle.api.AntBuilder$AntMessagePriority)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder$AntMessagePriority",
+            "member": "Class org.gradle.api.AntBuilder$AntMessagePriority",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder$AntMessagePriority",
+            "member": "Field DEBUG",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder$AntMessagePriority",
+            "member": "Field ERROR",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder$AntMessagePriority",
+            "member": "Field INFO",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder$AntMessagePriority",
+            "member": "Field VERBOSE",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder$AntMessagePriority",
+            "member": "Field WARN",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder$AntMessagePriority",
+            "member": "Method org.gradle.api.AntBuilder$AntMessagePriority.from(int)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder$AntMessagePriority",
+            "member": "Method org.gradle.api.AntBuilder$AntMessagePriority.valueOf(java.lang.String)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.AntBuilder$AntMessagePriority",
+            "member": "Method org.gradle.api.AntBuilder$AntMessagePriority.values()",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.DefaultTask",
+            "member": "Class org.gradle.api.DefaultTask",
+            "acceptation": "Removed deprecated inherited Ant methods (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "org.gradle.api.internal.AbstractTask.getAnt()"
+            ]
+        },
+        {
+            "type": "org.gradle.api.Project",
+            "member": "Method org.gradle.api.Project.ant(groovy.lang.Closure)",
+            "acceptation": "Removed deprecated method (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.Project",
+            "member": "Method org.gradle.api.Project.ant(org.gradle.api.Action)",
+            "acceptation": "Removed deprecated method (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.Project",
+            "member": "Method org.gradle.api.Project.createAntBuilder()",
+            "acceptation": "Removed deprecated method (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.Project",
+            "member": "Method org.gradle.api.Project.getAnt()",
+            "acceptation": "Removed deprecated method (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.Task",
+            "member": "Method org.gradle.api.Task.getAnt()",
+            "acceptation": "Removed deprecated method (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.file.FileCollection",
+            "member": "Method org.gradle.api.file.FileCollection.addToAntBuilder(java.lang.Object,java.lang.String,org.gradle.api.file.FileCollection$AntType)",
+            "acceptation": "Removed deprecated method (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.file.FileCollection$AntType",
+            "member": "Class org.gradle.api.file.FileCollection$AntType",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.file.FileCollection$AntType",
+            "member": "Field FileSet",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.file.FileCollection$AntType",
+            "member": "Field MatchingTask",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.file.FileCollection$AntType",
+            "member": "Field ResourceCollection",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.file.FileCollection$AntType",
+            "member": "Method org.gradle.api.file.FileCollection$AntType.valueOf(java.lang.String)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.file.FileCollection$AntType",
+            "member": "Method org.gradle.api.file.FileCollection$AntType.values()",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.api.plugins.quality.Pmd",
             "member": "Method org.gradle.api.plugins.quality.Pmd.getTargetJdk()",
             "acceptation": "Removed deprecated method (deprecated in 9.6, removed in 10.0)",
@@ -142,6 +414,89 @@
             "acceptation": "Removed deprecated type (deprecated in 9.6, removed in 10.0)",
             "changes": [
                 "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.AntBuilderAware",
+            "member": "Class org.gradle.api.tasks.AntBuilderAware",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.AntBuilderAware",
+            "member": "Method org.gradle.api.tasks.AntBuilderAware.addToAntBuilder(java.lang.Object,java.lang.String)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.ant.AntTarget",
+            "member": "Class org.gradle.api.tasks.ant.AntTarget",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Class has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.ant.AntTarget",
+            "member": "Constructor org.gradle.api.tasks.ant.AntTarget()",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Constructor has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.ant.AntTarget",
+            "member": "Method org.gradle.api.tasks.ant.AntTarget.executeAntTarget()",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.ant.AntTarget",
+            "member": "Method org.gradle.api.tasks.ant.AntTarget.getBaseDir()",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.ant.AntTarget",
+            "member": "Method org.gradle.api.tasks.ant.AntTarget.getTarget()",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.ant.AntTarget",
+            "member": "Method org.gradle.api.tasks.ant.AntTarget.setBaseDir(java.io.File)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.tasks.ant.AntTarget",
+            "member": "Method org.gradle.api.tasks.ant.AntTarget.setTarget(org.apache.tools.ant.Target)",
+            "acceptation": "Removed deprecated type (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.kotlin.dsl.KotlinBuildScript",
+            "member": "Class org.gradle.kotlin.dsl.KotlinBuildScript",
+            "acceptation": "Removed deprecated inherited Ant methods (deprecated in 9.9, removed in 10.0)",
+            "changes": [
+                "org.gradle.kotlin.dsl.support.delegates.ProjectDelegate.ant(groovy.lang.Closure)",
+                "org.gradle.kotlin.dsl.support.delegates.ProjectDelegate.ant(org.gradle.api.Action)",
+                "org.gradle.kotlin.dsl.support.delegates.ProjectDelegate.createAntBuilder()",
+                "org.gradle.kotlin.dsl.support.delegates.ProjectDelegate.getAnt()"
             ]
         }
     ]

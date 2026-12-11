@@ -1,4 +1,3 @@
-Class <org.gradle.api.AntBuilder> extends/implements groovy.ant.AntBuilder that is Groovy API in (AntBuilder.java:0)
 Class <org.gradle.api.DefaultTask> extends/implements org.gradle.api.internal.AbstractTask that is Gradle Internal API in (DefaultTask.java:0)
 Class <org.gradle.api.ExtensiblePolymorphicDomainObjectContainer> extends/implements org.gradle.api.internal.rules.NamedDomainObjectFactoryRegistry that is Gradle Internal API in (ExtensiblePolymorphicDomainObjectContainer.java:0)
 Class <org.gradle.api.GradleException> extends/implements org.gradle.internal.exceptions.ResolutionProvider that is Gradle Internal API in (GradleException.java:0)
@@ -18,7 +17,6 @@ Class <org.gradle.api.tasks.GradleBuild> extends/implements org.gradle.api.inter
 Class <org.gradle.api.tasks.JavaExec> extends/implements org.gradle.api.internal.ConventionTask that is Gradle Internal API in (JavaExec.java:0)
 Class <org.gradle.api.tasks.SourceTask> extends/implements org.gradle.api.internal.ConventionTask that is Gradle Internal API in (SourceTask.java:0)
 Class <org.gradle.api.tasks.TaskExecutionException> extends/implements org.gradle.internal.exceptions.DefaultMultiCauseException that is Gradle Internal API in (TaskExecutionException.java:0)
-Class <org.gradle.api.tasks.ant.AntTarget> extends/implements org.gradle.api.internal.ConventionTask that is Gradle Internal API in (AntTarget.java:0)
 Class <org.gradle.api.tasks.compile.GroovyCompile> extends/implements org.gradle.api.internal.tasks.compile.HasCompileOptions that is Gradle Internal API in (GroovyCompile.java:0)
 Class <org.gradle.api.tasks.compile.JavaCompile> extends/implements org.gradle.api.internal.tasks.compile.HasCompileOptions that is Gradle Internal API in (JavaCompile.java:0)
 Class <org.gradle.api.tasks.diagnostics.AbstractReportTask> extends/implements org.gradle.api.internal.ConventionTask that is Gradle Internal API in (AbstractReportTask.java:0)

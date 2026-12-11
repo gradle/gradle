@@ -197,13 +197,6 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
 
     private final ProjectStateInternal state;
 
-    @Nullable
-    @Deprecated
-    private AntBuilderFactory antBuilderFactory;
-
-    @Deprecated
-    private org.gradle.api.@Nullable AntBuilder ant;
-
     private final TaskContainerInternal taskContainer;
 
     private ListenerBroadcast<ProjectEvaluationListener> evaluationListener = newProjectEvaluationListenerBroadcast();
@@ -731,40 +724,6 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
         return objects;
     }
 
-    @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder getAnt() {
-        emitAntBuilderDeprecation("getAnt()");
-        return doGetAnt();
-    }
-
-    @Deprecated
-    private org.gradle.api.AntBuilder doGetAnt() {
-        if (ant == null) {
-            ant = doCreateAntBuilder();
-        }
-        return ant;
-    }
-
-    @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder createAntBuilder() {
-        emitAntBuilderDeprecation("createAntBuilder()");
-        return doCreateAntBuilder();
-    }
-
-    @Deprecated
-    private org.gradle.api.AntBuilder doCreateAntBuilder() {
-        return getAntBuilderFactory().createAntBuilder();
-    }
-
-    private static void emitAntBuilderDeprecation(String method) {
-        DeprecationLogger.deprecateMethod(Project.class, method)
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "deprecated_ant_builder")
-            .nagUser();
-    }
-
     /**
      * This method is used when scripts access the project via project.
      */
@@ -1037,14 +996,6 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
         return getFileOperations().delete(action);
     }
 
-    @Deprecated
-    public AntBuilderFactory getAntBuilderFactory() {
-        if (antBuilderFactory == null) {
-            antBuilderFactory = services.get(AntBuilderFactory.class);
-        }
-        return antBuilderFactory;
-    }
-
     @Inject
     @Override
     public abstract DependencyHandler getDependencies();
@@ -1243,22 +1194,6 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     @Override
     public ServiceRegistry getServices() {
         return services;
-    }
-
-    @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder ant(Closure configureClosure) {
-        emitAntBuilderDeprecation("ant(Closure)");
-        return ConfigureUtil.configure(configureClosure, doGetAnt());
-    }
-
-    @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder ant(Action<? super org.gradle.api.AntBuilder> configureAction) {
-        emitAntBuilderDeprecation("ant(Action)");
-        org.gradle.api.AntBuilder ant = doGetAnt();
-        configureAction.execute(ant);
-        return ant;
     }
 
     @Override

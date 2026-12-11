@@ -545,18 +545,6 @@ public interface Task extends Comparable<Task>, ExtensionAware, Named {
     Task configure(Closure configureClosure);
 
     /**
-     * <p>Returns the <code>AntBuilder</code> for this task.  You can use this in your build file to execute ant
-     * tasks.</p>
-     *
-     * @return The <code>AntBuilder</code>
-     * @since 0.7
-     * @deprecated This method will be removed in Gradle 10.
-     */
-    @Internal
-    @Deprecated
-    AntBuilder getAnt();
-
-    /**
      * <p>Returns the logger for this task. You can use this in your build file to write log messages.</p>
      *
      * @return The logger. Never returns null.

@@ -12,7 +12,6 @@ plugins {
 description = "Kotlin DSL Provider"
 
 dependencies {
-    api(projects.antApi)
     api(projects.baseServices)
     api(projects.buildProcessServices)
     api(projects.classloaders)

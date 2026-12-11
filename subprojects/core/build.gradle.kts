@@ -7,8 +7,6 @@ plugins {
 description = "Public and internal 'core' Gradle APIs with implementation"
 
 dependencies {
-    api(projects.ant)
-    api(projects.antApi)
     api(projects.baseAsm)
     api(projects.baseServices)
     api(projects.baseServicesGroovy)

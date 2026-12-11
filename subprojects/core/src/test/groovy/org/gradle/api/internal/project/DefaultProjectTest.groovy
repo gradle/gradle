@@ -16,9 +16,7 @@
 
 package org.gradle.api.internal.project
 
-import org.apache.tools.ant.types.FileSet
 import org.gradle.api.Action
-import org.gradle.api.AntBuilder
 import org.gradle.api.DefaultTask
 import org.gradle.api.InvalidUserDataException
 import org.gradle.api.NamedDomainObjectFactory
@@ -56,7 +54,6 @@ import org.gradle.api.internal.initialization.loadercache.DummyClassLoaderCache
 import org.gradle.api.internal.model.DefaultObjectFactory
 import org.gradle.api.internal.model.NamedObjectInstantiator
 import org.gradle.api.internal.plugins.PluginManagerInternal
-import org.gradle.api.internal.project.ant.BasicAntBuilder
 import org.gradle.api.internal.project.taskfactory.ITaskFactory
 import org.gradle.api.internal.provider.DefaultPropertyFactory
 import org.gradle.api.internal.provider.PropertyHost
@@ -155,8 +152,6 @@ class DefaultProjectTest extends Specification {
     ServiceRegistry serviceRegistryMock
     ServiceRegistryFactory projectServiceRegistryFactoryMock
     TaskContainerInternal taskContainerMock = Stub(TaskContainerInternal)
-    AntBuilderFactory antBuilderFactoryMock = Stub(AntBuilderFactory)
-    AntBuilder testAntBuilder
 
     RoleBasedConfigurationContainerInternal configurationContainerMock = Stub(RoleBasedConfigurationContainerInternal)
     RepositoryHandler repositoryHandlerMock = Stub(RepositoryHandler)
@@ -198,9 +193,6 @@ class DefaultProjectTest extends Specification {
         rootDir = new File("/path/root").absoluteFile
         buildFile = new File(rootDir, TEST_BUILD_FILE_NAME)
 
-        testAntBuilder = new BasicAntBuilder()
-
-        antBuilderFactoryMock.createAntBuilder() >> testAntBuilder
         script.getDisplayName() >> '[build file]'
         script.getClassName() >> 'scriptClass'
         script.getResource() >> new StringTextResource("", "")
@@ -227,7 +219,6 @@ class DefaultProjectTest extends Specification {
         serviceRegistryMock.get((Type) SoftwareComponentContainer) >> softwareComponentsMock
         serviceRegistryMock.get((Type) InputNormalizationHandlerInternal) >> inputNormalizationHandler
         serviceRegistryMock.get(ProjectEvaluator) >> projectEvaluator
-        serviceRegistryMock.get(AntBuilderFactory) >> antBuilderFactoryMock
         serviceRegistryMock.get((Type) ScriptHandlerInternal) >> scriptHandlerMock
         serviceRegistryMock.get((Type) LoggingManagerInternal) >> loggingManagerMock
         serviceRegistryMock.get(FileResolver) >> fileResolver
@@ -393,9 +384,7 @@ class DefaultProjectTest extends Specification {
         assert project.rootProject.is(this.project)
         assert project.buildFile == new File(projectDir, TEST_BUILD_FILE_NAME)
         assert project.projectEvaluator.is(projectEvaluator)
-        assert project.antBuilderFactory.is(antBuilderFactoryMock)
         assert project.gradle.is(buildState.mutableModel)
-        assert project.ant != null
         assert project.extensions != null
         assert project.defaultTasks == []
         assert project.configurations.is(configurationContainerMock)
@@ -827,26 +816,6 @@ def scriptMethod(Closure closure) {
         project.buildDir = "abc"
         then:
         child1.buildDir == new File(rootDir, "abc")
-    }
-
-    def cachingOfAnt() {
-        expect:
-        project.ant.is(testAntBuilder)
-        project.ant.is(project.ant)
-    }
-
-    def ant() {
-        given:
-        Closure configureClosure = { fileset(dir: 'dir', id: 'fileset') }
-        when:
-        project.ant(configureClosure)
-        then:
-        project.ant.project.getReference('fileset') instanceof FileSet
-    }
-
-    def createAntBuilder() {
-        expect:
-        project.createAntBuilder().is(testAntBuilder)
     }
 
     def compareTo() {
