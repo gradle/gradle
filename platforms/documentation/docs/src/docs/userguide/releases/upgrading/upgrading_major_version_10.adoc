@@ -78,6 +78,8 @@ Fix each problem in the plugin code:
 * Annotate tasks with `@CacheableTask`, `@DisableCachingByDefault(because = "...")` or `@UntrackedTask(because = "...")`.
 * Annotate artifact transforms with `@CacheableTransform` or `@DisableCachingByDefault(because = "...")`.
 
+Each task and artifact transform class needs its own annotation, including abstract classes and subclasses of annotated types such as `Copy`.
+
 To keep building while you fix the problems, let `validatePlugins` log them:
 
 .build.gradle.kts

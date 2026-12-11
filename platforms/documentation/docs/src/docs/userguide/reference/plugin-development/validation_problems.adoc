@@ -167,7 +167,7 @@ Fix it by adding one of:
 * link:{javadocPath}/org/gradle/api/tasks/CompileClasspath.html[`@CompileClasspath`]
 
 The `validatePlugins` task reports this for every task and artifact transform.
-At execution time, Gradle reports it for cacheable work only.
+At execution time, Gradle reports it only for tasks annotated with `@CacheableTask` and artifact transforms annotated with `@CacheableTransform`.
 
 [[value_not_set]]
 === Required value isn't set
@@ -534,6 +534,8 @@ Fix it by choosing one of these annotations on the type:
 * link:{javadocPath}/org/gradle/api/tasks/CacheableTask.html[`@CacheableTask`] or link:{javadocPath}/org/gradle/work/DisableCachingByDefault.html[`@CacheableTransform`]: the work _is_ cacheable.
 * link:{javadocPath}/org/gradle/work/DisableCachingByDefault.html[`@DisableCachingByDefault(because = "...")`]: the work is not worth caching, with a reason.
 * link:{javadocPath}/org/gradle/api/tasks/UntrackedTask.html[`@UntrackedTask(because = "...")`] (tasks only): inputs and outputs cannot be tracked at all.
+
+Each class needs its own annotation, including abstract classes and subclasses of annotated types.
 
 [[unsupported_value_type]]
 === Unsupported value type
