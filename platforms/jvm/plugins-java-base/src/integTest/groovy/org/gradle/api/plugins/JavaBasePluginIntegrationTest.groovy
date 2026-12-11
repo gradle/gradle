@@ -17,8 +17,39 @@
 package org.gradle.api.plugins
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.AvailableJavaHomes
+import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
+import org.gradle.test.precondition.Requires
+import org.gradle.test.preconditions.InstalledJdkTestPreconditions
+import spock.lang.Issue
 
-class JavaBasePluginIntegrationTest extends AbstractIntegrationSpec {
+class JavaBasePluginIntegrationTest extends AbstractIntegrationSpec implements JavaToolchainFixture {
+    @Issue("https://github.com/gradle/gradle/issues/39116")
+    @Requires(InstalledJdkTestPreconditions.JavaHomeWithDifferentVersionAvailable)
+    def "custom JavaCompile tasks use the project toolchain by default"() {
+        given:
+        def toolchain = AvailableJavaHomes.getJvmInstallationMetadata(AvailableJavaHomes.differentVersion)
+        file("src/main/java/Example.java") << "public class Example {}"
+        buildFile << """
+            plugins {
+                id 'java-base'
+            }
+            ${javaPluginToolchainVersion(toolchain)}
+
+            tasks.register("compileCustom", JavaCompile) {
+                source = fileTree("src/main/java")
+                classpath = files()
+                destinationDirectory = layout.buildDirectory.dir("classes/custom")
+                doFirst {
+                    assert javaCompiler.get().metadata.languageVersion.asInt() == ${toolchain.javaMajorVersion}
+                }
+            }
+        """
+
+        expect:
+        withInstallations(toolchain).succeeds("compileCustom")
+        file("build/classes/custom/Example.class").assertIsFile()
+    }
 
     def "can define and build a source set with implementation dependencies"() {
         settingsFile << """
