@@ -741,8 +741,7 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
         Action<Project> action = new Action<Project>() {
             @Override
             public void execute(Project project) {
-                // Don't force evaluation of rules here, let the task container do what it needs to
-                ((ProjectInternal) project).getOwner().ensureTasksDiscovered();
+                ((ProjectInternal) project).getOwner().ensureConfigured();
 
                 foundTargets.put(project, new TreeSet<Task>(project.getTasks()));
             }
@@ -764,8 +763,7 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
         Action<Project> action = new Action<Project>() {
             @Override
             public void execute(Project project) {
-                // Don't force evaluation of rules here, let the task container do what it needs to
-                ((ProjectInternal) project).getOwner().ensureTasksDiscovered();
+                ((ProjectInternal) project).getOwner().ensureConfigured();
 
                 Task task = project.getTasks().findByName(name);
                 if (task != null) {

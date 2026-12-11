@@ -1635,7 +1635,7 @@ class DefaultTaskContainerTest extends AbstractPolymorphicDomainObjectContainerS
 
         otherProject.owner >> otherProjectState
         otherProjectState.owner >> buildState
-        1 * otherProjectState.ensureTasksDiscovered()
+        1 * otherProjectState.ensureConfigured()
         otherProject.tasks >> otherTaskContainer
 
         otherTaskContainer.findByName(taskName) >> task

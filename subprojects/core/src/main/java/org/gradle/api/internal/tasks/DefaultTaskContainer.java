@@ -532,7 +532,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         if (targetProject == null) {
             return null;
         }
-        targetProject.getOwner().ensureTasksDiscovered();
+        targetProject.getOwner().ensureConfigured();
         return targetProject.getTasks().findByName(taskName);
     }
 

@@ -96,11 +96,6 @@ public class ProjectLifecycleController implements Closeable {
         controller.maybeTransitionIfNotCurrentlyTransitioning(State.Created, State.Configured, () -> lockGuard.withProjectLock(() -> project.evaluateUnchecked()));
     }
 
-    public void ensureTasksDiscovered() {
-        ensureSelfConfigured();
-        lockGuard.withProjectLock(() -> project.getTasks().discoverTasks());
-    }
-
     @Override
     public void close() {
         if (project != null) {
