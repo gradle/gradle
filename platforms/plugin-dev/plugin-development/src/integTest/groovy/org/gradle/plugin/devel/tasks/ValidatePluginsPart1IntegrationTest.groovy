@@ -758,6 +758,49 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         }
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "deprecates missing normalization without stricter validation"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.tasks.*;
+            import org.gradle.work.*;
+
+            @DisableCachingByDefault(because = "test task")
+            public abstract class MyTask extends DefaultTask {
+                @InputFile
+                public abstract RegularFileProperty getFileProp();
+            }
+        """
+
+        expect:
+        expectStricterValidationDeprecation("Type 'MyTask' property 'fileProp' is annotated with @InputFile but missing a normalization strategy. Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
+        assertValidationSucceeds()
+
+        and:
+        verifyAll(receivedProblem(0)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Missing normalization'
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "ignored failures emit no stricter validation deprecation"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.tasks.*;
+
+            public abstract class MyTask extends DefaultTask {
+            }
+        """
+        buildFile """
+            validatePlugins.ignoreFailures = true
+        """
+
+        expect:
+        assertValidationSucceeds()
+    }
+
     def "untracked tasks don't need a disable caching by default reason"() {
         javaTaskSource << """
             import org.gradle.api.*;

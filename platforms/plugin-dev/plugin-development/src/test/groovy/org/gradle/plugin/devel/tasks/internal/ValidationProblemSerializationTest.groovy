@@ -82,6 +82,21 @@ class ValidationProblemSerializationTest extends Specification {
         asWarning << [false, true]
     }
 
+    def "can serialize and deserialize a future error"() {
+        given:
+        def problem = problemReporter.create(problemId, {})
+
+        when:
+        def json = ValidationProblemSerialization.serialize([], [], [problem], problems.groups)
+        def deserialized = ValidationProblemSerialization.deserialize(json, problems.groups)
+
+        then:
+        deserialized.warnings.isEmpty()
+        deserialized.errors.isEmpty()
+        deserialized.futureErrors.size() == 1
+        deserialized.futureErrors[0].definition.id.name == "id"
+    }
+
     def "can serialize and deserialize a validation problem with a location"(boolean asWarning) {
         given:
         def problem = problemReporter.create(problemId) {
