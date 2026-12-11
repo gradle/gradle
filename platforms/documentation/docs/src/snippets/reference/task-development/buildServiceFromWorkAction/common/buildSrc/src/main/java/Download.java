@@ -2,6 +2,7 @@ import org.gradle.api.DefaultTask;
 import org.gradle.api.provider.Property;
 import org.gradle.api.services.ServiceReference;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.work.DisableCachingByDefault;
 import org.gradle.workers.WorkAction;
 import org.gradle.workers.WorkParameters;
 import org.gradle.workers.WorkQueue;
@@ -10,6 +11,7 @@ import org.gradle.workers.WorkerExecutor;
 import javax.inject.Inject;
 import java.net.URI;
 
+@DisableCachingByDefault(because = "Downloads from a web server")
 public abstract class Download extends DefaultTask {
 
     public static abstract class DownloadWorkAction implements WorkAction<DownloadWorkAction.Parameters> {

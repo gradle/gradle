@@ -139,14 +139,14 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         ann << [InputArtifact, InputArtifactDependencies]
     }
 
-    def "can enable stricter validation"() {
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "detects missing normalization on work that is not cacheable (enableStricterValidation = #stricterValidation)"() {
         enableProblemsApiCheck()
-        buildFile << """
+        buildFile """
             dependencies {
                 implementation localGroovy()
             }
-            def strictProp = providers.gradleProperty("strict")
-            validatePlugins.enableStricterValidation = strictProp.present
+            validatePlugins.enableStricterValidation = $stricterValidation
         """
 
         groovyTaskSource << """
@@ -171,12 +171,6 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         """
 
         expect:
-        assertValidationSucceeds()
-
-        when:
-        file("gradle.properties").text = "strict=true"
-
-        then:
         assertValidationFailsWith(3)
 
         and:
@@ -216,6 +210,9 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             ]
             originLocations == []
         }
+
+        where:
+        stricterValidation << [false, true]
     }
 
     def "can validate task classes using external types"() {
@@ -672,7 +669,8 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
 
     }
 
-    def "detects missing DisableCachingByDefault annotations"() {
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "detects missing DisableCachingByDefault annotations (enableStricterValidation = #stricterValidation)"() {
         javaTaskSource << """
             import org.gradle.api.*;
             import org.gradle.api.tasks.*;
@@ -686,8 +684,8 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             public abstract class MyTransformAction implements TransformAction<TransformParameters.None> {
             }
         """
-        buildFile << """
-            validatePlugins.enableStricterValidation = true
+        buildFile """
+            validatePlugins.enableStricterValidation = $stricterValidation
         """
 
         expect:
@@ -719,6 +717,31 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
              additionalData.asMap == [ 'typeName' : 'MyTransformAction' ]
              originLocations == []
          }
+
+        where:
+        stricterValidation << [false, true]
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "ignored failures keep the build passing with missing cacheability annotations"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.tasks.*;
+
+            public abstract class MyTask extends DefaultTask {
+                @InputFile
+                public abstract RegularFileProperty getFileProp();
+            }
+        """
+        buildFile """
+            validatePlugins.ignoreFailures = true
+        """
+
+        expect:
+        assertValidationSucceeds()
+        outputContains("Type 'MyTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault")
+        outputContains("Type 'MyTask' property 'fileProp' is annotated with @InputFile but missing a normalization strategy")
     }
 
     def "untracked tasks don't need a disable caching by default reason"() {
@@ -729,9 +752,6 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
             @UntrackedTask(because = "untracked for validation test")
             public abstract class MyTask extends DefaultTask {
             }
-        """
-        buildFile << """
-            validatePlugins.enableStricterValidation = true
         """
 
         expect:
@@ -747,7 +767,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
 
             public interface NestedBean {
 
-                @$annotation
+                @$annotation $normalization
                 Property<ResolvedArtifactResult> getNestedInput();
             }
         """
@@ -763,22 +783,22 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
 
                 private final NestedBean nested = getProject().getObjects().newInstance(NestedBean.class);
 
-                @$annotation
+                @$annotation $normalization
                 public ResolvedArtifactResult getDirect() { return null; }
 
-                @$annotation
+                @$annotation $normalization
                 public Provider<ResolvedArtifactResult> getProviderInput() { return getPropertyInput(); }
 
-                @$annotation
+                @$annotation $normalization
                 public abstract Property<ResolvedArtifactResult> getPropertyInput();
 
-                @$annotation
+                @$annotation $normalization
                 public abstract SetProperty<ResolvedArtifactResult> getSetPropertyInput();
 
-                @$annotation
+                @$annotation $normalization
                 public abstract ListProperty<ResolvedArtifactResult> getListPropertyInput();
 
-                @$annotation
+                @$annotation $normalization
                 public abstract MapProperty<String, ResolvedArtifactResult> getMapPropertyInput();
 
                 @Nested
@@ -899,10 +919,10 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         }
 
         where:
-        annotation   | _
-        "Input"      | _
-        "InputFile"  | _
-        "InputFiles" | _
+        annotation   | normalization
+        "Input"      | ""
+        "InputFile"  | "@PathSensitive(PathSensitivity.NONE)"
+        "InputFiles" | "@PathSensitive(PathSensitivity.NONE)"
     }
 }
 

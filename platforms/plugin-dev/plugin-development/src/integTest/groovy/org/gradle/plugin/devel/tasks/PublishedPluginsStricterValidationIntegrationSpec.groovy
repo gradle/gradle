@@ -23,20 +23,20 @@ class PublishedPluginsStricterValidationIntegrationSpec extends AbstractIntegrat
 
     def "adding a publishing plugin enables stricter validation (#publishingPlugin)"() {
         given:
-        groovyTaskSource << """
-            import org.gradle.api.*
-            import org.gradle.api.tasks.*
-            import org.gradle.work.*
-
-            @DisableCachingByDefault(because = "test task")
-            class MyTask extends DefaultTask {
-                @InputFile
-                File fileProp
+        buildFile """
+            tasks.register("printStricterValidation") {
+                def stricterValidation = tasks.validatePlugins.enableStricterValidation
+                doLast {
+                    println("stricter validation: " + stricterValidation.get())
+                }
             }
         """
 
-        expect:
-        assertValidationSucceeds()
+        when:
+        succeeds "printStricterValidation"
+
+        then:
+        outputContains("stricter validation: false")
 
         when:
         buildFile.text = """
@@ -45,23 +45,10 @@ class PublishedPluginsStricterValidationIntegrationSpec extends AbstractIntegrat
         }
         ${buildFile.text}
         """
+        succeeds "printStricterValidation"
 
         then:
-        assertValidationFailsWith(1)
-
-        and:
-        verifyAll(receivedProblem(0)) {
-            severity == Severity.ERROR
-            fqid == 'Gradle:Plugin Validation:Missing normalization'
-            contextualLabel == 'Type \'MyTask\' property \'fileProp\' is annotated with @InputFile but missing a normalization strategy'
-            details == 'If you don\'t declare the normalization, outputs can\'t be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly'
-            solutions == ['Declare the normalization strategy by annotating the property with either @PathSensitive, @Classpath or @CompileClasspath']
-            additionalData.asMap == [
-                'typeName': 'MyTask',
-                'propertyName': 'fileProp',
-            ]
-            originLocations == []
-        }
+        outputContains("stricter validation: true")
 
         where:
         publishingPlugin                                  | _

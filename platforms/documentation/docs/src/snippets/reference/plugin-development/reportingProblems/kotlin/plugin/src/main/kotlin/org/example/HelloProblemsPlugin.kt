@@ -9,6 +9,7 @@ import org.gradle.api.problems.*
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
 import javax.inject.Inject
 
 /**
@@ -34,6 +35,7 @@ interface GreetProblemData : AdditionalData {
 /**
  * Custom task that uses the Gradle Problems API.
  */
+@DisableCachingByDefault(because = "Not worth caching")
 // tag::problems-service[]
 abstract class GreetTask @Inject constructor(private val problems: Problems) : DefaultTask() {
 // end::problems-service[]
