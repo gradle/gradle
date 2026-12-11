@@ -1,5 +1,6 @@
 plugins {
     id("gradlebuild.distribution.api-java")
+    id("gradlebuild.distribution.api-kotlin")
 }
 
 description = "Plugin and integration with JaCoCo code coverage"

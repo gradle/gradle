@@ -16,111 +16,160 @@
 
 package org.gradle.api.internal.tasks.testing.logging;
 
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.provider.SetProperty;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat;
 import org.gradle.api.tasks.testing.logging.TestLogEvent;
 import org.gradle.api.tasks.testing.logging.TestLogging;
+import org.gradle.api.tasks.testing.logging.TestLoggingParameters;
 import org.gradle.api.tasks.testing.logging.TestStackTraceFilter;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
+import org.jspecify.annotations.Nullable;
 
+import javax.inject.Inject;
 import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 
 import static org.gradle.util.internal.GUtil.toEnum;
 import static org.gradle.util.internal.GUtil.toEnumSet;
 
 public class DefaultTestLogging implements TestLogging {
-    private Set<TestLogEvent> events = EnumSet.noneOf(TestLogEvent.class);
-    private int minGranularity = -1;
-    private int maxGranularity = -1;
-    private int displayGranularity = 2;
-    private boolean showExceptions = true;
-    private boolean showCauses = true;
-    private boolean showStackTraces = true;
-    private TestExceptionFormat exceptionFormat = TestExceptionFormat.FULL;
-    private Set<TestStackTraceFilter> stackTraceFilters = EnumSet.of(TestStackTraceFilter.TRUNCATE);
+    private static final Set<TestLogEvent> STANDARD_STREAMS = EnumSet.of(TestLogEvent.STANDARD_OUT, TestLogEvent.STANDARD_ERROR);
+
+    private final TestLoggingParameters parameters;
+
+    @Inject
+    public DefaultTestLogging(TestLoggingParameters parameters) {
+        this.parameters = parameters;
+        setDefault(parameters.getEvents(), EnumSet.noneOf(TestLogEvent.class));
+        parameters.getMinGranularity().convention(-1);
+        parameters.getMaxGranularity().convention(-1);
+        parameters.getDisplayGranularity().convention(2);
+        parameters.getShowExceptions().convention(true);
+        parameters.getShowCauses().convention(true);
+        parameters.getShowStackTraces().convention(true);
+        parameters.getExceptionFormat().convention(TestExceptionFormat.FULL);
+        setDefault(parameters.getStackTraceFilters(), EnumSet.of(TestStackTraceFilter.TRUNCATE));
+    }
+
+    /**
+     * Sets the default as convention and as value: {@code add()} on a property that has only a convention drops the convention.
+     */
+    static <T> void setDefault(SetProperty<T> property, Set<T> value) {
+        property.convention(value);
+        property.set(value);
+    }
+
+    @Internal
+    public TestLoggingParameters getParameters() {
+        return parameters;
+    }
+
+    void copyFrom(TestLogging other) {
+        setEvents(other.getEvents());
+        setMinGranularity(other.getMinGranularity());
+        setMaxGranularity(other.getMaxGranularity());
+        setDisplayGranularity(other.getDisplayGranularity());
+        setShowExceptions(other.getShowExceptions());
+        setShowCauses(other.getShowCauses());
+        setShowStackTraces(other.getShowStackTraces());
+        setExceptionFormat(other.getExceptionFormat());
+        setStackTraceFilters(other.getStackTraceFilters());
+    }
 
     @Override
+    @BackedByLazyProperty("parameters.events")
     public Set<TestLogEvent> getEvents() {
-        return events;
+        return EagerPropertySupport.conventionKeepingViewOrNull(parameters.getEvents());
     }
 
     @Override
     public void setEvents(Set<TestLogEvent> events) {
-        this.events = events.isEmpty() ? EnumSet.noneOf(TestLogEvent.class) : EnumSet.copyOf(events);
+        EagerPropertySupport.setEager(parameters.getEvents(), copyOf(events));
     }
 
     @Override
     public void setEvents(Iterable<?> events) {
-        this.events = toEnumSet(TestLogEvent.class, events);
+        parameters.getEvents().set(toEnumSet(TestLogEvent.class, events));
     }
 
     @Override
     public void events(Object... events) {
-        this.events.addAll(toEnumSet(TestLogEvent.class, events));
+        EagerPropertySupport.appendAll(parameters.getEvents(), toEnumSet(TestLogEvent.class, events));
     }
 
     @Override
+    @BackedByLazyProperty("parameters.minGranularity")
     public int getMinGranularity() {
-        return minGranularity;
+        return parameters.getMinGranularity().get();
     }
 
     @Override
     public void setMinGranularity(int granularity) {
-        minGranularity = granularity;
+        parameters.getMinGranularity().set(granularity);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.maxGranularity")
     public int getMaxGranularity() {
-        return maxGranularity;
+        return parameters.getMaxGranularity().get();
     }
 
     @Override
     public void setMaxGranularity(int granularity) {
-        maxGranularity = granularity;
+        parameters.getMaxGranularity().set(granularity);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.displayGranularity")
     public int getDisplayGranularity() {
-        return displayGranularity;
+        return parameters.getDisplayGranularity().get();
     }
 
     @Override
     public void setDisplayGranularity(int granularity) {
-        displayGranularity = granularity;
+        parameters.getDisplayGranularity().set(granularity);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.showExceptions")
     public boolean getShowExceptions() {
-        return showExceptions;
+        return parameters.getShowExceptions().get();
     }
 
     @Override
     public void setShowExceptions(boolean flag) {
-        showExceptions = flag;
+        parameters.getShowExceptions().set(flag);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.showCauses")
     public boolean getShowCauses() {
-        return showCauses;
+        return parameters.getShowCauses().get();
     }
 
     @Override
     public void setShowCauses(boolean flag) {
-        showCauses = flag;
+        parameters.getShowCauses().set(flag);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.showStackTraces")
     public boolean getShowStackTraces() {
-        return showStackTraces;
+        return parameters.getShowStackTraces().get();
     }
 
     @Override
     public void setShowStackTraces(boolean flag) {
-        showStackTraces = flag;
+        parameters.getShowStackTraces().set(flag);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.exceptionFormat")
     public TestExceptionFormat getExceptionFormat() {
-        return exceptionFormat;
+        return parameters.getExceptionFormat().getOrNull();
     }
 
     @Override
@@ -130,42 +179,50 @@ public class DefaultTestLogging implements TestLogging {
 
     @Override
     public void setExceptionFormat(Object exceptionFormat) {
-        this.exceptionFormat = toEnum(TestExceptionFormat.class, exceptionFormat);
+        EagerPropertySupport.setEager(parameters.getExceptionFormat(), toEnum(TestExceptionFormat.class, exceptionFormat));
     }
 
     @Override
+    @BackedByLazyProperty("parameters.stackTraceFilters")
     public Set<TestStackTraceFilter> getStackTraceFilters() {
-        return stackTraceFilters;
+        return EagerPropertySupport.conventionKeepingViewOrNull(parameters.getStackTraceFilters());
     }
 
     @Override
     public void setStackTraceFilters(Set<TestStackTraceFilter> stackTraceFilters) {
-        this.stackTraceFilters = EnumSet.copyOf(stackTraceFilters);
+        EagerPropertySupport.setEager(parameters.getStackTraceFilters(), copyOf(stackTraceFilters));
     }
 
     @Override
     public void setStackTraceFilters(Iterable<?> filters) {
-        stackTraceFilters = toEnumSet(TestStackTraceFilter.class, filters);
+        parameters.getStackTraceFilters().set(toEnumSet(TestStackTraceFilter.class, filters));
     }
 
     @Override
     public void stackTraceFilters(Object... filters) {
-        stackTraceFilters.addAll(toEnumSet(TestStackTraceFilter.class, filters));
+        EagerPropertySupport.appendAll(parameters.getStackTraceFilters(), toEnumSet(TestStackTraceFilter.class, filters));
     }
 
+    // Derived from the events, as before, so it has no lazy property of its own
     @Override
     public boolean getShowStandardStreams() {
-        return events.contains(TestLogEvent.STANDARD_OUT) && events.contains(TestLogEvent.STANDARD_ERROR);
+        Set<TestLogEvent> events = getEvents();
+        return events != null && events.containsAll(STANDARD_STREAMS);
     }
 
     @Override
     public TestLogging setShowStandardStreams(boolean flag) {
         if (flag) {
-            events.addAll(EnumSet.of(TestLogEvent.STANDARD_OUT, TestLogEvent.STANDARD_ERROR));
+            EagerPropertySupport.appendAll(parameters.getEvents(), STANDARD_STREAMS);
         } else {
-            events.removeAll(EnumSet.of(TestLogEvent.STANDARD_OUT, TestLogEvent.STANDARD_ERROR));
+            getEvents().removeAll(STANDARD_STREAMS);
         }
         return this;
     }
 
+    // The setters copied the set before, so later changes to the argument do not reach the property
+    @Nullable
+    private static <T> Set<T> copyOf(@Nullable Set<T> values) {
+        return values == null ? null : new LinkedHashSet<>(values);
+    }
 }

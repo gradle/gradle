@@ -26,6 +26,8 @@ import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.internal.file.copy.CopySpecInternal;
 import org.gradle.api.internal.file.copy.DefaultCopySpec;
 import org.gradle.api.internal.file.copy.RenamingCopyAction;
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.internal.provider.OwnerProvidedSupport;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.tasks.Classpath;
@@ -35,6 +37,7 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.internal.Transformers;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.util.internal.ConfigureUtil;
@@ -43,7 +46,6 @@ import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.concurrent.Callable;
 
@@ -62,9 +64,6 @@ public abstract class War extends Jar {
      */
     public static final String WAR_EXTENSION = "war";
 
-    private FileCollection classpath;
-    private final DefaultCopySpec webInf;
-
     /**
      * Creates a new {@code War}.
      *
@@ -73,10 +72,9 @@ public abstract class War extends Jar {
     @SuppressWarnings("this-escape")
     public War() {
         getArchiveExtension().set(WAR_EXTENSION);
-        setMetadataCharset("UTF-8");
         // Add these as separate specs, so they are not affected by the changes to the main spec
 
-        webInf = (DefaultCopySpec) getRootSpec().addChildBeforeSpec(getMainSpec()).into("WEB-INF");
+        DefaultCopySpec webInf = (DefaultCopySpec) getRootSpec().addChildBeforeSpec(getMainSpec()).into("WEB-INF");
         webInf.into("classes", spec -> spec.from((Callable<Iterable<File>>) () -> {
             FileCollection classpath = getClasspath();
             return classpath != null ? classpath.filter(spec(File::isDirectory)) : Collections.emptyList();
@@ -90,7 +88,19 @@ public abstract class War extends Jar {
         renameSpec.into("");
         renameSpec.from((Callable<File>) () -> getWebXmlFile().getAsFile().getOrNull());
         renameSpec.appendCachingSafeCopyAction(new RenamingCopyAction(Transformers.constant("web.xml")));
+        // getWebInf() adds a new child on each call, as it did before parameters existed
+        OwnerProvidedSupport.handOverPerCall(getParameters(), "webInf", webInf::addChild);
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract WarParameters getParameters();
 
     @Inject
     @Override
@@ -104,7 +114,7 @@ public abstract class War extends Jar {
     @Internal
     @ToBeReplacedByLazyProperty(comment = "This should probably stay eager")
     public CopySpec getWebInf() {
-        return webInf.addChild();
+        return getParameters().getWebInf();
     }
 
     /**
@@ -146,8 +156,9 @@ public abstract class War extends Jar {
     @Optional
     @Classpath
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.classpath")
     public FileCollection getClasspath() {
-        return classpath;
+        return EagerPropertySupport.getEager(getParameters().getClasspath());
     }
 
     /**
@@ -167,7 +178,7 @@ public abstract class War extends Jar {
      * @since 0.9
      */
     public void setClasspath(Object classpath) {
-        this.classpath = getObjectFactory().fileCollection().from(classpath);
+        getParameters().getClasspath().setFrom(classpath);
     }
 
     /**
@@ -176,10 +187,10 @@ public abstract class War extends Jar {
      * @param classpath The files to add. These are evaluated as per {@link org.gradle.api.Project#files(Object...)}
      * @since 0.9
      */
-    @SuppressWarnings("rawtypes")
     public void classpath(@Nullable Object... classpath) {
-        FileCollection oldClasspath = getClasspath();
-        this.classpath = getObjectFactory().fileCollection().from(oldClasspath != null ? oldClasspath : new ArrayList(), classpath);
+        if (classpath != null) {
+            getParameters().getClasspath().from(classpath);
+        }
     }
 
     /**
@@ -192,7 +203,9 @@ public abstract class War extends Jar {
     @Optional
     @PathSensitive(PathSensitivity.NONE)
     @InputFile
-    public abstract RegularFileProperty getWebXmlFile();
+    public RegularFileProperty getWebXmlFile() {
+        return getParameters().getWebXmlFile();
+    }
 
     /**
      * Returns the {@code web.xml} file to include in the WAR archive. When {@code null}, no {@code web.xml} file is included in the WAR.
@@ -229,5 +242,7 @@ public abstract class War extends Jar {
      * @since 7.1
      */
     @Internal
-    public abstract DirectoryProperty getWebAppDirectory();
+    public DirectoryProperty getWebAppDirectory() {
+        return getParameters().getWebAppDirectory();
+    }
 }
