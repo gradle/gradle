@@ -66,6 +66,10 @@ final class BTreeIndexNodeStore {
         return BTreeHeaderBlock.read(file, freeList.rootBlockSize(), maxEntries);
     }
 
+    boolean hasHeader() {
+        return header != null;
+    }
+
     long rootPos() {
         return requireNonNull(header).rootPos();
     }
@@ -139,7 +143,7 @@ final class BTreeIndexNodeStore {
     }
 
     /**
-     * Forgets the nodes in memory.
+     * Forgets the nodes in memory. The header stays, for {@link #hasHeader()}.
      */
     void close() {
         cache.clear();

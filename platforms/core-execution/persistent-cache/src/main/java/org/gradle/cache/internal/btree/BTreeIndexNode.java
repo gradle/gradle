@@ -176,6 +176,15 @@ final class BTreeIndexNode extends BTreeBlockImage {
         changed(at, at + 8);
     }
 
+    /**
+     * Sets the top two bytes of an entry's data without marking the node changed, and returns their offset in the image.
+     */
+    int setStampUnchanged(int index, int stamp) {
+        int at = offset(index) + DATA;
+        putShort(bytes, at, (short) stamp);
+        return at;
+    }
+
     void setChild(int index, long pos) {
         int at = offset(index) + CHILD;
         putLong(bytes, at, pos);

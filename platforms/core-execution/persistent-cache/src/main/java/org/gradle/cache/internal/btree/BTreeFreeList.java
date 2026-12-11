@@ -98,6 +98,26 @@ final class BTreeFreeList {
         return allocatedSize;
     }
 
+    int maxEntries() {
+        return maxEntries;
+    }
+
+    /**
+     * The bytes in free entries and in the free list's own blocks. Reads the whole chain.
+     */
+    long totalBytes() throws IOException {
+        long total = 0;
+        for (Block block = root(); ; block = next(block)) {
+            total += block.blockSize;
+            for (int i = 0; i < block.count; i++) {
+                total += block.entrySize(i);
+            }
+            if (block.nextPos() == NO_NEXT) {
+                return total;
+            }
+        }
+    }
+
     private long allocateFromEntries(int requiredSize, @Nullable Block allocating) throws IOException {
         Block target = root();
         while (target.count == 0 || requiredSize <= target.largestInNext()) {

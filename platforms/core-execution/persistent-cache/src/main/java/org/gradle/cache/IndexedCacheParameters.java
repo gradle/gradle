@@ -26,24 +26,26 @@ public class IndexedCacheParameters<K, V> {
     private final Serializer<K> keySerializer;
     private final Serializer<V> valueSerializer;
     private final @Nullable CacheDecorator cacheDecorator;
+    private final int unusedEntryExpiryDays;
 
     public static <K, V> IndexedCacheParameters<K, V> of(String cacheName, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
-        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, null);
+        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, null, 0);
     }
 
     public static <K, V> IndexedCacheParameters<K, V> of(String cacheName, Class<K> keyType, Serializer<V> valueSerializer) {
-        return new IndexedCacheParameters<K, V>(cacheName, SERIALIZER_FACTORY.getSerializerFor(keyType), valueSerializer, null);
+        return new IndexedCacheParameters<K, V>(cacheName, SERIALIZER_FACTORY.getSerializerFor(keyType), valueSerializer, null, 0);
     }
 
     public static <K, V> IndexedCacheParameters<K, V> of(String cacheName, Class<K> keyType, Class<V> valueType) {
-        return new IndexedCacheParameters<K, V>(cacheName, SERIALIZER_FACTORY.getSerializerFor(keyType), SERIALIZER_FACTORY.getSerializerFor(valueType), null);
+        return new IndexedCacheParameters<K, V>(cacheName, SERIALIZER_FACTORY.getSerializerFor(keyType), SERIALIZER_FACTORY.getSerializerFor(valueType), null, 0);
     }
 
-    private IndexedCacheParameters(String cacheName, Serializer<K> keySerializer, Serializer<V> valueSerializer, @Nullable CacheDecorator cacheDecorator) {
+    private IndexedCacheParameters(String cacheName, Serializer<K> keySerializer, Serializer<V> valueSerializer, @Nullable CacheDecorator cacheDecorator, int unusedEntryExpiryDays) {
         this.cacheName = cacheName;
         this.keySerializer = keySerializer;
         this.valueSerializer = valueSerializer;
         this.cacheDecorator = cacheDecorator;
+        this.unusedEntryExpiryDays = unusedEntryExpiryDays;
     }
 
     public String getCacheName() {
@@ -64,6 +66,25 @@ public class IndexedCacheParameters<K, V> {
     }
 
     public IndexedCacheParameters<K, V> withCacheDecorator(CacheDecorator cacheDecorator) {
-        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, cacheDecorator);
+        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, cacheDecorator, unusedEntryExpiryDays);
+    }
+
+    /**
+     * The number of days of use after which an entry that was not read or written is removed, or 0 if entries are kept.
+     */
+    public int getUnusedEntryExpiryDays() {
+        return unusedEntryExpiryDays;
+    }
+
+    /**
+     * Removes entries that were not read or written for about {@code days} days on which the cache was used.
+     *
+     * <p>A cache file with expiry cannot be read by a Gradle version or cache without it: such a reader discards the file.</p>
+     */
+    public IndexedCacheParameters<K, V> withUnusedEntryExpiry(int days) {
+        if (days < 1) {
+            throw new IllegalArgumentException("Expiry must be at least one day: " + days);
+        }
+        return new IndexedCacheParameters<K, V>(cacheName, keySerializer, valueSerializer, cacheDecorator, days);
     }
 }

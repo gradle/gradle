@@ -296,6 +296,57 @@ final class BTreeIndex {
         path.push(node, indexInParent);
     }
 
+    interface EntryVisitor {
+        void visit(long hash, long data) throws IOException;
+    }
+
+    /**
+     * Visits all entries in hash order, without recursion. A tree whose hashes do not strictly increase is damaged.
+     */
+    void forEachEntry(EntryVisitor visitor) throws IOException {
+        long[] nodePos = new long[BTreeIndexPath.MAX_DEPTH + 1];
+        int[] step = new int[BTreeIndexPath.MAX_DEPTH + 1];
+        int top = 0;
+        nodePos[0] = nodes.rootPos();
+        long previousHash = 0;
+        boolean first = true;
+        while (top >= 0) {
+            BTreeIndexNode node = nodes.load(nodePos[top]);
+            // Steps 2i descend into child i, steps 2i + 1 visit entry i
+            int current = step[top];
+            if (current > 2 * node.count) {
+                top--;
+                nodes.trim();
+                continue;
+            }
+            step[top] = current + 1;
+            int i = current >> 1;
+            if ((current & 1) == 0) {
+                long child = node.childAt(i);
+                if (child != NO_BLOCK) {
+                    if (top == BTreeIndexPath.MAX_DEPTH) {
+                        throw nodes.corrupted(child);
+                    }
+                    top++;
+                    nodePos[top] = child;
+                    step[top] = 0;
+                }
+            } else {
+                long hash = node.hash(i);
+                if (!first && hash <= previousHash) {
+                    throw nodes.corrupted(node.pos);
+                }
+                first = false;
+                previousHash = hash;
+                visitor.visit(hash, node.data(i));
+            }
+        }
+    }
+
+    void trimNodeCache() {
+        nodes.trim();
+    }
+
     void clearPath() {
         path.clear();
     }
