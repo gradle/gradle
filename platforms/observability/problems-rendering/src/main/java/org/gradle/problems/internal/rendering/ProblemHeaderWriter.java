@@ -17,7 +17,7 @@
 package org.gradle.problems.internal.rendering;
 
 import org.gradle.api.problems.ProblemId;
-import org.gradle.api.problems.internal.DefaultProblemId;
+import org.gradle.api.problems.internal.ProblemIdInternal;
 import org.gradle.api.problems.internal.ProblemInternal;
 
 import java.io.PrintWriter;
@@ -37,7 +37,7 @@ class ProblemHeaderWriter implements PartialProblemWriter {
 
     private String headerFor(RenderOptions options, ProblemInternal problem) {
         ProblemId id = problem.getDefinition().getId();
-        String displayName = DefaultProblemId.displayNameOf(id);
+        String displayName = ProblemIdInternal.displayNameOf(id);
         StringBuilder result = new StringBuilder(options.getPrefix());
         result.append(ProblemGroupRenderer.renderProblemName(displayName));
         if (options.isRenderId()) {

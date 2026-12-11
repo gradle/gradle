@@ -165,7 +165,7 @@ public class PackageCycleTest {
         entry("plugins-java", List.of("org/gradle/api/plugins/**")),
         entry("plugins-java-base", List.of("org/gradle/api/plugins/**")),
         entry("plugins-version-catalog", List.of("org/gradle/**")),
-        // ProblemId.create() and ProblemGroup.create() return internal types
+        // ProblemGroup checks for ProblemGroupInternal and installs the creator of ProblemIdentityFactory
         entry("problems-api", List.of("org/gradle/api/problems/**")),
         entry("process-memory-services", List.of("org/gradle/process/internal/**")),
         entry("process-services", List.of("org/gradle/process/internal/**")),

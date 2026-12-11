@@ -21,26 +21,18 @@ import org.gradle.api.problems.AdditionalData
 import org.gradle.api.problems.FileLocation
 import org.gradle.api.problems.LineInFileLocation
 import org.gradle.api.problems.OffsetInFileLocation
-import org.gradle.api.problems.ProblemDefinition
-import org.gradle.api.problems.ProblemGroup
-import org.gradle.api.problems.ProblemId
 import org.gradle.api.problems.ProblemLocation
 import org.gradle.api.problems.Severity
 import org.gradle.api.problems.internal.DocLinkInternal
-import org.gradle.api.problems.internal.ProblemInternal
-import org.gradle.api.problems.internal.ProblemBuilderInternal
 import org.gradle.api.problems.internal.PluginIdLocation
-import org.gradle.api.problems.internal.ProblemsInfrastructure
 import org.gradle.api.problems.internal.StackTraceLocation
 import org.gradle.api.problems.internal.TaskLocation
-import org.gradle.internal.Factory
-import org.gradle.internal.deprecation.DeprecationLogger
 
 /*
  * A deserialized representation of a problem received from the build operation trace.
  */
 @CompileStatic
-class ReceivedProblem implements ProblemInternal {
+class ReceivedProblem {
     private final long operationId
     private final ReceivedProblemDefinition definition
     private final String contextualLabel
@@ -107,7 +99,6 @@ class ReceivedProblem implements ProblemInternal {
         getOriginLocations() + getContextualLocations()
     }
 
-    @Override
     ReceivedProblemDefinition getDefinition() {
         definition
     }
@@ -121,27 +112,22 @@ class ReceivedProblem implements ProblemInternal {
         definition.id.fqid
     }
 
-    @Override
     String getContextualLabel() {
        contextualLabel
     }
 
-    @Override
     String getDetails() {
        details
     }
 
-    @Override
     List<String> getSolutions() {
         solutions
     }
 
-    @Override
     List<ProblemLocation> getOriginLocations() {
         originLocations
     }
 
-    @Override
     List<ProblemLocation> getContextualLocations() {
         contextualLocations
     }
@@ -162,24 +148,20 @@ class ReceivedProblem implements ProblemInternal {
         return locationType.cast(location)
     }
 
-    @Override
     ReceivedAdditionalData getAdditionalData() {
        additionalData
     }
 
-    @Override
     boolean isWrittenToConsole() {
         // The console flag is internal to the daemon and not part of the reported problem event.
         false
     }
 
 
-    @Override
     ReceivedException getException() {
         exception
     }
 
-    @Override
     String toString() {
         String originLocationsStr = originLocations.collect { formatLocation(it) }.join(", ")
         String contextualLocationsStr = contextualLocations.collect { formatLocation(it) }.join(", ")
@@ -220,45 +202,31 @@ class ReceivedProblem implements ProblemInternal {
         }
     }
 
-    @Override
-    ProblemBuilderInternal toBuilder(ProblemsInfrastructure infrastructure) {
-        throw new UnsupportedOperationException("Not implemented")
-    }
-
-    @Override
-    ProblemInternal withId(ProblemId id) {
-        throw new UnsupportedOperationException("Not implemented")
-    }
-
-    static class ReceivedProblemDefinition implements ProblemDefinition {
+    static class ReceivedProblemDefinition {
         private final ReceivedProblemId id
         private final Severity severity
         private final ReceivedDocumentationLink documentationLink
 
         ReceivedProblemDefinition(Map<String, Object> definition) {
-            // the fixture subclasses ProblemId and ProblemGroup, which nags when the test runs the build in-process
-            id = DeprecationLogger.whileDisabled({ new ReceivedProblemId(definition['id'] as Map<String, Object>) } as Factory<ReceivedProblemId>)
+            id = new ReceivedProblemId(definition['id'] as Map<String, Object>)
             severity = Severity.valueOf(definition['severity'] as String)
             documentationLink = definition['documentationLink'] ==  null ? null : new ReceivedDocumentationLink(definition['documentationLink'] as Map<String, Object>)
         }
 
-        @Override
         ReceivedProblemId getId() {
             id
         }
 
-        @Override
         Severity getSeverity() {
             severity
         }
 
-        @Override
         ReceivedDocumentationLink getDocumentationLink() {
             documentationLink
         }
     }
 
-    static class ReceivedProblemId extends ProblemId {
+    static class ReceivedProblemId {
         private final String name
         private final String displayName
         private final ReceivedProblemGroup group
@@ -285,23 +253,20 @@ class ReceivedProblem implements ProblemInternal {
             fqid
         }
 
-        @Override
         String getName() {
            name
         }
 
-        @Override
         String getDisplayName() {
             displayName
         }
 
-        @Override
         ReceivedProblemGroup getGroup() {
             group
         }
     }
 
-    static class ReceivedProblemGroup extends ProblemGroup {
+    static class ReceivedProblemGroup {
         private final String name
         private final String displayName
         private final String description
@@ -314,22 +279,19 @@ class ReceivedProblem implements ProblemInternal {
             parent = group['parent'] ? new ReceivedProblemGroup(group['parent'] as Map<String, Object>) : null
         }
 
-        /** Description of a predefined group as written by the build operation trace; not part of the public ProblemGroup API. */
+        /** Description of a predefined group as written by the build operation trace. */
         String getDescription() {
             description
         }
 
-        @Override
         String getName() {
             name
         }
 
-        @Override
         String getDisplayName() {
             displayName
         }
 
-        @Override
         ReceivedProblemGroup getParent() {
             parent
         }

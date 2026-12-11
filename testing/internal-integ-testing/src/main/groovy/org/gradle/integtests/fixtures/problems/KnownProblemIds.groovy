@@ -17,7 +17,6 @@
 package org.gradle.integtests.fixtures.problems
 
 import org.gradle.api.internal.catalog.problems.VersionCatalogProblemId
-import org.gradle.api.problems.ProblemGroup
 import org.gradle.internal.jvm.SupportedJavaVersions
 
 class KnownProblemIds {
@@ -41,7 +40,7 @@ class KnownProblemIds {
         }
     }
 
-    private static String fqidOf(ProblemGroup group) {
+    private static String fqidOf(ReceivedProblem.ReceivedProblemGroup group) {
         group.parent == null ? group.name : fqidOf(group.parent) + ':' + group.name
     }
 

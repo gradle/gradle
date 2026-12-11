@@ -134,7 +134,7 @@ public class BuildOperationProblem implements Problem {
 
         @Override
         public String getDisplayName() {
-            return DefaultProblemId.displayNameOf(definition.getId());
+            return ProblemIdInternal.displayNameOf(definition.getId());
         }
 
         @Override

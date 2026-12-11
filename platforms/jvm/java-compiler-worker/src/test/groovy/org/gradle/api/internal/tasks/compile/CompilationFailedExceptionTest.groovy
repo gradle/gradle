@@ -45,7 +45,6 @@ Unknown symbol: foo
             getDefinition() >> Mock(ProblemDefinition) {
                 getId() >> Mock(ProblemId) {
                     getName() >> 'compiler.err.cant.resolve'
-                    getDisplayName() >> 'Cannot find symbol'
                     getGroup() >> javaCompilationGroup()
                 }
             }

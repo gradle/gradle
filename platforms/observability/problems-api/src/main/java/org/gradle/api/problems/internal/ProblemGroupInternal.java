@@ -22,11 +22,11 @@ import org.jspecify.annotations.Nullable;
 import java.util.Objects;
 
 /**
- * Internal view of a {@code ProblemGroup} implementation owned by Gradle.
+ * Internal view of a {@code ProblemGroup}.
  * <p>
- * Gradle-owned instances are kept as they are when problems are built and serialized; foreign subclasses of
- * {@code ProblemGroup} are copied into a Gradle-owned implementation. Internal consumers such as report and trace
- * renderers work against this type, which also exposes the description that is not part of the public API.
+ * Every {@code ProblemGroup} implements this type, because only Gradle can extend that class. Internal consumers such
+ * as report and trace renderers work against this type, which also exposes the description that is not part of the
+ * public API.
  */
 public interface ProblemGroupInternal {
 
@@ -36,19 +36,19 @@ public interface ProblemGroupInternal {
     String getName();
 
     /**
-     * The display name of the group, see {@code ProblemGroup#getDisplayName()}. Unlike the public method, reading it does
-     * not emit a deprecation warning.
+     * The display name of the group. A group of the predefined hierarchy has its name as display name; a group created
+     * with the deprecated {@code ProblemGroup.create} has the display name given there.
+     * <p>
+     * Carries the {@code Internal} suffix so that a Groovy build script cannot read it as the {@code displayName}
+     * property that the public API had until Gradle 10.
      */
     String getDisplayNameInternal();
 
     /**
-     * The parent group, or {@code null} for root groups. The parent of a Gradle-owned group is always Gradle-owned:
-     * {@code ProblemGroup.create} copies a foreign parent chain into Gradle-owned groups, and the problem builder does the
-     * same for a foreign group. Internal code walks the hierarchy through this method.
+     * The parent group, or {@code null} for root groups. Internal code walks the hierarchy through this method.
      * <p>
-     * Named differently from the public {@code ProblemGroup#getParent()} because implementations extend the public abstract
-     * class and implement this interface, and the two return types are unrelated. Once the public method has been removed,
-     * this one takes its name.
+     * Carries the {@code Internal} suffix so that a Groovy build script cannot read it as the {@code parent} property
+     * that the public API had until Gradle 10.
      */
     @Nullable
     ProblemGroupInternal getParentInternal();
@@ -63,37 +63,31 @@ public interface ProblemGroupInternal {
     String getDescription();
 
     /**
-     * Views a Gradle-owned group as {@code ProblemGroupInternal}. Every group that reaches a reported problem is Gradle-owned,
-     * because the problem builder copies foreign implementations; a foreign group here is a programming error.
+     * Views a group as {@code ProblemGroupInternal}.
+     *
+     * @throws IllegalArgumentException for a group that Gradle did not create, such as a mock
      */
     static ProblemGroupInternal of(ProblemGroup group) {
-        if (group instanceof ProblemGroupInternal) {
-            return (ProblemGroupInternal) group;
+        if (!(group instanceof ProblemGroupInternal)) {
+            throw new IllegalArgumentException("Problem group of type " + group.getClass().getName() + " is not supported. Use a group from Problems.getGroups().");
         }
-        throw new IllegalStateException("Problem group '" + group.getName() + "' is not Gradle-owned (" + group.getClass().getName() + "); groups must pass through the problem builder before they are consumed");
+        return (ProblemGroupInternal) group;
     }
 
     /**
-     * Returns the display name of {@code group} without emitting a deprecation warning.
-     * A foreign group is asked through the public method, which is the plugin's own code.
+     * Returns the display name of {@code group}.
      */
-    @SuppressWarnings("deprecation") // a foreign group keeps its display name until Gradle 10
     static String displayNameOf(ProblemGroup group) {
-        return group instanceof ProblemGroupInternal ? ((ProblemGroupInternal) group).getDisplayNameInternal() : group.getDisplayName();
+        return of(group).getDisplayNameInternal();
     }
 
     /**
-     * Returns the parent of {@code group} without emitting a deprecation warning.
-     * A foreign group is asked through the public method, which is the plugin's own code.
+     * Returns the parent of {@code group}, or {@code null} for a root group.
      */
     @Nullable
-    @SuppressWarnings("deprecation") // a foreign group keeps its parent until Gradle 10
     static ProblemGroup parentOf(ProblemGroup group) {
-        if (group instanceof ProblemGroupInternal) {
-            // every Gradle-owned implementation extends ProblemGroup
-            return (ProblemGroup) ((ProblemGroupInternal) group).getParentInternal();
-        }
-        return group.getParent();
+        // every implementation extends ProblemGroup
+        return (ProblemGroup) of(group).getParentInternal();
     }
 
     /**
@@ -103,7 +97,7 @@ public interface ProblemGroupInternal {
         if (self == o) {
             return true;
         }
-        if (!(o instanceof ProblemGroup)) {
+        if (!(o instanceof ProblemGroup && o instanceof ProblemGroupInternal)) {
             return false;
         }
         ProblemGroup that = (ProblemGroup) o;
