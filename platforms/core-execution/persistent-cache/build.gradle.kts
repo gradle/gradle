@@ -26,6 +26,9 @@ dependencies {
     implementation(libs.commonsIo)
     implementation(libs.commonsLang)
 
+    testImplementation(projects.io) {
+        because("The reference copy of the pre-rewrite BTree uses StreamByteBuffer")
+    }
     testImplementation(projects.messaging)
     testImplementation(projects.coreApi)
     testImplementation(projects.functional)
