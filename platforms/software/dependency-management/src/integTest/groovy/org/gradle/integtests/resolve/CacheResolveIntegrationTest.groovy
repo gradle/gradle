@@ -20,7 +20,6 @@ import org.gradle.cache.internal.scopes.DefaultCacheScopeMapping
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
 import org.gradle.integtests.fixtures.cache.CachingIntegrationFixture
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.internal.hash.Hashing
 import org.gradle.test.fixtures.file.TestFile
 import spock.lang.Issue
@@ -77,7 +76,6 @@ task deleteCacheFiles(type: Delete) {
         succeeds('listJars')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Needs further investigation on IP incompatibility: https://github.com/gradle/gradle/issues/38006")
     void "cache entries are segregated between different repositories"() {
         given:
         def repo1 = ivyHttpRepo('ivy-repo-a')
@@ -112,13 +110,74 @@ task deleteCacheFiles(type: Delete) {
             repositories {
                 ivy { url = "${repo2.uri}" }
             }
-            tasks.retrieve.dependsOn(':a:retrieve')
         """
 
         when:
         module1.ivy.expectGet()
         module1.jar.expectGet()
 
+        then:
+        succeeds ':a:retrieve'
+
+        and:
+        file('a/build/testproject-1.0.jar').assertIsCopyOf(module1.jarFile)
+
+        when:
+        server.resetExpectations()
+        module2.ivy.expectHead()
+        module2.ivy.sha1.expectGet()
+        module2.ivy.expectGet()
+        module2.jar.expectHead()
+        module2.jar.sha1.expectGet()
+        module2.jar.expectGet()
+
+        then:
+        succeeds ':b:retrieve'
+
+        and:
+        file('b/build/testproject-1.0.jar').assertIsCopyOf(module2.jarFile)
+    }
+
+    void "in-memory cache entries are segregated between different repositories within a build"() {
+        given:
+        def repo1 = ivyHttpRepo('ivy-repo-a')
+        def module1 = repo1.module('org.gradle', 'testproject', '1.0').publish()
+        def repo2 = ivyHttpRepo('ivy-repo-b')
+        def module2 = repo2.module('org.gradle', 'testproject', '1.0').publishWithChangedContent()
+
+        and:
+        settingsFile << "include 'a','b'"
+        def header = """
+            configurations {
+                test
+            }
+            dependencies {
+                test "org.gradle:testproject:1.0"
+            }
+            task retrieve(type: Sync) {
+                into 'build'
+                from configurations.test
+            }
+        """
+
+        file("a/build.gradle") << """
+            $header
+            repositories {
+                ivy { url = "${repo1.uri}" }
+            }
+            configurations.test.files
+        """
+
+        file("b/build.gradle") << """
+            $header
+            repositories {
+                ivy { url = "${repo2.uri}" }
+            }
+        """
+
+        when:
+        module1.ivy.expectGet()
+        module1.jar.expectGet()
         module2.ivy.expectHead()
         module2.ivy.sha1.expectGet()
         module2.ivy.expectGet()
