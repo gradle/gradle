@@ -49,7 +49,6 @@ import org.gradle.api.internal.plugins.PluginTargetType;
 import org.gradle.api.internal.project.BuildScopedTaskResolver;
 import org.gradle.api.internal.project.CrossProjectConfigurator;
 import org.gradle.api.internal.project.CrossProjectModelAccess;
-import org.gradle.api.internal.project.DeferredProjectConfiguration;
 import org.gradle.api.internal.project.ProjectDomainObjectContext;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.project.ProjectScopedTaskResolver;
@@ -160,11 +159,6 @@ public class ProjectScopeServices implements ServiceRegistrationProvider {
             parentRegistry = parent.getMutableModel().getServices().get(PluginRegistry.class);
         }
         return parentRegistry.createChild(project.getClassLoaderScope());
-    }
-
-    @Provides
-    protected DeferredProjectConfiguration createDeferredProjectConfiguration() {
-        return new DeferredProjectConfiguration(project);
     }
 
     @Provides

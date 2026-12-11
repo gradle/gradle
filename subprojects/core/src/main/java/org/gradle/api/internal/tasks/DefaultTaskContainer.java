@@ -561,7 +561,6 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
 
     @Override
     public void discoverTasks() {
-        project.fireDeferredConfiguration();
     }
 
     @Override

@@ -1286,23 +1286,10 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     }
 
     @Inject
-    protected abstract DeferredProjectConfiguration getDeferredProjectConfiguration();
-
-    @Inject
     protected abstract CrossProjectConfigurator getProjectConfigurator();
 
     @Inject
     protected abstract ListenerBuildOperationDecorator getListenerBuildOperationDecorator();
-
-    @Override
-    public void addDeferredConfiguration(Runnable configuration) {
-        getDeferredProjectConfiguration().add(configuration);
-    }
-
-    @Override
-    public void fireDeferredConfiguration() {
-        getDeferredProjectConfiguration().fire();
-    }
 
     @Override
     public void apply(Closure closure) {
