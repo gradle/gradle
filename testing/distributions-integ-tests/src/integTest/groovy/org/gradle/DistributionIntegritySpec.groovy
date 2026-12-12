@@ -38,7 +38,7 @@ class DistributionIntegritySpec extends DistributionIntegrationSpec {
 
     @Override
     int getDistributionSizeMiB() {
-        return 134
+        return 148
     }
 
     /**
@@ -56,17 +56,24 @@ class DistributionIntegritySpec extends DistributionIntegrationSpec {
         when:
         def jarsWithDuplicateFiles = [:]
         def classesIndex = [:] as HashMap<String, List<String>> // class name -> list of containing jars
+        def toolsClassesIndex = [:] as HashMap<String, List<String>> // the same, for the jars of tools/
         jars.each { jar ->
+            def relativePath = (jar.absolutePath - testDirectory.absolutePath).replace(File.separatorChar, '/' as char)
             // The ABI jars (signature stubs) purposely duplicate class entries that also live in other distro jars.
-            // They are excluded from the cross-jar duplicate-class check below.
+            // The embedded Maven repository (repo/) serves byte-identical copies of distribution modules to
+            // consumer builds' dependency resolution, so its jars duplicate lib/plugins jars by design.
+            // Both are excluded from the cross-jar duplicate-class check below.
             // They are checked for intra-jar duplicate entries.
-            def skipCrossJarCheck = jar.name.startsWith("gradle-public-api-")
+            def skipCrossJarCheck = jar.name.startsWith("gradle-public-api-") || relativePath.contains("/repo/")
+            // The programs of tools/ run outside Gradle with jars of their own, some of which lib/ holds too, so their
+            // jars are checked for duplicate classes among themselves.
+            def index = relativePath.contains("/tools/") ? toolsClassesIndex : classesIndex
             new ZipFile(jar).withCloseable {
                 def names = it.entries()*.name
                 def groupedNames = names.groupBy { it }
                 groupedNames.each { name, all ->
                     if (!skipCrossJarCheck && name.endsWith(".class") && !name.endsWith("module-info.class") && !name.endsWith("package-info.class")) {
-                        def containingJars = classesIndex.computeIfAbsent(name, k -> [])
+                        def containingJars = index.computeIfAbsent(name, k -> [])
                         containingJars.add(jar.name)
                     }
 
@@ -84,6 +91,11 @@ class DistributionIntegritySpec extends DistributionIntegrationSpec {
         and:
         def duplicateClasses = classesIndex.findAll { it.value.size() > 1 }
         duplicateClasses.isEmpty()
+
+        and:
+        !toolsClassesIndex.isEmpty()
+        def duplicateToolsClasses = toolsClassesIndex.findAll { it.value.size() > 1 }
+        duplicateToolsClasses.isEmpty()
     }
 
     /**
@@ -97,6 +109,9 @@ class DistributionIntegritySpec extends DistributionIntegrationSpec {
      * RCs stay identifiable), except that the per-build timestamp of nightly/snapshot builds is
      * replaced with "SNAPSHOT" (the Maven convention) to keep the file reproducible. The jar file
      * name itself always uses the base version.
+     *
+     * The shaded Tooling API in tools/lib is named after its module with a {@code -shaded} suffix,
+     * and carries the pom.properties of that module, under which Gradle publishes the shaded jar.
      */
     def "all Gradle module jars contain a Maven pom.properties"() {
         when:
@@ -110,7 +125,7 @@ class DistributionIntegritySpec extends DistributionIntegrationSpec {
         when:
         def problems = [:]
         gradleJars.each { jar ->
-            def artifactId = jar.name - "-${baseVersion}.jar"
+            def artifactId = jar.name - "-${baseVersion}.jar" - ~/-shaded$/
             def groupId = expectedGroupFor(artifactId)
             def entryName = "META-INF/maven/${groupId}/${artifactId}/pom.properties"
             new ZipFile(jar).withCloseable { zip ->

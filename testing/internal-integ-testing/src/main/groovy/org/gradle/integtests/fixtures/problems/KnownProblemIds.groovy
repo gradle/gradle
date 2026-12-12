@@ -299,5 +299,12 @@ class KnownProblemIds {
         'Others:Generic:outer': ['outer'],
         'Others:Sample Problems:Project is a prototype': ['Project is a prototype'],
         'Gradle:Build Definition:Multiple script files in one directory': ['Multiple script files in one directory'],
+        'Gradle:DSL Evaluation:XDL parse error': ['XDL parse error'],
+        'Gradle:DSL Evaluation:XDL evaluation error': ['XDL evaluation error'],
+        'Gradle:Build Logic:XDL schema registry error': ['XDL schema registry error'],
+        'Gradle:Build Definition:Project-local plugins are not supported in XDL': ['Project-local plugins are not supported in XDL'],
+        'Gradle:Build Definition:Conflicting XDL defaults': ['Conflicting XDL defaults'],
+        'Gradle:Build Logic:XDL plugin dependency cycle': ['XDL plugin dependency cycle'],
+        'Gradle:Build Logic:XDL declarative settings plugin applied outside the plugins block': ['XDL declarative settings plugin applied outside the plugins block'],
     ]
 }

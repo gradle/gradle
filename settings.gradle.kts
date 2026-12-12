@@ -312,6 +312,20 @@ platform("dsl") {
     subproject("kotlin-dsl-tooling-builders")
     subproject("kotlin-dsl-tooling-model-impls")
     subproject("kotlin-dsl-tooling-models")
+    subproject("xdl-api")
+    subproject("xdl-benchmark")
+    subproject("xdl-common-ecosystem")
+    subproject("xdl-integ-tests")
+    subproject("xdl-lsp-extension")
+    subproject("xdl-plugin-development")
+    subproject("xdl-plugin-development-plugin")
+    subproject("xdl-plugins")
+    subproject("xdl-provider")
+    subproject("xdl-runtime")
+    subproject("xdl-skills")
+    subproject("xdl-sync")
+    subproject("xdl-tooling-builders")
+    subproject("xdl-tooling-models")
 }
 
 // Native Platform

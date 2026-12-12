@@ -1,0 +1,17 @@
+// The declarative plugin-project settings for a KOTLIN-reaction plugin: the ecosystem supplies the
+// declarativePluginsKotlin project type, and the `embedded-kotlin` entry is an XDL front-end alias
+// (mirroring the Kotlin DSL accessor of the same name) that puts the distribution-matched Kotlin
+// toolchain on the build classpath — id and version desugared, `apply false` required (the
+// toolchain targets projects, not settings). See reference/plugin-project.md.
+settings {
+  plugins [
+    { id "declarative-plugins" }
+    { id "embedded-kotlin", apply false }
+  ]
+  // Build-wide repositories (Gradle's dependencyResolutionManagement): REQUIRED for a Kotlin
+  // plugin — neither toolchain configures repositories, and kotlin-stdlib plus the compiler's
+  // own artifacts resolve from a real repository. Always settings-level, never per project.
+  dependencyResolutionManagement {
+    repositories [:mavenCentral]
+  }
+}

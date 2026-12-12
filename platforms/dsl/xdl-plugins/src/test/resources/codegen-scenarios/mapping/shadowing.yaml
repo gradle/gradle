@@ -1,0 +1,627 @@
+# Two declarations of one simple name in each scenario, which the generator resolves as the registry does
+# (`docs/specs/schema-registry.md` §4.1). The generator parses the source set before the imported schemas. An index by
+# simple name would then give the imported declaration everywhere, or the later one of the source set.
+
+- name: own-package trait wins; a file without one takes the import
+  schemas:
+    y.xdls: |
+      package demo.y
+      import lib.z
+
+      trait Component {
+        a: String?
+      }
+
+      root U with Component {
+        u {
+          version: Int
+        }
+      }
+    w.xdls: |
+      package demo.w
+      import lib.z
+
+      root V with Component {
+        v {
+          version: Int
+        }
+      }
+  importedSchemas:
+    lib.xdls: |
+      package lib.z
+
+      trait Component {
+        b: String?
+      }
+  java:
+    demo/y/U.java: |
+      package demo.y;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface U extends RootFacade, Component {
+          Provider<Integer> version();
+
+          static U from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new U.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements U {
+              private final Provider<Integer> version$;
+              private final Provider<String> a$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+                  String a$Value = node$.findField("a").map(ConfigurationNode::asString).orElse(null);
+                  this.a$ = providers$.provider(() -> a$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+              @Override public Provider<String> a() { return a$; }
+          }
+      }
+    # `demo.w` declares no `Component`, so the bare name resolves through its import.
+    demo/w/V.java: |
+      package demo.w;
+
+      import lib.z.Component;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface V extends RootFacade, Component {
+          Provider<Integer> version();
+
+          static V from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new V.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements V {
+              private final Provider<Integer> version$;
+              private final Provider<String> b$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+                  String b$Value = node$.findField("b").map(ConfigurationNode::asString).orElse(null);
+                  this.b$ = providers$.provider(() -> b$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+              @Override public Provider<String> b() { return b$; }
+          }
+      }
+
+- name: a transparent alias resolves its RHS in the ALIAS's own file scope
+  schemas:
+    a.xdls: |
+      package demo.a
+
+      record Payload {
+        z: Int
+      }
+
+      type Wrapped = Payload
+      type Names = [Payload]
+    b.xdls: |
+      package demo.b
+      import demo.a
+
+      record Payload {
+        y: String
+        w: Wrapped?
+      }
+
+      root T {
+        t {
+          p: Wrapped
+          ns: Names
+          own: Payload
+        }
+      }
+  java:
+    demo/b/T.java: |
+      package demo.b;
+
+      import demo.a.Payload;
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface T extends RootFacade {
+          Payload p();
+
+          Provider<List<Payload>> ns();
+
+          demo.b.Payload own();
+
+          static T from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new T.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements T {
+              private final Payload p$;
+              private final Provider<List<Payload>> ns$;
+              private final demo.b.Payload own$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.p$ = Payload.from(node$.field("p"), providers$);
+                  List<Payload> ns$Value = node$.field("ns").asList(n$ -> Payload.from(n$, providers$));
+                  this.ns$ = providers$.provider(() -> ns$Value);
+                  this.own$ = demo.b.Payload.from(node$.field("own"), providers$);
+              }
+
+              @Override public Payload p() { return p$; }
+              @Override public Provider<List<Payload>> ns() { return ns$; }
+              @Override public demo.b.Payload own() { return own$; }
+          }
+      }
+    # The `Payload` of `demo.a` is spelled qualified in this file (see `JavaFileBuilder.claims`).
+    demo/b/Payload.java: |
+      package demo.b;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Payload extends Facade {
+          Provider<String> y();
+
+          Provider<demo.a.Payload> w();
+
+          static Payload from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Payload.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Payload {
+              private final Provider<String> y$;
+              private final Provider<demo.a.Payload> w$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String y$Value = node$.field("y").asString();
+                  this.y$ = providers$.provider(() -> y$Value);
+                  demo.a.Payload w$Value = node$.findField("w").map(n$ -> demo.a.Payload.from(n$, providers$)).orElse(null);
+                  this.w$ = providers$.provider(() -> w$Value);
+              }
+
+              @Override public Provider<String> y() { return y$; }
+              @Override public Provider<demo.a.Payload> w() { return w$; }
+          }
+      }
+
+- name: a union branch resolves in the union's own file scope
+  schemas:
+    y.xdls: |
+      package demo.y
+      import lib.z
+
+      record Item {
+        a: String
+      }
+
+      type Choice = Item | Int
+
+      root T {
+        t {
+          choice: Choice
+        }
+      }
+    q.xdls: |
+      package demo.q
+
+      record Item {
+        c: Int
+      }
+  importedSchemas:
+    lib.xdls: |
+      package lib.z
+
+      record Item {
+        b: Int
+      }
+  java:
+    demo/y/Choice.java: |
+      package demo.y;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Choice permits Item, Choice.IntValue {
+          record IntValue(int value) implements Choice {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Item" -> Item.from(node$, providers$);
+                  case "Int" -> Choice.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    # The `Item` of `demo.y`, the branch, extends `Choice` (see `buildUnionSupers` in `JavaGenerator.kt`).
+    demo/y/Item.java: |
+      package demo.y;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public non-sealed interface Item extends Facade, Choice {
+          Provider<String> a();
+
+          static Item from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Item.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Item {
+              private final Provider<String> a$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String a$Value = node$.field("a").asString();
+                  this.a$ = providers$.provider(() -> a$Value);
+              }
+
+              @Override public Provider<String> a() { return a$; }
+          }
+      }
+    # The `Item` of `demo.q` is not a branch, and has no union supertype.
+    demo/q/Item.java: |
+      package demo.q;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Item extends Facade {
+          Provider<Integer> c();
+
+          static Item from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Item.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Item {
+              private final Provider<Integer> c$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer c$Value = node$.field("c").asInt();
+                  this.c$ = providers$.provider(() -> c$Value);
+              }
+
+              @Override public Provider<Integer> c() { return c$; }
+          }
+      }
+
+- name: a multi-part reference is absolute even when an import declares the same name
+  # `demo.w.Component` names the trait of `demo.w`, where an index by simple name would give the imported one.
+  schemas:
+    w.xdls: |
+      package demo.w
+      import lib.z
+
+      trait Component {
+        w: String?
+      }
+
+      root V with demo.w.Component {
+        v {
+          version: Int
+        }
+      }
+  importedSchemas:
+    lib.xdls: |
+      package lib.z
+
+      trait Component {
+        b: String?
+      }
+  java:
+    demo/w/V.java: |
+      package demo.w;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface V extends RootFacade, Component {
+          Provider<Integer> version();
+
+          static V from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new V.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements V {
+              private final Provider<Integer> version$;
+              private final Provider<String> w$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+                  String w$Value = node$.findField("w").map(ConfigurationNode::asString).orElse(null);
+                  this.w$ = providers$.provider(() -> w$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+              @Override public Provider<String> w() { return w$; }
+          }
+      }
+
+- name: an alias resolves its RHS through the alias file's own imports
+  # The documents are in an order in which an index by simple name would give the last `Payload`, that of `app.b`.
+  # The rule gives the `Payload` that the import of `mid.m` brings.
+  schemas:
+    q.xdls: |
+      package lib.q
+
+      record Payload {
+        q: Int
+      }
+    m.xdls: |
+      package mid.m
+      import lib.q
+
+      type Wrapped = Payload
+    b.xdls: |
+      package app.b
+      import mid.m
+
+      record Payload {
+        y: String
+      }
+
+      root T {
+        t {
+          p: Wrapped
+        }
+      }
+  java:
+    app/b/T.java: |
+      package app.b;
+
+      import lib.q.Payload;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface T extends RootFacade {
+          Payload p();
+
+          static T from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new T.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements T {
+              private final Payload p$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.p$ = Payload.from(node$.field("p"), providers$);
+              }
+
+              @Override public Payload p() { return p$; }
+          }
+      }
+
+- name: an own-package extension shadows an imported trait
+  # The extension hides the imported trait, and the registry rejects `with Component`
+  # (`docs/specs/extension-targets.md` §2.2), so the generation does not run. `TypeRendering.Context` resolves a name
+  # by the same rule.
+  schemas:
+    y.xdls: |
+      package demo.y
+      import lib.z
+
+      trait Host {
+        marker: String?
+      }
+
+      extension Component for Host {
+        comp {
+          enabled: Bool
+        }
+      }
+
+      root U with Component {
+        u {
+          version: Int
+        }
+      }
+  importedSchemas:
+    lib.xdls: |
+      package lib.z
+
+      trait Component {
+        b: String?
+      }
+  errors: |
+    y.xdls:14:13:'Component' is not a trait
+
+- name: an imported trait binds a bare reference its own package does not claim
+  # The scenario above, with no declaration of that name in the referencing package.
+  schemas:
+    y.xdls: |
+      package demo.y
+      import lib.z
+
+      trait Host {
+        marker: String?
+      }
+
+      extension Enrich for Host {
+        enrich {
+          enabled: Bool
+        }
+      }
+
+      root U with Component {
+        u {
+          version: Int
+        }
+      }
+  importedSchemas:
+    lib.xdls: |
+      package lib.z
+
+      trait Component {
+        b: String?
+      }
+  java:
+    demo/y/U.java: |
+      package demo.y;
+
+      import lib.z.Component;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface U extends RootFacade, Component {
+          Provider<Integer> version();
+
+          static U from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new U.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements U {
+              private final Provider<Integer> version$;
+              private final Provider<String> b$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+                  String b$Value = node$.findField("b").map(ConfigurationNode::asString).orElse(null);
+                  this.b$ = providers$.provider(() -> b$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+              @Override public Provider<String> b() { return b$; }
+          }
+      }
+
+- name: a trait's property types resolve in the trait's own file scope
+  # See `mergedProps` in `JavaGenerator.kt`. Both packages are in the source set, so that both facades are generated.
+  schemas:
+    z.xdls: |
+      package lib.z
+
+      record Payload {
+        z: Int
+      }
+
+      type Id = Int
+
+      trait Component {
+        p: Payload?
+        id: Id
+      }
+    y.xdls: |
+      package demo.y
+      import lib.z
+
+      record Payload {
+        y: String
+      }
+
+      type Id = String
+
+      root U with Component {
+        u {
+          version: Int
+        }
+      }
+  java:
+    # The trait declares `Provider<Payload>` and `Provider<Integer>`, by the `Payload` and the `Id` of `lib.z`.
+    lib/z/Component.java: |
+      package lib.z;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Component extends Facade {
+          Provider<Payload> p();
+
+          Provider<Integer> id();
+      }
+    # The implementation spells the same two types, though `Payload` and `Id` name other declarations in its file.
+    demo/y/U.java: |
+      package demo.y;
+
+      import lib.z.Component;
+      import lib.z.Payload;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface U extends RootFacade, Component {
+          Provider<Integer> version();
+
+          static U from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new U.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements U {
+              private final Provider<Integer> version$;
+              private final Provider<Payload> p$;
+              private final Provider<Integer> id$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer version$Value = node$.field("version").asInt();
+                  this.version$ = providers$.provider(() -> version$Value);
+                  Payload p$Value = node$.findField("p").map(n$ -> Payload.from(n$, providers$)).orElse(null);
+                  this.p$ = providers$.provider(() -> p$Value);
+                  Integer id$Value = node$.field("id").asInt();
+                  this.id$ = providers$.provider(() -> id$Value);
+              }
+
+              @Override public Provider<Integer> version() { return version$; }
+              @Override public Provider<Payload> p() { return p$; }
+              @Override public Provider<Integer> id() { return id$; }
+          }
+      }
+
+- name: a refinement base resolves through the alias's own file scope
+  # The base of `Port` resolves to `Int` in the alias's document, where an index by simple name would give the imported
+  # `Inner`, a `String`.
+  schemas:
+    y.xdls: |
+      package demo.y
+      import lib.z
+
+      type Inner = Int
+      type Port = Inner where it > 0
+
+      root T {
+        t {
+          port: Port
+        }
+      }
+  importedSchemas:
+    lib.xdls: |
+      package lib.z
+
+      type Inner = String
+  java:
+    demo/y/Port.java: |
+      package demo.y;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public record Port(int value) {
+          public static Port from(ConfigurationNode node$) {
+              return new Port(node$.asInt());
+          }
+      }
+

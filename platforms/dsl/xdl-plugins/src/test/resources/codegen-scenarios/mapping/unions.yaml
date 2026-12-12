@@ -1,0 +1,887 @@
+# See `renderUnion` in `JavaGenerator.kt`.
+
+- name: primitive-branch union → sealed interface with nested wrapper records
+  schema: |
+    package org.example
+
+    type V = String | Int
+
+    root Lib {
+      lib {
+        version: V
+      }
+    }
+  java:
+    org/example/V.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface V permits V.StringValue, V.IntValue {
+          record StringValue(String value) implements V {
+              public static StringValue from(ConfigurationNode node$) {
+                  return new StringValue(node$.asString());
+              }
+          }
+
+          record IntValue(int value) implements V {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static V from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "String" -> V.StringValue.from(node$);
+                  case "Int" -> V.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected V branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<V> version();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<V> version$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  V version$Value = V.from(node$.field("version"));
+                  this.version$ = providers$.provider(() -> version$Value);
+              }
+
+              @Override public Provider<V> version() { return version$; }
+          }
+      }
+
+- name: record-branch union → sealed interface; branches extend it, from takes the factory
+  schema: |
+    package org.example
+
+    record StdoutSink {
+      color: Bool
+    }
+
+    record FileSink {
+      path: String
+      append: Bool
+    }
+
+    type Sink = StdoutSink | FileSink
+
+    root Logger {
+      logger {
+        output: Sink
+      }
+    }
+  java:
+    org/example/Sink.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Sink permits StdoutSink, FileSink {
+          static Sink from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "StdoutSink" -> StdoutSink.from(node$, providers$);
+                  case "FileSink" -> FileSink.from(node$, providers$);
+                  default -> throw new IllegalStateException("unexpected Sink branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/StdoutSink.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public non-sealed interface StdoutSink extends Facade, Sink {
+          Provider<Boolean> color();
+
+          static StdoutSink from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new StdoutSink.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements StdoutSink {
+              private final Provider<Boolean> color$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Boolean color$Value = node$.field("color").asBool();
+                  this.color$ = providers$.provider(() -> color$Value);
+              }
+
+              @Override public Provider<Boolean> color() { return color$; }
+          }
+      }
+    org/example/FileSink.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public non-sealed interface FileSink extends Facade, Sink {
+          Provider<String> path();
+
+          Provider<Boolean> append();
+
+          static FileSink from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new FileSink.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements FileSink {
+              private final Provider<String> path$;
+              private final Provider<Boolean> append$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String path$Value = node$.field("path").asString();
+                  this.path$ = providers$.provider(() -> path$Value);
+                  Boolean append$Value = node$.field("append").asBool();
+                  this.append$ = providers$.provider(() -> append$Value);
+              }
+
+              @Override public Provider<String> path() { return path$; }
+              @Override public Provider<Boolean> append() { return append$; }
+          }
+      }
+    org/example/Logger.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Logger extends RootFacade {
+          Provider<Sink> output();
+
+          static Logger from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Logger.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Logger {
+              private final Provider<Sink> output$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Sink output$Value = Sink.from(node$.field("output"), providers$);
+                  this.output$ = providers$.provider(() -> output$Value);
+              }
+
+              @Override public Provider<Sink> output() { return output$; }
+          }
+      }
+
+- name: a union-typed property is always a Provider, required or optional
+  # See `TypeRendering` for the accessor of a property. The record branches make the `from` of each union take the
+  # factory (`TypeRendering.needsProviders`).
+  schema: |
+    package org.example
+
+    record FileSink {
+      path: String
+    }
+
+    record StdoutSink {
+      color: Bool
+    }
+
+    type Sink = StdoutSink | FileSink
+    type Out = FileSink | String
+
+    root Logger {
+      logger {
+        sink: Sink
+        maybeSink: Sink?
+        out: Out
+        maybeOut: Out?
+        outs: [Out]
+        direct: FileSink
+      }
+    }
+  java:
+    org/example/Out.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Out permits FileSink, Out.StringValue {
+          record StringValue(String value) implements Out {
+              public static StringValue from(ConfigurationNode node$) {
+                  return new StringValue(node$.asString());
+              }
+          }
+
+          static Out from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "FileSink" -> FileSink.from(node$, providers$);
+                  case "String" -> Out.StringValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Out branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/Logger.java: |
+      package org.example;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Logger extends RootFacade {
+          Provider<Sink> sink();
+
+          Provider<Sink> maybeSink();
+
+          Provider<Out> out();
+
+          Provider<Out> maybeOut();
+
+          Provider<List<Out>> outs();
+
+          FileSink direct();
+
+          static Logger from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Logger.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Logger {
+              private final Provider<Sink> sink$;
+              private final Provider<Sink> maybeSink$;
+              private final Provider<Out> out$;
+              private final Provider<Out> maybeOut$;
+              private final Provider<List<Out>> outs$;
+              private final FileSink direct$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Sink sink$Value = Sink.from(node$.field("sink"), providers$);
+                  this.sink$ = providers$.provider(() -> sink$Value);
+                  Sink maybeSink$Value = node$.findField("maybeSink").map(n$ -> Sink.from(n$, providers$)).orElse(null);
+                  this.maybeSink$ = providers$.provider(() -> maybeSink$Value);
+                  Out out$Value = Out.from(node$.field("out"), providers$);
+                  this.out$ = providers$.provider(() -> out$Value);
+                  Out maybeOut$Value = node$.findField("maybeOut").map(n$ -> Out.from(n$, providers$)).orElse(null);
+                  this.maybeOut$ = providers$.provider(() -> maybeOut$Value);
+                  List<Out> outs$Value = node$.field("outs").asList(n$ -> Out.from(n$, providers$));
+                  this.outs$ = providers$.provider(() -> outs$Value);
+                  this.direct$ = FileSink.from(node$.field("direct"), providers$);
+              }
+
+              @Override public Provider<Sink> sink() { return sink$; }
+              @Override public Provider<Sink> maybeSink() { return maybeSink$; }
+              @Override public Provider<Out> out() { return out$; }
+              @Override public Provider<Out> maybeOut() { return maybeOut$; }
+              @Override public Provider<List<Out>> outs() { return outs$; }
+              @Override public FileSink direct() { return direct$; }
+          }
+      }
+
+- name: an enum branch is permitted, implements the union, and dispatches through a one-arg from
+  # No branch reaches a record, so the union's own `from` takes the node only too.
+  schema: |
+    package org.example
+
+    type LogLevel = Symbol where it in [:trace, :for]
+
+    type Spec = LogLevel | String
+
+    root Lib {
+      lib {
+        spec: Spec
+      }
+    }
+  java:
+    org/example/Spec.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Spec permits LogLevel, Spec.StringValue {
+          record StringValue(String value) implements Spec {
+              public static StringValue from(ConfigurationNode node$) {
+                  return new StringValue(node$.asString());
+              }
+          }
+
+          static Spec from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "LogLevel" -> LogLevel.from(node$);
+                  case "String" -> Spec.StringValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Spec branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/LogLevel.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public enum LogLevel implements Spec {
+          trace,
+
+          /// xdl symbol `for`.
+          for_;
+
+          /// The xdl symbol this constant stands for, as a configuration writes it (without the leading `:`).
+          @Override public String toString() {
+              return switch (this) {
+                  case trace -> "trace";
+                  case for_ -> "for";
+              };
+          }
+
+          public static LogLevel from(ConfigurationNode node$) {
+              return switch (node$.asString()) {
+                  case "trace" -> trace;
+                  case "for" -> for_;
+                  default -> throw new IllegalStateException("unexpected LogLevel symbol: " + node$.asString());
+              };
+          }
+      }
+
+- name: a refinement branch implements the union and keeps its one-arg from
+  # The `Dep` branch makes the union's own `from` take the factory.
+  schema: |
+    package org.example
+
+    record Dep {
+      on: String
+    }
+
+    type Port = Int where it in 1..65535
+
+    type Target = Dep | Port
+  java:
+    org/example/Target.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Target permits Dep, Port {
+          static Target from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Dep" -> Dep.from(node$, providers$);
+                  case "Port" -> Port.from(node$);
+                  default -> throw new IllegalStateException("unexpected Target branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/Port.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public record Port(int value) implements Target {
+          public static Port from(ConfigurationNode node$) {
+              return new Port(node$.asInt());
+          }
+      }
+
+- name: a nested union alias is flattened into its leaves and is never a branch itself
+  # See `docs/specs/union-branches.md` §4. `B` cannot permit `A`, which would then have to extend `B`, so `B` nests
+  # wrappers of its own.
+  schema: |
+    package org.example
+
+    type A = Int | String
+
+    type B = A | Bool
+
+    root Lib {
+      lib {
+        a: A
+        b: B
+      }
+    }
+
+  java:
+    org/example/A.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface A permits A.IntValue, A.StringValue {
+          record IntValue(int value) implements A {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          record StringValue(String value) implements A {
+              public static StringValue from(ConfigurationNode node$) {
+                  return new StringValue(node$.asString());
+              }
+          }
+
+          static A from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Int" -> A.IntValue.from(node$);
+                  case "String" -> A.StringValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected A branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/B.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface B permits B.IntValue, B.StringValue, B.BoolValue {
+          record IntValue(int value) implements B {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          record StringValue(String value) implements B {
+              public static StringValue from(ConfigurationNode node$) {
+                  return new StringValue(node$.asString());
+              }
+          }
+
+          record BoolValue(boolean value) implements B {
+              public static BoolValue from(ConfigurationNode node$) {
+                  return new BoolValue(node$.asBool());
+              }
+          }
+
+          static B from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Int" -> B.IntValue.from(node$);
+                  case "String" -> B.StringValue.from(node$);
+                  case "Bool" -> B.BoolValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected B branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<A> a();
+
+          Provider<B> b();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<A> a$;
+              private final Provider<B> b$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  A a$Value = A.from(node$.field("a"));
+                  this.a$ = providers$.provider(() -> a$Value);
+                  B b$Value = B.from(node$.field("b"));
+                  this.b$ = providers$.provider(() -> b$Value);
+              }
+
+              @Override public Provider<A> a() { return a$; }
+              @Override public Provider<B> b() { return b$; }
+          }
+      }
+- name: an alias over a refinement is re-stamped; an alias over a record is not
+  # See `docs/specs/union-branches.md` §2.2.
+  schema: |
+    package org.example
+
+    record R {
+      on: String
+    }
+
+    type Port = Int where it in 1..65535
+
+    type AP = Port
+    type AR = R
+
+    type U = AP | AR | String
+
+    root Lib {
+      lib {
+        u: U
+      }
+    }
+
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<U> u();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<U> u$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  U u$Value = U.from(node$.field("u"), providers$);
+                  this.u$ = providers$.provider(() -> u$Value);
+              }
+
+              @Override public Provider<U> u() { return u$; }
+          }
+      }
+    org/example/Port.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public record Port(int value) implements U {
+          public static Port from(ConfigurationNode node$) {
+              return new Port(node$.asInt());
+          }
+      }
+    org/example/R.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public non-sealed interface R extends Facade, U {
+          Provider<String> on();
+
+          static R from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new R.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements R {
+              private final Provider<String> on$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String on$Value = node$.field("on").asString();
+                  this.on$ = providers$.provider(() -> on$Value);
+              }
+
+              @Override public Provider<String> on() { return on$; }
+          }
+      }
+    org/example/U.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface U permits Port, R, U.StringValue {
+          record StringValue(String value) implements U {
+              public static StringValue from(ConfigurationNode node$) {
+                  return new StringValue(node$.asString());
+              }
+          }
+
+          static U from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "AP" -> Port.from(node$);
+                  case "R" -> R.from(node$, providers$);
+                  case "String" -> U.StringValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected U branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+- name: an alias over a Symbol set enum dispatches on the written name
+  # A `Symbol` set enum is a refinement (`docs/specs/union-branches.md` §2.2).
+  schema: |
+    package org.example
+
+    type Level = Symbol where it in [:quiet, :loud]
+
+    type AL = Level
+
+    type Spec = AL | Int
+
+    root Lib {
+      lib {
+        spec: Spec
+      }
+    }
+  java:
+    org/example/Level.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public enum Level implements Spec {
+          quiet,
+          loud;
+
+          /// The xdl symbol this constant stands for, as a configuration writes it (without the leading `:`).
+          @Override public String toString() {
+              return switch (this) {
+                  case quiet -> "quiet";
+                  case loud -> "loud";
+              };
+          }
+
+          public static Level from(ConfigurationNode node$) {
+              return switch (node$.asString()) {
+                  case "quiet" -> quiet;
+                  case "loud" -> loud;
+                  default -> throw new IllegalStateException("unexpected Level symbol: " + node$.asString());
+              };
+          }
+      }
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<Spec> spec();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<Spec> spec$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Spec spec$Value = Spec.from(node$.field("spec"));
+                  this.spec$ = providers$.provider(() -> spec$Value);
+              }
+
+              @Override public Provider<Spec> spec() { return spec$; }
+          }
+      }
+    org/example/Spec.java: |
+      package org.example;
+
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Spec permits Level, Spec.IntValue {
+          record IntValue(int value) implements Spec {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static Spec from(ConfigurationNode node$) {
+              return switch (node$.resolvedBranch()) {
+                  case "AL" -> Level.from(node$);
+                  case "Int" -> Spec.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Spec branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+
+- name: a leaf reached twice through flattening is emitted once
+  # See `docs/specs/union-branches.md` §1.2 and `leavesOf` in `JavaGenerator.kt`. The registry rejects a repeat in
+  # one declaration, such as `R | R` (§1.4).
+  schema: |
+    package org.example
+
+    record R {
+      on: String
+    }
+
+    type A = Int | R
+
+    type B = A | R
+
+    root Lib {
+      lib {
+        b: B
+      }
+    }
+  java:
+    org/example/A.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface A permits A.IntValue, R {
+          record IntValue(int value) implements A {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static A from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Int" -> A.IntValue.from(node$);
+                  case "R" -> R.from(node$, providers$);
+                  default -> throw new IllegalStateException("unexpected A branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/B.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface B permits B.IntValue, R {
+          record IntValue(int value) implements B {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static B from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Int" -> B.IntValue.from(node$);
+                  case "R" -> R.from(node$, providers$);
+                  default -> throw new IllegalStateException("unexpected B branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade {
+          Provider<B> b();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<B> b$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  B b$Value = B.from(node$.field("b"), providers$);
+                  this.b$ = providers$.provider(() -> b$Value);
+              }
+
+              @Override public Provider<B> b() { return b$; }
+          }
+      }
+    org/example/R.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public non-sealed interface R extends Facade, A, B {
+          Provider<String> on();
+
+          static R from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new R.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements R {
+              private final Provider<String> on$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String on$Value = node$.field("on").asString();
+                  this.on$ = providers$.provider(() -> on$Value);
+              }
+
+              @Override public Provider<String> on() { return on$; }
+          }
+      }
+
+- name: two unions sharing a branch compose into one permits list
+  # See `docs/specs/union-branches.md` §1.2.
+  schema: |
+    package org.example
+
+    record R {
+      r: Int
+    }
+
+    record S {
+      s: Int
+    }
+
+    record T {
+      t: Int
+    }
+
+    type U1 = R | S
+
+    type U2 = R | T
+
+    type U3 = U1 | U2
+
+    root Lib {
+      lib {
+        u: U3
+      }
+    }
+  java:
+    org/example/U3.java: |
+      package org.example;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface U3 permits R, S, T {
+          static U3 from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "R" -> R.from(node$, providers$);
+                  case "S" -> S.from(node$, providers$);
+                  case "T" -> T.from(node$, providers$);
+                  default -> throw new IllegalStateException("unexpected U3 branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/example/R.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public non-sealed interface R extends Facade, U1, U2, U3 {
+          Provider<Integer> r();
+
+          static R from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new R.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements R {
+              private final Provider<Integer> r$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer r$Value = node$.field("r").asInt();
+                  this.r$ = providers$.provider(() -> r$Value);
+              }
+
+              @Override public Provider<Integer> r() { return r$; }
+          }
+      }
