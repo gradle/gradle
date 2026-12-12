@@ -818,7 +818,7 @@ class DefaultConfigurationSpec extends Specification {
         assert copy.resolutionAlternatives == ["resolution"]
         assert !copy.deprecatedForConsumption
         assert !copy.deprecatedForResolution
-        assert !copy.deprecatedForDeclarationAgainst
+        assert !copy.deprecatedForDeclaration
     }
 
     void "fails to copy non-resolvable configuration (#role)"() {

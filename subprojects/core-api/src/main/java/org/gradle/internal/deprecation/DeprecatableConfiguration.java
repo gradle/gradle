@@ -83,7 +83,7 @@ public interface DeprecatableConfiguration extends Configuration {
      * If this configuration is deprecated for declaration, emit a deprecation warning.
      */
     default void maybeEmitDeclarationDeprecation() {
-        if (isDeprecatedForDeclarationAgainst()) {
+        if (isDeprecatedForDeclaration()) {
             DeprecationLogger.deprecateConfiguration(getName())
                 .forDependencyDeclaration()
                 .replaceWith(getDeclarationAlternatives())
@@ -109,7 +109,7 @@ public interface DeprecatableConfiguration extends Configuration {
 
     boolean isDeprecatedForConsumption();
     boolean isDeprecatedForResolution();
-    boolean isDeprecatedForDeclarationAgainst();
+    boolean isDeprecatedForDeclaration();
 
     default boolean canSafelyBeResolved() {
         return isCanBeResolved() && !isDeprecatedForResolution();
