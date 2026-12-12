@@ -138,8 +138,8 @@ On exit 2 nothing was validated: stdout is empty and stderr carries the reason
 pre-flights its inputs) — fix it and re-run rather than degrading; if it reads `xdl-lsp export
 format mismatch`, the client and the server that answered it are from different builds — the
 server already listening for the workspace was started from elsewhere, such as an `xdl-lsp` on
-`PATH` that the `xdl-lang` plugin's session hook starts — so tell the user, since nothing was
-answered; any other reason is a genuine tooling failure.
+`PATH` — so tell the user, since nothing was answered; any other reason is a genuine tooling
+failure.
 
 On exit 1, map diagnostics via the base skill's `errors.md` and fix. An `unknown root/extension`
 has two usual causes — rule them out in order:

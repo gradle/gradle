@@ -32,8 +32,8 @@ with the values a build script sets**.
 
 This is the *consumer* layer. Two neighbours own the rest:
 - The base `.xdls`/`.xdl` language itself (property forms, records/traits/extensions/unions/
-  refinements, generic validation) belongs to the **`xdl-authoring`** skill (in the `xdl-lang`
-  plugin, a prerequisite). Use it for any base-language mechanics.
+  refinements, generic validation) belongs to the **`xdl-authoring`** skill (a prerequisite,
+  installed with this one). Use it for any base-language mechanics.
 - *Writing a Gradle plugin* — its `.xdls` schema, `<plugin-id>.xdl` plugin descriptor,
   generated facades, and reaction classes — belongs to the sibling **`xdl-gradle-plugin-authoring`**
   skill. This skill only *reads* a plugin's schema (to find the root block name a build script

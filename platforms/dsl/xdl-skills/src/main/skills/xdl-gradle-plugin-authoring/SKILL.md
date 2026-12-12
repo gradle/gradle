@@ -28,7 +28,7 @@ and the **JVM reaction classes** that turn evaluated config into Gradle configur
 
 This is the *producer* side. The base `.xdls`/`.xdl` language itself (property forms,
 records/traits/extensions/unions/refinements, generic validation) belongs to the **`xdl-authoring`**
-skill (in the `xdl-lang` plugin, a prerequisite). *Consuming* a plugin from a
+skill (a prerequisite, installed with this one). *Consuming* a plugin from a
 `settings.gradle.xdl`/`build.gradle.xdl` belongs to the sibling **`xdl-gradle-authoring`** skill.
 This skill adds only what it takes to *build the plugin*.
 
