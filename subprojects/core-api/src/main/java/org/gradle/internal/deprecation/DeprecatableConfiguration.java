@@ -80,20 +80,6 @@ public interface DeprecatableConfiguration extends Configuration {
     }
 
     /**
-     * If this configuration is deprecated for declaration, emit a deprecation warning.
-     */
-    default void maybeEmitDeclarationDeprecation() {
-        if (isDeprecatedForDeclaration()) {
-            DeprecationLogger.deprecateConfiguration(getName())
-                .forDependencyDeclaration()
-                .replaceWith(getDeclarationAlternatives())
-                .willBecomeAnErrorInNextMajorGradleVersion()
-                .withUserManual("declaring_dependencies", "sec:deprecated-configurations")
-                .nagUser();
-        }
-    }
-
-    /**
      * If this configuration is deprecated for resolution, emit a deprecation warning.
      */
     default void maybeEmitResolutionDeprecation() {

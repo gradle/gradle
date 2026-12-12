@@ -783,7 +783,6 @@ class DefaultConfigurationSpec extends Specification {
         ]
     }
 
-    @ExpectDeprecation("The conf configuration has been deprecated for dependency declaration")
     void "deprecations are passed to copies when role deprecates declaration"() {
         expect:
         deprecationsArePassedToCopies(ConfigurationRolesForMigration.RESOLVABLE_DEPENDENCY_SCOPE_TO_RESOLVABLE)
