@@ -2536,4 +2536,62 @@ class CopyTaskIntegrationSpec extends AbstractIntegrationSpec {
         output.exists()
         output.text == 'some_text'
     }
+
+    @Issue("https://github.com/gradle/gradle/issues/38487")
+    def "recopies when a source file becomes a directory"() {
+        given:
+        file('src/resource') << 'plain file'
+        buildFile << """
+            task copyIt(type: Copy) {
+                from 'src'
+                into 'dest'
+            }
+        """
+
+        when:
+        succeeds('copyIt')
+
+        then:
+        file('dest/resource').assertIsFile()
+        file('dest/resource').text == 'plain file'
+
+        when: "the source path becomes a directory with the same name"
+        file('src/resource').delete()
+        file('src/resource/child.txt') << 'child'
+        succeeds('copyIt')
+
+        then: "the stale file output is replaced by the directory"
+        executedAndNotSkipped(':copyIt')
+        file('dest/resource').assertIsDir()
+        file('dest/resource/child.txt').text == 'child'
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/38487")
+    def "recopies when a source directory becomes a file"() {
+        given:
+        file('src/resource/child.txt') << 'child'
+        buildFile << """
+            task copyIt(type: Copy) {
+                from 'src'
+                into 'dest'
+            }
+        """
+
+        when:
+        succeeds('copyIt')
+
+        then:
+        file('dest/resource').assertIsDir()
+        file('dest/resource/child.txt').text == 'child'
+
+        when: "the source path becomes a plain file with the same name"
+        file('src/resource').deleteDir()
+        file('src/resource') << 'plain file'
+        succeeds('copyIt')
+
+        then: "the stale directory output is replaced by the file"
+        executedAndNotSkipped(':copyIt')
+        file('dest/resource').assertIsFile()
+        file('dest/resource').text == 'plain file'
+    }
 }
