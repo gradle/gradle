@@ -1,0 +1,11 @@
+${fileComment.raw}package com.example.greeting
+
+/// A greeting application.
+root GreetingApp {
+  greetingApp {
+    /// Who to greet.
+    recipient: String
+    /// The greeting word.
+    greeting: String = "Hello"
+  }
+}
