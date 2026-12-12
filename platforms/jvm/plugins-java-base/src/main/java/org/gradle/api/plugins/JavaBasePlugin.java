@@ -178,6 +178,7 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
         configureBuildDependents(project);
         configureArchiveDefaults(project);
         configureJavaExecTasks(project);
+        configureJavaCompileTasks(project);
     }
 
     private static DefaultJavaPluginExtension addExtensions(final Project project) {
@@ -241,10 +242,6 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
             JvmPluginsHelper.configureAnnotationProcessorPath(sourceSet, javaSource, javaCompile.getOptions(), project);
             javaCompile.setDescription("Compiles " + javaSource + ".");
             javaCompile.setSource(javaSource);
-
-            Provider<JavaToolchainSpec> toolchainOverrideSpec = project.provider(() ->
-                JavaCompileExecutableUtils.getExecutableOverrideToolchainSpec(javaCompile, propertyFactory));
-            javaCompile.getJavaCompiler().convention(getToolchainTool(project, JavaToolchainService::compilerFor, toolchainOverrideSpec));
 
             String generatedHeadersDir = "generated/sources/headers/" + javaSource.getName() + "/" + sourceSet.getName();
             javaCompile.getOptions().getHeaderOutputDirectory().convention(project.getLayout().getBuildDirectory().dir(generatedHeadersDir));
@@ -416,6 +413,14 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
         Provider<JavaToolchainSpec> toolchainOverrideSpec = project.provider(() ->
             TestExecutableUtils.getExecutableToolchainSpec(test, propertyFactory));
         test.getJavaLauncher().convention(getToolchainTool(project, JavaToolchainService::launcherFor, toolchainOverrideSpec));
+    }
+
+    private void configureJavaCompileTasks(Project project) {
+        project.getTasks().withType(JavaCompile.class).configureEach(javaCompile -> {
+            Provider<JavaToolchainSpec> toolchainOverrideSpec = project.provider(() ->
+                JavaCompileExecutableUtils.getExecutableOverrideToolchainSpec(javaCompile, propertyFactory));
+            javaCompile.getJavaCompiler().convention(getToolchainTool(project, JavaToolchainService::compilerFor, toolchainOverrideSpec));
+        });
     }
 
     private void configureJavaExecTasks(Project project) {
