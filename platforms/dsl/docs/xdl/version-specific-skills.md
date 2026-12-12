@@ -8,10 +8,9 @@ wrapper to, say, 10.0.0, the installed skill does not change with it: the agent 
 9.9.0 guidance while the build now runs 10.0.0. The result is silent, incorrect advice — the skill
 and the build have drifted apart, and nothing tells the user.
 
-This document specifies a mechanism that (a) ties each installed skill to the Gradle version it
-came from, (b) provides a command that (re)installs the skills that match a given Gradle
-distribution, and (c) makes each skill detect, at load time, that it no longer matches the build's
-wrapper and offer to realign itself.
+This document describes how (a) each installed skill is tied to the Gradle version it came from,
+(b) one command (re)installs the skills that match a given Gradle distribution, and (c) each skill
+detects, at load time, that it no longer matches the build's wrapper, and offers to realign itself.
 
 The design goal is a single source of truth: **the skills a project uses are a function of the
 Gradle version its wrapper runs.** Upgrading the wrapper is the trigger; the skill notices, and one
@@ -25,7 +24,7 @@ with a `SKILL.md` and its reference files. The two **Gradle** skills additionall
 stamp** equal to the base Gradle version of the distribution that ships them; the base
 `xdl-authoring` skill is the version-agnostic XDL language and is **not** stamped.
 
-A new subcommand, `xdl-gradle-sync skills`, installs those raw skill directories into a project:
+The subcommand `xdl-gradle-sync skills` installs those raw skill directories into a project:
 
 - it copies them into the project's `.agents/skills/`, and
 - it creates, for each skill, a relative symbolic link from `.claude/skills/` into `.agents/skills/`
@@ -126,15 +125,15 @@ Let `S` be the set of skill directory names present in the source `tools/skills`
 
 1. **Validate the source.** If the source has no `skills` directory, or it is empty (no skill
    directories) — an older or non-XDL distribution — **fail with exit 1** and a clear message, e.g.
-   `this Gradle installation ships no XDL skills (<path>/skills)`. Make **no** changes to the
-   project: an empty or missing source must never be read as "remove everything."
+   `this Gradle installation ships no XDL skills (<path>/skills)`. It makes **no** change to the
+   project: an empty or missing source is never read as "remove everything."
 
-   Also **reject an overlapping source**: if the source `tools/skills` resolves to the same real
-   path as `<project-dir>/.agents/skills`, or either path contains the other, **fail with exit 1**
-   before removing anything — a delete-then-copy from the same location would destroy the source.
-   This cannot arise when the source is a genuine Gradle installation (its `tools/skills` lives
-   inside the distribution, not the project), but the guard turns a silent, destructive case into an
-   explicit error.
+   Also **reject an overlapping source**: if the absolute, normalized path of the source
+   `tools/skills` equals that of `<project-dir>/.agents/skills`, or either path contains the other,
+   **fail with exit 1** before removing anything, since a delete-then-copy from the same location
+   would destroy the source. This cannot arise when the source is a genuine Gradle installation (its
+   `tools/skills` lives inside the distribution, not the project), but the guard turns a silent,
+   destructive case into an explicit error.
 
 2. **Remove the managed skills.** For each name in `S`:
    - delete `<project-dir>/.agents/skills/<name>/` if it exists;
@@ -158,10 +157,11 @@ Let `S` be the set of skill directory names present in the source `tools/skills`
 
 5. **Report.** Print the one-line summary (below) to stdout and exit 0.
 
-Steps 2–4 proceed per skill; a failure on one skill is reported but does not abort the rest. If any
-skill failed to install or link, the command exits 1 after attempting them all. A partial failure
-leaves a mixed on-disk state, which is **self-healing**: the next preflight detects the version
-mismatch (or the user re-runs the command) and the idempotent rewrite restores a consistent install.
+Step 3 proceeds per skill: a skill that fails to copy is reported, the other skills are still
+copied, and the command exits 1 after attempting them all. A failure to remove a managed skill in
+step 2 stops the command there. A failure to create a link in step 4 is taken as a filesystem
+without symbolic links (see [Symlinks](#symlinks)). A partial failure leaves a mixed on-disk state,
+which a new run of the command restores, since each run rewrites the managed skills.
 
 ### Symlinks
 
@@ -171,9 +171,8 @@ Links are always **relative** — the target is derived from the link's own pare
 
 A link is created by **replacing** whatever sits at `.claude/skills/<name>`, with no exception for
 real directories or user-created links. Because this can delete content the user placed there, the
-command's `help` text and its runtime messages must state plainly that **running `skills` removes
-the existing skill directories and links at the managed names** under `.claude/skills` (and
-`.agents/skills`). The warning is part of the contract, not an afterthought.
+`help` text of the command states that **running `skills` removes the existing skill directories
+and links at the managed names** under `.claude/skills` and `.agents/skills`.
 
 On a platform or filesystem that does not support symbolic links (e.g. Windows without the
 privilege), link creation fails. In that case the command does **not** error out: it installs the
@@ -185,24 +184,26 @@ still missing.
 
 ### Output and exit codes
 
-- **stdout, on success:** a single line naming the target version and the counts, e.g.
-  `installed 3 skills for Gradle 9.10.0 into .agents/skills (3 linked in .claude/skills, 0 removed)`.
+- **stdout, on success:** a single line with the counts, e.g.
+  `installed 3 skills into .agents/skills (3 linked in .claude/skills, 0 removed)`.
   `removed` counts the managed skill names that already existed and were deleted in step 2 before
   reinstalling — `0` on a first install, and equal to the install count on a steady-state resync
   (the rewrite removes each managed skill before copying it back). When links were skipped
-  (unsupported platform), the line says so instead of reporting links.
-- **stderr:** warnings (skipped links, replaced user content) and failure messages, one per line,
-  in the program's existing `xdl-gradle-sync: <message>` form.
-- **Exit codes**, consistent with the other verbs: `0` success · `1` failure (empty/absent source,
-  or one or more skills failed to install) · `2` usage error (missing `<project-dir>`;
-  `--gradle-installation` absent and no shipping installation).
+  (unsupported platform), the line says so instead of counting links:
+  `links skipped`, followed by how to copy the skill directories into `.claude/skills`.
+- **stderr:** the warning about skipped links and the failure messages, one per line, in the
+  program's `xdl-gradle-sync: <message>` form.
+- **Exit codes**, consistent with the other verbs: `0` success, skipped links included · `1`
+  failure (empty or absent source, overlapping source, or one or more skills failed to copy) · `2`
+  usage error (missing `<project-dir>`; `--gradle-installation` absent and no shipping
+  installation).
 
 ## Version stamping
 
 Each **Gradle** skill's `SKILL.md` records, **in its body**, the Gradle version it targets, on a
-dedicated line the preflight reads. The committed source carries a placeholder token (e.g.
-`@SKILL_VERSION@`); the build replaces it, when it assembles `tools/skills`, with the **base**
-Gradle version.
+dedicated line the preflight reads. The committed source carries the placeholder
+`@SKILL_VERSION@`; the build replaces it, when it assembles `tools/skills`, with the **base**
+Gradle version (`assembleDistributionSkills` in the build script of `xdl-skills`).
 
 - The base version is the three-component form from `version.txt` (e.g. `9.10.0`) with any
   `-<timestamp>` / `-rc-N` / `-milestone-N` qualifier stripped. Snapshot, RC and final of the same
@@ -295,16 +296,15 @@ chooses to proceed anyway, each loaded Gradle skill may surface its caveat once.
 ## First install (bootstrap)
 
 The preflight keeps an already-installed skill current, but it cannot install the first one — there
-is nothing loaded to run it. The initial install is therefore a **documented manual step**: a user
-runs `xdl-gradle-sync skills <project-dir>` once (the program is at `<tools>/bin/xdl-gradle-sync`,
-found via `./gradlew --print-tools-path`). This is documented in the XDL docs, and the `skills` verb
-appears in `xdl-gradle-sync help`. No automatic first-time injection is specified.
+is nothing loaded to run it. The first install is therefore a **manual step**: a user runs
+`xdl-gradle-sync skills <project-dir>` once (the program is at `<tools>/bin/xdl-gradle-sync`, found
+via `./gradlew --print-tools-path`). The `skills` verb is in `xdl-gradle-sync help` and in the
+README of `xdl-sync`. Nothing installs the skills automatically.
 
 ## Git tracking
 
 Whether a project commits its synced `.agents/skills` directories and `.claude/skills` links, or
-ignores them, is **left to the project**. The spec documents the trade-off rather than mandating a
-choice:
+ignores them, is **left to the project**, with this trade-off:
 
 - **Ignore them** (add `.agents/skills` and the `.claude/skills` links to `.gitignore`): treats the
   skills as generated artifacts tied to the wrapper version. Each developer runs the command (or is
@@ -313,15 +313,12 @@ choice:
   stale against the wrapper for everyone until re-synced, and committed symlinks are fragile across
   operating systems.
 
-## Non-goals and notes
+## Scope and notes
 
-- This document specifies only the version-specific installation and staleness-detection mechanism.
-  It does not cover the content of the skills themselves.
+- This document covers only the installation of the skills and the detection of stale skills. It
+  does not cover the content of the skills themselves.
 - The command does not modify `.gitignore` or make any VCS decision on the user's behalf.
 - The preflight is model-driven: it is instructions in each `SKILL.md`, not a separate program.
-  The only executable surface added is the `xdl-gradle-sync skills` subcommand.
-- `help`, usage errors, and the `xdl-gradle-sync: <message>` output conventions extend unchanged to
-  the new subcommand.
-- When this mechanism is implemented, sibling docs that describe the contents of `tools/skills`
-  (e.g. the XDL `README.md`) must be updated to match the flat raw-skill layout specified here.
-```
+  The only program involved is the `skills` subcommand of `xdl-gradle-sync`.
+- The `skills` subcommand follows the `help`, the usage errors and the `xdl-gradle-sync: <message>`
+  output of the other subcommands.
