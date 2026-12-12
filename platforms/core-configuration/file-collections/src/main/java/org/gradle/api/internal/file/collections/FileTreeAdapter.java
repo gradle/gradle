@@ -52,7 +52,7 @@ public final class FileTreeAdapter extends AbstractFileTree {
 
     @Override
     public Set<File> getFiles() {
-        listener.fileCollectionObserved(this);
+        listener.filesOfFileCollectionObserved(this);
         return super.getFiles();
     }
 

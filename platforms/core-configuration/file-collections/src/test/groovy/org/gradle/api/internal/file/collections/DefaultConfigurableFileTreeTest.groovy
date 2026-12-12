@@ -110,7 +110,7 @@ class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
         files == [included1, included2] as Set
 
         and:
-        1 * listener.fileCollectionObserved(fileTree)
+        1 * listener.filesOfFileCollectionObserved(fileTree)
     }
 
     def testCanVisitFiles() {
@@ -177,7 +177,7 @@ class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
 
         then:
         !result
-        1 * listener.fileCollectionObserved(fileTree)
+        1 * listener.filesOfFileCollectionObserved(fileTree)
     }
 
     @ExpectDeprecation("The FileCollection.addToAntBuilder(Object, String, AntType) method has been deprecated.")
@@ -208,7 +208,7 @@ class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
 
         then:
         result
-        1 * listener.fileCollectionObserved(fileTree)
+        1 * listener.filesOfFileCollectionObserved(fileTree)
     }
 
     def testCanSelectFilesUsingPatterns() {

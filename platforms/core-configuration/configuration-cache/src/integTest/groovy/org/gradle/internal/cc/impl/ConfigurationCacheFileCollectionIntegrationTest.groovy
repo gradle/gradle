@@ -120,8 +120,12 @@ class ConfigurationCacheFileCollectionIntegrationTest extends AbstractConfigurat
         configurationCacheRun("report")
 
         then:
-        fixture.assertStateStored()
-        outputContains("Calculating task graph as configuration cache cannot be reused because an input to build file 'build.gradle' has changed.")
+        if (emptyRootDirIsInput) {
+            fixture.assertStateStored()
+            outputContains("Calculating task graph as configuration cache cannot be reused because an input to build file 'build.gradle' has changed.")
+        } else {
+            fixture.assertStateLoaded()
+        }
         outputContains(output1)
 
         when:
@@ -157,14 +161,12 @@ class ConfigurationCacheFileCollectionIntegrationTest extends AbstractConfigurat
         outputContains(output1)
 
         where:
-        expression                                                                                      | output1          | output2
+        expression                                                                                      | output1          | output2          | emptyRootDirIsInput
+        "'files=' + tree.files.name.sort()"                                                             | "files=[]"       | "files=[file1]"  | false
         // TODO - should not invalidate the cache when the empty root directory is created
-        "'files=' + tree.files.name.sort()"                                                             | "files=[]"       | "files=[file1]"
-        "'files=' + { def names = new TreeSet(); tree.visit { d -> names.add(d.file.name) }; names }()" | "files=[]"       | "files=[file1]"
-        // TODO - should not invalidate the cache when the empty root directory is created
-        "'empty=' + tree.empty"                                                                         | "empty=true"     | "empty=false"
-        // TODO - should not invalidate the cache when the empty root directory is created
-        "'contains=' + tree.contains(file1)"                                                            | "contains=false" | "contains=true"
+        "'files=' + { def names = new TreeSet(); tree.visit { d -> names.add(d.file.name) }; names }()" | "files=[]"       | "files=[file1]"  | true
+        "'empty=' + tree.empty"                                                                         | "empty=true"     | "empty=false"    | false
+        "'contains=' + tree.contains(file1)"                                                            | "contains=false" | "contains=true"  | false
     }
 
     def "elements of fixed file collection are not treated as build inputs"() {
