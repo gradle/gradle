@@ -1,0 +1,534 @@
+# Schema types named as the variables that the generated code declares, which would obscure the types in an
+# expression (`docs/specs/generated-java-names.md` §3). `FacadeCompileSpec` and `UnionBranchDispatchSpec` read values
+# back through the compiled types, which a golden scenario cannot.
+
+- name: a property named like the record type it and a sibling use
+  # A property named as its type, and another property of that type, whose initializers both name the type (see
+  # `MintedNames.field`).
+  schema: |
+    package org.app
+
+    record dep {
+      version: String
+    }
+
+    record Holder {
+      dep: dep
+      other: dep?
+    }
+  java:
+    org/app/Holder.java: |
+      package org.app;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Holder extends Facade {
+          dep dep();
+
+          Provider<dep> other();
+
+          static Holder from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Holder.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Holder {
+              private final dep dep$;
+              private final Provider<dep> other$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.dep$ = dep.from(node$.field("dep"), providers$);
+                  dep other$Value = node$.findField("other").map(n$ -> dep.from(n$, providers$)).orElse(null);
+                  this.other$ = providers$.provider(() -> other$Value);
+              }
+
+              @Override public dep dep() { return dep$; }
+              @Override public Provider<dep> other() { return other$; }
+          }
+      }
+- name: types named after the generator's own minted variables
+  # Types named as the minted `node`, `providers` and `n`, at each position of a minted variable. The `from` of `Pick`
+  # names its branch types outside any lambda, and the constructor of `Holder` names all three types.
+  schema: |
+    package org.app
+
+    record node {
+      a: Int
+    }
+
+    record providers {
+      b: Int
+    }
+
+    record n {
+      c: Int
+    }
+
+    type Pick = node | providers | n
+
+    record Holder {
+      one: node
+      two: providers?
+      three: [n]
+      four: [String: node]
+      five: Pick
+    }
+  java:
+    org/app/Holder.java: |
+      package org.app;
+
+      import java.util.List;
+      import java.util.Map;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Holder extends Facade {
+          node one();
+
+          Provider<providers> two();
+
+          Provider<List<n>> three();
+
+          Provider<Map<String, node>> four();
+
+          Provider<Pick> five();
+
+          static Holder from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Holder.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Holder {
+              private final node one$;
+              private final Provider<providers> two$;
+              private final Provider<List<n>> three$;
+              private final Provider<Map<String, node>> four$;
+              private final Provider<Pick> five$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  this.one$ = node.from(node$.field("one"), providers$);
+                  providers two$Value = node$.findField("two").map(n$ -> providers.from(n$, providers$)).orElse(null);
+                  this.two$ = providers$.provider(() -> two$Value);
+                  List<n> three$Value = node$.field("three").asList(n$ -> n.from(n$, providers$));
+                  this.three$ = providers$.provider(() -> three$Value);
+                  Map<String, node> four$Value = node$.field("four").asMap(ConfigurationNode::asString, n$ -> node.from(n$, providers$));
+                  this.four$ = providers$.provider(() -> four$Value);
+                  Pick five$Value = Pick.from(node$.field("five"), providers$);
+                  this.five$ = providers$.provider(() -> five$Value);
+              }
+
+              @Override public node one() { return one$; }
+              @Override public Provider<providers> two() { return two$; }
+              @Override public Provider<List<n>> three() { return three$; }
+              @Override public Provider<Map<String, node>> four() { return four$; }
+              @Override public Provider<Pick> five() { return five$; }
+          }
+      }
+    org/app/Pick.java: |
+      package org.app;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Pick permits node, providers, n {
+          static Pick from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "node" -> node.from(node$, providers$);
+                  case "providers" -> providers.from(node$, providers$);
+                  case "n" -> n.from(node$, providers$);
+                  default -> throw new IllegalStateException("unexpected Pick branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+- name: a type named like a property's detached local
+  # A type `portValue` beside a property `port`, whose local is `port$Value` (see `MintedNames.local`).
+  schema: |
+    package org.app
+
+    record portValue {
+      x: Int
+    }
+
+    record Holder {
+      port: portValue?
+      extra: [portValue]
+    }
+  java:
+    org/app/Holder.java: |
+      package org.app;
+
+      import java.util.List;
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Holder extends Facade {
+          Provider<portValue> port();
+
+          Provider<List<portValue>> extra();
+
+          static Holder from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Holder.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Holder {
+              private final Provider<portValue> port$;
+              private final Provider<List<portValue>> extra$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  portValue port$Value = node$.findField("port").map(n$ -> portValue.from(n$, providers$)).orElse(null);
+                  this.port$ = providers$.provider(() -> port$Value);
+                  List<portValue> extra$Value = node$.field("extra").asList(n$ -> portValue.from(n$, providers$));
+                  this.extra$ = providers$.provider(() -> extra$Value);
+              }
+
+              @Override public Provider<portValue> port() { return port$; }
+              @Override public Provider<List<portValue>> extra() { return extra$; }
+          }
+      }
+- name: a property named like the package of an FQN-inlined reference
+  # A property named `org`, as the first segment of the qualified reference `org.lib.Dep` (JLS 6.5.2). The `Dep` of the
+  # file's package makes the reference qualified (see `JavaFileBuilder.claims`).
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      record Dep {
+        a: Int
+      }
+
+      record Holder {
+        org: Int
+        mine: Dep
+        theirs: org.lib.Dep?
+      }
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record Dep {
+        b: Int
+      }
+  java:
+    org/app/Holder.java: |
+      package org.app;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Holder extends Facade {
+          Provider<Integer> org();
+
+          Dep mine();
+
+          Provider<org.lib.Dep> theirs();
+
+          static Holder from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Holder.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Holder {
+              private final Provider<Integer> org$;
+              private final Dep mine$;
+              private final Provider<org.lib.Dep> theirs$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer org$Value = node$.field("org").asInt();
+                  this.org$ = providers$.provider(() -> org$Value);
+                  this.mine$ = Dep.from(node$.field("mine"), providers$);
+                  org.lib.Dep theirs$Value = node$.findField("theirs").map(n$ -> org.lib.Dep.from(n$, providers$)).orElse(null);
+                  this.theirs$ = providers$.provider(() -> theirs$Value);
+              }
+
+              @Override public Provider<Integer> org() { return org$; }
+              @Override public Dep mine() { return mine$; }
+              @Override public Provider<org.lib.Dep> theirs() { return theirs$; }
+          }
+      }
+- name: a type named `value` has its wrapper's extraction hoisted onto the union
+  # See `docs/specs/generated-java-names.md` §3.4. The type `value` is a list branch's element, a map branch's value
+  # and a foreign branch's payload.
+  schemas:
+    app.xdls: |
+      package org.app
+      import org.lib
+
+      record value {
+        n: Int
+      }
+
+      type Choice = [value] | [String: value] | Int
+
+      type Foreign = org.lib.value | Bool
+  importedSchemas:
+    lib.xdls: |
+      package org.lib
+
+      record value {
+        m: String
+      }
+  java:
+    org/app/Choice.java: |
+      package org.app;
+
+      import java.util.List;
+      import java.util.Map;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Choice permits Choice.ListValue, Choice.MapValue, Choice.IntValue {
+          record ListValue(List<value> value) implements Choice {
+              public static ListValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new ListValue(ListValue$extract(node$, providers$));
+              }
+          }
+
+          private static List<value> ListValue$extract(ConfigurationNode node$, ProviderFactory providers$) {
+              return node$.asList(n$ -> value.from(n$, providers$));
+          }
+
+          record MapValue(Map<String, value> value) implements Choice {
+              public static MapValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new MapValue(MapValue$extract(node$, providers$));
+              }
+          }
+
+          private static Map<String, value> MapValue$extract(ConfigurationNode node$, ProviderFactory providers$) {
+              return node$.asMap(ConfigurationNode::asString, n$ -> value.from(n$, providers$));
+          }
+
+          record IntValue(int value) implements Choice {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "[]" -> Choice.ListValue.from(node$, providers$);
+                  case "[:]" -> Choice.MapValue.from(node$, providers$);
+                  case "Int" -> Choice.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+    org/app/Foreign.java: |
+      package org.app;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.lib.value;
+
+      public sealed interface Foreign permits Foreign.valueValue, Foreign.BoolValue {
+          record valueValue(value value) implements Foreign {
+              public static valueValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new valueValue(valueValue$extract(node$, providers$));
+              }
+          }
+
+          private static value valueValue$extract(ConfigurationNode node$, ProviderFactory providers$) {
+              return value.from(node$, providers$);
+          }
+
+          record BoolValue(boolean value) implements Foreign {
+              public static BoolValue from(ConfigurationNode node$) {
+                  return new BoolValue(node$.asBool());
+              }
+          }
+
+          static Foreign from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "value" -> Foreign.valueValue.from(node$, providers$);
+                  case "Bool" -> Foreign.BoolValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Foreign branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+- name: a default-package type named `value` hoists out of its wrappers
+  # The default package has no qualified spelling (see `docs/specs/generated-java-names.md` §3.4).
+  schema: |
+    record value {
+      n: Int
+    }
+
+    type Choice = [value] | [String: value] | Int
+  java:
+    Choice.java: |
+      import java.util.List;
+      import java.util.Map;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Choice permits Choice.ListValue, Choice.MapValue, Choice.IntValue {
+          record ListValue(List<value> value) implements Choice {
+              public static ListValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new ListValue(ListValue$extract(node$, providers$));
+              }
+          }
+
+          private static List<value> ListValue$extract(ConfigurationNode node$, ProviderFactory providers$) {
+              return node$.asList(n$ -> value.from(n$, providers$));
+          }
+
+          record MapValue(Map<String, value> value) implements Choice {
+              public static MapValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new MapValue(MapValue$extract(node$, providers$));
+              }
+          }
+
+          private static Map<String, value> MapValue$extract(ConfigurationNode node$, ProviderFactory providers$) {
+              return node$.asMap(ConfigurationNode::asString, n$ -> value.from(n$, providers$));
+          }
+
+          record IntValue(int value) implements Choice {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "[]" -> Choice.ListValue.from(node$, providers$);
+                  case "[:]" -> Choice.MapValue.from(node$, providers$);
+                  case "Int" -> Choice.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+- name: a default-package foreign branch named `value` hoists its payload
+  # The type `value` is the payload. Its schema is imported, which makes the branch foreign (see `NamedBranchCarrier`).
+  schemas:
+    app.xdls: |
+      type Foreign = value | Bool
+  importedSchemas:
+    lib.xdls: |
+      record value {
+        m: String
+      }
+  java:
+    Foreign.java: |
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Foreign permits Foreign.valueValue, Foreign.BoolValue {
+          record valueValue(value value) implements Foreign {
+              public static valueValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new valueValue(valueValue$extract(node$, providers$));
+              }
+          }
+
+          private static value valueValue$extract(ConfigurationNode node$, ProviderFactory providers$) {
+              return value.from(node$, providers$);
+          }
+
+          record BoolValue(boolean value) implements Foreign {
+              public static BoolValue from(ConfigurationNode node$) {
+                  return new BoolValue(node$.asBool());
+              }
+          }
+
+          static Foreign from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "value" -> Foreign.valueValue.from(node$, providers$);
+                  case "Bool" -> Foreign.BoolValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Foreign branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+- name: a package whose first segment is `value` is named from the union body
+  # The component would hold the first segment of `value.pkg.Provider` (JLS 6.5.2), which the union's body spells.
+  # The framework's `Provider` makes this `Provider` qualified (see `WELL_KNOWN_TYPES` in `JavaGenerator.kt`).
+  schemas:
+    app.xdls: |
+      package org.app
+      import value.pkg
+
+      type Choice = Provider | Int
+  importedSchemas:
+    lib.xdls: |
+      package value.pkg
+
+      record Provider {
+        on: String
+      }
+  java:
+    org/app/Choice.java: |
+      package org.app;
+
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public sealed interface Choice permits Choice.ProviderValue, Choice.IntValue {
+          record ProviderValue(value.pkg.Provider value) implements Choice {
+              public static ProviderValue from(ConfigurationNode node$, ProviderFactory providers$) {
+                  return new ProviderValue(ProviderValue$extract(node$, providers$));
+              }
+          }
+
+          private static value.pkg.Provider ProviderValue$extract(ConfigurationNode node$, ProviderFactory providers$) {
+              return value.pkg.Provider.from(node$, providers$);
+          }
+
+          record IntValue(int value) implements Choice {
+              public static IntValue from(ConfigurationNode node$) {
+                  return new IntValue(node$.asInt());
+              }
+          }
+
+          static Choice from(ConfigurationNode node$, ProviderFactory providers$) {
+              return switch (node$.resolvedBranch()) {
+                  case "Provider" -> Choice.ProviderValue.from(node$, providers$);
+                  case "Int" -> Choice.IntValue.from(node$);
+                  default -> throw new IllegalStateException("unexpected Choice branch: " + node$.resolvedBranch());
+              };
+          }
+      }
+- name: a property named `value` keeps its accessor and takes the suffix only on its field and local
+  # A property is in a facade and a component in a value record, so the two never meet.
+  schema: |
+    package org.app
+
+    record Valued {
+      value: Int
+      other: String?
+    }
+  java:
+    org/app/Valued.java: |
+      package org.app;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.Facade;
+
+      public interface Valued extends Facade {
+          Provider<Integer> value();
+
+          Provider<String> other();
+
+          static Valued from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Valued.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Valued {
+              private final Provider<Integer> value$;
+              private final Provider<String> other$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer value$Value = node$.field("value").asInt();
+                  this.value$ = providers$.provider(() -> value$Value);
+                  String other$Value = node$.findField("other").map(ConfigurationNode::asString).orElse(null);
+                  this.other$ = providers$.provider(() -> other$Value);
+              }
+
+              @Override public Provider<Integer> value() { return value$; }
+              @Override public Provider<String> other() { return other$; }
+          }
+      }

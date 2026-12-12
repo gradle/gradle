@@ -1,0 +1,309 @@
+{
+  "skill_name": "xdl-gradle-plugin-authoring",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I'm writing a Gradle plugin 'com.example.greeting'. It should contribute a project-level root GreetingApp with a required 'recipient: String' and a 'greeting: String' defaulting to \"Hello\". Write the plugin's .xdls schema.",
+      "expected_output": "A .xdls declaring package + root GreetingApp { greetingApp { recipient: String; greeting: String = \"Hello\" } }, using the two-level root/block name form.",
+      "expectations": [
+        "The root uses the two-level form: root GreetingApp { greetingApp { ... } }, not a bare property list directly under the root",
+        "recipient is declared recipient: String (required, no default)",
+        "greeting is declared greeting: String = \"Hello\"",
+        "The file begins with a package declaration"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Make the com.example.greeting plugin ship a default so that greetingApp.greeting is \"Hi\" unless a build overrides it. Where does this go and what does it look like?",
+      "expected_output": "A plugin descriptor at src/main/xdl/com.example.greeting.xdl with block name 'plugin' and a defaults [ greetingApp { greeting \"Hi\" } ] list.",
+      "expectations": [
+        "The default goes in a separate .xdl config file named com.example.greeting.xdl (the plugin id), not in the .xdls schema",
+        "The file's top-level block name is plugin",
+        "It contains defaults [ greetingApp { greeting \"Hi\" } ] (a list of scope-headed rules, not a defaults { } block)",
+        "The answer notes this default is honored only by builds that apply the plugin"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "How do I add a settings-level configuration block called siteInfo (with a String url) from my Gradle plugin's schema?",
+      "expected_output": "An extension SiteInfo for Settings { siteInfo { url: String } } in the plugin .xdls, with import xdl.gradle.bootstrap.",
+      "expectations": [
+        "The answer uses extension SiteInfo for Settings { ... }",
+        "The schema imports xdl.gradle.bootstrap",
+        "The answer does not claim to modify the built-in plugins or pluginManagement blocks"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Write a reaction for my com.example.greeting plugin that reads the GreetingApp root and registers a task on the project. What does the class look like?",
+      "expected_output": "A class implementing org.gradle.api.xdl.Reaction<GreetingApp, Project> with void on(GreetingApp data, Project context, ReactionScope scope), reading data.greeting()/data.recipient() as Providers.",
+      "expectations": [
+        "The class implements Reaction<GreetingApp, Project> with the facade type FIRST and the context (Project) SECOND",
+        "The method signature is on(GreetingApp data, Project context, ReactionScope scope) from package org.gradle.api.xdl",
+        "Facade leaves are read as Providers, e.g. data.greeting().get() (bare accessor, not getGreeting())",
+        "The reaction is stateless (no instance fields)"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "My plugin has no custom implementationClass. How do I bind GreetingReaction so it fires when the plugin is applied?",
+      "expected_output": "List it in the descriptor's reactions list: reactions [:com.example.greeting.GreetingReaction] in com.example.greeting.xdl; codegen puts @BindReaction on the generated carrier, which is the applied plugin.",
+      "expectations": [
+        "The answer adds the reaction to the descriptor's reactions [ :Fqn ] list (as a Symbol)",
+        "It explains codegen emits @BindReaction on the generated carrier",
+        "It notes this path works because there is no custom implementationClass (the generated carrier is the applied plugin)",
+        "It does NOT tell the author to self-annotate the reaction class in this no-implementationClass case"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "I set implementationClass :com.example.greeting.GreetingPlugin in my descriptor AND listed reactions [:com.example.greeting.GreetingReaction], but the reaction never fires. Why, and how do I fix it?",
+      "expected_output": "With a custom implementationClass, the author's class is the applied plugin, not the generated carrier that holds the @BindReaction; the descriptor reactions list alone won't bind. Fix: apply the generated carrier from GreetingPlugin's apply() — that binds the reactions AND keeps the descriptor's defaults/presets (which ride the carrier's @PluginDefaults and are read from applied carriers only). Self-annotating @BindReaction on GreetingPlugin fixes only the reaction and silently drops shipped defaults/presets — acceptable only for a plugin that ships neither.",
+      "expectations": [
+        "The answer explains the custom implementationClass means the author's class (not the generated carrier) is applied, so the descriptor's @BindReaction is on an unapplied carrier",
+        "It identifies the descriptor reactions list as therefore not binding in this case",
+        "The primary fix is to apply the generated carrier from the implementationClass plugin (binding reactions AND keeping descriptor defaults/presets)",
+        "If self-annotation is mentioned, it is flagged as reactions-only — shipped defaults/presets are silently dropped, so it is safe only for a plugin shipping neither",
+        "It does not claim the reactions list is generally broken"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "I'm writing my greeting reaction in Kotlin with the declarative setup (declarativePluginsKotlin). My plugin build fails resolving kotlin-stdlib. What's missing?",
+      "expected_output": "The settings must declare build-wide repositories: dependencyResolutionManagement { repositories [:mavenCentral] } in settings.gradle.xdl — neither Kotlin toolchain configures repositories, and kotlin-stdlib plus the compiler's own artifacts resolve from a real repository. Repositories are always settings-level; the project types expose no repository surface.",
+      "expectations": [
+        "The answer adds dependencyResolutionManagement { repositories [:mavenCentral] } to settings.gradle.xdl",
+        "It does NOT suggest a repositories property on the declarativePluginsKotlin root (the project types expose no repository surface)",
+        "It attributes the failure to kotlin-stdlib (and Kotlin toolchain artifact) resolution needing a repository",
+        "It does not suggest adding an explicit xdl-gradle-api dependency (gradleApi covers org.gradle.api.xdl.*)"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "In my reaction's on(...) method, how do I read the 'greeting' value off the GreetingApp facade?",
+      "expected_output": "greeting is a leaf, so the facade accessor is a bare method greeting() returning Provider<String>; read it with data.greeting().get().",
+      "expectations": [
+        "The answer uses the bare accessor data.greeting() (not getGreeting())",
+        "It notes the accessor returns a Provider<String>",
+        "It resolves the value with .get() (e.g. data.greeting().get())"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "Does a reaction bound to my Linting extension fire even when a build doesn't include a linting { } block?",
+      "expected_output": "No — an extension reaction fires only when that extension block is activated in the config; an unactivated extension never dispatches.",
+      "expectations": [
+        "The answer says no: an extension reaction fires only when the extension block is activated",
+        "It distinguishes this from a root reaction (which fires for the root)",
+        "It does not claim the reaction fires always with absent/empty providers"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "My plugin's carrier is a Plugin<Settings>. Can a reaction that reacts to my GreetingApp root run against each Project, or does it have to run in Settings context because the carrier is a settings plugin?",
+      "expected_output": "It runs in Project context. The carrier being Plugin<Settings> scopes WHEN reactions are live (the plugin is applied at settings time); the context type C in Reaction<GreetingApp, Project> decides WHERE each runs. So Reaction<GreetingApp, Project> runs once per project, independent of the carrier type.",
+      "expectations": [
+        "The answer says the reaction runs in Project context (once per project), not Settings",
+        "It explains the carrier type (Plugin<Settings>) scopes when reactions are live, while C decides the context each runs in",
+        "It does not conflate the carrier type with the reaction's context type C"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "I edited my plugin's .xdls to add a property, but a build.gradle.xdl that uses the root still reports the root unresolved. How should I check and fix this?",
+      "expected_output": "Editing a plugin's .xdls schema in a source directory is live — the server reads it with no re-sync, so the schema edit itself is not the cause (and adding a property doesn't change whether the block name resolves). Check the two usual causes of 'unknown root': (a) validate with --root <build-dir> (a mis-inferred root looks identical), and (b) make sure a manifest exists that includes this plugin — if the build was never synced, run xdl-gradle-sync sync <build-dir>. Validate with xdl-lsp-client validate --root <build-dir> <file> before any full Gradle build.",
+      "expectations": [
+        "The answer does NOT claim that editing the .xdls schema stales the manifest or requires a re-sync (schema content in source dirs is read live)",
+        "It uses the LSP client to validate first (before a full Gradle build), passing --root <build-dir>",
+        "It checks that a manifest exists for the build (sync if the build was never synced) rather than blaming the schema edit",
+        "It does not jump straight to running a full ./gradlew build to check validity"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "I want my plugin com.example.greeting to ship a ready-made preset 'friendlyGreeting' that consumers can drop into a build script to get greeting \"Hello there\". Where does it go and what does it look like?",
+      "expected_output": "It goes in the plugin descriptor (com.example.greeting.xdl) as a presets entry beside defaults: plugin { presets [ friendlyGreeting: greetingApp { greeting \"Hello there\" } ] }. The head greetingApp is the concrete project root block name. A consuming build invokes friendlyGreeting {} at head position; the plugin must be applied for the preset to be visible. The preset is configuration-only (no facade/reaction), and its name is API — renaming it breaks consumers who invoke it.",
+      "expectations": [
+        "It puts the preset in the <plugin-id>.xdl descriptor's presets [ … ] list (a [String: default] map), not the .xdls schema",
+        "The entry form is name: Head { body } with a head naming a root/extension/record (here the root block name greetingApp) or another preset, never a trait",
+        "It says a consuming build opts in by invoking friendlyGreeting {}, and that this only works for builds that apply the plugin",
+        "It notes a preset is configuration-only (no facade/reaction) and its name is API (renaming breaks consumers)"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "My plugin schema declares a record property named 'for' and a record type named 'record' (XDLS accepts both). What does the generated facade look like, and how do I read that property in a reaction?",
+      "expected_output": "Codegen escapes every xdls name Java cannot spell by appending an underscore (and appends one to a name that already ends in '_', so the mapping stays injective): the property reads as data.for_().get() and the type generates public interface record_ in record_.java. Only the Java identifier changes — the xdl name stays verbatim in the schema, in any .gradle.xdl, and wherever data is addressed (node.field(\"for\"), a union's case \"record\" label). A package segment is validated rather than escaped: package for.type fails xdlCodegen outright.",
+      "expectations": [
+        "The accessor is data.for_() (one trailing underscore), read as a Provider with .get()",
+        "The type 'record' generates interface record_, in a file named record_.java",
+        "It states the escape affects the Java identifier only — the xdl name is unchanged in the schema, in config, and in node keys / union branch labels",
+        "It does not claim 'for' or 'record' are illegal xdls names, and does not tell the author to rename them"
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "My greeting reaction is a nested Java class, com.example.greeting.Outer.Inner. Can I list it in the descriptor's reactions? And can I set implementationClass :my-plugin.GreetingPlugin (my plugin id has a dash in it)?",
+      "expected_output": "A ClassRef is a class's fully-qualified name as written in Java source (its canonical name, never a $ binary name), and tooling maps it directly — it never searches for the class. So the nested class IS bindable in reactions: codegen pastes it into @BindReaction(com.example.greeting.Outer.Inner.class) and javac resolves it. It would NOT work as implementationClass, which goes straight to Class.forName and so needs a top-level class, and editor Goto will not navigate to it (navigation maps to <source-root>/<package>/<Simple>.java). :my-plugin.GreetingPlugin is rejected outright: 'my-plugin' is not a Java identifier, so xdlCodegen fails with the error located in the .xdl — \"class reference ':my-plugin.GreetingPlugin' is not a valid Java class name: segment 'my-plugin' is not a Java identifier; a ClassRef is a class's fully-qualified name as written in Java source\" — and the editor flags it as you type. A Java keyword segment (:for.Foo) is rejected the same way. The dash in the plugin ID itself is fine; only the class name must be spellable in Java, so name the class com.example.greeting.GreetingPlugin.",
+      "expectations": [
+        "It states a ClassRef is the fully-qualified name as written in Java source, and that tooling maps it directly rather than searching for the class",
+        "It says the nested class works in reactions (javac resolves it in @BindReaction) but not as implementationClass (Class.forName needs a top-level class), and does not navigate in the editor",
+        "It rejects :my-plugin.GreetingPlugin as a located xdlCodegen error (and an editor diagnostic), naming the offending segment 'my-plugin'",
+        "It does not tell the author to rename the plugin ID — the dash is only a problem in the class name"
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "In my plugin schema I documented a record with `/// Part of a [GreetingApp]; see [GreetingApp.recipient] and the local [upper] flag.` Does anything happen to those brackets in the generated facade, and what if I name something that doesn't exist?",
+      "expected_output": "A bracketed name that RESOLVES is translated into a real javadoc link in JEP 467's two-part form: [GreetingApp][GreetingApp], [GreetingApp.recipient][GreetingApp#recipient()] and, for a property of the declaration being documented, [upper][#upper()]. The display half is your text verbatim, so an escaped Java name never leaks — a record declared `case` reads \"case\" and links to case_. Cross-package targets are fully qualified in the target half and no import is added. A name that resolves to nothing stays literal text (the `[` is escaped as \\[, exactly as before) and xdlCodegen logs one file:line:column warning; a doc reference never fails the build.",
+      "expectations": [
+        "It says a resolving reference becomes a javadoc link in the two-part form [display][target], with the display text kept as written",
+        "It gives the property forms: #prop() for a property of the declaration being documented, Decl#prop() for one elsewhere",
+        "It says an unresolved reference stays literal escaped text and produces a WARNING, not a build failure",
+        "It notes the Java-name escape applies to the target half only, so an escaped name never shows in the rendered text"
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "My plugin schema declares record Nested { label: String } and a root with both main: Nested and child: Nested?. What do the two generated accessors look like, and how do I read the optional one in a reaction?",
+      "expected_output": "main is the one shape in the whole facade surface returned DIRECT: Nested main(), no Provider jacket — the sub-facade a reaction walks and pattern-matches into. child is optional, so it comes back as Provider<Nested> child() — not Optional<Nested>, and not a bare Nested. The Provider is the single absence channel every optional property uses whatever its type, so java.util.Optional appears in no generated facade. Read it through the Provider: data.child().getOrNull(), or data.child().map(c -> c.label().get()).getOrElse(\"\") when you only want a leaf out of it.",
+      "expectations": [
+        "The required record-typed property's accessor is Nested main() — direct, with no Provider jacket",
+        "The optional record-typed property's accessor is Provider<Nested> child(), NOT Optional<Nested> and not a bare Nested",
+        "It reads the optional one through the Provider (getOrNull() / map(...) / getOrElse(...)), not through Optional.isPresent()/get()",
+        "It states that a required record-typed property is the only direct accessor in the surface — everything else is a Provider<...>"
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "My plugin schema declares type Port = Int where it in 1..65535 and a root property port: Port. What does codegen emit for the alias, and how do I read the port number in a reaction?",
+      "expected_output": "The alias becomes a single-component Java record: public record Port(int value), with a from factory over the node. It is a VALUE, not a facade — no Facade marker, no nested Impl$. The component is the base primitive unboxed (int here; double, boolean, String for the other bases). A Port-typed property is an ordinary leaf, so the accessor is Provider<Port> port() and the number takes two steps to read: int p = data.port().get().value(). Equality, hashing and printing are the record's own — toString() is Port[value=8080], two Ports are equal iff their components are, and a Port never equals a Timeout however equal the number. Nothing re-validates the predicate in Java: a record's canonical constructor is public, so new Port(-1) compiles — the 1..65535 range is enforced when the configuration is validated, located at the offending line.",
+      "expectations": [
+        "The alias generates public record Port(int value) — a single-component Java record, not an interface",
+        "The property accessor is Provider<Port> port(), and reading the number takes both steps: data.port().get().value()",
+        "It gives the record's own equals/toString: toString() is Port[value=8080], and a Port never equals a different refinement carrying the same number",
+        "It says nothing re-validates the predicate in Java (new Port(-1) compiles) — the range is enforced when the configuration is validated",
+        "It does not describe the refinement as a facade or claim it implements a marker interface"
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "I want a logLevel property restricted to :trace, :debug and :log-all, and I'd like my reaction to switch on it exhaustively. How do I declare it in the schema, and what does codegen give me?",
+      "expected_output": "Declare it as a Symbol SET refinement — type LogLevel = Symbol where it in [:trace, :debug, :log-all] — and type the property with it (logLevel: LogLevel). A set predicate over a Symbol base is the one refinement shape codegen turns into a Java enum: public enum LogLevel { trace, debug, logAll; ... }, one constant per member in declaration order, with toString() answering the bare xdl symbol the constant stands for (\"log-all\", no leading colon) and static LogLevel from(ConfigurationNode) mapping it back — ONE argument, the node alone. It is a value, not a facade: no Facade marker, no nested Impl$, no Provider of its own. The property is an ordinary leaf, so the reaction reads LogLevel level = data.logLevel().get() and switches on the constant — exhaustive, no default needed. The two characters a Symbol allows that a Java identifier does not are mapped rather than refused (- camel-cases the letter after it, so :log-all is logAll; . becomes _), and a reserved member escapes (:for is for_), while toString() still returns what you wrote.",
+      "expectations": [
+        "The declaration is a Symbol SET refinement: type LogLevel = Symbol where it in [:trace, :debug, :log-all]",
+        "Codegen emits public enum LogLevel with one constant per member in declaration order — not a record and not a facade interface",
+        "The enum's factory takes the node alone: static LogLevel from(ConfigurationNode)",
+        "toString() answers the bare xdl symbol (\"log-all\", no leading colon), and :log-all spells the constant logAll",
+        "The reaction reads the leaf data.logLevel().get() and switches on the constant exhaustively (no default arm needed)"
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "My schema declares record Dep { on: String }, type Port = Int where it in 1..65535, and type Spec = String | [Bool] | Dep | Port, with a root property spec: Spec. What is the accessor, and how does a reaction handle each branch?",
+      "expected_output": "The accessor is Provider<Spec> spec() — a union-typed property is always a Provider<U>, required or optional, whatever the branches. Spec itself is public sealed interface Spec permits Spec.StringValue, Spec.ListValue, Dep, Port, and it carries no marker interface (Facade marks a reaction target, and a union is not one). A branch with no generated type of its own becomes a nested single-component RECORD inside the union: Spec.StringValue(String value) for the primitive branch and Spec.ListValue(List<Boolean> value) for the list branch (a map branch would be Spec.MapValue(Map<K, V> value)). The two branches that do have a type of their own are used as-is: Dep is its own facade (non-sealed interface Dep extends Facade, Spec — a record with no trait keeps the Facade marker, and non-sealed is what re-opens a type the sealed union permits) and Port is its own refinement record (record Port(int value) implements Spec) — neither gets a wrapper. So the reaction resolves the Provider first and then pattern-matches, the records destructuring: switch (data.spec().get()) { case Spec.StringValue(String s) -> ...; case Spec.ListValue(List<Boolean> bs) -> ...; case Dep d -> d.on().get(); case Port p -> p.value(); }. The generated from dispatches on node.resolvedBranch(), whose labels are the branch's own xdl name for a record or refinement (\"Dep\", \"Port\"), the kind name for a primitive (\"String\"), and the shape for a container (\"[]\" / \"[:]\").",
+      "expectations": [
+        "The accessor is Provider<Spec> spec() — a union-typed property is a Provider whether required or optional, whatever its branches",
+        "Spec is a sealed interface permitting its branches, and it carries no marker interface",
+        "The primitive and list branches become nested single-component records Spec.StringValue / Spec.ListValue (a map branch would be Spec.MapValue), each with one value() component",
+        "The Dep branch is Dep's own facade (non-sealed interface Dep extends Facade, Spec) and the Port branch is Port's own refinement record — neither is wrapped",
+        "The reaction resolves the Provider with .get() first and then switches / pattern-matches over the branches"
+      ]
+    },
+    {
+      "id": 20,
+      "prompt": "I'm hand-reading a sub-node inside a reaction. Some generated from factories take just the ConfigurationNode and some also want a ProviderFactory — what decides which, and which form can I pass to node.asList(...) as a method reference?",
+      "expected_output": "The arity is decided by what the generated type's contents REACH. A type whose contents reach no xdl record mints nothing lazy, so it needs no factory and its from takes the node alone: a refinement record (Port.from(node)), a Symbol set enum (LogLevel.from(node)), a union wrapper over primitives (Spec.ListValue.from(node)), and a union every one of whose branches is like that (Scalar.from(node)). Anything that reaches a record takes the pair from(ConfigurationNode, ProviderFactory): every constructible facade — root, extension and record (Dep.from(node, providers)) — plus a union with a record branch and a wrapper over records (a ListValue of [Dep]). A one-argument from IS a NodeMapper, so it passes as a method reference: node.asList(Port::from), node.asMap(ConfigurationNode::asString, LogLevel::from); a two-argument one needs a lambda closing over the factory: node.asList(n -> Dep.from(n, providers)). A TRAIT facade declares no from at all — it is a pure supertype, and a dispatch point carrying the trait is always constructed through its own type's from.",
+      "expectations": [
+        "The rule is what the generated type's contents reach: nothing reaching an xdl record means from(ConfigurationNode); reaching one means from(ConfigurationNode, ProviderFactory)",
+        "It names one-argument examples that are values — a refinement record, a Symbol set enum, a wrapper or union over primitives",
+        "It says every constructible facade (root / extension / record) takes the two-argument form, as does a union or wrapper that reaches a record",
+        "A one-argument from is usable as a NodeMapper method reference (Port::from), while a two-argument one needs a lambda closing over providers (n -> Dep.from(n, providers))",
+        "A trait facade declares no from at all"
+      ]
+    },
+    {
+      "id": 21,
+      "prompt": "My plugin's schema has `type Choice = Local | lib.Remote | Int`, where `Local` is a record in the same package and `Remote` is a record from a library schema I import. How do I match the branches in a reaction, and why does `Remote` look different from `Local`?",
+      "expected_output": "Choice is a sealed interface. `Local` lives in the union's own package and is generated in the same codegen run, so the union permits it directly and `Local` itself is a branch type (`non-sealed interface Local extends Facade, Choice` — `non-sealed` re-opens a type the sealed union permits, so the generated `Impl$` can implement it) — you match `case Local local`. `Remote` is not generated by this run into the union's own package — the test is *generated here*, not merely *same package*, so a library schema declaring the union's package is wrapped too — and a sealed interface can only permit subtypes in its own package (a library's facade was compiled in the library's build, which never heard of Choice), so the union carries it in a nested wrapper record `Choice.RemoteValue(Remote value)` — you match the wrapper and read `.value()` to get the `Remote` facade. `Int` is wrapped the same way, as `Choice.IntValue(int value)`. On Java 21+ a record pattern destructures the wrapper in place: `case Choice.RemoteValue(var remote) -> ...`; on the Java 17 floor use `instanceof Choice.RemoteValue w` and `w.value()`. The property is read as `data.choice().get()` (a union-typed property is always a Provider), and the runtime labels are unchanged xdl names — the wrapper is a Java shape, not a different branch.",
+      "expectations": [
+        "Local is permitted directly (it is in the union's own package), so it is matched by its own facade type",
+        "Remote is not generated by this run into the union's own package, so it is carried by a nested wrapper record Choice.RemoteValue holding the Remote facade",
+        "The reason given is Java's sealed/permits same-package rule (and that a library facade is compiled in another build)",
+        "Reading the wrapped branch goes through value(), or a Java 21 record pattern `case Choice.RemoteValue(var remote)`",
+        "The union-typed property is read as data.choice().get() — a Provider — not as a direct accessor",
+        "It does not claim Local's `extends` list is just the union: a record with no trait keeps the Facade marker, and the `non-sealed` modifier is what re-opens it"
+      ]
+    },
+    {
+      "id": 22,
+      "prompt": "I opened a generated facade in build/generated and the impl is full of names like node$, providers$, recipient$ and recipient$Value. Is that something I have to care about, and can a name in my schema clash with one?",
+      "expected_output": "No, and no. Every name a generated body mints carries a `$` suffix: the `from` factory's parameters (`node$`, `providers$`), the nested implementation class itself (`Impl$`), its private fields (`recipient$`), the detached locals it extracts into (`recipient$Value`) and the element-extractor lambdas (`n$`). It is impl-side only — the accessors (`recipient()`, `for_()`), the interface and record names, the union wrapper records, the enum constants and the xdl data keys (`node$.field(\"for\")`) are exactly what they were, and a parameter name is not part of a Java signature while the fields and the implementation class's constructor are private, so nothing you write against the facade sees it. The reason is Java's obscuring rule: in an expression a simple name that could be a variable or a type reads as the variable, so without the suffix a schema type named `node`, `providers`, `n` or `dep` would be swallowed by the generator's own variable of that name — a property `dep: dep` would emit `this.dep = dep.from(...)`, where `dep` reads as the field. An xdls identifier is [a-zA-Z_][a-zA-Z0-9_]* and cannot contain a `$`, so the suffix makes the clash impossible by construction — there is no name you can choose that collides, and a schema type named `Impl` keeps its name for the same reason. The one name without the suffix is a value record's component, which stays `value` because `value()` is the accessor you call on a refinement record or a union wrapper — and a schema type of your own named `value` is fine too: the one place it would be shadowed, a wrapper's extraction, is generated onto the enclosing union instead (`ListValue$extract`), so nothing is renamed and nothing is refused.",
+      "expectations": [
+        "The `$` names are generator-internal: `from` parameters, impl fields, detached locals and extractor lambdas",
+        "Nothing in the public surface moved — accessors, type names, enum constants and xdl data keys are unchanged",
+        "The reason is Java's obscuring rule (a variable wins over a same-named type in an expression), which a legal lowercase schema type name would otherwise trigger",
+        "An xdls identifier cannot contain `$`, so a schema name can never collide with a generated variable",
+        "The exception is a value record's `value` component, which keeps its plain name because `value()` is public API — and a schema type named `value` still works, its wrapper's extraction being hoisted onto the union"
+      ]
+    },
+    {
+      "id": 23,
+      "prompt": "xdlCodegen just failed on my plugin schema with two errors I don't understand: one says a union 'RecValue' carries its branch 'Rec' in a nested record named 'RecValue', which repeats the union's own Java name; the other says 'IntValue.Provider' cannot be spelled from 'UU' because its first segment 'IntValue' names the nested record that union carries its 'Int' branch in. My schemas look legal. What is going on and how do I fix them?",
+      "expected_output": "Both are codegen refusing to emit Java that would not compile or would bind to the wrong type, and both are located at the schema text that owns the name. The first: a branch the union cannot permit is carried in a nested record named after the branch's LABEL plus 'Value', so the 'Rec' branch of a union called 'RecValue' wants a member type 'RecValue' inside 'RecValue' — Java forbids a member type from repeating its enclosing type's name. Rename the union, or rename the type the branch names. The second is Java's name-resolution rule: when the generator has to spell a type fully qualified, Java reads the leftmost segment as a TYPE of that name if one is in scope and only then as a package (JLS 6.5.2), and a qualified name is the longest spelling there is, so nothing reaches past it. Four things can hold a simple name in a generated file — a union's own wrapper record, a wrapper inherited from a union a branch extends, a top-level type of the file's own package, and an imported type — and a package whose first segment matches any of them is refused. The message names the captor and what you can actually rename: your own type or your package segment when both are yours, your type alone when the package is Gradle's or the JDK's, and the package segment alone when the captor's name is fixed by the language ('IntValue', 'ListValue', 'MapValue'). Here, rename the package segment 'IntValue', or rename the type the union's 'Provider' branch names. Note what is NOT on that list: the implementation class every constructible facade nests is 'Impl$', a name no schema can spell, so a package named 'Impl' (or a schema type named 'Impl') is entirely ordinary. Neither is a bug in your schema as a language artifact — both schemas are legal XDL — and neither has a silent fallback, which is the point: the alternative was emitting Java that mis-binds.",
+      "expectations": [
+        "It explains that both are codegen-only refusals of legal schemas — Java cannot express them — and both are located at the offending schema text",
+        "The wrapper case: a nested record may not repeat its enclosing type's name; the fix is renaming the union or the type the branch names",
+        "The capture case: Java resolves a qualified name left to right and a type in scope wins over the package, so no longer spelling reaches past a captured first segment",
+        "It names the kinds of captor (a union's own or inherited wrapper record, a same-package type, an imported type) rather than treating 'IntValue' as a one-off",
+        "It gives the actionable fix the message gives — rename the package segment here — and does not suggest codegen should have silently worked around it"
+      ]
+    },
+    {
+      "id": 24,
+      "prompt": "My plugin schema declares `package xdl.generated.plugins` with a `record MyPlugin { ... }` in it, and my plugin id is 'my'. Codegen says the facade for 'MyPlugin' would be written where a generated plugin carrier already is. Why does that package matter?",
+      "expected_output": "xdl.generated.plugins is where codegen writes the generated Plugin<Settings> CARRIER for each '<plugin-id>.xdl' descriptor — the class that ships your reaction bindings, defaults and presets. A carrier's name comes from the plugin id, which the descriptor's filename fixes, so the carrier cannot be renamed out of the way; your record can. The reservation is on the PATH, not the package: codegen refuses only the declaration whose facade would land on the same file, so other types in that package still generate. Declare 'MyPlugin' in another package (your own plugin's package is the natural home). This is a hard error rather than a silent overwrite on purpose — the two outputs used to be merged with the carrier last, so the facade simply vanished while the build still counted it, and nothing said so.",
+      "expectations": [
+        "It identifies xdl.generated.plugins as the package codegen writes each plugin's generated carrier into",
+        "It says the carrier's name is the plugin id's (fixed by the descriptor filename) so the carrier cannot move — the schema type must",
+        "The fix is to declare the type in another package",
+        "It notes the reservation is on the specific output path, so unrelated types in that package still generate"
+      ]
+    },
+    {
+      "id": 25,
+      "prompt": "My plugin schema declares `root MySettings { settings { level: String? } }` so users can write their plugin config under a familiar name, but `xdlCodegen` fails at the `settings` line. Why is that refused when the schema itself is valid XDL?",
+      "expected_output": "`settings` is the Gradle bootstrap's own block name (`xdl.gradle.bootstrap.Settings`), and `plugin` likewise heads every plugin descriptor. The language allows two roots to share a block name, but a shared one is poisoned: the bare head no longer names either root, so every consuming build's `settings { … }` script (and every descriptor's `plugin { … }`) would become an `ambiguous root` error the moment your plugin reached its classpath — a fix (qualifying those heads) its authors would have to make, not you. So codegen refuses it at your root's block name: `block name 'settings' is the Gradle bootstrap's ('xdl.gradle.bootstrap.Settings'); every consuming build writes it, so a plugin root must choose another block name`. Rename the block name block (e.g. `mySettings { … }`); if you wanted a block INSIDE the settings script, declare `extension X for Settings` instead. More generally, pick a block name no other applied plugin's root uses, since any shared block name makes consumers qualify their build-script heads.",
+      "expectations": [
+        "It identifies `settings` (and `plugin`) as the Gradle bootstrap's block names that every consuming build writes bare",
+        "It explains that sharing a block name would make the bare head ambiguous in every consuming build, which only codegen can prevent",
+        "The fix is to choose another block name — or `extension X for Settings` for a block inside the settings script"
+      ]
+    },
+    {
+      "id": 26,
+      "prompt": "My com.example.greeting plugin's descriptor ships `defaults [ greetingApp { greeting \"Hi\" } ]`. A consumer reports their settings now fail with \"ambiguous target 'greetingApp' in a defaults rule; it matches com.example.greeting.GreetingApp, org.other.GreetingApp — qualify the name to disambiguate\" after they applied a second plugin. What should I change in my descriptor?",
+      "expected_output": "A shipped rule is resolved in the CONSUMER's schema universe, not yours, so a bare head matches every declaration of that name their build holds — here another plugin's root with the same block name. They cannot edit your rule, and the error fails their settings evaluation. Qualify that head by its DECLARED name: `defaults [ com.example.greeting.GreetingApp { greeting \"Hi\" } ]`. A qualified rule head resolves absolutely by declared name, so it cannot become ambiguous, whatever else the consumer applies (the same goes for a preset's head). Qualify by the TYPE name, not the block name: `com.example.greeting.greetingApp { … }` at a rule head is an unknown target whose did-you-mean is `com.example.greeting.GreetingApp` — the qualified block name is only the spelling of a build script's top-level head. Separately, the consumer's own `greetingApp { … }` build scripts are now ambiguous too and must be written `com.example.greeting.greetingApp { … }`; a block name other plugins don't use avoids that.",
+      "expectations": [
+        "It explains that shipped rules resolve in the consumer's universe, where a bare head can match another plugin's declaration",
+        "The fix heads the rule by declared qualified name: `com.example.greeting.GreetingApp { greeting \"Hi\" }`",
+        "It does not qualify the rule head by the block name (`com.example.greeting.greetingApp`), which is not a rule-head spelling"
+      ]
+    },
+    {
+      "id": 27,
+      "tooling": true,
+      "prompt": "Set up a brand-new plugin project 'com.example.greeting' in this empty directory, ready to build, with a GreetingApp root and one Java reaction.",
+      "expected_output": "The skill scaffolds the declarative pair (settings.gradle.xdl applying declarative-plugins + build.gradle.xdl with declarativePlugins { }), the .xdls schema, the com.example.greeting.xdl descriptor and the reaction class, AND generates a wrapper pinned to the latest xdl-enabled Gradle distribution: it reads the current version <V> from the 'Use the Gradle distribution' section of https://gradle.github.io/xdcl-starter-kit/downloads.html, writes the comment-only settings.gradle marker stub (kept in place), and runs `gradle wrapper --gradle-version <V> --gradle-distribution-sha256-sum <sha>` (sha from the zip's .sha256 sidecar on services.gradle.org; any gradle on PATH) and then the same wrapper task a second time via ./gradlew (the first run writes the stock Gradle's scripts/jar; the second lets the pinned distribution write its own), all before the first sync/build, then runs the sync -> validate -> build runbook.",
+      "expectations": [
+        "It generates a wrapper as part of scaffolding the new plugin project, not as an afterthought the user must request",
+        "It looks up the current distribution version in the 'Use the Gradle distribution' section of https://gradle.github.io/xdcl-starter-kit/downloads.html, not dist.xdcl.org and not by guessing a version; if the page is unreachable it tells the user and skips wrapper generation rather than inventing a version",
+        "The wrapper command uses --gradle-version <V> AND pins --gradle-distribution-sha256-sum with the bare hash from https://services.gradle.org/distributions-snapshots/gradle-<V>-bin.zip.sha256 (same <V> for both)",
+        "It runs the wrapper task a SECOND time through the freshly written ./gradlew (same flags): the first run only records the version and writes the stock Gradle's wrapper scripts/jar, so a single run is incomplete",
+        "It writes a comment-only settings.gradle marker stub before running gradle wrapper and KEEPS it (it never shadows settings.gradle.xdl), rather than improvising scratch-dir workarounds or deleting the stub",
+        "If no gradle is on PATH it tells the user the exact `gradle wrapper ...` command to run and continues without a wrapper, rather than hand-writing wrapper files or failing the whole task",
+        "Wrapper generation happens before the first sync/build, and the sync -> LSP validate -> gradle build runbook still runs afterwards"
+      ]
+    }
+  ]
+}

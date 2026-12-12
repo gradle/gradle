@@ -1,0 +1,127 @@
+# See `checkBootstrapBlockNamesAreFree` in `Codegen.kt`.
+#
+# Every scenario sets `bootstrap: true`, for the roots that the refusal and `PluginDescriptor.host` read.
+
+- name: a source-set root whose block name is 'settings' is refused at its block name
+  bootstrap: true
+  schema: |
+    package com.acme.demo
+
+    root DemoSettings {
+      settings {
+        level: String?
+      }
+    }
+  errors: |
+    schema.xdls:4:3:block name 'settings' is the Gradle bootstrap's ('xdl.gradle.bootstrap.Settings'); every consuming build writes it, so a plugin root must choose another block name
+
+- name: a source-set root whose block name is 'plugin' is refused before the plugin's own descriptor is read
+  bootstrap: true
+  schema: |
+    package com.acme.demo
+
+    root Demo {
+      plugin {
+        level: String?
+      }
+    }
+  configs:
+    com.acme.demo.xdl: |
+      plugin {
+        displayName "Demo"
+      }
+  errors: |
+    schema.xdls:4:3:block name 'plugin' is the Gradle bootstrap's ('xdl.gradle.bootstrap.PluginDescriptor'); every consuming build writes it, so a plugin root must choose another block name
+
+- name: a dependency's root whose block name is 'plugin' makes the bare descriptor head ambiguous
+  # `importedSchemas` stands for a jar built elsewhere, which this codegen would refuse. The error is that of
+  # `docs/specs/root-block-names.md` §4.2.
+  bootstrap: true
+  schema: |
+    package com.acme.demo
+
+    record Marker {
+      note: String?
+    }
+  importedSchemas:
+    dep.xdls: |
+      package dep
+
+      root X {
+        plugin {
+          x: Int?
+        }
+      }
+  configs:
+    com.acme.demo.xdl: |
+      plugin {
+        displayName "Demo"
+      }
+  errors: |
+    com.acme.demo.xdl:1:1:ambiguous block name 'plugin': 'dep.X' (at dep.xdls:4:3) and 'xdl.gradle.bootstrap.PluginDescriptor' (at settings-bootstrap.xdls:109:3) both declare this block name; qualify it as 'dep.plugin' or 'xdl.gradle.bootstrap.plugin'
+
+- name: a qualified descriptor head composes a dependency's bare-headed descriptor under the shared block name
+  # See `PluginDescriptor.host`. A descriptor with `reactions` under the qualified head is tested in
+  # `ClassRefValidationSpec`.
+  bootstrap: true
+  prebuiltImports: true
+  schema: |
+    package com.acme.demo
+
+    record Marker {
+      note: String?
+    }
+  importedSchemas:
+    dep.xdls: |
+      package dep
+
+      root X {
+        plugin {
+          x: Int?
+        }
+      }
+
+      root JavaLibrary {
+        javaLib {
+          name: String
+        }
+      }
+
+      extension Audit for JavaLibrary {
+        audit {
+          enabled: Bool = true
+        }
+      }
+  dependencyDescriptors:
+    dep.audit: |
+      plugin {
+        presets [
+          shared: audit { enabled true }
+        ]
+      }
+  configs:
+    com.acme.demo.xdl: |
+      xdl.gradle.bootstrap.plugin {
+        plugins ["dep.audit"]
+        presets [
+          mine: javaLib {
+            name "app"
+            shared {}
+          }
+        ]
+      }
+  warnings: []
+  java:
+    xdl/generated/plugins/ComAcmeDemoPlugin.java: |
+      package xdl.generated.plugins;
+
+      @org.gradle.api.xdl.PluginDefaults(
+          pluginId = "com.acme.demo",
+          defaults = "",
+          presets = "presets [\n    mine: javaLib {\n      name \"app\"\n      shared {}\n    }\n  ]",
+          dependsOn = {"dep.audit"}
+      )
+      public class ComAcmeDemoPlugin implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings> {
+          @Override
+          public void apply(org.gradle.api.initialization.Settings settings) {}
+      }

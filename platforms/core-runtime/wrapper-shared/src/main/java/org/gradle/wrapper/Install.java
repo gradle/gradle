@@ -305,11 +305,27 @@ public class Install {
         return dirs;
     }
 
+    /**
+     * Makes the programs of the distribution executable: {@code bin/gradle}, and the start scripts of the
+     * {@code tools/bin} directory, which editors and agents run. The unzip keeps no permission of an entry.
+     */
     private void setExecutablePermissions(File gradleHome) {
         if (isWindows()) {
             return;
         }
-        File gradleCommand = new File(gradleHome, "bin/gradle");
+        setExecutablePermission(new File(gradleHome, "bin/gradle"));
+        File[] tools = new File(gradleHome, "tools/bin").listFiles();
+        if (tools != null) {
+            for (File tool : tools) {
+                // A `.bat` file is the start script for Windows, which no other system runs.
+                if (tool.isFile() && !tool.getName().endsWith(".bat")) {
+                    setExecutablePermission(tool);
+                }
+            }
+        }
+    }
+
+    private void setExecutablePermission(File gradleCommand) {
         String errorMessage = null;
         try {
             ProcessBuilder pb = new ProcessBuilder("chmod", "755", gradleCommand.getCanonicalPath());

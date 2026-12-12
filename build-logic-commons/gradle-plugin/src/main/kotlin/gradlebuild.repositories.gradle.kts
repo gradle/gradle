@@ -26,7 +26,7 @@ repositories {
     // The helper applies its own content filter, so this repository is only ever
     // consulted for those two groups.
     googleApisJs()
-    maven {
+    val gradlePublicRepository = maven {
         name = "Gradle public repository"
         url = uri("https://repo.gradle.org/gradle/public")
         content {
@@ -39,6 +39,14 @@ repositories {
             includeModuleByRegex("org\\.gradle\\.buildtool\\.internal", "configuration-cache-report(-jvm|-fixtures)?")
             includeModule("org.gradle.buildtool.internal", "gradle-ide-starter")
             includeModule("org.gradle.buildtool.internal", "gradle-ide-starter-scenarios")
+        }
+    }
+    // The XDL toolkit: the Gradle public repository is the only source of its group,
+    // so no other repository is asked for it.
+    exclusiveContent {
+        forRepositories(gradlePublicRepository)
+        filter {
+            includeGroup("org.gradle.xdl")
         }
     }
     google {

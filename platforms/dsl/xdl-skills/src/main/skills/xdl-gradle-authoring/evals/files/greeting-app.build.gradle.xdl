@@ -1,0 +1,4 @@
+greetingApp {
+  recipient "world"
+  greeting "Hi"
+}
