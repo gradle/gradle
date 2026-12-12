@@ -302,10 +302,28 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         }
         if (finalizedPlan == null) {
             dependencyResolver.clear();
+            filterExcludedTasksInOtherBuilds();
             // Should make an immutable copy of the contents to pass to the finalized plan and also to use in this instance
             finalizedPlan = new DefaultFinalizedExecutionPlan(displayName, ordinalNodeAccess, outputHierarchy, destroyableHierarchy, lockCoordinator, scheduledNodes, continueOnFailure, continueOnVerificationFailure, this, completionHandler);
         }
         return finalizedPlan;
+    }
+
+    private void filterExcludedTasksInOtherBuilds() {
+        // A task reference can be scheduled before the owning build applies its task filters.
+        // Once all builds have populated their graphs, exclude the reference as well so that
+        // dependents can run and the configuration cache doesn't store an edge to a missing task.
+        boolean removed = nodeMapping.removeIf(node -> {
+            if (node instanceof TaskInAnotherBuild && ((TaskInAnotherBuild) node).getTargetNode().isFiltered()) {
+                node.filtered();
+                filteredNodes.add(node);
+                return true;
+            }
+            return false;
+        });
+        if (removed) {
+            scheduledNodes = scheduledNodes.stream().filter(node -> !node.isFiltered()).collect(ImmutableList.toImmutableList());
+        }
     }
 
     @Override
