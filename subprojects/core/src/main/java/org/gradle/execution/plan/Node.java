@@ -357,6 +357,10 @@ public abstract class Node {
         this.index = index;
     }
 
+    boolean isFiltered() {
+        return filtered;
+    }
+
     /**
      * Mark this node as filtered from the current plan. The node will be considered complete and successful.
      */
@@ -364,6 +368,8 @@ public abstract class Node {
         if (isCannotRunInAnyPlan()) {
             return;
         }
+        // A reference to a task in another build may already have been required.
+        state = ExecutionState.NOT_SCHEDULED;
         filtered = true;
     }
 
