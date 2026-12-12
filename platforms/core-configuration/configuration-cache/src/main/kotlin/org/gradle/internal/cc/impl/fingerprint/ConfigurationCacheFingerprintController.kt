@@ -114,7 +114,7 @@ class ConfigurationCacheFingerprintController internal constructor(
         }
 
     private
-    fun fingerprintOf(fileCollection: FileCollectionInternal, directorySensitivity: DirectorySensitivity): HashCode {
+    fun fileCollectionFingerprint(fileCollection: FileCollectionInternal, directorySensitivity: DirectorySensitivity): HashCode {
         val snapshot = fileCollectionSnapshotter.snapshot(fileCollection)
         return fileCollectionFingerprinters.getValue(directorySensitivity).fingerprint(snapshot, null).hash
     }
@@ -438,7 +438,7 @@ class ConfigurationCacheFingerprintController internal constructor(
             inputFileCheckerHost.displayNameOf(file)
 
         override fun fingerprintOf(fileCollection: FileCollectionInternal, directorySensitivity: DirectorySensitivity): HashCode =
-            this@ConfigurationCacheFingerprintController.fingerprintOf(fileCollection, directorySensitivity)
+            fileCollectionFingerprint(fileCollection, directorySensitivity)
 
         override fun reportInput(input: PropertyProblem) =
             report.onInput(input)
@@ -502,7 +502,7 @@ class ConfigurationCacheFingerprintController internal constructor(
             directoryChildrenNamesHash(file)
 
         override fun fingerprintOf(fileCollection: FileCollectionInternal, directorySensitivity: DirectorySensitivity): HashCode =
-            this@ConfigurationCacheFingerprintController.fingerprintOf(fileCollection, directorySensitivity)
+            fileCollectionFingerprint(fileCollection, directorySensitivity)
 
         override fun instantiateValueSourceOf(obtainedValue: ObtainedValue) =
             (host.valueSourceProviderFactory as DefaultValueSourceProviderFactory).instantiateValueSource(
