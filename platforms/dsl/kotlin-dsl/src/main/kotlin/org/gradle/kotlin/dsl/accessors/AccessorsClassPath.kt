@@ -721,7 +721,13 @@ fun hashCodeFor(schema: TypedProjectSchema): HashCode = Hashing.newHasher().run 
 private
 fun Hasher.putConfigurationEntries(configurations: List<ConfigurationEntry<String>>) {
     putInt(configurations.size)
-    configurations.sortedBy { it.target }.forEach { putString(it.target) }
+    configurations.sortedBy { it.target }.forEach {
+        putString(it.target)
+        putInt(it.dependencyDeclarationAlternatives.size)
+        it.dependencyDeclarationAlternatives.forEach(::putString)
+        putBoolean(it.isDeclarable)
+        putBoolean(it.isDeprecatedForDeclaration)
+    }
 }
 
 

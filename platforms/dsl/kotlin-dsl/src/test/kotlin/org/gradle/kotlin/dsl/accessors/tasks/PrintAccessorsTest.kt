@@ -51,7 +51,7 @@ class PrintAccessorsTest {
                 ),
                 configurations = listOf(
                     ConfigurationEntry("api"),
-                    ConfigurationEntry("compile", listOf("api", "implementation"))
+                    ConfigurationEntry("compile", listOf("api", "implementation"), isDeprecatedForDeclaration = true)
                 ),
                 containerElements = listOf(
                     entry<SourceSetContainer, SourceSet>("main")
