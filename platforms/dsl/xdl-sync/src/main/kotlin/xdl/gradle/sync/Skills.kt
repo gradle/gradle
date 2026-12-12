@@ -19,9 +19,12 @@ package xdl.gradle.sync
 import java.io.File
 import java.io.IOException
 import java.nio.file.FileSystemException
+import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 
 /**
  * The failure of a `skills` run that makes no change to the project: an absent or empty source, or a source that
@@ -140,7 +143,8 @@ internal fun performSkills(
 
 /**
  * Deletes whatever is at [path] — a symbolic link (the link, not its target), a regular file, or a directory and its
- * contents — and returns whether anything was there. A broken symbolic link counts as present.
+ * contents — and returns whether anything was there. A broken symbolic link counts as present. A link inside the
+ * directory is deleted, not followed.
  */
 private fun deleteIfPresent(path: Path): Boolean {
     if (Files.isSymbolicLink(path)) {
@@ -149,7 +153,19 @@ private fun deleteIfPresent(path: Path): Boolean {
     }
     if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return false
     if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
-        path.toFile().deleteRecursively()
+        // Unlike File.deleteRecursively, which descends into a linked directory, the walk visits a link as a file.
+        Files.walkFileTree(path, object : SimpleFileVisitor<Path>() {
+            override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                Files.delete(file)
+                return FileVisitResult.CONTINUE
+            }
+
+            override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+                if (exc != null) throw exc
+                Files.delete(dir)
+                return FileVisitResult.CONTINUE
+            }
+        })
     } else {
         Files.delete(path)
     }

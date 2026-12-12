@@ -25,6 +25,7 @@ import io.kotest.matchers.string.shouldContain
 import java.io.File
 import java.nio.file.FileSystemException
 import java.nio.file.Files
+import java.nio.file.LinkOption
 
 /**
  * The `skills` command: it installs the raw skills of a Gradle installation's `tools/skills` into a project's
@@ -89,6 +90,20 @@ class SkillsSpec : FunSpec({
         File(project, ".agents/skills/xdl-authoring/STALE.md").exists() shouldBe false
         File(project, ".agents/skills/xdl-authoring/SKILL.md").isFile shouldBe true
         out.toString() shouldContain "1 removed"
+    }
+
+    test("removing a managed skill deletes a link inside it, and not the link's target") {
+        val install = installWith("xdl-authoring")
+        val project = tempdir()
+        val outside = File(tempdir(), "shared").apply { mkdirs() }
+        File(outside, "keep.txt").writeText("keep")
+        val managed = File(project, ".agents/skills/xdl-authoring").apply { mkdirs() }
+        Files.createSymbolicLink(File(managed, "shared").toPath(), outside.toPath())
+
+        runSkills(project, install) shouldBe 0
+
+        File(outside, "keep.txt").readText() shouldBe "keep"
+        Files.exists(File(managed, "shared").toPath(), LinkOption.NOFOLLOW_LINKS) shouldBe false
     }
 
     test("a steady-state reinstall removes each managed name before copying it back") {
