@@ -26,12 +26,12 @@ this README, for the full design, and the table below for the projects.
 
 ## The XDL repository
 
-The XDL toolkit lives in the XDL repository, which the POMs of its published modules name
-`gradle/xdcl`: the two languages, specified in its root `README.md`, the modules that this build takes as
-the `org.gradle.xdl` libraries of `gradle/dependency-management/distribution.versions.toml`, the
-language server and the specifications of the toolkit. How this build takes the libraries is
-`gradle-scripting-language.md` §8, "The source of the `org.gradle.xdl` modules". These documents
-and the comments of the XDL projects of this build point into that repository in these forms:
+The XDL toolkit lives in the XDL repository, `gradle/xdl`: the two languages, specified in its root
+`README.md`, the modules that this build takes as the `org.gradle.xdl` libraries of
+`gradle/dependency-management/distribution.versions.toml`, the language server and the
+specifications of the toolkit. How this build takes the libraries is `gradle-scripting-language.md`
+§8, "The source of the `org.gradle.xdl` modules". These documents and the comments of the XDL
+projects of this build point into that repository in these forms:
 
 - A path that starts with `docs/specs/` is a specification of the XDL repository. This repository
   has no `docs/specs/`.

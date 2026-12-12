@@ -385,7 +385,7 @@ A change in the XDL repository reaches a build from the published modules throug
 **Building against an XDL checkout.** A build of this repository can take the toolkit from a checkout of the XDL repository, to try a change of the XDL repository before it is published. The build includes the checkout with `--include-build`, and needs no settings code:
 
 ```shell
-./gradlew --include-build ../xdcl :xdl-integ-tests:checkXdlStableContractCoverage :xdl-runtime:test
+./gradlew --include-build ../xdl :xdl-integ-tests:checkXdlStableContractCoverage :xdl-runtime:test
 ```
 
 ✅ The project of each published module of the XDL repository has the group `org.gradle.xdl` and its artifact id as its name, so Gradle substitutes the project for the module. A library of the catalog then resolves to a project, at the version of the checkout, and its strict version does not apply. A multiplatform module gives the variant of its `jvm` target. `XdlTargetJvmVersionRule` does not apply to a project. Instead, an included XDL build advertises JVM 8 on its JVM variants (XDL's `buildSrc/src/main/kotlin/XdlCoordinates.kt`), so the classpaths of the Java 8 modules resolve. `checkXdlStableContractCoverage` reads the jars of the projects as its providers, and its report names a multiplatform module without `-jvm`, such as `org.gradle.xdl:xdl-eval`. The invocation needs no other flag:

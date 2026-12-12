@@ -166,7 +166,7 @@ abstract class CheckXdlStableContractCoverage : DefaultTask() {
         const val ENTRY_POINT_CLASS = "xdl.stablecontract.StableContractFiles"
         const val ENTRY_POINT_METHOD = "analyzeCoverage"
 
-        const val CLOSING_LINE = "The annotations are in the XDL repository (gradle/xdcl): write or remove them there by the policy of its " +
+        const val CLOSING_LINE = "The annotations are in the XDL repository (gradle/xdl): write or remove them there by the policy of its " +
             "docs/specs/stable-contract.md §4, run ./gradlew updateStableContract there, and bring the new XDL version here."
     }
 }
