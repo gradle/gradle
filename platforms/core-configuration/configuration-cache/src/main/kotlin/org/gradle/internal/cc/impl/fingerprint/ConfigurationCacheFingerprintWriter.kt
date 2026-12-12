@@ -313,6 +313,15 @@ class ConfigurationCacheFingerprintWriter(
     private
     fun isExecutingWork() = workExecutionTracker.isExecutingTaskOrTransformAction
 
+    /**
+     * Files that are read as part of the task actions are ignored. These should really be task
+     * inputs. Otherwise, we risk fingerprinting files such as
+     * - temporary files that will be gone at the end of the build.
+     * - files in the output directory, for incremental tasks or tasks that remove stale outputs
+     */
+    private
+    fun isFileSystemInputIgnored() = isInputTrackingDisabled() || isExecutingWork()
+
     fun fileObserved(file: File) {
         if (isInputTrackingDisabled()) {
             return
@@ -329,7 +338,7 @@ class ConfigurationCacheFingerprintWriter(
     }
 
     fun directoryChildrenObserved(directory: File, consumer: String?) {
-        if (isInputTrackingDisabled() || isExecutingWork()) {
+        if (isFileSystemInputIgnored()) {
             return
         }
         sink().captureDirectoryChildren(directory)
@@ -337,7 +346,7 @@ class ConfigurationCacheFingerprintWriter(
     }
 
     fun fileSystemEntryObserved(file: File, consumer: String?) {
-        if (isInputTrackingDisabled() || isExecutingWork()) {
+        if (isFileSystemInputIgnored()) {
             return
         }
         sink().captureFileSystemEntry(file)
@@ -389,11 +398,7 @@ class ConfigurationCacheFingerprintWriter(
     }
 
     fun fileOpened(file: File, consumer: String?) {
-        if (isInputTrackingDisabled() || isExecutingWork()) {
-            // Ignore files that are read as part of the task actions. These should really be task
-            // inputs. Otherwise, we risk fingerprinting files such as
-            // - temporary files that will be gone at the end of the build.
-            // - files in the output directory, for incremental tasks or tasks that remove stale outputs
+        if (isFileSystemInputIgnored()) {
             return
         }
         captureFile(file)
@@ -401,8 +406,7 @@ class ConfigurationCacheFingerprintWriter(
     }
 
     fun fileCollectionObserved(fileCollection: FileCollectionInternal) {
-        if (isInputTrackingDisabled() || isExecutingWork()) {
-            // See #fileOpened() above
+        if (isFileSystemInputIgnored()) {
             return
         }
         captureWorkInputs(host.location(null).toString(), DirectorySensitivity.DEFAULT) { it(fileCollection) }
@@ -413,8 +417,7 @@ class ConfigurationCacheFingerprintWriter(
      * or has no files in the collection must not change the fingerprint.
      */
     fun filesOfFileCollectionObserved(fileCollection: FileCollectionInternal) {
-        if (isInputTrackingDisabled() || isExecutingWork()) {
-            // See #fileOpened() above
+        if (isFileSystemInputIgnored()) {
             return
         }
         captureWorkInputs(host.location(null).toString(), DirectorySensitivity.IGNORE_DIRECTORIES) { it(fileCollection) }
