@@ -18,8 +18,8 @@ package util
 
 import common.Arch
 import common.BuildToolBuildJvm
+import common.JvmCategory
 import common.JvmVendor
-import common.JvmVersion
 import common.KillProcessMode.KILL_LEAKED_PROCESSES_FROM_PREVIOUS_BUILDS
 import common.KillProcessMode.KILL_PROCESSES_STARTED_BY_GRADLE
 import common.Os
@@ -102,7 +102,7 @@ class RerunFlakyTest(
             )
             text(
                 testJvmVersionParameter,
-                JvmVersion.JAVA_11.major.toString(),
+                "${JvmCategory.MIN_VERSION.version.major}",
                 display = ParameterDisplay.PROMPT,
                 allowEmpty = false,
                 description = "Java version to run the test with",
