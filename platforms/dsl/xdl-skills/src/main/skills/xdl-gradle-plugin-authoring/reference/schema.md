@@ -139,8 +139,10 @@ name first.
 
 ## Schema composition across projects
 
-A plugin can `import` packages another plugin declares **if it depends on that plugin**: a project
-dependency on it, or any runtime dependency whose jar carries `META-INF/xdl/` schemas. In a
+A plugin can `import` packages another plugin declares **if it depends on that plugin in `api` or
+`implementation`**: a project dependency on it, or a module dependency with `META-INF/xdl/` schemas
+in its jar. `compileOnly` and `runtimeOnly` are not enough: the imported schemas are read from the
+runtime classpath, and the generated Java is compiled against the compile classpath. In a
 `declarativePlugins` project the project dependency is written on the root:
 
 ```

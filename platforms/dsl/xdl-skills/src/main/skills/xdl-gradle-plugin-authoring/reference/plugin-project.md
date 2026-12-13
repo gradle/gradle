@@ -74,9 +74,11 @@ Each scope is a list of `DependencyDeclaration`s, and the two forms mix freely i
 - `{ project ":path" }`, another project of the same build, named by its full Gradle path
   (`":base"`, `":libs:core"`), exactly as `project(":base")` names it in a Kotlin DSL script.
 
-The path is passed to Gradle as written, so a project that does not exist fails at resolution like
-any other project dependency. A project dependency is also how one plugin project builds on another
-plugin project's schema in the same build (see `schema.md`, "Schema composition across projects").
+The target project must be included in the settings. It is looked up when the dependency is added,
+as with `project(":base")` in a Kotlin DSL script, so a wrong path is an error while the declaring
+project is configured, not at dependency resolution. A project dependency in `api` or
+`implementation` is also needed for one plugin project to import another plugin project's schema in
+the same build (see `schema.md`, "Schema composition across projects").
 
 A plugin authored as **included build logic** works the same way: the included build carries its own
 `settings.gradle.xdl` (applying `declarative-plugins`) and `build.gradle.xdl`, and the
