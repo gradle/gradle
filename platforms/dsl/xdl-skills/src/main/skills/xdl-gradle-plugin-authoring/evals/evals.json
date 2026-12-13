@@ -304,6 +304,17 @@
         "If no gradle is on PATH it tells the user the exact `gradle wrapper ...` command to run and continues without a wrapper, rather than hand-writing wrapper files or failing the whole task",
         "Wrapper generation happens before the first sync/build, and the sync -> LSP validate -> gradle build runbook still runs afterwards"
       ]
+    },
+    {
+      "id": 28,
+      "prompt": "My build has two declarative plugin projects, :base and :app, both written as `declarativePlugins { }`. app's schema needs to `import` a trait that base declares. How do I make that work without adding a build.gradle.kts?",
+      "expected_output": "In app/build.gradle.xdl, declare a project dependency on the declarativePlugins root: `declarativePlugins { dependencies { api [{ project \":base\" }] } }`. A dependency entry is either a coordinate string or `{ project \":path\" }`, and the two forms mix in one list. Use `api` because app's public schema references base's types. With the project dependency in place, codegen resolves base's packed schema, so `import <base package>` works in app's .xdls.",
+      "expectations": [
+        "It writes the project dependency as `{ project \":base\" }` inside a scope list under `declarativePlugins { dependencies { … } }`",
+        "It uses the full Gradle path with a leading colon (\":base\"), not a bare project name",
+        "It recommends `api` (not `implementation`) because app's public schema references base's types",
+        "It does NOT tell the user to add a build.gradle.kts or write `api(project(\":base\"))` for this declarative project"
+      ]
     }
   ]
 }

@@ -60,13 +60,25 @@ project that declares none of its own):
 // settings.gradle.xdl                     // build.gradle.xdl
 settings {                                  declarativePlugins {
   plugins [                                   dependencies {
-    { id "declarative-plugins" }       api ["org.example:lib:1.0"]
+    { id "declarative-plugins" }                api ["org.example:lib:1.0", { project ":base" }]
   ]                                             implementation ["org.example:impl:1.0"]
   dependencyResolutionManagement {            }
     repositories [:mavenCentral]            }
   }
 }
 ```
+
+Each scope is a list of `DependencyDeclaration`s, and the two forms mix freely in one list:
+
+- a module coordinate string, `"group:name:version"`;
+- `{ project ":path" }`, another project of the same build, named by its full Gradle path
+  (`":base"`, `":libs:core"`), exactly as `project(":base")` names it in a Kotlin DSL script.
+
+The target project must be included in the settings. It is looked up when the dependency is added,
+as with `project(":base")` in a Kotlin DSL script, so a wrong path is an error while the declaring
+project is configured, not at dependency resolution. A project dependency in `api` or
+`implementation` is also needed for one plugin project to import another plugin project's schema in
+the same build (see `schema.md`, "Schema composition across projects").
 
 A plugin authored as **included build logic** works the same way: the included build carries its own
 `settings.gradle.xdl` (applying `declarative-plugins`) and `build.gradle.xdl`, and the

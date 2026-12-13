@@ -1,7 +1,8 @@
 // The whole build setup of a Java-reaction plugin project — the declarativePlugins root's
 // reaction applies java-library + java-gradle-plugin + the bundled xdl-gradle-plugin; everything
-// else is single-sourced from src/main/xdl/. Declare dependencies here if the plugin needs any
-// (they map onto the real java-library configurations); repositories are settings-level
+// else is single-sourced from src/main/xdl/. Declare dependencies here if the plugin needs any:
+// module coordinates or `{ project ":base" }`, mapped onto the real java-library configurations.
+// Repositories are settings-level
 // (`dependencyResolutionManagement` in settings.gradle.xdl — the project types expose no
 // repository surface). See reference/plugin-project.md.
 declarativePlugins {
