@@ -989,6 +989,32 @@
             ]
         },
         {
+            "type": "org.gradle.kotlin.dsl.KotlinDependencyExtensionsKt",
+            "member": "Method org.gradle.kotlin.dsl.KotlinDependencyExtensionsKt.embeddedKotlin(org.gradle.api.artifacts.dsl.DependencyHandler,java.lang.String)",
+            "acceptation": "Returns String (#12172). A hidden overload keeps the signature that returns Object, and the check reads the pair as an addition",
+            "changes": [
+                "Method added to public class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.kotlin.dsl.KotlinDependencyExtensionsKt",
+            "member": "Method org.gradle.kotlin.dsl.KotlinDependencyExtensionsKt.kotlin(org.gradle.api.artifacts.dsl.DependencyHandler,java.lang.String,java.lang.String)",
+            "acceptation": "Returns String (#12172). A hidden overload keeps the signature that returns Object, and the check reads the pair as an addition",
+            "changes": [
+                "Method added to public class",
+                "ANNOTATION_ADDED"
+            ]
+        },
+        {
+            "type": "org.gradle.kotlin.dsl.KotlinDependencyExtensionsKt",
+            "member": "Method org.gradle.kotlin.dsl.KotlinDependencyExtensionsKt.kotlin(org.gradle.api.artifacts.dsl.DependencyHandler,java.lang.String,java.lang.String)",
+            "acceptation": "Returns String (#12172). The version parameter still accepts null. The hidden overload that returns Object is synthetic and has no nullability annotations",
+            "changes": [
+                "Parameter 2 from null accepting to non-null accepting breaking change"
+            ]
+        },
+        {
             "type": "org.gradle.nativeplatform.NativeExecutableBinarySpec$TasksCollection",
             "member": "Class org.gradle.nativeplatform.NativeExecutableBinarySpec$TasksCollection",
             "acceptation": "Removed as part of the software model removal",
