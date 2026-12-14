@@ -130,6 +130,20 @@ class MultiProcessSafeIndexedCacheTest extends Specification {
         0 * _._
     }
 
+    def "opens the cache and expires and compacts it while holding write lock"() {
+        when:
+        cache.expireAndCompact()
+
+        then:
+        1 * fileAccess.writeFile(!null) >> { Runnable action -> action.run() }
+        1 * factory.get() >> backingCache
+
+        then:
+        1 * fileAccess.writeFile(!null) >> { Runnable action -> action.run() }
+        1 * backingCache.expireAndCompact()
+        0 * _._
+    }
+
     def cacheOpened() {
         1 * fileAccess.writeFile(!null) >> { Runnable action -> action.run() }
         1 * factory.get() >> backingCache

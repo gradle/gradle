@@ -125,6 +125,32 @@ class FileLengthChangesTest extends Specification {
         unchanged.file().setLengthCalls == 0
     }
 
+    def "compaction sizes the copy in few steps"() {
+        given:
+        def file = tmpDir.file("cache.bin")
+        def cache = open(file)
+        for (int i = 0; i < 40000; i++) {
+            cache.put("key" + i, new byte[200])
+        }
+        for (int i = 0; i < 40000; i += 2) {
+            cache.remove("key" + i)
+        }
+        int before = cache.file().setLengthCalls
+
+        when:
+        cache.compactUnconditionally()
+
+        then:
+        // At most the trim of the source when it is closed for the move
+        cache.file().setLengthCalls <= before + 1
+        file.length() > 40 * CHUNK
+        // Created with one chunk, sized once for the live content, grown in steps of a quarter, trimmed on close
+        cache.compactor().lastCopySetLengthCalls <= 6
+
+        cleanup:
+        cache?.close()
+    }
+
     private static int growsAtMostOneChunk(BTreePersistentIndexedCache<?, ?> cache, File file, Runnable operation) {
         int before = cache.file().setLengthCalls
         long length = file.length()
