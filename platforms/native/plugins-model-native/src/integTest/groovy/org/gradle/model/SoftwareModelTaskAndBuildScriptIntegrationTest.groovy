@@ -18,7 +18,7 @@ package org.gradle.model
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 
 class SoftwareModelTaskAndBuildScriptIntegrationTest extends AbstractIntegrationSpec {
 
@@ -39,7 +39,7 @@ class SoftwareModelTaskAndBuildScriptIntegrationTest extends AbstractIntegration
         result.assertTasksScheduled(":sayHelloToUser")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "project cannot dynamically look up a method in the parent project")
+    @UnsupportedWithIsolatedProjects(because = "A project cannot dynamically look up a method in the parent project")
     def "methods defined in project build script are visible to descendant projects when script contains only methods and model block"() {
         executer.beforeExecute { it.noDeprecationChecks() }
         createDirs("child1")

@@ -21,7 +21,6 @@ import org.gradle.test.precondition.TestPrecondition
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import spock.lang.Ignore
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class MultiProjectContinuousIntegrationTest extends AbstractContinuousIntegrationTest {
 
@@ -29,19 +28,16 @@ class MultiProjectContinuousIntegrationTest extends AbstractContinuousIntegratio
 
     def setup() {
         executer.noExtraLogging()
-        settingsFile << "include 'upstream', 'downstream'"
-        buildFile << """
-            subprojects {
-                apply plugin: 'java-library'
-                ${mavenCentralRepository()}
-            }
-
-            project(':downstream') {
-                dependencies {
-                    implementation project(":upstream")
-                }
-            }
+        settingsFile """
+            include 'upstream', 'downstream'
         """
+        buildFile("upstream/build.gradle", javaLibrary())
+        buildFile("downstream/build.gradle", """
+            ${javaLibrary()}
+            dependencies {
+                implementation project(":upstream")
+            }
+        """)
 
         upstreamSource = file("upstream/src/main/java/Upstream.java") << "class Upstream {}"
         downstreamSource = file("downstream/src/main/java/Downstream.java").createFile() << "class Downstream extends Upstream {}"
@@ -55,7 +51,6 @@ class MultiProjectContinuousIntegrationTest extends AbstractContinuousIntegratio
         }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "continuous build cross-project")
     def "changes to upstream project triggers build of downstream"() {
         expect:
         succeeds "build"
@@ -147,13 +142,17 @@ class MultiProjectContinuousIntegrationTest extends AbstractContinuousIntegratio
     }
 
     // here to put more stress on parallel execution
-    @ToBeFixedForIsolatedProjects(because = "continuous build cross-project")
     def "reasonable sized multi-project"() {
         given:
         def extraProjectNames = (0..100).collect { "project$it" }
+        settingsFile """
+            include ${extraProjectNames.collect { "'$it'" }.join(', ')}
+        """
         extraProjectNames.each {
-            settingsFile << "\n include '$it' \n"
-            buildFile << "\n project(':$it') { dependencies { implementation project(':upstream') } } \n"
+            buildFile("$it/build.gradle", """
+                ${javaLibrary()}
+                dependencies { implementation project(':upstream') }
+            """)
             file("${it}/src/main/java/Thing${it}.java").createFile() << """
                 class Thing${it} extends Upstream {}
             """
@@ -185,5 +184,12 @@ class MultiProjectContinuousIntegrationTest extends AbstractContinuousIntegratio
         then:
         buildTriggeredAndSucceeded()
         executedAndNotSkipped ":$anExtraProjectName:compileJava"
+    }
+
+    private String javaLibrary() {
+        """
+            apply plugin: 'java-library'
+            ${mavenCentralRepository()}
+        """
     }
 }
