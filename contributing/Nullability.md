@@ -242,62 +242,6 @@ When implementing methods that work with a type parameter `T extends @Nullable O
 
 For more details, see the [JSpecify user guide on generics](https://jspecify.dev/docs/user-guide/#generics).
 
-## Null-marking existing public API
-
-Adding `@NullMarked` to a public API package changes what Kotlin and Java nullness checkers see.
-Every type without an annotation becomes non-null.
-Each member that can return or accept `null` needs a decision before the package is marked.
-
-### Members that NullAway checks
-
-When NullAway is enabled for the project and for the projects that implement the type, keep the `@Nullable` annotations as they are.
-NullAway has verified them.
-
-Check what NullAway leaves alone: the elements of arrays and varargs, and type arguments.
-Annotate them where callers pass `null` today:
-
-```java
-void lifecycle(String message, @Nullable Object... objects);
-```
-
-Check the type parameters as well.
-In a marked package, a type parameter without a bound accepts only non-null type arguments, and Kotlin sees it as `T : Any`.
-Where callers use the type with a nullable type argument or an unbounded type variable, declare the bound:
-
-```java
-public interface Spec<T extends @Nullable Object> {
-    boolean isSatisfiedBy(T element);
-}
-```
-
-### Members that NullAway has yet to check
-
-An interface or abstract class can live in a project with NullAway enabled while its implementations live in a project without it.
-NullAway has yet to check those implementations.
-Where one of them can return `null`, or where callers pass `null` and the implementation has yet to be checked for it, put `@org.jspecify.annotations.NullUnmarked` on the member:
-
-```java
-@NullMarked
-public interface LoggingManager {
-    @NullUnmarked
-    LogLevel getLevel();
-}
-```
-
-`@NullUnmarked` gives the whole method unspecified nullness: the return type and every parameter.
-Kotlin callers keep the platform type they had before the package was marked.
-An ArchUnit rule records each such method in `public-api-null-unmarked-methods.txt`.
-The binary compatibility check asks for an entry per method in `accepted-public-api-changes.json`.
-It asks for one per type as well when you declare a `@Nullable` bound on a type parameter.
-
-In the next major release, we replace `@NullUnmarked` with `@Nullable` on the types that can be `null`.
-This is a source-breaking change for Kotlin callers, so it waits for a major release.
-
-### Members that conflict with their supertype
-
-A member can return `null` while the supertype declares the same member non-null.
-Such a member keeps `@NullUnmarked`, also after the next major release.
-
 ## Best practices
 
 ### Keep null checks at public API boundaries
