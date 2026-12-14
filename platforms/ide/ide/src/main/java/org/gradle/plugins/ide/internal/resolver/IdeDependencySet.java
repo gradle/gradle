@@ -16,6 +16,7 @@
 package org.gradle.plugins.ide.internal.resolver;
 
 import com.google.common.collect.HashBasedTable;
+import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.MultimapBuilder;
 import com.google.common.collect.SetMultimap;
@@ -44,6 +45,8 @@ import org.gradle.api.component.Artifact;
 import org.gradle.api.internal.artifacts.DependencyManagementParameters;
 import org.gradle.api.internal.artifacts.DependencyManagementServices;
 import org.gradle.api.internal.artifacts.query.ArtifactResolutionQueryFactory;
+import org.gradle.api.internal.attributes.AttributeContainerInternal;
+import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
@@ -61,6 +64,7 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -68,6 +72,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal.ClassPathNotation.GRADLE_API;
 import static org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal.ClassPathNotation.GRADLE_TEST_KIT;
@@ -88,6 +93,10 @@ public class IdeDependencySet {
     private final Category documentation;
     private final DocsType sourcesDocsType;
     private final DocsType javadocDocsType;
+
+    // Shared by all visits of the project, such as one per IDEA scope, whose classpaths mostly hold the same components
+    private final Map<ClasspathDocumentationKey, Set<ResolvedArtifactResult>> documentationMatchingClasspaths = new ConcurrentHashMap<>();
+    private final Map<ComponentDocumentationKey, Set<ResolvedArtifactResult>> documentationOfComponentsWithoutVariants = new ConcurrentHashMap<>();
 
     @Inject
     public IdeDependencySet(
@@ -139,7 +148,8 @@ public class IdeDependencySet {
      * by reselecting the documentation variants of its components with the configuration's
      * attributes. Artifact transforms requested by the configuration therefore apply to them
      * as they do to the jars. Each artifact gets the sources and javadoc selected for the
-     * configurations it was resolved from.
+     * configurations it was resolved from. Sources and javadoc found in one visit are reused
+     * by the following visits of the project, such as those of the other IDEA scopes.
      * <p>
      * Components for which no included configuration selects a documentation variant, like Ivy
      * modules without Gradle Module Metadata, fall back to a single batched
@@ -160,6 +170,7 @@ public class IdeDependencySet {
         private final Map<ComponentArtifactIdentifier, ResolvedArtifactResult> resolvedArtifacts = new LinkedHashMap<>();
         private final SetMultimap<ComponentArtifactIdentifier, Configuration> configurations = MultimapBuilder.hashKeys().linkedHashSetValues().build();
         private final SetMultimap<ComponentArtifactIdentifier, ComponentArtifactIdentifier> classesOfJars = MultimapBuilder.hashKeys().linkedHashSetValues().build();
+        private final Map<Configuration, SetMultimap<ModuleComponentIdentifier, ComponentArtifactIdentifier>> moduleArtifactsOfConfigurations = new HashMap<>();
         private final Map<ComponentSelector, UnresolvedDependencyResult> unresolvedDependencies = new LinkedHashMap<>();
         private final SetMultimap<AuxiliaryArtifactKey, ResolvedArtifactResult> auxiliaryArtifactsOfConfigurations = MultimapBuilder.hashKeys().linkedHashSetValues().build();
         private final Table<ModuleComponentIdentifier, Class<? extends Artifact>, Set<ResolvedArtifactResult>> auxiliaryArtifacts = HashBasedTable.create();
@@ -182,10 +193,15 @@ public class IdeDependencySet {
         private void resolvePlusConfigurations(IdeDependencyVisitor visitor) {
             for (Configuration configuration : plusConfigurations) {
                 ArtifactCollection artifacts = getResolvedArtifacts(configuration, visitor);
+                SetMultimap<ModuleComponentIdentifier, ComponentArtifactIdentifier> moduleArtifacts = MultimapBuilder.linkedHashKeys().linkedHashSetValues().build();
                 for (ResolvedArtifactResult resolvedArtifact : artifacts) {
                     resolvedArtifacts.put(resolvedArtifact.getId(), resolvedArtifact);
                     configurations.put(resolvedArtifact.getId(), configuration);
+                    if (resolvedArtifact.getId().getComponentIdentifier() instanceof ModuleComponentIdentifier) {
+                        moduleArtifacts.put((ModuleComponentIdentifier) resolvedArtifact.getId().getComponentIdentifier(), resolvedArtifact.getId());
+                    }
                 }
+                moduleArtifactsOfConfigurations.put(configuration, moduleArtifacts);
                 collectClassesOfJars(configuration, artifacts);
                 if (artifacts.getFailures().isEmpty()) {
                     continue;
@@ -314,10 +330,12 @@ public class IdeDependencySet {
             for (Map.Entry<Class<? extends Artifact>, DocsType> type : types.entrySet()) {
                 Set<ModuleComponentIdentifier> withoutDocumentationVariant = new LinkedHashSet<>(componentIdentifiers);
                 for (Configuration configuration : plusConfigurations) {
-                    for (ResolvedArtifactResult artifact : getDocumentationMatchingClasspath(configuration, componentIdentifiers, type.getValue())) {
-                        ModuleComponentIdentifier componentIdentifier = (ModuleComponentIdentifier) artifact.getId().getComponentIdentifier();
-                        auxiliaryArtifactsOfConfigurations.put(new AuxiliaryArtifactKey(configuration, componentIdentifier, type.getKey()), artifact);
-                        withoutDocumentationVariant.remove(componentIdentifier);
+                    Map<ModuleComponentIdentifier, Set<ResolvedArtifactResult>> documentation = findDocumentationMatchingClasspath(configuration, componentIdentifiers, type.getKey(), type.getValue());
+                    for (Map.Entry<ModuleComponentIdentifier, Set<ResolvedArtifactResult>> documentationOfComponent : documentation.entrySet()) {
+                        if (!documentationOfComponent.getValue().isEmpty()) {
+                            auxiliaryArtifactsOfConfigurations.putAll(new AuxiliaryArtifactKey(configuration, documentationOfComponent.getKey(), type.getKey()), documentationOfComponent.getValue());
+                            withoutDocumentationVariant.remove(documentationOfComponent.getKey());
+                        }
                     }
                 }
                 for (ModuleComponentIdentifier componentIdentifier : withoutDocumentationVariant) {
@@ -325,6 +343,54 @@ public class IdeDependencySet {
                 }
             }
             return unmatched;
+        }
+
+        /**
+         * Finds the sources or javadoc that match one configuration, for each of the given components it resolves.
+         * <p>
+         * Another configuration with the same attributes, for which a component resolves to the same
+         * artifacts, gets the same sources and javadoc. The IDEA scopes, for example, separate the
+         * compile and test classpaths, which hold mostly the same components with the same attributes.
+         * Such sources and javadoc are reused from previous visits of the project, and selected only
+         * for the remaining components.
+         *
+         * @return the sources or javadoc of each component, empty for a component without a documentation variant
+         */
+        private Map<ModuleComponentIdentifier, Set<ResolvedArtifactResult>> findDocumentationMatchingClasspath(
+            Configuration configuration,
+            Set<ModuleComponentIdentifier> componentIdentifiers,
+            Class<? extends Artifact> type,
+            DocsType docsType
+        ) {
+            ImmutableAttributes attributes = ((AttributeContainerInternal) configuration.getAttributes()).asImmutable();
+            SetMultimap<ModuleComponentIdentifier, ComponentArtifactIdentifier> moduleArtifacts = moduleArtifactsOfConfigurations.get(configuration);
+            Map<ModuleComponentIdentifier, Set<ResolvedArtifactResult>> documentation = new LinkedHashMap<>();
+            Map<ModuleComponentIdentifier, ClasspathDocumentationKey> toSelect = new LinkedHashMap<>();
+            for (ModuleComponentIdentifier componentIdentifier : moduleArtifacts.keySet()) {
+                if (componentIdentifiers.contains(componentIdentifier)) {
+                    ClasspathDocumentationKey key = new ClasspathDocumentationKey(attributes, ImmutableSet.copyOf(moduleArtifacts.get(componentIdentifier)), type);
+                    Set<ResolvedArtifactResult> selected = documentationMatchingClasspaths.get(key);
+                    if (selected != null) {
+                        documentation.put(componentIdentifier, selected);
+                    } else {
+                        toSelect.put(componentIdentifier, key);
+                    }
+                }
+            }
+            if (toSelect.isEmpty()) {
+                return documentation;
+            }
+
+            SetMultimap<ModuleComponentIdentifier, ResolvedArtifactResult> selected = MultimapBuilder.linkedHashKeys().linkedHashSetValues().build();
+            for (ResolvedArtifactResult artifact : getDocumentationMatchingClasspath(configuration, toSelect.keySet(), docsType)) {
+                selected.put((ModuleComponentIdentifier) artifact.getId().getComponentIdentifier(), artifact);
+            }
+            for (Map.Entry<ModuleComponentIdentifier, ClasspathDocumentationKey> component : toSelect.entrySet()) {
+                Set<ResolvedArtifactResult> documentationOfComponent = ImmutableSet.copyOf(selected.get(component.getKey()));
+                documentationMatchingClasspaths.put(component.getValue(), documentationOfComponent);
+                documentation.put(component.getKey(), documentationOfComponent);
+            }
+            return documentation;
         }
 
         /**
@@ -341,27 +407,40 @@ public class IdeDependencySet {
          * <p>
          * Only the artifact types that some component is missing are requested. For example, when
          * every component has a sources variant, sources are not downloaded again by classifier.
+         * The artifacts found do not depend on the configuration, so they are reused from previous
+         * visits of the project, and requested only for the remaining components.
          */
         private void findDocumentationOfComponentsWithoutVariants(SetMultimap<ModuleComponentIdentifier, Class<? extends Artifact>> unmatched) {
-            if (unmatched.isEmpty()) {
+            SetMultimap<ModuleComponentIdentifier, Class<? extends Artifact>> toQuery = MultimapBuilder.linkedHashKeys().linkedHashSetValues().build();
+            for (Map.Entry<ModuleComponentIdentifier, Class<? extends Artifact>> entry : unmatched.entries()) {
+                Set<ResolvedArtifactResult> found = documentationOfComponentsWithoutVariants.get(new ComponentDocumentationKey(entry.getKey(), entry.getValue()));
+                if (found != null) {
+                    auxiliaryArtifacts.put(entry.getKey(), entry.getValue(), found);
+                } else {
+                    toQuery.put(entry.getKey(), entry.getValue());
+                }
+            }
+            if (toQuery.isEmpty()) {
                 return;
             }
 
             ArtifactResolutionResult result = resolutionQueryFactory.createArtifactResolutionQuery()
-                .forComponents(unmatched.keySet())
-                .withArtifacts(JvmLibrary.class, new LinkedHashSet<>(unmatched.values()))
+                .forComponents(toQuery.keySet())
+                .withArtifacts(JvmLibrary.class, new LinkedHashSet<>(toQuery.values()))
                 .execute();
 
             for (ComponentArtifactsResult artifactsResult : result.getResolvedComponents()) {
                 ModuleComponentIdentifier componentIdentifier = (ModuleComponentIdentifier) artifactsResult.getId();
-                for (Class<? extends Artifact> type : unmatched.get(componentIdentifier)) {
-                    Set<ResolvedArtifactResult> resolvedArtifactResults = new LinkedHashSet<>();
+                for (Class<? extends Artifact> type : toQuery.get(componentIdentifier)) {
+                    ImmutableSet.Builder<ResolvedArtifactResult> resolvedArtifactResults = ImmutableSet.builder();
                     for (ArtifactResult artifactResult : artifactsResult.getArtifacts(type)) {
                         if (artifactResult instanceof ResolvedArtifactResult) {
                             resolvedArtifactResults.add((ResolvedArtifactResult) artifactResult);
                         }
                     }
-                    auxiliaryArtifacts.put(componentIdentifier, type, resolvedArtifactResults);
+                    Set<ResolvedArtifactResult> found = resolvedArtifactResults.build();
+                    documentationOfComponentsWithoutVariants.put(new ComponentDocumentationKey(componentIdentifier, type), found);
+                    auxiliaryArtifacts.put(componentIdentifier, type, found);
                 }
             }
         }
@@ -532,5 +611,15 @@ public class IdeDependencySet {
      * Identifies the sources or javadoc of a component, as selected for a configuration.
      */
     private record AuxiliaryArtifactKey(Configuration configuration, ModuleComponentIdentifier componentIdentifier, Class<? extends Artifact> type) {}
+
+    /**
+     * Identifies the sources or javadoc selected for a component's artifacts on a classpath with the given attributes.
+     */
+    private record ClasspathDocumentationKey(ImmutableAttributes attributes, Set<ComponentArtifactIdentifier> artifacts, Class<? extends Artifact> type) {}
+
+    /**
+     * Identifies the sources or javadoc found for a component without documentation variants.
+     */
+    private record ComponentDocumentationKey(ModuleComponentIdentifier componentIdentifier, Class<? extends Artifact> type) {}
 
 }

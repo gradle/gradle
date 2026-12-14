@@ -175,6 +175,44 @@ abstract class AbstractSourcesAndJavadocJarsIntegrationTest extends AbstractIdeI
     }
 
     @Issue("https://github.com/gradle/gradle/issues/35065")
+    def "sources and javadoc match the jar of each classpath when only one classpath requests an artifact transform"() {
+        def repo = mavenHttpRepo
+        repo.module("some", "module", "1.0").withSourceAndJavadoc().publish().allowAll()
+
+        buildFile """
+            def patched = Attribute.of("patched", Boolean)
+            dependencies {
+                attributesSchema { attribute(patched) }
+                artifactTypes.named("jar") { attributes.attribute(patched, false) }
+                registerTransform(Patch) {
+                    from.attribute(patched, false).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+                    to.attribute(patched, true).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+                }
+            }
+            configurations.compileClasspath { attributes.attribute(patched, true) }
+
+            abstract class Patch implements TransformAction<org.gradle.api.artifacts.transform.TransformParameters.None> {
+                @InputArtifact
+                abstract Provider<FileSystemLocation> getInput()
+
+                void transform(TransformOutputs outputs) {
+                    def input = getInput().get().asFile
+                    outputs.file(input.name.replace(".jar", "-patched.jar")).bytes = input.bytes
+                }
+            }
+        """
+
+        when:
+        useMavenRepo(repo)
+        expectTaskDeprecations(getIdeTask())
+        succeeds ideTask
+
+        then:
+        ideFileContainsEntry("module-1.0-patched.jar", "module-1.0-sources-patched.jar", "module-1.0-javadoc-patched.jar")
+        ideFileContainsEntry("module-1.0.jar", "module-1.0-sources.jar", "module-1.0-javadoc.jar")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/35065")
     def "sources and javadoc variants are selected with the attributes of the classpath"() {
         def repo = mavenHttpRepo
         def module = repo.module("some", "module", "1.0").withModuleMetadata()
