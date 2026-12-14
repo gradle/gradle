@@ -31,7 +31,7 @@ import org.gradle.groovy.scripts.ScriptCompiler
 import org.gradle.groovy.scripts.ScriptCompilerFactory
 import org.gradle.groovy.scripts.ScriptRunner
 import org.gradle.groovy.scripts.ScriptSource
-import org.gradle.groovy.scripts.internal.NoDataCompileOperation
+import org.gradle.groovy.scripts.internal.DefaultCompileOperation
 import org.gradle.internal.classloader.ClasspathHasher
 import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.hash.TestHashCodes
@@ -96,7 +96,7 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
+        1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as DefaultCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(DefaultScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.runDoesSomething >> true
@@ -117,7 +117,7 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as DefaultCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.runDoesSomething >> true
@@ -141,7 +141,7 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as DefaultCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.runDoesSomething >> true
@@ -164,7 +164,7 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
+        1 * scriptCompiler.compile(ProjectScript, target, baseScope, _ as DefaultCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(ProjectScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.runDoesSomething >> false
@@ -183,7 +183,7 @@ class GroovyScriptPluginFactoryTest extends Specification {
         then:
         1 * loggingManagerFactory.createLoggingManager() >> loggingManager
         1 * scriptCompilerFactory.createCompiler(scriptSource) >> scriptCompiler
-        1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as NoDataCompileOperation) >> classPathScriptRunner
+        1 * scriptCompiler.compile(DefaultScript, target, baseScope, _ as DefaultCompileOperation) >> classPathScriptRunner
         1 * classPathScriptRunner.run(target, _ as ServiceRegistry)
         1 * scriptCompiler.compile(DefaultScript, target, targetScope, { it.transformer != null }) >> scriptRunner
         _ * scriptRunner.runDoesSomething >> true

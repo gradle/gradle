@@ -23,8 +23,8 @@ import org.gradle.configuration.ScriptTarget;
 import org.gradle.groovy.scripts.ScriptSource;
 import org.gradle.groovy.scripts.internal.BuildScriptTransformer;
 import org.gradle.groovy.scripts.internal.CompileOperation;
+import org.gradle.groovy.scripts.internal.DefaultCompileOperation;
 import org.gradle.groovy.scripts.internal.InitialPassStatementTransformer;
-import org.gradle.groovy.scripts.internal.NoDataCompileOperation;
 import org.gradle.groovy.scripts.internal.SubsetScriptTransformer;
 
 public class DefaultCompileOperationFactory implements CompileOperationFactory {
@@ -43,13 +43,13 @@ public class DefaultCompileOperationFactory implements CompileOperationFactory {
         InitialPassStatementTransformer initialPassStatementTransformer = new InitialPassStatementTransformer(initialPassScriptTarget, documentationRegistry);
         SubsetScriptTransformer initialTransformer = new SubsetScriptTransformer(initialPassStatementTransformer);
         String id = INTERNER.intern("cp_" + initialPassScriptTarget.getId());
-        return new NoDataCompileOperation(id, CLASSPATH_COMPILE_STAGE, initialTransformer);
+        return new DefaultCompileOperation(id, CLASSPATH_COMPILE_STAGE, initialTransformer);
     }
 
     @Override
     public CompileOperation getScriptCompileOperation(ScriptSource scriptSource, ScriptTarget scriptTarget) {
         BuildScriptTransformer buildScriptTransformer = new BuildScriptTransformer(scriptTarget);
         String templateId = scriptTarget.getId();
-        return new NoDataCompileOperation(templateId, BODY_COMPILE_STAGE, buildScriptTransformer);
+        return new DefaultCompileOperation(templateId, BODY_COMPILE_STAGE, buildScriptTransformer);
     }
 }

@@ -76,7 +76,7 @@ class BuildScriptTransformerSpec extends Specification {
         }
         def loader = getClass().getClassLoader()
         def transformer = new BuildScriptTransformer(target)
-        def operation = new NoDataCompileOperation("id", 'stage', transformer)
+        def operation = new DefaultCompileOperation("id", 'stage', transformer)
         scriptCompilationHandler.compileToDir(source, loader, scriptCacheDir, metadataCacheDir, operation, ProjectScript)
         return scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, DefaultClassPath.of(scriptCacheDir), metadataCacheDir, ProjectScript)
     }

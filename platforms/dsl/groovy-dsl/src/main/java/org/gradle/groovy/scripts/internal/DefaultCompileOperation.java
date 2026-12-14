@@ -19,15 +19,15 @@ package org.gradle.groovy.scripts.internal;
 import org.gradle.groovy.scripts.Transformer;
 
 /**
- * A {@link CompileOperation} that does not extract or persist any data.
+ * A {@link CompileOperation} with a fixed id, stage and transformer.
  */
-public class NoDataCompileOperation implements CompileOperation {
+public class DefaultCompileOperation implements CompileOperation {
 
     private final String id;
     private final String stage;
     private final Transformer transformer;
 
-    public NoDataCompileOperation(String id, String stage, Transformer transformer) {
+    public DefaultCompileOperation(String id, String stage, Transformer transformer) {
         this.id = id;
         this.stage = stage;
         this.transformer = transformer;
