@@ -15,6 +15,8 @@
  */
 package org.gradle.plugins.ide
 
+import org.gradle.api.attributes.Category
+import org.gradle.api.attributes.DocsType
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.IvyHttpModule
@@ -26,6 +28,7 @@ import org.gradle.test.preconditions.TestEnvironmentPreconditions
 
 import org.gradle.testing.fixture.GroovyCoverage
 import org.junit.Rule
+import spock.lang.Issue
 
 import static org.gradle.util.internal.GroovyDependencyUtil.groovyGroupName
 
@@ -124,11 +127,85 @@ abstract class AbstractSourcesAndJavadocJarsIntegrationTest extends AbstractIdeI
         javadocArtifact.expectHead()
         javadocArtifact.expectGetBroken()
 
+        // Requested again by the ArtifactResolutionQuery fallback, since the documentation variant yielded nothing
+        sourceArtifact.expectGetBroken()
+        javadocArtifact.expectGetBroken()
 
         then:
         expectTaskDeprecations(getIdeTask())
         succeeds ideTask
         ideFileContainsNoSourcesAndJavadocEntry()
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/35065")
+    def "artifact transforms requested by the classpath are applied to sources and javadoc jars"() {
+        def repo = mavenHttpRepo
+        repo.module("some", "module", "1.0").withSourceAndJavadoc().publish().allowAll()
+
+        buildFile """
+            def patched = Attribute.of("patched", Boolean)
+            dependencies {
+                attributesSchema { attribute(patched) }
+                artifactTypes.named("jar") { attributes.attribute(patched, false) }
+                registerTransform(Patch) {
+                    from.attribute(patched, false).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+                    to.attribute(patched, true).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+                }
+            }
+            configurations.named { it.endsWith("Classpath") }.configureEach { attributes.attribute(patched, true) }
+
+            abstract class Patch implements TransformAction<org.gradle.api.artifacts.transform.TransformParameters.None> {
+                @InputArtifact
+                abstract Provider<FileSystemLocation> getInput()
+
+                void transform(TransformOutputs outputs) {
+                    def input = getInput().get().asFile
+                    outputs.file(input.name.replace(".jar", "-patched.jar")).bytes = input.bytes
+                }
+            }
+        """
+
+        when:
+        useMavenRepo(repo)
+        expectTaskDeprecations(getIdeTask())
+        succeeds ideTask
+
+        then:
+        ideFileContainsEntry("module-1.0-patched.jar", "module-1.0-sources-patched.jar", "module-1.0-javadoc-patched.jar")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/35065")
+    def "sources and javadoc variants are selected with the attributes of the classpath"() {
+        def repo = mavenHttpRepo
+        def module = repo.module("some", "module", "1.0").withModuleMetadata()
+        module.eachVariant {
+            attribute(Category.CATEGORY_ATTRIBUTE.name, Category.LIBRARY)
+        }
+        ["red", "blue"].each { color ->
+            [(DocsType.SOURCES): "sources", (DocsType.JAVADOC): "javadoc"].each { docsType, classifier ->
+                module.withVariant("${color}-${classifier}") {
+                    useDefaultArtifacts = false
+                    attribute(Category.CATEGORY_ATTRIBUTE.name, Category.DOCUMENTATION)
+                    attribute(DocsType.DOCS_TYPE_ATTRIBUTE.name, docsType)
+                    attribute("color", color)
+                    artifact("module-1.0-${color}-${classifier}.jar")
+                }
+            }
+        }
+        module.publish().allowAll()
+
+        buildFile """
+            def color = Attribute.of("color", String)
+            configurations.named { it.endsWith("Classpath") }.configureEach { attributes.attribute(color, "blue") }
+        """
+
+        when:
+        useMavenRepo(repo)
+        expectTaskDeprecations(getIdeTask())
+        succeeds ideTask
+
+        then:
+        ideFileContainsEntry("module-1.0.jar", "module-1.0-blue-sources.jar", "module-1.0-blue-javadoc.jar")
     }
 
     def "sources and javadoc jars from ivy repositories are not downloaded if not required"() {

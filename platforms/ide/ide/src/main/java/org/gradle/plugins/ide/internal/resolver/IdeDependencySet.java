@@ -34,6 +34,10 @@ import org.gradle.api.artifacts.result.ArtifactResult;
 import org.gradle.api.artifacts.result.ComponentArtifactsResult;
 import org.gradle.api.artifacts.result.ResolvedArtifactResult;
 import org.gradle.api.artifacts.result.UnresolvedDependencyResult;
+import org.gradle.api.attributes.Attribute;
+import org.gradle.api.attributes.AttributeContainer;
+import org.gradle.api.attributes.Category;
+import org.gradle.api.attributes.DocsType;
 import org.gradle.api.attributes.LibraryElements;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.component.Artifact;
@@ -54,7 +58,6 @@ import org.jspecify.annotations.NullMarked;
 
 import javax.inject.Inject;
 import java.io.File;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
@@ -63,6 +66,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal.ClassPathNotation.GRADLE_API;
@@ -81,6 +85,9 @@ public class IdeDependencySet {
     private final ArtifactResolutionQueryFactory resolutionQueryFactory;
     private final GradleApiSourcesResolver gradleApiSourcesResolver;
     private final LibraryElements jarElements;
+    private final Category documentation;
+    private final DocsType sourcesDocsType;
+    private final DocsType javadocDocsType;
 
     @Inject
     public IdeDependencySet(
@@ -92,17 +99,21 @@ public class IdeDependencySet {
         this.javaModuleDetector = javaModuleDetector;
         this.resolutionQueryFactory = resolutionQueryFactory;
         this.jarElements = objectFactory.named(LibraryElements.class, LibraryElements.JAR);
+        this.documentation = objectFactory.named(Category.class, Category.DOCUMENTATION);
+        this.sourcesDocsType = objectFactory.named(DocsType.class, DocsType.SOURCES);
+        this.javadocDocsType = objectFactory.named(DocsType.class, DocsType.JAVADOC);
         this.gradleApiSourcesResolver = new GradleApiSourcesResolver(
             dependencyManagementServices.newDetachedResolver(DependencyManagementParameters.forDetachedJvmEnvironment(Describables.of("Gradle API Sources")))
         );
     }
 
     /**
-     * Visits the resolved artifacts of the given plus configurations, without artifacts
-     * present in the given minus configurations. Artifacts resolved only from test
-     * configurations are marked as test-only. Class directories of a project variant
-     * stand for the jar of that variant: they are subtracted with the jar and are
-     * visited only when the jar is not.
+     * Visits the resolved artifacts of the configurations whose dependencies the IDE project
+     * includes, without the artifacts of those whose dependencies it excludes.
+     * <p>
+     * Artifacts resolved only from test configurations are marked as test-only. Class directories
+     * of a project variant stand for the jar of that variant: they are subtracted with the jar
+     * and are visited only when the jar is not.
      */
     public void visit(
         Collection<Configuration> plusConfigurations,
@@ -117,13 +128,27 @@ public class IdeDependencySet {
         new IdeDependencyResult(plusConfigurations, minusConfigurations, testConfigurations, inferModulePath).visit(visitor);
     }
 
-    /*
-     * Tries to minimize the number of requests to the resolution engine by batching up requests
-     * for sources/javadoc.
-     *
-     * There is still some inefficiency because the ArtifactCollection interface does not provide
-     * detailed failure results, so we have to fall back to the more expensive ResolutionResult API.
-     * We should fix this, as other IDE vendors will face the same problem.
+    /**
+     * Computes the dependencies of an IDE project, with their sources and javadoc, and passes them to a visitor.
+     * <p>
+     * It resolves the artifacts of the configurations whose dependencies the IDE project includes,
+     * removes those of the configurations whose dependencies it excludes, resolves the sources
+     * and javadoc of the remaining external modules, and then passes everything to the visitor.
+     * <p>
+     * Unless offline, sources and javadoc are selected separately for each included configuration,
+     * by reselecting the documentation variants of its components with the configuration's
+     * attributes. Artifact transforms requested by the configuration therefore apply to them
+     * as they do to the jars. Each artifact gets the sources and javadoc selected for the
+     * configurations it was resolved from.
+     * <p>
+     * Components for which no included configuration selects a documentation variant, like Ivy
+     * modules without Gradle Module Metadata, fall back to a single batched
+     * ArtifactResolutionQuery, which finds sources and javadoc by component only.
+     * <p>
+     * The ArtifactCollection interface does not tell which component a failure belongs to.
+     * When a configuration has failures, its unresolved dependencies are read from the more
+     * expensive ResolutionResult API. Sources or javadoc that fail to download are requested
+     * again by the ArtifactResolutionQuery. We should fix this, as other IDE vendors face the same problem.
      */
     private class IdeDependencyResult {
 
@@ -136,6 +161,7 @@ public class IdeDependencySet {
         private final SetMultimap<ComponentArtifactIdentifier, Configuration> configurations = MultimapBuilder.hashKeys().linkedHashSetValues().build();
         private final SetMultimap<ComponentArtifactIdentifier, ComponentArtifactIdentifier> classesOfJars = MultimapBuilder.hashKeys().linkedHashSetValues().build();
         private final Map<ComponentSelector, UnresolvedDependencyResult> unresolvedDependencies = new LinkedHashMap<>();
+        private final SetMultimap<AuxiliaryArtifactKey, ResolvedArtifactResult> auxiliaryArtifactsOfConfigurations = MultimapBuilder.hashKeys().linkedHashSetValues().build();
         private final Table<ModuleComponentIdentifier, Class<? extends Artifact>, Set<ResolvedArtifactResult>> auxiliaryArtifacts = HashBasedTable.create();
 
         private IdeDependencyResult(Collection<Configuration> plusConfigurations, Collection<Configuration> minusConfigurations, Collection<Configuration> testConfigurations, boolean inferModulePath) {
@@ -257,28 +283,105 @@ public class IdeDependencySet {
                 return;
             }
 
-            List<Class<? extends Artifact>> types = getAuxiliaryArtifactTypes(visitor);
+            Map<Class<? extends Artifact>, DocsType> types = getAuxiliaryArtifactTypes(visitor);
             if (types.isEmpty()) {
                 return;
             }
 
+            SetMultimap<ModuleComponentIdentifier, Class<? extends Artifact>> unmatched = findDocumentationMatchingClasspaths(componentIdentifiers, types);
+            findDocumentationOfComponentsWithoutVariants(unmatched);
+        }
+
+        /**
+         * Finds the sources and javadoc of the given components that match each included configuration,
+         * recording them under their configuration, component and artifact type.
+         * <p>
+         * This is the expected way to find sources and javadoc. Documentation variants are selected
+         * with the configuration's attributes, the same way as the jars, so sources and javadoc match
+         * the jar they are attached to. That includes artifact transforms requested by the configuration
+         * and libraries that publish a separate sources or javadoc variant per jar variant.
+         * A component may have sources or javadoc in some configurations and not in others,
+         * for example when only some of them request an artifact transform.
+         *
+         * @return the artifact types for which a component has no documentation variant in any
+         * included configuration, to be found by {@link #findDocumentationOfComponentsWithoutVariants}
+         */
+        private SetMultimap<ModuleComponentIdentifier, Class<? extends Artifact>> findDocumentationMatchingClasspaths(
+            Set<ModuleComponentIdentifier> componentIdentifiers,
+            Map<Class<? extends Artifact>, DocsType> types
+        ) {
+            SetMultimap<ModuleComponentIdentifier, Class<? extends Artifact>> unmatched = MultimapBuilder.linkedHashKeys().linkedHashSetValues().build();
+            for (Map.Entry<Class<? extends Artifact>, DocsType> type : types.entrySet()) {
+                Set<ModuleComponentIdentifier> withoutDocumentationVariant = new LinkedHashSet<>(componentIdentifiers);
+                for (Configuration configuration : plusConfigurations) {
+                    for (ResolvedArtifactResult artifact : getDocumentationMatchingClasspath(configuration, componentIdentifiers, type.getValue())) {
+                        ModuleComponentIdentifier componentIdentifier = (ModuleComponentIdentifier) artifact.getId().getComponentIdentifier();
+                        auxiliaryArtifactsOfConfigurations.put(new AuxiliaryArtifactKey(configuration, componentIdentifier, type.getKey()), artifact);
+                        withoutDocumentationVariant.remove(componentIdentifier);
+                    }
+                }
+                for (ModuleComponentIdentifier componentIdentifier : withoutDocumentationVariant) {
+                    unmatched.put(componentIdentifier, type.getKey());
+                }
+            }
+            return unmatched;
+        }
+
+        /**
+         * Finds sources and javadoc by component, for the components and artifact types that no
+         * included configuration has a documentation variant for.
+         * <p>
+         * This fallback is needed for components that have no documentation variants to select:
+         * Ivy modules without Gradle Module Metadata, dependencies that request an artifact
+         * explicitly, and modules that publish sources or javadoc jars without declaring a variant
+         * for them. The artifacts are found by their classifier or Ivy configuration, without the
+         * attributes or artifact transforms of the classpath. Sources or javadoc that failed to
+         * download are also requested again here, since a failed variant cannot be told apart
+         * from a missing one.
+         * <p>
+         * Only the artifact types that some component is missing are requested. For example, when
+         * every component has a sources variant, sources are not downloaded again by classifier.
+         */
+        private void findDocumentationOfComponentsWithoutVariants(SetMultimap<ModuleComponentIdentifier, Class<? extends Artifact>> unmatched) {
+            if (unmatched.isEmpty()) {
+                return;
+            }
+
             ArtifactResolutionResult result = resolutionQueryFactory.createArtifactResolutionQuery()
-                .forComponents(componentIdentifiers)
-                .withArtifacts(JvmLibrary.class, types)
+                .forComponents(unmatched.keySet())
+                .withArtifacts(JvmLibrary.class, new LinkedHashSet<>(unmatched.values()))
                 .execute();
 
             for (ComponentArtifactsResult artifactsResult : result.getResolvedComponents()) {
-                for (Class<? extends Artifact> type : types) {
+                ModuleComponentIdentifier componentIdentifier = (ModuleComponentIdentifier) artifactsResult.getId();
+                for (Class<? extends Artifact> type : unmatched.get(componentIdentifier)) {
                     Set<ResolvedArtifactResult> resolvedArtifactResults = new LinkedHashSet<>();
-
                     for (ArtifactResult artifactResult : artifactsResult.getArtifacts(type)) {
                         if (artifactResult instanceof ResolvedArtifactResult) {
                             resolvedArtifactResults.add((ResolvedArtifactResult) artifactResult);
                         }
                     }
-                    auxiliaryArtifacts.put((ModuleComponentIdentifier) artifactsResult.getId(), type, resolvedArtifactResults);
+                    auxiliaryArtifacts.put(componentIdentifier, type, resolvedArtifactResults);
                 }
             }
+        }
+
+        /**
+         * Selects the documentation variants of the given components, keeping the configuration's
+         * attributes so that its artifact transforms apply to them as well.
+         */
+        private ArtifactCollection getDocumentationMatchingClasspath(Configuration configuration, Set<ModuleComponentIdentifier> componentIdentifiers, DocsType docsType) {
+            return configuration.getIncoming().artifactView(viewConfiguration -> {
+                viewConfiguration.lenient(true);
+                viewConfiguration.withVariantReselection();
+                viewConfiguration.componentFilter(componentIdentifiers::contains);
+                viewConfiguration.attributes(attributes -> {
+                    // Reselection ignores the configuration's attributes, so copy them
+                    copyAttributes(configuration.getAttributes(), attributes);
+                    attributes.attribute(Category.CATEGORY_ATTRIBUTE, documentation);
+                    attributes.attribute(DocsType.DOCS_TYPE_ATTRIBUTE, docsType);
+                });
+            }).getArtifacts();
         }
 
         private Set<ModuleComponentIdentifier> getModuleComponentIdentifiers() {
@@ -292,15 +395,33 @@ public class IdeDependencySet {
             return componentIdentifiers;
         }
 
-        private List<Class<? extends Artifact>> getAuxiliaryArtifactTypes(IdeDependencyVisitor visitor) {
-            List<Class<? extends Artifact>> types = new ArrayList<>(2);
+        private Map<Class<? extends Artifact>, DocsType> getAuxiliaryArtifactTypes(IdeDependencyVisitor visitor) {
+            Map<Class<? extends Artifact>, DocsType> types = new LinkedHashMap<>(2);
             if (visitor.downloadSources()) {
-                types.add(SourcesArtifact.class);
+                types.put(SourcesArtifact.class, sourcesDocsType);
             }
             if (visitor.downloadJavaDoc()) {
-                types.add(JavadocArtifact.class);
+                types.put(JavadocArtifact.class, javadocDocsType);
             }
             return types;
+        }
+
+        /**
+         * Returns the auxiliary artifacts selected for the configurations the given artifact was
+         * resolved from.
+         * <p>
+         * Components without documentation variants get those found by the ArtifactResolutionQuery instead.
+         */
+        private Set<ResolvedArtifactResult> getAuxiliaryArtifacts(ResolvedArtifactResult artifact, ModuleComponentIdentifier componentIdentifier, Class<? extends Artifact> type) {
+            Set<ResolvedArtifactResult> result = new LinkedHashSet<>();
+            for (Configuration configuration : configurations.get(artifact.getId())) {
+                result.addAll(auxiliaryArtifactsOfConfigurations.get(new AuxiliaryArtifactKey(configuration, componentIdentifier, type)));
+            }
+            if (result.isEmpty()) {
+                Set<ResolvedArtifactResult> queried = auxiliaryArtifacts.get(componentIdentifier, type);
+                return queried != null ? queried : Collections.emptySet();
+            }
+            return result;
         }
 
         private void visitArtifacts(IdeDependencyVisitor visitor) {
@@ -325,10 +446,9 @@ public class IdeDependencySet {
                     visitor.visitProjectDependency(artifact, testOnly, asModule);
                 } else {
                     if (componentIdentifier instanceof ModuleComponentIdentifier) {
-                        Set<ResolvedArtifactResult> sources = auxiliaryArtifacts.get(componentIdentifier, SourcesArtifact.class);
-                        sources = sources != null ? sources : Collections.emptySet();
-                        Set<ResolvedArtifactResult> javaDoc = auxiliaryArtifacts.get(componentIdentifier, JavadocArtifact.class);
-                        javaDoc = javaDoc != null ? javaDoc : Collections.emptySet();
+                        ModuleComponentIdentifier moduleIdentifier = (ModuleComponentIdentifier) componentIdentifier;
+                        Set<ResolvedArtifactResult> sources = getAuxiliaryArtifacts(artifact, moduleIdentifier, SourcesArtifact.class);
+                        Set<ResolvedArtifactResult> javaDoc = getAuxiliaryArtifacts(artifact, moduleIdentifier, JavadocArtifact.class);
                         visitor.visitModuleDependency(artifact, sources, javaDoc, testOnly, asModule);
                     } else if (isLocalGroovyDependency(artifact)) {
                         File localGroovySources = shouldDownloadSources(visitor) ? gradleApiSourcesResolver.resolveLocalGroovySources(artifact.getFile().getName()) : null;
@@ -380,6 +500,14 @@ public class IdeDependencySet {
             && (libraryElements.getName().equals(LibraryElements.CLASSES) || libraryElements.getName().equals(LibraryElements.CLASSES_AND_RESOURCES));
     }
 
+    @SuppressWarnings("unchecked")
+    private static void copyAttributes(AttributeContainer from, AttributeContainer to) {
+        for (Attribute<?> attribute : from.keySet()) {
+            Attribute<Object> key = (Attribute<Object>) attribute;
+            to.attribute(key, Objects.requireNonNull(from.getAttribute(key)));
+        }
+    }
+
     private static boolean isLocalGroovyDependency(ResolvedArtifactResult artifact) {
         String artifactFileName = artifact.getFile().getName();
         String componentIdentifier = artifact.getId().getComponentIdentifier().getDisplayName();
@@ -399,5 +527,10 @@ public class IdeDependencySet {
             return !(id instanceof ModuleComponentIdentifier);
         }
     };
+
+    /**
+     * Identifies the sources or javadoc of a component, as selected for a configuration.
+     */
+    private record AuxiliaryArtifactKey(Configuration configuration, ModuleComponentIdentifier componentIdentifier, Class<? extends Artifact> type) {}
 
 }
