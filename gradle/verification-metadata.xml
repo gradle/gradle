@@ -290,6 +290,7 @@
          <trusted-key id="6A93161EB1990E8346E7BA2B23738DFD7C40DE43">
             <trusting group="org.apache.ant"/>
             <trusting group="org.apache.ivy"/>
+            <trusting group="org.xmlunit"/>
          </trusted-key>
          <trusted-key id="6BDACA2C0493CCA133B372D09C4F7E9D98B1CC53" group="commons-io" name="commons-io"/>
          <trusted-key id="6CB87B18A453990EAC9453F87D713008CC07E9AD" group="xerces" name="xercesImpl"/>
@@ -448,7 +449,6 @@
          <trusted-key id="CE8075A251547BEE249BC151A2115AE15F6B8B72">
             <trusting group="org.apache.ant"/>
             <trusting group="org.apache.commons"/>
-            <trusting group="xmlunit"/>
             <trusting group="^org[.]apache($|([.].*))" regex="true"/>
          </trusted-key>
          <trusted-key id="CEAB6BCE846FDA635DA5966414D16906D9482A92" group="xyz.rogfam" name="littleproxy"/>

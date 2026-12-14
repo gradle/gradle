@@ -15,10 +15,12 @@
  */
 package org.gradle.plugins.ide.eclipse.model
 
-import org.custommonkey.xmlunit.XMLUnit
 import org.gradle.internal.xml.XmlTransformer
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.junit.Rule
+import org.xmlunit.builder.DiffBuilder
+import org.xmlunit.diff.ComparisonType
+import org.xmlunit.diff.DifferenceEvaluators
 import spock.lang.Specification
 
 public class WtpComponentTest extends Specification {
@@ -78,7 +80,9 @@ public class WtpComponentTest extends Specification {
         component.store(roundTripped)
 
         then:
-        XMLUnit.compareXML(customComponentReader.text, roundTripped.text).identical()
+        !DiffBuilder.compare(customComponentReader.text).withTest(roundTripped.text)
+            .withDifferenceEvaluator(DifferenceEvaluators.chain(DifferenceEvaluators.Default, DifferenceEvaluators.downgradeDifferencesToEqual(ComparisonType.XML_ENCODING)))
+            .checkForIdentical().build().hasDifferences()
 
     }
 

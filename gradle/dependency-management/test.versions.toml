@@ -39,7 +39,7 @@ socksProxy = "4.2.0!!"
 spock = "2.4-groovy-4.0!!"
 testcontainers = "1.20.4!!"
 xerces = "2.12.2!!"
-xmlunit = "1.6!!"
+xmlunit = "2.14.0!!"
 
 [libraries]
 aircompressor = { group = "io.airlift", name = "aircompressor", version.ref = "aircompressor" }
@@ -110,4 +110,4 @@ spockJUnit4 = { group = "org.spockframework", name = "spock-junit4", version.ref
 testcontainers = { group = "org.testcontainers", name = "testcontainers", version.ref = "testcontainers" }
 testcontainersSpock = { group = "org.testcontainers", name = "spock", version.ref = "testcontainers" }
 xerces = { group = "xerces", name = "xercesImpl", version.ref = "xerces" }
-xmlunit = { group = "xmlunit", name = "xmlunit", version.ref = "xmlunit" }
+xmlunit = { group = "org.xmlunit", name = "xmlunit-core", version.ref = "xmlunit" }
