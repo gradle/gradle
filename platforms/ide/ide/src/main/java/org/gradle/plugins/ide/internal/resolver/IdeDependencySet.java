@@ -72,7 +72,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal.ClassPathNotation.GRADLE_API;
 import static org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFactoryInternal.ClassPathNotation.GRADLE_TEST_KIT;
@@ -95,8 +94,9 @@ public class IdeDependencySet {
     private final DocsType javadocDocsType;
 
     // Shared by all visits of the project, such as one per IDEA scope, whose classpaths mostly hold the same components
-    private final Map<ClasspathDocumentationKey, Set<ResolvedArtifactResult>> documentationMatchingClasspaths = new ConcurrentHashMap<>();
-    private final Map<ComponentDocumentationKey, Set<ResolvedArtifactResult>> documentationOfComponentsWithoutVariants = new ConcurrentHashMap<>();
+    // Not thread-safe: all visits of a project run while holding the project's lock
+    private final Map<ClasspathDocumentationKey, Set<ResolvedArtifactResult>> documentationMatchingClasspaths = new HashMap<>();
+    private final Table<ModuleComponentIdentifier, Class<? extends Artifact>, Set<ResolvedArtifactResult>> documentationOfComponentsWithoutVariants = HashBasedTable.create();
 
     @Inject
     public IdeDependencySet(
@@ -173,7 +173,7 @@ public class IdeDependencySet {
         private final Map<Configuration, SetMultimap<ModuleComponentIdentifier, ComponentArtifactIdentifier>> moduleArtifactsOfConfigurations = new HashMap<>();
         private final Map<ComponentSelector, UnresolvedDependencyResult> unresolvedDependencies = new LinkedHashMap<>();
         private final SetMultimap<AuxiliaryArtifactKey, ResolvedArtifactResult> auxiliaryArtifactsOfConfigurations = MultimapBuilder.hashKeys().linkedHashSetValues().build();
-        private final Table<ModuleComponentIdentifier, Class<? extends Artifact>, Set<ResolvedArtifactResult>> auxiliaryArtifacts = HashBasedTable.create();
+        private final SetMultimap<ModuleComponentIdentifier, Class<? extends Artifact>> withoutDocumentationVariants = MultimapBuilder.linkedHashKeys().linkedHashSetValues().build();
 
         private IdeDependencyResult(Collection<Configuration> plusConfigurations, Collection<Configuration> minusConfigurations, Collection<Configuration> testConfigurations, boolean inferModulePath) {
             this.plusConfigurations = plusConfigurations;
@@ -304,8 +304,8 @@ public class IdeDependencySet {
                 return;
             }
 
-            SetMultimap<ModuleComponentIdentifier, Class<? extends Artifact>> unmatched = findDocumentationMatchingClasspaths(componentIdentifiers, types);
-            findDocumentationOfComponentsWithoutVariants(unmatched);
+            withoutDocumentationVariants.putAll(findDocumentationMatchingClasspaths(componentIdentifiers, types));
+            findDocumentationOfComponentsWithoutVariants(withoutDocumentationVariants);
         }
 
         /**
@@ -413,10 +413,7 @@ public class IdeDependencySet {
         private void findDocumentationOfComponentsWithoutVariants(SetMultimap<ModuleComponentIdentifier, Class<? extends Artifact>> unmatched) {
             SetMultimap<ModuleComponentIdentifier, Class<? extends Artifact>> toQuery = MultimapBuilder.linkedHashKeys().linkedHashSetValues().build();
             for (Map.Entry<ModuleComponentIdentifier, Class<? extends Artifact>> entry : unmatched.entries()) {
-                Set<ResolvedArtifactResult> found = documentationOfComponentsWithoutVariants.get(new ComponentDocumentationKey(entry.getKey(), entry.getValue()));
-                if (found != null) {
-                    auxiliaryArtifacts.put(entry.getKey(), entry.getValue(), found);
-                } else {
+                if (!documentationOfComponentsWithoutVariants.contains(entry.getKey(), entry.getValue())) {
                     toQuery.put(entry.getKey(), entry.getValue());
                 }
             }
@@ -438,9 +435,7 @@ public class IdeDependencySet {
                             resolvedArtifactResults.add((ResolvedArtifactResult) artifactResult);
                         }
                     }
-                    Set<ResolvedArtifactResult> found = resolvedArtifactResults.build();
-                    documentationOfComponentsWithoutVariants.put(new ComponentDocumentationKey(componentIdentifier, type), found);
-                    auxiliaryArtifacts.put(componentIdentifier, type, found);
+                    documentationOfComponentsWithoutVariants.put(componentIdentifier, type, resolvedArtifactResults.build());
                 }
             }
         }
@@ -496,8 +491,9 @@ public class IdeDependencySet {
             for (Configuration configuration : configurations.get(artifact.getId())) {
                 result.addAll(auxiliaryArtifactsOfConfigurations.get(new AuxiliaryArtifactKey(configuration, componentIdentifier, type)));
             }
-            if (result.isEmpty()) {
-                Set<ResolvedArtifactResult> queried = auxiliaryArtifacts.get(componentIdentifier, type);
+            // Only the components without documentation variants in this visit, since earlier visits may have queried others
+            if (withoutDocumentationVariants.containsEntry(componentIdentifier, type)) {
+                Set<ResolvedArtifactResult> queried = documentationOfComponentsWithoutVariants.get(componentIdentifier, type);
                 return queried != null ? queried : Collections.emptySet();
             }
             return result;
@@ -616,10 +612,5 @@ public class IdeDependencySet {
      * Identifies the sources or javadoc selected for a component's artifacts on a classpath with the given attributes.
      */
     private record ClasspathDocumentationKey(ImmutableAttributes attributes, Set<ComponentArtifactIdentifier> artifacts, Class<? extends Artifact> type) {}
-
-    /**
-     * Identifies the sources or javadoc found for a component without documentation variants.
-     */
-    private record ComponentDocumentationKey(ModuleComponentIdentifier componentIdentifier, Class<? extends Artifact> type) {}
 
 }
