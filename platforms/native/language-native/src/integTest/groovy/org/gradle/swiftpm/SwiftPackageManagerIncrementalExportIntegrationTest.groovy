@@ -17,23 +17,23 @@
 package org.gradle.swiftpm
 
 import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftPackageManagerExportIntegrationTest {
+    private static final String SWIFT_APP_BUILD_SCRIPT = """
+        apply plugin: 'swift-application'
+    """
+
     def swiftBuild() {
-        createDirs("lib", "app")
-        settingsFile << """
+        settingsFile """
             include 'lib', 'app'
         """
-        buildFile << """
+        buildFile """
             apply plugin: 'swiftpm-export'
-            project(':lib') {
-                apply plugin: 'swift-library'
-            }
-            project(':app') {
-                apply plugin: 'swift-application'
-            }
         """
+        buildFile "lib/build.gradle", """
+            apply plugin: 'swift-library'
+        """
+        buildFile "app/build.gradle", SWIFT_APP_BUILD_SCRIPT
 
         file("app/src/main/swift/main.swift") << "// main"
         file("lib/src/main/swift/lib.swift") << "// lib"
@@ -45,18 +45,17 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
     }
 
     private cppBuild() {
-        createDirs("lib", "app")
-        settingsFile << """
+        settingsFile """
             include 'lib', 'app'
         """
-        buildFile << """
+        buildFile """
             apply plugin: 'swiftpm-export'
-            project(':lib') {
-                apply plugin: 'cpp-library'
-            }
-            project(':app') {
-                apply plugin: 'cpp-application'
-            }
+        """
+        buildFile "lib/build.gradle", """
+            apply plugin: 'cpp-library'
+        """
+        buildFile "app/build.gradle", """
+            apply plugin: 'cpp-application'
         """
 
         file("app/src/main/cpp/main.cpp") << "// main"
@@ -108,7 +107,6 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         result.assertTaskSkipped(":generateSwiftPmManifest")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "regenerates manifest when Swift components added or removed"() {
         given:
         swiftBuild()
@@ -120,14 +118,11 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         result.assertTaskSkipped(":generateSwiftPmManifest")
 
         when:
-        createDirs("lib2")
-        settingsFile << """
+        settingsFile """
             include 'lib2'
         """
-        file('lib2/build.gradle') << """
-            project(':lib2') {
-                apply plugin: 'swift-library'
-            }
+        buildFile "lib2/build.gradle", """
+            apply plugin: 'swift-library'
         """
         file("lib2/src/main/swift/dir/lib.swift") << "// lib"
         run("generateSwiftPmManifest")
@@ -157,7 +152,6 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         result.assertTaskSkipped(":generateSwiftPmManifest")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "regenerates manifest when Swift dependencies added or removed"() {
         given:
         settingsFile << """
@@ -176,7 +170,7 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         result.assertTaskSkipped(":generateSwiftPmManifest")
 
         when:
-        file("app/build.gradle") << """
+        buildFile "app/build.gradle", """
             dependencies { implementation project(':lib') }
         """
         run("generateSwiftPmManifest")
@@ -191,7 +185,7 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         result.assertTaskSkipped(":generateSwiftPmManifest")
 
         when:
-        file("app/build.gradle") << """
+        buildFile "app/build.gradle", """
             dependencies { implementation "test:test:1.2" }
         """
         run("generateSwiftPmManifest")
@@ -206,7 +200,7 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         result.assertTaskSkipped(":generateSwiftPmManifest")
 
         when:
-        file("app/build.gradle").text = """"""
+        file("app/build.gradle").text = SWIFT_APP_BUILD_SCRIPT
         run("generateSwiftPmManifest")
 
         then:
@@ -219,7 +213,6 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         result.assertTaskSkipped(":generateSwiftPmManifest")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "ignores irrelevant changes to Swift source"() {
         given:
         swiftBuild()
@@ -239,18 +232,17 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         result.assertTaskSkipped(":generateSwiftPmManifest")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "ignores irrelevant changes to Swift build"() {
         given:
         swiftBuild()
 
         when:
-        buildFile << """
-            allprojects {
+        ["build.gradle", "lib/build.gradle", "app/build.gradle"].each {
+            buildFile it, """
                 apply plugin: 'xcode'
                 apply plugin: 'xctest'
-            }
-        """
+            """
+        }
         file("app/src/test/swift/test.swift") << "// test"
         file("lib/src/test/swift/test.swift") << "// test"
         run("generateSwiftPmManifest")
@@ -260,7 +252,7 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
 
         when:
         createDirs("other")
-        settingsFile << """
+        settingsFile """
             include 'other'
         """
         run("generateSwiftPmManifest")
@@ -303,7 +295,6 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         !file("Package.swift").text.contains('main.cpp')
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "regenerates manifest when C++ components added or removed"() {
         given:
         swiftBuild()
@@ -315,14 +306,11 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         result.assertTaskSkipped(":generateSwiftPmManifest")
 
         when:
-        createDirs("lib2")
-        settingsFile << """
+        settingsFile """
             include 'lib2'
         """
-        file('lib2/build.gradle') << """
-            project(':lib2') {
-                apply plugin: 'cpp-library'
-            }
+        buildFile "lib2/build.gradle", """
+            apply plugin: 'cpp-library'
         """
         file("lib2/src/main/cpp/lib.cpp") << "// lib"
         run("generateSwiftPmManifest")
@@ -352,7 +340,6 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         result.assertTaskSkipped(":generateSwiftPmManifest")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "ignores irrelevant changes to C++ source"() {
         given:
         cppBuild()
@@ -375,18 +362,17 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
         result.assertTaskSkipped(":generateSwiftPmManifest")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "ignores irrelevant changes to C++ build"() {
         given:
         cppBuild()
 
         when:
-        buildFile << """
-            allprojects {
+        ["build.gradle", "lib/build.gradle", "app/build.gradle"].each {
+            buildFile it, """
                 apply plugin: 'xcode'
                 apply plugin: 'cpp-unit-test'
-            }
-        """
+            """
+        }
         file("app/src/test/cpp/test.cpp") << "// test"
         file("lib/src/test/cpp/test.cpp") << "// test"
         run("generateSwiftPmManifest")
@@ -396,7 +382,7 @@ class SwiftPackageManagerIncrementalExportIntegrationTest extends AbstractSwiftP
 
         when:
         createDirs("other")
-        settingsFile << """
+        settingsFile """
             include 'other'
         """
         run("generateSwiftPmManifest")

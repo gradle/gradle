@@ -18,7 +18,6 @@ package org.gradle.swiftpm
 
 import org.gradle.nativeplatform.fixtures.app.CppAppWithLibraries
 import org.gradle.nativeplatform.fixtures.app.CppLib
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class SwiftPackageManagerCppBuildExportIntegrationTest extends AbstractSwiftPackageManagerExportIntegrationTest {
     def "produces manifest for single project C++ library that defines only the production targets"() {
@@ -67,32 +66,37 @@ let package = Package(
         swiftPmBuildSucceeds()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "produces manifest for multi project C++ build"() {
         given:
-        createDirs("lib1", "lib2")
-        settingsFile << "include 'lib1', 'lib2'"
-        buildFile << """
+        settingsFile """
+            include 'lib1', 'lib2'
+        """
+        buildFile """
             plugins {
                 id 'swiftpm-export'
                 id 'cpp-application'
-            }
-            subprojects {
-                apply plugin: 'cpp-library'
             }
             application {
                 dependencies {
                     implementation project(':lib1')
                 }
             }
-            project(':lib1') {
-                library {
-                    dependencies {
-                        implementation project(':lib2')
-                    }
+        """
+        buildFile "lib1/build.gradle", """
+            plugins {
+                id 'cpp-library'
+            }
+            library {
+                dependencies {
+                    implementation project(':lib2')
                 }
             }
-"""
+        """
+        buildFile "lib2/build.gradle", """
+            plugins {
+                id 'cpp-library'
+            }
+        """
         def app = new CppAppWithLibraries()
         app.main.writeToProject(testDirectory)
         app.greeterLib.sources.writeToProject(file("lib1"))
@@ -199,38 +203,41 @@ let package = Package(
         swiftPmBuildSucceeds()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "honors customization of component basename"() {
         given:
-        createDirs("lib1", "lib2")
-        settingsFile << "include 'lib1', 'lib2'"
-        buildFile << """
+        settingsFile """
+            include 'lib1', 'lib2'
+        """
+        buildFile """
             plugins {
                 id 'swiftpm-export'
                 id 'cpp-application'
-            }
-            subprojects {
-                apply plugin: 'cpp-library'
             }
             application {
                 dependencies {
                     implementation project(':lib1')
                 }
             }
-            project(':lib1') {
-                library {
-                    baseName = 'hello'
-                    dependencies {
-                        implementation project(':lib2')
-                    }
+        """
+        buildFile "lib1/build.gradle", """
+            plugins {
+                id 'cpp-library'
+            }
+            library {
+                baseName = 'hello'
+                dependencies {
+                    implementation project(':lib2')
                 }
             }
-            project('lib2') {
-                library {
-                    baseName = 'log'
-                }
+        """
+        buildFile "lib2/build.gradle", """
+            plugins {
+                id 'cpp-library'
             }
-"""
+            library {
+                baseName = 'log'
+            }
+        """
         def app = new CppAppWithLibraries()
         app.main.writeToProject(testDirectory)
         app.greeterLib.sources.writeToProject(file("lib1"))
