@@ -31,5 +31,5 @@ public interface PluginTarget {
 
     ConfigurationTargetIdentifier getConfigurationTargetIdentifier();
 
-    void applyImperative(@Nullable String pluginId, Plugin<?> plugin);
+    void apply(@Nullable String pluginId, Plugin<?> plugin);
 }

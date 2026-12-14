@@ -40,7 +40,7 @@ import org.gradle.api.internal.initialization.DefaultScriptHandlerFactory;
 import org.gradle.api.internal.initialization.ScriptHandlerFactory;
 import org.gradle.api.internal.initialization.ScriptHandlerInternal;
 import org.gradle.api.internal.plugins.DefaultPluginManager;
-import org.gradle.api.internal.plugins.ImperativeOnlyPluginTarget;
+import org.gradle.api.internal.plugins.DefaultPluginTarget;
 import org.gradle.api.internal.plugins.PluginInstantiator;
 import org.gradle.api.internal.plugins.PluginManagerInternal;
 import org.gradle.api.internal.plugins.PluginRegistry;
@@ -220,7 +220,7 @@ public class ProjectScopeServices implements ServiceRegistrationProvider {
         ProblemsInternal problems
     ) {
 
-        PluginTarget pluginTarget = new ImperativeOnlyPluginTarget<>(PluginTargetType.PROJECT, project, problems);
+        PluginTarget pluginTarget = new DefaultPluginTarget<>(PluginTargetType.PROJECT, project, problems);
         return instantiator.newInstance(
             DefaultPluginManager.class,
             pluginRegistry,

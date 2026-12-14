@@ -23,14 +23,14 @@ import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.util.TestUtil
 import spock.lang.Specification
 
-class ImperativeOnlyPluginTargetTest extends Specification {
+class DefaultPluginTargetTest extends Specification {
     def problems = TestUtil.problemsService()
 
     def "mismatched plugin application target is detected"() {
-        def pluginTarget = new ImperativeOnlyPluginTarget(PluginTargetType.PROJECT, Mock(ProjectInternal), problems)
+        def pluginTarget = new DefaultPluginTarget(PluginTargetType.PROJECT, Mock(ProjectInternal), problems)
 
         when:
-        pluginTarget.applyImperative("someId", new Plugin<Settings>() {
+        pluginTarget.apply("someId", new Plugin<Settings>() {
             @Override
             void apply(Settings target) {
                 throw new IllegalStateException("unreachable")
@@ -46,10 +46,10 @@ class ImperativeOnlyPluginTargetTest extends Specification {
     }
 
     def "custom ClassCastExceptions are not replaced on apply"() {
-        def pluginTarget = new ImperativeOnlyPluginTarget(PluginTargetType.PROJECT, Mock(ProjectInternal), problems)
+        def pluginTarget = new DefaultPluginTarget(PluginTargetType.PROJECT, Mock(ProjectInternal), problems)
 
         when:
-        pluginTarget.applyImperative("someId", new Plugin<Project>() {
+        pluginTarget.apply("someId", new Plugin<Project>() {
             @Override
             void apply(Project target) {
                 throw new ClassCastException("custom error")

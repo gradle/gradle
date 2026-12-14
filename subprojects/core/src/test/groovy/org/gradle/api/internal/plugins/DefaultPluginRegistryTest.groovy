@@ -37,7 +37,7 @@ class DefaultPluginRegistryTest extends Specification {
     def pluginInspector = new PluginInspector()
     private DefaultPluginRegistry pluginRegistry = new DefaultPluginRegistry(pluginInspector, classLoaderScope)
 
-    def "can locate imperative plugin implementation given an id"() {
+    def "can locate plugin implementation given an id"() {
         def url = writePluginProperties(TestPlugin1)
 
         given:
@@ -167,7 +167,7 @@ class DefaultPluginRegistryTest extends Specification {
         !plugin2.isAlsoKnownAs(DefaultPluginId.of("plugin-1"))
     }
 
-    def "inspects imperative plugin implementation"() {
+    def "inspects plugin implementation"() {
         classLoader.loadClass(TestPlugin1.name) >> TestPlugin1
 
         expect:
@@ -177,7 +177,7 @@ class DefaultPluginRegistryTest extends Specification {
         plugin.displayName.displayName == "plugin class '${TestPlugin1.name}'"
     }
 
-    def "inspects imperative plugin implementation that has no id mapping"() {
+    def "inspects plugin implementation that has no id mapping"() {
         classLoader.loadClass(TestPlugin1.name) >> TestPlugin1
 
         expect:
