@@ -38,9 +38,4 @@ class PrecompiledScriptTarget extends DefaultScriptTarget {
     public boolean getSupportsPluginManagementBlock() {
         return supportsPluginManagementBlock;
     }
-
-    @Override
-    public void addConfiguration(Runnable runnable, boolean deferrable) {
-        throw new UnsupportedOperationException();
-    }
 }

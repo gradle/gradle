@@ -32,16 +32,16 @@ class DefaultScriptCompilerFactoryTest extends Specification {
         getFileName() >> "script.file"
         getResource() >> Stub(TextResource)
     }
-    final ScriptRunner<TestScript, ?> runner = Mock()
+    final ScriptRunner<TestScript> runner = Mock()
     final ClassLoader classLoader = Mock()
     final ClassLoaderScope targetScope = Stub() {
         createChild(_) >> Stub(ClassLoaderScope)
         getExportClassLoader() >> classLoader
     }
-    final CompileOperation<?> operation = Mock() {
+    final CompileOperation operation = Mock() {
         getId() >> "id"
     }
-    final CompiledScript<TestScript, ?> compiledScript = Mock() {
+    final CompiledScript<TestScript> compiledScript = Mock() {
         loadClass() >> TestScript
     }
     final DefaultScriptCompilerFactory factory = new DefaultScriptCompilerFactory(scriptClassCompiler, scriptRunnerFactory)

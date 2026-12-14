@@ -700,8 +700,7 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
         Action<Project> action = new Action<Project>() {
             @Override
             public void execute(Project project) {
-                // Don't force evaluation of rules here, let the task container do what it needs to
-                ((ProjectInternal) project).getOwner().ensureTasksDiscovered();
+                ((ProjectInternal) project).getOwner().ensureConfigured();
 
                 foundTargets.put(project, new TreeSet<Task>(project.getTasks()));
             }
@@ -723,8 +722,7 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
         Action<Project> action = new Action<Project>() {
             @Override
             public void execute(Project project) {
-                // Don't force evaluation of rules here, let the task container do what it needs to
-                ((ProjectInternal) project).getOwner().ensureTasksDiscovered();
+                ((ProjectInternal) project).getOwner().ensureConfigured();
 
                 Task task = project.getTasks().findByName(name);
                 if (task != null) {
@@ -1221,23 +1219,10 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     }
 
     @Inject
-    protected abstract DeferredProjectConfiguration getDeferredProjectConfiguration();
-
-    @Inject
     protected abstract CrossProjectConfigurator getProjectConfigurator();
 
     @Inject
     protected abstract ListenerBuildOperationDecorator getListenerBuildOperationDecorator();
-
-    @Override
-    public void addDeferredConfiguration(Runnable configuration) {
-        getDeferredProjectConfiguration().add(configuration);
-    }
-
-    @Override
-    public void fireDeferredConfiguration() {
-        getDeferredProjectConfiguration().fire();
-    }
 
     @Override
     public void apply(Closure closure) {

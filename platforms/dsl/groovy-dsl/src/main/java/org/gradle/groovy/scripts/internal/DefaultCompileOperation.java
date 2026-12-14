@@ -1,5 +1,5 @@
 /*
- * Copyright 2015 the original author or authors.
+ * Copyright 2019 the original author or authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,23 +17,20 @@
 package org.gradle.groovy.scripts.internal;
 
 import org.gradle.groovy.scripts.Transformer;
-import org.gradle.internal.Factory;
-import org.gradle.internal.serialize.Serializer;
 
-public class FactoryBackedCompileOperation<T> implements CompileOperation<T> {
+/**
+ * A {@link CompileOperation} with a fixed id, stage and transformer.
+ */
+public class DefaultCompileOperation implements CompileOperation {
 
     private final String id;
     private final String stage;
     private final Transformer transformer;
-    private final Factory<T> dataFactory;
-    private final Serializer<T> serializer;
 
-    public FactoryBackedCompileOperation(String id, String stage, Transformer transformer, Factory<T> dataFactory, Serializer<T> serializer) {
+    public DefaultCompileOperation(String id, String stage, Transformer transformer) {
         this.id = id;
         this.stage = stage;
         this.transformer = transformer;
-        this.dataFactory = dataFactory;
-        this.serializer = serializer;
     }
 
     @Override
@@ -49,15 +46,5 @@ public class FactoryBackedCompileOperation<T> implements CompileOperation<T> {
     @Override
     public Transformer getTransformer() {
         return transformer;
-    }
-
-    @Override
-    public T getExtractedData() {
-        return dataFactory.create();
-    }
-
-    @Override
-    public Serializer<T> getDataSerializer() {
-        return serializer;
     }
 }

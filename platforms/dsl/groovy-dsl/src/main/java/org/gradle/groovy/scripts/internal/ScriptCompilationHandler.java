@@ -25,9 +25,9 @@ import java.io.File;
 
 public interface ScriptCompilationHandler {
 
-    void compileToDir(ScriptSource source, ClassLoader classLoader, File classesDir, File metadataDir, CompileOperation<?> transformer,
+    void compileToDir(ScriptSource source, ClassLoader classLoader, File classesDir, File metadataDir, CompileOperation transformer,
                       Class<? extends Script> scriptBaseClass);
 
-    <T extends Script, M> CompiledScript<T, M> loadFromDir(ScriptSource source, HashCode sourceHashCode, ClassLoaderScope targetScope, ClassPath scriptClassPath,
-                                                           File metadataCacheDir, CompileOperation<M> transformer, Class<T> scriptBaseClass);
+    <T extends Script> CompiledScript<T> loadFromDir(ScriptSource source, HashCode sourceHashCode, ClassLoaderScope targetScope, ClassPath scriptClassPath,
+                                                           File metadataCacheDir, Class<T> scriptBaseClass);
 }

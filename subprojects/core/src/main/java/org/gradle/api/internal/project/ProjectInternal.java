@@ -141,10 +141,6 @@ public interface ProjectInternal extends Project, ProjectIdentifier, HasScriptSe
 
     void setScript(groovy.lang.Script script);
 
-    void addDeferredConfiguration(Runnable configuration);
-
-    void fireDeferredConfiguration();
-
     ProjectIdentity getProjectIdentity();
 
     /**

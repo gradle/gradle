@@ -29,5 +29,5 @@ public interface ScriptCompiler {
      * @return a {@code ScriptRunner} for the script.
      * @throws ScriptCompilationException On compilation failure.
      */
-    <T extends Script, M> ScriptRunner<T, M> compile(Class<T> scriptType, Object target, ClassLoaderScope targetScope, CompileOperation<M> extractingTransformer);
+    <T extends Script> ScriptRunner<T> compile(Class<T> scriptType, Object target, ClassLoaderScope targetScope, CompileOperation extractingTransformer);
 }

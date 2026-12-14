@@ -46,8 +46,6 @@ import org.gradle.internal.hash.Hashing
 import org.gradle.internal.reflect.JavaReflectionUtil
 import org.gradle.internal.resource.StringTextResource
 import org.gradle.internal.resource.TextResource
-import org.gradle.internal.serialize.BaseSerializerFactory
-import org.gradle.internal.serialize.Serializer
 import org.gradle.internal.serialize.kryo.KryoBackedDecoder
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.util.SetSystemProperties
@@ -142,11 +140,10 @@ class DefaultScriptCompilationHandlerTest extends Specification {
         checkScriptClassesInCache()
 
         when:
-        def compiledScript = scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, null, expectedScriptClass)
+        def compiledScript = scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, expectedScriptClass)
 
         then:
         compiledScript.runDoesSomething
-        compiledScript.data == null
         Script script = JavaReflectionUtil.newInstance(compiledScript.loadClass())
         evaluateScript(script)
     }
@@ -175,12 +172,11 @@ println 'hi'
         checkEmptyScriptInCache()
 
         when:
-        def compiledScript = scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, null, expectedScriptClass)
+        def compiledScript = scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, expectedScriptClass)
 
         then:
         !compiledScript.runDoesSomething
         !compiledScript.hasMethods
-        compiledScript.data == null
 
         where:
         emptyScript                   | _
@@ -203,12 +199,11 @@ println 'hi'
         checkEmptyScriptInCache()
 
         when:
-        def compiledScript = scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, null, expectedScriptClass)
+        def compiledScript = scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, expectedScriptClass)
 
         then:
         !compiledScript.runDoesSomething
         !compiledScript.hasMethods
-        compiledScript.data == null
     }
 
     def testCompileScriptToDirWithMethodOnlyScript() {
@@ -223,12 +218,11 @@ println 'hi'
         checkScriptClassesInCache(true)
 
         when:
-        def compiledScript = scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, null, expectedScriptClass)
+        def compiledScript = scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, expectedScriptClass)
 
         then:
         !compiledScript.runDoesSomething
         compiledScript.hasMethods
-        compiledScript.data == null
 
         and:
         Script script = JavaReflectionUtil.newInstance(compiledScript.loadClass())
@@ -248,12 +242,11 @@ println 'hi'
         checkScriptClassesInCache(true)
 
         when:
-        def compiledScript = scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, null, expectedScriptClass)
+        def compiledScript = scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, expectedScriptClass)
 
         then:
         !compiledScript.runDoesSomething
         !compiledScript.hasMethods
-        compiledScript.data == null
     }
 
     def testLoadFromDirWhenNotAssignableToBaseClass() {
@@ -265,7 +258,7 @@ println 'hi'
         scriptCompilationHandler.compileToDir(scriptSource, classLoader, scriptCacheDir, metadataCacheDir, null, Script.class)
 
         when:
-        scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, null, expectedScriptClass).loadClass()
+        scriptCompilationHandler.loadFromDir(scriptSource, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, expectedScriptClass).loadClass()
 
         then:
         GradleException e = thrown()
@@ -309,7 +302,7 @@ println 'hi'
             }
         }
 
-        def transformer = new CompileOperation<String>() {
+        def transformer = new CompileOperation() {
             @Override
             String getId() {
                 return "id"
@@ -324,17 +317,6 @@ println 'hi'
             Transformer getTransformer() {
                 return visitor
             }
-
-
-            @Override
-            String getExtractedData() {
-                return "extracted data"
-            }
-
-            @Override
-            Serializer<String> getDataSerializer() {
-                return new BaseSerializerFactory().getSerializerFor(String)
-            }
         }
 
         def scriptText = "transformMe()"
@@ -343,17 +325,16 @@ println 'hi'
 
         when:
         scriptCompilationHandler.compileToDir(source, classLoader, scriptCacheDir, metadataCacheDir, transformer, expectedScriptClass)
-        def compiledScript = scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, transformer, expectedScriptClass)
+        def compiledScript = scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, expectedScriptClass)
 
         then:
         compiledScript.runDoesSomething
         !compiledScript.hasMethods
-        compiledScript.data == "extracted data"
         def script = JavaReflectionUtil.newInstance(compiledScript.loadClass())
         evaluateScript(script)
     }
 
-    def testCanTransformScriptClassToExtractDataAndRemoveStatements() {
+    def testCanTransformScriptClassToRemoveStatements() {
         def visitor = new AbstractScriptTransformer() {
             protected int getPhase() {
                 return Phases.CANONICALIZATION
@@ -365,7 +346,7 @@ println 'hi'
             }
         }
 
-        def transformer = new CompileOperation<String>() {
+        def transformer = new CompileOperation() {
             @Override
             String getId() {
                 return "id"
@@ -380,17 +361,6 @@ println 'hi'
             Transformer getTransformer() {
                 return visitor
             }
-
-            @Override
-            String getExtractedData() {
-                return "extracted data"
-            }
-
-            @Override
-            Serializer<String> getDataSerializer() {
-                return new BaseSerializerFactory().getSerializerFor(String)
-            }
-
         }
 
         def scriptText = "transformMe()"
@@ -399,12 +369,11 @@ println 'hi'
 
         when:
         scriptCompilationHandler.compileToDir(source, classLoader, scriptCacheDir, metadataCacheDir, transformer, expectedScriptClass)
-        def compiledScript = scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, transformer, expectedScriptClass)
+        def compiledScript = scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, scriptClassPath, metadataCacheDir, expectedScriptClass)
 
         then:
         !compiledScript.runDoesSomething
         !compiledScript.hasMethods
-        compiledScript.data == "extracted data"
     }
 
     @Issue('GRADLE-3382')

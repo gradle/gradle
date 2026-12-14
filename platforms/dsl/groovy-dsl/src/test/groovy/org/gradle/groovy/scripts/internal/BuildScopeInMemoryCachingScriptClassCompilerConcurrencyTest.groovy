@@ -44,7 +44,7 @@ class BuildScopeInMemoryCachingScriptClassCompilerConcurrencyTest extends Specif
     }
 
     private final ClassLoader classLoader = new ClassLoader() {}
-    private final Map<String, CompiledScript<?, ?>> compiledScripts =
+    private final Map<String, CompiledScript<?>> compiledScripts =
         COLLIDING_CLASS_NAMES.collectEntries { [it, [:] as CompiledScript] }
 
     // Daemon threads: a corrupted map can spin forever inside get(), ignoring interruption, and
@@ -114,7 +114,7 @@ class BuildScopeInMemoryCachingScriptClassCompilerConcurrencyTest extends Specif
         new BuildScopeInMemoryCachingScriptClassCompiler(delegateCache(), null)
     }
 
-    private CompiledScript<?, ?> compile(ScriptClassCompiler compiler, String className) {
+    private CompiledScript<?> compile(ScriptClassCompiler compiler, String className) {
         compiler.compile(
             [getClassName: { className }] as ScriptSource,
             Script,
