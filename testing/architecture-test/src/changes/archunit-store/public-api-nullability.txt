@@ -341,7 +341,6 @@ Class <org.gradle.platform.BuildPlatformFactory> is not annotated (directly or v
 Class <org.gradle.platform.OperatingSystem> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (OperatingSystem.java:0)
 Class <org.gradle.platform.base.Library> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (Library.java:0)
 Class <org.gradle.platform.base.Platform> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (Platform.java:0)
-Class <org.gradle.platform.base.PlatformContainer> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (PlatformContainer.java:0)
 Class <org.gradle.platform.base.ToolChain> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (ToolChain.java:0)
 Class <org.gradle.platform.base.ToolChainRegistry> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (ToolChainRegistry.java:0)
 Class <org.gradle.plugin.devel.GradlePluginDevelopmentExtension> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (GradlePluginDevelopmentExtension.java:0)
