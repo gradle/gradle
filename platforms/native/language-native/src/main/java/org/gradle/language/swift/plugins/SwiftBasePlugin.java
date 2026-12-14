@@ -38,7 +38,6 @@ import org.gradle.language.swift.tasks.SwiftCompile;
 import org.gradle.nativeplatform.toolchain.internal.xcode.MacOSSdkPathLocator;
 import org.gradle.nativeplatform.toolchain.plugins.SwiftCompilerPlugin;
 import org.gradle.swiftpm.internal.NativeProjectPublication;
-import org.gradle.swiftpm.internal.SwiftPmTarget;
 
 import javax.inject.Inject;
 
@@ -102,11 +101,9 @@ public abstract class SwiftBasePlugin implements Plugin<Project> {
         });
 
         project.getComponents().withType(ProductionSwiftComponent.class, component -> {
-            project.afterEvaluate(p -> {
-                DefaultNativeComponent componentInternal = (DefaultNativeComponent) component;
-                ProjectIdentity projectIdentity = ((ProjectInternal) project).getProjectIdentity();
-                publicationRegistry.registerPublication(projectIdentity, new NativeProjectPublication(componentInternal.getDisplayName(), new SwiftPmTarget(component.getModule().get())));
-            });
+            DefaultNativeComponent componentInternal = (DefaultNativeComponent) component;
+            ProjectIdentity projectIdentity = ((ProjectInternal) project).getProjectIdentity();
+            publicationRegistry.registerPublication(projectIdentity, new NativeProjectPublication(componentInternal.getDisplayName(), component.getModule(), component, project.getProjectDir()));
         });
     }
 

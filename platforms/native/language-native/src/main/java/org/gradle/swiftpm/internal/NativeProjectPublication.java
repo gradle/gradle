@@ -16,6 +16,7 @@
 
 package org.gradle.swiftpm.internal;
 
+import org.gradle.api.component.SoftwareComponent;
 import org.gradle.api.internal.artifacts.ivyservice.projectmodule.ProjectComponentPublication;
 import org.gradle.api.internal.component.SoftwareComponentInternal;
 import org.gradle.api.internal.provider.Providers;
@@ -23,13 +24,33 @@ import org.gradle.api.provider.Provider;
 import org.gradle.internal.DisplayName;
 import org.jspecify.annotations.Nullable;
 
+import java.io.File;
+
 public class NativeProjectPublication implements ProjectComponentPublication {
     private final DisplayName displayName;
-    private final SwiftPmTarget swiftPmTarget;
+    private final Provider<String> swiftPmTargetName;
+    private final SoftwareComponent component;
+    private final File projectDir;
 
-    public NativeProjectPublication(DisplayName displayName, SwiftPmTarget swiftPmTarget) {
+    /**
+     * @param swiftPmTargetName the name of the Swift Package Manager target, read only when the target is requested, so that the build script of the project can change it
+     */
+    public NativeProjectPublication(DisplayName displayName, Provider<String> swiftPmTargetName, SoftwareComponent component, File projectDir) {
         this.displayName = displayName;
-        this.swiftPmTarget = swiftPmTarget;
+        this.swiftPmTargetName = swiftPmTargetName;
+        this.component = component;
+        this.projectDir = projectDir;
+    }
+
+    /**
+     * The component this publication is for, read by the Swift Package Manager export of the root project.
+     */
+    public SoftwareComponent getNativeComponent() {
+        return component;
+    }
+
+    public File getProjectDir() {
+        return projectDir;
     }
 
     @Override
@@ -41,7 +62,7 @@ public class NativeProjectPublication implements ProjectComponentPublication {
     @Override
     public <T> T getCoordinates(Class<T> type) {
         if (type.isAssignableFrom(SwiftPmTarget.class)) {
-            return type.cast(swiftPmTarget);
+            return type.cast(new SwiftPmTarget(swiftPmTargetName.get()));
         }
         return null;
     }
