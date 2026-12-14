@@ -71,19 +71,16 @@ class Antlr4PluginIntegrationTest extends AbstractAntlrIntegrationTest {
         assertAntlrVersion(4)
     }
 
-    def "can generate grammar source with package using #description and correctly wire source set"() {
+    def "can generate grammar source with package using packageName property and correctly wire source set"() {
         goodGrammarWithoutPackage()
 
         when:
         buildFile "grammar-builder/build.gradle", """
             generateGrammarSource {
-                outputDirectory = file("build/sources/antlr/main${packageDir}")
-                ${expression}
+                outputDirectory = file("build/sources/antlr/main")
+                packageName = 'org.acme'
             }
         """
-        if (expectDeprecationWarning) {
-            expectPackageArgumentDeprecationWarning(executer)
-        }
 
         then:
         succeeds("generateGrammarSource")
@@ -95,28 +92,27 @@ class Antlr4PluginIntegrationTest extends AbstractAntlrIntegrationTest {
 
         and:
         succeeds("build")
-
-        where:
-        description                     | expression                               | packageDir  | expectDeprecationWarning
-        "arguments"                     | "arguments += ['-package', 'org.acme']"  | "/org/acme" | true
-        "packageName property"          | "packageName = 'org.acme'"               | ""          | false
     }
 
-    def "exception when both packageName and arguments are set"() {
+    def "fails when package is set using arguments"() {
         goodGrammarWithoutPackage()
 
         when:
         buildFile "grammar-builder/build.gradle", """
             generateGrammarSource {
-                packageName = 'org.acme'
+                ${packageName}
                 arguments += ['-package', 'org.acme']
             }
         """
-        expectPackageArgumentDeprecationWarning(executer)
 
         then:
         fails("generateGrammarSource")
-        failure.assertHasCause("The package has been set both in the arguments (i.e. '-package') and via the 'packageName' property.  Please set the package only using the 'packageName' property.")
+        failure.assertHasCause("Setting the '-package' argument directly on AntlrTask is not supported.")
+        failure.assertHasResolution("Use the 'packageName' property of the AntlrTask to specify the package name instead.")
+        failure.assertHasResolution("For more information, please refer to https://docs.gradle.org/current/dsl/org.gradle.api.plugins.antlr.AntlrTask.html#org.gradle.api.plugins.antlr.AntlrTask:packageName in the Gradle documentation.")
+
+        where:
+        packageName << ["", "packageName = 'org.acme'"]
     }
 
     def "can change output directory and source set reflects change"() {

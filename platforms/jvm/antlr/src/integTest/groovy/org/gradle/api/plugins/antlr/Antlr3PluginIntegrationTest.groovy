@@ -80,26 +80,18 @@ class Antlr3PluginIntegrationTest extends AbstractAntlrIntegrationTest {
         assertAntlrVersion(3)
     }
 
-    def "exception when package is set using #description"() {
+    def "exception when package is set using packageName property"() {
         goodGrammar()
 
         buildFile "grammar-builder/build.gradle", """
             generateGrammarSource {
-                ${expression}
+                packageName = 'org.acme.test'
             }
         """
-        if (expectDeprecationWarning) {
-            expectPackageArgumentDeprecationWarning(executer)
-        }
 
         expect:
         fails("generateGrammarSource")
-        failure.assertHasCause("The -package argument is not supported by ANTLR 3.")
-
-        where:
-        description                     | expression                                    | expectDeprecationWarning
-        "arguments"                     | "arguments = ['-package', 'org.acme.test']"   | true
-        "packageName property"          | "packageName = 'org.acme.test'"               | false
+        failure.assertHasCause("The 'packageName' property is not supported by ANTLR 3.")
     }
 
     def "can change output directory and source set reflects change"() {

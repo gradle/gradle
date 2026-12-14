@@ -86,6 +86,27 @@ This removes:
 The property had no effect for any supported PMD version, since PMD 5.0 and later infer the language version from the rule sets.
 Remove any `targetJdk` configuration from your build.
 
+[[removal_of_antlr_package_argument]]
+=== Setting `-package` in `AntlrTask` arguments is an error
+
+Gradle 10.0.0 fails the build when the `arguments` of an `AntlrTask` contain the `-package` argument.
+This was deprecated in Gradle 9.1.0.
+
+Use the `packageName` property instead.
+It passes `-package` to ANTLR and generates the sources into a matching package directory under the output directory, so remove any adjustment to `outputDirectory` you made for the package:
+
+[source,kotlin]
+----
+tasks.generateGrammarSource {
+    // Instead of:
+    // outputDirectory = File(outputDirectory, "org/acme")
+    // arguments = arguments + listOf("-package", "org.acme")
+    packageName = "org.acme"
+}
+----
+
+The `packageName` property is supported only with ANTLR 4.
+
 [[removal_of_jvm_ecosystem_utilities]]
 === Removal of the internal `JvmEcosystemUtilities` type
 

@@ -20,10 +20,10 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import spock.lang.Issue
 
-class AntlrFilteringIntegrationTest extends AbstractIntegrationSpec implements AntlrDeprecationFixture{
+class AntlrFilteringIntegrationTest extends AbstractIntegrationSpec {
 
     @Issue("https://github.com/gradle/gradle/issues/33180")
-    def "can filter antlr sources in a java source set when setting package using #description"() {
+    def "can filter antlr sources in a java source set when setting package using packageName property"() {
         given:
         file('src/main/antlr/Hello.g4') << """
             grammar Hello;
@@ -48,7 +48,7 @@ class AntlrFilteringIntegrationTest extends AbstractIntegrationSpec implements A
 
             tasks.named('generateGrammarSource').configure {
                 arguments = ['-visitor', '-no-listener']
-                ${expression}
+                packageName = 'com.company'
             }
 
             tasks.register("filteredTask", SourceTask) {
@@ -64,32 +64,11 @@ class AntlrFilteringIntegrationTest extends AbstractIntegrationSpec implements A
         """
 
         when:
-        if (expectDeprecationWarning) {
-            expectPackageArgumentDeprecationWarning(executer)
-        }
         succeeds(":filteredTask")
 
         then:
         file("build/generated-src/antlr/main/com/company/HelloParser.java").exists()
         result.assertTaskScheduled(':generateGrammarSource')
         result.assertTaskSkipped(':filteredTask')
-
-        where:
-        description                     | expression                             | expectDeprecationWarning
-        "arguments and outputDirectory" | setPackageWithArguments("com.company") | true
-        "packageName property"          | setPackageWithProperty("com.company")  | false
-    }
-
-    static String setPackageWithArguments(String packageName) {
-        return """
-            outputDirectory = new File(outputDirectory, '${packageName.replace('.', '/')}')
-            arguments += ['-package', '${packageName}']
-        """
-    }
-
-    static String setPackageWithProperty(String packageName) {
-        return """
-            packageName = '${packageName}'
-        """
     }
 }

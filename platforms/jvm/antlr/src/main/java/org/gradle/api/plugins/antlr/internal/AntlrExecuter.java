@@ -65,9 +65,10 @@ public class AntlrExecuter implements RequestHandler<AntlrSpec, AntlrResult> {
         throw new IllegalStateException("No Antlr implementation available");
     }
 
+    // The 'packageName' property is the only way PACKAGE_ARG reaches the spec
     private static void errorIfPackageArgumentSet(List<String> arguments, String antlrVersion) {
         if (arguments.contains(PACKAGE_ARG)) {
-            throw new IllegalArgumentException("The " + PACKAGE_ARG + " argument is not supported by ANTLR " + antlrVersion + ".");
+            throw new IllegalArgumentException("The 'packageName' property is not supported by ANTLR " + antlrVersion + ".");
         }
     }
 
