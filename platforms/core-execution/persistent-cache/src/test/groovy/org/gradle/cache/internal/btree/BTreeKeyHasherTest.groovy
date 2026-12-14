@@ -22,23 +22,23 @@ import org.gradle.internal.serialize.Encoder
 import org.gradle.internal.serialize.Serializer
 import spock.lang.Specification
 
-class KeyHasherTest extends Specification {
+class BTreeKeyHasherTest extends Specification {
     def "can reuse to hash more than one key"() {
-        def hasher = new KeyHasher(BaseSerializerFactory.LONG_SERIALIZER)
+        def hasher = new BTreeKeyHasher(BaseSerializerFactory.LONG_SERIALIZER)
 
         expect:
         hasher.getHashCode(12L) != hasher.getHashCode(11L)
         hasher.getHashCode(12L) == hasher.getHashCode(12L)
-        hasher.getHashCode(12L) == new KeyHasher(BaseSerializerFactory.LONG_SERIALIZER).getHashCode(12L)
+        hasher.getHashCode(12L) == new BTreeKeyHasher(BaseSerializerFactory.LONG_SERIALIZER).getHashCode(12L)
     }
 
     def "can reuse to hash large key"() {
-        def hasher = new KeyHasher(new InefficientSerializer())
+        def hasher = new BTreeKeyHasher(new InefficientSerializer())
 
         expect:
         hasher.getHashCode(12000L) != hasher.getHashCode(12001L)
         hasher.getHashCode(12000L) == hasher.getHashCode(12000L)
-        hasher.getHashCode(12000L) == new KeyHasher(new InefficientSerializer()).getHashCode(12000L)
+        hasher.getHashCode(12000L) == new BTreeKeyHasher(new InefficientSerializer()).getHashCode(12000L)
     }
 
     static class InefficientSerializer implements Serializer<Long> {
