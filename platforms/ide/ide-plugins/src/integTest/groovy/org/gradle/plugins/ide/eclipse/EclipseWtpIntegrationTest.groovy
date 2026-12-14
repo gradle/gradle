@@ -15,7 +15,6 @@
  */
 package org.gradle.plugins.ide.eclipse
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.test.fixtures.dsl.GradleDsl
 import org.junit.Test
 import spock.lang.Issue
@@ -45,7 +44,6 @@ class EclipseWtpIntegrationTest extends AbstractEclipseIntegrationTest {
         libEntriesInClasspathFileHaveFilenames("foo.jar")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root")
     @Test
     @Issue("GRADLE-2526")
     void overwritesDependentModules() {
@@ -66,7 +64,6 @@ class EclipseWtpIntegrationTest extends AbstractEclipseIntegrationTest {
         classpath2.lib("myartifactdep-1.0.jar")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     @Test
     void "respects dependency substitution rules"() {
         // given:
@@ -75,16 +72,14 @@ class EclipseWtpIntegrationTest extends AbstractEclipseIntegrationTest {
         mavenRepo.module("gradle", "baz").publish()
 
         // when:
-        createDirs("sub")
+        file("sub/build.gradle") << """
+            apply plugin : 'java'
+        """
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject", "eclipseWtp", "eclipseWtpComponent", "eclipseWtpFacet")
         runEclipseTask "include 'sub'",
         """apply plugin: 'java'
            apply plugin: 'war'
            apply plugin: 'eclipse-wtp'
-
-           project(':sub') {
-               apply plugin : 'java'
-           }
 
            repositories {
                maven { url = "${mavenRepo.uri}" }
