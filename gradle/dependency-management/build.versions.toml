@@ -48,7 +48,6 @@ javaParserCore = { module = "com.github.javaparser:javaparser-core", version.ref
 javaParserSymbolSolver = { module = "com.github.javaparser:javaparser-symbol-solver-core", version.ref = "javaparser" }
 javaPoet = { module = "com.squareup:javapoet", version.ref = "javaPoet" }
 jaxb = { module = "org.glassfish.jaxb:jaxb-runtime", version = "4.0.9" }
-jhighlight = { module = "com.uwyn:jhighlight", version = "1.0" }
 jmhPlugin = { module = "me.champeau.jmh:jmh-gradle-plugin", version = "0.7.4" }
 jsoup = { module = "org.jsoup:jsoup", version = "1.24.1" }
 jspecify = { module = "org.jspecify:jspecify", version = "1.0.1" }
