@@ -193,74 +193,6 @@ class TestTaskSpec extends AbstractProjectBuilderSpec {
         0 * listener._
     }
 
-    def "notifies closure before suite"() {
-        def closure = Mock(Closure)
-
-        given:
-        expectTestPasses()
-
-        task.beforeSuite(closure)
-
-        when:
-        task.executeTests()
-
-        then:
-        _ * closure.maximumNumberOfParameters >> 0
-        1 * closure.call()
-        0 * closure._
-    }
-
-    def "notifies closure after suite"() {
-        def closure = Mock(Closure)
-
-        given:
-        expectTestPasses()
-
-        task.afterSuite(closure)
-
-        when:
-        task.executeTests()
-
-        then:
-        _ * closure.maximumNumberOfParameters >> 0
-        1 * closure.call()
-        0 * closure._
-    }
-
-    def "notifies closure before test"() {
-        def closure = Mock(Closure)
-
-        given:
-        expectTestPasses()
-
-        task.beforeTest(closure)
-
-        when:
-        task.executeTests()
-
-        then:
-        _ * closure.maximumNumberOfParameters >> 0
-        1 * closure.call()
-        0 * closure._
-    }
-
-    def "notifies closure after test"() {
-        def closure = Mock(Closure)
-
-        given:
-        expectTestPasses()
-
-        task.afterTest(closure)
-
-        when:
-        task.executeTests()
-
-        then:
-        _ * closure.maximumNumberOfParameters >> 0
-        1 * closure.call()
-        0 * closure._
-    }
-
     def "removes listeners after execution"() {
         def testListener = Mock(TestListener)
 
@@ -282,11 +214,11 @@ class TestTaskSpec extends AbstractProjectBuilderSpec {
     }
 
     def "removes listeners even if execution fails"() {
-        def closure = Mock(Closure)
+        def testListener = Mock(TestListener)
 
         given:
         expectTestSuiteFails()
-        task.beforeSuite(closure)
+        task.addTestListener(testListener)
 
         when:
         task.executeTests()
@@ -294,7 +226,7 @@ class TestTaskSpec extends AbstractProjectBuilderSpec {
         then:
         GradleException e = thrown()
         assertTestFailuresReported(e)
-        1 * closure.call()
+        1 * testListener.beforeSuite(_)
 
         when:
         task.executeTests()
@@ -302,7 +234,7 @@ class TestTaskSpec extends AbstractProjectBuilderSpec {
         then:
         e = thrown()
         assertTestFailuresReported(e)
-        0 * closure.call()
+        0 * testListener.beforeSuite(_)
     }
 
     def "reports all test failures for multiple suites"() {

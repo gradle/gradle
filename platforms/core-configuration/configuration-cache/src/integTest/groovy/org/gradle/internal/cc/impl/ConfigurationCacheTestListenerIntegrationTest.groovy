@@ -22,7 +22,7 @@ import spock.lang.Issue
 class ConfigurationCacheTestListenerIntegrationTest extends AbstractConfigurationCacheIntegrationTest {
 
     @Issue('https://github.com/gradle/gradle/issues/26465')
-    def 'can register KotlinClosure listener'() {
+    def 'can register Kotlin listener'() {
         given:
         buildKotlinFile """
             plugins {
@@ -36,11 +36,11 @@ class ConfigurationCacheTestListenerIntegrationTest extends AbstractConfiguratio
                 }
             }
             tasks.test {
-                onOutput(
-                    KotlinClosure2<TestDescriptor, TestOutputEvent, Any>({ descriptor, event ->
+                addTestOutputListener(object : TestOutputListener {
+                    override fun onOutput(descriptor: TestDescriptor, event: TestOutputEvent) {
                         println("onOutput:" + descriptor.displayName + ":" + event.message)
-                    })
-                )
+                    }
+                })
             }
             ${mavenCentralRepository(GradleDsl.KOTLIN)}
         """
@@ -56,7 +56,6 @@ class ConfigurationCacheTestListenerIntegrationTest extends AbstractConfiguratio
         '''
 
         when:
-        executer.expectDocumentedDeprecationWarning("The AbstractTestTask.onOutput(Closure) method has been deprecated. This is scheduled to be removed in Gradle 10. Please use the addTestOutputListener(TestOutputListener) method instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_test_methods")
         configurationCacheRun 'test'
 
         then:

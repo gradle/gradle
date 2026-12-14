@@ -87,7 +87,7 @@ abstract class AbstractTestOutputListenerIntegrationTest extends AbstractTesting
     }
 
     @UnsupportedWithConfigurationCache
-    def "can register output listener at gradle level and using onOutput method"() {
+    def "can register output listener at gradle level and at task level"() {
         given:
         def test = file("src/test/java/SomeTest.java")
         test << """
@@ -108,24 +108,22 @@ abstract class AbstractTestOutputListenerIntegrationTest extends AbstractTesting
 
             test.${configureTestFramework}
 
-            test.onOutput { descriptor, event ->
-                logger.lifecycle("first: " + event.message)
-            }
+            test.addTestOutputListener(new VerboseOutputListener(logger: project.logger, prefix: "first"))
 
-            gradle.addListener(new VerboseOutputListener(logger: project.logger))
+            gradle.addListener(new VerboseOutputListener(logger: project.logger, prefix: "second"))
 
             class VerboseOutputListener implements TestOutputListener {
 
                 def logger
+                def prefix
 
                 public void onOutput(TestDescriptor descriptor, TestOutputEvent event) {
-                    logger.lifecycle("second: " + event.message);
+                    logger.lifecycle(prefix + ": " + event.message);
                 }
             }
         """.stripIndent()
 
         when:
-        executer.expectDocumentedDeprecationWarning("The AbstractTestTask.onOutput(Closure) method has been deprecated. This is scheduled to be removed in Gradle 10. Please use the addTestOutputListener(TestOutputListener) method instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_test_methods")
         succeeds('test')
 
         then:
