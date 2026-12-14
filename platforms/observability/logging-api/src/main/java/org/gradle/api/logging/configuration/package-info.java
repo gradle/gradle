@@ -17,4 +17,7 @@
 /**
  * Classes for logging configuration.
  */
+@NullMarked
 package org.gradle.api.logging.configuration;
+
+import org.jspecify.annotations.NullMarked;

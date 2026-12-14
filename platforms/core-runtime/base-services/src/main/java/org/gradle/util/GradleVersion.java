@@ -18,11 +18,13 @@ package org.gradle.util;
 
 import org.gradle.api.Incubating;
 import org.gradle.util.internal.DefaultGradleVersion;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * Represents a Gradle version.
  * @since 0.7
  */
+@NullMarked
 public abstract class GradleVersion implements Comparable<GradleVersion> {
 
     /**

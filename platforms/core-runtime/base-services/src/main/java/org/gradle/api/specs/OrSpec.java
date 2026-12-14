@@ -16,6 +16,7 @@
 package org.gradle.api.specs;
 
 import com.google.common.collect.ObjectArrays;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A {@link CompositeSpec} which requires any one of its specs to be true in order to evaluate to
@@ -26,7 +27,7 @@ import com.google.common.collect.ObjectArrays;
  * @param <T> The target type for this Spec
  * @since 0.7
  */
-public class OrSpec<T> extends CompositeSpec<T> {
+public class OrSpec<T extends @Nullable Object> extends CompositeSpec<T> {
     /**
      * The shared {@code OrSpec} with no member specs, satisfied by every object.
      *
@@ -110,7 +111,7 @@ public class OrSpec<T> extends CompositeSpec<T> {
      *
      * @since 3.2
      */
-    public static <T> OrSpec<T> empty() {
+    public static <T extends @Nullable Object> OrSpec<T> empty() {
         return uncheckedCast(EMPTY);
     }
 

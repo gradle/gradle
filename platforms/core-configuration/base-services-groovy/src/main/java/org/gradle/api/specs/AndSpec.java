@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * @param <T> The target type for this Spec
  * @since 0.7
  */
-public class AndSpec<T> extends CompositeSpec<T> {
+public class AndSpec<T extends @Nullable Object> extends CompositeSpec<T> {
     /**
      * The shared {@code AndSpec} with no member specs, satisfied by every object.
      *
@@ -145,7 +145,7 @@ public class AndSpec<T> extends CompositeSpec<T> {
      *
      * @since 3.1
      */
-    public static <T> AndSpec<T> empty() {
+    public static <T extends @Nullable Object> AndSpec<T> empty() {
         return uncheckedCast(EMPTY);
     }
 

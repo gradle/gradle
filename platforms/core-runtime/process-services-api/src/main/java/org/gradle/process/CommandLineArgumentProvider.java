@@ -16,11 +16,14 @@
 
 package org.gradle.process;
 
+import org.jspecify.annotations.NullMarked;
+
 /**
  * Provides arguments to a process.
  *
  * @since 4.6
  */
+@NullMarked
 public interface CommandLineArgumentProvider {
     /**
      * The arguments which will be provided to the process.

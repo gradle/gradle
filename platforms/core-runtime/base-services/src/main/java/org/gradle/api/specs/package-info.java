@@ -17,4 +17,7 @@
 /**
  * Classes for defining general purpose criteria.
  */
+@NullMarked
 package org.gradle.api.specs;
+
+import org.jspecify.annotations.NullMarked;
