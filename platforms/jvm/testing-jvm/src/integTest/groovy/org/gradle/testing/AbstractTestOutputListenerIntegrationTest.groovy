@@ -86,7 +86,7 @@ abstract class AbstractTestOutputListenerIntegrationTest extends AbstractTesting
         !failure.output.contains("remove me!")
     }
 
-    @UnsupportedWithConfigurationCache
+    @UnsupportedWithConfigurationCache(because = "Registering a TestOutputListener with Gradle.addListener() is unsupported")
     def "can register output listener at gradle level and at task level"() {
         given:
         def test = file("src/test/java/SomeTest.java")
