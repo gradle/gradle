@@ -93,6 +93,15 @@ fun DependencyHandler.embeddedKotlin(module: String): String =
 
 
 /**
+ * Keeps plugins that were compiled against Gradle 9 or earlier working, where this function returned `Any`.
+ */
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+@JvmName("embeddedKotlin")
+fun DependencyHandler.embeddedKotlinNotation(module: String): Any =
+    embeddedKotlin(module)
+
+
+/**
  * Builds the dependency notation for the named Kotlin [module] at the given [version].
  *
  * @param module simple name of the Kotlin module, for example "reflect".
@@ -100,6 +109,15 @@ fun DependencyHandler.embeddedKotlin(module: String): String =
  */
 fun DependencyHandler.kotlin(module: String, version: String? = null): String =
     "org.jetbrains.kotlin:kotlin-${'$'}module${'$'}{version?.let { ":${'$'}version" } ?: ""}"
+
+
+/**
+ * Keeps plugins that were compiled against Gradle 9 or earlier working, where this function returned `Any`.
+ */
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+@JvmName("kotlin")
+fun DependencyHandler.kotlinNotation(module: String, version: String? = null): Any =
+    kotlin(module, version)
 
 
 /**
