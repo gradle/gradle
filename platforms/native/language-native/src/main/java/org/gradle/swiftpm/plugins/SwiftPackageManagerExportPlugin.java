@@ -40,6 +40,8 @@ import org.gradle.api.internal.artifacts.ivyservice.projectmodule.ProjectPublica
 import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.project.ProjectOrderingUtil;
+import org.gradle.api.internal.project.ProjectState;
+import org.gradle.api.internal.project.ProjectStateRegistry;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.build.BuildIdentity;
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector;
@@ -65,6 +67,7 @@ import org.gradle.util.Path;
 import org.gradle.vcs.VersionControlSpec;
 import org.gradle.vcs.git.GitVersionControlSpec;
 import org.gradle.vcs.internal.VcsResolver;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
@@ -145,60 +148,76 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
             List<DefaultTarget> targets = new ArrayList<DefaultTarget>();
             List<Dependency> dependencies = new ArrayList<Dependency>();
             SwiftVersion swiftLanguageVersion = null;
+            ProjectStateRegistry projectStateRegistry = ((ProjectInternal) project).getServices().get(ProjectStateRegistry.class);
             for (PublicationForProject<NativeProjectPublication> publicationForProject : nativePublicationsInProjectOrder()) {
-                NativeProjectPublication publication = publicationForProject.getPublication();
-                String projectName = publicationForProject.getProducingProjectId().getProjectName();
-                File projectDir = publication.getProjectDir();
-                SoftwareComponent component = publication.getNativeComponent();
-                if (component instanceof CppApplication) {
-                    CppApplication application = (CppApplication) component;
-                    DefaultTarget target = new DefaultTarget(application.getBaseName().get(), projectDir, application.getCppSource());
-                    collectDependencies(application.getImplementationDependencies(), dependencies, target);
-                    DefaultExecutableProduct product = new DefaultExecutableProduct(projectName, target);
-                    // TODO - set header dir for applications
-                    products.add(product);
-                    targets.add(target);
-                } else if (component instanceof CppLibrary) {
-                    CppLibrary library = (CppLibrary) component;
-                    DefaultTarget target = new DefaultTarget(library.getBaseName().get(), projectDir, library.getCppSource());
-                    collectDependencies(library.getImplementationDependencies(), dependencies, target);
-                    Set<File> headerDirs = library.getPublicHeaderDirs().getFiles();
-                    if (!headerDirs.isEmpty()) {
-                        // TODO - deal with more than one directory
-                        target.setPublicHeaderDir(headerDirs.iterator().next());
-                    }
-                    targets.add(target);
-
-                    if (library.getLinkage().get().contains(Linkage.SHARED)) {
-                        products.add(new DefaultLibraryProduct(projectName, target, Linkage.SHARED));
-                    }
-                    if (library.getLinkage().get().contains(Linkage.STATIC)) {
-                        products.add(new DefaultLibraryProduct(projectName + "Static", target, Linkage.STATIC));
-                    }
-                } else if (component instanceof SwiftApplication) {
-                    SwiftApplication application = (SwiftApplication) component;
-                    DefaultTarget target = new DefaultTarget(application.getModule().get(), projectDir, application.getSwiftSource());
-                    swiftLanguageVersion = max(swiftLanguageVersion, application.getSourceCompatibility().getOrNull());
-                    collectDependencies(application.getImplementationDependencies(), dependencies, target);
-                    DefaultExecutableProduct product = new DefaultExecutableProduct(projectName, target);
-                    products.add(product);
-                    targets.add(target);
-                } else if (component instanceof SwiftLibrary) {
-                    SwiftLibrary library = (SwiftLibrary) component;
-                    DefaultTarget target = new DefaultTarget(library.getModule().get(), projectDir, library.getSwiftSource());
-                    swiftLanguageVersion = max(swiftLanguageVersion, library.getSourceCompatibility().getOrNull());
-                    collectDependencies(library.getImplementationDependencies(), dependencies, target);
-                    targets.add(target);
-
-                    if (library.getLinkage().get().contains(Linkage.SHARED)) {
-                        products.add(new DefaultLibraryProduct(projectName, target, Linkage.SHARED));
-                    }
-                    if (library.getLinkage().get().contains(Linkage.STATIC)) {
-                        products.add(new DefaultLibraryProduct(projectName + "Static", target, Linkage.STATIC));
-                    }
-                }
+                // The other project may store its configuration cache state in parallel, so read its component holding its lock
+                ProjectState producingProject = projectStateRegistry.stateFor(publicationForProject.getProducingProjectId().getBuildTreePath());
+                SwiftVersion componentSwiftVersion = producingProject.fromMutableState(p -> addComponent(publicationForProject, products, targets, dependencies));
+                swiftLanguageVersion = max(swiftLanguageVersion, componentSwiftVersion);
             }
             return new DefaultPackage(products, targets, dependencies, swiftLanguageVersion);
+        }
+
+        /**
+         * Adds the products, target and dependencies of the component of the given publication.
+         *
+         * @return the Swift language version of the component, or null if it has none
+         */
+        @Nullable
+        private SwiftVersion addComponent(PublicationForProject<NativeProjectPublication> publicationForProject, Set<AbstractProduct> products, List<DefaultTarget> targets, List<Dependency> dependencies) {
+            SwiftVersion swiftLanguageVersion = null;
+            NativeProjectPublication publication = publicationForProject.getPublication();
+            String projectName = publicationForProject.getProducingProjectId().getProjectName();
+            File projectDir = publication.getProjectDir();
+            SoftwareComponent component = publication.getNativeComponent();
+            if (component instanceof CppApplication) {
+                CppApplication application = (CppApplication) component;
+                DefaultTarget target = new DefaultTarget(application.getBaseName().get(), projectDir, application.getCppSource());
+                collectDependencies(application.getImplementationDependencies(), dependencies, target);
+                DefaultExecutableProduct product = new DefaultExecutableProduct(projectName, target);
+                // TODO - set header dir for applications
+                products.add(product);
+                targets.add(target);
+            } else if (component instanceof CppLibrary) {
+                CppLibrary library = (CppLibrary) component;
+                DefaultTarget target = new DefaultTarget(library.getBaseName().get(), projectDir, library.getCppSource());
+                collectDependencies(library.getImplementationDependencies(), dependencies, target);
+                Set<File> headerDirs = library.getPublicHeaderDirs().getFiles();
+                if (!headerDirs.isEmpty()) {
+                    // TODO - deal with more than one directory
+                    target.setPublicHeaderDir(headerDirs.iterator().next());
+                }
+                targets.add(target);
+
+                if (library.getLinkage().get().contains(Linkage.SHARED)) {
+                    products.add(new DefaultLibraryProduct(projectName, target, Linkage.SHARED));
+                }
+                if (library.getLinkage().get().contains(Linkage.STATIC)) {
+                    products.add(new DefaultLibraryProduct(projectName + "Static", target, Linkage.STATIC));
+                }
+            } else if (component instanceof SwiftApplication) {
+                SwiftApplication application = (SwiftApplication) component;
+                DefaultTarget target = new DefaultTarget(application.getModule().get(), projectDir, application.getSwiftSource());
+                swiftLanguageVersion = application.getSourceCompatibility().getOrNull();
+                collectDependencies(application.getImplementationDependencies(), dependencies, target);
+                DefaultExecutableProduct product = new DefaultExecutableProduct(projectName, target);
+                products.add(product);
+                targets.add(target);
+            } else if (component instanceof SwiftLibrary) {
+                SwiftLibrary library = (SwiftLibrary) component;
+                DefaultTarget target = new DefaultTarget(library.getModule().get(), projectDir, library.getSwiftSource());
+                swiftLanguageVersion = library.getSourceCompatibility().getOrNull();
+                collectDependencies(library.getImplementationDependencies(), dependencies, target);
+                targets.add(target);
+
+                if (library.getLinkage().get().contains(Linkage.SHARED)) {
+                    products.add(new DefaultLibraryProduct(projectName, target, Linkage.SHARED));
+                }
+                if (library.getLinkage().get().contains(Linkage.STATIC)) {
+                    products.add(new DefaultLibraryProduct(projectName + "Static", target, Linkage.STATIC));
+                }
+            }
+            return swiftLanguageVersion;
         }
 
         /**
