@@ -22,10 +22,9 @@ import org.gradle.internal.code.UserCodeApplicationContext;
 import org.gradle.internal.code.UserCodeSource;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
-import org.gradle.api.internal.NamedEntityInstantiator;
 
 @ServiceScope(Scope.Project.class)
-public class TaskInstantiator implements NamedEntityInstantiator<Task> {
+public class TaskInstantiator {
 
     private static final Object[] NO_PARAMS = new Object[0];
 
@@ -41,7 +40,6 @@ public class TaskInstantiator implements NamedEntityInstantiator<Task> {
         this.userCodeApplicationContext = userCodeApplicationContext;
     }
 
-    @Override
     public <S extends Task> S create(String name, Class<S> type) {
         UserCodeApplicationContext.Application current = userCodeApplicationContext.current();
         UserCodeSource userCodeSource = current != null ? current.getSource() : null;
