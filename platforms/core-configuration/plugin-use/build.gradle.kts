@@ -25,6 +25,7 @@ dependencies {
     api(libs.inject)
     api(libs.jspecify)
 
+    implementation(projects.classpath)
     implementation(projects.domainObjectCollections)
     implementation(projects.functional)
     implementation(projects.jvmServices)

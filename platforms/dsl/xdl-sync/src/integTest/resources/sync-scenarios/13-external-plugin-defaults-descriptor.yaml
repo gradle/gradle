@@ -1,0 +1,52 @@
+# See `platforms/dsl/docs/xdl/xdl-gradle-sync.md` §7.
+- name: external jar's packed defaults descriptor becomes a descriptor-kind derived member
+  files:
+    - path: settings.gradle.xdl
+      content: |
+        settings {
+          rootProject { name "ext-root" }
+          include ["lib"]
+        }
+    - path: lib/build.gradle.kts
+      content: |
+        plugins {
+          id("java-library")
+          id("xdl-gradle-plugin")
+        }
+        dependencies {
+          implementation(files("vendor/vendor.jar"))
+        }
+    - path: lib/src/main/xdl/lib.xdls
+      content: |
+        package my.lib
+
+        record Widget {
+          name: String
+        }
+  jars:
+    - path: lib/vendor/vendor.jar
+      entries:
+        - path: META-INF/xdl/vendor/types.xdls
+          content: |
+            package vendor
+
+            record Color {
+              rgb: String
+            }
+        - path: META-INF/xdl/vendor.xdl
+          content: |
+            plugin {
+            }
+  expected: |
+    universe build-scripts build=: project=- rootDir=<buildDir>
+      selector config-scripts <buildDir> **/*.gradle.xdl role=config
+      selector config-scripts <buildDir> build.gradle.xdl role=defaults
+      selector config-scripts <buildDir> settings.gradle.xdl role=defaults
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+    universe plugin-sources build=: project=:lib rootDir=<buildDir>
+      selector plugin-sources <buildDir>/lib/build/generated/xdl/resources/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/lib/build/resources/main/META-INF/xdl **/*.xdls,**/*.xdl role=generated
+      selector plugin-sources <buildDir>/lib/src/main/xdl *.xdls,*.xdl role=source
+      member settings-bootstrap.xdls role=library readOnly=true owner=gradle-bootstrap path=<buildDir>/.gradle/xdl/bootstrap/settings-bootstrap.xdls
+      member vendor.jar!META-INF/xdl/vendor.xdl role=library readOnly=true owner=- path=<buildDir>/.gradle/xdl/derived/vendor.jar_META-INF_xdl_vendor.xdl kind=descriptor pluginId=vendor
+      member vendor.jar!META-INF/xdl/vendor/types.xdls role=library readOnly=true owner=vendor.jar path=<buildDir>/.gradle/xdl/derived/vendor.jar_META-INF_xdl_vendor_types.xdls

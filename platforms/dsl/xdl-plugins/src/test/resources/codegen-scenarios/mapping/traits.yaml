@@ -1,0 +1,148 @@
+# See `JavaGenerator`.
+
+- name: trait becomes a Facade supertype interface; a with-clause type extends it
+  schema: |
+    package org.example
+
+    trait JavaComponent {
+      javaVersion: Int
+    }
+
+    root JavaLibrary with JavaComponent {
+      javaLib {
+        name: String
+      }
+    }
+  java:
+    org/example/JavaComponent.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      public interface JavaComponent extends Facade {
+          Provider<Integer> javaVersion();
+      }
+    org/example/JavaLibrary.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface JavaLibrary extends RootFacade, JavaComponent {
+          Provider<String> name();
+
+          static JavaLibrary from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new JavaLibrary.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements JavaLibrary {
+              private final Provider<String> name$;
+              private final Provider<Integer> javaVersion$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String name$Value = node$.field("name").asString();
+                  this.name$ = providers$.provider(() -> name$Value);
+                  Integer javaVersion$Value = node$.field("javaVersion").asInt();
+                  this.javaVersion$ = providers$.provider(() -> javaVersion$Value);
+              }
+
+              @Override public Provider<String> name() { return name$; }
+              @Override public Provider<Integer> javaVersion() { return javaVersion$; }
+          }
+      }
+
+- name: trait intersection on a root is just multiple interface inheritance
+  schema: |
+    package org.example
+
+    trait A { x: Int }
+    trait B { y: Int }
+
+    root Lib with A & B {
+      lib {
+        v: Int
+      }
+    }
+  java:
+    org/example/Lib.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+      import org.gradle.api.xdl.RootFacade;
+
+      public interface Lib extends RootFacade, A, B {
+          Provider<Integer> v();
+
+          static Lib from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new Lib.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements Lib {
+              private final Provider<Integer> v$;
+              private final Provider<Integer> x$;
+              private final Provider<Integer> y$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  Integer v$Value = node$.field("v").asInt();
+                  this.v$ = providers$.provider(() -> v$Value);
+                  Integer x$Value = node$.field("x").asInt();
+                  this.x$ = providers$.provider(() -> x$Value);
+                  Integer y$Value = node$.field("y").asInt();
+                  this.y$ = providers$.provider(() -> y$Value);
+              }
+
+              @Override public Provider<Integer> v() { return v$; }
+              @Override public Provider<Integer> x() { return x$; }
+              @Override public Provider<Integer> y() { return y$; }
+          }
+      }
+
+- name: trait intersection on a record extends both trait interfaces
+  schema: |
+    package org.example
+
+    trait A { x: Int }
+    trait B { y: Int }
+
+    record R with A & B {
+      z: String
+    }
+  java:
+    org/example/R.java: |
+      package org.example;
+
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.provider.ProviderFactory;
+      import org.gradle.api.xdl.ConfigurationNode;
+
+      public interface R extends A, B {
+          Provider<String> z();
+
+          static R from(ConfigurationNode node$, ProviderFactory providers$) {
+              return new R.Impl$(node$, providers$);
+          }
+
+          final class Impl$ implements R {
+              private final Provider<String> z$;
+              private final Provider<Integer> x$;
+              private final Provider<Integer> y$;
+
+              private Impl$(ConfigurationNode node$, ProviderFactory providers$) {
+                  String z$Value = node$.field("z").asString();
+                  this.z$ = providers$.provider(() -> z$Value);
+                  Integer x$Value = node$.field("x").asInt();
+                  this.x$ = providers$.provider(() -> x$Value);
+                  Integer y$Value = node$.field("y").asInt();
+                  this.y$ = providers$.provider(() -> y$Value);
+              }
+
+              @Override public Provider<String> z() { return z$; }
+              @Override public Provider<Integer> x() { return x$; }
+              @Override public Provider<Integer> y() { return y$; }
+          }
+      }
