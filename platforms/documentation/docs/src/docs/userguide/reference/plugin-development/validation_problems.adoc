@@ -526,7 +526,6 @@ For example, add it to your plugin's `classpath` or `buildscript` classpath.
 === Missing reason for not caching
 
 A task or artifact transform has not been marked cacheable, and there is no explicit statement of _why_ it is not cacheable.
-Only the `validatePlugins` task reports this problem.
 
 The intent is to force plugin authors to be explicit about caching, so consumers know whether the omission was a deliberate design decision or an oversight.
 
