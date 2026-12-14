@@ -281,8 +281,7 @@ include::sample[dir="snippets/reference/dependency-management/controlling-depend
 include::sample[dir="snippets/reference/dependency-management/controlling-dependency-resolution/attributeMatching/groovy",files="build.gradle[tags=define_attribute]"]
 ====
 
-Attribute types can be `String`, `Boolean`, or `Integer`.
-Or anything extending link:{javadocPath}/org/gradle/api/Named.html[`Named`].
+Attribute types can be `String`, `Boolean`, `Integer`, or any type extending link:{javadocPath}/org/gradle/api/Named.html[`Named`].
 Plain Java `Enum` types (that do not implement `Named`) are deprecated as attribute value types and will be rejected in Gradle 10; see <<upgrading_version_9.adoc#unsupported_attribute_value_type, the deprecation notice>> in the upgrade guide.
 
 Other `Number` types, such as `Long` or `Double`, are deprecated as attribute value types and will be rejected in Gradle 10. See <<upgrading_version_9.adoc#number_attribute_value_type, the deprecation notice>> in the upgrade guide.
