@@ -263,7 +263,7 @@ Previously, customizing these patterns required importing and mutating [`org.apa
 This coupling — a process-global, static-mutable API — has been a long-standing source of bugs and complexity: keeping it working with the configuration cache and file-system watching required
 dedicated plumbing.
 
-Gradle now provides a [`fileSystemDefaultExcludes`](javadoc/org/gradle/api/initialization/Settings.html#getFileSystemDefaultExcludes--) property on [`Settings`](javadoc/org/gradle/api/initialization/Settings.html), giving build authors a safe and idiomatic way to configure these patterns:
+Gradle now provides a [`fileSystemDefaultExcludes`](javadoc/org/gradle/api/initialization/Settings.html#getFileSystemDefaultExcludes()) property on [`Settings`](javadoc/org/gradle/api/initialization/Settings.html), giving build authors a safe and idiomatic way to configure these patterns:
 
 ```kotlin
 // settings.gradle.kts
