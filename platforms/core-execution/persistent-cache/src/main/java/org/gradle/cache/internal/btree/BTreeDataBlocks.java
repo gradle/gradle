@@ -73,7 +73,24 @@ final class BTreeDataBlocks<V> {
     }
 
     /**
-     * Writes a block image whose value bytes start at {@link #VALUE_OFFSET}, and whose capacity is its length.
+     * A data block image for a value of the given length, to be filled from {@link #valueOffset()} on.
+     */
+    static byte[] newBlock(int length) {
+        int used = usedSize(length);
+        byte[] block = new byte[used];
+        block[0] = TYPE;
+        BTreeBlockImage.putInt(block, CAPACITY_OFFSET, length);
+        BTreeBlockImage.putInt(block, LENGTH_OFFSET, length);
+        BTreeBlockImage.putTrailer(block, used);
+        return block;
+    }
+
+    static int valueOffset() {
+        return VALUE_OFFSET;
+    }
+
+    /**
+     * Writes a block image whose value bytes start at {@link #valueOffset()}, and whose capacity is its length.
      */
     long writeNew(byte[] block, int length) throws IOException {
         int used = usedSize(length);
@@ -124,6 +141,18 @@ final class BTreeDataBlocks<V> {
         return codec.decode(buffer, VALUE_OFFSET, length);
     }
 
+    /**
+     * Copies the value of a block of exactly {@code value.length} bytes into {@code value}. Returns false if the length differs.
+     */
+    boolean readValueOfLength(long pos, byte[] value) throws IOException {
+        readHead(pos, true);
+        if (headLength != value.length) {
+            return false;
+        }
+        System.arraycopy(readBuffer(), VALUE_OFFSET, value, 0, value.length);
+        return true;
+    }
+
     void free(long pos) throws IOException {
         readHead(pos, true);
         freeList.free(pos, headBlockSize);
@@ -135,6 +164,47 @@ final class BTreeDataBlocks<V> {
     int blockSize(long pos) throws IOException {
         readHead(pos, true);
         return headBlockSize;
+    }
+
+    /**
+     * Copies a block to the end of the target file, in slices of the buffer, and returns its position there.
+     */
+    long copyTo(BTreeDataBlocks<?> target, long pos, byte[] buffer) throws IOException {
+        int read = readBlockStart(pos, buffer, SPECULATIVE_READ);
+        checkedCapacity(pos, buffer);
+        int length = checkedLength(pos, buffer);
+        int used = usedSize(length);
+        if (used > read && used <= buffer.length) {
+            if (file.read(pos + read, buffer, read, used - read) < used - read) {
+                throw file.corrupted(NAME, pos);
+            }
+            read = used;
+        }
+        long targetPos = target.freeList.allocate(used);
+        // A new block has no room to spare, as a put of a new key writes it
+        BTreeBlockImage.setPayloadSize(buffer, target.freeList.allocatedSize() - BTreeBlockImage.BLOCK_OVERHEAD);
+        BTreeBlockImage.putInt(buffer, CAPACITY_OFFSET, length);
+        if (used <= read) {
+            if (!BTreeBlockImage.hasTrailer(buffer, used)) {
+                throw file.corrupted(NAME, pos);
+            }
+            target.file.write(targetPos, buffer, 0, used);
+            return targetPos;
+        }
+        target.file.write(targetPos, buffer, 0, read);
+        for (long done = read; done < used;) {
+            int n = (int) Math.min(buffer.length, used - done);
+            if (file.read(pos + done, buffer, 0, n) < n) {
+                throw file.corrupted(NAME, pos);
+            }
+            target.file.write(targetPos + done, buffer, 0, n);
+            done += n;
+        }
+        int trailerAt = used - BTreeBlockImage.TRAILER_SIZE;
+        if (file.read(pos + trailerAt, buffer, 0, BTreeBlockImage.TRAILER_SIZE) < BTreeBlockImage.TRAILER_SIZE || BTreeBlockImage.getInt(buffer, 0) != trailerAt) {
+            throw file.corrupted(NAME, pos);
+        }
+        return targetPos;
     }
 
     void releaseLargeBuffers() {

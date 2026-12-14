@@ -34,12 +34,17 @@ final class BTreeFile {
 
     private final File cacheFile;
     private @Nullable RandomAccessFile file;
+    private boolean writable;
     private long nextBlock;
     private long currentFileSize;
+    // 0 grows to the next multiple of FILE_GROWTH_CHUNK_SIZE, as all Gradle versions do
+    private long growthStep;
     @VisibleForTesting
     int setLengthCalls;
     @VisibleForTesting
     int writesPastEnd;
+    @VisibleForTesting
+    int readCalls;
     @VisibleForTesting
     @Nullable WriteObserver beforeWrite;
 
@@ -66,14 +71,33 @@ final class BTreeFile {
 
     private RandomAccessFile openRandomAccessFile() throws FileNotFoundException {
         try {
-            return new RandomAccessFile(cacheFile, "rw");
+            RandomAccessFile file = new RandomAccessFile(cacheFile, "rw");
+            writable = true;
+            return file;
         } catch (FileNotFoundException e) {
+            writable = false;
             return new RandomAccessFile(cacheFile, "r");
         }
     }
 
     boolean isOpen() {
         return file != null;
+    }
+
+    boolean isWritable() {
+        return writable;
+    }
+
+    /**
+     * Sizes the file for a known amount of content with one call, and grows it in steps of {@code growthStep} after that.
+     */
+    void reserve(long size, long growthStep) throws IOException {
+        this.growthStep = growthStep;
+        growTo(size);
+    }
+
+    void sync() throws IOException {
+        file().getFD().sync();
     }
 
     void close() throws IOException {
@@ -135,6 +159,13 @@ final class BTreeFile {
     }
 
     /**
+     * The end of the last block.
+     */
+    long end() {
+        return nextBlock;
+    }
+
+    /**
      * Places a block at the end of the file and grows the file to cover it before it is written.
      */
     long allocate(int size) throws IOException {
@@ -150,6 +181,7 @@ final class BTreeFile {
      */
     int read(long pos, byte[] buffer, int offset, int length) throws IOException {
         RandomAccessFile file = file();
+        readCalls++;
         file.seek(pos);
         int total = 0;
         while (total < length) {
@@ -210,7 +242,8 @@ final class BTreeFile {
     private void growTo(long end) throws IOException {
         if (end > currentFileSize) {
             // Growing in chunks saves ftruncate calls, which are expensive metadata commits on cloud block storage such as EBS
-            long nextFileSize = (end + FILE_GROWTH_CHUNK_SIZE - 1) / FILE_GROWTH_CHUNK_SIZE * FILE_GROWTH_CHUNK_SIZE;
+            long target = growthStep > 0 ? Math.max(end, currentFileSize + growthStep) : end;
+            long nextFileSize = (target + FILE_GROWTH_CHUNK_SIZE - 1) / FILE_GROWTH_CHUNK_SIZE * FILE_GROWTH_CHUNK_SIZE;
             setLengthCalls++;
             file().setLength(nextFileSize);
             currentFileSize = nextFileSize;

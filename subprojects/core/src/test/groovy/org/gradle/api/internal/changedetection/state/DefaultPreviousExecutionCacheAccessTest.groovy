@@ -16,6 +16,7 @@
 package org.gradle.api.internal.changedetection.state
 
 import org.gradle.cache.CacheBuilder
+import org.gradle.cache.CacheCleanupStrategy
 import org.gradle.cache.FileLockManager
 import org.gradle.cache.PersistentCache
 import org.gradle.cache.scopes.BuildScopedCacheBuilderFactory
@@ -27,14 +28,16 @@ class DefaultPreviousExecutionCacheAccessTest extends Specification {
     def "opens backing cache on construction"() {
         CacheBuilder cacheBuilder = Mock()
         PersistentCache backingCache = Mock()
+        CacheCleanupStrategy cleanupStrategy = Stub()
 
         when:
-        new DefaultExecutionHistoryCacheAccess(cacheBuilderFactory)
+        new DefaultExecutionHistoryCacheAccess(cacheBuilderFactory, cleanupStrategy)
 
         then:
         1 * cacheBuilderFactory.createCacheBuilder("executionHistory") >> cacheBuilder
         1 * cacheBuilder.withDisplayName(_) >> cacheBuilder
         1 * cacheBuilder.withInitialLockMode(FileLockManager.LockMode.OnDemand) >> cacheBuilder
+        1 * cacheBuilder.withCleanupStrategy(cleanupStrategy) >> cacheBuilder
         1 * cacheBuilder.open() >> backingCache
         0 * _._
     }

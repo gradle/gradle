@@ -24,9 +24,8 @@ import org.gradle.cache.FileLockReleasedSignal
 import org.gradle.cache.IndexedCacheParameters
 import org.gradle.cache.LockOptions
 import org.gradle.cache.MultiProcessSafeIndexedCache
-import org.gradle.cache.internal.btree.BTreePersistentIndexedCache
+import org.gradle.cache.internal.indexed.PersistentIndexedCache
 import org.gradle.internal.serialize.BaseSerializerFactory
-import org.gradle.internal.serialize.Serializer
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.junit.Rule
@@ -52,12 +51,12 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
     final File lockFile = tmpDir.file('lock.bin')
     final File cacheDir = tmpDir.file('caches')
     final FileLock lock = Mock()
-    final BTreePersistentIndexedCache<String, Integer> backingCache = Mock()
+    final PersistentIndexedCache<String, Integer> backingCache = Mock()
 
     private DefaultCacheCoordinator newAccess(FileLockManager.LockMode lockMode = OnDemand) {
         new DefaultCacheCoordinator("<display-name>", lockFile, mode(lockMode), cacheDir, lockManager, initializationAction, cleanupExecutor, executorFactory) {
             @Override
-            <K, V> BTreePersistentIndexedCache<K, V> doCreateCache(File cacheFile, Serializer<K> keySerializer, Serializer<V> valueSerializer) {
+            <K, V> PersistentIndexedCache<K, V> doCreateCache(File cacheFile, IndexedCacheParameters<K, V> parameters) {
                 return backingCache
             }
         }
@@ -90,6 +89,7 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
 
         then:
         _ * lock.state
+        1 * cleanupExecutor.isCleanupDue() >> true
         1 * cleanupExecutor.cleanup()
         1 * lock.close()
         0 * _._
@@ -112,6 +112,7 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
 
         then:
         _ * lock.state
+        1 * cleanupExecutor.isCleanupDue() >> true
         1 * cleanupExecutor.cleanup()
         1 * lock.close()
         0 * _._
@@ -124,6 +125,7 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
 
         then:
         _ * lock.state
+        1 * cleanupExecutor.isCleanupDue() >> true
         1 * cleanupExecutor.cleanup()
         0 * _._
 
@@ -139,6 +141,7 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         access.close()
 
         then:
+        1 * cleanupExecutor.isCleanupDue() >> true
         1 * cleanupExecutor.cleanup()
         0 * _
 
@@ -154,6 +157,7 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         access.cleanup()
 
         then:
+        1 * cleanupExecutor.isCleanupDue() >> true
         1 * cleanupExecutor.cleanup()
         0 * _
 
@@ -174,6 +178,7 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         access.cleanup()
 
         then:
+        1 * cleanupExecutor.isCleanupDue() >> true
         1 * cleanupExecutor.cleanup()
         0 * _
 
@@ -181,6 +186,7 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         access.cleanup()
 
         then:
+        1 * cleanupExecutor.isCleanupDue() >> true
         1 * cleanupExecutor.cleanup()
         0 * _
 
@@ -334,6 +340,7 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         access.close()
 
         then:
+        1 * cleanupExecutor.isCleanupDue() >> true
         1 * cleanupExecutor.cleanup()
         0 * _._
 
@@ -661,6 +668,7 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         access.close()
 
         then:
+        1 * cleanupExecutor.isCleanupDue() >> true
         1 * cleanupExecutor.cleanup()
         0 * _
 
@@ -761,6 +769,7 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         access.cleanup()
 
         then:
+        1 * cleanupExecutor.isCleanupDue() >> true
         1 * cleanupExecutor.cleanup()
         0 * lockManager._
 
@@ -785,6 +794,7 @@ class DefaultExclusiveCacheAccessCoordinatorTest extends ConcurrentSpec {
         lock.close()
 
         then:
+        1 * cleanupExecutor.isCleanupDue() >> true
         1 * cleanupExecutor.cleanup()
 
         where:

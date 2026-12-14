@@ -18,6 +18,11 @@ package org.gradle.cache.internal;
 
 public interface CacheCleanupExecutor {
     /**
+     * Whether {@link #cleanup()} would clean up the cache now. Like {@link #cleanup()}, marks a cache that was never cleaned up as cleaned up now.
+     */
+    boolean isCleanupDue();
+
+    /**
      * Executes the action to clean up the cache, should be called while holding the lock.
      */
     void cleanup();
