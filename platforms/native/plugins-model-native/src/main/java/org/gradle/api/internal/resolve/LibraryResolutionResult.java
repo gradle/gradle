@@ -21,7 +21,6 @@ import com.google.common.base.Joiner;
 import com.google.common.base.Predicate;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Ordering;
-import org.gradle.api.artifacts.component.LibraryComponentSelector;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -95,7 +94,7 @@ public class LibraryResolutionResult {
     }
 
     public String toResolutionErrorMessage(
-            LibraryComponentSelector selector) {
+            org.gradle.api.artifacts.component.LibraryComponentSelector selector) {
         List<String> candidateLibraries = formatLibraryNames(getCandidateLibraries());
         String projectPath = selector.getProjectPath();
         String libraryName = selector.getLibraryName();

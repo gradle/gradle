@@ -18,17 +18,17 @@ package org.gradle.platform.base.internal;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.NamedDomainObjectSet;
 import org.gradle.platform.base.Platform;
-import org.gradle.platform.base.PlatformContainer;
 import org.gradle.util.internal.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@SuppressWarnings("deprecation")
 public class DefaultPlatformResolvers implements PlatformResolvers {
     private final List<PlatformResolver<?>> platformResolvers = new ArrayList<>();
-    private final PlatformContainer platforms;
+    private final org.gradle.platform.base.PlatformContainer platforms;
 
-    public DefaultPlatformResolvers(PlatformContainer platforms) {
+    public DefaultPlatformResolvers(org.gradle.platform.base.PlatformContainer platforms) {
         this.platforms = platforms;
     }
 
