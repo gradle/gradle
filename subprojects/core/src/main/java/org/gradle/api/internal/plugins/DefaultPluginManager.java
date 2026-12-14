@@ -167,7 +167,7 @@ public class DefaultPluginManager implements PluginManagerInternal {
         ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
         try {
             Thread.currentThread().setContextClassLoader(pluginClass.getClassLoader());
-            if (plugin.getType().equals(PotentialPlugin.Type.UNKNOWN)) {
+            if (!plugin.isPlugin()) {
                 throw new InvalidPluginException("'" + pluginClass.getName() + "' is not a plugin and cannot be applied.");
             } else {
                 final Runnable adder = addPluginInternal(plugin);
