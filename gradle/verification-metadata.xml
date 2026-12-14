@@ -261,6 +261,10 @@
          <trusted-key id="5C7B3C25A968B5958E7C4B8BFE0F876E6D975A36" group="io.ratpack"/>
          <trusted-key id="5CBA19E56141E78D54BF716F08A4A4958D61FC3D" group="io.kotest"/>
          <trusted-key id="5CE325996A35213326AE2C68912D2C0ECCDA55C0" group="com.google.errorprone" name="error_prone_annotations"/>
+         <trusted-key id="5DD80B0DDCCBE005F0A47FD66751E1A6E2001B8D">
+            <trusting group="com.squareup.okhttp3"/>
+            <trusting group="com.squareup.okio"/>
+         </trusted-key>
          <trusted-key id="5E7D42F58249A287BD7384DA25A73BFC746E1035">
             <trusting group="net.sourceforge.cssparser"/>
             <trusting group="net.sourceforge.htmlunit"/>

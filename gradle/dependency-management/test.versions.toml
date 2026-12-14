@@ -27,7 +27,7 @@ littleproxy = "2.2.1!!"
 lz4 = "1.15.0!!"
 mockitoCore = "5.25.0!!"
 mockitoKotlin = "6.4.0!!"
-mockwebserver = "4.12.0!!"
+mockwebserver = "5.5.1!!"
 mySqlConnector = "26.10.0!!"
 netty = "4.1.139.Final"
 objenesis = "3.6!!"
@@ -91,7 +91,7 @@ mavenResolverTransportFile = { group = "org.apache.maven.resolver", name = "mave
 mavenResolverTransportHttp = { group = "org.apache.maven.resolver", name = "maven-resolver-transport-http", version.ref = "mavenResolver" }
 mockitoCore = { group = "org.mockito", name = "mockito-core", version.ref = "mockitoCore" }
 mockitoKotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", version.ref = "mockitoKotlin" }
-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "mockwebserver" }
+mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "mockwebserver" }
 mySqlConnector = { group = "com.mysql", name = "mysql-connector-j", version.ref = "mySqlConnector" }
 nettyCodecHaproxy = { group = "io.netty", name = "netty-codec-haproxy", version.ref = "netty" }
 nettyCodecHttp = { group = "io.netty", name = "netty-codec-http", version.ref = "netty" }

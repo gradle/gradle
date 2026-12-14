@@ -16,9 +16,9 @@
 
 package org.gradle.kotlin.dsl.integration
 
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import okhttp3.HttpUrl
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
 import org.gradle.kotlin.dsl.*
@@ -708,7 +708,7 @@ class GradleKotlinDslIntegrationTest : AbstractKotlinIntegrationTest() {
 
         MockWebServer().use { server ->
 
-            server.enqueue(MockResponse().setBody(remoteScript))
+            server.enqueue(MockResponse.Builder().body(remoteScript).build())
             server.start()
 
             val remoteScriptUrl = server.safeUrl("/remote.gradle.kts")
