@@ -22,7 +22,6 @@ import org.gradle.api.services.BuildService
 import org.gradle.api.services.BuildServiceParameters
 import org.gradle.process.ExecOperations
 import org.slf4j.LoggerFactory
-import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 
 
@@ -39,10 +38,7 @@ abstract class DaemonTracker : BuildService<DaemonTracker.Params>, AutoCloseable
     abstract val execOperations: ExecOperations
 
     private
-    val suspiciousDaemons = ConcurrentHashMap<String, MutableSet<String>>()
-
-    private
-    val daemonPids = ConcurrentHashMap.newKeySet<String>()
+    val leakedProcesses = LeakedProcesses()
 
     private
     val logger = Logging.getLogger(DaemonTracker::class.java)
@@ -62,25 +58,14 @@ abstract class DaemonTracker : BuildService<DaemonTracker.Params>, AutoCloseable
      * Remembers the Java processes that the tests of the given task left behind, to stop them when the build finishes.
      */
     fun addProcessesLeftBy(taskPath: String, processesBeforeTask: Set<String>) {
-        // processes that exist before the task runs its tests should not trigger a warning
-        daemonPids += processesBeforeTask
-        forEachJavaProcess { pid, _ ->
-            if (daemonPids.add(pid)) {
-                suspiciousDaemons.getOrPut(taskPath, { ConcurrentHashMap.newKeySet() }) += pid
-            }
-        }
+        leakedProcesses.add(taskPath, processesBeforeTask, runningJavaProcesses())
     }
 
     private
     fun cleanUpDaemons() {
-        val alreadyKilled = mutableSetOf<String>()
-        forEachJavaProcess { pid, _ ->
-            suspiciousDaemons.forEach { (taskPath, pids) ->
-                if (pid in pids && pid !in alreadyKilled) {
-                    logger.warn("A process was created in $taskPath but wasn't shutdown properly. Killing PID $pid")
-                    KillLeakingJavaProcesses.pkill(pid)
-                }
-            }
+        leakedProcesses.among(runningJavaProcesses()).forEach { (pid, taskPaths) ->
+            logger.warn("A process was created in ${taskPaths.joinToString()} but wasn't shutdown properly. Killing PID $pid")
+            KillLeakingJavaProcesses.pkill(pid)
         }
     }
 
