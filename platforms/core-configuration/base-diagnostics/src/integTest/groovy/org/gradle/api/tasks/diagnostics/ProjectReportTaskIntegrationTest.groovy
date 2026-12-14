@@ -256,6 +256,7 @@ Root project 'my-root-project'
             include("app")
             include("util")
 
+            // Declarative build scripts can't set the project description
             gradle.lifecycle.beforeProject { project ->
                 def descriptions = [
                     ":lib": "Sample library project",
