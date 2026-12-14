@@ -1,7 +1,7 @@
 # some versions are in shared-versions.properties
 [versions]
 aircompressor = "2.0.3!!" # CVE-2025-67721
-ansiControl = "0.3!!"
+ansiControl = "0.5!!"
 archunit = "1.4.2!!"
 assertj = "3.27.7!!"
 awaitility = "4.4.0!!"
@@ -44,7 +44,7 @@ xmlunit = "1.6!!"
 
 [libraries]
 aircompressor = { group = "io.airlift", name = "aircompressor", version.ref = "aircompressor" }
-ansiControlSequenceUtil = { group = "net.rubygrapefruit", name = "ansi-control-sequence-util", version.ref = "ansiControl" }
+ansiControlSequenceUtil = { group = "com.gradle", name = "ansi-control-sequence-util", version.ref = "ansiControl" }
 archunit = { group = "com.tngtech.archunit", name = "archunit", version.ref = "archunit" }
 archunitJunit5 = { group = "com.tngtech.archunit", name = "archunit-junit5", version.ref = "archunit" }
 archunitJunit5Api = { group = "com.tngtech.archunit", name = "archunit-junit5-api", version.ref = "archunit" }
