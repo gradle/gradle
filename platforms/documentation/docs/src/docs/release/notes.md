@@ -96,6 +96,14 @@ Together, these provide notice to users when tests may be misconfigured, instead
 
 See [When no tests are executed](userguide/java_testing.html#sec:no_tests_executed) for the causes and how to disable the warning.
 
+#### Tests reported as both a container and a test are counted
+Some JUnit Platform test engines report a test as a node of type `CONTAINER_AND_TEST`, which is a test that may also contain other tests.
+Previously, Gradle always reported such a node as a test suite.
+When the node ran without containing other tests, Gradle counted no test for it, and test reports showed an empty suite.
+
+Now, Gradle reports a test inside that suite with the node's result, so test reports, JUnit XML results, and test counts include it.
+Nodes that contain other tests are reported as before.
+
 ### CLI, logging, and problem reporting
 Gradle provides an intuitive [command-line interface](userguide/command_line_interface.html), detailed [logs](userguide/logging.html), and a structured [problems report](userguide/reporting_problems.html#sec:generated_html_report) that helps developers quickly identify and resolve build issues.
 
