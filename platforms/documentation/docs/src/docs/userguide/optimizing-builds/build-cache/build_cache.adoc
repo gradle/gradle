@@ -467,9 +467,10 @@ Observability:: Without hit-rate and transfer metrics, it is hard to tell whethe
 [[sec:build_cache_develocity]]
 == Use Develocity as your Remote Build Cache
 
-If you would rather not build and operate this infrastructure yourself, link:https://develocity.ai/product/build-cache/[Develocity Build Cache] provides a managed, production-grade remote cache.
+If you would rather not build and operate this infrastructure yourself, link:https://develocity.ai/product/universal-cache/[Develocity Universal Cache] provides a managed, production-grade remote link:https://develocity.ai/product/build-cache/[Build Cache].
+It also includes an link:https://develocity.ai/product/artifact-cache/[Artifact Cache] for dependencies and a link:https://develocity.ai/product/setup-cache/[Setup Cache] for Gradle's initialization and configuration phases.
 
-It is served by link:https://docs.develocity.ai/edge/current/user-manual/[Develocity Edge], a set of cache nodes you deploy close to your build agents, in each data center, cloud region or Kubernetes cluster.
+All three are served by link:https://docs.develocity.ai/edge/current/user-manual/[Develocity Edge], a set of cache nodes you deploy close to your build agents, in each data center, cloud region or Kubernetes cluster.
 Edge handles the operational concerns listed above:
 
 * Nodes replicate entries between locations, so a result built in one region is available everywhere.
@@ -477,9 +478,7 @@ Edge handles the operational concerns listed above:
 * Every Build Scan shows cache hits, misses and transfer times for each task, so you can find and fix cacheability problems. Develocity also reports cache performance across all of your builds.
 * Edge can proxy Build Scan uploads and other Develocity traffic, so agents in restricted networks only need to reach one endpoint.
 
-The Build Cache only skips work during task execution.
-On ephemeral CI agents, much of the time goes to downloading dependencies and configuring the build before any task runs.
-link:https://develocity.ai/product/universal-cache/[Develocity Universal Cache] adds an link:https://develocity.ai/product/artifact-cache/[Artifact Cache] and a link:https://develocity.ai/product/setup-cache/[Setup Cache] on the same Edge nodes, covering dependency resolution and Gradle's initialization and configuration phases as well.
+The Build Cache only skips work during task execution, while the Artifact Cache and Setup Cache speed up the dependency downloads and build configuration that ephemeral CI agents repeat before any task runs.
 
 [[sec:build_cache_implement]]
 == Implement your own Build Cache connector
