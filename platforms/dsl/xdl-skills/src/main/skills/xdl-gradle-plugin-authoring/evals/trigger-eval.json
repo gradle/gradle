@@ -1,0 +1,82 @@
+[
+  {
+    "query": "i'm writing a gradle plugin com.example.greeting that contributes a project root GreetingApp with recipient: String and greeting: String defaulting to \"Hello\" — write the plugin's .xdls schema",
+    "should_trigger": true
+  },
+  {
+    "query": "make my com.example.greeting plugin ship a default so greetingApp.greeting is \"Hi\" unless a build overrides it. where does that go and what does it look like?",
+    "should_trigger": true
+  },
+  {
+    "query": "write a reaction for my gradle plugin that reads the GreetingApp root and registers a task on the project",
+    "should_trigger": true
+  },
+  {
+    "query": "how do I add a settings-level block called siteInfo (with a String url) FROM my gradle plugin's schema so consumer builds can configure it",
+    "should_trigger": true
+  },
+  {
+    "query": "my reaction never fires — i set implementationClass :com.example.greeting.GreetingPlugin and also listed reactions [:com.example.greeting.GreetingReaction] in the descriptor. why, and how do I fix it?",
+    "should_trigger": true
+  },
+  {
+    "query": "writing my plugin's reaction in kotlin with declarativePluginsKotlin and the plugin build can't resolve kotlin-stdlib. whats missing?",
+    "should_trigger": true
+  },
+  {
+    "query": "set up a brand-new xdl gradle plugin project in this empty folder with a GreetingApp root and one java reaction, ready to build",
+    "should_trigger": true
+  },
+  {
+    "query": "xdlCodegen just failed saying a union 'RecValue' carries its branch 'Rec' in a nested record named 'RecValue'. my schema looks legal, whats going on and how do I fix it",
+    "should_trigger": true
+  },
+  {
+    "query": "i edited my plugin's greeting.xdls to add a property but a build.gradle.xdl that uses the root still says it's unresolved. how do I check and fix this?",
+    "should_trigger": true
+  },
+  {
+    "query": "write a `Reaction<GreetingApp, Project>` class for my plugin and show me how @BindReaction wires it up",
+    "should_trigger": true
+  },
+  {
+    "query": "open types.xdls and add a record Endpoint with a required host: String and a port that defaults to 8080, then make the existing Service root carry it",
+    "should_trigger": false
+  },
+  {
+    "query": "how do I stop other schemas from splicing blocks into my root's `manifest { }` body? some other xdls dropped a block in there and I don't want that to be possible",
+    "should_trigger": false
+  },
+  {
+    "query": "whats the actual difference between a trait and an extension in the xdl schema language? when would I reach for one vs the other",
+    "should_trigger": false
+  },
+  {
+    "query": "add the plugin com.example.diagnostics (version 2.0) to this settings.gradle.xdl, it's in the build root next to the gradle wrapper",
+    "should_trigger": false
+  },
+  {
+    "query": "what does `greeting` resolve to in app/build.gradle.xdl, and is that value coming from a settings default or something the build script sets?",
+    "should_trigger": false
+  },
+  {
+    "query": "i want two reusable JavaLibrary presets in my settings.gradle.xdl — java17Lib and java21Lib — so a project can opt into one by name. how do I declare them and how does a build opt in",
+    "should_trigger": false
+  },
+  {
+    "query": "build.gradle.xdl fails validation with `unknown root greetingApp` but the plugin clearly declares it. whats wrong?",
+    "should_trigger": false
+  },
+  {
+    "query": "i edited my settings.gradle.xdl to add a `siteInfo { url \"https://x.example\" }` block that a plugin gave me — does that look right and what else can go in it",
+    "should_trigger": false
+  },
+  {
+    "query": "my build.gradle.kts has a `plugins { }` block — add the `com.gradleup.shadow` plugin version 8.3.0 and apply it",
+    "should_trigger": false
+  },
+  {
+    "query": "write a plain Gradle settings plugin in Kotlin that registers an included build based on an env var",
+    "should_trigger": false
+  }
+]

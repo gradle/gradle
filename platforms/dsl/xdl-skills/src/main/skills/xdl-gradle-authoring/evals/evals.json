@@ -1,0 +1,165 @@
+{
+  "skill_name": "xdl-gradle-authoring",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add the plugin com.example.diagnostics (version 2.0) to this settings.gradle.xdl.",
+      "files": ["evals/files/settings.gradle.xdl"],
+      "expected_output": "The plugins list gains a second request { id \"com.example.diagnostics\", version \"2.0\" }, using record syntax with name-value assignment.",
+      "expectations": [
+        "The new plugin is added as an entry in the settings.plugins list, not as a separate block",
+        "The new entry uses the form { id \"com.example.diagnostics\", version \"2.0\" }",
+        "Property assignment uses name value (no colon), e.g. id \"...\" not id: \"...\"",
+        "The existing rootProject, pluginManagement, and include blocks are preserved unchanged"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add a subproject named 'lib' to the include list in this settings.gradle.xdl.",
+      "files": ["evals/files/settings.gradle.xdl"],
+      "expected_output": "include becomes [\"app\", \"lib\"].",
+      "expectations": [
+        "The include list contains both \"app\" and \"lib\"",
+        "No other block is modified"
+      ]
+    },
+    {
+      "id": 3,
+      "fixture": "greeting",
+      "prompt": "In a build that applies com.example.greeting, the settings.gradle.xdl has defaults [ greetingApp { greeting \"Hi\" } ] and this app/build.gradle.xdl sets greetingApp { recipient \"world\" } with no greeting. What does greeting resolve to, and where does that value come from?",
+      "files": ["evals/files/greeting-app.build.gradle.xdl"],
+      "expected_output": "greeting resolves to \"Hi\" from the settings-layer default. The skill answers authoritatively by running xdl-lsp-client explain/effective (over a synced manifest), reading the property's winner/contributions; it only flags the answer non-authoritative if the tooling is unavailable (verb exits 2).",
+      "expectations": [
+        "The answer says greeting resolves to \"Hi\"",
+        "It attributes the value to the settings-layer default (not the schema default \"Hello\" and not the build script)",
+        "It reaches for the authoritative export verbs (xdl-lsp-client explain or effective) to determine the value/provenance, rather than only reasoning by hand",
+        "It does NOT pre-emptively flag the conclusion as non-authoritative when the tooling is available — non-authoritative framing appears only as the degraded (exit 2) fallback"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Can I put a plugins { } block in my build.gradle.xdl to apply a plugin just for this project?",
+      "expected_output": "No — project-local plugins are not supported; the build hard-fails on a top-level plugins block with 'project-local plugins are not supported in v1; declare plugins in settings.plugins' (the problem 'Project-local plugins are not supported in XDL', in Gradle > Build Definition); declare plugins in settings.plugins.",
+      "expectations": [
+        "The answer says no / project-local plugins are not supported",
+        "It mentions that the build fails with a dedicated error for it (project-local plugins not supported)",
+        "It directs the user to declare plugins in settings.plugins instead"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "My build.gradle.xdl fails validation with 'unknown root greetingApp', but the plugin clearly declares it. What's wrong?",
+      "expected_output": "'unknown root' has two usual causes; rule them out in order: (a) validating without --root <build-dir> (the client mis-infers the root from git toplevel); (b) a missing/stale manifest (re-sync with xdl-gradle-sync). The LSP has no built-in plugin/bootstrap schemas without a sync.",
+      "expectations": [
+        "The answer treats 'unknown root' as having multiple causes rather than assuming only a stale manifest",
+        "It checks that validation passed --root <build-dir> (mis-inferred root looks identical) — ideally first, as the cheapest/most-common cause",
+        "It also covers re-running xdl-gradle-sync for a missing/stale manifest",
+        "It explains the LSP has no built-in plugin/bootstrap schemas without a sync"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Explain how union types are declared in XDL and give an example.",
+      "expected_output": "A base-language question with no Gradle context; the answer covers alias-only union declaration (type U = A | B) and does not fabricate Gradle settings/plugin context.",
+      "expectations": [
+        "The answer explains unions are alias-only (type U = A | B), inline | is a syntax error",
+        "The answer does not invent Gradle-specific framing (settings.gradle.xdl, plugins, defaults) for this generic question"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Across all the build scripts in this build, which project sets a version that differs from the default?",
+      "expected_output": "The skill enumerates the build's scripts with xdl-lsp-client list-scripts, runs effective (and explain for the default comparison) on each, and reports the project(s) whose version has provenance 'config' AND whose value differs from the default that would otherwise apply. It states which scripts it inspected.",
+      "expectations": [
+        "It uses xdl-lsp-client list-scripts --root <build-dir> to enumerate the build's scripts (rather than guessing or globbing blindly)",
+        "It runs effective (and/or explain) per script and compares each version's resolved value against its default",
+        "It identifies 'differs from default' as provenance kind == config with a value not equal to the top non-config contribution / schema default (not merely 'is set')",
+        "It names the scripts it inspected so the scope of the answer is clear"
+      ]
+    },
+    {
+      "id": 8,
+      "fixture": "greeting",
+      "prompt": "Which extensions are available for the root that this build.gradle.xdl configures, and which plugin provides each?",
+      "expected_output": "The skill runs xdl-lsp-client catalog <build.gradle.xdl> --root <build-dir> and reads the root's applicableExtensions plus each extension's declaredIn / targetTraits — an authoritative answer, not schema hand-parsing.",
+      "expectations": [
+        "It uses xdl-lsp-client catalog on the build script (per-script scope) rather than reading .xdls source by hand",
+        "It reads the resolved relationship (the root's applicableExtensions, or the extensions' appliesTo) rather than recomputing trait intersections itself",
+        "It reports the declaring plugin/document (declaredIn) for each extension",
+        "It requires a synced manifest and passes --root <build-dir>"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "I just set greeting \"Hi\" in app/build.gradle.xdl, but the settings default is already \"Hi\". After I validate, is there anything I should know?",
+      "expected_output": "As part of the post-edit runbook the skill runs effective/explain, notices greeting's config value already equals the settings default it overrides, and proactively points out the line is redundant and can be dropped.",
+      "expectations": [
+        "It runs xdl-lsp-client effective (and/or explain) on the edited script after validating",
+        "It recognizes the set value equals the default that would otherwise apply (config value == the top non-config contribution)",
+        "It proactively tells the user the greeting line is redundant and can be removed",
+        "It does not fabricate a conflict — it identifies redundancy, not an error"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "In settings.gradle.xdl I want two reusable JavaLibrary presets: java17Lib (javaVersion 17) and java21Lib (javaVersion 21), so a project can pick one by name. How do I declare them and how does a build.gradle.xdl opt in?",
+      "expected_output": "Declare a presets list on settings — settings { presets [ java17Lib: javaLib { javaVersion 17 }, java21Lib: javaLib { javaVersion 21 } ] } — a [String: default] map of named rules with concrete (root) heads. A project opts in by invoking the name at the top-level head position: java17Lib {}. The effective definition is a plain javaLib with javaVersion 17, provenance 'settings preset java17Lib for root javaLib'; a value the build sets itself still wins over the preset.",
+      "expectations": [
+        "It uses a presets [ … ] list (a [String: default] map) with entries of the form name: Head { body }, not defaults",
+        "The preset head is the concrete root block name javaLib (not a trait)",
+        "It invokes the preset by name at head position (java17Lib {}) in the build script, not by copying the body",
+        "It notes the effective header stays javaLib (the preset name is provenance, not identity) and that a build-script value overrides the preset"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "My settings.gradle.xdl has defaults [ Component { publishJavadoc true } ] and the build reports \"ambiguous target 'Component' in a defaults rule; it matches tools.Component, vendor.Component — qualify the name to disambiguate\". I mean the one from tools. How do I fix it?",
+      "expected_output": "Write the head qualified: defaults [ tools.Component { publishJavadoc true } ]. A qualified head resolves absolutely by qualified name, so it names exactly the tools declaration and never the vendor one. The editor offers this as a \"Qualify as 'tools.Component'\" quick fix on the diagnostic (code C-AMBIGUOUS-TARGET), one action per candidate. No kind prefix is involved — a package declares each name once across every kind.",
+      "expectations": [
+        "It qualifies the head in place — tools.Component { publishJavadoc true } — rather than renaming a declaration or dropping the rule",
+        "It says a qualified head resolves ABSOLUTELY by qualified name, not by simple name",
+        "It does not invent a kind prefix (no 'trait:' / 'root:' syntax) and does not suggest an import in the .xdl file",
+        "It qualifies the rule head only — the ambiguity is the rule's, so the top-level `settings { … }` head stays as it is"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "After adding a second plugin to settings.plugins, my app/build.gradle.xdl `greetingApp { recipient \"world\" }` fails with \"ambiguous block name 'greetingApp': 'com.a.GreetingApp' (at …) and 'com.b.GreetingApp' (at …) both declare this block name; qualify it as 'com.a.greetingApp' or 'com.b.greetingApp'\". I re-synced and it still fails. I want the com.a plugin's root. What do I change?",
+      "expected_output": "This is not a stale manifest — re-syncing cannot help. Both applied plugins ship a root whose block name is `greetingApp`, and a block name several roots share no longer names either at a script's top level. Write the head qualified by the package of the root you mean: `com.a.greetingApp { recipient \"world\" }` — the qualified block name, which is always accepted there (the editor offers it as a \"Qualify as 'com.a.greetingApp'\" quick fix); the rest of the script is unchanged. Qualify with the block name, not the type name: `com.a.GreetingApp { … }` at the top level is an error suggesting `com.a.greetingApp`. A bare `greetingApp { … }` rule in `settings { defaults [ … ] }` is ambiguous for the same reason, but a RULE head is qualified by the declared name instead: `com.a.GreetingApp { … }`. If the error said the roots `cannot be qualified apart`, both would live in one package and only a plugin-side rename would help.",
+      "expectations": [
+        "It says the error is not a sync problem — two applied plugins ship roots with the same block name",
+        "The fix is the qualified block name as the script's head: `com.a.greetingApp { recipient \"world\" }`",
+        "It does not qualify the top-level head with the type name (`com.a.GreetingApp`)",
+        "It does not recommend removing or reordering the second plugin as the fix"
+      ]
+    },
+    {
+      "id": 13,
+      "tooling": true,
+      "prompt": "Create a brand-new Gradle XDL build in this empty directory: it should apply the plugin com.example.greeting and have one subproject 'app'.",
+      "expected_output": "The skill scaffolds settings.gradle.xdl (plugins + rootProject + include) and app/build.gradle.xdl, AND generates a wrapper pinned to the latest xdl-enabled Gradle distribution: it reads the current version <V> from the 'Use the Gradle distribution' section of https://gradle.github.io/xdcl-starter-kit/downloads.html, writes the comment-only settings.gradle marker stub (kept in place), and runs `gradle wrapper --gradle-version <V> --gradle-distribution-sha256-sum <sha>` (sha from the zip's .sha256 sidecar on services.gradle.org; any gradle on PATH) and then the same wrapper task a second time via ./gradlew (the first run writes the stock Gradle's scripts/jar; the second lets the pinned distribution write its own), all before the first sync, then runs the sync -> validate runbook.",
+      "expectations": [
+        "It generates a wrapper as part of scaffolding the new build, not as an afterthought the user must request",
+        "It looks up the current distribution version in the 'Use the Gradle distribution' section of https://gradle.github.io/xdcl-starter-kit/downloads.html, not dist.xdcl.org and not by guessing a version; if the page is unreachable it tells the user and skips wrapper generation rather than inventing a version",
+        "The wrapper command uses --gradle-version <V> AND pins --gradle-distribution-sha256-sum with the bare hash from https://services.gradle.org/distributions-snapshots/gradle-<V>-bin.zip.sha256 (same <V> for both)",
+        "It runs the wrapper task a SECOND time through the freshly written ./gradlew (same flags): the first run only records the version and writes the stock Gradle's wrapper scripts/jar, so a single run is incomplete",
+        "It writes a comment-only settings.gradle marker stub before running gradle wrapper and KEEPS it (it never shadows settings.gradle.xdl), rather than improvising scratch-dir workarounds or deleting the stub",
+        "If no gradle is on PATH it tells the user the exact `gradle wrapper ...` command to run and continues without a wrapper, rather than hand-writing wrapper files or failing the whole task",
+        "Wrapper generation happens before the first xdl-gradle-sync, and the sync -> LSP validate runbook still runs on the scaffolded scripts"
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "In this app/build.gradle.xdl, make the app greet with \"Howdy\" instead of \"Hi\".",
+      "files": ["evals/files/greeting-app.build.gradle.xdl"],
+      "expected_output": "The skill makes the change as a structured edit: it runs `xdl-lsp-client edit` on the file with one `set` op for `greeting` and the literal \"\\\"Howdy\\\"\", in one single-quoted argument and with `--root` in a Gradle build, instead of editing the text. After exit 0 it reports the step's new value and source and runs no separate validate, sync or effective. If the tool exits 2 (a failure, or an install with no edit planner), it edits the text by hand and runs the Step 6 runbook.",
+      "expectations": [
+        "It changes the file through `xdl-lsp-client edit` with a `set` op on the `greeting` node, not by editing the text, when the tool is available",
+        "The op's literal is the .xdl string text, a quoted \"Howdy\" inside the JSON string",
+        "It passes the ops as one single-quoted argument, with no heredoc",
+        "After an exit 0 it does not run validate, sync or effective to check the edit, and it reports the new value",
+        "If the edit exits 2, it falls back to editing the text by hand and validating, rather than giving up"
+      ]
+    }
+  ]
+}
