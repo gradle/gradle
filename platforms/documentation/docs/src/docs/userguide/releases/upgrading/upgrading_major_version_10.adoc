@@ -444,3 +444,48 @@ repositories {
 ----
 =====
 ====
+
+[[removal_of_non_required_plugin_versions_in_version_catalogs]]
+=== Removal of non-required plugin versions in version catalogs
+
+In Gradle 9.9.0, declaring a plugin version in a version catalog with constraints other than a required version was <<upgrading_version_9.adoc#version_catalog_plugin_non_required_versions,deprecated>>, because only the required version is used to resolve a plugin.
+
+In Gradle 10.0.0, a `[plugins]` entry whose version has a `prefer`, `strictly`, or `reject` constraint, or uses the `!!` strict notation, fails the build.
+This includes:
+
+- Plugins that reference such a version with `version.ref`, even if libraries also use the version and the plugin is never applied
+- Plugins declared through the `versionCatalogs {}` block in a settings file
+- Plugins in a catalog imported with `from()`, including published catalogs
+
+[source,toml]
+.gradle/libs.versions.toml
+----
+[versions]
+my-lib = { require = "[1.0,)", prefer = "1.5" }
+
+[libraries]
+my-lib = { module = "com.example:my-lib", version.ref = "my-lib" }
+
+[plugins]
+my-plugin = { id = "com.example.my-plugin", version.ref = "my-lib" }
+----
+
+To fix this, declare the plugin version with only a required version:
+
+[source,toml]
+.gradle/libs.versions.toml
+----
+[versions]
+my-lib = { require = "[1.0,)", prefer = "1.5" }
+
+[libraries]
+my-lib = { module = "com.example:my-lib", version.ref = "my-lib" }
+
+[plugins]
+my-plugin = "com.example.my-plugin:1.5"
+----
+
+If a catalog you import has a plugin that references a version with other constraints, declare that version with only a required version in your settings file, since an import does not replace a version that is already declared.
+If the plugin declares its version inline, the catalog's publisher has to fix it.
+
+See <<how_to_fix_version_catalog_problems.adoc#unsupported_plugin_version_notation,Fixing Unsupported Plugin Version Notations>> for more details.

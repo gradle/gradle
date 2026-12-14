@@ -46,7 +46,8 @@ public enum VersionCatalogProblemId {
     UNDEFINED_VERSION_REFERENCE("Undefined version reference in version catalog"),
     UNSUPPORTED_FILE_FORMAT("Unsupported version catalog file format"),
     UNSUPPORTED_FORMAT_VERSION("Unsupported version catalog format version"),
-    ALIAS_NOT_FINISHED("Version catalog alias builder not finished");
+    ALIAS_NOT_FINISHED("Version catalog alias builder not finished"),
+    UNSUPPORTED_PLUGIN_VERSION_NOTATION("Unsupported plugin version notation in version catalog");
 
     private final String name;
 

@@ -243,3 +243,25 @@ library("some-alias", "org.sample:lib").version("1.0")
 **Error:** A version string uses syntax that cannot be parsed (for example, the strict version modifier `!!` was placed without a base version before it), or it contains invalid characters.
 
 **Solution:** Place a valid version number before the `!!` modifier, e.g. `1.0!!`, or remove the modifier when it is not needed. Remove any invalid characters.
+
+[[unsupported_plugin_version_notation]]
+== 20. Fixing Unsupported Plugin Version Notations
+
+**Error:** A plugin version has a `prefer`, `strictly`, or `reject` constraint, or uses the `!!` strict notation.
+Plugins are resolved using only a required version, so these constraints are not supported.
+This also applies when the plugin references such a version with `version.ref`.
+
+**Solution:** Declare the plugin version with only a required version.
+If the plugin shares a version with libraries that need the other constraints, reference a separate version:
+
+[source,toml]
+----
+[versions]
+my-lib = { require = "[1.0,)", prefer = "1.5" }
+
+[libraries]
+my-lib = { module = "com.example:my-lib", version.ref = "my-lib" }
+
+[plugins]
+my-plugin = "com.example.my-plugin:1.5"
+----

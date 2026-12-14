@@ -715,6 +715,32 @@ my-other-lib = {group = "org.gradle.test", name="lib2", version.ref="rich"}
         }
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/27208")
+    @VersionCatalogProblemTestFor(
+        VersionCatalogProblemId.UNSUPPORTED_PLUGIN_VERSION_NOTATION
+    )
+    def "reasonable error message if an imported catalog has a plugin with non-required constraints"() {
+        file("gradle/other.versions.toml") << """
+            [plugins]
+            greeter = { id = "com.acme.greeter", version.strictly = "1.5" }
+        """
+        settingsFile """
+            dependencyResolutionManagement {
+                versionCatalogs {
+                    other {
+                        from(files("gradle/other.versions.toml"))
+                    }
+                }
+            }
+        """
+
+        when:
+        fails ':help'
+
+        then:
+        verifyUnsupportedPluginVersionProblem('{strictly 1.5}', "catalog other.versions.toml", "other")
+    }
+
     def "can use nested versions, libraries and bundles"() {
         tomlFile << """
 [versions]
