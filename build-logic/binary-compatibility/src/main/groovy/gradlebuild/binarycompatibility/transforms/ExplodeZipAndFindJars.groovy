@@ -47,6 +47,9 @@ abstract class ExplodeZipAndFindJars implements TransformAction<TransformParamet
         try (ZipInputStream zin = new ZipInputStream(artifact.get().asFile.newInputStream())) {
             ZipEntry zipEntry
             while (zipEntry = zin.nextEntry) {
+                if (zipEntry.name.contains('/tools/')) {
+                    continue
+                }
                 String shortName = zipEntry.name
                 if (shortName.contains('/')) {
                     shortName = shortName.substring(shortName.lastIndexOf('/') + 1)
