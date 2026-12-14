@@ -668,3 +668,31 @@ def checkTasks = tasks.findAll { it.name.startsWith("check") }
 // Use instead:
 def checkTasks = tasks.matching { it.name.startsWith("check") }
 ----
+
+[[removal_of_test_closure_methods]]
+=== Removal of methods taking `Closure` on `Test` tasks
+
+Gradle 10.0.0 removes the following methods, which were <<upgrading_version_9.adoc#deprecated_test_methods,deprecated in Gradle 9.4.0>>:
+
+- `AbstractTestTask.beforeSuite(Closure)`, `AbstractTestTask.afterSuite(Closure)`, `AbstractTestTask.beforeTest(Closure)` and `AbstractTestTask.afterTest(Closure)`.
+Use link:{javadocPath}/org/gradle/api/tasks/testing/AbstractTestTask.html#addTestListener(org.gradle.api.tasks.testing.TestListener)[`addTestListener(TestListener)`] instead.
+- `AbstractTestTask.onOutput(Closure)`.
+Use link:{javadocPath}/org/gradle/api/tasks/testing/AbstractTestTask.html#addTestOutputListener(org.gradle.api.tasks.testing.TestOutputListener)[`addTestOutputListener(TestOutputListener)`] instead.
+- `Test.testFramework(Closure)`.
+Use link:{javadocPath}/org/gradle/api/tasks/testing/Test.html#options(org.gradle.api.Action)[`Test.options(Action)`] to configure the test framework.
+
+For example, replace an `afterTest { descriptor, result -> ... }` block with a `TestListener` implementation.
+`TestListener` provides empty default implementations, so you only need to override the methods you use:
+
+[source,groovy]
+----
+class LoggingTestListener implements TestListener {
+    void afterTest(TestDescriptor test, TestResult result) {
+        println("${test.displayName}: ${result.resultType}")
+    }
+}
+
+tasks.named("test", Test) {
+    addTestListener(new LoggingTestListener())
+}
+----
