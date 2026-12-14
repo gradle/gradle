@@ -242,6 +242,8 @@ class KotlinBuildScriptIntegrationTest : AbstractKotlinIntegrationTest() {
             dependencies {
                 implementation(kotlin("reflect")) {
                     because("exercise dependency configuration overload")
+                    isTransitive = false
+                    exclude(group = "org.jetbrains")
                 }
             }
             """
@@ -264,6 +266,56 @@ class KotlinBuildScriptIntegrationTest : AbstractKotlinIntegrationTest() {
             dependencies {
                 implementation(embeddedKotlin("reflect")) {
                     because("exercise dependency configuration overload")
+                    isTransitive = false
+                    exclude(group = "org.jetbrains")
+                }
+            }
+            """
+        )
+
+        build("help")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12172")
+    @Test
+    fun `can still cast the notation of the kotlin helper to String`() {
+        withBuildScript(
+            """
+            plugins {
+                java
+            }
+
+            $repositoriesBlock
+
+            dependencies {
+                implementation(kotlin("reflect") as String) {
+                    isTransitive = false
+                }
+                implementation(embeddedKotlin("stdlib") as String) {
+                    isTransitive = false
+                }
+            }
+            """
+        )
+
+        build("help")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12172")
+    @Test
+    fun `can declare dependency constraint with kotlin helper`() {
+        withBuildScript(
+            """
+            plugins {
+                java
+            }
+
+            $repositoriesBlock
+
+            dependencies {
+                constraints {
+                    implementation(kotlin("reflect", "2.0.0"))
+                    implementation(embeddedKotlin("stdlib"))
                 }
             }
             """
