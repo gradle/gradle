@@ -22,7 +22,7 @@ import org.gradle.api.problems.ProblemId;
  * Problem IDs for version catalog problems.
  *
  * The lowercase names of these correspond to sections in <a href="https://docs.gradle.org/current/userguide/version_catalog_problems.html">version catalog problems</a>.
- * Always change version_catalog_problems.adoc accordingly when renaming an ID.
+ * Always change how_to_fix_version_catalog_problems.adoc accordingly when adding or renaming an ID.
  * <p>
  * The problems are reported in {@code Dependencies > Declaration}.
  */
