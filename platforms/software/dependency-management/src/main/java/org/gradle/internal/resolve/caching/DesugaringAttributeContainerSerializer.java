@@ -28,13 +28,11 @@ import org.gradle.internal.serialize.Decoder;
 import org.gradle.internal.serialize.Encoder;
 import org.gradle.internal.snapshot.impl.CoercingStringValueSnapshot;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.util.Optional;
 
 /**
  * A thread-safe and reusable attribute container serializer that will desugar typed attributes.
@@ -81,7 +79,7 @@ public class DesugaringAttributeContainerSerializer implements AttributeContaine
                 attributes = concatNumber(attributes, name, className, value);
             } else if (type == DESUGARED_ATTRIBUTE) {
                 String value = decoder.readString();
-                attributes = attributesFactory.concat(attributes, Attribute.of(name, String.class), new CoercingStringValueSnapshot(value, namedObjectInstantiator));
+                attributes = concatString(attributes, name, value);
             }
         }
         return attributes;
@@ -152,7 +150,7 @@ public class DesugaringAttributeContainerSerializer implements AttributeContaine
                 .nagUser();
             return ((Enum<?>) value).name();
         } else {
-            throw new IllegalArgumentException("Cannot serialize attribute '" + attribute.getName() + "': values of type '" + attribute.getType().getName() + "' must be of type String, Boolean, Integer, or implement " + Named.class.getName() + ".");
+            throw new IllegalArgumentException("Cannot serialize attribute '" + attribute.getName() + "' of type '" + attribute.getType().getName() + "'. " + AttributeTypeValidator.SUPPORTED_TYPES_MESSAGE);
         }
     }
 
@@ -163,57 +161,76 @@ public class DesugaringAttributeContainerSerializer implements AttributeContaine
      * can't be rebuilt from its String form, the value is read back desugared instead of failing.
      */
     private ImmutableAttributes concatNumber(ImmutableAttributes attributes, String name, String className, String value) {
-        Class<Number> numberType;
-        Number number;
-        try {
-            numberType = resolveNumberType(className);
-            number = parseNumber(numberType, value);
-        } catch (IllegalStateException e) {
-            return attributesFactory.concat(attributes, Attribute.of(name, String.class), new CoercingStringValueSnapshot(value, namedObjectInstantiator));
+        Class<? extends Number> numberType = resolveNumberType(className);
+        if (numberType == null) {
+            return concatString(attributes, name, value);
         }
-        // Attribute.of already warned where the attribute was declared, so don't warn again here.
-        Attribute<Number> attribute = DeprecationLogger.whileDisabled(() -> Attribute.of(name, numberType));
-        return attributesFactory.concat(attributes, attribute, number);
+        Number number = parseNumber(numberType, value);
+        if (number == null) {
+            return concatString(attributes, name, value);
+        }
+        return concatTyped(attributes, name, numberType, number);
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T extends Number> Class<T> resolveNumberType(String className) {
+    private ImmutableAttributes concatString(ImmutableAttributes attributes, String name, String value) {
+        return attributesFactory.concat(attributes, Attribute.of(name, String.class), new CoercingStringValueSnapshot(value, namedObjectInstantiator));
+    }
+
+    private <T extends Number> ImmutableAttributes concatTyped(ImmutableAttributes attributes, String name, Class<T> numberType, Number number) {
+        // Attribute.of already warned where the attribute was declared, so don't warn again here.
+        Attribute<T> attribute = DeprecationLogger.whileDisabled(() -> Attribute.of(name, numberType));
+        return attributesFactory.concat(attributes, attribute, numberType.cast(number));
+    }
+
+    /**
+     * Returns the {@link Number} type with the given name, or null if it isn't visible
+     * to this class's classloader or isn't a {@code Number}.
+     */
+    private static @Nullable Class<? extends Number> resolveNumberType(String className) {
+        Class<?> type;
         try {
-            return (Class<T>) Class.forName(className, false, DesugaringAttributeContainerSerializer.class.getClassLoader());
+            type = Class.forName(className, false, DesugaringAttributeContainerSerializer.class.getClassLoader());
         } catch (ClassNotFoundException e) {
-            throw new IllegalStateException("Cannot deserialize attribute value: number type '" + className + "' was not found", e);
+            return null;
         }
+        if (Number.class.isAssignableFrom(type)) {
+            return type.asSubclass(Number.class);
+        }
+        return null;
     }
 
     /**
      * Reconstructs a {@link Number} of the given concrete type from its {@link Number#toString()} form,
-     * mirroring {@link #write}. Uses the type's {@code valueOf(String)} factory when present (covers
-     * {@code Byte}, {@code Short}, {@code Integer}, {@code Long}, {@code Float}, {@code Double}) and
-     * falls back to a {@code (String)} constructor (covers {@code BigInteger}, {@code BigDecimal}).
+     * mirroring {@link #write}, or returns null if it can't. Uses the type's {@code valueOf(String)}
+     * factory when present (covers {@code Byte}, {@code Short}, {@code Integer}, {@code Long},
+     * {@code Float}, {@code Double}) and falls back to a {@code (String)} constructor (covers
+     * {@code BigInteger}, {@code BigDecimal}).
      */
-    private static <T extends Number> T parseNumber(Class<T> numberType, String value) {
-        Optional<Method> valueOfMethod = findValueOfMethodForType(numberType);
-        try {
-            if (valueOfMethod.isPresent()) {
-                return numberType.cast(valueOfMethod.get().invoke(null, value));
-            } else {
-                Constructor<T> constructor = numberType.getConstructor(String.class);
-                return constructor.newInstance(value);
+    private static <T extends Number> @Nullable T parseNumber(Class<T> numberType, String value) {
+        Method valueOfMethod = findValueOfMethodForType(numberType);
+        if (valueOfMethod != null) {
+            try {
+                return numberType.cast(valueOfMethod.invoke(null, value));
+            } catch (ReflectiveOperationException e) {
+                return null;
             }
-        } catch (NoSuchMethodException | IllegalAccessException | InstantiationException e) {
-            throw new IllegalStateException("Cannot reconstruct attribute value '" + value + "' as " + numberType.getName() + ": no usable static 'valueOf(String)' factory or '" + numberType.getName() + "(String)' constructor", e);
-        } catch (InvocationTargetException e) {
-            throw new IllegalStateException("Cannot reconstruct attribute value '" + value + "' as " + numberType.getName() + ": error invoking 'valueOf(String)'", e);
+        }
+
+        try {
+            return numberType.getConstructor(String.class).newInstance(value);
+        } catch (ReflectiveOperationException e) {
+            return null;
         }
     }
 
-    private static Optional<Method> findValueOfMethodForType(Class<?> numberType) {
+    private static @Nullable Method findValueOfMethodForType(Class<?> numberType) {
         try {
             Method valueOf = numberType.getMethod("valueOf", String.class);
             boolean usable = Modifier.isStatic(valueOf.getModifiers()) && numberType.isAssignableFrom(valueOf.getReturnType());
-            return usable ? Optional.of(valueOf) : Optional.empty();
+            return usable ? valueOf : null;
         } catch (NoSuchMethodException e) {
-            return Optional.empty();
+            return null;
         }
     }
+
 }
