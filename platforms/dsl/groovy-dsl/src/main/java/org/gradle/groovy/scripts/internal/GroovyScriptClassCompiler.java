@@ -111,14 +111,14 @@ public class GroovyScriptClassCompiler implements ScriptClassCompiler, Closeable
     }
 
     @Override
-    public <T extends Script, M> CompiledScript<T, M> compile(
+    public <T extends Script> CompiledScript<T> compile(
         final ScriptSource source, final Class<T> scriptBaseClass, final Object target,
         final ClassLoaderScope targetScope,
-        final CompileOperation<M> operation
+        final CompileOperation operation
     ) {
         assert source.getResource().isContentCached();
         if (source.getResource().getHasEmptyContent()) {
-            return new EmptyCompiledScript<>(operation);
+            return new EmptyCompiledScript<>();
         }
 
         String templateId = operation.getId();
@@ -132,7 +132,7 @@ public class GroovyScriptClassCompiler implements ScriptClassCompiler, Closeable
         File metadataDir = output.getMetadataDir();
         // TODO: Remove the remapping or move remapping to an uncached unit of work?
         ClassPath remappedClasses = remapClasses(instrumentedOutput, remapped);
-        return scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, remappedClasses, metadataDir, operation, scriptBaseClass);
+        return scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, remappedClasses, metadataDir, scriptBaseClass);
     }
 
     private <T extends Script> GroovyScriptCompilationOutput doCompile(
@@ -141,7 +141,7 @@ public class GroovyScriptClassCompiler implements ScriptClassCompiler, Closeable
         HashCode sourceHashCode,
         RemappingScriptSource remappedSource,
         ClassLoader classLoader,
-        CompileOperation<?> operation,
+        CompileOperation operation,
         Class<T> scriptBaseClass
     ) {
         UnitOfWork unitOfWork = new GroovyScriptCompilationAndInstrumentation(
@@ -221,7 +221,7 @@ public class GroovyScriptClassCompiler implements ScriptClassCompiler, Closeable
         private final ClassLoader classLoader;
         private final ClassLoaderHierarchyHasher classLoaderHierarchyHasher;
         private final RemappingScriptSource source;
-        private final CompileOperation<?> operation;
+        private final CompileOperation operation;
         private final Class<? extends Script> scriptBaseClass;
         private final ScriptCompilationHandler scriptCompilationHandler;
 
@@ -230,7 +230,7 @@ public class GroovyScriptClassCompiler implements ScriptClassCompiler, Closeable
             HashCode sourceHashCode,
             ClassLoader classLoader,
             RemappingScriptSource remappedSource,
-            CompileOperation<?> operation,
+            CompileOperation operation,
             Class<? extends Script> scriptBaseClass,
             ClassLoaderHierarchyHasher classLoaderHierarchyHasher,
             ImmutableWorkspaceProvider workspaceProvider,
@@ -329,13 +329,7 @@ public class GroovyScriptClassCompiler implements ScriptClassCompiler, Closeable
         }
     }
 
-    private static class EmptyCompiledScript<T extends Script, M> implements CompiledScript<T, M> {
-        private final M data;
-
-        public EmptyCompiledScript(CompileOperation<M> operation) {
-            this.data = operation.getExtractedData();
-        }
-
+    private static class EmptyCompiledScript<T extends Script> implements CompiledScript<T> {
         @Override
         public boolean getRunDoesSomething() {
             return false;
@@ -354,11 +348,6 @@ public class GroovyScriptClassCompiler implements ScriptClassCompiler, Closeable
         @Override
         public Class<? extends T> loadClass() {
             throw new UnsupportedOperationException("Cannot load a script that does nothing.");
-        }
-
-        @Override
-        public M getData() {
-            return data;
         }
     }
 

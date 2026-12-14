@@ -39,7 +39,7 @@ public class DefaultCompileOperationFactory implements CompileOperationFactory {
     }
 
     @Override
-    public CompileOperation<?> getPluginsBlockCompileOperation(ScriptTarget initialPassScriptTarget) {
+    public CompileOperation getPluginsBlockCompileOperation(ScriptTarget initialPassScriptTarget) {
         InitialPassStatementTransformer initialPassStatementTransformer = new InitialPassStatementTransformer(initialPassScriptTarget, documentationRegistry);
         SubsetScriptTransformer initialTransformer = new SubsetScriptTransformer(initialPassStatementTransformer);
         String id = INTERNER.intern("cp_" + initialPassScriptTarget.getId());
@@ -47,7 +47,7 @@ public class DefaultCompileOperationFactory implements CompileOperationFactory {
     }
 
     @Override
-    public CompileOperation<?> getScriptCompileOperation(ScriptSource scriptSource, ScriptTarget scriptTarget) {
+    public CompileOperation getScriptCompileOperation(ScriptSource scriptSource, ScriptTarget scriptTarget) {
         BuildScriptTransformer buildScriptTransformer = new BuildScriptTransformer(scriptTarget);
         String templateId = scriptTarget.getId();
         return new NoDataCompileOperation(templateId, BODY_COMPILE_STAGE, buildScriptTransformer);

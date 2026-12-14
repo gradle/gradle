@@ -23,7 +23,7 @@ import org.gradle.internal.service.scopes.ServiceScope;
 
 @ServiceScope(Scope.Build.class)
 public interface CompileOperationFactory {
-    CompileOperation<?> getPluginsBlockCompileOperation(ScriptTarget initialPassScriptTarget);
+    CompileOperation getPluginsBlockCompileOperation(ScriptTarget initialPassScriptTarget);
 
-    CompileOperation<?> getScriptCompileOperation(ScriptSource scriptSource, ScriptTarget scriptTarget);
+    CompileOperation getScriptCompileOperation(ScriptSource scriptSource, ScriptTarget scriptTarget);
 }

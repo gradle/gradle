@@ -23,7 +23,6 @@ dependencies {
     api(projects.persistentCache)
     api(projects.problemsApi)
     api(projects.scopedPersistentCache)
-    api(projects.serialization)
     api(projects.serviceLookup)
     api(projects.serviceProvider)
 
@@ -35,6 +34,7 @@ dependencies {
     implementation(projects.fileOperations)
     implementation(projects.functional)
     implementation(projects.resources)
+    implementation(projects.serialization)
     implementation(projects.serviceRegistryBuilder)
     implementation(projects.time)
 

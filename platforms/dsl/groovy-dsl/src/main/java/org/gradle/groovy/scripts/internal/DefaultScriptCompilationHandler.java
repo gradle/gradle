@@ -51,7 +51,6 @@ import org.gradle.internal.classpath.ClassPath;
 import org.gradle.internal.classpath.TransformedClassPath;
 import org.gradle.internal.file.Deleter;
 import org.gradle.internal.hash.HashCode;
-import org.gradle.internal.serialize.Serializer;
 import org.gradle.internal.serialize.kryo.KryoBackedDecoder;
 import org.gradle.internal.serialize.kryo.KryoBackedEncoder;
 import org.gradle.internal.service.scopes.Scope;
@@ -99,7 +98,7 @@ public abstract class DefaultScriptCompilationHandler implements ScriptCompilati
 
     @Override
     public void compileToDir(
-        ScriptSource source, ClassLoader classLoader, File classesDir, File metadataDir, CompileOperation<?> extractingTransformer,
+        ScriptSource source, ClassLoader classLoader, File classesDir, File metadataDir, CompileOperation extractingTransformer,
         Class<? extends Script> scriptBaseClass
     ) {
         Timer clock = Time.startTimer();
@@ -127,7 +126,7 @@ public abstract class DefaultScriptCompilationHandler implements ScriptCompilati
 
     private void compileScript(
         ScriptSource source, ClassLoader classLoader, CompilerConfiguration configuration, File metadataDir,
-        final CompileOperation<?> extractingTransformer
+        final CompileOperation extractingTransformer
     ) {
         final Transformer transformer = extractingTransformer != null ? extractingTransformer.getTransformer() : null;
         logger.info("Compiling {} using {}.", source.getDisplayName(), transformer != null ? transformer.getClass().getSimpleName() : "no transformer");
@@ -169,23 +168,19 @@ public abstract class DefaultScriptCompilationHandler implements ScriptCompilati
             if (packageDetector.hasPackageStatement) {
                 throw new UnsupportedOperationException(String.format("%s should not contain a package statement.", source.getLongDisplayName().getCapitalizedDisplayName()));
             }
-            serializeMetadata(source, extractingTransformer, metadataDir, emptyScriptDetector.isEmptyScript(), emptyScriptDetector.getHasMethods());
+            serializeMetadata(source, metadataDir, emptyScriptDetector.isEmptyScript(), emptyScriptDetector.getHasMethods());
         } finally {
             ClassLoaderUtils.tryClose(groovyClassLoader);
         }
     }
 
-    private <M> void serializeMetadata(ScriptSource scriptSource, CompileOperation<M> extractingTransformer, File metadataDir, boolean emptyScript, boolean hasMethods) {
+    private static void serializeMetadata(ScriptSource scriptSource, File metadataDir, boolean emptyScript, boolean hasMethods) {
         File metadataFile = new File(metadataDir, METADATA_FILE_NAME);
         try {
             GFileUtils.mkdirs(metadataDir);
             try (KryoBackedEncoder encoder = new KryoBackedEncoder(new FileOutputStream(metadataFile))) {
                 byte flags = (byte) ((emptyScript ? EMPTY_FLAG : 0) | (hasMethods ? HAS_METHODS_FLAG : 0));
                 encoder.writeByte(flags);
-                if (extractingTransformer != null && extractingTransformer.getDataSerializer() != null) {
-                    Serializer<M> serializer = extractingTransformer.getDataSerializer();
-                    serializer.write(encoder, extractingTransformer.getExtractedData());
-                }
             }
         } catch (Exception e) {
             throw new GradleException(String.format("Failed to serialize script metadata extracted for %s", scriptSource.getDisplayName()), e);
@@ -229,22 +224,16 @@ public abstract class DefaultScriptCompilationHandler implements ScriptCompilati
     }
 
     @Override
-    public <T extends Script, M> CompiledScript<T, M> loadFromDir(
+    public <T extends Script> CompiledScript<T> loadFromDir(
         ScriptSource source, HashCode sourceHashCode, ClassLoaderScope targetScope, ClassPath scriptClassPath,
-        File metadataCacheDir, CompileOperation<M> transformer, Class<T> scriptBaseClass
+        File metadataCacheDir, Class<T> scriptBaseClass
     ) {
         File metadataFile = new File(metadataCacheDir, METADATA_FILE_NAME);
         try (KryoBackedDecoder decoder = new KryoBackedDecoder(new FileInputStream(metadataFile))) {
             byte flags = decoder.readByte();
             boolean isEmpty = (flags & EMPTY_FLAG) != 0;
             boolean hasMethods = (flags & HAS_METHODS_FLAG) != 0;
-            M data;
-            if (transformer != null && transformer.getDataSerializer() != null) {
-                data = transformer.getDataSerializer().read(decoder);
-            } else {
-                data = null;
-            }
-            return new ClassesDirCompiledScript<>(isEmpty, hasMethods, scriptBaseClass, scriptClassPath, targetScope, source, sourceHashCode, data);
+            return new ClassesDirCompiledScript<>(isEmpty, hasMethods, scriptBaseClass, scriptClassPath, targetScope, source, sourceHashCode);
         } catch (Exception e) {
             throw new IllegalStateException(String.format("Failed to deserialize script metadata extracted for %s", source.getDisplayName()), e);
         }
@@ -299,7 +288,7 @@ public abstract class DefaultScriptCompilationHandler implements ScriptCompilati
         }
     }
 
-    private static class ClassesDirCompiledScript<T extends Script, M> implements CompiledScript<T, M> {
+    private static class ClassesDirCompiledScript<T extends Script> implements CompiledScript<T> {
         private final boolean isEmpty;
         private final boolean hasMethods;
         private final Class<T> scriptBaseClass;
@@ -307,11 +296,10 @@ public abstract class DefaultScriptCompilationHandler implements ScriptCompilati
         private final ClassLoaderScope targetScope;
         private final ScriptSource source;
         private final HashCode sourceHashCode;
-        private final M metadata;
         private Class<? extends T> scriptClass;
         private ClassLoaderScope scope;
 
-        public ClassesDirCompiledScript(boolean isEmpty, boolean hasMethods, Class<T> scriptBaseClass, ClassPath scriptClassPath, ClassLoaderScope targetScope, ScriptSource source, HashCode sourceHashCode, M metadata) {
+        public ClassesDirCompiledScript(boolean isEmpty, boolean hasMethods, Class<T> scriptBaseClass, ClassPath scriptClassPath, ClassLoaderScope targetScope, ScriptSource source, HashCode sourceHashCode) {
             this.isEmpty = isEmpty;
             this.hasMethods = hasMethods;
             this.scriptBaseClass = scriptBaseClass;
@@ -319,7 +307,6 @@ public abstract class DefaultScriptCompilationHandler implements ScriptCompilati
             this.targetScope = targetScope;
             this.source = source;
             this.sourceHashCode = sourceHashCode;
-            this.metadata = metadata;
         }
 
         @Override
@@ -330,11 +317,6 @@ public abstract class DefaultScriptCompilationHandler implements ScriptCompilati
         @Override
         public boolean getHasMethods() {
             return hasMethods;
-        }
-
-        @Override
-        public M getData() {
-            return metadata;
         }
 
         @Override

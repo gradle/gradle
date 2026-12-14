@@ -17,19 +17,11 @@
 package org.gradle.groovy.scripts.internal;
 
 import org.gradle.groovy.scripts.Transformer;
-import org.gradle.internal.serialize.Serializer;
 
 /**
- * A stateful "backing" for a compilation operation.
- * <p>
- * The compilation may extract data from the source under compilation, made available after compilation by {@link #getExtractedData()}.
- * The exposed transformer typically gathers the data while transforming.
- * <p>
- * As these objects are stateful, they can only be used for a single compile operation.
- *
- * @param <T> the type of data extracted by this operation
+ * Describes how to compile a script: the transformer to apply and the id and stage that identify the compiled classes.
  */
-public interface CompileOperation<T> {
+public interface CompileOperation {
 
     /**
      * A unique id for this operations.
@@ -45,12 +37,4 @@ public interface CompileOperation<T> {
     String getStage();
 
     Transformer getTransformer();
-
-    /**
-     * The data extracted from the script. Note that this method may be called without the transformer ever being invoked, in this case of an empty script.
-     */
-    T getExtractedData();
-
-    Serializer<T> getDataSerializer();
-
 }

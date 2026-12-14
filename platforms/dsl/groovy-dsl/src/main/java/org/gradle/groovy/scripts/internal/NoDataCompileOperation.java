@@ -17,12 +17,11 @@
 package org.gradle.groovy.scripts.internal;
 
 import org.gradle.groovy.scripts.Transformer;
-import org.gradle.internal.serialize.Serializer;
 
 /**
  * A {@link CompileOperation} that does not extract or persist any data.
  */
-public class NoDataCompileOperation implements CompileOperation<Object> {
+public class NoDataCompileOperation implements CompileOperation {
 
     private final String id;
     private final String stage;
@@ -47,15 +46,5 @@ public class NoDataCompileOperation implements CompileOperation<Object> {
     @Override
     public Transformer getTransformer() {
         return transformer;
-    }
-
-    @Override
-    public Object getExtractedData() {
-        return null;
-    }
-
-    @Override
-    public Serializer<Object> getDataSerializer() {
-        return null;
     }
 }

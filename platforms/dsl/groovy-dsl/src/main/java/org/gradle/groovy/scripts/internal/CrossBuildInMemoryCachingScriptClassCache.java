@@ -33,11 +33,11 @@ public class CrossBuildInMemoryCachingScriptClassCache {
         cachedCompiledScripts = cacheFactory.newCache();
     }
 
-    public <T extends Script, M> CompiledScript<T, M> getOrCompile(
+    public <T extends Script> CompiledScript<T> getOrCompile(
         Object target,
         ScriptSource source,
         ClassLoaderScope targetScope,
-        CompileOperation<M> operation,
+        CompileOperation operation,
         Class<T> scriptBaseClass,
         ScriptClassCompiler delegate
     ) {
@@ -50,16 +50,16 @@ public class CrossBuildInMemoryCachingScriptClassCache {
                 return Cast.uncheckedCast(cached.compiledScript);
             }
         }
-        CompiledScript<T, M> compiledScript = delegate.compile(source, scriptBaseClass, target, targetScope, operation);
+        CompiledScript<T> compiledScript = delegate.compile(source, scriptBaseClass, target, targetScope, operation);
         cachedCompiledScripts.put(key, new CachedCompiledScript(hash, compiledScript));
         return compiledScript;
     }
 
     private static class CachedCompiledScript {
         private final HashCode hash;
-        private final CompiledScript<?, ?> compiledScript;
+        private final CompiledScript<?> compiledScript;
 
-        private CachedCompiledScript(HashCode hash, CompiledScript<?, ?> compiledScript) {
+        private CachedCompiledScript(HashCode hash, CompiledScript<?> compiledScript) {
             this.hash = hash;
             this.compiledScript = compiledScript;
         }

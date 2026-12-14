@@ -65,7 +65,7 @@ class BuildScriptTransformerSpec extends Specification {
         metadataCacheDir = new File(testProjectDir, "metadata")
     }
 
-    private CompiledScript<Script, ?> parse(String script) {
+    private CompiledScript<Script> parse(String script) {
         def source = new TextResourceScriptSource(new StringTextResource("test script", script))
         def sourceHashCode = Hashing.hashString(script)
         def target = Mock(ScriptTarget) {
@@ -78,7 +78,7 @@ class BuildScriptTransformerSpec extends Specification {
         def transformer = new BuildScriptTransformer(target)
         def operation = new NoDataCompileOperation("id", 'stage', transformer)
         scriptCompilationHandler.compileToDir(source, loader, scriptCacheDir, metadataCacheDir, operation, ProjectScript)
-        return scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, DefaultClassPath.of(scriptCacheDir), metadataCacheDir, operation, ProjectScript)
+        return scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, DefaultClassPath.of(scriptCacheDir), metadataCacheDir, ProjectScript)
     }
 
     def "empty script does not contain any code"() {

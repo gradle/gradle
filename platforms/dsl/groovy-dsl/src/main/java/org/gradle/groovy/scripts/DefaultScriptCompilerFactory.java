@@ -43,8 +43,8 @@ public class DefaultScriptCompilerFactory implements ScriptCompilerFactory {
         }
 
         @Override
-        public <T extends Script, M> ScriptRunner<T, M> compile(Class<T> scriptType, Object target, ClassLoaderScope targetScope, CompileOperation<M> extractingTransformer) {
-            CompiledScript<T, M> compiledScript = scriptClassCompiler.compile(source, scriptType, target, targetScope, extractingTransformer);
+        public <T extends Script> ScriptRunner<T> compile(Class<T> scriptType, Object target, ClassLoaderScope targetScope, CompileOperation extractingTransformer) {
+            CompiledScript<T> compiledScript = scriptClassCompiler.compile(source, scriptType, target, targetScope, extractingTransformer);
             return scriptRunnerFactory.create(compiledScript, source, targetScope.getExportClassLoader());
         }
     }

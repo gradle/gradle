@@ -112,9 +112,9 @@ public class GroovyScriptPluginFactory implements ScriptPluginFactory {
             ScriptCompiler compiler = scriptCompilerFactory.createCompiler(scriptSource);
 
             // Pass 1, extract plugin requests and plugin repositories and execute buildscript {}, ignoring (i.e. not even compiling) anything else
-            CompileOperation<?> initialOperation = compileOperationFactory.getPluginsBlockCompileOperation(initialPassScriptTarget);
+            CompileOperation initialOperation = compileOperationFactory.getPluginsBlockCompileOperation(initialPassScriptTarget);
             Class<? extends BasicScript> scriptType = initialPassScriptTarget.getScriptClass();
-            ScriptRunner<? extends BasicScript, ?> initialRunner = compiler.compile(scriptType, target, baseScope, initialOperation);
+            ScriptRunner<? extends BasicScript> initialRunner = compiler.compile(scriptType, target, baseScope, initialOperation);
             initialRunner.run(target, services);
 
             PluginManagerInternal pluginManager = topLevelScript ? initialPassScriptTarget.getPluginManager() : null;
@@ -126,9 +126,9 @@ public class GroovyScriptPluginFactory implements ScriptPluginFactory {
             final ScriptTarget scriptTarget = secondPassTarget(target);
             scriptType = scriptTarget.getScriptClass();
 
-            CompileOperation<?> operation = compileOperationFactory.getScriptCompileOperation(scriptSource, scriptTarget);
+            CompileOperation operation = compileOperationFactory.getScriptCompileOperation(scriptSource, scriptTarget);
 
-            ScriptRunner<? extends BasicScript, ?> runner = compiler.compile(scriptType, target, targetScope, operation);
+            ScriptRunner<? extends BasicScript> runner = compiler.compile(scriptType, target, targetScope, operation);
             if (scriptTarget.getSupportsMethodInheritance() && runner.getHasMethods()) {
                 BasicScript script = runner.getScript();
                 script.init(scriptTarget, scriptServices);
@@ -170,7 +170,7 @@ public class GroovyScriptPluginFactory implements ScriptPluginFactory {
     }
 
     // TODO This is not nice: work out a better way to collect the plugin requests from invoking the plugins block.
-    private PluginRequests getInitialPluginRequests(ScriptRunner<? extends BasicScript, ?> initialRunner) {
+    private PluginRequests getInitialPluginRequests(ScriptRunner<? extends BasicScript> initialRunner) {
         if (initialRunner.getRunDoesSomething()) {
             BasicScript script = initialRunner.getScript();
             if (script instanceof PluginsAwareScript) {

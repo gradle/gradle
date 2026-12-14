@@ -127,7 +127,7 @@ abstract class CompileGroovyScriptPluginsTask extends DefaultTask {
 
     private void compileBuildScript(PrecompiledGroovyScript scriptPlugin, ClassLoader compileClassLoader) {
         ScriptTarget target = scriptPlugin.getScriptTarget();
-        CompileOperation<?> scriptCompileOperation = getCompileOperationFactory().getScriptCompileOperation(scriptPlugin.getBodySource(), target);
+        CompileOperation scriptCompileOperation = getCompileOperationFactory().getScriptCompileOperation(scriptPlugin.getBodySource(), target);
         File scriptMetadataDir = subdirectory(intermediatePluginMetadataDirectory, scriptPlugin.getId());
         File scriptClassesDir = subdirectory(intermediatePluginClassesDirectory, scriptPlugin.getId());
         getScriptCompilationHandler().compileToDir(

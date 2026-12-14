@@ -26,7 +26,7 @@ import org.gradle.internal.service.ServiceRegistry
 import spock.lang.Specification
 
 class DefaultScriptRunnerFactoryTest extends Specification {
-    private final CompiledScript<? extends Script, Void> compiledScriptMock = Mock()
+    private final CompiledScript<? extends Script> compiledScriptMock = Mock()
     private final Script scriptMock = Mock(Script.class)
     private final StandardOutputCapture standardOutputCaptureMock = Mock(StandardOutputCapture.class)
     private final ClassLoader classLoaderDummy = Mock(ClassLoader.class)
@@ -39,7 +39,7 @@ class DefaultScriptRunnerFactoryTest extends Specification {
     
     def doesNotLoadScriptWhenScriptRunnerCreated() {
         when:
-        ScriptRunner<?, Void> scriptRunner = factory.create(compiledScriptMock, scriptSourceDummy, classLoaderDummy)
+        ScriptRunner<?> scriptRunner = factory.create(compiledScriptMock, scriptSourceDummy, classLoaderDummy)
 
         then:
         scriptRunner != null
@@ -47,7 +47,7 @@ class DefaultScriptRunnerFactoryTest extends Specification {
     }
 
     def runDoesNothingWhenEmptyScriptIsRun() {
-        ScriptRunner<?, Void> scriptRunner = factory.create(compiledScriptMock, scriptSourceDummy, classLoaderDummy)
+        ScriptRunner<?> scriptRunner = factory.create(compiledScriptMock, scriptSourceDummy, classLoaderDummy)
         when:
         scriptRunner.run(target, scriptServices)
 
@@ -56,7 +56,7 @@ class DefaultScriptRunnerFactoryTest extends Specification {
     }
 
     def setsUpAndTearsDownWhenNonEmptyScriptIsRun() {
-        ScriptRunner<?, Void> scriptRunner = factory.create(compiledScriptMock, scriptSourceDummy, classLoaderDummy)
+        ScriptRunner<?> scriptRunner = factory.create(compiledScriptMock, scriptSourceDummy, classLoaderDummy)
 
         when:
         ClassLoader originalClassLoader = Thread.currentThread().getContextClassLoader()
@@ -83,7 +83,7 @@ class DefaultScriptRunnerFactoryTest extends Specification {
     def wrapsExecutionExceptionAndRestoresStateWhenScriptFails() {
         final RuntimeException failure = new RuntimeException()
 
-        ScriptRunner<?, Void> scriptRunner = factory.create(compiledScriptMock, scriptSourceDummy, classLoaderDummy)
+        ScriptRunner<?> scriptRunner = factory.create(compiledScriptMock, scriptSourceDummy, classLoaderDummy)
 
         when:
         ClassLoader originalClassLoader = Thread.currentThread().getContextClassLoader()
