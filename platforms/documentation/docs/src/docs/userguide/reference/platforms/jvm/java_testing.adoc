@@ -438,8 +438,9 @@ NOTE: With http://junit.org/junit5/docs/current/user-guide[JUnit Platform], only
 If test sources are present and no test filters are applied, but the test task does not discover any tests, the task fails.
 This usually means the test task uses a different test framework than the tests, or the test framework's engine is missing from the test runtime classpath.
 
-If the test task discovers test suites, but none of them executes a test, the task logs a warning that names (up to five of) those suites.
-This happens when every discovered suite is meant to register its tests while running, but actually registers none, for example:
+If no test filters are applied and the test task discovers test suites, but none of them executes a test, the task logs a warning that names up to five of those suites.
+This happens when every discovered suite registers its tests while it runs and registers none.
+For example:
 
  * A JUnit Jupiter `@TestFactory` that returns no dynamic tests
  * A JUnit Jupiter `@ParameterizedTest` with `allowZeroInvocations = true` and an empty argument source
@@ -447,7 +448,7 @@ This happens when every discovered suite is meant to register its tests while ru
  * A TestNG test whose `@DataProvider` returns no data
  * A JUnit Platform engine for non-class-based tests that registers no dynamic tests
 
-If no tests running despite suites being discovered is expected, set the `failOnNoDiscoveredTests` property on link:{groovyDslPath}/org.gradle.api.tasks.testing.Test.html[Test] to `false`.
+If your test suites are expected to run no tests, set the `failOnNoDiscoveredTests` property on link:{groovyDslPath}/org.gradle.api.tasks.testing.Test.html[Test] to `false`.
 This disables both the failure and the warning.
 
 [[sec:test_logging]]
@@ -691,6 +692,8 @@ This can occur for several reasons:
    If you're using a custom `Test` task, you must manually configure both `testClassesDirs` and `classpath`.
 
 Prior to Gradle 9.0.0, all `Test` tasks were <<upgrading_version_8#test_task_default_classpath,implicitly configured>> to use the `test` source set.
+
+If tests are discovered but none of them run, see <<#sec:no_tests_executed,When no tests are executed>>.
 
 [[sec:test_process_fails_to_start_or_stay_running]]
 === Test process fails to start or stay running
@@ -1144,6 +1147,17 @@ Parallelism in non-class-based tests is controlled via the link:{javadocPath}/or
 If this property is set to a value greater than `1`, Gradle will attempt to distribute each test definition *directory* present in the `testDefinitionDirs` property across multiple test worker processes.
 
 Files within a single test definition directory will always be executed sequentially within the same test worker process.
+
+[[sec:non_class_based_testing_container_and_test]]
+=== Tests that can contain other tests
+
+A `TestEngine` can report a test as a node of type `CONTAINER_AND_TEST`, which is a test that can also contain other tests.
+Gradle reports such a node as a test suite.
+If the node runs without starting any child tests, Gradle also reports a test inside that suite, with the node's name and result.
+A node that is aborted, for example by a failed assumption, is reported as a skipped test.
+In test reports, the test appears nested under a suite with the same name.
+
+If the node starts child tests, Gradle reports it only as a suite that contains those tests.
 
 [[sec:non_class_based_testing_tooling_api]]
 === Tooling API

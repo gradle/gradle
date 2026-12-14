@@ -76,33 +76,33 @@ Gradle provides a [Configuration Cache](userguide/configuration_cache.html) that
 ### Test reporting and execution
 Gradle provides a [set of features and abstractions](userguide/java_testing.html) for testing JVM code, along with test reports to display results.
 
-#### Warning when discovered tests do not execute
-Previously, a test task passed silently when it discovered test suites even if none of them actually executed a test.
+#### Test tasks warn when discovered suites run no tests
+Previously, a [test task](userguide/java_testing.html#sec:no_tests_executed) passed when it discovered test suites but none of them executed a test.
 For example, a misconfigured JUnit Jupiter `@TestFactory` that returned no dynamic tests, or a TestNG `@DataProvider` that returned no data, would produce a successful build without testing anything.
 
 Now, the test task logs a warning that names the discovered suites in this case:
 
-```
+```text
 Test task ':test' discovered 1 test suite (EmptyFactoryTest) but executed no tests. This may indicate a misconfiguration. If this is expected, this warning can be disabled by setting the 'failOnNoDiscoveredTests' property to false.
 ```
 
 This new warning complements the existing failure when no tests are discovered at all:
 
-```
+```text
 There are test sources present and no filters are applied, but the test task did not discover any tests to execute. This is likely due to a misconfiguration. Please check your test configuration. If this is not a misconfiguration, this error can be disabled by setting the 'failOnNoDiscoveredTests' property to false.
 ```
 
-Together, these provide notice to users when tests may be misconfigured, instead of builds silently succeeding while not actually testing anything.
+See the [When no tests are executed](userguide/java_testing.html#sec:no_tests_executed) section in the Gradle User Manual for more details.
 
-See [When no tests are executed](userguide/java_testing.html#sec:no_tests_executed) for the causes and how to disable the warning.
-
-#### Tests reported as both a container and a test are counted
-Some JUnit Platform test engines report a test as a node of type `CONTAINER_AND_TEST`, which is a test that may also contain other tests.
+#### `CONTAINER_AND_TEST` nodes are counted as tests
+Some JUnit Platform test engines report a test as a [node of type `CONTAINER_AND_TEST`](userguide/java_testing.html#sec:non_class_based_testing_container_and_test), which is a test that may also contain other tests.
 Previously, Gradle always reported such a node as a test suite.
 When the node ran without containing other tests, Gradle counted no test for it, and test reports showed an empty suite.
 
 Now, Gradle reports a test inside that suite with the node's result, so test reports, JUnit XML results, and test counts include it.
 Nodes that contain other tests are reported as before.
+
+See the [Tests that can contain other tests](userguide/java_testing.html#sec:non_class_based_testing_container_and_test) section in the Gradle User Manual for more details.
 
 ### CLI, logging, and problem reporting
 Gradle provides an intuitive [command-line interface](userguide/command_line_interface.html), detailed [logs](userguide/logging.html), and a structured [problems report](userguide/reporting_problems.html#sec:generated_html_report) that helps developers quickly identify and resolve build issues.
