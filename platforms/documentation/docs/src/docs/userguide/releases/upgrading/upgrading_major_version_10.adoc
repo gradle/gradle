@@ -87,8 +87,8 @@ For example, with `org.gradle.jvmargs=-Xmx2g` the Daemon now starts with:
 
 This also applies to Tooling API clients of any version that connect to Gradle 10.0.0 or later.
 
-Note that builds that set `org.gradle.jvmargs` and previously ran without a Metaspace limit may now run out of Metaspace.
-This may result in an error like `java.lang.OutOfMemoryError: Metaspace`, or the Daemon stopping after the build due to low Metaspace.
+Builds that set `org.gradle.jvmargs` and previously ran without a Metaspace limit may now run out of Metaspace.
+You may see `java.lang.OutOfMemoryError: Metaspace`, or the Daemon may stop after the build because Metaspace is low.
 Builds that load many plugins or large compiler plugins are the most likely to exceed the limit.
 To raise the limit, set `-XX:MaxMetaspaceSize` in `org.gradle.jvmargs`:
 
@@ -98,6 +98,9 @@ To raise the limit, set `-XX:MaxMetaspaceSize` in `org.gradle.jvmargs`:
 org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g
 ----
 
+The Daemon now also writes a heap dump file when it runs out of memory.
+To disable this, add `-XX:-HeapDumpOnOutOfMemoryError` to `org.gradle.jvmargs`.
+
 See <<config_gradle.adoc#sec:configuring_jvm_memory,Configuring JVM memory>> for more details.
 
 [[daemon_default_metaspace_limit]]
@@ -105,16 +108,10 @@ See <<config_gradle.adoc#sec:configuring_jvm_memory,Configuring JVM memory>> for
 
 The default `-XX:MaxMetaspaceSize` of the Daemon has been raised from 384MB to 768MB, because builds that apply commonly used plugins can come close to or exceed 384MB.
 
-To change the limit, set `-XX:MaxMetaspaceSize` in `org.gradle.jvmargs`:
-
-[source,properties]
-.gradle.properties
-----
-org.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g
-----
+To change the limit, set `-XX:MaxMetaspaceSize` in `org.gradle.jvmargs`, as shown in <<#daemon_jvm_args_merged_with_defaults,Daemon JVM arguments are merged with the defaults>>.
 
 [[no_daemon_jvm_args]]
-=== `--no-daemon` builds compare the JVM arguments merged with the defaults
+=== `--no-daemon` builds require the default JVM arguments in the client JVM
 
 With `--no-daemon`, Gradle runs the build in the client JVM if that JVM was started with the JVM arguments the build requires, and starts a single-use Daemon otherwise.
 The required JVM arguments now include the defaults that Gradle adds to `org.gradle.jvmargs`.

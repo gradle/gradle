@@ -142,8 +142,9 @@ org.gradle.daemon=true
 [[sec:disabling_the_daemon]]
 == Disable Daemon
 
-You can disable the Daemon in multiple ways, but when the Daemon is disabled, the build only runs in the client JVM if the client's JVM args (`JAVA_OPTS` and `GRADLE_OPTS`) match the JVM args the build requires.
-The required JVM args are `org.gradle.jvmargs` <<config_gradle.adoc#sec:configuring_jvm_memory,merged with the default JVM args>>, so `JAVA_OPTS` or `GRADLE_OPTS` must also contain the defaults or explicit overrides for them.
+You can disable the Daemon in multiple ways.
+When the Daemon is disabled, the build runs in the client JVM only if the client's JVM arguments (`JAVA_OPTS` and `GRADLE_OPTS`) match the JVM arguments the build requires.
+The required JVM arguments are `org.gradle.jvmargs` <<config_gradle.adoc#sec:configuring_jvm_memory,merged with the default JVM arguments>>, so `JAVA_OPTS` or `GRADLE_OPTS` must also contain the defaults or explicit overrides for them.
 
 Otherwise, Gradle uses a single-use Daemon (disposable JVM): it is created, used for the build, and then stopped at the end of the build.
 
@@ -583,7 +584,7 @@ All JVM arguments other than system properties are also immutable, such as:
 If the requested build environment requirements for any of these properties and attributes
 differ from the Daemon's JVM requirements, the Daemon is not compatible.
 
-The requested JVM arguments are `org.gradle.jvmargs` <<config_gradle.adoc#sec:configuring_jvm_memory,merged with the default JVM args>>.
+The requested JVM arguments are `org.gradle.jvmargs` <<config_gradle.adoc#sec:configuring_jvm_memory,merged with the default JVM arguments>>.
 For example, a build that does not set `-Xmx` requests the default `-Xmx512m`, so it cannot use a Daemon that was started with `-Xmx2g`.
 
 NOTE: For more information about build environments, see <<build_environment.adoc#build_environment,the build environment documentation>>.

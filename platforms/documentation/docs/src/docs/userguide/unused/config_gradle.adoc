@@ -21,14 +21,14 @@
 The `org.gradle.jvmargs` Gradle property controls the VM running the build.
 The build VM uses the following default arguments:
 
-* `-Xms256m -Xmx512m`
+* `-Xmx512m -Xms256m`
 * `-XX:MaxMetaspaceSize=768m`
 * `-XX:+HeapDumpOnOutOfMemoryError`
 
 The arguments in `org.gradle.jvmargs` are merged with these defaults.
 A default is only added if you do not configure the corresponding setting yourself:
 
-* `-Xms256m` and `-Xmx512m` are added only if you set neither `-Xms` nor `-Xmx`.
+* `-Xmx512m` and `-Xms256m` are added only if you set neither `-Xms` nor `-Xmx`.
 Setting either one drops both heap defaults, so the minimum heap size never exceeds the maximum heap size.
 * `-XX:MaxMetaspaceSize=768m` is added unless you set `-XX:MaxMetaspaceSize`.
 * `-XX:+HeapDumpOnOutOfMemoryError` is added unless you set `-XX:+HeapDumpOnOutOfMemoryError` or `-XX:-HeapDumpOnOutOfMemoryError`.
@@ -39,8 +39,9 @@ There is no way to opt out of the defaults as a whole.
 [NOTE]
 ====
 Only `-Xms` and `-Xmx` are recognized as heap size settings.
-If you size the heap with other options, such as `-XX:MaxRAMPercentage` or `-XX:MaxHeapSize`, the default `-Xmx512m` is still added.
-To control the heap size, use `-Xmx` or `-Xms`.
+If you size the heap with other options, the default `-Xmx512m` is still added.
+With `-XX:MaxRAMPercentage`, `-Xmx512m` takes precedence, so the heap stays at 512MB.
+Use `-Xmx` or `-Xms` to control the heap size.
 ====
 
 You can adjust JVM options for Gradle in the following ways.
@@ -54,7 +55,7 @@ org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
 ====
 
 With this setting, the build VM uses `-Xmx2g` and `-Dfile.encoding=UTF-8` together with the default `-XX:MaxMetaspaceSize=768m` and `-XX:+HeapDumpOnOutOfMemoryError`.
-Neither `-Xms256m` nor `-Xmx512m` is added because `-Xmx` is set.
+Neither `-Xmx512m` nor `-Xms256m` is added because `-Xmx` is set.
 
 The `JAVA_OPTS` environment variable controls the command line client, which is only used to display console output. It defaults to `-Xmx64m`
 
