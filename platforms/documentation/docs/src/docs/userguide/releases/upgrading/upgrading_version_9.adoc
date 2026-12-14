@@ -365,7 +365,7 @@ Plugins that need to add a dependency to a resolvable or consumable configuratio
 [source,kotlin]
 ----
 configurations.resolvable("tool") {
-    dependencies.addLater(provider { project.dependencyFactory.create("org:foo:1.0") })
+    dependencies.addLater(provider { dependencyFactory.create("org:foo:1.0") })
 }
 ----
 
