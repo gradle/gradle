@@ -1722,6 +1722,20 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
             }});
         }
 
+        @Override
+        public void addPropertyActionMethod(PropertyMetadata property, Method method) {
+            // GENERATE public void <name>(Action<? super T> action) { action.execute(get<Name>()); }
+            // The generic signature is omitted, as the method may be declared by a generic supertype whose type variables are not in scope here
+            MethodMetadata getter = property.getMainGetter();
+            publicMethod(method.getName(), getMethodDescriptor(method), methodVisitor -> new MethodVisitorScope(methodVisitor) {{
+                _ALOAD(1);
+                _ALOAD(0);
+                _INVOKEVIRTUAL(generatedType, getter.getName(), getMethodDescriptor(getType(getter.getReturnType())));
+                _INVOKEINTERFACE(ACTION_TYPE, "execute", RETURN_VOID_FROM_OBJECT);
+                _RETURN();
+            }});
+        }
+
         private void generateToStringSupport() {
             // Generate
             // if (displayName != null) {
@@ -2081,6 +2095,10 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
 
         @Override
         public void addActionMethod(Method method) {
+        }
+
+        @Override
+        public void addPropertyActionMethod(PropertyMetadata property, Method method) {
         }
 
         @Override
