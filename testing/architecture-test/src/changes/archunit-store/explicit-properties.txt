@@ -29,8 +29,6 @@ Method <org.gradle.api.tasks.diagnostics.DependencyInsightReportTask.getRootComp
 Method <org.gradle.api.tasks.javadoc.Groovydoc.getClasspath()> is not abstract
 Method <org.gradle.api.tasks.javadoc.Groovydoc.getGroovyClasspath()> is not abstract
 Method <org.gradle.api.tasks.javadoc.Groovydoc.getSource()> is not abstract
-Method <org.gradle.api.tasks.javadoc.Javadoc.getClasspath()> is not abstract
-Method <org.gradle.api.tasks.javadoc.Javadoc.getSource()> is not abstract
 Method <org.gradle.api.tasks.scala.ScalaCompile.getScalaClasspath()> is not abstract
 Method <org.gradle.api.tasks.scala.ScalaCompile.getScalaCompilerPlugins()> is not abstract
 Method <org.gradle.api.tasks.scala.ScalaCompile.getZincClasspath()> is not abstract

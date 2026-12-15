@@ -21,15 +21,18 @@ import org.gradle.api.tasks.Input;
 import org.gradle.external.javadoc.internal.JavadocOptionFile;
 import org.gradle.external.javadoc.internal.JavadocOptionFileOptionInternal;
 import org.gradle.external.javadoc.internal.JavadocOptionFileOptionInternalAdapter;
+import org.gradle.external.javadoc.internal.JavadocOptionValue;
+import org.gradle.external.javadoc.internal.ParametersBackedJavadocOptionFile;
 import org.gradle.internal.Cast;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.process.ExecSpec;
 import org.gradle.util.internal.GFileUtils;
 import org.gradle.util.internal.GUtil;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -77,8 +80,8 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
     private final JavadocOptionFileOption<String> locale;
     private final JavadocOptionFileOption<String> encoding;
     private final OptionLessJavadocOptionFileOption<List<String>> sourceNames;
-    private List<String> jFlags = new ArrayList<>();
-    private List<File> optionFiles = new ArrayList<>();
+    private final JavadocOptionValue<List<String>> jFlags;
+    private final JavadocOptionValue<List<File>> optionFiles;
 
     /**
      * Core options which are known, and have corresponding fields in this class.
@@ -121,6 +124,8 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
         encoding = addStringOption(OPTION_ENCODING);
 
         sourceNames = optionFile.getSourceNames();
+        jFlags = optionFile.getJFlags();
+        optionFiles = optionFile.getOptionFiles();
 
         knownCoreOptionNames = Collections.unmodifiableSet(new HashSet<>(optionFile.getOptions().keySet()));
     }
@@ -148,8 +153,16 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
         encoding = optionFile.getOption(OPTION_ENCODING);
 
         sourceNames = optionFile.getSourceNames();
-        jFlags = original.jFlags;
-        optionFiles = original.optionFiles;
+        jFlags = optionFile.getJFlags();
+        optionFiles = optionFile.getOptionFiles();
+        if (original.getParameters() == null) {
+            // A plain original shares these lists with its copy, as it always did
+            jFlags.set(original.jFlags.get());
+            optionFiles.set(original.optionFiles.get());
+        } else {
+            jFlags.set(JavadocOptionValue.copyOf(original.jFlags.get()));
+            optionFiles.set(JavadocOptionValue.copyOf(original.optionFiles.get()));
+        }
 
         knownCoreOptionNames = original.knownCoreOptionNames;
     }
@@ -163,6 +176,12 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
     @Incubating
     public Set<String> knownOptionNames() {
         return knownCoreOptionNames;
+    }
+
+    // The task's options store their values in the task's parameters. Other options store them in fields, and have none.
+    @Nullable
+    private CoreJavadocOptionsParameters getParameters() {
+        return optionFile instanceof ParametersBackedJavadocOptionFile ? ((ParametersBackedJavadocOptionFile) optionFile).getParameters() : null;
     }
 
     /**
@@ -187,6 +206,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.overview")
     public String getOverview() {
         return overview.getValue();
     }
@@ -212,6 +232,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.memberLevel")
     public JavadocMemberLevel getMemberLevel() {
         return memberLevel.getValue();
     }
@@ -267,6 +288,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.doclet")
     public String getDoclet() {
         return doclet.getValue();
     }
@@ -303,6 +325,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.docletpath")
     public List<File> getDocletpath() {
         return docletpath.getValue();
     }
@@ -332,6 +355,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.source")
     public String getSource() {
         return source.getValue();
     }
@@ -373,6 +397,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.classpath")
     public List<File> getClasspath() {
         return classpath.getValue();
     }
@@ -384,6 +409,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
 
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.modulePath")
     public List<File> getModulePath() {
         return modulePath.getValue();
     }
@@ -419,6 +445,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.bootClasspath")
     public List<File> getBootClasspath() {
         return bootClasspath.getValue();
     }
@@ -444,6 +471,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.extDirs")
     public List<File> getExtDirs() {
         return extDirs.getValue();
     }
@@ -464,6 +492,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.outputLevel")
     public JavadocOutputLevel getOutputLevel() {
         return outputLevel.getValue();
     }
@@ -522,6 +551,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.breakIterator")
     public boolean isBreakIterator() {
         return breakIterator.getValue();
     }
@@ -563,6 +593,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.locale")
     public String getLocale() {
         return locale.getValue();
     }
@@ -587,6 +618,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.encoding")
     public String getEncoding() {
         return encoding.getValue();
     }
@@ -604,6 +636,7 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
 
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.sourceNames")
     public List<String> getSourceNames() {
         return sourceNames.getValue();
     }
@@ -640,42 +673,44 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.jFlags")
     public List<String> getJFlags() {
-        return jFlags;
+        return jFlags.get();
     }
 
     @Override
     public void setJFlags(List<String> jFlags) {
-        this.jFlags = jFlags;
+        this.jFlags.set(jFlags);
     }
 
     @Override
     public MinimalJavadocOptions jFlags(String... jFlags) {
-        this.jFlags.addAll(Arrays.asList(jFlags));
+        getJFlags().addAll(Arrays.asList(jFlags));
         return this;
     }
 
     @Override
     public void contributeCommandLineOptions(ExecSpec execHandleBuilder) {
         execHandleBuilder
-            .args(GUtil.prefix("-J", jFlags)) // J flags can not be set in the option file
-            .args(GUtil.prefix("@", GFileUtils.toPaths(optionFiles))); // add additional option files
+            .args(GUtil.prefix("-J", getJFlags())) // J flags can not be set in the option file
+            .args(GUtil.prefix("@", GFileUtils.toPaths(getOptionFiles()))); // add additional option files
     }
 
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.optionFiles")
     public List<File> getOptionFiles() {
-        return optionFiles;
+        return optionFiles.get();
     }
 
     @Override
     public void setOptionFiles(List<File> optionFiles) {
-        this.optionFiles = optionFiles;
+        this.optionFiles.set(optionFiles);
     }
 
     @Override
     public MinimalJavadocOptions optionFiles(File... argumentFiles) {
-        this.optionFiles.addAll(Arrays.asList(argumentFiles));
+        getOptionFiles().addAll(Arrays.asList(argumentFiles));
         return this;
     }
 

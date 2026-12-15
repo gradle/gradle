@@ -35,17 +35,44 @@ public class JavadocOptionFile {
 
     private final OptionLessJavadocOptionFileOptionInternal<List<String>> sourceNames;
 
+    // Not written to the option file: the tool gets them on the command line
+    private final JavadocOptionValue<List<String>> jFlags;
+    private final JavadocOptionValue<List<File>> optionFiles;
+
     public JavadocOptionFile() {
-        this(new LinkedHashMap<>(), new OptionLessStringsJavadocOptionFileOption(new ArrayList<>()));
+        this(new OptionLessStringsJavadocOptionFileOption(new ArrayList<>()), JavadocOptionValue.inField(new ArrayList<>()), JavadocOptionValue.inField(new ArrayList<>()));
     }
 
-    private JavadocOptionFile(Map<String, JavadocOptionFileOptionInternal<?>> options, OptionLessJavadocOptionFileOptionInternal<List<String>> sourceNames) {
+    protected JavadocOptionFile(
+        OptionLessJavadocOptionFileOptionInternal<List<String>> sourceNames,
+        JavadocOptionValue<List<String>> jFlags,
+        JavadocOptionValue<List<File>> optionFiles
+    ) {
+        this(new LinkedHashMap<>(), sourceNames, jFlags, optionFiles);
+    }
+
+    private JavadocOptionFile(
+        Map<String, JavadocOptionFileOptionInternal<?>> options,
+        OptionLessJavadocOptionFileOptionInternal<List<String>> sourceNames,
+        JavadocOptionValue<List<String>> jFlags,
+        JavadocOptionValue<List<File>> optionFiles
+    ) {
         this.options = options;
         this.sourceNames = sourceNames;
+        this.jFlags = jFlags;
+        this.optionFiles = optionFiles;
     }
 
+    /**
+     * A copy that stores every value in fields, also when the original stores them in the task's parameters.
+     */
     public JavadocOptionFile(JavadocOptionFile original) {
-        this(duplicateOptions(original.options), original.sourceNames.duplicate());
+        this(
+            duplicateOptions(original.options),
+            original.sourceNames.duplicate(),
+            JavadocOptionValue.inField(JavadocOptionValue.copyOf(original.jFlags.get())),
+            JavadocOptionValue.inField(JavadocOptionValue.copyOf(original.optionFiles.get()))
+        );
     }
 
     private static Map<String, JavadocOptionFileOptionInternal<?>> duplicateOptions(Map<String, JavadocOptionFileOptionInternal<?>> original) {
@@ -58,6 +85,14 @@ public class JavadocOptionFile {
 
     public OptionLessJavadocOptionFileOption<List<String>> getSourceNames() {
         return sourceNames;
+    }
+
+    public JavadocOptionValue<List<String>> getJFlags() {
+        return jFlags;
+    }
+
+    public JavadocOptionValue<List<File>> getOptionFiles() {
+        return optionFiles;
     }
 
     public Map<String, JavadocOptionFileOptionInternal<?>> getOptions() {

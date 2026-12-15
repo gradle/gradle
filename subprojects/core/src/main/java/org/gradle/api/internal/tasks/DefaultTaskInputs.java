@@ -214,12 +214,13 @@ public class DefaultTaskInputs implements TaskInputsInternal {
                 PropertyValue value,
                 InputFilePropertyType filePropertyType
             ) {
-                FileCollection actualValue = FileParameterUtils.resolveInputFileValue(fileCollectionFactory, filePropertyType, value);
-                context.add(actualValue);
-                // A getter backed by a lazy property can return a plain File, which has no dependencies of its own
-                TaskDependencyContainer lazyBackingDependencies = value.getLazyBackingDependencies();
-                if (lazyBackingDependencies != TaskDependencyContainer.EMPTY) {
-                    context.add(lazyBackingDependencies);
+                if (value.getLazyBackingDependencies() != TaskDependencyContainer.EMPTY) {
+                    // Resolving the eager getter would read the lazy property before its producer has run.
+                    // The value gives the dependencies of the lazy property, and of the getter when it returns a buildable type.
+                    context.add(value.getTaskDependencies());
+                } else {
+                    FileCollection actualValue = FileParameterUtils.resolveInputFileValue(fileCollectionFactory, filePropertyType, value);
+                    context.add(actualValue);
                 }
             }
         });
