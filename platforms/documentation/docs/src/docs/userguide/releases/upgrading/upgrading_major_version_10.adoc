@@ -57,6 +57,19 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[settings_file_changes_10]]
+== Settings file changes
+
+[[auto_provisioned_toolchain_without_repositories]]
+=== Auto-provisioned toolchains require toolchain repositories
+
+Gradle 10.0.0 fails the build when it selects a previously auto-provisioned toolchain while auto-provisioning is enabled and the build declares no toolchain repositories.
+Gradle 9 emitted a deprecation warning in this case.
+
+To fix this, declare toolchain repositories in the settings file, for example by applying a toolchain resolver plugin.
+See <<toolchains.adoc#sub:download_repositories,Toolchain Download Repositories>> for details.
+Alternatively, disable auto-provisioning with `org.gradle.java.installations.auto-download=false`.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 

@@ -105,7 +105,7 @@ class JavaToolchainDownloadSoakTest extends AbstractIntegrationSpec {
         markerFile.exists()
     }
 
-    def "issue warning on using auto-provisioned toolchain with no configured repositories"() {
+    def "fails on using auto-provisioned toolchain with no configured repositories"() {
         when: "build runs and doesn't have a local JDK to use for compilation"
         succeeds("compileJava", "-Dorg.gradle.java.installations.auto-detect=false")
 
@@ -115,11 +115,11 @@ class JavaToolchainDownloadSoakTest extends AbstractIntegrationSpec {
 
         when: "build has no toolchain repositories configured"
         settingsFile.text = ''
+        fails("compileJava", "-Dorg.gradle.java.installations.auto-detect=false", "-Dorg.gradle.java.installations.auto-download=true")
 
-        then: "build runs again, uses previously auto-provisioned toolchain and warns about toolchain repositories not being configured"
+        then: "build fails instead of using the previously auto-provisioned toolchain"
         def toolchainName = AvailableJavaHomes.getJvmInstallationMetadata(EXPECTED_JVM).displayName
-        executer.expectDocumentedDeprecationWarning("Using toolchain '${toolchainName}' installed via auto-provisioning without toolchain repositories. This behavior has been deprecated. This will fail with an error in Gradle 10. Builds may fail when this toolchain is not available in other environments. Add toolchain repositories to this build. For more information, please refer to https://docs.gradle.org/current/userguide/toolchains.html#sub:download_repositories in the Gradle documentation.")
-        succeeds("compileJava", "-Dorg.gradle.java.installations.auto-detect=false", "-Dorg.gradle.java.installations.auto-download=true")
+        failure.assertHasCause("Using toolchain '${toolchainName}' installed via auto-provisioning without toolchain repositories is not supported. Builds may fail when this toolchain is not available in other environments. Add toolchain repositories to this build. ${documentationRegistry.getDocumentationRecommendationFor("information", "toolchains", "sub:download_repositories")}")
     }
 
     @Requires(value = [InstalledJdkTestPreconditions.JavaHomeWithDifferentVersionAvailable])

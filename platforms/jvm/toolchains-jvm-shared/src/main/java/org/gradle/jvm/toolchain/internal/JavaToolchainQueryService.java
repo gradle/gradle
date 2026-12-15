@@ -23,7 +23,6 @@ import org.gradle.api.GradleException;
 import org.gradle.api.internal.file.FileFactory;
 import org.gradle.api.internal.provider.DefaultProvider;
 import org.gradle.api.internal.provider.ProviderInternal;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.deprecation.DocumentedFailure;
 import org.gradle.internal.jvm.Jvm;
 import org.gradle.internal.jvm.inspection.JavaInstallationCapability;
@@ -212,22 +211,19 @@ public class JavaToolchainQueryService {
             .filter(result -> matcher.test(result.metadata))
             .min(Comparator.comparing(result -> result.metadata, new JvmInstallationMetadataComparator(currentJavaHome)))
             .map(result -> {
-                warnIfAutoProvisionedToolchainUsedWithoutRepositoryDefinitions(result);
+                failIfAutoProvisionedToolchainUsedWithoutRepositoryDefinitions(result);
                 return new JavaToolchain(result.metadata, fileFactory, new JavaToolchainInput(spec), false);
             });
     }
 
-    private void warnIfAutoProvisionedToolchainUsedWithoutRepositoryDefinitions(JvmToolchainMetadata candidate) {
-        InstallationLocation javaHome = candidate.location;
-        boolean autoDetectedToolchain = javaHome.isAutoProvisioned();
-        if (autoDetectedToolchain && installService.isAutoDownloadEnabled() && !installService.hasConfiguredToolchainRepositories()) {
-            DeprecationLogger.deprecateBehaviour(String.format("Using toolchain '%s' installed via auto-provisioning without toolchain repositories.", candidate.metadata.getDisplayName()))
-                .withProblemName("Auto-provisioned toolchain used without toolchain repositories")
-                .withAdvice("Add toolchain repositories to this build.")
+    private void failIfAutoProvisionedToolchainUsedWithoutRepositoryDefinitions(JvmToolchainMetadata candidate) {
+        if (candidate.location.isAutoProvisioned() && installService.isAutoDownloadEnabled() && !installService.hasConfiguredToolchainRepositories()) {
+            throw DocumentedFailure.builder()
+                .withSummary(String.format("Using toolchain '%s' installed via auto-provisioning without toolchain repositories is not supported.", candidate.metadata.getDisplayName()))
                 .withContext("Builds may fail when this toolchain is not available in other environments.")
-                .willBecomeAnErrorInGradle10()
+                .withAdvice("Add toolchain repositories to this build.")
                 .withUserManual("toolchains", "sub:download_repositories")
-                .nagUser();
+                .build();
         }
     }
 
