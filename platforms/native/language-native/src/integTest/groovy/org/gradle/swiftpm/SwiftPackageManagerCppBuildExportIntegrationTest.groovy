@@ -157,6 +157,86 @@ let package = Package(
         swiftPmBuildSucceeds()
     }
 
+    def "produces manifest for the project that applies the plugin and its subprojects only"() {
+        given:
+        settingsFile """
+            include 'app', 'lib', 'lib:util'
+        """
+        buildFile "app/build.gradle", """
+            plugins {
+                id 'cpp-application'
+            }
+            application {
+                dependencies {
+                    implementation project(':lib')
+                }
+            }
+        """
+        buildFile "lib/build.gradle", """
+            plugins {
+                id 'swiftpm-export'
+                id 'cpp-library'
+            }
+            library {
+                dependencies {
+                    implementation project(':lib:util')
+                }
+            }
+        """
+        buildFile "lib/util/build.gradle", """
+            plugins {
+                id 'cpp-library'
+            }
+        """
+        def app = new CppAppWithLibraries()
+        app.main.writeToProject(file("app"))
+        app.greeterLib.sources.writeToProject(file("lib"))
+        app.greeterLib.publicHeaders.writeToProject(file("lib"))
+        app.greeterLib.privateHeaders.writeToSourceDir(file("lib/src/main/cpp"))
+        app.loggerLib.writeToProject(file("lib/util"))
+
+        when:
+        run(":lib:generateSwiftPmManifest")
+
+        then:
+        file("lib/Package.swift").text == """// swift-tools-version:4.0
+//
+// GENERATED FILE - do not edit
+//
+import PackageDescription
+
+let package = Package(
+    name: "lib",
+    products: [
+        .library(name: "lib", type: .dynamic, targets: ["lib"]),
+        .library(name: "util", type: .dynamic, targets: ["util"]),
+    ],
+    targets: [
+        .target(
+            name: "lib",
+            dependencies: [
+                .target(name: "util"),
+            ],
+            path: ".",
+            sources: [
+                "src/main/cpp/greeter.cpp",
+            ],
+            publicHeadersPath: "src/main/public"
+        ),
+        .target(
+            name: "util",
+            path: "util",
+            sources: [
+                "src/main/cpp/logger.cpp",
+            ],
+            publicHeadersPath: "src/main/public"
+        ),
+    ]
+)
+"""
+        swiftPmBuildSucceeds(file("lib"))
+    }
+
     def "produces manifest for C++ library with shared and static linkage"() {
         given:
         buildFile << """

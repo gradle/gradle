@@ -28,13 +28,11 @@ import java.io.File;
 
 public class NativeProjectPublication implements ProjectComponentPublication {
     private final DisplayName displayName;
+    // Read only when the target is requested, so that the build script of the project can change it
     private final Provider<String> swiftPmTargetName;
     private final SoftwareComponent component;
     private final File projectDir;
 
-    /**
-     * @param swiftPmTargetName the name of the Swift Package Manager target, read only when the target is requested, so that the build script of the project can change it
-     */
     public NativeProjectPublication(DisplayName displayName, Provider<String> swiftPmTargetName, SoftwareComponent component, File projectDir) {
         this.displayName = displayName;
         this.swiftPmTargetName = swiftPmTargetName;
@@ -42,9 +40,6 @@ public class NativeProjectPublication implements ProjectComponentPublication {
         this.projectDir = projectDir;
     }
 
-    /**
-     * The component this publication is for, read by the Swift Package Manager export of the root project.
-     */
     public SoftwareComponent getNativeComponent() {
         return component;
     }

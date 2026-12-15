@@ -87,6 +87,10 @@ import java.util.concurrent.Callable;
  * @since 4.6
  */
 public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project> {
+    private static final Comparator<PublicationForProject<NativeProjectPublication>> PROJECT_THEN_COMPONENT_TYPE_ORDER =
+        Comparator.<PublicationForProject<NativeProjectPublication>, ProjectIdentity>comparing(PublicationForProject::getProducingProjectId, ProjectOrderingUtil::compare)
+            .thenComparingInt(publication -> componentTypeOrder(publication.getPublication().getNativeComponent()));
+
     private final VcsResolver vcsResolver;
     private final VersionSelectorScheme versionSelectorScheme;
     private final ProjectDependencyPublicationResolver publicationResolver;
@@ -152,36 +156,46 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
             for (PublicationForProject<NativeProjectPublication> publicationForProject : nativePublicationsInProjectOrder()) {
                 // The other project may store its configuration cache state in parallel, so read its component holding its lock
                 ProjectState producingProject = projectStateRegistry.stateFor(publicationForProject.getProducingProjectId().getBuildTreePath());
-                SwiftVersion componentSwiftVersion = producingProject.fromMutableState(p -> addComponent(publicationForProject, products, targets, dependencies));
-                swiftLanguageVersion = max(swiftLanguageVersion, componentSwiftVersion);
+                ExportedComponent exported = producingProject.fromMutableState(p -> addComponent(publicationForProject, products, targets, dependencies));
+                if (exported == null) {
+                    continue;
+                }
+                // Resolving a project dependency takes the lock of the dependency project, releasing the lock of the producing project, so do it after the read
+                for (Path projectDependency : exported.projectDependencies) {
+                    SwiftPmTarget identifier = publicationResolver.resolveComponent(SwiftPmTarget.class, projectDependency);
+                    exported.target.getRequiredTargets().add(identifier.getTargetName());
+                }
+                swiftLanguageVersion = max(swiftLanguageVersion, exported.swiftLanguageVersion);
             }
             return new DefaultPackage(products, targets, dependencies, swiftLanguageVersion);
         }
 
         /**
-         * Adds the products, target and dependencies of the component of the given publication.
+         * Adds the products, target and external dependencies of the component of the given publication.
          *
-         * @return the Swift language version of the component, or null if it has none
+         * @return the component, or null if it is of a type that can't be exported
          */
         @Nullable
-        private SwiftVersion addComponent(PublicationForProject<NativeProjectPublication> publicationForProject, Set<AbstractProduct> products, List<DefaultTarget> targets, List<Dependency> dependencies) {
+        private ExportedComponent addComponent(PublicationForProject<NativeProjectPublication> publicationForProject, Set<AbstractProduct> products, List<DefaultTarget> targets, List<Dependency> dependencies) {
             SwiftVersion swiftLanguageVersion = null;
+            DefaultTarget target;
+            List<Path> projectDependencies;
             NativeProjectPublication publication = publicationForProject.getPublication();
             String projectName = publicationForProject.getProducingProjectId().getProjectName();
             File projectDir = publication.getProjectDir();
             SoftwareComponent component = publication.getNativeComponent();
             if (component instanceof CppApplication) {
                 CppApplication application = (CppApplication) component;
-                DefaultTarget target = new DefaultTarget(application.getBaseName().get(), projectDir, application.getCppSource());
-                collectDependencies(application.getImplementationDependencies(), dependencies, target);
+                target = new DefaultTarget(application.getBaseName().get(), projectDir, application.getCppSource());
+                projectDependencies = collectDependencies(application.getImplementationDependencies(), dependencies, target);
                 DefaultExecutableProduct product = new DefaultExecutableProduct(projectName, target);
                 // TODO - set header dir for applications
                 products.add(product);
                 targets.add(target);
             } else if (component instanceof CppLibrary) {
                 CppLibrary library = (CppLibrary) component;
-                DefaultTarget target = new DefaultTarget(library.getBaseName().get(), projectDir, library.getCppSource());
-                collectDependencies(library.getImplementationDependencies(), dependencies, target);
+                target = new DefaultTarget(library.getBaseName().get(), projectDir, library.getCppSource());
+                projectDependencies = collectDependencies(library.getImplementationDependencies(), dependencies, target);
                 Set<File> headerDirs = library.getPublicHeaderDirs().getFiles();
                 if (!headerDirs.isEmpty()) {
                     // TODO - deal with more than one directory
@@ -197,17 +211,17 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
                 }
             } else if (component instanceof SwiftApplication) {
                 SwiftApplication application = (SwiftApplication) component;
-                DefaultTarget target = new DefaultTarget(application.getModule().get(), projectDir, application.getSwiftSource());
+                target = new DefaultTarget(application.getModule().get(), projectDir, application.getSwiftSource());
                 swiftLanguageVersion = application.getSourceCompatibility().getOrNull();
-                collectDependencies(application.getImplementationDependencies(), dependencies, target);
+                projectDependencies = collectDependencies(application.getImplementationDependencies(), dependencies, target);
                 DefaultExecutableProduct product = new DefaultExecutableProduct(projectName, target);
                 products.add(product);
                 targets.add(target);
             } else if (component instanceof SwiftLibrary) {
                 SwiftLibrary library = (SwiftLibrary) component;
-                DefaultTarget target = new DefaultTarget(library.getModule().get(), projectDir, library.getSwiftSource());
+                target = new DefaultTarget(library.getModule().get(), projectDir, library.getSwiftSource());
                 swiftLanguageVersion = library.getSourceCompatibility().getOrNull();
-                collectDependencies(library.getImplementationDependencies(), dependencies, target);
+                projectDependencies = collectDependencies(library.getImplementationDependencies(), dependencies, target);
                 targets.add(target);
 
                 if (library.getLinkage().get().contains(Linkage.SHARED)) {
@@ -216,37 +230,27 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
                 if (library.getLinkage().get().contains(Linkage.STATIC)) {
                     products.add(new DefaultLibraryProduct(projectName + "Static", target, Linkage.STATIC));
                 }
+            } else {
+                return null;
             }
-            return swiftLanguageVersion;
+            return new ExportedComponent(target, projectDependencies, swiftLanguageVersion);
         }
 
         /**
-         * Returns the native components of the build of this project, read from the publications that each project registers.
+         * Returns the native components of this project and its subprojects, read from the publications that each project registers.
          * The components are ordered as the projects in {@link Project#getAllprojects()}, and then by type.
          */
         private List<PublicationForProject<NativeProjectPublication>> nativePublicationsInProjectOrder() {
-            ProjectInternal projectInternal = (ProjectInternal) project;
-            ProjectPublicationRegistry publicationRegistry = projectInternal.getServices().get(ProjectPublicationRegistry.class);
-            BuildIdentity buildIdentity = new BuildIdentity(projectInternal.getProjectIdentity().getBuildPath());
-            List<PublicationForProject<NativeProjectPublication>> publications = new ArrayList<>(publicationRegistry.getPublicationsForBuild(NativeProjectPublication.class, buildIdentity));
-            publications.sort(
-                Comparator.<PublicationForProject<NativeProjectPublication>, ProjectIdentity>comparing(PublicationForProject::getProducingProjectId, ProjectOrderingUtil::compare)
-                    .thenComparingInt(publication -> componentTypeOrder(publication.getPublication().getNativeComponent()))
-            );
+            ProjectIdentity projectIdentity = ((ProjectInternal) project).getProjectIdentity();
+            ProjectPublicationRegistry publicationRegistry = ((ProjectInternal) project).getServices().get(ProjectPublicationRegistry.class);
+            List<PublicationForProject<NativeProjectPublication>> publications = new ArrayList<>();
+            for (PublicationForProject<NativeProjectPublication> publication : publicationRegistry.getPublicationsForBuild(NativeProjectPublication.class, new BuildIdentity(projectIdentity.getBuildPath()))) {
+                if (publication.getProducingProjectId().getProjectPath().startsWith(projectIdentity.getProjectPath())) {
+                    publications.add(publication);
+                }
+            }
+            publications.sort(PROJECT_THEN_COMPONENT_TYPE_ORDER);
             return publications;
-        }
-
-        private int componentTypeOrder(SoftwareComponent component) {
-            if (component instanceof CppApplication) {
-                return 0;
-            }
-            if (component instanceof CppLibrary) {
-                return 1;
-            }
-            if (component instanceof SwiftApplication) {
-                return 2;
-            }
-            return 3;
         }
 
         private SwiftVersion max(SwiftVersion v1, SwiftVersion v2) {
@@ -262,13 +266,16 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
             return v2;
         }
 
-        private void collectDependencies(Configuration configuration, Collection<Dependency> dependencies, DefaultTarget target) {
+        /**
+         * Adds the external dependencies of the given configuration.
+         *
+         * @return the build tree paths of the projects the configuration depends on
+         */
+        private List<Path> collectDependencies(Configuration configuration, Collection<Dependency> dependencies, DefaultTarget target) {
+            List<Path> projectDependencies = new ArrayList<>();
             for (org.gradle.api.artifacts.Dependency dependency : configuration.getAllDependencies()) {
                 if (dependency instanceof ProjectDependency) {
-                    ProjectDependency projectDependency = (ProjectDependency) dependency;
-                    Path identityPath = ((ProjectDependencyInternal) projectDependency).getTargetProjectIdentity().getBuildTreePath();
-                    SwiftPmTarget identifier = publicationResolver.resolveComponent(SwiftPmTarget.class, identityPath);
-                    target.getRequiredTargets().add(identifier.getTargetName());
+                    projectDependencies.add(((ProjectDependencyInternal) dependency).getTargetProjectIdentity().getBuildTreePath());
                 } else if (dependency instanceof ExternalModuleDependency) {
                     ExternalModuleDependency externalDependency = (ExternalModuleDependency) dependency;
                     ModuleComponentSelector depSelector = DefaultModuleComponentSelector.newSelector(externalDependency.getModule(), externalDependency.getVersionConstraint());
@@ -283,6 +290,7 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
                     throw new InvalidUserDataException(String.format("Cannot map a dependency of type %s (%s)", dependency.getClass().getSimpleName(), dependency));
                 }
             }
+            return projectDependencies;
         }
 
         private Dependency toSwiftPmDependency(ExternalModuleDependency externalDependency, GitVersionControlSpec gitSpec) {
@@ -326,6 +334,35 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
                 }
             }
             throw new InvalidUserDataException(String.format("Cannot map a dependency on %s:%s with version constraint (%s).", externalDependency.getGroup(), externalDependency.getName(), externalDependency.getVersion()));
+        }
+    }
+
+    private static int componentTypeOrder(SoftwareComponent component) {
+        if (component instanceof CppApplication) {
+            return 0;
+        }
+        if (component instanceof CppLibrary) {
+            return 1;
+        }
+        if (component instanceof SwiftApplication) {
+            return 2;
+        }
+        return 3;
+    }
+
+    /**
+     * A component read from its project, with the project dependencies of its target still to resolve.
+     */
+    private static class ExportedComponent {
+        private final DefaultTarget target;
+        private final List<Path> projectDependencies;
+        @Nullable
+        private final SwiftVersion swiftLanguageVersion;
+
+        ExportedComponent(DefaultTarget target, List<Path> projectDependencies, @Nullable SwiftVersion swiftLanguageVersion) {
+            this.target = target;
+            this.projectDependencies = projectDependencies;
+            this.swiftLanguageVersion = swiftLanguageVersion;
         }
     }
 }
