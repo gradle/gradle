@@ -15,6 +15,8 @@
  */
 package org.gradle.tooling;
 
+import org.gradle.api.Incubating;
+
 import java.io.Closeable;
 import java.nio.file.Path;
 import java.util.List;
@@ -191,6 +193,47 @@ public interface ProjectConnection extends Closeable {
      * @since 6.1
      */
     void notifyDaemonsAboutChangedPaths(List<Path> changedPaths);
+
+    /**
+     * Stops all running Gradle daemons of the target Gradle version that use the daemon base directory of this connection,
+     * in the same way as {@code gradle --stop}.
+     *
+     * <p>The daemon base directory is the {@code daemon} directory of the connection's Gradle user home, unless configured otherwise.
+     * Daemons of other Gradle versions or using other daemon base directories are not affected.
+     * Daemons that were not started by this connection or by the Tooling API are stopped as well.
+     *
+     * <p>Daemons are stopped immediately. Any build or other operation currently running in one of these daemons will fail,
+     * including operations started through this connection.
+     *
+     * <p>The method blocks until every daemon has acknowledged the stop request.
+     * The daemon processes may still be exiting when it returns.
+     *
+     * <p>This connection remains usable after this method returns. A subsequent operation will start a new daemon.
+     *
+     * <p>Equivalent to {@link #stopDaemons(CancellationToken)} with a token that is never cancelled.
+     *
+     * @throws UnsupportedVersionException When the target Gradle version does not support stopping daemons (i.e. &lt; 9.10.0).
+     * @throws GradleConnectionException When one or more daemons could not be stopped, or on some other failure using the connection.
+     * @since 9.10.0
+     */
+    @Incubating
+    void stopDaemons();
+
+    /**
+     * Stops all running Gradle daemons of the target Gradle version that use the daemon base directory of this connection,
+     * in the same way as {@link #stopDaemons()}, and can be cancelled.
+     *
+     * <p>Cancelling the token stops any daemon that has not been contacted yet from being stopped.
+     * Daemons that were already stopped stay stopped.
+     *
+     * @param cancellationToken the token to cancel stopping the daemons
+     * @throws UnsupportedVersionException When the target Gradle version does not support stopping daemons (i.e. &lt; 9.10.0).
+     * @throws BuildCancelledException When cancellation is requested before all daemons have been stopped.
+     * @throws GradleConnectionException When one or more daemons could not be stopped, or on some other failure using the connection.
+     * @since 9.10.0
+     */
+    @Incubating
+    void stopDaemons(CancellationToken cancellationToken);
 
     /**
      * Closes this connection. Blocks until any pending operations are complete. Once this method has returned, no more notifications will be delivered by any threads.

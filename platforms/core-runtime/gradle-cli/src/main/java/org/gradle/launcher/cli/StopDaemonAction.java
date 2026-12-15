@@ -15,6 +15,7 @@
  */
 package org.gradle.launcher.cli;
 
+import org.gradle.initialization.DefaultBuildCancellationToken;
 import org.gradle.launcher.daemon.client.DaemonStopClient;
 
 public class StopDaemonAction implements Runnable {
@@ -26,6 +27,7 @@ public class StopDaemonAction implements Runnable {
 
     @Override
     public void run() {
-        client.stop();
+        // Failures are already reported by the stop client's logging, and `gradle --stop` does not fail on them.
+        client.stop(new DefaultBuildCancellationToken());
     }
 }

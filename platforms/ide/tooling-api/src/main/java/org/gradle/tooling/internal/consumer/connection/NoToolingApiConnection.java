@@ -75,4 +75,9 @@ public class NoToolingApiConnection implements ConsumerConnection {
     public void stopWhenIdle(ConsumerOperationParameters operationParameters) {
         throw Exceptions.unsupportedFeature(operationParameters.getEntryPointName(), distribution, "6.5");
     }
+
+    @Override
+    public void stopDaemons(ConsumerOperationParameters operationParameters) {
+        throw Exceptions.unsupportedFeature(operationParameters.getEntryPointName(), distribution, "9.10");
+    }
 }

@@ -16,10 +16,12 @@
 
 package org.gradle.launcher.daemon.client;
 
+import org.gradle.api.BuildCancelledException;
 import org.gradle.api.GradleException;
 import org.gradle.api.internal.specs.ExplainingSpec;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
+import org.gradle.initialization.BuildCancellationToken;
 import org.gradle.internal.id.IdGenerator;
 import org.gradle.internal.time.CountdownTimer;
 import org.gradle.internal.time.Time;
@@ -29,8 +31,11 @@ import org.gradle.launcher.daemon.logging.DaemonMessages;
 import org.gradle.launcher.daemon.protocol.Stop;
 import org.gradle.launcher.daemon.protocol.StopWhenIdle;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -81,9 +86,15 @@ public class DaemonStopClient {
     }
 
     /**
-     * Stops all daemons, blocking until all have completed.
+     * Stops all daemons in the registry, blocking until each has acknowledged the stop request.
+     *
+     * <p>The cancellation token is checked before each daemon is contacted.
+     *
+     * @return one failure for each daemon that could not be stopped, or an empty list if all were stopped
+     * @throws BuildCancelledException if cancellation is requested before all daemons have been contacted
+     * @throws GradleException if the daemons are not all contacted within the timeout
      */
-    public void stop() {
+    public List<Throwable> stop(BuildCancellationToken cancellationToken) {
         CountdownTimer timer = Time.startCountdownTimer(STOP_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         final Set<String> seen = new HashSet<String>();
 
@@ -99,23 +110,29 @@ public class DaemonStopClient {
             }
         };
 
+        throwIfCancelled(cancellationToken);
         DaemonClientConnection connection = connector.maybeConnect(spec);
         if (connection == null) {
             LOGGER.lifecycle(DaemonMessages.NO_DAEMONS_RUNNING);
-            return;
+            return Collections.emptyList();
         }
 
         LOGGER.lifecycle("Stopping Daemon(s)");
 
         //iterate and stop all daemons
         int numStopped = 0;
+        List<Throwable> failures = new ArrayList<Throwable>();
         while (connection != null && !timer.hasExpired()) {
             try {
-                seen.add(connection.getDaemon().getUid());
-                LOGGER.debug("Requesting daemon {} stop now", connection.getDaemon());
-                boolean stopped = stopDispatcher.dispatch(connection, new Stop(idGenerator.generateId(), connection.getDaemon().getToken()));
-                if (stopped) {
+                throwIfCancelled(cancellationToken);
+                DaemonConnectDetails daemon = connection.getDaemon();
+                seen.add(daemon.getUid());
+                LOGGER.debug("Requesting daemon {} stop now", daemon);
+                Throwable failure = stopDispatcher.dispatch(connection, new Stop(idGenerator.generateId(), daemon.getToken()));
+                if (failure == null) {
                     numStopped++;
+                } else {
+                    failures.add(new GradleException(String.format("Unable to stop daemon with PID %s.", daemon.getPid()), failure));
                 }
             } finally {
                 connection.stop();
@@ -129,6 +146,13 @@ public class DaemonStopClient {
 
         if (connection != null) {
             throw new GradleException(String.format("Timeout waiting for all daemons to stop. Waited %s.", timer.getElapsed()));
+        }
+        return Collections.unmodifiableList(failures);
+    }
+
+    private static void throwIfCancelled(BuildCancellationToken cancellationToken) {
+        if (cancellationToken.isCancellationRequested()) {
+            throw new BuildCancelledException("Stopping daemons was cancelled.");
         }
     }
 }
