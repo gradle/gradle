@@ -107,11 +107,6 @@ abstract public class DefaultJavaPluginExtension implements JavaPluginExtensionI
     }
 
     @Override
-    public void sourceSets(Action<? super SourceSetContainer> action) {
-        action.execute(getSourceSets());
-    }
-
-    @Override
     public JavaVersion getSourceCompatibility() {
         if (srcCompat != null) {
             return srcCompat;

@@ -103,7 +103,6 @@ import org.gradle.internal.resource.TextUriResourceLoader;
 import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.service.scopes.ServiceRegistryFactory;
 import org.gradle.listener.ClosureBackedMethodInvocationDispatch;
-import org.gradle.normalization.InputNormalizationHandler;
 import org.gradle.normalization.internal.InputNormalizationHandlerInternal;
 import org.gradle.util.Configurable;
 import org.gradle.util.Path;
@@ -911,11 +910,6 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     @Override
     public abstract SoftwareComponentContainer getComponents();
 
-    @Override
-    public void components(Action<? super SoftwareComponentContainer> configuration) {
-        configuration.execute(getComponents());
-    }
-
     /**
      * @implNote This is an implementation of the {@link groovy.lang.GroovyObject}'s corresponding method.
      * The interface itself is mixed-in at runtime, but we want to keep this implementation
@@ -1084,11 +1078,6 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     }
 
     @Override
-    public void artifacts(Action<? super ArtifactHandler> configureAction) {
-        configureAction.execute(getArtifacts());
-    }
-
-    @Override
     public void buildscript(Closure configureClosure) {
         ConfigureUtil.configure(configureClosure, getBuildscript());
     }
@@ -1243,19 +1232,9 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     @Override
     public abstract InputNormalizationHandlerInternal getNormalization();
 
-    @Override
-    public void normalization(Action<? super InputNormalizationHandler> configuration) {
-        configuration.execute(getNormalization());
-    }
-
     @Inject
     @Override
     public abstract DependencyLockingHandler getDependencyLocking();
-
-    @Override
-    public void dependencyLocking(Action<? super DependencyLockingHandler> configuration) {
-        configuration.execute(getDependencyLocking());
-    }
 
     @Override
     @Nullable
