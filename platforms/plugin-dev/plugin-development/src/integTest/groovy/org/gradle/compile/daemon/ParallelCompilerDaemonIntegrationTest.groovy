@@ -18,12 +18,10 @@ package org.gradle.compile.daemon
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.TestResources
 import org.junit.Rule
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class ParallelCompilerDaemonIntegrationTest extends AbstractIntegrationSpec {
     @Rule TestResources resources = new TestResources(temporaryFolder)
 
-    @ToBeFixedForIsolatedProjects(because = "compile daemon cross-project configuration")
     def "daemon compiler can handle --parallel"() {
         generateProjects(10, 10, 10)
 
@@ -38,9 +36,20 @@ class ParallelCompilerDaemonIntegrationTest extends AbstractIntegrationSpec {
         numProjects.times { count ->
             settingsText += "include 'project$count'\n"
         }
-        resources.dir.file("settings.gradle") << settingsText
+        settingsFile settingsText
 
         numProjects.times { count ->
+            // force creation of multiple daemons for Java compilation by alternating between two distinct sets of JVM args
+            buildFile("project$count/build.gradle", """
+                apply plugin: "groovy"
+
+                dependencies {
+                    implementation localGroovy()
+                }
+
+                compileJava.options.fork = true
+                compileJava.options.forkOptions.jvmArgs = ${count % 2 ? '["-dsa"]' : '["-esa"]'}
+            """)
             def projectDir = resources.dir.createDir("project$count")
             generateSources(numJavaSources, resources.dir.file("JavaClass.java"), new File(projectDir, "src/main/java"))
             generateSources(numGroovySources, resources.dir.file("GroovyClass.groovy"), new File(projectDir, "src/main/groovy"))

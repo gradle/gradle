@@ -20,8 +20,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Criteria for selecting a library instance that is built as part of the current build.
+ *
+ * @deprecated The Gradle software model is deprecated and will be removed in Gradle 10. Use the new component model (e.g. {@code cpp-application}, {@code cpp-library}, {@code swift-application}, {@code swift-library}, {@code xctest}) instead.
  * @since 2.5
  */
+@Deprecated
 public interface LibraryComponentSelector extends ComponentSelector {
     /**
      * Return the project path of the selected library.
