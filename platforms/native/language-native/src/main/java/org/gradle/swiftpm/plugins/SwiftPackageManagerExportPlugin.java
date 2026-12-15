@@ -67,6 +67,7 @@ import org.gradle.util.Path;
 import org.gradle.vcs.VersionControlSpec;
 import org.gradle.vcs.git.GitVersionControlSpec;
 import org.gradle.vcs.internal.VcsResolver;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
@@ -353,6 +354,7 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
     /**
      * A component read from its project, with the project dependencies of its target still to resolve.
      */
+    @NullMarked
     private static class ExportedComponent {
         private final DefaultTarget target;
         private final List<Path> projectDependencies;
