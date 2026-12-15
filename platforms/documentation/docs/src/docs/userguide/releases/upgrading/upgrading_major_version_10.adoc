@@ -349,6 +349,7 @@ The default Windows start script has not used an exit environment variable since
 
 Remove any `exitEnvironmentVar` configuration from your `CreateStartScripts` tasks.
 
-Custom start script templates that reference `exitEnvironmentVar` keep working, but you can no longer configure the variable name.
-Gradle always derives it from the application name, for example `MY_APP_EXIT_CONSOLE` for an application named `myApp`.
-If you configured a different name, write it directly in your template.
+Custom start script templates that reference `exitEnvironmentVar` still work in Gradle 10, but you can no longer configure the variable name.
+Gradle derives it from the application name, for example `MY_APP_EXIT_CONSOLE` for an application named `myApp`.
+The template variable will be deprecated in a future release.
+If your template uses it, write the environment variable name directly in the template instead.
