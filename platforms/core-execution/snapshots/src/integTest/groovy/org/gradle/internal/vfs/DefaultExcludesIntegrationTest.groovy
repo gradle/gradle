@@ -213,6 +213,26 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         skipped(":copyTask")
     }
 
+    def "adding an exclude keeps the built-in default excludes (#description)"() {
+        file("input/.gitignore") << "some content"
+
+        settingsFile << configuration
+
+        when:
+        run "copyTask"
+        then:
+        executedAndNotSkipped(":copyTask")
+        !copyOfExcludedFile.exists()
+        !file("build/output/.gitignore").exists()
+
+        where:
+        description              | configuration
+        "property"               | "fileSystemDefaultExcludes.add('**/${EXCLUDED_FILE_NAME}')"
+        "block"                  | "fileSystemDefaultExcludes { add('**/${EXCLUDED_FILE_NAME}') }"
+        "block, add then remove" | "fileSystemDefaultExcludes { add('**/${EXCLUDED_FILE_NAME}'); remove('**/.gitattributes') }"
+        "block, remove then add" | "fileSystemDefaultExcludes { remove('**/.gitattributes'); add('**/${EXCLUDED_FILE_NAME}') }"
+    }
+
     def "settings.fileSystemDefaultExcludes can remove a built-in default exclude"() {
         def defaultExclude = '.gitignore'
         def defaultExcludeFile = file("input/$defaultExclude")

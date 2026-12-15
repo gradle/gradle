@@ -234,12 +234,12 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
 
     /**
      * Drives a {@code settingsEvaluated} callback with a {@code fileSystemDefaultExcludes} property
-     * conventioned to the baseline (mirroring {@code SettingsFactory}). Pass {@code null} to leave the
+     * set to the baseline (mirroring {@code DefaultSettings}). Pass {@code null} to leave the
      * property at its default (uncustomized); pass an explicit set to customize it.
      */
     private void settingsEvaluated(Set<String> propertyValue) {
         def property = TestUtil.objectFactory().setProperty(String)
-        property.convention(BASELINE)
+        property.set(BASELINE)
         if (propertyValue != null) {
             property.set(propertyValue)
         }

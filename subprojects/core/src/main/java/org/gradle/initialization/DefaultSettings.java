@@ -126,7 +126,8 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
         // the instantiator used for Settings does not provide a ManagedObjectRegistry, so a
         // managed SetProperty getter cannot be synthesized here.
         this.fileSystemDefaultExcludes = services.get(ObjectFactory.class).setProperty(String.class);
-        this.fileSystemDefaultExcludes.convention(GradleDefaultExcludes.DEFAULT_EXCLUDES);
+        // Set the defaults as the value: add() on a collection property builds on the value and ignores a convention.
+        this.fileSystemDefaultExcludes.set(GradleDefaultExcludes.DEFAULT_EXCLUDES);
     }
 
     private static String getProjectName(File settingsDir) {
@@ -460,7 +461,7 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
      * Backs the {@link Settings#fileSystemDefaultExcludes(Action)} block by translating add/remove/clear
      * operations onto the {@link #getFileSystemDefaultExcludes()} property. Removal is an eager
      * get-modify-set (the only way to subtract from a collection property); this is safe here because the
-     * block runs once at settings-evaluation time and the property's convention is an immutable constant.
+     * block runs once at settings-evaluation time and the property's initial value is an immutable constant.
      */
     private static class DefaultFileSystemDefaultExcludes implements FileSystemDefaultExcludes {
 
