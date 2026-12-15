@@ -87,7 +87,7 @@ Gradle provides a flexible [dependency management](userguide/getting_started_dep
 
 #### Variant selection errors show attribute names and values
 
-When Gradle cannot select a variant or an artifact, the error message lists the attributes involved.
+When Gradle cannot select a [variant](userguide/variant_aware_resolution.html) or an artifact, the error message lists the attributes involved.
 Previously, Gradle paraphrased JVM attributes, which hid the attribute names needed to fix the build:
 
 ```text
@@ -108,10 +108,10 @@ Gradle now names each attribute and shows its value, listing them as `name=value
         - Doesn't say anything about org.gradle.jvm.environment (required 'standard-jvm')
 ```
 
-These are the names and values to use when you declare attributes on a configuration, and the same ones shown by the `outgoingVariants` and `resolvableConfigurations` reports.
+These are the names and values to use when you declare attributes on a configuration, and the same ones shown by the [`outgoingVariants`](userguide/variant_aware_resolution.html#outgoing_variants_report) and [`resolvableConfigurations`](userguide/variant_aware_resolution.html#sec:resolvable_configurations_report) reports.
 The structure of the messages does not change.
 
-For more information, see [variant-aware resolution](userguide/variant_aware_resolution.html).
+See the [Failure condition](userguide/variant_aware_resolution.html#sec:step_6_failure_condition) section in the Gradle User Manual for more details.
 
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.
