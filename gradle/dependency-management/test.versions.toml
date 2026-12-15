@@ -6,7 +6,6 @@ archunit = "1.4.2!!"
 assertj = "3.27.7!!"
 awaitility = "4.4.0!!"
 bytebuddy = "1.18.17!!"
-cglib = "3.3.0!!"
 commonsMath = "3.6.1!!"
 compileTesting = "0.24.0!!"
 develocityTestAnnotation = "2.0.1!!"
@@ -50,7 +49,6 @@ asmUtil = { group = "org.ow2.asm", name = "asm-util", version.ref = "asm" }
 assertj = { group = "org.assertj", name = "assertj-core", version.ref = "assertj" }
 awaitility = { group = "org.awaitility", name = "awaitility-kotlin", version.ref = "awaitility" }
 bytebuddy = { group = "net.bytebuddy", name = "byte-buddy", version.ref = "bytebuddy" }
-cglib = { group = "cglib", name = "cglib", version.ref = "cglib" }
 commonsMath = { group = "org.apache.commons", name = "commons-math3", version.ref = "commonsMath" }
 compileTesting = { group = "com.google.testing.compile", name = "compile-testing", version.ref = "compileTesting" }
 develocityTestAnnotation = { group = "com.gradle", name = "develocity-testing-annotations", version.ref = "develocityTestAnnotation" }

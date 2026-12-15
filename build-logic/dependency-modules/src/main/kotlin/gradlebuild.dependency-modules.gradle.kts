@@ -50,7 +50,6 @@ dependencies {
             "org.spockframework:spock-core",
             setOf("groovy-groovysh", "groovy-json", "groovy-macro", "groovy-nio", "groovy-sql", "groovy-templates", "groovy-test", "groovy-xml")
         )
-        applyRule<DependencyRemovalByNameRule>("cglib:cglib", setOf("ant"))
 
         // We do not support running junit from Ant. Don't bundle ant-junit.
         applyRule<DependencyRemovalByNameRule>("org.apache.groovy:groovy-ant", setOf("ant-junit"))
