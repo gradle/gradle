@@ -69,6 +69,11 @@ trait ValidatePluginsTrait implements CommonPluginValidationTrait, ValidationMes
             "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_plugin_validation_without_stricter_checks")
     }
 
+    void expectMissingNormalizationDeprecation(String type, String property, String annotation) {
+        expectStricterValidationDeprecation("Type '$type' property '$property' is annotated with @$annotation but missing a normalization strategy. " +
+            "Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
+    }
+
     @Override
     TestFile source(String path) {
         return file(path)

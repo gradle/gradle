@@ -128,7 +128,7 @@ Stricter validation is enabled automatically when the `java-gradle-plugin` is ap
 
 Turning on stricter validation has two effects:
 
-. Cacheability checks fire on _every_ task and artifact transform, not only on ones marked `@CacheableTask` or `@CacheableTransform`.
+. Cacheability checks fire on _every_ task and artifact transform, not only on ones marked `@CacheableTask` or `@CacheableTransform`, and on every `TransformParameters` type.
 For example, <<#missing_normalization_annotation,`missing_normalization_annotation`>> is reported for any file input whose normalization strategy is not declared, regardless of whether the work is cacheable.
 . Every task and transform must state its caching intent explicitly.
 See <<#disable_caching_by_default,`disable_caching_by_default`>>.

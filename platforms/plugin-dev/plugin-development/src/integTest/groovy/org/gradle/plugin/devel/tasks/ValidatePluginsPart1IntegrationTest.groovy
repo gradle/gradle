@@ -170,9 +170,9 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         """
 
         expect:
-        expectStricterValidationDeprecation("Type 'MyTask' property 'dirProp' is annotated with @InputDirectory but missing a normalization strategy. Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
-        expectStricterValidationDeprecation("Type 'MyTask' property 'fileProp' is annotated with @InputFile but missing a normalization strategy. Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
-        expectStricterValidationDeprecation("Type 'MyTask' property 'filesProp' is annotated with @InputFiles but missing a normalization strategy. Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
+        expectMissingNormalizationDeprecation("MyTask", "dirProp", "InputDirectory")
+        expectMissingNormalizationDeprecation("MyTask", "fileProp", "InputFile")
+        expectMissingNormalizationDeprecation("MyTask", "filesProp", "InputFiles")
         assertValidationSucceeds()
 
         when:
@@ -771,13 +771,151 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
         """
 
         expect:
-        expectStricterValidationDeprecation("Type 'MyTask' property 'fileProp' is annotated with @InputFile but missing a normalization strategy. Reason: If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly")
+        expectMissingNormalizationDeprecation("MyTask", "fileProp", "InputFile")
         assertValidationSucceeds()
 
         and:
         verifyAll(receivedProblem(0)) {
             severity == Severity.WARNING
             fqid == 'Gradle:Deprecation:Missing normalization'
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "deprecates missing normalization on a transform without stricter validation"() {
+        javaFile("src/main/java/MyTransformAction.java", """
+            import org.gradle.api.artifacts.transform.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.provider.*;
+            import org.gradle.work.*;
+
+            @DisableCachingByDefault(because = "test transform")
+            public abstract class MyTransformAction implements TransformAction<TransformParameters.None> {
+                @InputArtifact
+                public abstract Provider<FileSystemLocation> getInput();
+            }
+        """)
+
+        expect:
+        expectMissingNormalizationDeprecation("MyTransformAction", "input", "InputArtifact")
+        assertValidationSucceeds()
+
+        and:
+        verifyAll(receivedProblem(0)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Missing normalization'
+            contextualLabel.startsWith("Type 'MyTransformAction' property 'input' is annotated with @InputArtifact but missing a normalization strategy.")
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "deprecates missing normalization on nested properties and transform parameters without stricter validation"() {
+        javaFile("src/main/java/NestedBean.java", """
+            import org.gradle.api.file.*;
+            import org.gradle.api.tasks.*;
+
+            public interface NestedBean {
+                @InputFile
+                RegularFileProperty getFileProp();
+            }
+        """)
+        javaFile("src/main/java/MyTransformParameters.java", """
+            import org.gradle.api.artifacts.transform.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.tasks.*;
+
+            public interface MyTransformParameters extends TransformParameters {
+                @InputFile
+                RegularFileProperty getFileProp();
+            }
+        """)
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.tasks.*;
+            import org.gradle.work.*;
+
+            @DisableCachingByDefault(because = "test task")
+            public abstract class MyTask extends DefaultTask {
+                @Nested
+                public abstract NestedBean getNested();
+            }
+        """
+
+        expect:
+        expectMissingNormalizationDeprecation("MyTask", "nested.fileProp", "InputFile")
+        expectMissingNormalizationDeprecation("MyTransformParameters", "fileProp", "InputFile")
+        assertValidationSucceeds()
+
+        and:
+        verifyAll(receivedProblem(0)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Missing normalization'
+            contextualLabel.startsWith("Type 'MyTask' property 'nested.fileProp' is annotated with @InputFile but missing a normalization strategy.")
+        }
+        verifyAll(receivedProblem(1)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Missing normalization'
+            contextualLabel.startsWith("Type 'MyTransformParameters' property 'fileProp' is annotated with @InputFile but missing a normalization strategy.")
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "missing normalization on a cacheable task is an error and emits no deprecation"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.tasks.*;
+
+            @CacheableTask
+            public abstract class MyTask extends DefaultTask {
+                @InputFile
+                public abstract RegularFileProperty getFileProp();
+            }
+        """
+
+        expect:
+        assertValidationFailsWith(1)
+
+        and:
+        verifyAll(receivedProblem) {
+            severity == Severity.ERROR
+            fqid == 'Gradle:Plugin Validation:Missing normalization'
+            contextualLabel == "Type 'MyTask' property 'fileProp' is annotated with @InputFile but missing a normalization strategy"
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/22600")
+    def "emits stricter validation deprecations when validation fails with other errors"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.file.*;
+            import org.gradle.api.tasks.*;
+
+            @CacheableTask
+            public abstract class MyTask extends DefaultTask {
+                @InputFile
+                public abstract RegularFileProperty getFileProp();
+            }
+        """
+        javaFile("src/main/java/OtherTask.java", """
+            import org.gradle.api.*;
+
+            public abstract class OtherTask extends DefaultTask {
+            }
+        """)
+
+        expect:
+        expectStricterValidationDeprecation("Type 'OtherTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault. Reason: The task author should make clear why a task is not cacheable")
+        assertValidationFailsWith(1)
+
+        and:
+        verifyAll(receivedProblem(0)) {
+            severity == Severity.WARNING
+            fqid == 'Gradle:Deprecation:Not cacheable without reason'
+        }
+        verifyAll(receivedProblem(1)) {
+            severity == Severity.ERROR
+            fqid == 'Gradle:Plugin Validation:Missing normalization'
         }
     }
 

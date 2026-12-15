@@ -349,7 +349,7 @@ To replace the `platforms` extension, migrate to the current component model, wh
 
 The `validatePlugins` task reports two problems only when <<validation_problems.adoc#stricter_validation,stricter validation>> is enabled:
 
-* <<validation_problems.adoc#missing_normalization_annotation,a file input without a normalization strategy>> on a task or artifact transform that is not cacheable,
+* <<validation_problems.adoc#missing_normalization_annotation,a file input without a normalization strategy>> on a task or artifact transform that is not cacheable, or on any `TransformParameters` type,
 * <<validation_problems.adoc#disable_caching_by_default,a task or artifact transform that does not state whether it is cacheable>>.
 
 Gradle 9.10.0 emits a deprecation warning for each of these problems when stricter validation is disabled.
