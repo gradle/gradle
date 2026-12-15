@@ -59,24 +59,4 @@ class CreateStartScriptsTest extends AbstractProjectBuilderSpec {
         then:
         task.optsEnvironmentVar == 'APP_OPTS'
     }
-
-    def exitEnvironmentVariableNameDefaultsToApplicationName() {
-        when:
-        task.applicationName = null
-
-        then:
-        task.exitEnvironmentVar == null
-
-        when:
-        task.applicationName = "myApp"
-
-        then:
-        task.exitEnvironmentVar == 'MY_APP_EXIT_CONSOLE'
-
-        when:
-        task.exitEnvironmentVar = 'APP_EXIT'
-
-        then:
-        task.exitEnvironmentVar == 'APP_EXIT'
-    }
 }

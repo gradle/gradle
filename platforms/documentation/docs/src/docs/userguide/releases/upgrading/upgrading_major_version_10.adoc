@@ -340,3 +340,16 @@ Gradle 10.0.0 removes the `DependencyFactory.create(Project)` method, which was 
 
 Use link:{javadocPath}/org/gradle/api/artifacts/dsl/DependencyFactory.html#createProjectDependency(java.lang.String)[`DependencyFactory.createProjectDependency(String)`] with the path of the project instead.
 To depend on the current project, use link:{javadocPath}/org/gradle/api/artifacts/dsl/DependencyFactory.html#createProjectDependency()[`DependencyFactory.createProjectDependency()`].
+
+[[removal_of_exit_environment_var]]
+=== Removal of `exitEnvironmentVar` on `CreateStartScripts`
+
+Gradle 10.0.0 removes `CreateStartScripts.getExitEnvironmentVar()` and `CreateStartScripts.setExitEnvironmentVar(String)`, which were <<upgrading_version_9.adoc#deprecate_exit_environment_var,deprecated in Gradle 9.5.0>>.
+The default Windows start script has not used an exit environment variable since that release.
+
+Remove any `exitEnvironmentVar` configuration from your `CreateStartScripts` tasks.
+
+Custom start script templates that reference `exitEnvironmentVar` still work in Gradle 10, but you can no longer configure the variable name.
+Gradle derives it from the application name, for example `MY_APP_EXIT_CONSOLE` for an application named `myApp`.
+The template variable will be deprecated in a future release.
+If your template uses it, write the environment variable name directly in the template instead.

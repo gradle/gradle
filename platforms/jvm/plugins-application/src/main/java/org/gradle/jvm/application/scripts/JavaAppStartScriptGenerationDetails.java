@@ -48,7 +48,10 @@ public interface JavaAppStartScriptGenerationDetails {
     String getOptsEnvironmentVar();
 
     /**
-     * The environment variable to use to control exit value (windows only)
+     * The name of an environment variable for custom templates to use to control the exit value (Windows only).
+     * It is derived from the application name, for example {@code MY_APP_EXIT_CONSOLE} for an application named {@code myApp}.
+     * The default start scripts don't use it.
+     *
      * @since 2.4
      */
     String getExitEnvironmentVar();
