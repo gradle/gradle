@@ -128,6 +128,7 @@ dependencies {
     testImplementation(testLibs.archunit)
     testImplementation(libs.kotlinxCoroutinesJvm)
     testImplementation(testLibs.awaitility)
+    testImplementation(testLibs.kotlinTestJunit)
 
     integTestImplementation(projects.buildOption) {
         because("KotlinSettingsScriptIntegrationTest makes uses of FeatureFlag")

@@ -18,9 +18,9 @@ package org.gradle.plugins.ide.eclipse
 
 import groovy.xml.XmlParser
 import groovy.xml.XmlUtil
-import org.custommonkey.xmlunit.XMLUnit
 import org.gradle.plugins.ide.fixtures.IdeProjectFixture
 import org.gradle.test.fixtures.file.TestFile
+import org.xmlunit.builder.DiffBuilder
 
 class EclipseProjectFixture extends IdeProjectFixture {
     private final Node project
@@ -55,13 +55,8 @@ class EclipseProjectFixture extends IdeProjectFixture {
 
     void assertHasResourceFilterXml(String expectedFilteredResourcesXml) {
         def actualFilteredResourcesXml = XmlUtil.serialize(this.project.filteredResources[0])
-        def xmlUnitIgnoreWhitespaceOriginal = XMLUnit.getIgnoreWhitespace()
-        XMLUnit.setIgnoreWhitespace(true)
-        try {
-            assert XMLUnit.compareXML(expectedFilteredResourcesXml, actualFilteredResourcesXml).similar()
-        } finally {
-            XMLUnit.setIgnoreWhitespace(xmlUnitIgnoreWhitespaceOriginal)
-        }
+        assert !DiffBuilder.compare(expectedFilteredResourcesXml).withTest(actualFilteredResourcesXml)
+            .ignoreWhitespace().checkForSimilar().build().hasDifferences()
     }
 
     void assertHasJavaFacetNatures() {

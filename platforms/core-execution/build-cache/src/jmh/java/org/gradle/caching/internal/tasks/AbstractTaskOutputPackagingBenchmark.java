@@ -51,7 +51,6 @@ public abstract class AbstractTaskOutputPackagingBenchmark {
         .put("tar.snappy.large", new SnappyPacker(new CommonsTarPacker(64)))
         .put("tar", new CommonsTarPacker(4))
         .put("tar.commons", new CommonsTarPacker(4))
-        .put("tar.jtar", new JTarPacker(4))
         .put("tar.small", new CommonsTarPacker(2))
         .put("tar.large", new CommonsTarPacker(64))
         .put("tar.gz", new GzipPacker(new CommonsTarPacker(4)))

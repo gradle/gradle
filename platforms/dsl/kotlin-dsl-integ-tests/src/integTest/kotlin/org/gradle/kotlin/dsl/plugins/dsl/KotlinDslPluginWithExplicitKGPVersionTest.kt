@@ -16,12 +16,12 @@
 
 package org.gradle.kotlin.dsl.plugins.dsl
 
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
 import org.gradle.kotlin.dsl.embeddedKotlinVersion
@@ -185,27 +185,29 @@ class KotlinDslPluginWithExplicitKGPVersionTest(
         fun start() {
             server.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
-                    val path = request.path ?: return MockResponse().setResponseCode(HTTP_NOT_FOUND)
+                    val path = request.target
                     if (!path.contains(syntheticVersion)) {
-                        return MockResponse().setResponseCode(HTTP_NOT_FOUND)
+                        return MockResponse(code = HTTP_NOT_FOUND)
                     }
 
                     val upstreamPath = path.replace(syntheticVersion, realVersion)
                     val upstreamUrl = "$upstreamBaseUrl$upstreamPath"
-                    val rewriter = selectRewriter(path) ?: return MockResponse()
-                        .setResponseCode(HTTP_MOVED_TEMP)
+                    val rewriter = selectRewriter(path) ?: return MockResponse.Builder()
+                        .code(HTTP_MOVED_TEMP)
                         .setHeader("Location", upstreamUrl)
+                        .build()
 
                     return try {
                         val rewritten = rewriter(String(fetchFromUpstream(upstreamUrl)))
-                        val base = MockResponse().setResponseCode(HTTP_OK)
+                        val base = MockResponse.Builder().code(HTTP_OK)
                         if (request.method == "HEAD") {
                             base.setHeader("Content-Length", rewritten.toByteArray(Charsets.UTF_8).size.toString())
                         } else {
-                            base.setBody(rewritten)
+                            base.body(rewritten)
                         }
+                        base.build()
                     } catch (_: Exception) {
-                        MockResponse().setResponseCode(HTTP_NOT_FOUND)
+                        MockResponse(code = HTTP_NOT_FOUND)
                     }
                 }
             }
@@ -213,7 +215,7 @@ class KotlinDslPluginWithExplicitKGPVersionTest(
         }
 
         override fun close() {
-            server.shutdown()
+            server.close()
         }
 
         private fun selectRewriter(path: String): ((String) -> String)? {
@@ -246,7 +248,7 @@ class KotlinDslPluginWithExplicitKGPVersionTest(
                 Request.Builder().url(url).build()
             ).execute().use { response ->
                 if (!response.isSuccessful) throw Exception("HTTP ${response.code}")
-                response.body?.bytes() ?: throw Exception("Empty body")
+                response.body.bytes()
             }
         }
     }
