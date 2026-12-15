@@ -74,7 +74,7 @@ public interface DeprecatableConfiguration extends Configuration {
             DeprecationLogger.deprecateConfiguration(getName())
                 .forConsumption()
                 .willBecomeAnErrorInNextMajorGradleVersion()
-                .withUserManual("declaring_dependencies", "sec:deprecated-configurations")
+                .withUserManual("declaring_configurations", "sec:deprecated-configurations")
                 .nagUser();
         }
     }
@@ -88,7 +88,7 @@ public interface DeprecatableConfiguration extends Configuration {
                 .forResolution()
                 .replaceWith(getResolutionAlternatives())
                 .willBecomeAnErrorInNextMajorGradleVersion()
-                .withUserManual("declaring_dependencies", "sec:deprecated-configurations")
+                .withUserManual("declaring_configurations", "sec:deprecated-configurations")
                 .nagUser();
         }
     }

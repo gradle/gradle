@@ -61,7 +61,7 @@ To declare dependencies in your project, you can use or create *declarable confi
 
 These configurations help organize and categorize dependencies for different parts of the project.
 
-The following shows three different APIs available to create a declarable configuration called `implementation`:
+The following shows three APIs for creating a declarable configuration:
 
 ====
 include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/attributeMatching/kotlin",files="build.gradle.kts[tags=declarable-configuration]"]
@@ -123,14 +123,15 @@ include::sample[dir="snippets/reference/dependency-management/declaring-dependen
 ====
 
 The `dependencies` block accepts dependencies only for declarable configurations, such as those created with `dependencyScope()` or those created with older APIs and `canBeDeclared = true`.
-Dependencies may not be declared against resolvable or consumable configurations using the `dependencies` block.
+Dependencies may not be declared against resolvable or consumable configurations in the `dependencies` block.
+Declaring a dependency `Provider` is permitted but is deprecated and will fail in Gradle 10.
 
 ====
 include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/declaringConfigurations-addingDependencies/kotlin",files="build.gradle.kts[tags=declare-dependencies]"]
 include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/declaringConfigurations-addingDependencies/groovy",files="build.gradle[tags=declare-dependencies]"]
 ====
 
-When plugins need to resolve dependencies that are not directly declared by the user, they may add dependencies directly on resolvable or consumable configurations.
+When plugins need to resolve dependencies that are not directly declared by the user, they may add dependencies directly to resolvable or consumable configurations.
 
 ====
 include::sample[dir="snippets/reference/dependency-management/declaring-dependencies/declaringConfigurations-addingDependencies/kotlin/build-logic/src/main/kotlin",files="my.tool.gradle.kts[tags=wiring]"]

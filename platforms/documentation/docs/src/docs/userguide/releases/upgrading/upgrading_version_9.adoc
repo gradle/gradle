@@ -333,8 +333,8 @@ To prepare for Gradle 10, choose one of these options:
 ==== Deprecation of declaring dependency providers against non-declarable configurations
 
 Starting in Gradle 10, the `dependencies` block will no longer permit adding providers to non-declarable configurations.
-The `dependencies` block will only support adding dependencies to dependency scope configurations, and configurations created with `create` where `isCanBeDeclared` has not been disabled.
-Adding providers to consumable and resolvable configurations via the dependencies block was never intentionally allowed and adding non-provider dependencies to these configurations is already forbidden.
+The `dependencies` block will only support adding dependencies to dependency scope configurations, and configurations where `canBeDeclared` is `true`.
+Adding providers to consumable and resolvable configurations via the `dependencies` block was never intentionally allowed, and adding non-provider dependencies to these configurations is already forbidden.
 
 The following code will become an error in Gradle 10:
 
@@ -369,7 +369,9 @@ configurations.resolvable("tool") {
 }
 ----
 
-Build scripts should continue to use the `dependencies` block, and plugins should provide dependencyScope configurations for users to declare their dependencies on.
+In Kotlin DSL scripts, the accessors for these configurations are also deprecated and produce a compile-time warning.
+
+Build scripts should continue to use the `dependencies` block, and plugins should provide dependency scope configurations for users to declare their dependencies on.
 
 [[deprecated_software_model_types_9_10]]
 ==== Deprecation of more software model types

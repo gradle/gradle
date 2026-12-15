@@ -316,8 +316,8 @@ configurations.resolvable("toolClasspath") {
 ```
 
 The `dependencies` block continues to only permit dependency declarations for dependency scope configurations and for configurations with `isCanBeDeclared` enabled.
-Plugin authors should continue to encourage users to declare their dependencies via the dependencies block by defining appropriate dependency scope configurations.
-Adding dependencies directly to resolvable or consumable configurations should be restricted to scenarios where user-configuration is limited.
+Plugin authors should continue to encourage users to declare their dependencies via the `dependencies` block by defining appropriate dependency scope configurations.
+Adding dependencies directly to resolvable or consumable configurations should be restricted to scenarios where user configuration is limited.
 See the [Adding dependencies to configurations](userguide/declaring_configurations.html#sec:adding-dependencies-to-configurations) section in the Gradle User Manual for more details.
 
 ### Platform and toolchain management

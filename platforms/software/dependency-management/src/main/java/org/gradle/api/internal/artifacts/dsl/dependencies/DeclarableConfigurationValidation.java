@@ -88,7 +88,7 @@ final class DeclarableConfigurationValidation {
                     .forDependencyDeclaration()
                     .replaceWith(deprecatableConf.getDeclarationAlternatives())
                     .willBecomeAnErrorInNextMajorGradleVersion()
-                    .withUserManual("declaring_dependencies", "sec:deprecated-configurations")
+                    .withUserManual("declaring_configurations", "sec:deprecated-configurations")
                     .nagUser();
             }
         }
