@@ -337,7 +337,7 @@ Gradle 9.10.0 also deprecates the following types, which only the software model
 
 * link:{javadocPath}/org/gradle/api/artifacts/component/LibraryComponentSelector.html[`LibraryComponentSelector`]
 * link:{javadocPath}/org/gradle/api/artifacts/component/LibraryBinaryIdentifier.html[`LibraryBinaryIdentifier`]
-* link:{javadocPath}/org/gradle/platform/base/PlatformContainer.html[`PlatformContainer`], the type of the `platforms` extension that the software model plugins add
+* `PlatformContainer`, the type of the `platforms` extension that the software model plugins add
 
 Gradle does not use `LibraryComponentSelector` or `LibraryBinaryIdentifier` in dependency resolution results.
 If your build or plugin checks for either type, remove that check.
