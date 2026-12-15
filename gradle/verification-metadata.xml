@@ -239,7 +239,6 @@
          </trusted-key>
          <trusted-key id="4D1BFCE663EFFA892F8780BD606B8F312E075E63" group="io.smallrye.common"/>
          <trusted-key id="4DB1A49729B053CAF015CEE9A6ADFC93EF34893E" group="org.hamcrest"/>
-         <trusted-key id="4F042BC8FB0B8F08D31D949A7DAB2C1BDF8B7D84" group="org.kamranzafar" name="jtar"/>
          <trusted-key id="4F7E32D440EF90A83011A8FC6425559C47CC79C4">
             <trusting group="com.sun.mail"/>
             <trusting group="javax.activation"/>
