@@ -70,7 +70,6 @@ if (project.name != "gradle-kotlin-dsl-accessors" && project.name != "test" /* r
         testFixturesImplementation(libs.findLibrary("groovy").get())
         testFixturesImplementation(testLibs.findLibrary("spock").get())
         testFixturesRuntimeOnly(testLibs.findLibrary("bytebuddy").get())
-        testFixturesRuntimeOnly(testLibs.findLibrary("cglib").get())
     }
 }
 

@@ -52,7 +52,6 @@ val core = platform("core") {
         subproject("build-state")
         subproject("classpath")
         subproject("classloaders")
-        subproject("cli")
         subproject("client-services")
         subproject("collections")
         subproject("concurrent")
@@ -65,7 +64,6 @@ val core = platform("core") {
         subproject("file-temp")
         subproject("files")
         subproject("functional")
-        subproject("gradle-cli-main")
         subproject("gradle-cli")
         subproject("groovy-loader")
         subproject("installation-beacon")
@@ -97,6 +95,8 @@ val core = platform("core") {
 
     // Entry Points Module
     module("entry-points") {
+        subproject("cli")
+        subproject("gradle-cli-main")
         subproject("gradle-cli-options")
         subproject("tooling-api-provider")
         subproject("wrapper-main")

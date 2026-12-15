@@ -17,10 +17,6 @@
 package org.gradle.plugins.ide.idea
 
 import groovy.xml.XmlSlurper
-import junit.framework.AssertionFailedError
-import org.custommonkey.xmlunit.Diff
-import org.custommonkey.xmlunit.ElementNameAndAttributeQualifier
-import org.custommonkey.xmlunit.XMLAssert
 import org.gradle.api.internal.artifacts.ivyservice.CacheLayout
 import org.gradle.integtests.fixtures.StableConfigurationCacheDeprecations
 import org.gradle.integtests.fixtures.TestResources
@@ -31,6 +27,10 @@ import org.gradle.test.fixtures.file.TestFile
 import org.junit.ComparisonFailure
 import org.junit.Rule
 import org.junit.Test
+import org.xmlunit.builder.DiffBuilder
+import org.xmlunit.diff.DefaultNodeMatcher
+import org.xmlunit.diff.Diff
+import org.xmlunit.diff.ElementSelectors
 
 import java.util.regex.Pattern
 
@@ -499,15 +499,15 @@ class IdeaIntegrationTest extends AbstractIdeIntegrationTest implements StableCo
         def pattern = Pattern.compile(Pattern.quote(homeDir) + "/caches/${CacheLayout.MODULES.getKey()}/${CacheLayout.FILE_STORE.getKey()}/([^/]+/[^/]+/[^/]+)/[a-z0-9]+/")
         def actualXml = actualFile.text.replaceAll(pattern, '@CACHE_DIR@/$1/@SHA1@/')
 
-        Diff diff = new Diff(expectedXml, actualXml)
-        diff.overrideElementQualifier(new ElementNameAndAttributeQualifier())
-        try {
-            XMLAssert.assertXMLEqual(diff, true)
-        } catch (AssertionFailedError error) {
+        Diff diff = DiffBuilder.compare(expectedXml).withTest(actualXml)
+            .withNodeMatcher(new DefaultNodeMatcher(ElementSelectors.byNameAndAllAttributes))
+            .checkForSimilar()
+            .build()
+        if (diff.hasDifferences()) {
             println "EXPECTED:\n${expectedXml}"
             println "ACTUAL:\n${actualXml}"
             throw new ComparisonFailure("Comparison failure: expected: $expectedFile, actual: $actualFile"
-                + "\nUnexpected content for generated actualFile: ${error.message}", expectedXml, actualXml).initCause(error)
+                + "\nUnexpected content for generated actualFile: ${diff}", expectedXml, actualXml)
         }
     }
 
