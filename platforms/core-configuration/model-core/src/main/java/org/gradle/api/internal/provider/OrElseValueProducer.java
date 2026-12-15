@@ -57,17 +57,19 @@ class OrElseValueProducer implements ValueSupplier.ValueProducer {
 
     @Override
     public void visitDependencies(TaskDependencyResolveContext context) {
-        if (!isKnown()) {
+        boolean leftKnown = leftProducer.isKnown();
+        boolean rightKnown = rightProducer.isKnown();
+        if (!leftKnown && !rightKnown) {
             return;
         }
         try (EvaluationScopeContext ignored = EvaluationContext.current().open(owner)) {
             if (mayHaveValue(left)) {
-                if (leftProducer.isKnown()) {
+                if (leftKnown) {
                     leftProducer.visitDependencies(context);
                 }
                 return;
             }
-            if (right != null && rightProducer.isKnown() && mayHaveValue(right)) {
+            if (right != null && rightKnown && mayHaveValue(right)) {
                 rightProducer.visitDependencies(context);
             }
         }
@@ -75,17 +77,19 @@ class OrElseValueProducer implements ValueSupplier.ValueProducer {
 
     @Override
     public void visitGuardedDependencies(TaskDependencyResolveContext context) {
-        if (!isKnown()) {
+        boolean leftKnown = leftProducer.isKnown();
+        boolean rightKnown = rightProducer.isKnown();
+        if (!leftKnown && !rightKnown) {
             return;
         }
         try (EvaluationScopeContext ignored = EvaluationContext.current().open(owner)) {
             if (mayHaveValue(left)) {
-                if (leftProducer.isKnown()) {
+                if (leftKnown) {
                     leftProducer.visitGuardedDependencies(context);
                 }
                 return;
             }
-            if (right != null && rightProducer.isKnown() && mayHaveValue(right)) {
+            if (right != null && rightKnown && mayHaveValue(right)) {
                 rightProducer.visitGuardedDependencies(context);
             }
         }
