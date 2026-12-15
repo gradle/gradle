@@ -48,6 +48,7 @@ import org.gradle.internal.instantiation.ClassGenerationException;
 import org.gradle.internal.instantiation.InjectAnnotationHandler;
 import org.gradle.internal.instantiation.InstanceGenerator;
 import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler;
+import org.gradle.internal.instrumentation.api.annotations.TransientParameter;
 import org.gradle.internal.logging.text.TreeFormatter;
 import org.gradle.internal.metaobject.AbstractDynamicObject;
 import org.gradle.internal.metaobject.BeanDynamicObject;
@@ -1274,8 +1275,9 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
 
         @Override
         public void applyManagedStateToProperty(PropertyMetadata property) {
-            // GENERATE private <type> <property-field-name>;
-            addField(ACC_PRIVATE, propFieldName(property), property.getType());
+            // GENERATE private [transient] <type> <property-field-name>;
+            int access = property.hasAnnotation(TransientParameter.class) ? ACC_PRIVATE | ACC_TRANSIENT : ACC_PRIVATE;
+            addField(access, propFieldName(property), property.getType());
         }
 
         @Override

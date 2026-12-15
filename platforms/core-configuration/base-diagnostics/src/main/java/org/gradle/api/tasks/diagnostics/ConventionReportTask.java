@@ -16,30 +16,30 @@
 
 package org.gradle.api.tasks.diagnostics;
 
+import org.gradle.api.Incubating;
 import org.gradle.api.Project;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.RegularFile;
 import org.gradle.api.internal.ConventionTask;
+import org.gradle.api.internal.provider.EagerPropertySupport;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.diagnostics.internal.ReportGenerator;
 import org.gradle.api.tasks.diagnostics.internal.ReportRenderer;
 import org.gradle.initialization.BuildClientMetaData;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.logging.ConsoleRenderer;
 import org.gradle.internal.logging.text.StyledTextOutputFactory;
-import org.gradle.internal.serialization.Transient;
 import org.gradle.work.DisableCachingByDefault;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
-import java.util.HashSet;
 import java.util.Set;
 
 import static java.util.Collections.singleton;
-import static java.util.Objects.requireNonNull;
-import static org.gradle.internal.serialization.Transient.varOf;
 
 /**
  * The base class for all project based report tasks with custom task actions.
@@ -49,9 +49,6 @@ import static org.gradle.internal.serialization.Transient.varOf;
 @SuppressWarnings("this-escape")
 @DisableCachingByDefault(because = "Abstract super-class, not to be instantiated directly")
 public abstract class ConventionReportTask extends ConventionTask {
-    // todo annotate as required
-    private final Transient.Var<Set<Project>> projects = varOf(new HashSet<>(singleton(getProject())));
-    private File outputFile;
 
     /**
      * Returns the project report directory.
@@ -64,7 +61,9 @@ public abstract class ConventionReportTask extends ConventionTask {
      * @since 7.1
      */
     @Internal
-    public abstract DirectoryProperty getProjectReportDirectory();
+    public DirectoryProperty getProjectReportDirectory() {
+        return getParameters().getProjectReportDirectory();
+    }
 
     /**
      * Creates a new {@code ConventionReportTask}.
@@ -74,7 +73,17 @@ public abstract class ConventionReportTask extends ConventionTask {
     @SuppressWarnings("this-escape")
     protected ConventionReportTask() {
         doNotTrackState("Uses the whole project state as an input");
+        getParameters().getProjects().convention(singleton(getProject()));
     }
+
+    /**
+     * The configurable state of this task, in its lazy form.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public abstract ConventionReportTaskParameters getParameters();
 
     /**
      * Returns the renderer.
@@ -95,8 +104,10 @@ public abstract class ConventionReportTask extends ConventionTask {
     @Optional
     @OutputFile
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.outputFile")
     public File getOutputFile() {
-        return outputFile;
+        RegularFile outputFile = getParameters().getOutputFile().getOrNull();
+        return outputFile == null ? null : outputFile.getAsFile();
     }
 
     /**
@@ -106,7 +117,11 @@ public abstract class ConventionReportTask extends ConventionTask {
      * @since 6.9
      */
     public void setOutputFile(@Nullable File outputFile) {
-        this.outputFile = outputFile;
+        if (outputFile == null) {
+            EagerPropertySupport.setEager(getParameters().getOutputFile(), null);
+        } else {
+            getParameters().getOutputFile().set(outputFile);
+        }
     }
 
     /**
@@ -119,8 +134,9 @@ public abstract class ConventionReportTask extends ConventionTask {
     @Internal
     // TODO:LPTR Have the paths of the projects serve as @Input maybe?
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.projects")
     public Set<Project> getProjects() {
-        return requireNonNull(projects.get());
+        return EagerPropertySupport.conventionKeepingView(getParameters().getProjects());
     }
 
     /**
@@ -130,7 +146,7 @@ public abstract class ConventionReportTask extends ConventionTask {
      * @since 6.9
      */
     public void setProjects(Set<Project> projects) {
-        this.projects.set(projects);
+        EagerPropertySupport.setEager(getParameters().getProjects(), projects);
     }
 
     ReportGenerator reportGenerator() {
