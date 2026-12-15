@@ -431,9 +431,6 @@ For a lazy alternative, use `withType().configureEach()`.
 | link:{javadocPath}/org/gradle/api/DomainObjectCollection.html#whenObjectAdded(org.gradle.api.Action)[`DomainObjectCollection.whenObjectAdded()`]
 | Use `configureEach()` instead.
 
-| link:{javadocPath}/org/gradle/api/NamedDomainObjectSet.html#findAll(groovy.lang.Closure)[NamedDomainObjectSet.findAll()]
-| Avoid calling this method. `matching()` and `configureEach()` are more appropriate in most cases.
-
 | link:{javadocPath}/org/gradle/api/NamedDomainObjectCollection.html#findByName(java.lang.String)[NamedDomainObjectCollection.findByName()]
 | Do not use. `named()` is the closest equivalent, but will fail if the task does not exist.
 
