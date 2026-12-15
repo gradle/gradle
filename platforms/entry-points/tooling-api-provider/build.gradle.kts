@@ -21,26 +21,50 @@ plugins {
 description = "The Tooling API provider implementation (the version-specific part that is loaded into the client)"
 
 dependencies {
+    api(projects.loggingApi)
     api(projects.toolingApi)
 
     implementation(projects.baseServices)
     implementation(projects.buildDiscovery)
+    implementation(projects.buildDiscoveryImpl)
+    implementation(projects.buildOption)
     implementation(projects.buildProcessServices)
     implementation(projects.buildState)
+    implementation(projects.classloaders)
+    implementation(projects.cli)
+    implementation(projects.clientServices)
+    implementation(projects.concurrent)
     implementation(projects.core)
     implementation(projects.daemonMessaging)
+    implementation(projects.daemonProtocol)
+    implementation(projects.daemonServices)
+    implementation(projects.fileCollections)
+    implementation(projects.hashing)
     implementation(projects.instrumentationAgentServices)
+    implementation(projects.io)
+    implementation(projects.jvmServices)
     implementation(projects.launcher)
     implementation(projects.logging)
+    implementation(projects.messaging)
+    implementation(projects.modelCore)
     implementation(projects.native)
+    implementation(projects.processServicesBase)
+    implementation(projects.serialization)
     implementation(projects.serviceLookup)
     implementation(projects.serviceProvider)
     implementation(projects.serviceRegistryBuilder)
+    implementation(projects.snapshots)
+    implementation(projects.startParameter)
     implementation(projects.stdlibJavaExtensions)
 
+    implementation(libs.guava)
     implementation(libs.slf4jApi)
 
     compileOnly(libs.jspecify)
+
+    testImplementation(testFixtures(projects.core))
+    testImplementation(testFixtures(projects.logging))
+    testImplementation(testFixtures(projects.toolingApi))
 }
 
 gradleModule {

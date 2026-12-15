@@ -26,7 +26,7 @@ import java.util.List;
 /**
  * Listener that will collect failures from the delegate listener and rethrow them in the right moment of the build.
  */
-public class FailsafePhasedActionResultListener implements PhasedActionResultListener {
+class FailsafePhasedActionResultListener implements PhasedActionResultListener {
     private final PhasedActionResultListener delegate;
     private final List<Throwable> listenerFailures = new ArrayList<Throwable>();
 

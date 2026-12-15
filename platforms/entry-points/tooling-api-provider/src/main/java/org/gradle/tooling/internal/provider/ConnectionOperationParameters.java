@@ -21,7 +21,7 @@ import org.gradle.tooling.internal.provider.connection.ProviderOperationParamete
 
 import java.util.Map;
 
-public class ConnectionOperationParameters {
+class ConnectionOperationParameters {
     private final DaemonParameters daemonParameters;
     private final Map<String, String> tapiSystemProperties;
     private final ProviderOperationParameters operationParameters;
