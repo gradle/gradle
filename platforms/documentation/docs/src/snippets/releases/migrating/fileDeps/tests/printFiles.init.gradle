@@ -1,4 +1,4 @@
-gradle.beforeProject { project ->
+gradle.afterProject { project ->
     def files = project.fileTree('build').include(project.property('pattern'))
     project.tasks.withType(Copy).configureEach {
         doLast {
