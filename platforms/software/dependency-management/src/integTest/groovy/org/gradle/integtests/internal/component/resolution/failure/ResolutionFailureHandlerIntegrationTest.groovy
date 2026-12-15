@@ -306,6 +306,31 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         }
     }
 
+    def 'demonstrate incompatible requested configuration failure due to usage'() {
+        incompatibleUsageRequestedConfiguration.prepare()
+
+        expect:
+        assertResolutionFailsAsExpected(incompatibleUsageRequestedConfiguration)
+
+        and: "Has error output"
+        assertFailureDescriptionCorrect()
+        failure.assertHasCause("Could not resolve all dependencies for configuration ':resolveMe'.")
+        failure.assertHasCause("Could not resolve root project 'example'.")
+        failure.assertHasCause("Configuration 'apiElements' in root project 'example' was requested by name, but its usage is not compatible with the consumer. The configuration declares org.gradle.usage=java-api and the consumer needed org.gradle.usage=java-runtime.")
+
+        and: "Helpful resolutions are provided"
+        failure.assertHasResolution("Remove the explicit configuration 'apiElements' from the dependency on root project 'example' to let Gradle select a variant with a compatible usage.")
+        failure.assertHasResolution("Request a different configuration of root project 'example' that declares a usage compatible with 'java-runtime'.")
+        assertSuggestsReviewingAlgorithm()
+        assertSuggestsViewingDocs("Incompatible variant errors are explained in more detail at https://docs.gradle.org/${GradleVersion.current().version}/userguide/variant_aware_resolution.html#sec:step_6_failure_condition.")
+
+        and: "Problems are reported"
+        verifyAll(receivedProblem(0)) {
+            fqid == 'Dependencies:Graph Resolution:Configuration selected by name is not compatible'
+            additionalData.asMap == [requestTarget: "apiElements"]
+        }
+    }
+
     def "demonstrate no variants exist"() {
         noGraphVariantsExistForProject.prepare()
 
@@ -710,6 +735,7 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
     private final Demonstration noGraphVariantsExistForProject = new Demonstration("No variants exist (project dependency)", VariantSelectionByAttributesException.class, NoCompatibleVariantsFailure.class, this.&setupNoGraphVariantsExistFailureForProject)
 
     private final Demonstration incompatibleRequestedConfiguration = new Demonstration("Incompatible requested configuration", VariantSelectionByNameException.class, ConfigurationNotCompatibleFailure.class, this.&setupConfigurationNotCompatibleFailureForProject)
+    private final Demonstration incompatibleUsageRequestedConfiguration = new Demonstration("Incompatible requested configuration (usage)", VariantSelectionByNameException.class, ConfigurationNotCompatibleFailure.class, this.&setupConfigurationNotCompatibleFailureDueToUsageForProject)
     private final Demonstration configurationNotFound = new Demonstration("Configuration not found", VariantSelectionByNameException.class, ConfigurationDoesNotExistFailure.class, this.&setupConfigurationNotFound)
 
     private final Demonstration noMatchingArtifactVariants = new Demonstration("No matching artifact variants", ArtifactSelectionException.class, NoCompatibleArtifactFailure.class, this.&setupNoMatchingArtifactVariantsFailureForProject)
@@ -730,6 +756,7 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         noGraphVariantsExistForProject,
 
         incompatibleRequestedConfiguration,
+        incompatibleUsageRequestedConfiguration,
         configurationNotFound,
 
         noMatchingArtifactVariants,
@@ -1230,6 +1257,29 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
 
             dependencies {
                 add("defaultDependencies", project(":", "mismatch"))
+            }
+
+            ${forceConsumerResolution()}
+        """
+    }
+
+    private void setupConfigurationNotCompatibleFailureDueToUsageForProject() {
+        buildKotlinFile << """
+            plugins {
+                id("java-library")
+            }
+
+            configurations {
+                dependencyScope("defaultDependencies")
+
+                resolvable("resolveMe") {
+                    extendsFrom(configurations.getByName("defaultDependencies"))
+                    attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage::class.java, Usage.JAVA_RUNTIME))
+                }
+            }
+
+            dependencies {
+                add("defaultDependencies", project(":", "apiElements"))
             }
 
             ${forceConsumerResolution()}
