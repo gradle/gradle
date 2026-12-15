@@ -51,7 +51,7 @@ import javax.inject.Inject;
 import java.util.List;
 
 @NullMarked
-public class DefaultDependencyResolutionManagement implements DependencyResolutionManagementInternal {
+public abstract class DefaultDependencyResolutionManagement implements DependencyResolutionManagementInternal {
     private static final DisplayName UNKNOWN_CODE = Describables.of("unknown code");
     private static final Logger LOGGER = Logging.getLogger(DependencyResolutionManagement.class);
 
@@ -121,11 +121,6 @@ public class DefaultDependencyResolutionManagement implements DependencyResoluti
     public RepositoriesModeInternal getConfiguredRepositoriesMode() {
         repositoryMode.finalizeValue();
         return RepositoriesModeInternal.of(repositoryMode.get());
-    }
-
-    @Override
-    public void versionCatalogs(Action<? super MutableVersionCatalogContainer> spec) {
-        spec.execute(versionCatalogs);
     }
 
     @Override

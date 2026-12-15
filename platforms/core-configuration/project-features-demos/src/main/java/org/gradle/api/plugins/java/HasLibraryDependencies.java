@@ -25,7 +25,5 @@ public interface HasLibraryDependencies {
     LibraryDependencies getDependencies();
 
     @HiddenInDefinition
-    default void dependencies(Action<? super LibraryDependencies> action) {
-        action.execute(getDependencies());
-    }
+    void dependencies(Action<? super LibraryDependencies> action);
 }

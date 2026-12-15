@@ -213,11 +213,6 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
         public P getParameters() {
             return parameters;
         }
-
-        @Override
-        public void parameters(Action<? super P> configureAction) {
-            configureAction.execute(parameters);
-        }
     }
 
     public static class ValueSourceProvider<T, P extends ValueSourceParameters> extends AbstractMinimalProvider<T> {
