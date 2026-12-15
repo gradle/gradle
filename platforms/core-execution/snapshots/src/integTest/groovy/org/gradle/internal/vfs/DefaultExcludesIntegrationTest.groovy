@@ -233,6 +233,28 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         "block, remove then add" | "fileSystemDefaultExcludes { remove('**/.gitattributes'); add('**/${EXCLUDED_FILE_NAME}') }"
     }
 
+    def "a removal in the root settings survives an unrelated removal in buildSrc settings"() {
+        file("input/.gitignore") << "some content"
+
+        settingsFile << """
+            fileSystemDefaultExcludes {
+                remove('**/.gitignore')
+            }
+        """
+        file("buildSrc/settings.gradle") << """
+            fileSystemDefaultExcludes {
+                remove('**/.gitattributes')
+            }
+        """
+        file("buildSrc/build.gradle") << ""
+
+        when:
+        run "copyTask"
+        then:
+        executedAndNotSkipped(":copyTask")
+        file("build/output/.gitignore").exists()
+    }
+
     def "settings.fileSystemDefaultExcludes can remove a built-in default exclude"() {
         def defaultExclude = '.gitignore'
         def defaultExcludeFile = file("input/$defaultExclude")

@@ -54,7 +54,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
      * Accumulated additions across every settings script seen this session. Each Settings has its
      * own {@code fileSystemDefaultExcludes} property; the historical DirectoryScanner-based path
      * was process-global, so each script's contribution stacked. Preserve that behavior by
-     * tracking deltas vs the baseline across all scripts and recomputing the resolved set as
+     * tracking each script's additions and removals and recomputing the resolved set as
      * {@code baseline + additions - removals}.
      */
     private final Set<String> accumulatedAdditions = new LinkedHashSet<>();
@@ -140,25 +140,20 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
 
     /**
      * Records the diff between {@code before} and {@code after} into the running accumulators.
-     * A pattern explicitly re-included by a later script is removed from {@code accumulatedRemovals}
-     * so a later script can reverse an earlier script's removal; symmetrically, a pattern explicitly
-     * dropped by a later script is removed from {@code accumulatedAdditions}.
+     * A pattern that a script adds cancels an earlier removal of it, and a pattern that a script
+     * removes cancels an earlier addition of it. A pattern that a script leaves alone changes
+     * nothing, so the removals of earlier scripts stay in effect.
      */
     private void accumulateDelta(Set<String> before, Set<String> after) {
         for (String e : after) {
             if (!before.contains(e)) {
                 accumulatedAdditions.add(e);
-            } else {
-                // A baseline pattern present in `after` means this script wants it kept;
-                // cancel any earlier removal.
                 accumulatedRemovals.remove(e);
             }
         }
         for (String e : before) {
             if (!after.contains(e)) {
                 accumulatedRemovals.add(e);
-                // A baseline pattern absent from `after` means this script wants it gone;
-                // cancel any earlier explicit addition (defensive — additions are non-baseline).
                 accumulatedAdditions.remove(e);
             }
         }

@@ -147,19 +147,43 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         provider.currentDefaultExcludes as Set == baselinePlus("**/a", "**/b")
     }
 
-    def "a later script can re-include a default that an earlier script removed"() {
+    def "removals from multiple settings scripts stack"() {
         when: "an earlier script removes a built-in default"
         settingsEvaluated(baselineMinus("**/.git"))
 
         then:
         !provider.currentDefaultExcludes.contains("**/.git")
 
-        when: "a later script keeps the default while customizing something else"
+        when: "a later script customizes something else"
+        settingsEvaluated(baselineMinus("**/.gitignore"))
+
+        then: "both removals are in effect"
+        !provider.currentDefaultExcludes.contains("**/.git")
+        !provider.currentDefaultExcludes.contains("**/.gitignore")
+
+        when: "a later script only adds an exclude"
         settingsEvaluated(baselinePlus("**/keep"))
 
-        then: "the earlier removal is cancelled and the default is back"
-        provider.currentDefaultExcludes.contains("**/.git")
+        then: "the earlier removals stay in effect"
+        !provider.currentDefaultExcludes.contains("**/.git")
+        !provider.currentDefaultExcludes.contains("**/.gitignore")
         provider.currentDefaultExcludes.contains("**/keep")
+    }
+
+    def "a later script can re-include a default that an earlier script removed via the Ant path"() {
+        when: "an earlier script removes a built-in default by mutating the DirectoryScanner"
+        DirectoryScanner.removeDefaultExclude("**/.git")
+        settingsEvaluated(null)
+
+        then:
+        !provider.currentDefaultExcludes.contains("**/.git")
+
+        when: "a later script adds it again via the DirectoryScanner"
+        DirectoryScanner.addDefaultExclude("**/.git")
+        settingsEvaluated(null)
+
+        then:
+        provider.currentDefaultExcludes.contains("**/.git")
     }
 
     def "a later script can cancel an addition made via the Ant path"() {
@@ -226,6 +250,23 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
 
         then:
         provider.currentDefaultExcludes.containsAll(["**/restored", "**/later"])
+    }
+
+    def "a later script can add a pattern again after the Ant path added and removed it"() {
+        when:
+        DirectoryScanner.addDefaultExclude("**/x")
+        settingsEvaluated(null)
+        DirectoryScanner.removeDefaultExclude("**/x")
+        settingsEvaluated(null)
+
+        then:
+        !provider.currentDefaultExcludes.contains("**/x")
+
+        when: "a later script adds the pattern through the Settings property"
+        settingsEvaluated(baselinePlus("**/x"))
+
+        then:
+        provider.currentDefaultExcludes.contains("**/x")
     }
 
     private void afterStart() {
