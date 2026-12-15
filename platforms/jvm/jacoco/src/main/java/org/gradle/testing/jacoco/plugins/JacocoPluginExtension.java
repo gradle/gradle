@@ -24,8 +24,8 @@ import org.gradle.api.Task;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.file.ProjectLayout;
-import org.gradle.api.file.RegularFile;
 import org.gradle.api.internal.project.ProjectInternal;
+import org.gradle.api.internal.tasks.properties.LateTaskParameters;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.api.model.ObjectFactory;
@@ -123,7 +123,10 @@ public abstract class JacocoPluginExtension {
         final String taskName = task.getName();
         LOGGER.debug("Applying Jacoco to " + taskName);
         final JacocoTaskExtension extension = task.getExtensions().create(TASK_EXTENSION_NAME, JacocoTaskExtension.class, objects, agent, task);
-        extension.setDestinationFile(layout.getBuildDirectory().file("jacoco/" + taskName + ".exec").map(RegularFile::getAsFile));
+        JacocoTaskExtensionParameters parameters = JacocoTaskExtension.parametersOf(extension);
+        parameters.getDestinationFile().convention(layout.getBuildDirectory().file("jacoco/" + taskName + ".exec"));
+        // A task without parameters, such as JavaExec or a third-party task, only gets the eager extension
+        LateTaskParameters.add(task, TASK_EXTENSION_NAME, JacocoTaskExtensionParameters.class, parameters, extension);
 
         task.getJvmArgumentProviders().add(new JacocoAgent(extension));
         task.doFirst(new JacocoOutputCleanupTestTaskAction(
