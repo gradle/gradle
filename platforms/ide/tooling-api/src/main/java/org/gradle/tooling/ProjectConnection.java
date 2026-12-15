@@ -223,7 +223,7 @@ public interface ProjectConnection extends Closeable {
      * Stops all running Gradle daemons of the target Gradle version that use the daemon base directory of this connection,
      * in the same way as {@link #stopDaemons()}, and can be cancelled.
      *
-     * <p>Cancelling the token stops any daemon that has not been contacted yet from being stopped.
+     * <p>Cancelling the token prevents daemons that have not been contacted yet from being stopped.
      * Daemons that were already stopped stay stopped.
      *
      * @param cancellationToken the token to cancel stopping the daemons

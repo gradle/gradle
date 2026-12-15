@@ -209,6 +209,7 @@ $ gradle --stop
 ----
 
 This terminates all Daemon processes started with the same version of Gradle used to execute the command.
+Tools built on the Tooling API can do the same with <<tooling_api.adoc#sec:embedding_stop_daemons,`ProjectConnection.stopDaemons()`>>.
 
 You can also kill Daemons manually with your operating system.
 To find the PIDs for all Daemons regardless of Gradle version, see <<gradle_daemon.adoc#find_all_daemons,Find Daemons>>.
