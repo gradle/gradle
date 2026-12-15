@@ -75,7 +75,7 @@ public abstract class AmbiguousVariantsFailureDescriber extends AbstractResoluti
         } else {
             StringBuilder node = new StringBuilder("The consumer was configured to find ");
             if (hasAttributes) {
-                node.append(formatAttributes(failure.getRequestedAttributes().asMap()));
+                node.append(style(StyledTextOutput.Style.Header, formatAttributes(failure.getRequestedAttributes().asMap())));
                 if (hasCapabilities) {
                     node.append(" and ");
                 }

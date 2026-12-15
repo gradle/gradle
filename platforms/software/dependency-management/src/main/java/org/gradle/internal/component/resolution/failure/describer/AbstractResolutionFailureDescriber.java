@@ -91,10 +91,10 @@ public abstract class AbstractResolutionFailureDescriber<FAILURE extends Resolut
         @SuppressWarnings("DataFlowIssue") Map<Attribute<?>, ?> compatibleAttrs = assessedCandidate.getCompatibleAttributes().stream()
             .collect(Collectors.toMap(AssessedAttribute::getAttribute, AssessedAttribute::getProvided, (a, b) -> a));
         @SuppressWarnings("DataFlowIssue") List<String> onlyOnProducer = assessedCandidate.getOnlyOnCandidateAttributes().stream()
-            .map(assessedAttribute -> "Provides " + assessedAttribute.getAttribute().getName() + "=" + assessedAttribute.getProvided() + " but the consumer didn't ask for it")
+            .map(assessedAttribute -> "Provides " + style(StyledTextOutput.Style.Info, assessedAttribute.getAttribute().getName() + "=" + assessedAttribute.getProvided()) + " but the consumer didn't ask for it")
             .collect(Collectors.toList());
         @SuppressWarnings("DataFlowIssue") List<String> onlyOnConsumer = assessedCandidate.getOnlyOnRequestAttributes().stream()
-            .map(assessedAttribute -> "Doesn't say anything about " + assessedAttribute.getAttribute().getName() + " (required '" + assessedAttribute.getRequested() + "')")
+            .map(assessedAttribute -> "Doesn't say anything about " + style(StyledTextOutput.Style.Info, assessedAttribute.getAttribute().getName() + " (required '" + assessedAttribute.getRequested() + "')"))
             .collect(Collectors.toList());
 
         List<String> other = new ArrayList<>(onlyOnProducer.size() + onlyOnConsumer.size());
@@ -122,7 +122,7 @@ public abstract class AbstractResolutionFailureDescriber<FAILURE extends Resolut
         @SuppressWarnings("DataFlowIssue") Map<Attribute<?>, ?> incompatibleConsumerAttrs = assessedCandidate.getIncompatibleAttributes().stream()
             .collect(Collectors.toMap(AssessedAttribute::getAttribute, AssessedAttribute::getRequested, (a, b) -> a));
         @SuppressWarnings("DataFlowIssue") List<String> otherValues = assessedCandidate.getOnlyOnRequestAttributes().stream()
-            .map(assessedAttribute -> "Doesn't say anything about " + assessedAttribute.getAttribute().getName() + " (required '" + assessedAttribute.getRequested() + "')")
+            .map(assessedAttribute -> "Doesn't say anything about " + style(StyledTextOutput.Style.Info, assessedAttribute.getAttribute().getName() + " (required '" + assessedAttribute.getRequested() + "')"))
             .sorted()
             .collect(Collectors.toList());
 

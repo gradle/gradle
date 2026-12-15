@@ -20,9 +20,12 @@ import org.gradle.internal.component.resolution.failure.ResolutionCandidateAsses
 import org.gradle.internal.component.resolution.failure.exception.ArtifactSelectionException;
 import org.gradle.internal.component.resolution.failure.type.AmbiguousArtifactsFailure;
 import org.gradle.internal.component.resolution.failure.type.AmbiguousVariantsFailure;
+import org.gradle.internal.logging.text.StyledTextOutput;
 import org.gradle.internal.logging.text.TreeFormatter;
 
 import java.util.List;
+
+import static org.gradle.internal.exceptions.StyledException.style;
 
 /**
  * A {@link ResolutionFailureDescriber} that describes an {@link AmbiguousVariantsFailure}.
@@ -44,7 +47,7 @@ public abstract class AmbiguousArtifactsFailureDescriber extends AbstractResolut
         if (failure.getRequestedAttributes().isEmpty()) {
             formatter.node("More than one variant of " + failure.describeRequestTarget() + " matches the consumer attributes");
         } else {
-            formatter.node("The consumer was configured to find " + formatAttributes(failure.getRequestedAttributes().asMap()) + ". However we cannot choose between the following variants of " + failure.describeRequestTarget());
+            formatter.node("The consumer was configured to find " + style(StyledTextOutput.Style.Header, formatAttributes(failure.getRequestedAttributes().asMap())) + ". However we cannot choose between the following variants of " + failure.describeRequestTarget());
         }
         formatter.startChildren();
         for (AssessedCandidate assessedCandidate : failure.getCandidates()) {
