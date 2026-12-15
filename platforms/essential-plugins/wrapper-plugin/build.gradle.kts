@@ -20,6 +20,7 @@ dependencies {
 
     implementation(projects.fileOperations)
     implementation(projects.logging)
+    implementation(projects.modelCore)
     implementation(projects.pluginsApplication) {
         because("Needs access to StartScriptGenerator.")
     }

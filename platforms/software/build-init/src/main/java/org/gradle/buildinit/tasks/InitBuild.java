@@ -24,6 +24,7 @@ import org.gradle.api.Incubating;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.ProjectLayout;
+import org.gradle.api.internal.provider.EagerPropertySupport;
 import org.gradle.api.internal.tasks.userinput.NonInteractiveUserInputHandler;
 import org.gradle.api.internal.tasks.userinput.UserInputHandler;
 import org.gradle.api.internal.tasks.userinput.UserQuestions;
@@ -57,6 +58,7 @@ import org.gradle.buildinit.specs.BuildInitGenerator;
 import org.gradle.buildinit.specs.BuildInitParameter;
 import org.gradle.buildinit.specs.BuildInitSpec;
 import org.gradle.buildinit.specs.internal.BuildInitSpecRegistry;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.logging.text.TreeFormatter;
@@ -90,14 +92,18 @@ public abstract class InitBuild extends DefaultTask {
     private static final int MINIMUM_VERSION_SUPPORTED_BY_FOOJAY_API = 7;
     private static final int DEFAULT_JAVA_VERSION = 21;
 
-    private String type;
-    private String dsl;
-    private String testFramework;
-    private String projectName;
-    private String packageName;
 
     @Internal
     private ProjectLayoutSetupRegistry projectLayoutRegistry;
+
+    /**
+     * The configurable state of this task, in its lazy form.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public abstract InitBuildParameters getParameters();
 
     /**
      * Should default values automatically be accepted for options that are not configured explicitly?
@@ -112,7 +118,9 @@ public abstract class InitBuild extends DefaultTask {
     @Input
     @Optional
     @Option(option = "use-defaults", description = "Use default values for options not configured explicitly")
-    public abstract Property<Boolean> getUseDefaults();
+    public Property<Boolean> getUseDefaults() {
+        return getParameters().getUseDefaults();
+    }
 
     /**
      * Should we allow existing files in the build directory to be overwritten?
@@ -125,7 +133,9 @@ public abstract class InitBuild extends DefaultTask {
     @Input
     @Optional
     @Option(option = "overwrite", description = "Allow existing files in the build directory to be overwritten?")
-    public abstract Property<Boolean> getAllowFileOverwrite();
+    public Property<Boolean> getAllowFileOverwrite() {
+        return getParameters().getAllowFileOverwrite();
+    }
 
     /**
      * The desired type of project to generate, such as 'java-application' or 'kotlin-library'.
@@ -141,7 +151,9 @@ public abstract class InitBuild extends DefaultTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.type")
     public String getType() {
+        String type = getParameters().getType().getOrNull();
         return isNullOrEmpty(type) ? detectType() : type;
     }
 
@@ -156,7 +168,9 @@ public abstract class InitBuild extends DefaultTask {
     @Input
     @Optional
     @Option(option = "split-project", description = "Split functionality across multiple subprojects?")
-    public abstract Property<Boolean> getSplitProject();
+    public Property<Boolean> getSplitProject() {
+        return getParameters().getSplitProject();
+    }
 
     /**
      * The desired DSL of build scripts to create, defaults to 'kotlin'.
@@ -168,7 +182,9 @@ public abstract class InitBuild extends DefaultTask {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.dsl")
     public String getDsl() {
+        String dsl = getParameters().getDsl().getOrNull();
         return isNullOrEmpty(dsl) ? BuildInitDsl.KOTLIN.getId() : dsl;
     }
 
@@ -186,7 +202,9 @@ public abstract class InitBuild extends DefaultTask {
     @Input
     @Optional
     @Option(option = "incubating", description = "Allow the generated build to use new features and APIs.")
-    public abstract Property<Boolean> getUseIncubating();
+    public Property<Boolean> getUseIncubating() {
+        return getParameters().getUseIncubating();
+    }
 
     /**
      * Java version to be used by generated Java projects.
@@ -202,7 +220,9 @@ public abstract class InitBuild extends DefaultTask {
     @Optional
     @Incubating
     @Option(option = "java-version", description = "Provides java version to use in the project.")
-    public abstract Property<String> getJavaVersion();
+    public Property<String> getJavaVersion() {
+        return getParameters().getJavaVersion();
+    }
 
     /**
      * The directory of the generated project, defaults to the directory the project is generated in.
@@ -212,7 +232,9 @@ public abstract class InitBuild extends DefaultTask {
     @Internal("Task outcome is decided early and should not rely on comparing file trees")
     @Incubating
     @Option(option = "into", description = "Set the directory where the project is generated.")
-    public abstract DirectoryProperty getProjectDirectory();
+    public DirectoryProperty getProjectDirectory() {
+        return getParameters().getProjectDirectory();
+    }
 
     /**
      * The name of the generated project, defaults to the name of the directory the project is generated in.
@@ -223,7 +245,9 @@ public abstract class InitBuild extends DefaultTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.projectName")
     public String getProjectName() {
+        String projectName = getParameters().getProjectName().getOrNull();
         return projectName == null ? getProjectDirectory().get().getAsFile().getName() : projectName;
     }
 
@@ -236,7 +260,9 @@ public abstract class InitBuild extends DefaultTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.packageName")
     public String getPackageName() {
+        String packageName = getParameters().getPackageName().getOrNull();
         return packageName == null ? "" : packageName;
     }
 
@@ -250,8 +276,9 @@ public abstract class InitBuild extends DefaultTask {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.testFramework")
     public String getTestFramework() {
-        return testFramework;
+        return getParameters().getTestFramework().getOrNull();
     }
 
     /**
@@ -263,7 +290,9 @@ public abstract class InitBuild extends DefaultTask {
      */
     @Input
     @Option(option = "insecure-protocol", description = "How to handle insecure URLs used for Maven Repositories.")
-    public abstract Property<InsecureProtocolOption> getInsecureProtocol();
+    public Property<InsecureProtocolOption> getInsecureProtocol() {
+        return getParameters().getInsecureProtocol();
+    }
 
     /**
      * Should clarifying comments be added to files?
@@ -276,7 +305,9 @@ public abstract class InitBuild extends DefaultTask {
     @Input
     @Optional
     @Option(option = "comments", description = "Include clarifying comments in files.")
-    public abstract Property<Boolean> getComments();
+    public Property<Boolean> getComments() {
+        return getParameters().getComments();
+    }
 
     /**
      * Returns the project layout registry.
@@ -329,6 +360,7 @@ public abstract class InitBuild extends DefaultTask {
         BuildInitSpecRegistry registry = getBuildInitSpecRegistry();
 
         BuildInitSpec spec;
+        String type = getParameters().getType().getOrNull();
         if (type == null) {
             spec = userQuestions.choice("Select project type", registry.getAllSpecs())
                 .renderUsing(BuildInitSpec::getDisplayName)
@@ -518,7 +550,7 @@ public abstract class InitBuild extends DefaultTask {
 
     private BuildInitDsl getBuildInitDsl(UserQuestions userQuestions, BuildInitializer initializer) {
         BuildInitDsl dsl;
-        if (isNullOrEmpty(this.dsl)) {
+        if (isNullOrEmpty(getParameters().getDsl().getOrNull())) {
             dsl = userQuestions.selectOption("Select build script DSL", initializer.getDsls(), initializer.getDefaultDsl());
         } else {
             dsl = BuildInitDsl.fromName(getDsl());
@@ -546,15 +578,16 @@ public abstract class InitBuild extends DefaultTask {
     }
 
     private BuildInitTestFramework getBuildInitTestFramework(UserQuestions userQuestions, BuildInitializer initializer, ModularizationOption modularizationOption) {
-        if (!isNullOrEmpty(this.testFramework)) {
+        String testFramework = getParameters().getTestFramework().getOrNull();
+        if (!isNullOrEmpty(testFramework)) {
             return initializer.getTestFrameworks(modularizationOption).stream()
-                .filter(candidate -> this.testFramework.equals(candidate.getId()))
+                .filter(candidate -> testFramework.equals(candidate.getId()))
                 .findFirst()
                 .orElseThrow(() -> createNotSupportedTestFrameWorkException(initializer, modularizationOption));
         }
 
-        BuildInitTestFramework testFramework = initializer.getDefaultTestFramework(modularizationOption);
-        return userQuestions.selectOption("Select test framework", initializer.getTestFrameworks(modularizationOption), testFramework);
+        BuildInitTestFramework defaultTestFramework = initializer.getDefaultTestFramework(modularizationOption);
+        return userQuestions.selectOption("Select test framework", initializer.getTestFrameworks(modularizationOption), defaultTestFramework);
     }
 
     private GradleException createNotSupportedTestFrameWorkException(BuildInitializer initDescriptor, ModularizationOption modularizationOption) {
@@ -570,7 +603,7 @@ public abstract class InitBuild extends DefaultTask {
 
     @VisibleForTesting
     String getEffectiveProjectName(UserQuestions userQuestions, BuildInitializer initializer) {
-        String projectName = this.projectName;
+        String projectName = getParameters().getProjectName().getOrNull();
         if (initializer.supportsProjectName()) {
             if (isNullOrEmpty(projectName)) {
                 return userQuestions.askQuestion("Project name", getProjectName());
@@ -583,7 +616,7 @@ public abstract class InitBuild extends DefaultTask {
 
     @VisibleForTesting
     String getEffectivePackageName(BuildInitializer initializer) {
-        String packageName = this.packageName;
+        String packageName = getParameters().getPackageName().getOrNull();
         if (initializer.supportsPackage()) {
             if (packageName == null) {
                 return getProviderFactory().gradleProperty(SOURCE_PACKAGE_PROPERTY).getOrElse(SOURCE_PACKAGE_DEFAULT);
@@ -595,6 +628,7 @@ public abstract class InitBuild extends DefaultTask {
     }
 
     private BuildInitializer getBuildInitializer(UserQuestions userQuestions, ProjectLayoutSetupRegistry projectLayoutRegistry) {
+        String type = getParameters().getType().getOrNull();
         if (!isNullOrEmpty(type)) {
             return projectLayoutRegistry.get(type);
         }
@@ -642,7 +676,7 @@ public abstract class InitBuild extends DefaultTask {
      */
     @Option(option = "type", description = "Set the type of project to generate.")
     public void setType(String type) {
-        this.type = type;
+        EagerPropertySupport.setEager(getParameters().getType(), type);
     }
 
     /**
@@ -663,7 +697,7 @@ public abstract class InitBuild extends DefaultTask {
      */
     @Option(option = "dsl", description = "Set the build script DSL to be used in generated scripts.")
     public void setDsl(String dsl) {
-        this.dsl = dsl;
+        EagerPropertySupport.setEager(getParameters().getDsl(), dsl);
     }
 
     /**
@@ -683,7 +717,7 @@ public abstract class InitBuild extends DefaultTask {
      */
     @Option(option = "test-framework", description = "Set the test framework to be used.")
     public void setTestFramework(@Nullable String testFramework) {
-        this.testFramework = testFramework;
+        EagerPropertySupport.setEager(getParameters().getTestFramework(), testFramework);
     }
 
     /**
@@ -703,7 +737,7 @@ public abstract class InitBuild extends DefaultTask {
      */
     @Option(option = "project-name", description = "Set the project name.")
     public void setProjectName(String projectName) {
-        this.projectName = projectName;
+        EagerPropertySupport.setEager(getParameters().getProjectName(), projectName);
     }
 
     /**
@@ -713,7 +747,7 @@ public abstract class InitBuild extends DefaultTask {
      */
     @Option(option = "package", description = "Set the package for source files.")
     public void setPackageName(String packageName) {
-        this.packageName = packageName;
+        EagerPropertySupport.setEager(getParameters().getPackageName(), packageName);
     }
 
     /**
