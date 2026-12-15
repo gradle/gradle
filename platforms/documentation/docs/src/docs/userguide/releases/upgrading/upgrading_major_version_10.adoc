@@ -387,3 +387,60 @@ Custom start script templates that reference `exitEnvironmentVar` still work in 
 Gradle derives it from the application name, for example `MY_APP_EXIT_CONSOLE` for an application named `myApp`.
 The template variable will be deprecated in a future release.
 If your template uses it, write the environment variable name directly in the template instead.
+
+[[removal_of_maven_artifact_urls]]
+=== Removal of `artifactUrls` on Maven repositories
+
+Gradle 10.0.0 removes the `artifactUrls` methods from `MavenArtifactRepository`, which were <<upgrading_version_9.adoc#deprecated_maven_artifact_urls,deprecated in Gradle 9.6.0>>.
+This removes:
+
+- `MavenArtifactRepository.getArtifactUrls()`
+- `MavenArtifactRepository.artifactUrls(Object...)`
+- `MavenArtifactRepository.setArtifactUrls(Set)`
+- `MavenArtifactRepository.setArtifactUrls(Iterable)`
+
+These methods let a single Maven repository look for POMs at its base URL and for artifacts at additional URLs.
+This was a Gradle-specific extension with no equivalent in Maven, and there is no direct replacement.
+
+[[removal_of_repository_handler_map_overloads]]
+=== Removal of `RepositoryHandler.flatDir(Map)` and `RepositoryHandler.mavenCentral(Map)`
+
+Gradle 10.0.0 removes the map-argument overloads `RepositoryHandler.flatDir(Map)` and `RepositoryHandler.mavenCentral(Map)`, which were <<upgrading_version_9.adoc#deprecated_repository_handler_map_overloads,deprecated in Gradle 9.6.0>>.
+In the Kotlin DSL, this also removes the `flatDir(vararg Pair)` and `mavenCentral(vararg Pair)` extensions.
+
+Use the action-based overloads `flatDir(Action)` and `mavenCentral(Action)` instead:
+
+====
+[.multi-language-sample]
+=====
+.build.gradle
+[source,groovy]
+----
+repositories {
+    flatDir {
+        name = "libs"
+        dirs "libs1", "libs2"
+    }
+    mavenCentral {
+        name = "nonDefaultName"
+    }
+}
+----
+=====
+[.multi-language-sample]
+=====
+.build.gradle.kts
+[source,kotlin]
+----
+repositories {
+    flatDir {
+        name = "libs"
+        dirs("libs1", "libs2")
+    }
+    mavenCentral {
+        name = "nonDefaultName"
+    }
+}
+----
+=====
+====
