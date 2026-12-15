@@ -1232,6 +1232,51 @@ org:bar:1.0:runtime
         succeeds("resolve")
     }
 
+    def "Integer attributes on resolved variants keep their type"() {
+        settingsFile("""
+            include("producer")
+        """)
+
+        file("producer/build.gradle") << """
+            plugins {
+                id("java-library")
+            }
+
+            java {
+                sourceCompatibility = JavaVersion.VERSION_11
+                targetCompatibility = JavaVersion.VERSION_11
+            }
+        """
+
+        buildFile("""
+            plugins {
+                id("java-library")
+            }
+
+            dependencies {
+                implementation(project(":producer"))
+            }
+
+            tasks.register("resolve") {
+                def rootComponent = configurations.runtimeClasspath.incoming.resolutionResult.rootComponent
+
+                doLast {
+                    def variant = rootComponent.get().dependencies.first().resolvedVariant
+                    def key = variant.attributes.keySet().find { it.name == "org.gradle.jvm.version" }
+                    println("Key type: " + key.type.name)
+                    println("Value: " + variant.attributes.getAttribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE))
+                }
+            }
+        """)
+
+        when:
+        succeeds("resolve")
+
+        then:
+        outputContains("Key type: java.lang.Integer")
+        outputContains("Value: 11")
+    }
+
     def "capabilities on variant always return same instance"() {
         mavenRepo.module("org", "foo", "1.0").publish()
 

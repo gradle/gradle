@@ -313,6 +313,16 @@ A dependency that resolves to something else, such as a higher version from a re
 
 See <<module_identity_for_root_component,the original deprecation>> for examples and how to update your build.
 
+[[number_attribute_value_type]]
+==== Deprecation of `Number` attribute value types other than `Integer`
+
+Gradle 9.10.0 deprecates `Number` attribute value types other than `Integer`, such as `Long`, `Double`, `BigDecimal`, or a custom `Number` subclass declared in your build logic.
+Gradle 9.8.0 started accepting any `Number` type, but only `Integer` values can be published to Gradle Module Metadata or read back from their string form.
+Passing one of these types to link:{javadocPath}/org/gradle/api/attributes/Attribute.html#of(java.lang.String,java.lang.Class)[`Attribute.of(String, Class)`], or declaring one as the type parameter of an `AttributeCompatibilityRule` or `AttributeDisambiguationRule`, now emits a deprecation warning and will become an error in Gradle 10.
+
+Use `Integer` for numeric values.
+For values that don't fit an `Integer`, such as decimals or values larger than `Integer.MAX_VALUE`, use `String`.
+
 [[kotlin_dsl_script_precedence]]
 ==== Deprecation of running Groovy DSL scripts before Kotlin DSL scripts
 
@@ -1941,7 +1951,8 @@ Use the `sign(File...)` overloads instead.
 [[unsupported_attribute_value_type]]
 ==== Deprecation of unsupported attribute value types
 
-Attribute value types are limited to: `String`, `Boolean`, any subtype of `Number`, and any type that implements `org.gradle.api.Named`.
+Attribute value types are limited to: `String`, `Boolean`, `Integer`, and any type that implements `org.gradle.api.Named`.
+Gradle 9.10.0 also deprecates `Number` types other than `Integer`. See <<number_attribute_value_type>>.
 
 Passing any other type to link:{javadocPath}/org/gradle/api/attributes/Attribute.html#of(java.lang.String,java.lang.Class)[`Attribute.of(String, Class)`] — or declaring an unsupported type as the type parameter of an `AttributeCompatibilityRule` or `AttributeDisambiguationRule` — now emits a deprecation warning and will become an error in Gradle 10.
 

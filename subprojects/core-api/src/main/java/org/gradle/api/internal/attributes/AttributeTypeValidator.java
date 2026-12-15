@@ -48,15 +48,28 @@ public final class AttributeTypeValidator {
         "org.jetbrains.kotlin.gradle.targets.native.toolchain.KotlinNativeBundleArtifactFormat$KotlinNativeBundleArtifactsTypes";
 
     /**
+     * The sentence deprecation messages use to list the supported attribute value types.
+     */
+    public static final String SUPPORTED_TYPES_MESSAGE = "Attribute values must be of type String, Boolean, Integer, or implement " + Named.class.getName() + ".";
+
+    /**
      * Returns whether the given class is one of the supported attribute value types:
-     * {@code String}, {@code Boolean}, any subtype of {@code Number}, or a type implementing
-     * {@link Named}.
+     * {@code String}, {@code Boolean}, {@code Integer}, or a type implementing {@link Named}.
      */
     public static boolean isSupportedAttributeType(Class<?> type) {
         return type == String.class
             || type == Boolean.class
-            || Number.class.isAssignableFrom(type)
+            || type == Integer.class
             || Named.class.isAssignableFrom(type);
+    }
+
+    /**
+     * Returns whether the given type is a subtype of {@link Number} other than {@code Integer}.
+     * Gradle 9.8.0 accepted these as attribute value types, but they can't be published
+     * or read back from a String. Using one will be forbidden in Gradle 10.
+     */
+    public static boolean isDeprecatedNumberType(Class<?> type) {
+        return Number.class.isAssignableFrom(type) && type != Integer.class;
     }
 
     /**
@@ -129,9 +142,15 @@ public final class AttributeTypeValidator {
         if (typeArg == null || typeArg == Object.class) {
             return;
         }
-        if (!isSupportedAttributeType(typeArg)) {
+        if (isDeprecatedNumberType(typeArg)) {
+            DeprecationLogger.deprecateAction("Using a Number type other than Integer as the type parameter of an attribute rule")
+                .withContext("Rule '" + ruleClass.getName() + "' uses type '" + typeArg.getName() + "'. " + SUPPORTED_TYPES_MESSAGE)
+                .willBecomeAnErrorInGradle10()
+                .withUpgradeGuideSection(9, "number_attribute_value_type")
+                .nagUser();
+        } else if (!isSupportedAttributeType(typeArg)) {
             DeprecationLogger.deprecate("Using type '" + typeArg.getName() + "' as the type parameter of attribute rule '" + ruleClass.getName() + "'")
-                .withContext("Attribute values must be of type String, Boolean, a subtype of Number, or implement " + Named.class.getName() + ". Using an unsupported type may cause failures during dependency resolution, publishing, or configuration cache serialization.")
+                .withContext(SUPPORTED_TYPES_MESSAGE + " Using an unsupported type may cause failures during dependency resolution, publishing, or configuration cache serialization.")
                 .withProblemName("Unsupported type used as the type parameter of an attribute rule")
                 .willBecomeAnErrorInGradle10()
                 .withUpgradeGuideSection(9, "unsupported_attribute_value_type")
