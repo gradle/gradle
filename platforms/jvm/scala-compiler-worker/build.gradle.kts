@@ -19,6 +19,7 @@ dependencies {
     api(libs.jspecify)
 
     implementation(projects.loggingApi)
+    implementation(projects.modelCore)
     implementation(projects.persistentCache)
     implementation(projects.time)
     implementation(libs.guava)

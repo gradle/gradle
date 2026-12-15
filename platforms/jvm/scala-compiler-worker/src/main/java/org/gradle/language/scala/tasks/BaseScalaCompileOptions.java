@@ -18,7 +18,11 @@ package org.gradle.language.scala.tasks;
 
 import org.gradle.api.Action;
 import org.gradle.api.Incubating;
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.internal.provider.ParametersAttachSupport;
+import org.gradle.api.internal.tasks.compile.CompileOptionsAttacher;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Console;
 import org.gradle.api.tasks.Input;
@@ -26,12 +30,14 @@ import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.scala.IncrementalCompileOptions;
 import org.gradle.api.tasks.scala.ScalaForkOptions;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -43,34 +49,52 @@ public abstract class BaseScalaCompileOptions implements Serializable {
 
     private static final long serialVersionUID = 0;
 
-    private boolean failOnError = true;
-
-    private boolean deprecation = true;
-
-    private boolean unchecked = true;
-
-    private String debugLevel;
-
-    private boolean optimize;
-
-    private String encoding;
-
-    private boolean force;
-
-    private final List<String> additionalParameters = new ArrayList<>();
-
-    private boolean listFiles;
-
-    private String loggingLevel;
-
-    private List<String> loggingPhases;
+    // Called by AbstractScalaCompile, which is in the same package and is loaded by the same class loader
+    static void attachToTask(BaseScalaCompileOptions options, BaseScalaCompileOptionsParameters parameters) {
+        applyDefaults(parameters);
+        options.attach(parameters);
+    }
 
     private ScalaForkOptions forkOptions = getObjectFactory().newInstance(ScalaForkOptions.class);
 
-    private IncrementalCompileOptions incrementalOptions = getObjectFactory().newInstance(IncrementalCompileOptions.class);
+    // The owner attaches the parameters object of its task. Options that nobody attached create their own on first use.
+    @Nullable
+    private BaseScalaCompileOptionsParameters optionsParameters;
 
     @Inject
     protected abstract ObjectFactory getObjectFactory();
+
+    // Read through @BackedByLazyProperty. Not named getParameters(), so it does not read like a sibling of getAdditionalParameters().
+    private BaseScalaCompileOptionsParameters getOptionsParameters() {
+        BaseScalaCompileOptionsParameters current = optionsParameters;
+        if (current == null) {
+            current = getObjectFactory().newInstance(BaseScalaCompileOptionsParameters.class);
+            applyDefaults(current);
+            attach(current);
+        }
+        return current;
+    }
+
+    private static void applyDefaults(BaseScalaCompileOptionsParameters parameters) {
+        parameters.getFailOnError().convention(true);
+        parameters.getDeprecation().convention(true);
+        parameters.getUnchecked().convention(true);
+        parameters.getOptimize().convention(false);
+        parameters.getForce().convention(false);
+        parameters.getAdditionalParameters().convention(Collections.emptyList());
+        parameters.getListFiles().convention(false);
+        // No value by default, while a convention can still apply
+        parameters.getLoggingPhases().set((Iterable<String>) null);
+    }
+
+    private void attach(BaseScalaCompileOptionsParameters target) {
+        BaseScalaCompileOptionsParameters previous = optionsParameters;
+        if (previous != null) {
+            ParametersAttachSupport.transferExplicitValues(previous, target, BaseScalaCompileOptionsParameters.class);
+        }
+        optionsParameters = target;
+        CompileOptionsAttacher.attach(forkOptions, target.getForkOptions());
+    }
 
     /**
      * Fail the build on compilation errors.
@@ -78,8 +102,9 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.failOnError")
     public boolean isFailOnError() {
-        return failOnError;
+        return getOptionsParameters().getFailOnError().get();
     }
 
     /**
@@ -88,7 +113,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setFailOnError(boolean failOnError) {
-        this.failOnError = failOnError;
+        getOptionsParameters().getFailOnError().set(failOnError);
     }
 
     /**
@@ -97,8 +122,9 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.deprecation")
     public boolean isDeprecation() {
-        return deprecation;
+        return getOptionsParameters().getDeprecation().get();
     }
 
     /**
@@ -107,7 +133,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setDeprecation(boolean deprecation) {
-        this.deprecation = deprecation;
+        getOptionsParameters().getDeprecation().set(deprecation);
     }
 
     /**
@@ -116,8 +142,9 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.unchecked")
     public boolean isUnchecked() {
-        return unchecked;
+        return getOptionsParameters().getUnchecked().get();
     }
 
     /**
@@ -126,7 +153,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setUnchecked(boolean unchecked) {
-        this.unchecked = unchecked;
+        getOptionsParameters().getUnchecked().set(unchecked);
     }
 
     /**
@@ -138,8 +165,9 @@ public abstract class BaseScalaCompileOptions implements Serializable {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.debugLevel")
     public String getDebugLevel() {
-        return debugLevel;
+        return getOptionsParameters().getDebugLevel().getOrNull();
     }
 
     /**
@@ -148,7 +176,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setDebugLevel(@Nullable String debugLevel) {
-        this.debugLevel = debugLevel;
+        EagerPropertySupport.setEager(getOptionsParameters().getDebugLevel(), debugLevel);
     }
 
     /**
@@ -157,8 +185,9 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.optimize")
     public boolean isOptimize() {
-        return optimize;
+        return getOptionsParameters().getOptimize().get();
     }
 
     /**
@@ -167,7 +196,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setOptimize(boolean optimize) {
-        this.optimize = optimize;
+        getOptionsParameters().getOptimize().set(optimize);
     }
 
     /**
@@ -178,8 +207,9 @@ public abstract class BaseScalaCompileOptions implements Serializable {
     @Nullable
     @Optional
     @Input
+    @BackedByLazyProperty("optionsParameters.encoding")
     public String getEncoding() {
-        return encoding;
+        return getOptionsParameters().getEncoding().getOrNull();
     }
 
     /**
@@ -188,7 +218,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setEncoding(@Nullable String encoding) {
-        this.encoding = encoding;
+        EagerPropertySupport.setEager(getOptionsParameters().getEncoding(), encoding);
     }
 
     /**
@@ -200,8 +230,9 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.force")
     public boolean isForce() {
-        return force;
+        return getOptionsParameters().getForce().get();
     }
 
     /**
@@ -210,7 +241,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.12
      */
     public void setForce(boolean force) {
-        this.force = force;
+        getOptionsParameters().getForce().set(force);
     }
 
     /**
@@ -223,8 +254,9 @@ public abstract class BaseScalaCompileOptions implements Serializable {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.additionalParameters")
     public List<String> getAdditionalParameters() {
-        return additionalParameters;
+        return EagerPropertySupport.conventionKeepingView(getOptionsParameters().getAdditionalParameters());
     }
 
     /**
@@ -234,10 +266,10 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setAdditionalParameters(List<String> additionalParameters) {
-        this.additionalParameters.clear();
-        if (additionalParameters != null) {
-            this.additionalParameters.addAll(additionalParameters);
-        }
+        EagerPropertySupport.setEager(
+            getOptionsParameters().getAdditionalParameters(),
+            additionalParameters == null ? Collections.<String>emptyList() : new ArrayList<>(additionalParameters)
+        );
     }
 
     /**
@@ -246,8 +278,9 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.listFiles")
     public boolean isListFiles() {
-        return listFiles;
+        return getOptionsParameters().getListFiles().get();
     }
 
     /**
@@ -256,7 +289,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setListFiles(boolean listFiles) {
-        this.listFiles = listFiles;
+        getOptionsParameters().getListFiles().set(listFiles);
     }
 
     /**
@@ -266,8 +299,9 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.loggingLevel")
     public String getLoggingLevel() {
-        return loggingLevel;
+        return getOptionsParameters().getLoggingLevel().getOrNull();
     }
 
     /**
@@ -276,7 +310,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setLoggingLevel(String loggingLevel) {
-        this.loggingLevel = loggingLevel;
+        EagerPropertySupport.setEager(getOptionsParameters().getLoggingLevel(), loggingLevel);
     }
 
     /**
@@ -287,8 +321,10 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.loggingPhases")
     public List<String> getLoggingPhases() {
-        return loggingPhases;
+        ListProperty<String> loggingPhases = getOptionsParameters().getLoggingPhases();
+        return loggingPhases.isPresent() ? EagerPropertySupport.conventionKeepingView(loggingPhases) : null;
     }
 
     /**
@@ -297,7 +333,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setLoggingPhases(List<String> loggingPhases) {
-        this.loggingPhases = loggingPhases;
+        EagerPropertySupport.setEager(getOptionsParameters().getLoggingPhases(), loggingPhases);
     }
 
     /**
@@ -324,7 +360,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Nested
     public IncrementalCompileOptions getIncrementalOptions() {
-        return incrementalOptions;
+        return getOptionsParameters().getIncrementalOptions();
     }
 
     /**
@@ -333,7 +369,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 8.11
      */
     public void incrementalOptions(Action<? super IncrementalCompileOptions> action) {
-        action.execute(incrementalOptions);
+        action.execute(getIncrementalOptions());
     }
 
     /**
@@ -343,5 +379,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Incubating
     @Input
-    public abstract Property<KeepAliveMode> getKeepAliveMode();
+    public Property<KeepAliveMode> getKeepAliveMode() {
+        return getOptionsParameters().getKeepAliveMode();
+    }
 }

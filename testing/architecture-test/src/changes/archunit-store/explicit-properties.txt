@@ -6,13 +6,6 @@ Method <org.gradle.api.tasks.AbstractCopyTask.getFilePermissions()> is not abstr
 Method <org.gradle.api.tasks.AbstractCopyTask.getSource()> is not abstract
 Method <org.gradle.api.tasks.Copy.getDestinationDirectory()> is not abstract
 Method <org.gradle.api.tasks.Sync.getDestinationDirectory()> is not abstract
-Method <org.gradle.api.tasks.scala.ScalaCompile.getScalaClasspath()> is not abstract
-Method <org.gradle.api.tasks.scala.ScalaCompile.getScalaCompilerPlugins()> is not abstract
-Method <org.gradle.api.tasks.scala.ScalaCompile.getZincClasspath()> is not abstract
-Method <org.gradle.api.tasks.scala.ScalaDoc.getClasspath()> is not abstract
-Method <org.gradle.api.tasks.scala.ScalaDoc.getFilteredCompilationOutputs()> is not abstract
-Method <org.gradle.api.tasks.scala.ScalaDoc.getScalaClasspath()> is not abstract
-Method <org.gradle.api.tasks.scala.ScalaDoc.getSource()> is not abstract
 Method <org.gradle.ide.xcode.tasks.GenerateXcodeWorkspaceFileTask.getXcodeProjectLocations()> is not abstract
 Method <org.gradle.internal.deployment.RunApplication.getClasspath()> is not abstract
 Method <org.gradle.kotlin.dsl.provider.plugins.precompiled.tasks.ExtractPrecompiledScriptPluginPlugins.getScriptFiles$org_gradle_kotlin_dsl_provider_plugins()> is not abstract
@@ -26,7 +19,6 @@ Method <org.gradle.language.nativeplatform.tasks.AbstractNativeCompileTask.getHe
 Method <org.gradle.language.nativeplatform.tasks.AbstractNativeCompileTask.getSource()> is not abstract
 Method <org.gradle.language.nativeplatform.tasks.UnexportMainSymbol.getRelocatedObjects()> is not abstract
 Method <org.gradle.language.rc.tasks.WindowsResourceCompile.getHeaderDependencies()> is not abstract
-Method <org.gradle.language.scala.tasks.AbstractScalaCompile.getSource()> is not abstract
 Method <org.gradle.language.swift.tasks.SwiftCompile.getDebuggable()> is not abstract
 Method <org.gradle.language.swift.tasks.SwiftCompile.getOptimized()> is not abstract
 Method <org.gradle.nativeplatform.tasks.AbstractLinkTask.getDebuggable()> is not abstract
