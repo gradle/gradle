@@ -3,6 +3,7 @@ import gradlebuild.buildutils.model.ReleasedVersion
 import gradlebuild.buildutils.tasks.BumpVersionForPatchRelease
 import gradlebuild.buildutils.tasks.FixProjectHealthTask
 import gradlebuild.buildutils.tasks.UpdateAgpVersions
+import gradlebuild.buildutils.tasks.UpdateEmbeddedKotlin
 import gradlebuild.buildutils.tasks.UpdateKotlinVersions
 import gradlebuild.buildutils.tasks.UpdateReleasedVersions
 import gradlebuild.buildutils.tasks.UpdateSmokeTestedIdeVersions
@@ -40,6 +41,13 @@ val updateKotlinVersions = tasks.register<UpdateKotlinVersions>("updateKotlinVer
     minimumSupported = "2.0.0"
     propertiesFile = layout.projectDirectory.file("gradle/dependency-management/kotlin-versions.properties")
     compatibilityDocFile = layout.projectDirectory.file("platforms/documentation/docs/src/docs/userguide/releases/compatibility.adoc")
+}
+
+tasks.register<UpdateEmbeddedKotlin>("updateEmbeddedKotlin") {
+    group = "Versioning"
+    description = "Sets the version of the embedded Kotlin, for example with --kotlin-version=2.5.0, and prints the steps that stay manual."
+    rootDirectory = layout.projectDirectory
+    finalizedBy(updateKotlinVersions)
 }
 
 val updateSmokeTestedPluginsVersions = tasks.register<UpdateSmokeTestedPluginsVersions>("updateSmokeTestedPluginsVersions") {
