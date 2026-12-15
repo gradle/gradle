@@ -112,6 +112,7 @@ class WorkerDaemonProcessFailureIntegrationTest extends AbstractDaemonWorkerExec
                 options.fork = true
                 doFirst {
                     ${blockingHttpServer.callFromTaskAction('between')}
+                    ${waitUntilIdleWorkersObservedAsExited()}
                 }
             }
         """
@@ -181,6 +182,7 @@ class WorkerDaemonProcessFailureIntegrationTest extends AbstractDaemonWorkerExec
                 options.fork = true
                 doLast {
                     ${blockingHttpServer.callFromTaskAction('after')}
+                    ${waitUntilIdleWorkersObservedAsExited()}
                     services.get(org.gradle.workers.internal.WorkerDaemonFactory.class)
                         .clientsManager.selectIdleClientsToStop { clients -> clients }
                 }
@@ -227,6 +229,31 @@ class WorkerDaemonProcessFailureIntegrationTest extends AbstractDaemonWorkerExec
         } else {
             outputContains(" exited unexpectedly after being killed with signal 9.  This is likely because an external process has killed the worker.")
         }
+    }
+
+    /**
+     * Killing a process on Windows can return before the process has fully exited, so the test can see the
+     * worker as dead before the build process does. Wait until Gradle's own view ({@code isFailed()}) agrees,
+     * so the assertions exercise how Gradle handles a dead idle worker rather than a race with process teardown.
+     */
+    static String waitUntilIdleWorkersObservedAsExited() {
+        return """
+            def clientsManager = services.get(org.gradle.workers.internal.WorkerDaemonFactory.class).clientsManager
+            def deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30)
+            while (true) {
+                def idle
+                synchronized (clientsManager.@lock) {
+                    idle = new ArrayList(clientsManager.@idleClients)
+                }
+                if (idle.every { it.failed }) {
+                    break
+                }
+                if (System.nanoTime() > deadline) {
+                    throw new IllegalStateException("Killed worker daemon was not observed as exited within 30s: " + idle)
+                }
+                Thread.sleep(50)
+            }
+        """
     }
 
     TestFile pidFile(String rootPath = null) {
