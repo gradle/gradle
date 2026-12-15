@@ -17,7 +17,6 @@
 package org.gradle.jvm.toolchain.internal;
 
 import org.gradle.api.InvalidUserDataException;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -32,21 +31,15 @@ public class JavaExecutableUtils {
     public static File resolveExecutable(String executable) {
         File executableFile = new File(executable);
         if (!executableFile.isAbsolute()) {
-            DeprecationLogger.deprecateBehaviour("Configuring a Java executable via a relative path.")
-                    .withContext("Resolving relative file paths might yield unexpected results, there is no single clear location it would make sense to resolve against.")
-                    .withAdvice("Configure an absolute path to a Java executable instead.")
-                    .willBecomeAnErrorInGradle10()
-                    .withUpgradeGuideSection(8, "no_relative_paths_for_java_executables")
-                    .nagUser();
+            throw new InvalidUserDataException("The configured executable is a relative path (" + executable + "). Configure an absolute path to a Java executable instead.");
         }
-        File executableAbsoluteFile = executableFile.getAbsoluteFile();
-        if (!executableAbsoluteFile.exists()) {
-            throw new InvalidUserDataException("The configured executable does not exist (" + executableFile.getAbsolutePath() + ")");
+        if (!executableFile.exists()) {
+            throw new InvalidUserDataException("The configured executable does not exist (" + executableFile + ")");
         }
-        if (executableAbsoluteFile.isDirectory()) {
-            throw new InvalidUserDataException("The configured executable is a directory (" + executableFile.getAbsolutePath() + ")");
+        if (executableFile.isDirectory()) {
+            throw new InvalidUserDataException("The configured executable is a directory (" + executableFile + ")");
         }
-        return executableAbsoluteFile;
+        return executableFile;
     }
 
     public static File resolveJavaHomeOfExecutable(String executable) {

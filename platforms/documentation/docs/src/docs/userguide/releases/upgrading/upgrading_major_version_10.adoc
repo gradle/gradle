@@ -57,6 +57,18 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[task_changes_10]]
+== Task changes
+
+[[relative_paths_for_java_executables_error]]
+=== Relative paths to Java executables are an error
+
+Configuring a Java executable with a relative path now fails the build.
+This was <<upgrading_version_8.adoc#no_relative_paths_for_java_executables,deprecated in Gradle 8.1.0>>, because there is no single clear location to resolve such a path against.
+
+This affects the `executable` property of the `JavaExec`, `Test` and `Javadoc` tasks, and `options.forkOptions.executable` of the `JavaCompile` task.
+Configure an absolute path instead, or, better, use a <<toolchains.adoc#toolchains,Java toolchain>>.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 
