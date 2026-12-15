@@ -434,7 +434,7 @@ The value of this provider is derived from:
     }
 
     @Issue("https://github.com/gradle/gradle/issues/29852")
-    def "finalizing property with mapped #description evaluates provider once"() {
+    def "finalizing property with #description evaluates provider once"() {
         buildFile """
             def evaluations = 0
             def p = provider {
@@ -442,7 +442,7 @@ The value of this provider is derived from:
                 'foo'
             }
             def prop = objects.property(Object)
-            prop.value(${expression}.map { it })
+            prop.value(${expression})
             prop.finalizeValue()
             println("evaluations = \$evaluations")
             println("value = \${prop.get()}")
@@ -456,9 +456,47 @@ The value of this provider is derived from:
         outputContains("value = foo")
 
         where:
-        description              | expression
-        "orElse fixed value"     | "p.orElse([])"
-        "orElse provider"        | "p.orElse(provider { [] })"
+        description                    | expression
+        "mapped orElse fixed value"    | "p.orElse([]).map { it }"
+        "mapped orElse provider"       | "p.orElse(provider { [] }).map { it }"
+        "filtered orElse fixed value"  | "p.orElse([]).filter { true }"
+        "twice mapped orElse"          | "p.orElse([]).map { it }.map { it }"
+        "mapped nested orElse"         | "p.orElse(provider { [] }).orElse([]).map { it }"
+    }
+
+    @Issue([
+        "https://github.com/gradle/gradle/issues/29852",
+        "https://github.com/gradle/gradle/issues/24141"
+    ])
+    @ToBeImplemented("When either side of orElse has a known producer, the left side is evaluated to pick whose dependencies to visit before each transform, and again to compute the value")
+    def "finalizing property with #description evaluates provider once when a side of orElse has a known producer"() {
+        buildFile """
+            def evaluations = 0
+            def p = provider {
+                evaluations++
+                'foo'
+            }
+            def prop = objects.property(Object)
+            prop.value(${expression})
+            prop.finalizeValue()
+            println("evaluations = \$evaluations")
+            println("value = \${prop.get()}")
+        """
+
+        when:
+        succeeds("help")
+
+        then:
+        // TODO: should be evaluated once
+        outputContains("evaluations = $currentEvaluations")
+        outputContains("value = foo")
+
+        where:
+        description                            | expression                                                         | currentEvaluations
+        "mapped orElse value source"           | "p.orElse(providers.systemProperty('x')).map { it }"               | 2
+        "filtered orElse value source"         | "p.orElse(providers.systemProperty('x')).filter { true }"          | 2
+        "twice mapped orElse value source"     | "p.orElse(providers.systemProperty('x')).map { it }.map { it }"    | 3
+        "mapped orElse of zip with a task"     | "p.zip(tasks.register('t')) { a, b -> a }.orElse([]).map { it }"   | 3
     }
 
     def "circular evaluation of mapped provider is detected"() {
