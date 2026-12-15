@@ -102,6 +102,8 @@ import static org.objectweb.asm.Opcodes.ACC_PUBLIC;
 import static org.objectweb.asm.Opcodes.ACC_STATIC;
 import static org.objectweb.asm.Opcodes.ACC_SYNTHETIC;
 import static org.objectweb.asm.Opcodes.ACC_TRANSIENT;
+import static org.objectweb.asm.Opcodes.ICONST_1;
+import static org.objectweb.asm.Opcodes.IFNE;
 import static org.objectweb.asm.Opcodes.V1_8;
 import static org.objectweb.asm.Type.BOOLEAN_TYPE;
 import static org.objectweb.asm.Type.INT_TYPE;
@@ -280,6 +282,31 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
         }
     }
 
+    @NullMarked
+
+    private static class BackingOutput {
+        public final PropertyMetadata property;
+        public final String path;
+
+        private BackingOutput(PropertyMetadata property, String path) {
+            this.property = property;
+            this.path = path;
+        }
+    }
+
+    @NullMarked
+
+    private static class TreeOutputs {
+        public final List<AttachedProperty> outputsToAttachAtConstruction = new ArrayList<>();
+        public final List<PropertyMetadata> nestedNodesToAttachAtConstruction = new ArrayList<>();
+        public final List<BackingOutput> backingOutputsAtConstruction = new ArrayList<>();
+        public final List<BackingOutput> backingOutputsOnDemand = new ArrayList<>();
+
+        public boolean attachAtConstruction() {
+            return !outputsToAttachAtConstruction.isEmpty() || !nestedNodesToAttachAtConstruction.isEmpty() || !backingOutputsAtConstruction.isEmpty();
+        }
+    }
+
     private static class ClassInspectionVisitorImpl implements ClassInspectionVisitor {
         private final Class<?> type;
         private final boolean decorate;
@@ -296,6 +323,7 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
         private final List<AttachedProperty> propertiesToAttachAtConstruction = new ArrayList<>();
         private final List<AttachedProperty> propertiesToAttachOnDemand = new ArrayList<>();
         private final List<PropertyMetadata> ineligibleProperties = new ArrayList<>();
+        private final TreeOutputs treeOutputs = new TreeOutputs();
 
         public ClassInspectionVisitorImpl(Class<?> type, boolean decorate, String suffix, int factoryId) {
             this.type = type;
@@ -358,6 +386,27 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
             attachTo(propertiesToAttachOnDemand, property, applyRole);
         }
 
+        @Override
+        public void attachTreeOutputDuringConstruction(PropertyMetadata property) {
+            treeOutputs.outputsToAttachAtConstruction.add(AttachedProperty.of(property, true));
+            requiresFactory = true;
+        }
+
+        @Override
+        public void attachNestedTreeOutputsDuringConstruction(PropertyMetadata property) {
+            treeOutputs.nestedNodesToAttachAtConstruction.add(property);
+        }
+
+        @Override
+        public void applyRoleToBackingProperty(PropertyMetadata property, String path, boolean duringConstruction) {
+            BackingOutput output = new BackingOutput(property, path);
+            if (duringConstruction) {
+                treeOutputs.backingOutputsAtConstruction.add(output);
+            }
+            treeOutputs.backingOutputsOnDemand.add(output);
+            requiresFactory = true;
+        }
+
         private void attachTo(List<AttachedProperty> properties, PropertyMetadata property, boolean applyRole) {
             properties.add(AttachedProperty.of(property, applyRole));
             if (applyRole) {
@@ -405,7 +454,8 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 requiresFactory,
                 propertiesToAttachAtConstruction,
                 propertiesToAttachOnDemand,
-                ineligibleProperties
+                ineligibleProperties,
+                treeOutputs
             );
             builder.startClass();
             return builder;
@@ -430,6 +480,8 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
         private static final String INIT_METHOD = "$gradleInit";
         private static final String INIT_WORK_METHOD = INIT_METHOD + "Work";
         private static final String INIT_ATTACH_METHOD = INIT_METHOD + "Attach";
+        private static final String ATTACH_TREE_OUTPUTS_METHOD = INIT_METHOD + "AttachTreeOutputs";
+        private static final String TREE_OUTPUTS_ATTACHED_FIELD = "_gr_tree_outputs_";
         private static final String CONVENTION_MAPPING_FIELD_DESCRIPTOR = getDescriptor(ConventionMapping.class);
         private static final String META_CLASS_TYPE_DESCRIPTOR = getDescriptor(MetaClass.class);
         private final static Type META_CLASS_TYPE = getType(MetaClass.class);
@@ -513,6 +565,7 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
         private static final String RETURN_VOID_FROM_OBJECT_MODEL_OBJECT = getMethodDescriptor(VOID_TYPE, OBJECT_TYPE, MODEL_OBJECT_TYPE);
         private static final String RETURN_VOID_FROM_DEFAULT_PROPERTY_SERVICE_LOOKUP_STRING = getMethodDescriptor(VOID_TYPE, DEFAULT_PROPERTY_TYPE, SERVICE_LOOKUP_TYPE, STRING_TYPE);
         private static final String RETURN_VOID_FROM_MODEL_OBJECT_DISPLAY_NAME = getMethodDescriptor(VOID_TYPE, MODEL_OBJECT_TYPE, DISPLAY_NAME_TYPE);
+        private static final String RETURN_VOID_FROM_MODEL_OBJECT_STRING_STRING = getMethodDescriptor(VOID_TYPE, MODEL_OBJECT_TYPE, STRING_TYPE, STRING_TYPE);
         private static final String RETURN_VOID_FROM_EXCEPTION_MODEL_OBJECT_STRING = getMethodDescriptor(VOID_TYPE, EXCEPTION_TYPE, MODEL_OBJECT_TYPE, STRING_TYPE);
         private static final String RETURN_OBJECT_FROM_TYPE = getMethodDescriptor(OBJECT_TYPE, JAVA_LANG_REFLECT_TYPE);
         private static final String RETURN_OBJECT_FROM_OBJECT_MODEL_OBJECT_STRING = getMethodDescriptor(OBJECT_TYPE, OBJECT_TYPE, MODEL_OBJECT_TYPE, STRING_TYPE);
@@ -542,6 +595,7 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
         private final List<AttachedProperty> propertiesToAttachAtConstruction;
         private final List<AttachedProperty> propertiesToAttachOnDemand;
         private final List<PropertyMetadata> ineligibleProperties;
+        private final TreeOutputs treeOutputs;
         private final boolean requiresServicesMethod;
         private final boolean requiresFactory;
 
@@ -558,7 +612,8 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
             boolean requiresFactory,
             List<AttachedProperty> propertiesToAttachAtConstruction,
             List<AttachedProperty> propertiesToAttachOnDemand,
-            List<PropertyMetadata> ineligibleProperties
+            List<PropertyMetadata> ineligibleProperties,
+            TreeOutputs treeOutputs
         ) {
             super(classGenerator.getVisitor());
             this.classGenerator = classGenerator;
@@ -577,6 +632,20 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
             this.requiresServicesMethod = requiresServicesMethod;
             this.requiresFactory = requiresFactory;
             this.ineligibleProperties = ineligibleProperties;
+            this.treeOutputs = treeOutputs;
+        }
+
+        /**
+         * A task is the producer of its own outputs, so they are attached when it is created.
+         * Any other object is attached when it first gets an owner that belongs to a task: before that, an attached
+         * output would name a producer without a task, and a consumer would fail instead of getting no dependency.
+         */
+        private boolean attachTreeOutputsAtConstruction() {
+            return treeOutputs.attachAtConstruction() && Task.class.isAssignableFrom(type);
+        }
+
+        private boolean attachTreeOutputsWithFirstTaskOwner() {
+            return treeOutputs.attachAtConstruction() && !Task.class.isAssignableFrom(type);
         }
 
         public void startClass() {
@@ -640,6 +709,12 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 _ALOAD(0);
                 _INVOKEVIRTUAL(generatedType, INIT_METHOD, RETURN_VOID);
 
+                if (attachTreeOutputsAtConstruction()) {
+                    // this.attach_tree_outputs_method(), after the constructor of the type so that the tree and its links exist
+                    _ALOAD(0);
+                    _INVOKEVIRTUAL(generatedType, ATTACH_TREE_OUTPUTS_METHOD, RETURN_VOID);
+                }
+
                 _RETURN();
             }});
         }
@@ -661,6 +736,12 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 // this.init_method()
                 _ALOAD(0);
                 _INVOKEVIRTUAL(generatedType, INIT_METHOD, RETURN_VOID);
+
+                if (attachTreeOutputsAtConstruction()) {
+                    // this.attach_tree_outputs_method(), after the constructor of the type so that the tree and its links exist
+                    _ALOAD(0);
+                    _INVOKEVIRTUAL(generatedType, ATTACH_TREE_OUTPUTS_METHOD, RETURN_VOID);
+                }
                 _RETURN();
             }});
         }
@@ -699,6 +780,12 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 // this.init_method()
                 _ALOAD(0);
                 _INVOKEVIRTUAL(generatedType, INIT_METHOD, RETURN_VOID);
+
+                if (attachTreeOutputsAtConstruction()) {
+                    // this.attach_tree_outputs_method(), after the constructor of the type so that the tree and its links exist
+                    _ALOAD(0);
+                    _INVOKEVIRTUAL(generatedType, ATTACH_TREE_OUTPUTS_METHOD, RETURN_VOID);
+                }
 
                 _RETURN();
             }});
@@ -745,6 +832,24 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 }
                 _RETURN();
             }});
+
+            if (treeOutputs.attachAtConstruction()) {
+                // Not part of the init method: a deserialized object runs that method before its fields are restored
+                privateSyntheticMethod(ATTACH_TREE_OUTPUTS_METHOD, RETURN_VOID, methodVisitor -> new LocalMethodVisitorScope(methodVisitor) {{
+                    for (AttachedProperty attached : treeOutputs.outputsToAttachAtConstruction) {
+                        // A getter that fails here fails the creation of the task
+                        attachProperty(attached);
+                        _POP();
+                    }
+                    for (BackingOutput output : treeOutputs.backingOutputsAtConstruction) {
+                        applyRoleToBackingProperty(output);
+                    }
+                    for (PropertyMetadata property : treeOutputs.nestedNodesToAttachAtConstruction) {
+                        attachNestedTreeOutputsIfPossible(property);
+                    }
+                    _RETURN();
+                }});
+            }
 
             // private void $gradleInitWork() { ... do the work ... }
             privateSyntheticMethod(INIT_WORK_METHOD, RETURN_VOID, methodVisitor -> new LocalMethodVisitorScope(methodVisitor) {{
@@ -1280,6 +1385,22 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 visitLabel(done);
             }
 
+            protected void applyRoleToBackingProperty(BackingOutput output) {
+                // GENERATE getFactory().applyRoleToBackingProperty(this, <property-name>, <path>)
+                _ALOAD(0);
+                _INVOKEVIRTUAL(generatedType, FACTORY_METHOD, RETURN_MANAGED_OBJECT_FACTORY);
+                _ALOAD(0);
+                _LDC(output.property.getName());
+                _LDC(output.path);
+                _INVOKEVIRTUAL(MANAGED_OBJECT_FACTORY_TYPE, "applyRoleToBackingProperty", RETURN_VOID_FROM_MODEL_OBJECT_STRING_STRING);
+            }
+
+            protected void attachNestedTreeOutputsIfPossible(PropertyMetadata property) {
+                // GENERATE ManagedObjectFactory.attachNestedTreeOutputs(get<prop>()), a failure fails the creation of the task
+                invokeGetter(property);
+                _INVOKESTATIC(MANAGED_OBJECT_FACTORY_TYPE, "attachNestedTreeOutputs", RETURN_VOID_FROM_OBJECT);
+            }
+
             protected void attachProperty(AttachedProperty attached) {
                 // ManagedObjectFactory.attachOwner(get<prop>(), this, <property-name>))
                 invokeGetter(attached.property);
@@ -1433,6 +1554,10 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 _ARETURN();
             }});
 
+            if (attachTreeOutputsWithFirstTaskOwner()) {
+                addField(ACC_PRIVATE | ACC_TRANSIENT | ACC_SYNTHETIC, TREE_OUTPUTS_ATTACHED_FIELD, BOOLEAN_TYPE);
+            }
+
             // GENERATE attachOwner(owner, displayName) { this.displayName = displayName }
             publicMethod("attachOwner", RETURN_VOID_FROM_MODEL_OBJECT_DISPLAY_NAME, methodVisitor -> new MethodVisitorScope(methodVisitor) {{
                 _ALOAD(0);
@@ -1441,6 +1566,22 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 _ALOAD(0);
                 _ALOAD(2);
                 _PUTFIELD(generatedType, DISPLAY_NAME_FIELD, DESCRIBABLE_TYPE);
+                if (attachTreeOutputsWithFirstTaskOwner()) {
+                    // GENERATE if (!treeOutputsAttached && getTaskThatOwnsThisObject() != null) { treeOutputsAttached = true; attach_tree_outputs_method(); }
+                    Label done = new Label();
+                    _ALOAD(0);
+                    _INVOKEVIRTUAL(generatedType, "getTaskThatOwnsThisObject", getMethodDescriptor(getType(Task.class)));
+                    _IFNULL(done);
+                    _ALOAD(0);
+                    _GETFIELD(generatedType, TREE_OUTPUTS_ATTACHED_FIELD, BOOLEAN_TYPE);
+                    visitJumpInsn(IFNE, done);
+                    _ALOAD(0);
+                    visitInsn(ICONST_1);
+                    _PUTFIELD(generatedType, TREE_OUTPUTS_ATTACHED_FIELD, BOOLEAN_TYPE);
+                    _ALOAD(0);
+                    _INVOKEVIRTUAL(generatedType, ATTACH_TREE_OUTPUTS_METHOD, RETURN_VOID);
+                    visitLabel(done);
+                }
                 _RETURN();
             }});
 
@@ -1449,6 +1590,9 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 _INVOKEVIRTUAL(generatedType, INIT_ATTACH_METHOD, RETURN_VOID);
                 for (AttachedProperty attached : propertiesToAttachOnDemand) {
                     attachPropertyIfPossible(attached);
+                }
+                for (BackingOutput output : treeOutputs.backingOutputsOnDemand) {
+                    applyRoleToBackingProperty(output);
                 }
                 _RETURN();
             }});

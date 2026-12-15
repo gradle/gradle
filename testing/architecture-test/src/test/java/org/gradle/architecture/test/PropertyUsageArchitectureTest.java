@@ -28,6 +28,7 @@ import org.gradle.api.DefaultTask;
 import org.gradle.api.Task;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.TaskParameters;
 import org.gradle.api.tasks.options.OptionValues;
 
 import javax.inject.Inject;
@@ -59,6 +60,15 @@ public class PropertyUsageArchitectureTest {
         }
     };
 
+    // Such a getter returns the property of the parameters object, so that both addresses give the same object
+    private static final DescribedPredicate<JavaMethod> declaredInTaskWithParameters = new DescribedPredicate<JavaMethod>("declared in a task with parameters") {
+        @Override
+        public boolean test(JavaMethod method) {
+            return method.getOwner().getMethods().stream()
+                .anyMatch(candidate -> candidate.getName().equals("getParameters") && candidate.getRawReturnType().isAssignableTo(TaskParameters.class));
+        }
+    };
+
     @SuppressWarnings({"deprecation", "UnnecessaryFullyQualifiedName"})
     private static final DescribedPredicate<JavaMethod> rich_task_property_getters = ArchPredicates.<JavaMethod>are(declaredIn(assignableTo(Task.class)))
         .and(are(ArchUnitFixture.getters))
@@ -69,6 +79,7 @@ public class PropertyUsageArchitectureTest {
         .and(not(declaredIn(Task.class)))
         .and(not(declaredIn(DefaultTask.class)))
         .and(not(declaredIn(org.gradle.api.internal.AbstractTask.class)))
+        .and(not(declaredInTaskWithParameters))
         .as("task properties");
 
     @ArchTest
