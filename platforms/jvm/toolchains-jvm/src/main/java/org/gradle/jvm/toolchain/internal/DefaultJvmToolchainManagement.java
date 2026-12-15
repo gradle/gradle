@@ -16,7 +16,6 @@
 
 package org.gradle.jvm.toolchain.internal;
 
-import org.gradle.api.Action;
 import org.gradle.internal.FinalizableValue;
 import org.gradle.jvm.toolchain.JavaToolchainRepositoryHandler;
 import org.gradle.jvm.toolchain.JvmToolchainManagement;
@@ -35,11 +34,6 @@ public abstract class DefaultJvmToolchainManagement implements JvmToolchainManag
     @Override
     public JavaToolchainRepositoryHandler getJavaRepositories() {
         return registry.getRepositories();
-    }
-
-    @Override
-    public void javaRepositories(Action<? super JavaToolchainRepositoryHandler> configureAction) {
-        configureAction.execute(getJavaRepositories());
     }
 
     @Override

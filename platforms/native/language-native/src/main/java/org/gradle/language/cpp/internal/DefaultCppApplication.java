@@ -16,7 +16,6 @@
 
 package org.gradle.language.cpp.internal;
 
-import org.gradle.api.Action;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.provider.Property;
 import org.gradle.internal.Describables;
@@ -63,10 +62,6 @@ public abstract class DefaultCppApplication extends DefaultCppComponent implemen
     @Override
     public ComponentDependencies getDependencies() {
         return dependencies;
-    }
-
-    public void dependencies(Action<? super ComponentDependencies> action) {
-        action.execute(dependencies);
     }
 
     @Override

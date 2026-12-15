@@ -272,18 +272,8 @@ public abstract class DefaultDependencyHandler implements DependencyHandlerInter
     }
 
     @Override
-    public void components(Action<? super ComponentMetadataHandler> configureAction) {
-        configureAction.execute(getComponents());
-    }
-
-    @Override
     public ComponentMetadataHandler getComponents() {
         return componentMetadataHandler;
-    }
-
-    @Override
-    public void modules(Action<? super ComponentModuleMetadataHandler> configureAction) {
-        configureAction.execute(getModules());
     }
 
     @Override
@@ -314,11 +304,6 @@ public abstract class DefaultDependencyHandler implements DependencyHandlerInter
     @Override
     public ArtifactTypeContainer getArtifactTypes() {
         return artifactTypeContainer.getArtifactTypeContainer();
-    }
-
-    @Override
-    public void artifactTypes(Action<? super ArtifactTypeContainer> configureAction) {
-        configureAction.execute(getArtifactTypes());
     }
 
     @Override
