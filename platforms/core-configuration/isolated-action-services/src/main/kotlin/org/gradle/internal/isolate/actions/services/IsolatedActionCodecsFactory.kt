@@ -19,7 +19,6 @@ package org.gradle.internal.isolate.actions.services
 import org.gradle.api.file.FileCollection
 import org.gradle.api.internal.file.FileFactory
 import org.gradle.api.internal.file.FilePropertyFactory
-import org.gradle.api.internal.provider.DefaultValueSourceProviderFactory
 import org.gradle.api.internal.provider.PropertyFactory
 import org.gradle.api.services.internal.BuildServiceProvider
 import org.gradle.internal.isolate.graph.IsolationCodecsProvider
@@ -35,6 +34,7 @@ import org.gradle.internal.serialize.codecs.core.ProviderCodec
 import org.gradle.internal.serialize.codecs.core.RegularFileCodec
 import org.gradle.internal.serialize.codecs.core.RegularFilePropertyCodec
 import org.gradle.internal.serialize.codecs.core.SetPropertyCodec
+import org.gradle.internal.serialize.codecs.core.ValueSourceProviderCodec
 import org.gradle.internal.serialize.codecs.core.baseTypes
 import org.gradle.internal.serialize.codecs.core.groovyCodecs
 import org.gradle.internal.serialize.codecs.core.jos.ExternalizableCodec
@@ -75,8 +75,14 @@ class IsolatedActionCodecsFactory(
 
     private val isolationCodecs by lazy {
         // Isolation Codecs don't depend on a particular project or have internal encoding/decoding state, so they can be shared.
+        isolationCodecsBlueprint.build()
+    }
+
+    private val isolationCodecsBlueprint by lazy {
         BindingsBlueprint.of {
-            allUnsupportedTypes()
+            unsupportedTypes()
+            providerTypes()
+            unsupported<FileCollection>()
             baseTypes(objectOpener)
             supportedPropertyTypes()
             groovyCodecs()
@@ -92,14 +98,7 @@ class IsolatedActionCodecsFactory(
 
             bind(javaObjectSerializationCodec)
             bind(BeanCodec)
-        }.build()
-    }
-
-    private
-    fun BindingsBuilder.allUnsupportedTypes() {
-        unsupportedTypes()
-        unsupportedProviderTypes()
-        unsupported<FileCollection>()
+        }
     }
 
     private
@@ -118,18 +117,23 @@ class IsolatedActionCodecsFactory(
     fun fixedValueReplacingProviderCodec() =
         FixedValueReplacingProviderCodec(
             BindingsBlueprint.of {
-                unsupportedProviderTypes()
+                providerTypes()
                 bind(BeanCodec)
             }.build()
         )
 
     /**
-     * Value sources and build services are currently unsupported but could eventually
-     * be captured as part of the serialized action [environment][org.gradle.internal.isolate.graph.SerializedIsolatedActionGraph.environment]
+     * Value sources are kept by reference in the serialized action
+     * [environment][org.gradle.internal.isolate.graph.SerializedIsolatedActionGraph.environment],
+     * so all projects share one instance and its value is obtained at most once.
+     *
+     * Build services are unsupported, to keep actions free of shared mutable state.
      **/
     private
-    fun BindingsBuilder.unsupportedProviderTypes() {
-        bind(unsupported<DefaultValueSourceProviderFactory.ValueSourceProvider<*, *>>())
+    fun BindingsBuilder.providerTypes() {
+        // The parameter codecs are only used when the value source is encoded by value,
+        // which the isolated action environment never does.
+        bind(ValueSourceProviderCodec { isolationCodecsBlueprint.build() })
         bind(unsupported<BuildServiceProvider<*, *>>())
     }
 }
