@@ -27,6 +27,7 @@ import org.gradle.api.provider.HasMultipleValues;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.Cast;
 import org.gradle.internal.evaluation.EvaluationScopeContext;
+import org.gradle.internal.snapshot.impl.IsolatableType;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -227,6 +228,11 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
     @NonNull
     public Class<C> getType() {
         return Cast.uncheckedNonnullCast(getCollectionType());
+    }
+
+    @Override
+    public Object unpackState() {
+        return new Object[]{new IsolatableType(elementType), getOrNull()};
     }
 
     @Override

@@ -28,6 +28,7 @@ import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.Cast;
 import org.gradle.internal.evaluation.EvaluationScopeContext;
+import org.gradle.internal.snapshot.impl.IsolatableType;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
@@ -110,6 +111,11 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
     @SuppressWarnings("unchecked")
     public Class<Map<K, V>> getType() {
         return (Class) Map.class;
+    }
+
+    @Override
+    public Object unpackState() {
+        return new Object[]{new IsolatableType(keyType), new IsolatableType(valueType), getOrNull()};
     }
 
     @Override

@@ -66,6 +66,7 @@ public class IsolatableSerializerRegistry extends DefaultSerializerRegistry impl
     private static final byte ISOLATED_SET = (byte) 15;
     private static final byte ISOLATED_PROPERTIES = (byte) 16;
     private static final byte ISOLATED_ARRAY_OF_PRIMITIVE = (byte) 17;
+    private static final byte ISOLATABLE_TYPE_VALUE = (byte) 18;
 
     private static final byte ISOLATABLE_TYPE = (byte) 0;
     private static final byte ARRAY_TYPE = (byte) 1;
@@ -90,7 +91,8 @@ public class IsolatableSerializerRegistry extends DefaultSerializerRegistry impl
         new IsolatedListSerializer(),
         new IsolatedSetSerializer(),
         new IsolatedPropertiesSerializer(),
-        new IsolatedArrayOfPrimitiveSerializer()
+        new IsolatedArrayOfPrimitiveSerializer(),
+        new IsolatableTypeSerializer()
     };
 
     private final ClassLoaderHierarchyHasher classLoaderHierarchyHasher;
@@ -643,6 +645,29 @@ public class IsolatableSerializerRegistry extends DefaultSerializerRegistry impl
         @Override
         public byte getSerializerIndex() {
             return ISOLATED_ARRAY_OF_PRIMITIVE;
+        }
+    }
+
+    private static class IsolatableTypeSerializer extends IsolatableSerializer<IsolatableType> {
+
+        @Override
+        protected void serialize(Encoder encoder, IsolatableType value) throws Exception {
+            encoder.writeString(value.getType().getName());
+        }
+
+        @Override
+        protected IsolatableType deserialize(Decoder decoder) throws Exception {
+            return new IsolatableType(fromClassName(decoder.readString()));
+        }
+
+        @Override
+        public Class<IsolatableType> getIsolatableClass() {
+            return IsolatableType.class;
+        }
+
+        @Override
+        public byte getSerializerIndex() {
+            return ISOLATABLE_TYPE_VALUE;
         }
     }
 

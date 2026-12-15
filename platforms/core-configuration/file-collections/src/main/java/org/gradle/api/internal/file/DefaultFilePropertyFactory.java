@@ -195,6 +195,11 @@ public class DefaultFilePropertyFactory implements FilePropertyFactory, FileFact
             super(host, type);
         }
 
+        @Override
+        public Object unpackState() {
+            return getProvider();
+        }
+
         protected abstract T fromFile(File file);
 
         @Override
