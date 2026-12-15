@@ -19,7 +19,7 @@ package org.gradle.internal.isolate.actions.services
 import org.gradle.api.file.FileCollection
 import org.gradle.api.internal.file.FileFactory
 import org.gradle.api.internal.file.FilePropertyFactory
-import org.gradle.api.internal.provider.DefaultValueSourceProviderFactory
+import org.gradle.api.internal.provider.DefaultValueSourceProviderFactory.ValueSourceProvider
 import org.gradle.api.internal.provider.PropertyFactory
 import org.gradle.api.services.internal.BuildServiceProvider
 import org.gradle.internal.isolate.graph.IsolationCodecsProvider
@@ -76,7 +76,9 @@ class IsolatedActionCodecsFactory(
     private val isolationCodecs by lazy {
         // Isolation Codecs don't depend on a particular project or have internal encoding/decoding state, so they can be shared.
         BindingsBlueprint.of {
-            allUnsupportedTypes()
+            unsupportedTypes()
+            providerTypes()
+            unsupported<FileCollection>()
             baseTypes(objectOpener)
             supportedPropertyTypes()
             groovyCodecs()
@@ -96,13 +98,6 @@ class IsolatedActionCodecsFactory(
     }
 
     private
-    fun BindingsBuilder.allUnsupportedTypes() {
-        unsupportedTypes()
-        unsupportedProviderTypes()
-        unsupported<FileCollection>()
-    }
-
-    private
     fun BindingsBuilder.supportedPropertyTypes() {
         val valueReplacingProviderCodec = fixedValueReplacingProviderCodec()
         bind(RegularFilePropertyCodec(filePropertyFactory, valueReplacingProviderCodec))
@@ -118,18 +113,15 @@ class IsolatedActionCodecsFactory(
     fun fixedValueReplacingProviderCodec() =
         FixedValueReplacingProviderCodec(
             BindingsBlueprint.of {
-                unsupportedProviderTypes()
+                providerTypes()
                 bind(BeanCodec)
             }.build()
         )
 
-    /**
-     * Value sources and build services are currently unsupported but could eventually
-     * be captured as part of the serialized action [environment][org.gradle.internal.isolate.graph.SerializedIsolatedActionGraph.environment]
-     **/
     private
-    fun BindingsBuilder.unsupportedProviderTypes() {
-        bind(unsupported<DefaultValueSourceProviderFactory.ValueSourceProvider<*, *>>())
+    fun BindingsBuilder.providerTypes() {
+        bind(ValueSourceProvider::class, IsolatedValueSourceProviderCodec(this@IsolatedActionCodecsFactory))
+        // Build services are unsupported, to keep actions free of shared mutable state.
         bind(unsupported<BuildServiceProvider<*, *>>())
     }
 }

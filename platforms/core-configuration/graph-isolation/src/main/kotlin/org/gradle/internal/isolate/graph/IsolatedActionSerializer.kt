@@ -38,6 +38,10 @@ import org.gradle.internal.serialize.graph.DefaultReadContext
 import org.gradle.internal.serialize.graph.DefaultWriteContext
 import org.gradle.internal.serialize.graph.IsolateOwner
 import org.gradle.internal.serialize.graph.ReadContext
+import org.gradle.internal.serialize.graph.SharedObjectDecoder
+import org.gradle.internal.serialize.graph.SharedObjectEncoder
+import org.gradle.internal.serialize.graph.SpecialDecoders
+import org.gradle.internal.serialize.graph.SpecialEncoders
 import org.gradle.internal.serialize.graph.WriteContext
 import org.gradle.internal.serialize.graph.readNonNull
 import org.gradle.internal.serialize.graph.runReadOperation
@@ -110,7 +114,7 @@ class IsolatedActionSerializer(
     private
     fun writeContextFor(
         outputStream: OutputStream,
-        classEncoder: ClassEncoder,
+        environmentEncoder: EnvironmentEncoder,
     ): CloseableWriteContext = DefaultWriteContext(
         codec = isolatedActionCodecs.isolationCodecs(),
         encoder = KryoBackedEncoder(outputStream),
@@ -119,7 +123,8 @@ class IsolatedActionSerializer(
         logger = logger,
         tracer = null,
         problemsListener = ThrowingProblemsListener,
-        classEncoder = classEncoder
+        classEncoder = environmentEncoder,
+        specialEncoders = SpecialEncoders(sharedObjectEncoder = environmentEncoder)
     )
 }
 
@@ -141,39 +146,70 @@ class IsolatedActionDeserializer(
     private
     fun readContextFor(
         action: SerializedIsolatedActionGraph<*>
-    ) = DefaultReadContext(
-        codec = isolatedActionCodecs.isolationCodecs(),
-        decoder = KryoBackedDecoder(action.graph.inputStream()),
-        beanStateReaderLookup = beanStateReaderLookup,
-        isIntegrityCheckEnabled = false,
-        logger = logger,
-        problemsListener = ThrowingProblemsListener,
-        classDecoder = EnvironmentDecoder(action.environment)
-    )
+    ): DefaultReadContext {
+        val environmentDecoder = EnvironmentDecoder(action.environment)
+        return DefaultReadContext(
+            codec = isolatedActionCodecs.isolationCodecs(),
+            decoder = KryoBackedDecoder(action.graph.inputStream()),
+            beanStateReaderLookup = beanStateReaderLookup,
+            isIntegrityCheckEnabled = false,
+            logger = logger,
+            problemsListener = ThrowingProblemsListener,
+            classDecoder = environmentDecoder,
+            specialDecoders = SpecialDecoders(sharedObjectDecoder = environmentDecoder)
+        )
+    }
 }
 
 
+/**
+ * Writes classes and shared objects as references into the [environment][SerializedIsolatedActionGraph.environment].
+ *
+ * Shared objects, such as value source providers, are kept by reference rather than copied,
+ * so every deserialized copy of the graph sees the same instance.
+ */
 private
-class EnvironmentEncoder : ClassEncoder {
+class EnvironmentEncoder : ClassEncoder, SharedObjectEncoder {
 
     private
-    val refs = IdentityHashMap<Class<*>, Int>()
+    val refs = IdentityHashMap<Any, Int>()
 
     override fun WriteContext.encodeClass(type: Class<*>) {
-        writeSmallInt(refs.computeIfAbsent(type) { refs.size })
+        writeReference(type)
+    }
+
+    override suspend fun <T : Any> write(writeContext: WriteContext, value: T, encode: suspend WriteContext.(T) -> Unit) {
+        writeContext.writeReference(value)
+    }
+
+    private
+    fun WriteContext.writeReference(value: Any) {
+        writeSmallInt(refs.computeIfAbsent(value) { refs.size })
     }
 
     fun getResultingEnvironment(): Map<Int, Any> =
         refs.invert()
+
+    override fun close() = Unit
 }
 
 
 private
 class EnvironmentDecoder(
     val environment: Map<Int, Any>
-) : ClassDecoder {
+) : ClassDecoder, SharedObjectDecoder {
+
     override fun ReadContext.decodeClass(): Class<*> =
+        readReference()
+
+    override suspend fun <T : Any> read(readContext: ReadContext, decode: suspend ReadContext.() -> T): T =
+        readContext.readReference()
+
+    private
+    fun <T> ReadContext.readReference(): T =
         environment[readSmallInt()]!!.uncheckedCast()
+
+    override fun close() = Unit
 }
 
 

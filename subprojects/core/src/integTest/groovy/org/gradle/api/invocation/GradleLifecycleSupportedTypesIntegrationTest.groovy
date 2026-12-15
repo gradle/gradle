@@ -20,10 +20,14 @@ import org.gradle.api.file.ArchiveOperations
 import org.gradle.api.file.FileSystemOperations
 import org.gradle.api.model.ObjectFactory
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.configurationcache.ConfigurationCacheFixture
 import org.gradle.internal.event.ListenerManager
 import org.gradle.process.ExecOperations
+import org.gradle.test.precondition.Requires
+import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.tooling.provider.model.ToolingModelBuilderRegistry
 import org.slf4j.Logger
+import spock.lang.Issue
 
 import javax.inject.Inject
 import java.nio.charset.Charset
@@ -256,6 +260,264 @@ class GradleLifecycleSupportedTypesIntegrationTest extends AbstractIntegrationSp
         "MapProperty<String, String>" | "objects.mapProperty(String, String)" | "['abc': 'def']"     | ['abc': 'def']
         "MapProperty<String, String>" | "objects.mapProperty(String, String)" | "(Map) null"         | "null"
         "Property<$Level.name>"       | "objects.property($Level.name)"       | "${Level.name}.INFO" | "INFO"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36229")
+    def "lifecycle action can carry property set from #description"() {
+        given:
+        createDirs("a", "b")
+        setup(this)
+        settingsFile """
+            interface SomeExtension {
+                Property<String> getValue()
+            }
+
+            def configureGradleLifecycle() {
+                def extension = extensions.create("someExtension", SomeExtension)
+                extension.value.set(${reference})
+                gradle.lifecycle.beforeProject { project ->
+                    println "\${project.path} value = " + extension.value.getOrNull()
+                }
+            }
+
+            configureGradleLifecycle()
+
+            include("a", "b")
+        """
+
+        when:
+        succeeds "help"
+
+        then:
+        outputContains(": value = ${expectedOutput}")
+        outputContains(":a value = ${expectedOutput}")
+        outputContains(":b value = ${expectedOutput}")
+
+        where:
+        description                  | setup                                                                     | reference                                                               | expectedOutput
+        "environment variable"       | { it.executer.withEnvironmentVars(SOME_VARIABLE: "from-env") }            | "providers.environmentVariable('SOME_VARIABLE')"                        | "from-env"
+        "unset environment variable" | {}                                                                        | "providers.environmentVariable('UNSET_VARIABLE').orElse('fallback')"    | "fallback"
+        "system property"            | { it.executer.withArgument("-Dsome.property=from-system-property") }      | "providers.systemProperty('some.property')"                             | "from-system-property"
+        "mapped system property"     | { it.executer.withArgument("-Dsome.property=from-system-property") }      | "providers.systemProperty('some.property').map { it.toUpperCase() }"    | "FROM-SYSTEM-PROPERTY"
+        "file contents"              | { it.file("value.txt").text = "from-file" }                               | "providers.fileContents(layout.rootDirectory.file('value.txt')).asText" | "from-file"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36229")
+    def "value source carried by lifecycle action is obtained once for all projects"() {
+        given:
+        createDirs("a", "b")
+        settingsFile """
+            import org.gradle.api.provider.ValueSourceParameters
+
+            abstract class SomeValueSource implements ValueSource<String, ValueSourceParameters.None> {
+                String obtain() {
+                    println "obtaining value"
+                    "value"
+                }
+            }
+
+            def configureGradleLifecycle() {
+                def value = providers.of(SomeValueSource) {}
+                gradle.lifecycle.beforeProject { project ->
+                    println "\${project.path} value = " + value.get()
+                }
+            }
+
+            configureGradleLifecycle()
+
+            include("a", "b")
+        """
+
+        when:
+        succeeds "help"
+
+        then:
+        outputContains(": value = value")
+        outputContains(":a value = value")
+        outputContains(":b value = value")
+        output.count("obtaining value") == 1
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36229")
+    def "parameters of value source carried by lifecycle action are read once for all projects"() {
+        given:
+        createDirs("a", "b")
+        settingsFile """
+            import org.gradle.api.provider.ValueSourceParameters
+
+            abstract class NameValueSource implements ValueSource<String, ValueSourceParameters.None> {
+                String obtain() {
+                    println "obtaining name"
+                    System.getProperty("some.property")
+                }
+            }
+
+            interface GreetingParameters extends ValueSourceParameters {
+                Property<String> getName()
+            }
+
+            abstract class GreetingValueSource implements ValueSource<String, GreetingParameters> {
+                String obtain() {
+                    println "obtaining greeting"
+                    "hello " + parameters.name.get()
+                }
+            }
+
+            def configureGradleLifecycle() {
+                def value = providers.of(GreetingValueSource) {
+                    parameters.name = providers.of(NameValueSource) {}
+                }
+                gradle.lifecycle.beforeProject { project ->
+                    println "\${project.path} value = " + value.get()
+                }
+            }
+
+            configureGradleLifecycle()
+
+            include("a", "b")
+        """
+
+        when:
+        succeeds "help", "-Dsome.property=world"
+
+        then:
+        outputContains(": value = hello world")
+        outputContains(":a value = hello world")
+        outputContains(":b value = hello world")
+        output.count("obtaining greeting") == 1
+        output.count("obtaining name") == 1
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36229")
+    def "each project gets its own copy of the value obtained from a value source carried by lifecycle action"() {
+        given:
+        createDirs("a", "b")
+        settingsFile """
+            import org.gradle.api.provider.ValueSourceParameters
+
+            abstract class ListValueSource implements ValueSource<List<String>, ValueSourceParameters.None> {
+                List<String> obtain() {
+                    println "obtaining value"
+                    ["settings"]
+                }
+            }
+
+            def configureGradleLifecycle() {
+                def value = providers.of(ListValueSource) {}
+                gradle.lifecycle.beforeProject { project ->
+                    def list = value.get()
+                    list.add(project.path)
+                    println "\${project.path} value = " + list
+                    println "\${project.path} same instance = " + value.get().is(list)
+                }
+            }
+
+            configureGradleLifecycle()
+
+            include("a", "b")
+        """
+
+        when:
+        succeeds "help"
+
+        then:
+        outputContains(": value = [settings, :]")
+        outputContains(":a value = [settings, :a]")
+        outputContains(":b value = [settings, :b]")
+        output.count("same instance = true") == 3
+        output.count("obtaining value") == 1
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36229")
+    @Requires(value = TestExecutionPreconditions.NotConfigCached, reason = "controls the configuration cache explicitly")
+    def "value source carried by lifecycle action to a task is not a configuration input"() {
+        given:
+        def configurationCache = new ConfigurationCacheFixture(this)
+        createDirs("a", "b")
+        settingsFile """
+            def configureGradleLifecycle() {
+                def value = providers.systemProperty('some.property')
+                gradle.lifecycle.beforeProject { project ->
+                    project.tasks.register("printValue") {
+                        doLast {
+                            println "\${path} value = " + value.get()
+                        }
+                    }
+                }
+            }
+
+            configureGradleLifecycle()
+
+            include("a", "b")
+        """
+
+        when:
+        succeeds "printValue", "--configuration-cache", "-Dsome.property=one"
+
+        then:
+        configurationCache.assertStateStored()
+        outputContains(":printValue value = one")
+        outputContains(":a:printValue value = one")
+        outputContains(":b:printValue value = one")
+
+        when:
+        succeeds "printValue", "--configuration-cache", "-Dsome.property=two"
+
+        then:
+        configurationCache.assertStateLoaded()
+        outputContains(":printValue value = two")
+        outputContains(":a:printValue value = two")
+        outputContains(":b:printValue value = two")
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36229")
+    @Requires(value = TestExecutionPreconditions.NotConfigCached, reason = "controls the configuration cache explicitly")
+    def "value source carried by lifecycle action is a configuration input when read at configuration time"() {
+        given:
+        def configurationCache = new ConfigurationCacheFixture(this)
+        createDirs("a", "b")
+        settingsFile """
+            def configureGradleLifecycle() {
+                def value = providers.systemProperty('some.property')
+                gradle.lifecycle.beforeProject { project ->
+                    println "\${project.path} configured with " + value.get()
+                    project.tasks.register("printValue") {
+                        doLast {
+                            println "\${path} value = " + value.get()
+                        }
+                    }
+                }
+            }
+
+            configureGradleLifecycle()
+
+            include("a", "b")
+        """
+
+        when:
+        succeeds "printValue", "--configuration-cache", "-Dsome.property=one"
+
+        then:
+        configurationCache.assertStateStored()
+        outputContains(":a configured with one")
+        outputContains(":a:printValue value = one")
+
+        when:
+        succeeds "printValue", "--configuration-cache", "-Dsome.property=one"
+
+        then:
+        configurationCache.assertStateLoaded()
+        outputContains(":a:printValue value = one")
+
+        when:
+        succeeds "printValue", "--configuration-cache", "-Dsome.property=two"
+
+        then:
+        configurationCache.assertStateRecreated {
+            systemPropertyChanged("some.property")
+        }
+        outputContains(":a configured with two")
+        outputContains(":a:printValue value = two")
     }
 
     private String integerArray() {
