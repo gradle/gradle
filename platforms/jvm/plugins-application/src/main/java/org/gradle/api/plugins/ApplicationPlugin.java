@@ -33,6 +33,7 @@ import org.gradle.api.plugins.jvm.internal.JvmFeatureInternal;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.tasks.JavaExec;
+import org.gradle.api.tasks.JavaExecParameters;
 import org.gradle.api.tasks.Sync;
 import org.gradle.api.tasks.TaskContainer;
 import org.gradle.api.tasks.TaskProvider;
@@ -184,10 +185,11 @@ public abstract class ApplicationPlugin implements Plugin<Project> {
                     return runtimeClasspath(mainFeature);
                 }
             });
-            run.setClasspath(runtimeClasspath);
-            run.getMainModule().set(pluginExtension.getMainModule());
-            run.getMainClass().set(pluginExtension.getMainClass());
-            run.getJvmArguments().convention(project.provider(pluginExtension::getApplicationDefaultJvmArgs));
+            JavaExecParameters parameters = run.getParameters();
+            parameters.getClasspath().convention(runtimeClasspath);
+            parameters.getMainModule().convention(pluginExtension.getMainModule());
+            parameters.getMainClass().convention(pluginExtension.getMainClass());
+            parameters.getJvmArgs().convention(project.provider(pluginExtension::getApplicationDefaultJvmArgs));
 
             JavaPluginExtension javaPluginExtension = project.getExtensions().getByType(JavaPluginExtension.class);
             run.getModularity().getInferModulePath().convention(javaPluginExtension.getModularity().getInferModulePath());

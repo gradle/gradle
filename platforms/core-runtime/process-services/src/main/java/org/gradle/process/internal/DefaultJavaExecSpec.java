@@ -25,8 +25,10 @@ import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.internal.file.PathToFileResolver;
 import org.gradle.internal.jvm.DefaultModularitySpec;
+import org.gradle.process.BaseExecParameters;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.JavaExecSpec;
+import org.gradle.process.JavaForkParameters;
 
 import javax.inject.Inject;
 import java.io.InputStream;
@@ -40,17 +42,15 @@ import static org.gradle.process.internal.DefaultExecSpec.copyBaseExecSpecTo;
 
 public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaExecSpec, ProcessArgumentsSpec.HasExecutable {
 
-    private boolean ignoreExitValue;
-    private final ProcessStreamsSpec streamsSpec = new ProcessStreamsSpec();
+    private final BaseExecStorage baseExec = new BaseExecStorage();
     private final ProcessArgumentsSpec argumentsSpec = new ProcessArgumentsSpec(this);
 
     private final Property<String> mainClass;
     private final Property<String> mainModule;
     private final ModularitySpec modularity;
-    private final ListProperty<String> jvmArguments;
+    private ListProperty<String> jvmArguments;
 
-    private final FileCollectionFactory fileCollectionFactory;
-    private ConfigurableFileCollection classpath;
+    private FileCollectionStorage classpath;
 
     @Inject
     @SuppressWarnings("this-escape")
@@ -64,8 +64,26 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
         this.mainClass = objectFactory.property(String.class);
         this.mainModule = objectFactory.property(String.class);
         this.modularity = objectFactory.newInstance(DefaultModularitySpec.class);
-        this.fileCollectionFactory = fileCollectionFactory;
-        this.classpath = fileCollectionFactory.configurableFiles("classpath");
+        this.classpath = FileCollectionStorage.createdOnUse(fileCollectionFactory, "classpath");
+    }
+
+    /**
+     * Stores the spec in the given parameters object of a task from now on. The current values become its conventions.
+     *
+     * <p>The JVM arguments of the task are {@link #getJvmArguments()}. They move to {@code getJvmArgs()} of the parameters object.
+     * The extra JVM arguments of the options stay in a plain list: the task fills it from the JVM arguments when it runs.</p>
+     */
+    public <T extends JavaForkParameters & BaseExecParameters> void attach(T parameters, ConfigurableFileCollection classpath) {
+        attach(parameters, (ListProperty<String>) null);
+        baseExec.attach(parameters, argumentsSpec);
+        ListProperty<String> jvmArgs = parameters.getJvmArgs();
+        jvmArgs.convention(jvmArguments);
+        jvmArguments = jvmArgs;
+        ConfigurableFileCollection currentClasspath = this.classpath.getIfCreated();
+        if (currentClasspath != null) {
+            classpath.convention(currentClasspath);
+        }
+        this.classpath = FileCollectionStorage.in(classpath);
     }
 
     public void copyTo(JavaExecSpec targetSpec) {
@@ -123,63 +141,62 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
 
     @Override
     public JavaExecSpec classpath(Object... paths) {
-        this.classpath.from(paths);
+        this.classpath.get().from(paths);
         return this;
     }
 
     @Override
     public FileCollection getClasspath() {
-        return classpath;
+        return classpath.get();
     }
 
     @Override
     public JavaExecSpec setClasspath(FileCollection classpath) {
-        this.classpath = fileCollectionFactory.configurableFiles("classpath");
-        this.classpath.setFrom(classpath);
+        this.classpath.replace(classpath);
         return this;
     }
 
     @Override
     public boolean isIgnoreExitValue() {
-        return ignoreExitValue;
+        return baseExec.isIgnoreExitValue();
     }
 
     @Override
     public JavaExecSpec setIgnoreExitValue(boolean ignoreExitValue) {
-        this.ignoreExitValue = ignoreExitValue;
+        baseExec.setIgnoreExitValue(ignoreExitValue);
         return this;
     }
 
     @Override
     public InputStream getStandardInput() {
-        return streamsSpec.getStandardInput();
+        return baseExec.getStandardInput();
     }
 
     @Override
     public JavaExecSpec setStandardInput(InputStream standardInput) {
-        streamsSpec.setStandardInput(standardInput);
+        baseExec.setStandardInput(standardInput);
         return this;
     }
 
     @Override
     public OutputStream getStandardOutput() {
-        return streamsSpec.getStandardOutput();
+        return baseExec.getStandardOutput();
     }
 
     @Override
     public JavaExecSpec setStandardOutput(OutputStream standardOutput) {
-        streamsSpec.setStandardOutput(standardOutput);
+        baseExec.setStandardOutput(standardOutput);
         return this;
     }
 
     @Override
     public OutputStream getErrorOutput() {
-        return streamsSpec.getErrorOutput();
+        return baseExec.getErrorOutput();
     }
 
     @Override
     public JavaExecSpec setErrorOutput(OutputStream errorOutput) {
-        streamsSpec.setErrorOutput(errorOutput);
+        baseExec.setErrorOutput(errorOutput);
         return this;
     }
 

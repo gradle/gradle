@@ -242,9 +242,16 @@ public class DefaultJavaForkOptions extends DefaultProcessForkOptions implements
      * The debug options object of these options is handed over to the parameters object.
      */
     public void attach(JavaForkParameters parameters) {
+        attach(parameters, parameters.getJvmArgs());
+    }
+
+    /**
+     * As {@link #attach(JavaForkParameters)}. Without {@code extraJvmArgs}, the extra JVM arguments of the options stay in a plain list.
+     */
+    protected void attach(JavaForkParameters parameters, @Nullable ListProperty<String> extraJvmArgs) {
         attach(parameters.getExecutable(), parameters.getEnvironment(), parameters.getWorkingDirectory());
         options.attach(
-            parameters.getJvmArgs(), parameters.getSystemProperties(), parameters.getMinHeapSize(), parameters.getMaxHeapSize(),
+            extraJvmArgs, parameters.getSystemProperties(), parameters.getMinHeapSize(), parameters.getMaxHeapSize(),
             parameters.getEnableAssertions(), parameters.getDefaultCharacterEncoding(), parameters.getBootstrapClasspath()
         );
         ListProperty<CommandLineArgumentProvider> providers = parameters.getJvmArgumentProviders();

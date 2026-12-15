@@ -18,10 +18,12 @@ package org.gradle.api.tasks;
 
 import org.codehaus.plexus.util.cli.CommandLineUtils;
 import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.ConventionTask;
+import org.gradle.api.internal.provider.OwnerProvidedSupport;
 import org.gradle.api.internal.provider.PropertyFactory;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.model.ObjectFactory;
@@ -31,10 +33,11 @@ import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.tasks.internal.JavaExecExecutableUtils;
 import org.gradle.api.tasks.options.Option;
+import org.gradle.internal.Cast;
 import org.gradle.internal.UncheckedException;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
-import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
 import org.gradle.jvm.toolchain.internal.DefaultJavaLanguageVersion;
@@ -58,8 +61,6 @@ import java.io.OutputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-
-import static java.util.Collections.emptyList;
 
 /**
  * Executes a Java application in a child process.
@@ -123,8 +124,6 @@ import static java.util.Collections.emptyList;
 public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
 
     private final DefaultJavaExecSpec javaExecSpec;
-    private final ModularitySpec modularity;
-    private final Property<ExecResult> execResult;
 
     /**
      * Creates a new {@code JavaExec}.
@@ -134,16 +133,15 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @SuppressWarnings("this-escape")
     public JavaExec() {
         ObjectFactory objectFactory = getObjectFactory();
-        modularity = objectFactory.newInstance(DefaultModularitySpec.class);
-        execResult = objectFactory.property(ExecResult.class);
+        JavaExecParameters parameters = getParameters();
         javaExecSpec = objectFactory.newInstance(DefaultJavaExecSpec.class);
-
-        Provider<Iterable<String>> jvmArgumentsConvention = getProviderFactory().provider(this::jvmArgsConventionValue);
-        javaExecSpec.getJvmArguments().convention(jvmArgumentsConvention);
+        javaExecSpec.attach(parameters, parameters.getClasspath());
+        OwnerProvidedSupport.handOver(parameters, "executionResult", objectFactory.property(ExecResult.class));
+        parameters.getModularity().getInferModulePath().convention(true);
 
         javaExecSpec.getMainClass().convention(getMainClass());
         javaExecSpec.getMainModule().convention(getMainModule());
-        javaExecSpec.getModularity().getInferModulePath().convention(modularity.getInferModulePath());
+        javaExecSpec.getModularity().getInferModulePath().convention(getModularity().getInferModulePath());
 
         JavaToolchainService javaToolchainService = getJavaToolchainService();
         PropertyFactory propertyFactory = getPropertyFactory();
@@ -159,6 +157,15 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
         doNotTrackStateIf("Java launcher cannot be probed",
             task -> getJavaLauncher().map(launcher -> launcher.getMetadata().getLanguageVersion()).get() == DefaultJavaLanguageVersion.UNKNOWN);
     }
+
+    /**
+     * The configurable state of this task. The getters and setters of the task read and write it.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public abstract JavaExecParameters getParameters();
 
     /**
      * Exec.
@@ -179,7 +186,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
         String effectiveExecutable = getJavaLauncher().get().getExecutablePath().toString();
         javaExecAction.setExecutable(effectiveExecutable);
 
-        execResult.set(javaExecAction.execute());
+        Cast.<Property<ExecResult>>uncheckedNonnullCast(getParameters().getExecutionResult()).set(javaExecAction.execute());
     }
 
     private void validateExecutableMatchesToolchain() {
@@ -220,6 +227,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.jvmArgs")
     public List<String> getJvmArgs() {
         return javaExecSpec.getJvmArguments().get();
     }
@@ -272,6 +280,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.systemProperties")
     public Map<String, @Nullable Object> getSystemProperties() {
         return javaExecSpec.getSystemProperties();
     }
@@ -307,6 +316,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.bootstrapClasspath")
     public FileCollection getBootstrapClasspath() {
         return javaExecSpec.getBootstrapClasspath();
     }
@@ -334,6 +344,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     @ToBeReplacedByLazyProperty
     @Nullable
+    @BackedByLazyProperty("parameters.minHeapSize")
     public String getMinHeapSize() {
         return javaExecSpec.getMinHeapSize();
     }
@@ -352,6 +363,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     @ToBeReplacedByLazyProperty
     @Nullable
+    @BackedByLazyProperty("parameters.defaultCharacterEncoding")
     public String getDefaultCharacterEncoding() {
         return javaExecSpec.getDefaultCharacterEncoding();
     }
@@ -370,6 +382,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     @ToBeReplacedByLazyProperty
     @Nullable
+    @BackedByLazyProperty("parameters.maxHeapSize")
     public String getMaxHeapSize() {
         return javaExecSpec.getMaxHeapSize();
     }
@@ -387,6 +400,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.enableAssertions")
     public boolean getEnableAssertions() {
         return javaExecSpec.getEnableAssertions();
     }
@@ -404,6 +418,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.debugOptions.enabled")
     public boolean getDebug() {
         return javaExecSpec.getDebug();
     }
@@ -437,20 +452,25 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    public abstract Property<String> getMainModule();
+    public Property<String> getMainModule() {
+        return getParameters().getMainModule();
+    }
 
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public abstract Property<String> getMainClass();
+    public Property<String> getMainClass() {
+        return getParameters().getMainClass();
+    }
 
     /**
      * {@inheritDoc}
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.args")
     public List<String> getArgs() {
         return javaExecSpec.getArgs();
     }
@@ -522,6 +542,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.argumentProviders")
     public List<CommandLineArgumentProvider> getArgumentProviders() {
         return javaExecSpec.getArgumentProviders();
     }
@@ -549,6 +570,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.classpath")
     public FileCollection getClasspath() {
         return javaExecSpec.getClasspath();
     }
@@ -558,7 +580,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     public ModularitySpec getModularity() {
-        return modularity;
+        return getParameters().getModularity();
     }
 
     /**
@@ -588,6 +610,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Nullable
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.executable")
     public String getExecutable() {
         return javaExecSpec.getExecutable();
     }
@@ -623,7 +646,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     @Internal
     public DirectoryProperty getWorkingDirectory() {
-        return javaExecSpec.getWorkingDirectory();
+        return getParameters().getWorkingDirectory();
     }
 
     /**
@@ -667,6 +690,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.environment")
     public Map<String, Object> getEnvironment() {
         return javaExecSpec.getEnvironment();
     }
@@ -721,6 +745,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.standardInput")
     public InputStream getStandardInput() {
         return javaExecSpec.getStandardInput();
     }
@@ -740,6 +765,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.standardOutput")
     public OutputStream getStandardOutput() {
         return javaExecSpec.getStandardOutput();
     }
@@ -759,6 +785,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.errorOutput")
     public OutputStream getErrorOutput() {
         return javaExecSpec.getErrorOutput();
     }
@@ -778,6 +805,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.ignoreExitValue")
     public boolean isIgnoreExitValue() {
         return javaExecSpec.isIgnoreExitValue();
     }
@@ -797,6 +825,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.jvmArgumentProviders")
     public List<CommandLineArgumentProvider> getJvmArgumentProviders() {
         return javaExecSpec.getJvmArgumentProviders();
     }
@@ -806,7 +835,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     public ListProperty<String> getJvmArguments() {
-        return javaExecSpec.getJvmArguments();
+        return getParameters().getJvmArgs();
     }
 
     /**
@@ -817,7 +846,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Internal
     public Provider<ExecResult> getExecutionResult() {
-        return execResult;
+        return getParameters().getExecutionResult();
     }
 
     /**
@@ -826,7 +855,9 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * @since 6.7
      */
     @Nested
-    public abstract Property<JavaLauncher> getJavaLauncher();
+    public Property<JavaLauncher> getJavaLauncher() {
+        return getParameters().getJavaLauncher();
+    }
 
     @Inject
     protected abstract ObjectFactory getObjectFactory();
@@ -842,9 +873,4 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
 
     @Inject
     protected abstract ProviderFactory getProviderFactory();
-
-    private Iterable<String> jvmArgsConventionValue() {
-        Iterable<String> jvmArgs = getConventionMapping().getConventionValue(null, "jvmArgs", false);
-        return jvmArgs != null ? jvmArgs : emptyList();
-    }
 }

@@ -125,7 +125,7 @@ public abstract class JacocoPluginExtension {
         final JacocoTaskExtension extension = task.getExtensions().create(TASK_EXTENSION_NAME, JacocoTaskExtension.class, objects, agent, task);
         JacocoTaskExtensionParameters parameters = JacocoTaskExtension.parametersOf(extension);
         parameters.getDestinationFile().convention(layout.getBuildDirectory().file("jacoco/" + taskName + ".exec"));
-        // A task without parameters, such as JavaExec or a third-party task, only gets the eager extension
+        // A task without parameters, such as a third-party task, only gets the eager extension
         LateTaskParameters.add(task, TASK_EXTENSION_NAME, JacocoTaskExtensionParameters.class, parameters, extension);
 
         task.getJvmArgumentProviders().add(new JacocoAgent(extension));
