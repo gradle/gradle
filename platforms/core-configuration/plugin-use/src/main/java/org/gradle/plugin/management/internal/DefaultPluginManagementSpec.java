@@ -34,7 +34,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-public class DefaultPluginManagementSpec implements PluginManagementSpecInternal {
+public abstract class DefaultPluginManagementSpec implements PluginManagementSpecInternal {
 
     private final PluginRepositoryHandlerProvider pluginRepositoryHandlerProvider;
     private final PluginResolutionStrategyInternal pluginResolutionStrategy;
@@ -50,11 +50,6 @@ public class DefaultPluginManagementSpec implements PluginManagementSpecInternal
         this.fileResolver = fileResolver;
         this.buildIncluder = buildIncluder;
         this.pluginDependenciesSpec = new PluginDependenciesSpecImpl();
-    }
-
-    @Override
-    public void repositories(Action<? super RepositoryHandler> repositoriesAction) {
-        repositoriesAction.execute(getRepositories());
     }
 
     @Override

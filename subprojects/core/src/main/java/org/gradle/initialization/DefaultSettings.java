@@ -19,14 +19,12 @@ import org.gradle.StartParameter;
 import org.gradle.api.Action;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.UnknownProjectException;
-import org.gradle.api.cache.CacheConfigurations;
 import org.gradle.api.file.BuildLayout;
 import org.gradle.api.initialization.ConfigurableIncludedBuild;
 import org.gradle.api.initialization.ProjectDescriptor;
 import org.gradle.api.initialization.Settings;
 import org.gradle.api.initialization.SharedModelDefaults;
 import org.gradle.api.initialization.dsl.ScriptHandler;
-import org.gradle.api.initialization.resolve.DependencyResolutionManagement;
 import org.gradle.api.internal.FeaturePreviews.Feature;
 import org.gradle.api.internal.GradleInternal;
 import org.gradle.api.internal.SettingsInternal;
@@ -40,7 +38,6 @@ import org.gradle.api.internal.project.AbstractPluginAware;
 import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.toolchain.management.ToolchainManagement;
-import org.gradle.caching.configuration.BuildCacheConfiguration;
 import org.gradle.caching.configuration.internal.BuildCacheConfigurationInternal;
 import org.gradle.configuration.ScriptPluginFactory;
 import org.gradle.groovy.scripts.ScriptSource;
@@ -347,11 +344,6 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
     }
 
     @Override
-    public void buildCache(Action<? super BuildCacheConfiguration> action) {
-        action.execute(getBuildCache());
-    }
-
-    @Override
     @Inject
     public abstract BuildCacheConfigurationInternal getBuildCache();
 
@@ -364,11 +356,6 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
     @Override
     @Inject
     public abstract PluginManagementSpec getPluginManagement();
-
-    @Override
-    public void sourceControl(Action<? super SourceControl> configuration) {
-        configuration.execute(getSourceControl());
-    }
 
     @Override
     @Inject
@@ -396,11 +383,6 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
     }
 
     @Override
-    public void dependencyResolutionManagement(Action<? super DependencyResolutionManagement> dependencyResolutionConfiguration) {
-        dependencyResolutionConfiguration.execute(dependencyResolutionManagement);
-    }
-
-    @Override
     public DependencyResolutionManagementInternal getDependencyResolutionManagement() {
         return dependencyResolutionManagement;
     }
@@ -411,25 +393,10 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
     }
 
     @Override
-    public void toolchainManagement(Action<? super ToolchainManagement> toolchainManagementConfiguration) {
-        toolchainManagementConfiguration.execute(toolchainManagement);
-    }
-
-    @Override
     @Inject
     public abstract CacheConfigurationsInternal getCaches();
 
     @Override
-    public void caches(Action<? super CacheConfigurations> cachesConfiguration) {
-        cachesConfiguration.execute(getCaches());
-    }
-
-    @Override
     @Inject
     public abstract SharedModelDefaults getDefaults();
-
-    @Override
-    public void defaults(Action<? super SharedModelDefaults> action) {
-        action.execute(getDefaults());
-    }
 }
