@@ -100,11 +100,12 @@ Gradle provides [Tooling APIs](userguide/third_party_integration.html) that faci
 #### Attached sources and javadoc match the classpath
 
 A dependency can provide more than one jar.
-A library may publish a variant for each Java version or platform, each with its own sources jar, and a build may change a jar with an [artifact transform](userguide/artifact_transforms.html).
+A library may publish a variant for each Java version or platform, each with its own sources jar.
+A build may also change a jar with an [artifact transform](userguide/artifact_transforms.html).
 Gradle uses the classpath's attributes to choose which jar goes on the classpath, so the sources and javadoc attached in the IDE must come from that same variant.
-Otherwise, the IDE shows code that does not match what compiles and runs: navigation lands on the wrong code, and breakpoints and line numbers don't line up when debugging.
+Otherwise, the IDE shows code that does not match what compiles and runs: navigation lands on the wrong code, and breakpoints and line numbers do not line up when debugging.
 
-Previously, the [Eclipse](userguide/eclipse_plugin.html) and [IDEA](userguide/idea_plugin.html) plugins, and IDEs that use the Eclipse model of the Tooling API, always attached the artifacts with the `sources` and `javadoc` classifiers, whichever jar was on the classpath.
+Previously, the [Eclipse](userguide/eclipse_plugin.html) and [IDEA](userguide/idea_plugin.html) plugins, and IDEs that use the Eclipse model of the Tooling API such as Buildship, always attached the artifacts with the `sources` and `javadoc` classifiers, whichever jar was on the classpath.
 They now select sources and javadoc with the attributes of the classpath they are resolved on:
 
 - A library that publishes several sources or javadoc variants has the variant matching the classpath attached.
