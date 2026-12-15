@@ -35,5 +35,8 @@ public class NoOpPropertyAnnotationHandler extends AbstractPropertyAnnotationHan
 
     @Override
     public void visitPropertyValue(String propertyName, PropertyValue value, PropertyMetadata propertyMetadata, PropertyVisitor visitor) {
+        if (propertyMetadata.isAnnotationPresent(BackedByLazyProperty.class)) {
+            visitor.visitIgnoredLazyBackedProperty(propertyName, value);
+        }
     }
 }

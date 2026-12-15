@@ -199,6 +199,11 @@ public class DefaultTaskInputs implements TaskInputsInternal {
             }
 
             @Override
+            public void visitIgnoredLazyBackedProperty(String propertyName, PropertyValue value) {
+                context.add(value.getLazyBackingDependencies());
+            }
+
+            @Override
             public void visitInputFileProperty(
                 final String propertyName,
                 boolean optional,

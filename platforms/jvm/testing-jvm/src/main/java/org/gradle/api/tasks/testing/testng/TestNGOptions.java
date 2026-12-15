@@ -20,8 +20,14 @@ import groovy.lang.MissingMethodException;
 import groovy.lang.MissingPropertyException;
 import groovy.xml.MarkupBuilder;
 import org.gradle.api.Incubating;
+import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.ProjectLayout;
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.internal.provider.ParametersAttachSupport;
+import org.gradle.api.internal.tasks.testing.DetachedParameters;
+import org.gradle.api.internal.tasks.testing.TestFrameworkOptionsSupport;
 import org.gradle.api.internal.tasks.testing.testng.TestNGTestRunner;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFiles;
@@ -33,6 +39,7 @@ import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.testing.TestFrameworkOptions;
 import org.gradle.internal.ErroringAction;
 import org.gradle.internal.IoActions;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.serialization.Cached;
 import org.jspecify.annotations.Nullable;
@@ -43,8 +50,6 @@ import java.io.File;
 import java.io.StringWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -60,37 +65,6 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 2.3
      */
     public static final String DEFAULT_CONFIG_FAILURE_POLICY = TestNGTestRunner.DEFAULT_CONFIG_FAILURE_POLICY;
-    private static final String DEFAULT_PARALLEL_MODE = null;
-    private static final int DEFAULT_THREAD_COUNT = -1;
-    private static final int DEFAULT_SUITE_THREAD_POOL_SIZE_DEFAULT = 1;
-
-    private File outputDirectory;
-
-    private Set<String> includeGroups = new LinkedHashSet<String>();
-
-    private Set<String> excludeGroups = new LinkedHashSet<String>();
-
-    private String configFailurePolicy = DEFAULT_CONFIG_FAILURE_POLICY;
-
-    private Set<String> listeners = new LinkedHashSet<String>();
-
-    private String parallel = DEFAULT_PARALLEL_MODE;
-
-    private int threadCount = DEFAULT_THREAD_COUNT;
-
-    private boolean useDefaultListeners;
-
-    private String threadPoolFactoryClass;
-
-    private String suiteName = "Gradle suite";
-
-    private String testName = "Gradle test";
-
-    private List<File> suiteXmlFiles = new ArrayList<File>();
-
-    private boolean preserveOrder;
-
-    private boolean groupByInstances;
 
     private transient StringWriter suiteXmlWriter;
 
@@ -109,7 +83,34 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
     @Inject
     public TestNGOptions(ProjectLayout projectLayout) {
         this.projectDir = projectLayout.getProjectDirectory().getAsFile();
-        this.getSuiteThreadPoolSize().convention(DEFAULT_SUITE_THREAD_POOL_SIZE_DEFAULT);
+    }
+
+    // The task attaches the parameters object of its own options. Options that nobody attached create a detached one on first use.
+    @Nullable
+    private TestNGOptionsParameters parameters;
+
+    // Read through @BackedByLazyProperty
+    private TestNGOptionsParameters getParameters() {
+        TestNGOptionsParameters current = parameters;
+        if (current == null) {
+            current = DetachedParameters.create(TestNGOptionsParameters.class, projectDir);
+            TestFrameworkOptionsSupport.applyDefaults(current);
+            parameters = current;
+        }
+        return current;
+    }
+
+    // Called reflectively by TestFrameworkOptionsSupport
+    @SuppressWarnings("unused")
+    private void attach(TestNGOptionsParameters target) {
+        TestNGOptionsParameters previous = parameters;
+        if (previous == target) {
+            return;
+        }
+        if (previous != null) {
+            ParametersAttachSupport.transferExplicitValues(previous, target, TestNGOptionsParameters.class);
+        }
+        parameters = target;
     }
 
     /**
@@ -117,28 +118,28 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 8.0
      */
     public void copyFrom(TestNGOptions other) {
-        this.outputDirectory = other.outputDirectory;
-        replace(this.includeGroups, other.includeGroups);
-        replace(this.excludeGroups, other.excludeGroups);
-        this.configFailurePolicy = other.configFailurePolicy;
-        replace(this.listeners, other.listeners);
-        this.parallel = other.parallel;
-        this.threadCount = other.threadCount;
-        this.getSuiteThreadPoolSize().set(other.getSuiteThreadPoolSize());
-        this.useDefaultListeners = other.useDefaultListeners;
-        this.threadPoolFactoryClass = other.threadPoolFactoryClass;
-        this.suiteName = other.suiteName;
-        this.testName = other.testName;
-        replace(this.suiteXmlFiles, other.suiteXmlFiles);
-        this.preserveOrder = other.preserveOrder;
-        this.groupByInstances = other.groupByInstances;
+        TestNGOptionsParameters source = other.getParameters();
+        TestNGOptionsParameters target = getParameters();
+        if (source == target) {
+            return;
+        }
+        target.getOutputDirectory().set(source.getOutputDirectory().getOrNull());
+        target.getIncludeGroups().set(source.getIncludeGroups().get());
+        target.getExcludeGroups().set(source.getExcludeGroups().get());
+        target.getConfigFailurePolicy().set(source.getConfigFailurePolicy().getOrNull());
+        target.getListeners().set(source.getListeners().get());
+        target.getParallel().set(source.getParallel().getOrNull());
+        target.getThreadCount().set(source.getThreadCount().getOrNull());
+        target.getSuiteThreadPoolSize().set(source.getSuiteThreadPoolSize().getOrNull());
+        target.getUseDefaultListeners().set(source.getUseDefaultListeners().getOrNull());
+        target.getThreadPoolFactoryClass().set(source.getThreadPoolFactoryClass().getOrNull());
+        target.getSuiteName().set(source.getSuiteName().getOrNull());
+        target.getTestName().set(source.getTestName().getOrNull());
+        target.getSuiteXmlFiles().set(source.getSuiteXmlFiles().get());
+        target.getPreserveOrder().set(source.getPreserveOrder().getOrNull());
+        target.getGroupByInstances().set(source.getGroupByInstances().getOrNull());
         // not copying suiteXmlWriter as it is transient
         // not copying suiteXmlBuilder as it is transient
-    }
-
-    private static <T> void replace(Collection<T> target, Collection<T> source) {
-        target.clear();
-        target.addAll(source);
     }
 
     /**
@@ -158,7 +159,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     public void suites(String... suiteFiles) {
         for (String suiteFile : suiteFiles) {
-            suiteXmlFiles.add(new File(TestNGOptions.this.getProjectDir(), suiteFile));
+            EagerPropertySupport.conventionKeepingView(getParameters().getSuiteXmlFiles()).add(new File(TestNGOptions.this.getProjectDir(), suiteFile));
         }
     }
 
@@ -177,7 +178,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public void suites(File... suiteFiles) {
-        suiteXmlFiles.addAll(Arrays.asList(suiteFiles));
+        EagerPropertySupport.conventionKeepingView(getParameters().getSuiteXmlFiles()).addAll(Arrays.asList(suiteFiles));
     }
 
     /**
@@ -189,7 +190,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
     public List<File> getSuites(File testSuitesDir) {
         List<File> suites = new ArrayList<File>();
 
-        suites.addAll(suiteXmlFiles);
+        suites.addAll(getParameters().getSuiteXmlFiles().get());
 
         String suiteXmlMarkup = getSuiteXml();
         if (suiteXmlMarkup != null) {
@@ -222,7 +223,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public TestNGOptions includeGroups(String... includeGroups) {
-        this.includeGroups.addAll(Arrays.asList(includeGroups));
+        EagerPropertySupport.appendAll(getParameters().getIncludeGroups(), Arrays.asList(includeGroups));
         return this;
     }
 
@@ -232,7 +233,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public TestNGOptions excludeGroups(String... excludeGroups) {
-        this.excludeGroups.addAll(Arrays.asList(excludeGroups));
+        EagerPropertySupport.appendAll(getParameters().getExcludeGroups(), Arrays.asList(excludeGroups));
         return this;
     }
 
@@ -242,8 +243,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.8
      */
     public TestNGOptions useDefaultListeners() {
-        useDefaultListeners = true;
-        return this;
+        return useDefaultListeners(true);
     }
 
     /**
@@ -252,7 +252,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.8
      */
     public TestNGOptions useDefaultListeners(boolean useDefaultListeners) {
-        this.useDefaultListeners = useDefaultListeners;
+        getParameters().getUseDefaultListeners().set(useDefaultListeners);
         return this;
     }
 
@@ -289,8 +289,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @OutputDirectory
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.outputDirectory")
     public File getOutputDirectory() {
-        return outputDirectory;
+        return getParameters().getOutputDirectory().getAsFile().getOrNull();
     }
 
     /**
@@ -299,7 +300,12 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 1.11
      */
     public void setOutputDirectory(File outputDirectory) {
-        this.outputDirectory = outputDirectory;
+        DirectoryProperty property = getParameters().getOutputDirectory();
+        if (outputDirectory == null) {
+            EagerPropertySupport.setEager(property, null);
+        } else {
+            property.set(outputDirectory);
+        }
     }
 
     /**
@@ -308,8 +314,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.includeGroups")
     public Set<String> getIncludeGroups() {
-        return includeGroups;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getIncludeGroups());
     }
 
     /**
@@ -318,7 +325,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.9
      */
     public void setIncludeGroups(Set<String> includeGroups) {
-        this.includeGroups = includeGroups;
+        EagerPropertySupport.setEager(getParameters().getIncludeGroups(), includeGroups);
     }
 
     /**
@@ -327,8 +334,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.excludeGroups")
     public Set<String> getExcludeGroups() {
-        return excludeGroups;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getExcludeGroups());
     }
 
     /**
@@ -337,7 +345,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.9
      */
     public void setExcludeGroups(Set<String> excludeGroups) {
-        this.excludeGroups = excludeGroups;
+        EagerPropertySupport.setEager(getParameters().getExcludeGroups(), excludeGroups);
     }
 
     /**
@@ -346,8 +354,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.configFailurePolicy")
     public String getConfigFailurePolicy() {
-        return configFailurePolicy;
+        return getParameters().getConfigFailurePolicy().getOrNull();
     }
 
     /**
@@ -356,7 +365,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 2.3
      */
     public void setConfigFailurePolicy(String configFailurePolicy) {
-        this.configFailurePolicy = configFailurePolicy;
+        EagerPropertySupport.setEager(getParameters().getConfigFailurePolicy(), configFailurePolicy);
     }
 
     /**
@@ -380,8 +389,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.listeners")
     public Set<String> getListeners() {
-        return listeners;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getListeners());
     }
 
     /**
@@ -390,7 +400,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.9
      */
     public void setListeners(Set<String> listeners) {
-        this.listeners = listeners;
+        EagerPropertySupport.setEager(getParameters().getListeners(), listeners);
     }
 
     /**
@@ -404,8 +414,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
     @Nullable
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.parallel")
     public String getParallel() {
-        return parallel;
+        return getParameters().getParallel().getOrNull();
     }
 
     /**
@@ -414,7 +425,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public void setParallel(@Nullable String parallel) {
-        this.parallel = parallel;
+        EagerPropertySupport.setEager(getParameters().getParallel(), parallel);
     }
 
     /**
@@ -423,8 +434,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.threadCount")
     public int getThreadCount() {
-        return threadCount;
+        return getParameters().getThreadCount().get();
     }
 
     /**
@@ -433,7 +445,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public void setThreadCount(int threadCount) {
-        this.threadCount = threadCount;
+        getParameters().getThreadCount().set(threadCount);
     }
 
     /**
@@ -442,7 +454,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @Incubating
-    public abstract Property<Integer> getSuiteThreadPoolSize();
+    public Property<Integer> getSuiteThreadPoolSize() {
+        return getParameters().getSuiteThreadPoolSize();
+    }
 
     /**
      * Returns the use default listeners.
@@ -451,8 +465,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.useDefaultListeners")
     public boolean getUseDefaultListeners() {
-        return useDefaultListeners;
+        return getParameters().getUseDefaultListeners().get();
     }
 
     /**
@@ -462,13 +477,14 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
     @Internal
     @Incubating
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.threadPoolFactoryClass")
     public String getThreadPoolFactoryClass() {
-        return threadPoolFactoryClass;
+        return getParameters().getThreadPoolFactoryClass().getOrNull();
     }
 
     /**
      * Whether the default listeners and reporters should be used. Since Gradle 1.4 it defaults to 'false' so that Gradle can own the reports generation and provide various improvements. This option
-     * might be useful for advanced TestNG users who prefer the reports generated by the TestNG library. If you cannot live without some specific TestNG reporter please use {@link #listeners}
+     * might be useful for advanced TestNG users who prefer the reports generated by the TestNG library. If you cannot live without some specific TestNG reporter please use {@link #getListeners() listeners}
      * property. If you really want to use all default TestNG reporters (e.g. generate the old reports):
      *
      * <pre class='autoTested'>
@@ -494,8 +510,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.useDefaultListeners")
     public boolean isUseDefaultListeners() {
-        return useDefaultListeners;
+        return getParameters().getUseDefaultListeners().get();
     }
 
     /**
@@ -504,7 +521,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.8
      */
     public void setUseDefaultListeners(boolean useDefaultListeners) {
-        this.useDefaultListeners = useDefaultListeners;
+        getParameters().getUseDefaultListeners().set(useDefaultListeners);
     }
 
     /**
@@ -519,7 +536,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Incubating
     public void setThreadPoolFactoryClass(String threadPoolFactoryClass) {
-        this.threadPoolFactoryClass = threadPoolFactoryClass;
+        EagerPropertySupport.setEager(getParameters().getThreadPoolFactoryClass(), threadPoolFactoryClass);
     }
 
     /**
@@ -528,8 +545,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.suiteName")
     public String getSuiteName() {
-        return suiteName;
+        return getParameters().getSuiteName().getOrNull();
     }
 
     /**
@@ -538,7 +556,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public void setSuiteName(String suiteName) {
-        this.suiteName = suiteName;
+        EagerPropertySupport.setEager(getParameters().getSuiteName(), suiteName);
     }
 
     /**
@@ -547,8 +565,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.testName")
     public String getTestName() {
-        return testName;
+        return getParameters().getTestName().getOrNull();
     }
 
     /**
@@ -557,7 +576,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public void setTestName(String testName) {
-        this.testName = testName;
+        EagerPropertySupport.setEager(getParameters().getTestName(), testName);
     }
 
     /**
@@ -569,8 +588,10 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
     @InputFiles
     @PathSensitive(PathSensitivity.NONE)
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.suiteXmlFiles")
     public List<File> getSuiteXmlFiles() {
-        return suiteXmlFiles;
+        ListProperty<File> suiteXmlFiles = getParameters().getSuiteXmlFiles();
+        return suiteXmlFiles.isPresent() ? EagerPropertySupport.conventionKeepingView(suiteXmlFiles) : null;
     }
 
     /**
@@ -579,7 +600,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public void setSuiteXmlFiles(List<File> suiteXmlFiles) {
-        this.suiteXmlFiles = suiteXmlFiles;
+        EagerPropertySupport.setEager(getParameters().getSuiteXmlFiles(), suiteXmlFiles);
     }
 
     /**
@@ -589,8 +610,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.preserveOrder")
     public boolean getPreserveOrder() {
-        return preserveOrder;
+        return getParameters().getPreserveOrder().get();
     }
 
     /**
@@ -604,8 +626,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.preserveOrder")
     public boolean isPreserveOrder() {
-        return preserveOrder;
+        return getParameters().getPreserveOrder().get();
     }
 
     /**
@@ -614,7 +637,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 2.11
      */
     public void setPreserveOrder(boolean preserveOrder) {
-        this.preserveOrder = preserveOrder;
+        getParameters().getPreserveOrder().set(preserveOrder);
     }
 
     /**
@@ -624,8 +647,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.groupByInstances")
     public boolean getGroupByInstances() {
-        return groupByInstances;
+        return getParameters().getGroupByInstances().get();
     }
 
     /**
@@ -639,8 +663,9 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.groupByInstances")
     public boolean isGroupByInstances() {
-        return groupByInstances;
+        return getParameters().getGroupByInstances().get();
     }
 
     /**
@@ -649,7 +674,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 2.11
      */
     public void setGroupByInstances(boolean groupByInstances) {
-        this.groupByInstances = groupByInstances;
+        getParameters().getGroupByInstances().set(groupByInstances);
     }
 
     /**

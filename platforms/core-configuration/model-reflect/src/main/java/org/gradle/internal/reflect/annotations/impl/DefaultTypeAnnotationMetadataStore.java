@@ -864,7 +864,13 @@ public class DefaultTypeAnnotationMetadataStore implements TypeAnnotationMetadat
                     if (declaredAnnotations.values().size() > 1 && ignoreAnnotationDisallowedModifiers(declaredAnnotations.values()).count() > 1) {
                         handleAnnotatedIgnoredMethod(ignoredMethodAnnotation);
                     }
-                    return ImmutableMap.of(TYPE, declaredType);
+                    // Allowed modifiers stay visible, so that an ignored getter can still name its lazy backing property
+                    ImmutableMap.Builder<AnnotationCategory, Annotation> kept = ImmutableMap.builder();
+                    kept.put(TYPE, declaredType);
+                    declaredAnnotations.entries().stream()
+                        .filter(entry -> entry.getKey() != TYPE && ignoredMethodAnnotationsAllowedModifiers.contains(entry.getValue().annotationType()))
+                        .forEach(entry -> kept.put(entry.getKey(), entry.getValue()));
+                    return kept.buildKeepingLast();
                 }
             }
 

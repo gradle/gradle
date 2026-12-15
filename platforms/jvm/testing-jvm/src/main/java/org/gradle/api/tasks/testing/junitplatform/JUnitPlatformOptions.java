@@ -16,12 +16,17 @@
 
 package org.gradle.api.tasks.testing.junitplatform;
 
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.internal.provider.ParametersAttachSupport;
+import org.gradle.api.internal.tasks.testing.DetachedParameters;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.testing.TestFrameworkOptions;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Arrays;
-import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
@@ -31,28 +36,47 @@ import java.util.Set;
  * @since 4.6
  */
 public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
-    private Set<String> includeEngines = new LinkedHashSet<String>();
 
-    private Set<String> excludeEngines = new LinkedHashSet<String>();
+    // The task attaches the parameters object of its own options. Options that nobody attached create a detached one on first use.
+    @Nullable
+    private JUnitPlatformOptionsParameters parameters;
 
-    private Set<String> includeTags = new LinkedHashSet<String>();
+    // Read through @BackedByLazyProperty
+    private JUnitPlatformOptionsParameters getParameters() {
+        JUnitPlatformOptionsParameters current = parameters;
+        if (current == null) {
+            current = DetachedParameters.create(JUnitPlatformOptionsParameters.class);
+            parameters = current;
+        }
+        return current;
+    }
 
-    private Set<String> excludeTags = new LinkedHashSet<String>();
+    // Called reflectively by TestFrameworkOptionsSupport
+    @SuppressWarnings("unused")
+    private void attach(JUnitPlatformOptionsParameters target) {
+        JUnitPlatformOptionsParameters previous = parameters;
+        if (previous == target) {
+            return;
+        }
+        if (previous != null) {
+            ParametersAttachSupport.transferExplicitValues(previous, target, JUnitPlatformOptionsParameters.class);
+        }
+        parameters = target;
+    }
 
     /**
      * Copies the options from the source options into the current one.
      * @since 8.0
      */
     public void copyFrom(JUnitPlatformOptions other) {
-        replace(this.includeEngines, other.includeEngines);
-        replace(this.excludeEngines, other.excludeEngines);
-        replace(this.includeTags, other.includeTags);
-        replace(this.excludeTags, other.excludeTags);
-    }
-
-    private static void replace(Set<String> target, Set<String> source) {
-        target.clear();
-        target.addAll(source);
+        JUnitPlatformOptionsParameters source = other.getParameters();
+        JUnitPlatformOptionsParameters target = getParameters();
+        if (source != target) {
+            target.getIncludeEngines().set(source.getIncludeEngines().get());
+            target.getExcludeEngines().set(source.getExcludeEngines().get());
+            target.getIncludeTags().set(source.getIncludeTags().get());
+            target.getExcludeTags().set(source.getExcludeTags().get());
+        }
     }
 
     /**
@@ -62,7 +86,7 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public JUnitPlatformOptions includeEngines(String... includeEngines) {
-        this.includeEngines.addAll(Arrays.asList(includeEngines));
+        EagerPropertySupport.appendAll(getParameters().getIncludeEngines(), Arrays.asList(includeEngines));
         return this;
     }
 
@@ -73,7 +97,7 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public JUnitPlatformOptions includeTags(String... includeTags) {
-        this.includeTags.addAll(Arrays.asList(includeTags));
+        EagerPropertySupport.appendAll(getParameters().getIncludeTags(), Arrays.asList(includeTags));
         return this;
     }
 
@@ -84,7 +108,7 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public JUnitPlatformOptions excludeEngines(String... excludeEngines) {
-        this.excludeEngines.addAll(Arrays.asList(excludeEngines));
+        EagerPropertySupport.appendAll(getParameters().getExcludeEngines(), Arrays.asList(excludeEngines));
         return this;
     }
 
@@ -95,7 +119,7 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public JUnitPlatformOptions excludeTags(String... excludeTags) {
-        this.excludeTags.addAll(Arrays.asList(excludeTags));
+        EagerPropertySupport.appendAll(getParameters().getExcludeTags(), Arrays.asList(excludeTags));
         return this;
     }
 
@@ -106,8 +130,9 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.includeEngines")
     public Set<String> getIncludeEngines() {
-        return includeEngines;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getIncludeEngines());
     }
 
     /**
@@ -117,8 +142,9 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.includeTags")
     public Set<String> getIncludeTags() {
-        return includeTags;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getIncludeTags());
     }
 
     /**
@@ -127,7 +153,7 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public void setIncludeEngines(Set<String> includeEngines) {
-        this.includeEngines = includeEngines;
+        EagerPropertySupport.setEager(getParameters().getIncludeEngines(), includeEngines);
     }
 
     /**
@@ -137,8 +163,9 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.excludeEngines")
     public Set<String> getExcludeEngines() {
-        return excludeEngines;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getExcludeEngines());
     }
 
     /**
@@ -147,7 +174,7 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public void setExcludeEngines(Set<String> excludeEngines) {
-        this.excludeEngines = excludeEngines;
+        EagerPropertySupport.setEager(getParameters().getExcludeEngines(), excludeEngines);
     }
 
     /**
@@ -156,7 +183,7 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public void setIncludeTags(Set<String> includeTags) {
-        this.includeTags = includeTags;
+        EagerPropertySupport.setEager(getParameters().getIncludeTags(), includeTags);
     }
 
     /**
@@ -166,8 +193,9 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.excludeTags")
     public Set<String> getExcludeTags() {
-        return excludeTags;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getExcludeTags());
     }
 
     /**
@@ -176,6 +204,6 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public void setExcludeTags(Set<String> excludeTags) {
-        this.excludeTags = excludeTags;
+        EagerPropertySupport.setEager(getParameters().getExcludeTags(), excludeTags);
     }
 }

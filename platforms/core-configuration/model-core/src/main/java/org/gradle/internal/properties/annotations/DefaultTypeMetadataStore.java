@@ -178,7 +178,8 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
             property.getAnnotation(BackedByLazyProperty.class)
                 .ifPresent(backedBy -> validateLazyPropertyPath(publicType, property.getPropertyName(), backedBy.value(), validationContext));
 
-            if (annotationHandler.isPropertyRelevant()) {
+            // An ignored getter backed by a lazy property still contributes the dependencies of that property
+            if (annotationHandler.isPropertyRelevant() || property.isAnnotationPresent(BackedByLazyProperty.class)) {
                 effectiveProperties.add(property);
             }
         }
