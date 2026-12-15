@@ -19,6 +19,7 @@ dependencies {
     implementation(projects.classloaders)
     implementation(projects.concurrent)
     implementation(projects.groovyLoader)
+    implementation(projects.modelCore)
     implementation(libs.asm)
     implementation(libs.groovy)
     implementation(libs.guava)

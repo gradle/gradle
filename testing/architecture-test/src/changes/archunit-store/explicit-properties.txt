@@ -6,13 +6,6 @@ Method <org.gradle.api.tasks.AbstractCopyTask.getFilePermissions()> is not abstr
 Method <org.gradle.api.tasks.AbstractCopyTask.getSource()> is not abstract
 Method <org.gradle.api.tasks.Copy.getDestinationDirectory()> is not abstract
 Method <org.gradle.api.tasks.Sync.getDestinationDirectory()> is not abstract
-Method <org.gradle.api.tasks.compile.GroovyCompile.getClasspath()> is not abstract
-Method <org.gradle.api.tasks.compile.GroovyCompile.getGroovyClasspath()> is not abstract
-Method <org.gradle.api.tasks.compile.GroovyCompile.getSource()> is not abstract
-Method <org.gradle.api.tasks.compile.GroovyCompile.getStableSources()> is not abstract
-Method <org.gradle.api.tasks.javadoc.Groovydoc.getClasspath()> is not abstract
-Method <org.gradle.api.tasks.javadoc.Groovydoc.getGroovyClasspath()> is not abstract
-Method <org.gradle.api.tasks.javadoc.Groovydoc.getSource()> is not abstract
 Method <org.gradle.api.tasks.scala.ScalaCompile.getScalaClasspath()> is not abstract
 Method <org.gradle.api.tasks.scala.ScalaCompile.getScalaCompilerPlugins()> is not abstract
 Method <org.gradle.api.tasks.scala.ScalaCompile.getZincClasspath()> is not abstract
