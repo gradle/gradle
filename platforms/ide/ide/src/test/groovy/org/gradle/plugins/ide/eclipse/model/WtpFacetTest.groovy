@@ -15,11 +15,13 @@
  */
 package org.gradle.plugins.ide.eclipse.model
 
-import org.custommonkey.xmlunit.XMLUnit
 import org.gradle.internal.xml.XmlTransformer
 import org.gradle.plugins.ide.eclipse.model.Facet.FacetType
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.junit.Rule
+import org.xmlunit.builder.DiffBuilder
+import org.xmlunit.diff.ComparisonType
+import org.xmlunit.diff.DifferenceEvaluators
 import spock.lang.Specification
 
 public class WtpFacetTest extends Specification {
@@ -65,7 +67,9 @@ public class WtpFacetTest extends Specification {
         facet.store(roundTripped)
 
         then:
-        XMLUnit.compareXML(customFacetReader.text, roundTripped.text).identical()
+        !DiffBuilder.compare(customFacetReader.text).withTest(roundTripped.text)
+            .withDifferenceEvaluator(DifferenceEvaluators.chain(DifferenceEvaluators.Default, DifferenceEvaluators.downgradeDifferencesToEqual(ComparisonType.XML_ENCODING)))
+            .checkForIdentical().build().hasDifferences()
     }
 
     private InputStream getCustomFacetReader() {
