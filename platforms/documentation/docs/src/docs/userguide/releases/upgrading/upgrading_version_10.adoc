@@ -1,0 +1,92 @@
+// Copyright (C) 2026 Gradle, Inc.
+//
+// Licensed under the Creative Commons Attribution-Noncommercial-ShareAlike 4.0 International License.;
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      https://creativecommons.org/licenses/by-nc-sa/4.0/
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+[[upgrading_version_10]]
+
+= Upgrading within Gradle 10.x.y
+
+This chapter provides the information you need to migrate your Gradle 10.x.y builds to the latest.
+For migrating to Gradle 10.0.0, see the <<upgrading_major_version_10.adoc#upgrading_major_version_10, older migration guide>> first.
+
+We recommend the following steps for all users:
+
+. Try running `gradle help --scan` and view the https://docs.develocity.ai/gradle/current/getting-started/#identifying-deprecated-gradle-functionality[deprecations view] of the generated Build Scan.
++
+image::deprecations.png[Deprecations View of a Gradle Build Scan]
++
+This lets you see any deprecation warnings that apply to your build.
++
+Alternatively, you can run `gradle help --warning-mode=all` to see the deprecations in the console, though it may not report as much detailed information.
+. Update your plugins.
++
+Some plugins will break with this new version of Gradle because they use internal APIs that have been removed or changed.
+The previous step will help you identify potential problems by issuing deprecation warnings when a plugin tries to use a deprecated part of the API.
++
+. Run `gradle :wrapper --gradle-version {gradleVersion}` to update the project to {gradleVersion}.
+. Try to run the project and debug any errors using the <<troubleshooting.adoc#troubleshooting, Troubleshooting Guide>>.
+
+[[changes_10.1.0]]
+== Upgrading from 10.0.0 and earlier
+
+=== Potential breaking changes
+
+[[project_dependency_coordinates_isolated_projects]]
+==== Reading the coordinates of a dependency on another project is an Isolated Projects violation
+
+This change affects builds that use <<isolated_projects.adoc#isolated_projects,Isolated Projects>>.
+
+For a dependency on another project, these methods get their values from the mutable state of that project:
+
+* link:{javadocPath}/org/gradle/api/artifacts/Dependency.html#getGroup()[`ProjectDependency.getGroup()`] and link:{javadocPath}/org/gradle/api/artifacts/Dependency.html#getVersion()[`ProjectDependency.getVersion()`]
+* link:{javadocPath}/org/gradle/api/artifacts/ModuleDependency.html#getRequestedCapabilities()[`ModuleDependency.getRequestedCapabilities()`], when the dependency requires a feature
+
+A project that calls them on its dependency on another project now causes an Isolated Projects violation.
+A dependency of a project on itself is not affected.
+
+Instead of `getRequestedCapabilities()`, use link:{javadocPath}/org/gradle/api/artifacts/ModuleDependency.html#getCapabilitySelectors()[`ModuleDependency.getCapabilitySelectors()`].
+It returns the capabilities as they are declared, without the coordinates of the target project.
+
+There is no replacement for the group and version of a dependency on another project.
+They are mutable state of that project, and their values are only final after that project is configured.
+Select the alternative that matches the reason why your build reads them:
+
+* To filter or identify dependencies, use link:{javadocPath}/org/gradle/api/artifacts/ProjectDependency.html#getPath()[`ProjectDependency.getPath()`] or `getName()` for dependencies on projects.
+Skip dependencies on projects before you read the group:
++
+[source,kotlin]
+.build.gradle.kts
+----
+// Violation: also reads the group of dependencies on other projects
+val acmeDependencies = configurations["implementation"].dependencies.filter { it.group == "com.acme" }
+
+// Compatible: reads the group of external dependencies only
+val acmeDependencies = configurations["implementation"].dependencies.filter { it !is ProjectDependency && it.group == "com.acme" }
+----
+* To get the coordinates of other projects, read them from the <<graph_resolution.adoc#dependency-graph-resolution,resolution result>>.
+The resolution result contains all projects in the graph, including transitive and substituted dependencies on projects:
++
+[source,kotlin]
+.build.gradle.kts
+----
+val projectCoordinates: Provider<List<String>> = configurations.runtimeClasspath
+    .flatMap { it.incoming.resolutionResult.rootComponent }
+    .map { root ->
+        root.dependencies
+            .filterIsInstance<ResolvedDependencyResult>()
+            .filter { it.selected.id is ProjectComponentIdentifier }
+            .map { it.selected.moduleVersion.toString() }
+    }
+----
+* To use the same group or version in all projects, set the value in each project with a <<isolated_projects.adoc#sec:convention_plugins_ip,convention plugin>> or a <<isolated_projects.adoc#sec:isolating_lifecycle_callbacks,state-isolating lifecycle callback>>.
+Then read the value of the current project instead of the value of a dependency.
