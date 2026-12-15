@@ -307,7 +307,7 @@ class CapabilitiesLocalComponentIntegrationTest extends AbstractIntegrationSpec 
 
         then:
         failure.assertHasCause("No matching variant of project ':other' $description was found")
-        failure.assertHasErrorOutput("Incompatible because this component declares attribute 'org.gradle.category' with value 'foo' and the consumer needed attribute 'org.gradle.category' with value 'bar'")
+        failure.assertHasErrorOutput("Incompatible because this component declares org.gradle.category=foo and the consumer needed org.gradle.category=bar")
 
         where:
         requested               | description
@@ -333,12 +333,12 @@ class CapabilitiesLocalComponentIntegrationTest extends AbstractIntegrationSpec 
         then: "the ambiguity is reported with the effective (version-stripped) capability and the trailer indicates required capability was considered"
         assertFullMessageCorrect("""Required by:
          root project 'test'
-      > The consumer was configured to find attribute 'custom' with value 'a1' and capability 'group:name'. However we cannot choose between the following variants of project ':producer':
+      > The consumer was configured to find custom=a1 and capability 'group:name'. However we cannot choose between the following variants of project ':producer':
           - v1
           - v2
         All of them match the consumer attributes and required capability:
-          - Variant 'v1' capability 'group:name:1.0' declares attribute 'custom' with value 'a1'
-          - Variant 'v2' capability 'group:name:2.0' declares attribute 'custom' with value 'a1'""")
+          - Variant 'v1' capability 'group:name:1.0' declares custom=a1
+          - Variant 'v2' capability 'group:name:2.0' declares custom=a1""")
     }
 
     private void setupVariantsDistinguishedByCapability(String c1Notation, String c2Notation) {

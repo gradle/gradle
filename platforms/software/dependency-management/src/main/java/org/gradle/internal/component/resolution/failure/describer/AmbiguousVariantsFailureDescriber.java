@@ -17,9 +17,6 @@
 package org.gradle.internal.component.resolution.failure.describer;
 
 import org.gradle.api.artifacts.capability.CapabilitySelector;
-import org.gradle.api.internal.attributes.AttributeDescriber;
-import org.gradle.api.internal.attributes.AttributeDescriberRegistry;
-import org.gradle.internal.component.model.AttributeDescriberSelector;
 import org.gradle.internal.component.resolution.failure.ResolutionCandidateAssessor;
 import org.gradle.internal.component.resolution.failure.exception.VariantSelectionByAttributesException;
 import org.gradle.internal.component.resolution.failure.formatting.CapabilitiesDescriber;
@@ -27,7 +24,6 @@ import org.gradle.internal.component.resolution.failure.type.AmbiguousVariantsFa
 import org.gradle.internal.logging.text.StyledTextOutput;
 import org.gradle.internal.logging.text.TreeFormatter;
 
-import javax.inject.Inject;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,39 +40,29 @@ public abstract class AmbiguousVariantsFailureDescriber extends AbstractResoluti
     private static final String AMBIGUOUS_VARIANTS_PAGE = "variant_aware_resolution";
     private static final String AMBIGUOUS_VARIANTS_SECTION = "sec:step_3_disambiguation_using_requested_attributes";
 
-    private final AttributeDescriberRegistry attributeDescribers;
-
-    @Inject
-    public AmbiguousVariantsFailureDescriber(
-        AttributeDescriberRegistry attributeDescribers
-    ) {
-        this.attributeDescribers = attributeDescribers;
-    }
-
     @Override
     public VariantSelectionByAttributesException describeFailure(AmbiguousVariantsFailure failure) {
-        String message = buildFailureMsg(failure, attributeDescribers.getDescribers());
+        String message = buildFailureMsg(failure);
         List<String> resolutions = buildResolutions(suggestSpecificDocumentation(AMBIGUOUS_VARIANTS_PREFIX, AMBIGUOUS_VARIANTS_PAGE, AMBIGUOUS_VARIANTS_SECTION), suggestReviewAlgorithm());
         return new VariantSelectionByAttributesException(message, failure, resolutions);
     }
 
-    protected String buildFailureMsg(AmbiguousVariantsFailure failure, List<AttributeDescriber> attributeDescribers) {
-        AttributeDescriber describer = AttributeDescriberSelector.selectDescriber(failure.getRequestedAttributes(), attributeDescribers);
+    protected String buildFailureMsg(AmbiguousVariantsFailure failure) {
         TreeFormatter formatter = new TreeFormatter();
-        Map<String, ResolutionCandidateAssessor.AssessedCandidate> ambiguousVariants = summarizeAmbiguousVariants(failure, describer, formatter, true);
+        Map<String, ResolutionCandidateAssessor.AssessedCandidate> ambiguousVariants = summarizeAmbiguousVariants(failure, formatter, true);
 
         // We're sorting the names of the variants and later attributes
         // to make sure the output is consistently the same between invocations
         formatter.startChildren();
         for (ResolutionCandidateAssessor.AssessedCandidate assessedCandidate : ambiguousVariants.values()) {
-            formatUnselectable(assessedCandidate, formatter, describer);
+            formatUnselectable(assessedCandidate, formatter);
         }
         formatter.endChildren();
 
         return formatter.toString();
     }
 
-    protected Map<String, ResolutionCandidateAssessor.AssessedCandidate> summarizeAmbiguousVariants(AmbiguousVariantsFailure failure, AttributeDescriber describer, TreeFormatter formatter, boolean listAvailableVariants) {
+    protected Map<String, ResolutionCandidateAssessor.AssessedCandidate> summarizeAmbiguousVariants(AmbiguousVariantsFailure failure, TreeFormatter formatter, boolean listAvailableVariants) {
         Map<String, ResolutionCandidateAssessor.AssessedCandidate> ambiguousVariants = new TreeMap<>();
         for (ResolutionCandidateAssessor.AssessedCandidate candidate : failure.getCandidates()) {
             ambiguousVariants.put(candidate.getDisplayName(), candidate);
@@ -89,7 +75,7 @@ public abstract class AmbiguousVariantsFailureDescriber extends AbstractResoluti
         } else {
             StringBuilder node = new StringBuilder("The consumer was configured to find ");
             if (hasAttributes) {
-                node.append(describer.describeAttributeSet(failure.getRequestedAttributes().asMap()));
+                node.append(formatAttributes(failure.getRequestedAttributes().asMap()));
                 if (hasCapabilities) {
                     node.append(" and ");
                 }
@@ -139,14 +125,13 @@ public abstract class AmbiguousVariantsFailureDescriber extends AbstractResoluti
 
     private void formatUnselectable(
         ResolutionCandidateAssessor.AssessedCandidate assessedCandidate,
-        TreeFormatter formatter,
-        AttributeDescriber describer
+        TreeFormatter formatter
     ) {
         formatter.node("Variant '");
         formatter.append(assessedCandidate.getDisplayName());
         formatter.append("'");
         formatter.append(" " + CapabilitiesDescriber.describeCapabilitiesWithTitle(assessedCandidate.getCandidateCapabilities().asSet()));
 
-        formatAttributeMatchesForAmbiguity(assessedCandidate, formatter, describer);
+        formatAttributeMatchesForAmbiguity(assessedCandidate, formatter);
     }
 }

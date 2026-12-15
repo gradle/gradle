@@ -89,11 +89,11 @@ class ProjectDependenciesAttributesIntegrationTest extends AbstractIntegrationSp
         fails ':checkDeps'
 
         then:
-        failure.assertHasCause("""No matching variant of project ':dep' was found. The consumer was configured to find attribute 'color' with value 'green' but:
+        failure.assertHasCause("""No matching variant of project ':dep' was found. The consumer was configured to find color=green but:
   - Variant 'blueVariant':
-      - Incompatible because this component declares attribute 'color' with value 'blue' and the consumer needed attribute 'color' with value 'green'
+      - Incompatible because this component declares color=blue and the consumer needed color=green
   - Variant 'redVariant':
-      - Incompatible because this component declares attribute 'color' with value 'red' and the consumer needed attribute 'color' with value 'green'""")
+      - Incompatible because this component declares color=red and the consumer needed color=green""")
     }
 
     def "dependency attributes override configuration attributes"() {

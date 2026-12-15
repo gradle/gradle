@@ -121,7 +121,7 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         assertFailureDescriptionCorrect()
         failure.assertHasCause("Could not resolve all dependencies for configuration ':resolveMe'.")
         failure.assertHasCause("Could not resolve root project 'example'.")
-        assertFullMessageCorrect("""      > The consumer was configured to find attribute 'color' with value 'blue'. There are several available matching variants of root project 'example'
+        assertFullMessageCorrect("""      > The consumer was configured to find color=blue. There are several available matching variants of root project 'example'
         The only attribute distinguishing these variants is 'shape'. Add this attribute to the consumer's configuration to resolve the ambiguity:
           - Value: 'round' selects variant: 'blueRoundElements'
           - Value: 'square' selects variant: 'blueSquareElements'
@@ -149,23 +149,23 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         assertFailureDescriptionCorrect()
         failure.assertHasCause("Could not resolve all dependencies for configuration ':resolveMe'.")
         failure.assertHasCause("Could not resolve root project 'example'.")
-        assertFullMessageCorrect("""      > The consumer was configured to find attribute 'color' with value 'blue'. However we cannot choose between the following variants of root project 'example':
+        assertFullMessageCorrect("""      > The consumer was configured to find color=blue. However we cannot choose between the following variants of root project 'example':
           - blueRoundTransparentElements
           - blueSquareOpaqueElements
           - blueSquareTransparentElements
         All of them match the consumer attributes:
-          - Variant 'blueRoundTransparentElements' capability ':example:unspecified' declares attribute 'color' with value 'blue':
+          - Variant 'blueRoundTransparentElements' capability ':example:unspecified' declares color=blue:
               - Unmatched attributes:
-                  - Provides opacity 'transparent' but the consumer didn't ask for it
-                  - Provides shape 'round' but the consumer didn't ask for it
-          - Variant 'blueSquareOpaqueElements' capability ':example:unspecified' declares attribute 'color' with value 'blue':
+                  - Provides opacity=transparent but the consumer didn't ask for it
+                  - Provides shape=round but the consumer didn't ask for it
+          - Variant 'blueSquareOpaqueElements' capability ':example:unspecified' declares color=blue:
               - Unmatched attributes:
-                  - Provides opacity 'opaque' but the consumer didn't ask for it
-                  - Provides shape 'square' but the consumer didn't ask for it
-          - Variant 'blueSquareTransparentElements' capability ':example:unspecified' declares attribute 'color' with value 'blue':
+                  - Provides opacity=opaque but the consumer didn't ask for it
+                  - Provides shape=square but the consumer didn't ask for it
+          - Variant 'blueSquareTransparentElements' capability ':example:unspecified' declares color=blue:
               - Unmatched attributes:
-                  - Provides opacity 'transparent' but the consumer didn't ask for it
-                  - Provides shape 'square' but the consumer didn't ask for it""")
+                  - Provides opacity=transparent but the consumer didn't ask for it
+                  - Provides shape=square but the consumer didn't ask for it""")
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
@@ -190,7 +190,7 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         assertFullMessageCorrect("""   > Could not resolve com.squareup.okhttp3:okhttp:4.4.0.
      Required by:
          root project 'example'
-      > The consumer was configured to find attribute 'org.gradle.category' with value 'documentation'. There are several available matching variants of com.squareup.okhttp3:okhttp:4.4.0
+      > The consumer was configured to find org.gradle.category=documentation. There are several available matching variants of com.squareup.okhttp3:okhttp:4.4.0
         The only attribute distinguishing these variants is 'org.gradle.docstype'. Add this attribute to the consumer's configuration to resolve the ambiguity:
           - Value: 'javadoc' selects variant: 'javadocElements'
           - Value: 'sources' selects variant: 'sourcesElements'""")
@@ -226,9 +226,9 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         assertFullMessageCorrect("""   > Could not resolve root project 'example'.
      Required by:
          root project 'example'
-      > No matching variant of root project 'example' was found. The consumer was configured to find attribute 'color' with value 'green' but:
+      > No matching variant of root project 'example' was found. The consumer was configured to find color=green but:
           - Variant 'default':
-              - Incompatible because this component declares attribute 'color' with value 'blue' and the consumer needed attribute 'color' with value 'green'""")
+              - Incompatible because this component declares color=blue and the consumer needed color=green""")
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
@@ -250,15 +250,15 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         and: "Has error output"
         failure.assertHasCause("Could not resolve all files for configuration ':resolveMe'.")
         failure.assertHasCause("Could not resolve com.squareup.okhttp3:okhttp:4.4.0.")
-        assertFullMessageCorrect("""      > No matching variant of com.squareup.okhttp3:okhttp:4.4.0 was found. The consumer was configured to find attribute 'org.gradle.category' with value 'non-existent-format' but:
+        assertFullMessageCorrect("""      > No matching variant of com.squareup.okhttp3:okhttp:4.4.0 was found. The consumer was configured to find org.gradle.category=non-existent-format but:
           - Variant 'apiElements':
-              - Incompatible because this component declares attribute 'org.gradle.category' with value 'library' and the consumer needed attribute 'org.gradle.category' with value 'non-existent-format'
+              - Incompatible because this component declares org.gradle.category=library and the consumer needed org.gradle.category=non-existent-format
           - Variant 'javadocElements':
-              - Incompatible because this component declares attribute 'org.gradle.category' with value 'documentation' and the consumer needed attribute 'org.gradle.category' with value 'non-existent-format'
+              - Incompatible because this component declares org.gradle.category=documentation and the consumer needed org.gradle.category=non-existent-format
           - Variant 'runtimeElements':
-              - Incompatible because this component declares attribute 'org.gradle.category' with value 'library' and the consumer needed attribute 'org.gradle.category' with value 'non-existent-format'
+              - Incompatible because this component declares org.gradle.category=library and the consumer needed org.gradle.category=non-existent-format
           - Variant 'sourcesElements':
-              - Incompatible because this component declares attribute 'org.gradle.category' with value 'documentation' and the consumer needed attribute 'org.gradle.category' with value 'non-existent-format'""")
+              - Incompatible because this component declares org.gradle.category=documentation and the consumer needed org.gradle.category=non-existent-format""")
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()
@@ -292,7 +292,7 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
          root project 'example'
       > Configuration 'mismatch' in root project 'example' does not match the consumer attributes
         Configuration 'mismatch':
-          - Incompatible because this component declares attribute 'color' with value 'blue' and the consumer needed attribute 'color' with value 'green'
+          - Incompatible because this component declares color=blue and the consumer needed color=green
 """)
 
         and: "Helpful resolutions are provided"
@@ -318,7 +318,7 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         failure.assertHasCause("Could not resolve project ':producer'.")
         assertFullMessageCorrect("""     Required by:
          root project 'example'
-      > No matching variant of project ':producer' was found. The consumer was configured to find attribute 'color' with value 'green' but:
+      > No matching variant of project ':producer' was found. The consumer was configured to find color=green but:
           - No variants exist.""")
 
         and: "Helpful resolutions are provided"
@@ -437,10 +437,10 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         assertFailureDescriptionCorrect()
         failure.assertHasCause("Could not resolve all dependencies for configuration ':resolveMe'.")
         assertFullMessageCorrect("""   > No variants of root project 'example' match the consumer attributes:
-       - Configuration ':myElements' declares attribute 'color' with value 'blue':
-           - Incompatible because this component declares attribute 'artifactType' with value 'jar' and the consumer needed attribute 'artifactType' with value 'dll'
-       - Configuration ':myElements' variant 'secondary' declares attribute 'color' with value 'blue':
-           - Incompatible because this component declares attribute 'artifactType' with value 'jar' and the consumer needed attribute 'artifactType' with value 'dll'""")
+       - Configuration ':myElements' declares color=blue:
+           - Incompatible because this component declares artifactType=jar and the consumer needed artifactType=dll
+       - Configuration ':myElements' variant 'secondary' declares color=blue:
+           - Incompatible because this component declares artifactType=jar and the consumer needed artifactType=dll""")
 
         and: "Helpful resolutions are provided"
         assertSuggestsReviewingAlgorithm()

@@ -91,9 +91,9 @@ class DefaultArtifactVariantSelectorTest extends Specification {
 
         then:
         def e = thrown(ArtifactSelectionException)
-        e.message == toPlatformLineSeparators("""The consumer was configured to find attribute 'artifactType' with value 'classes'. However we cannot choose between the following variants of <component>:
-  - <variant1> declares attribute 'artifactType' with value 'classes'
-  - <variant2> declares attribute 'artifactType' with value 'jar'""")
+        e.message == toPlatformLineSeparators("""The consumer was configured to find artifactType=classes. However we cannot choose between the following variants of <component>:
+  - <variant1> declares artifactType=classes
+  - <variant2> declares artifactType=jar""")
     }
 
     def "fails when multiple transforms match"() {
@@ -196,9 +196,9 @@ Found the following transformation chains:
         def e = thrown(ArtifactSelectionException)
         e.message == toPlatformLineSeparators("""No variants of  match the consumer attributes:
   - <variant1>:
-      - Incompatible because this component declares attribute 'artifactType' with value 'jar' and the consumer needed attribute 'artifactType' with value 'dll'
+      - Incompatible because this component declares artifactType=jar and the consumer needed artifactType=dll
   - <variant2>:
-      - Incompatible because this component declares attribute 'artifactType' with value 'classes' and the consumer needed attribute 'artifactType' with value 'dll'""")
+      - Incompatible because this component declares artifactType=classes and the consumer needed artifactType=dll""")
     }
 
     private ArtifactVariantSelector newSelector() {
