@@ -25,7 +25,7 @@ import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.internal.file.copy.CopyActionExecuter;
-import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.internal.provider.OwnerProvidedSupport;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.AbstractCopyTask;
@@ -33,6 +33,7 @@ import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputFile;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.nativeintegration.filesystem.FileSystem;
 import org.gradle.internal.reflect.Instantiator;
@@ -53,13 +54,6 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
 
     private static final String USE_FILE_SYSTEM_PERMISSIONS_PROPERTY = "org.gradle.archives.use-file-system-permissions";
 
-    // All of these field names are really long to prevent collisions with the groovy setters.
-    // Groovy will try to set the private fields if given the opportunity.
-    // This makes it much more difficult for this to happen accidentally.
-    private final RegularFileProperty archiveFile;
-    private final Property<Boolean> archivePreserveFileTimestamps;
-    private final Property<Boolean> archiveReproducibleFileOrder;
-
     /**
      * Creates a new {@code AbstractArchiveTask}.
      *
@@ -67,7 +61,9 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      */
     @SuppressWarnings("this-escape")
     public AbstractArchiveTask() {
-        ObjectFactory objectFactory = getProject().getObjects();
+        AbstractArchiveTaskParameters parameters = getParameters();
+        OwnerProvidedSupport.handOver(parameters, "filePermissions", getMainSpec().getFilePermissions());
+        OwnerProvidedSupport.handOver(parameters, "dirPermissions", getMainSpec().getDirPermissions());
 
         getArchiveClassifier().convention("");
 
@@ -83,11 +79,12 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
             return name;
         }));
 
-        archiveFile = objectFactory.fileProperty();
+        RegularFileProperty archiveFile = getProject().getObjects().fileProperty();
         archiveFile.convention(getDestinationDirectory().file(getArchiveFileName()));
+        OwnerProvidedSupport.handOver(parameters, "archiveFile", archiveFile);
 
-        archivePreserveFileTimestamps = objectFactory.property(Boolean.class).convention(false);
-        archiveReproducibleFileOrder = objectFactory.property(Boolean.class).convention(true);
+        parameters.getPreserveFileTimestamps().convention(false);
+        parameters.getReproducibleFileOrder().convention(true);
         configureDefaultPermissions();
     }
 
@@ -109,6 +106,15 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
     @Inject
     protected abstract FileSystemOperations getFileSystemOperations();
 
+    /**
+     * The lazy form of the configurable state of this task. The eager getters and setters of the task read and write it.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public abstract AbstractArchiveTaskParameters getParameters();
+
     private static String maybe(@Nullable String prefix, @Nullable String value) {
         if (GUtil.isTrue(value)) {
             if (GUtil.isTrue(prefix)) {
@@ -128,7 +134,9 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      * @since 5.1
      */
     @Internal("Represented as part of archiveFile")
-    public abstract Property<String> getArchiveFileName();
+    public Property<String> getArchiveFileName() {
+        return getParameters().getArchiveFileName();
+    }
 
     /**
      * The {@link RegularFile} where the archive is constructed.
@@ -148,7 +156,7 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
          * An example can be found
          * <a href="https://github.com/gradle/gradle-native/issues/893#issuecomment-430776251">here</a>.
          */
-        return archiveFile;
+        return getParameters().getArchiveFile();
     }
 
     /**
@@ -157,7 +165,9 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      * @since 5.1
      */
     @Internal("Represented by the archiveFile")
-    public abstract DirectoryProperty getDestinationDirectory();
+    public DirectoryProperty getDestinationDirectory() {
+        return getParameters().getDestinationDirectory();
+    }
 
     /**
      * Returns the base name of the archive.
@@ -166,7 +176,9 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      * @since 5.1
      */
     @Internal("Represented as part of archiveFile")
-    public abstract Property<String> getArchiveBaseName();
+    public Property<String> getArchiveBaseName() {
+        return getParameters().getArchiveBaseName();
+    }
 
     /**
      * Returns the appendix part of the archive name, if any.
@@ -175,7 +187,9 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      * @since 5.1
      */
     @Internal("Represented as part of archiveFile")
-    public abstract Property<String> getArchiveAppendix();
+    public Property<String> getArchiveAppendix() {
+        return getParameters().getArchiveAppendix();
+    }
 
     /**
      * Returns the version part of the archive name.
@@ -184,7 +198,9 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      * @since 5.1
      */
     @Internal("Represented as part of archiveFile")
-    public abstract Property<String> getArchiveVersion();
+    public Property<String> getArchiveVersion() {
+        return getParameters().getArchiveVersion();
+    }
 
     /**
      * Returns the extension part of the archive name.
@@ -192,7 +208,9 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      * @since 5.1
      */
     @Internal("Represented as part of archiveFile")
-    public abstract Property<String> getArchiveExtension();
+    public Property<String> getArchiveExtension() {
+        return getParameters().getArchiveExtension();
+    }
 
     /**
      * Returns the classifier part of the archive name, if any.
@@ -201,7 +219,9 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      * @since 5.1
      */
     @Internal("Represented as part of archiveFile")
-    public abstract Property<String> getArchiveClassifier();
+    public Property<String> getArchiveClassifier() {
+        return getParameters().getArchiveClassifier();
+    }
 
     /**
      * Specifies the destination directory *inside* the archive for the files.
@@ -264,7 +284,9 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
     @Incubating
     @Input
     @Optional
-    public abstract Property<Long> getReproducibleFileTimestamp();
+    public Property<Long> getReproducibleFileTimestamp() {
+        return getParameters().getReproducibleFileTimestamp();
+    }
 
     /**
      * Specifies whether file timestamps should be preserved in the archive.
@@ -280,8 +302,9 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.preserveFileTimestamps")
     public boolean isPreserveFileTimestamps() {
-        return archivePreserveFileTimestamps.get();
+        return getParameters().getPreserveFileTimestamps().get();
     }
 
     /**
@@ -297,7 +320,7 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      * @since 3.4
      */
     public void setPreserveFileTimestamps(boolean preserveFileTimestamps) {
-        archivePreserveFileTimestamps.set(preserveFileTimestamps);
+        getParameters().getPreserveFileTimestamps().set(preserveFileTimestamps);
     }
 
     /**
@@ -316,8 +339,9 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.reproducibleFileOrder")
     public boolean isReproducibleFileOrder() {
-        return archiveReproducibleFileOrder.get();
+        return getParameters().getReproducibleFileOrder().get();
     }
 
     /**
@@ -335,7 +359,7 @@ public abstract class AbstractArchiveTask extends AbstractCopyTask {
      * @since 3.4
      */
     public void setReproducibleFileOrder(boolean reproducibleFileOrder) {
-        archiveReproducibleFileOrder.set(reproducibleFileOrder);
+        getParameters().getReproducibleFileOrder().set(reproducibleFileOrder);
     }
 
     /**

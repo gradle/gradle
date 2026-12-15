@@ -26,6 +26,7 @@ import org.gradle.api.internal.artifacts.configurations.RoleBasedConfigurationCo
 import org.gradle.api.internal.plugins.BuildConfigurationRule;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.tasks.bundling.AbstractArchiveTask;
+import org.gradle.api.tasks.bundling.AbstractArchiveTaskParameters;
 import org.gradle.internal.Cast;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.language.base.plugins.LifecycleBasePlugin;
@@ -77,12 +78,13 @@ public abstract class BasePlugin implements Plugin<Project> {
 
     private void configureArchiveDefaults(final Project project, final BasePluginExtension extension) {
         project.getTasks().withType(AbstractArchiveTask.class).configureEach(task -> {
-            task.getDestinationDirectory().convention(extension.getDistsDirectory());
-            task.getArchiveVersion().convention(
+            AbstractArchiveTaskParameters parameters = task.getParameters();
+            parameters.getDestinationDirectory().convention(extension.getDistsDirectory());
+            parameters.getArchiveVersion().convention(
                 project.provider(() -> project.getVersion() == Project.DEFAULT_VERSION ? null : project.getVersion().toString())
             );
 
-            task.getArchiveBaseName().convention(extension.getArchivesName());
+            parameters.getArchiveBaseName().convention(extension.getArchivesName());
         });
     }
 

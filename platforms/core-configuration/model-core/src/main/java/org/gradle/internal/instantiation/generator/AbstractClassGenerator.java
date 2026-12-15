@@ -58,6 +58,7 @@ import org.gradle.internal.instantiation.InjectAnnotationHandler;
 import org.gradle.internal.instantiation.InstanceGenerator;
 import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler;
 import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ProvidedByOwner;
 import org.gradle.internal.logging.text.TreeFormatter;
 import org.gradle.internal.reflect.ClassDetails;
 import org.gradle.internal.reflect.ClassInspector;
@@ -384,6 +385,16 @@ abstract class AbstractClassGenerator implements ClassGenerator {
             formatter.node("Cannot have abstract method ");
             formatter.appendMethod(method);
             formatter.append(".");
+            Class<?> parametersOwner = findTaskThatDeclaresParameters(type, method);
+            if (parametersOwner != null) {
+                formatter.append(" The parameters belong to ");
+                formatter.append(parametersOwner.getName());
+                formatter.append(" and cannot be narrowed by ");
+                formatter.append(type.getName());
+                formatter.append(": Gradle cannot create ");
+                formatter.append(method.getReturnType().getName());
+                formatter.append(". Declare the properties on the task itself instead.");
+            }
             throw new IllegalArgumentException(formatter.toString());
         }
         // Else, ignore abstract methods on non-abstract classes as some other tooling (e.g. the Groovy compiler) has decided this is ok
@@ -391,6 +402,28 @@ abstract class AbstractClassGenerator implements ClassGenerator {
 
     private static boolean isProvidedManagedProperty(PropertyMetadata property) {
         return property.isReadableWithoutSetterOfPropertyType() && property.getType().isAnnotationPresent(ManagedType.class);
+    }
+
+    /**
+     * The closest supertype that declares the {@code parameters} accessor that {@code method} narrows, if any.
+     */
+    @Nullable
+    private static Class<?> findTaskThatDeclaresParameters(Class<?> type, Method method) {
+        if (!method.getName().equals("getParameters") || method.getParameterCount() != 0 || !TaskParameters.class.isAssignableFrom(method.getReturnType())) {
+            return null;
+        }
+        for (Class<?> superType = type.getSuperclass(); superType != null; superType = superType.getSuperclass()) {
+            for (Method declared : superType.getDeclaredMethods()) {
+                if (declared.getName().equals("getParameters") && declared.getParameterCount() == 0 && TaskParameters.class.isAssignableFrom(declared.getReturnType()) && declared.getReturnType() != method.getReturnType()) {
+                    return superType;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isOwnerProvidedProperty(PropertyMetadata property) {
+        return property.isReadOnly() && property.hasAnnotation(ProvidedByOwner.class);
     }
 
     private static boolean isNestedManagedProperty(PropertyMetadata property) {
@@ -1235,6 +1268,7 @@ abstract class AbstractClassGenerator implements ClassGenerator {
     private class ManagedPropertiesHandler extends ClassGenerationHandler {
         private final List<PropertyMetadata> mutableProperties = new ArrayList<>();
         private final List<PropertyMetadata> readOnlyProperties = new ArrayList<>();
+        private final List<PropertyMetadata> ownerProvidedProperties = new ArrayList<>();
         // Types of the subset of readOnlyProperties created as @Nested rather than as @ManagedType instances
         private final Set<Class<?>> nestedManagedTypes = new LinkedHashSet<>();
         private final List<PropertyMetadata> eagerAttachProperties = new ArrayList<>();
@@ -1273,7 +1307,10 @@ abstract class AbstractClassGenerator implements ClassGenerator {
             }
 
             // Property is readable and all getters and setters are abstract
-            if (isProvidedManagedProperty(property)) {
+            if (isOwnerProvidedProperty(property)) {
+                ownerProvidedProperties.add(property);
+                return true;
+            } else if (isProvidedManagedProperty(property)) {
                 readOnlyProperties.add(property);
                 return true;
             } else if (isNestedManagedProperty(property)) {
@@ -1326,6 +1363,13 @@ abstract class AbstractClassGenerator implements ClassGenerator {
                 }
                 for (Method setter : property.setters) {
                     visitor.applyManagedStateToSetter(property, setter);
+                }
+            }
+            for (PropertyMetadata property : ownerProvidedProperties) {
+                // Kept out of the managed state that isolation copies: the object belongs to the owner and is not a value
+                visitor.applyOwnerProvidedStateToProperty(property);
+                for (MethodMetadata getter : property.getters) {
+                    visitor.applyOwnerProvidedStateToGetter(property, getter.method);
                 }
             }
             for (PropertyMetadata property : readOnlyProperties) {
@@ -1712,6 +1756,10 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         void applyManagedStateToSetter(PropertyMetadata property, Method setter);
 
         void applyReadOnlyManagedStateToGetter(PropertyMetadata property, Method getter, boolean applyRole);
+
+        void applyOwnerProvidedStateToProperty(PropertyMetadata property);
+
+        void applyOwnerProvidedStateToGetter(PropertyMetadata property, Method getter);
 
         void addManagedMethods(List<PropertyMetadata> mutableProperties, List<PropertyMetadata> readOnlyProperties);
 

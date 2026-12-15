@@ -18,6 +18,7 @@ package org.gradle.internal.instantiation.generator;
 
 import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.Describable;
+import org.gradle.api.internal.provider.OwnerProvidedSupport;
 import org.gradle.internal.DisplayName;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.instantiation.InstanceGenerator;
@@ -99,6 +100,13 @@ public class ManagedObjectFactory {
         if (nested instanceof ModelObject) {
             DeprecationLogger.whileDisabled(((ModelObject) nested)::attachModelProperties);
         }
+    }
+
+    // Called from generated code
+    @SuppressWarnings("unused")
+    @Nullable
+    public static Object ownerProvidedValue(@Nullable Object slot, Object parameters, String propertyName) {
+        return OwnerProvidedSupport.valueOf(slot, parameters, propertyName);
     }
 
     // Called from generated code
