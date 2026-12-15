@@ -17,9 +17,8 @@
 package org.gradle.api.problems;
 
 import org.gradle.api.Incubating;
-import org.gradle.api.problems.internal.DefaultProblemGroup;
-import org.gradle.api.problems.internal.LegacyProblemIdentityUsage;
 import org.gradle.api.problems.internal.ProblemGroupInternal;
+import org.gradle.api.problems.internal.ProblemIdentityFactory;
 import org.jspecify.annotations.Nullable;
 
 import javax.annotation.concurrent.Immutable;
@@ -40,20 +39,16 @@ import javax.annotation.concurrent.Immutable;
 @Immutable
 public abstract class ProblemGroup {
 
-    /**
-     * Constructor.
-     *
-     * @since 8.13
-     * @deprecated Subclassing ProblemGroup outside of Gradle is deprecated and will not be supported in Gradle 10.
-     * Use the groups from {@link Problems#getGroups()} instead.
-     */
-    @Deprecated
-    protected ProblemGroup() {
-        // clients should use the groups from Problems.getGroups()
-        // Gradle 10: make this constructor package-private instead of removing it, since removing it would make javac
-        // generate a public one. Subclasses in this package keep working; internal subclasses must move into this package.
+    static {
+        ProblemIdentityFactory.install(new DefaultProblemIdentityCreator());
+    }
+
+    ProblemGroup() {
+        // Package-private, so that only the group types of this package can extend this class. Their constructors are
+        // protected, because their implementations live in other modules, so a subclass that Gradle does not own
+        // compiles and fails here.
         if (!(this instanceof ProblemGroupInternal)) {
-            LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.GROUP_SUBCLASS);
+            throw new UnsupportedOperationException("Subclassing " + ProblemGroup.class.getSimpleName() + " is not supported. Use the predefined groups from Problems.getGroups() instead.");
         }
     }
 
@@ -63,27 +58,6 @@ public abstract class ProblemGroup {
      * @since 8.8
      */
     public abstract String getName();
-
-    /**
-     * Returns a human-readable label describing the group.
-     *
-     * @since 8.8
-     * @deprecated Use {@link #getName()} instead. The display name of a group from {@link Problems#getGroups()} is its name.
-     * This method will be removed in Gradle 10.
-     */
-    @Deprecated
-    public abstract String getDisplayName();
-
-    /**
-     * Returns the parent group or {@code null} for root groups.
-     *
-     * @since 8.8
-     * @deprecated The groups from {@link Problems#getGroups()} have a fixed place in the predefined hierarchy, so there is no need to walk it.
-     * This method will be removed in Gradle 10 without replacement.
-     */
-    @Deprecated
-    @Nullable
-    public abstract ProblemGroup getParent();
 
     /**
      * Creates a new root problem group i.e. a group with no parent.
