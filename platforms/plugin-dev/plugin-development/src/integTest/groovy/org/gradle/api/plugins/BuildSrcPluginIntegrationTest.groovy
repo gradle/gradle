@@ -22,7 +22,6 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class BuildSrcPluginIntegrationTest extends AbstractIntegrationSpec {
 
@@ -152,26 +151,27 @@ class BuildSrcPluginIntegrationTest extends AbstractIntegrationSpec {
         outputContains("From MyPlugin")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "plugin uses allprojects/subprojects")
     def "build uses jars from multi-project buildSrc"() {
         writeBuildSrcPlugin("buildSrc", "MyPlugin")
         writeBuildSrcPlugin("buildSrc/subproject", "MyPluginSub")
-        file("buildSrc/build.gradle") << """
-            allprojects {
-                apply plugin: 'groovy'
-                dependencies {
-                    implementation gradleApi()
-                    implementation localGroovy()
-                }
+        def groovyPlugin = """
+            apply plugin: 'groovy'
+            dependencies {
+                implementation gradleApi()
+                implementation localGroovy()
             }
+        """
+        buildFile("buildSrc/build.gradle", """
+            $groovyPlugin
             dependencies {
                 runtimeOnly project(":subproject")
             }
-        """
-        file("buildSrc/settings.gradle") << """
+        """)
+        buildFile("buildSrc/subproject/build.gradle", groovyPlugin)
+        settingsFile("buildSrc/settings.gradle", """
             include 'subproject'
-        """
-        buildFile << """
+        """)
+        buildFile """
             apply plugin: MyPlugin
             apply plugin: MyPluginSub
             // nuke buildSrc classes so we can't use them

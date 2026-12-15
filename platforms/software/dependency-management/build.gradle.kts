@@ -172,6 +172,8 @@ gradleModule {
 
 testFilesCleanup.reportOnly = true
 
+integTest.testJvmXmx = "1g"
+
 tasks.clean {
     val testFiles = layout.buildDirectory.dir("tmp/teŝt files")
     doFirst {

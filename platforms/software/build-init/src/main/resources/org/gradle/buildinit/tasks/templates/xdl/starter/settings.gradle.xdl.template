@@ -1,0 +1,10 @@
+${fileComment.raw}settings {
+  rootProject {
+    name "${projectName.raw}"
+  }
+  pluginManagement {
+    includedBuilds ["build-logic"]
+  }
+  plugins [{ id "com.example.greeting" }]
+  include ["app"]
+}

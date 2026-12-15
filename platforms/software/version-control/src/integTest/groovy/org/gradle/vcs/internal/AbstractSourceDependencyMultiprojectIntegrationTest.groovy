@@ -17,13 +17,11 @@
 package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.build.BuildTestFile
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.vcs.fixtures.GitHttpRepository
 import org.junit.Rule
 
-@ToBeFixedForIsolatedProjects(because = "included build uses allprojects { apply plugin: 'java' }")
 abstract class AbstractSourceDependencyMultiprojectIntegrationTest extends AbstractIntegrationSpec implements SourceDependencies {
     @Rule
     BlockingHttpServer httpServer = new BlockingHttpServer()
@@ -46,17 +44,15 @@ abstract class AbstractSourceDependencyMultiprojectIntegrationTest extends Abstr
         // git doesn't track directories so we need to create files in them
         buildB.file("foo/.gitkeepdir").touch()
         buildB.file("bar/.gitkeepdir").touch()
-        buildB.settingsFile << """
+        settingsFile(buildB.settingsFile, """
             rootProject.name = 'B'
             include 'foo', 'bar'
-        """
-        buildB.buildFile << """
-            allprojects {
-                apply plugin: 'java'
-                group = 'org.test'
-                version = '1.0'
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java'
+                project.group = 'org.test'
+                project.version = '1.0'
             }
-        """
+        """)
         repo.commit('initial')
         buildFile << """
             apply plugin: 'base'
@@ -149,13 +145,11 @@ abstract class AbstractSourceDependencyMultiprojectIntegrationTest extends Abstr
 
     def "uses included build subproject of multi-project source dependency"() {
         mavenRepo.module("org.test", "bar", "1.0-SNAPSHOT").withNonUniqueSnapshots().publish()
-        buildB.buildFile << """
-            project(":foo") {
-                dependencies {
-                    implementation project(":bar")
-                }
+        buildFile(buildB.file("foo/build.gradle"), """
+            dependencies {
+                implementation project(":bar")
             }
-        """
+        """)
         repo.commit('updated')
         mappingFor(repo, "org.test:foo")
         buildFile << """
@@ -174,13 +168,11 @@ abstract class AbstractSourceDependencyMultiprojectIntegrationTest extends Abstr
     }
 
     def "uses root mapping for duplicate subproject of multi-project source dependency"() {
-        buildB.buildFile << """
-            project(":foo") {
-                dependencies {
-                    implementation project(":bar")
-                }
+        buildFile(buildB.file("foo/build.gradle"), """
+            dependencies {
+                implementation project(":bar")
             }
-        """
+        """)
         repo.commit("update")
         repo2.file("settings.gradle") << """
             rootProject.name = "bar"
@@ -214,11 +206,11 @@ abstract class AbstractSourceDependencyMultiprojectIntegrationTest extends Abstr
 
     def "reasonable error when VCS mapping does not match underlying build"() {
         mavenRepo.module("org.test", "bar", "1.0-SNAPSHOT").withNonUniqueSnapshots().publish()
-        buildB.buildFile << """
-            allprojects {
-                group = "new.group"
+        settingsFile(buildB.settingsFile, """
+            gradle.lifecycle.beforeProject { project ->
+                project.group = "new.group"
             }
-        """
+        """)
         repo.commit("updated")
         mappingFor(repo, "org.test:foo")
         buildFile << """
