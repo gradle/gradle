@@ -99,7 +99,9 @@ dependencies {
     integTestImplementation(testFixtures(projects.buildProcessServices))
     integTestImplementation(testFixtures(projects.toolchainsJvmShared))
 
-    integTestDistributionRuntimeOnly(projects.distributionsFull)
+    integTestDistributionRuntimeOnly(projects.distributionsFull) {
+        because("built-in options are required to be present at runtime for 'TaskOptionsSpec'")
+    }
 }
 
 gradleModule {
