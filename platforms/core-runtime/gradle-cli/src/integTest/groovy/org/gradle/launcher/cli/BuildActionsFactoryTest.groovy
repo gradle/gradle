@@ -21,6 +21,7 @@ import org.gradle.cli.CommandLineParser
 import org.gradle.initialization.layout.BuildLayoutFactory
 import org.gradle.integtests.fixtures.executer.IntegrationTestBuildContext
 import org.gradle.internal.Actions
+import org.gradle.internal.deprecation.ClientDeprecationLogger
 import org.gradle.internal.installation.CurrentGradleInstallation
 import org.gradle.internal.installation.GradleInstallation
 import org.gradle.internal.jvm.Jvm
@@ -101,6 +102,7 @@ class BuildActionsFactoryTest extends Specification {
 
         then:
         isDaemon action
+        !runsInClientProcess(action)
     }
 
     def "daemon is used when command line option is used"() {
@@ -109,6 +111,7 @@ class BuildActionsFactoryTest extends Specification {
 
         then:
         isDaemon action
+        !runsInClientProcess(action)
     }
 
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "Tries to install agent twice")
@@ -121,6 +124,7 @@ class BuildActionsFactoryTest extends Specification {
 
         then:
         isInProcess action
+        runsInClientProcess(action)
     }
 
     def "shows status of daemons"() {
@@ -181,6 +185,7 @@ class BuildActionsFactoryTest extends Specification {
 
         then:
         isSingleUseDaemon action
+        !runsInClientProcess(action)
     }
 
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "Tries to install agent twice")
@@ -247,6 +252,11 @@ class BuildActionsFactoryTest extends Specification {
         def runnable = unwrapAction(action)
         def executor = unwrapExecutor(runnable)
         assert executor instanceof SingleUseDaemonClient
+    }
+
+    boolean runsInClientProcess(def action) {
+        // The client reports the deprecation of running in the client process, and the build emits it
+        return basicServices.get(ClientDeprecationLogger).deprecations*.summary.contains("Running the build in the Gradle client process has been deprecated.")
     }
 
     private Runnable unwrapAction(Action<?> action) {

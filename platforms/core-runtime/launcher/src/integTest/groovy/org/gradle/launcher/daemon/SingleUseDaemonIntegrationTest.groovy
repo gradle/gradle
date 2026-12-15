@@ -151,6 +151,7 @@ assert java.lang.management.ManagementFactory.runtimeMXBean.inputArguments.conta
 
         when:
         executer.withJvm(differentVersionJdk)
+        expectBuildInClientProcessDeprecation()
         succeeds()
 
         then:
@@ -166,6 +167,7 @@ assert java.lang.management.ManagementFactory.runtimeMXBean.inputArguments.conta
 
         when:
         executer.withJvm(otherJdk)
+        expectBuildInClientProcessDeprecation()
         withInstallations(otherJdk).succeeds()
         assertDaemonUsedJvm(otherJdk)
 
@@ -201,6 +203,7 @@ assert System.getProperty('some-prop') == 'some-value'
 """
 
         then:
+        expectBuildInClientProcessDeprecation()
         succeeds()
 
         and:
@@ -217,6 +220,7 @@ assert System.getProperty('some-prop') == 'some-value'
             }
         """
         when:
+        expectBuildInClientProcessDeprecation()
         run "encoding", "-Dfile.encoding=$encoding"
 
         then:
@@ -241,6 +245,15 @@ assert System.getProperty('some-prop') == 'some-value'
 
     private def buildRequestsJvmArgs(String jvmArg) {
         file('gradle.properties').mergeProperties("org.gradle.jvmargs": jvmArg)
+    }
+
+    private void expectBuildInClientProcessDeprecation() {
+        executer.expectDocumentedDeprecationWarning(
+            "Running the build in the Gradle client process has been deprecated. " +
+                "Starting with Gradle 10, builds with the Gradle Daemon disabled will always run in a single-use Daemon. " +
+                "When the Gradle Daemon is disabled, Gradle runs the build in the client process if the client JVM is compatible with the build's requirements. " +
+                "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_build_in_client_process"
+        )
     }
 
     private void wasForked() {
