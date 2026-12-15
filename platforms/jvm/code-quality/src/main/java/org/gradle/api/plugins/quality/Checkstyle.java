@@ -22,9 +22,12 @@ import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.internal.provider.OwnerProvidedSupport;
 import org.gradle.api.plugins.quality.internal.CheckstyleActionParameters;
 import org.gradle.api.plugins.quality.internal.CheckstyleInvoker;
 import org.gradle.api.plugins.quality.internal.CheckstyleReportsImpl;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.reporting.Reporting;
 import org.gradle.api.resources.TextResource;
@@ -40,13 +43,13 @@ import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.Describables;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.util.internal.ClosureBackedAction;
 import org.gradle.workers.WorkQueue;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -58,14 +61,7 @@ import java.util.Map;
  */
 @CacheableTask
 public abstract class Checkstyle extends AbstractCodeQualityTask implements Reporting<CheckstyleReports> {
-    private FileCollection checkstyleClasspath;
-    private FileCollection classpath;
-    private TextResource config;
-    private Map<String, Object> configProperties = new LinkedHashMap<String, Object>();
     private final CheckstyleReports reports;
-    private int maxErrors;
-    private int maxWarnings = Integer.MAX_VALUE;
-    private boolean showViolations = true;
 
     /**
      * Creates a new {@code Checkstyle}.
@@ -76,8 +72,22 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
     public Checkstyle() {
         super();
         this.reports = getObjectFactory().newInstance(CheckstyleReportsImpl.class, Describables.quoted("Task", getIdentityPath()));
+        OwnerProvidedSupport.handOver(getParameters(), "reports", reports);
         getEnableExternalDtdLoad().convention(false);
+        getParameters().getMaxErrors().convention(0);
+        getParameters().getMaxWarnings().convention(Integer.MAX_VALUE);
+        getParameters().getShowViolations().convention(true);
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract CheckstyleParameters getParameters();
 
     /**
      * The Checkstyle configuration file to use.
@@ -209,8 +219,9 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      */
     @Classpath
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.checkstyleClasspath")
     public FileCollection getCheckstyleClasspath() {
-        return checkstyleClasspath;
+        return EagerPropertySupport.getEager(getParameters().getCheckstyleClasspath());
     }
 
     /**
@@ -218,7 +229,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      * @since 1.0
      */
     public void setCheckstyleClasspath(FileCollection checkstyleClasspath) {
-        this.checkstyleClasspath = checkstyleClasspath;
+        getParameters().getCheckstyleClasspath().setFrom(checkstyleClasspath);
     }
 
     /**
@@ -227,8 +238,9 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      */
     @Classpath
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.classpath")
     public FileCollection getClasspath() {
-        return classpath;
+        return EagerPropertySupport.getEager(getParameters().getClasspath());
     }
 
     /**
@@ -236,7 +248,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      * @since 0.8
      */
     public void setClasspath(FileCollection classpath) {
-        this.classpath = classpath;
+        getParameters().getClasspath().setFrom(classpath);
     }
 
     /**
@@ -246,7 +258,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      */
     @Nested
     public TextResource getConfig() {
-        return config;
+        return getParameters().getConfig().getOrNull();
     }
 
     /**
@@ -255,7 +267,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      * @since 2.2
      */
     public void setConfig(TextResource config) {
-        this.config = config;
+        EagerPropertySupport.setEager(getParameters().getConfig(), config);
     }
 
     /**
@@ -266,8 +278,10 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.configProperties")
     public Map<String, Object> getConfigProperties() {
-        return configProperties;
+        MapProperty<String, Object> configProperties = getParameters().getConfigProperties();
+        return configProperties.isPresent() ? EagerPropertySupport.conventionKeepingView(configProperties) : null;
     }
 
     /**
@@ -275,7 +289,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      * @since 1.0
      */
     public void setConfigProperties(@Nullable Map<String, Object> configProperties) {
-        this.configProperties = configProperties;
+        EagerPropertySupport.setEager(getParameters().getConfigProperties(), configProperties);
     }
 
     /**
@@ -289,7 +303,9 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      */
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
-    public abstract DirectoryProperty getConfigDirectory();
+    public DirectoryProperty getConfigDirectory() {
+        return getParameters().getConfigDirectory();
+    }
 
     /**
      * The reports to be generated by this task.
@@ -309,8 +325,9 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.maxErrors")
     public int getMaxErrors() {
-        return maxErrors;
+        return getParameters().getMaxErrors().get();
     }
 
     /**
@@ -320,7 +337,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      * @since 3.4
      */
     public void setMaxErrors(int maxErrors) {
-        this.maxErrors = maxErrors;
+        getParameters().getMaxErrors().set(maxErrors);
     }
 
     /**
@@ -332,8 +349,9 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.maxWarnings")
     public int getMaxWarnings() {
-        return maxWarnings;
+        return getParameters().getMaxWarnings().get();
     }
 
     /**
@@ -343,7 +361,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      * @since 3.4
      */
     public void setMaxWarnings(int maxWarnings) {
-        this.maxWarnings = maxWarnings;
+        getParameters().getMaxWarnings().set(maxWarnings);
     }
 
     /**
@@ -354,8 +372,9 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.showViolations")
     public boolean isShowViolations() {
-        return showViolations;
+        return getParameters().getShowViolations().get();
     }
 
     /**
@@ -363,7 +382,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      * @since 1.4
      */
     public void setShowViolations(boolean showViolations) {
-        this.showViolations = showViolations;
+        getParameters().getShowViolations().set(showViolations);
     }
 
     /**
@@ -377,7 +396,9 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      */
     @Incubating
     @Input
-    public abstract Property<Boolean> getEnableExternalDtdLoad();
+    public Property<Boolean> getEnableExternalDtdLoad() {
+        return getParameters().getEnableExternalDtdLoad();
+    }
 
     /**
      * Whether the build should break when the verifications performed by this task fail.
@@ -387,6 +408,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.ignoreFailures")
     public boolean isIgnoreFailures() {
         return getIgnoreFailures();
     }

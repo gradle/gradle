@@ -18,13 +18,17 @@ package org.gradle.api.plugins.quality;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
 import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.internal.provider.OwnerProvidedSupport;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.plugins.quality.internal.PmdActionParameters;
 import org.gradle.api.plugins.quality.internal.PmdInvoker;
 import org.gradle.api.plugins.quality.internal.PmdReportsImpl;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.reporting.Reporting;
 import org.gradle.api.resources.TextResource;
@@ -40,6 +44,7 @@ import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.Describables;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.nativeintegration.console.ConsoleDetector;
 import org.gradle.internal.nativeintegration.console.ConsoleMetaData;
@@ -49,6 +54,7 @@ import org.gradle.workers.WorkQueue;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -62,13 +68,7 @@ import java.util.stream.Collectors;
 @CacheableTask
 public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<PmdReports> {
 
-    private FileCollection pmdClasspath;
-    private List<String> ruleSets;
-    private TextResource ruleSetConfig;
-    private FileCollection ruleSetFiles;
     private final PmdReports reports;
-    private boolean consoleOutput;
-    private FileCollection classpath;
 
     /**
      * Creates a new {@code Pmd}.
@@ -80,7 +80,19 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
         super();
         ObjectFactory objects = getObjectFactory();
         reports = objects.newInstance(PmdReportsImpl.class, Describables.quoted("Task", getIdentityPath()));
+        OwnerProvidedSupport.handOver(getParameters(), "reports", reports);
+        getParameters().getConsoleOutput().convention(false);
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract PmdParameters getParameters();
 
     /**
      * Run.
@@ -99,7 +111,8 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
     private void setupParameters(PmdActionParameters parameters) {
         parameters.getAntLibraryClasspath().setFrom(getPmdClasspath());
         parameters.getPmdClasspath().setFrom(getPmdClasspath());
-        parameters.getRuleSets().set(getRuleSets());
+        List<String> ruleSets = getRuleSets();
+        parameters.getRuleSets().set(ruleSets == null ? null : new ArrayList<>(ruleSets));
         parameters.getRuleSetConfigFiles().from(getRuleSetFiles());
         if (getRuleSetConfig() != null) {
             parameters.getRuleSetConfigFiles().from(getRuleSetConfig().asFile());
@@ -198,8 +211,9 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      */
     @Classpath
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.pmdClasspath")
     public FileCollection getPmdClasspath() {
-        return pmdClasspath;
+        return EagerPropertySupport.getEager(getParameters().getPmdClasspath());
     }
 
     /**
@@ -207,7 +221,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * @since 1.0
      */
     public void setPmdClasspath(FileCollection pmdClasspath) {
-        this.pmdClasspath = pmdClasspath;
+        getParameters().getPmdClasspath().setFrom(pmdClasspath);
     }
 
     /**
@@ -220,8 +234,10 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.ruleSets")
     public List<String> getRuleSets() {
-        return ruleSets;
+        ListProperty<String> ruleSets = getParameters().getRuleSets();
+        return ruleSets.isPresent() ? EagerPropertySupport.conventionKeepingView(ruleSets) : null;
     }
 
     /**
@@ -233,7 +249,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * @since 1.0
      */
     public void setRuleSets(List<String> ruleSets) {
-        this.ruleSets = ruleSets;
+        EagerPropertySupport.setEager(getParameters().getRuleSets(), ruleSets);
     }
 
     /**
@@ -251,7 +267,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
     @Optional
     @Nested
     public TextResource getRuleSetConfig() {
-        return ruleSetConfig;
+        return getParameters().getRuleSetConfig().getOrNull();
     }
 
     /**
@@ -266,7 +282,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * @since 2.2
      */
     public void setRuleSetConfig(@Nullable TextResource ruleSetConfig) {
-        this.ruleSetConfig = ruleSetConfig;
+        EagerPropertySupport.setEager(getParameters().getRuleSetConfig(), ruleSetConfig);
     }
 
     /**
@@ -281,8 +297,9 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
     @InputFiles
     @PathSensitive(PathSensitivity.NONE)
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.ruleSetFiles")
     public FileCollection getRuleSetFiles() {
-        return ruleSetFiles;
+        return EagerPropertySupport.getEager(getParameters().getRuleSetFiles());
     }
 
     /**
@@ -295,7 +312,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * @since 1.0
      */
     public void setRuleSetFiles(FileCollection ruleSetFiles) {
-        this.ruleSetFiles = ruleSetFiles;
+        getParameters().getRuleSetFiles().setFrom(ruleSetFiles);
     }
 
     /**
@@ -317,7 +334,9 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * @since 6.4
      */
     @Input
-    public abstract Property<Integer> getMaxFailures();
+    public Property<Integer> getMaxFailures() {
+        return getParameters().getMaxFailures();
+    }
 
     /**
      * Specifies the rule priority threshold.
@@ -326,7 +345,9 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * @since 6.8
      */
     @Input
-    public abstract Property<Integer> getRulesMinimumPriority();
+    public Property<Integer> getRulesMinimumPriority() {
+        return getParameters().getRulesMinimumPriority();
+    }
 
     /**
      * Whether or not to write PMD results to {@code System.out}.
@@ -335,8 +356,9 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.consoleOutput")
     public boolean isConsoleOutput() {
-        return consoleOutput;
+        return getParameters().getConsoleOutput().get();
     }
 
     /**
@@ -345,7 +367,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * @since 2.1
      */
     public void setConsoleOutput(boolean consoleOutput) {
-        this.consoleOutput = consoleOutput;
+        getParameters().getConsoleOutput().set(consoleOutput);
     }
 
     /**
@@ -361,8 +383,9 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
     @Optional
     @Classpath
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.classpath")
     public FileCollection getClasspath() {
-        return classpath;
+        return EagerPropertySupport.getEager(getParameters().getClasspath());
     }
 
     /**
@@ -375,7 +398,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * @since 2.8
      */
     public void setClasspath(@Nullable FileCollection classpath) {
-        this.classpath = classpath;
+        getParameters().getClasspath().setFrom(classpath);
     }
 
     /**
@@ -386,7 +409,9 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * @since 5.6
      */
     @Internal
-    public abstract Property<Boolean> getIncrementalAnalysis();
+    public Property<Boolean> getIncrementalAnalysis() {
+        return getParameters().getIncrementalAnalysis();
+    }
 
     /**
      * Path to the incremental cache file, if incremental analysis is used.
@@ -406,5 +431,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * @since 7.5
      */
     @Input
-    public abstract Property<Integer> getThreads();
+    public Property<Integer> getThreads() {
+        return getParameters().getThreads();
+    }
 }

@@ -15,14 +15,11 @@
  */
 package org.gradle.api.plugins.quality;
 
-import com.google.common.util.concurrent.Callables;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.DirectoryProperty;
-import org.gradle.api.internal.ConventionMapping;
 import org.gradle.api.plugins.quality.internal.AbstractCodeQualityPlugin;
 import org.gradle.api.provider.Provider;
-import org.gradle.api.resources.TextResource;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
@@ -30,8 +27,6 @@ import org.gradle.jvm.toolchain.JavaToolchainSpec;
 import org.gradle.jvm.toolchain.internal.CurrentJvmToolchainSpec;
 
 import javax.inject.Inject;
-import java.util.Map;
-import java.util.concurrent.Callable;
 
 import static org.gradle.api.internal.lambdas.SerializableLambdas.action;
 
@@ -98,16 +93,16 @@ public abstract class CheckstylePlugin extends AbstractCodeQualityPlugin<Checkst
     }
 
     private void configureTaskConventionMapping(Configuration configuration, Checkstyle task) {
-        ConventionMapping taskMapping = task.getConventionMapping();
-        taskMapping.map("checkstyleClasspath", Callables.returning(configuration));
-        taskMapping.map("config", (Callable<TextResource>) () -> extension.getConfig());
-        taskMapping.map("configProperties", (Callable<Map<String, Object>>) () -> extension.getConfigProperties());
-        taskMapping.map("showViolations", (Callable<Boolean>) () -> extension.isShowViolations());
-        taskMapping.map("maxErrors", (Callable<Integer>) () -> extension.getMaxErrors());
-        taskMapping.map("maxWarnings", (Callable<Integer>) () -> extension.getMaxWarnings());
-        task.getConfigDirectory().convention(extension.getConfigDirectory());
-        task.getEnableExternalDtdLoad().convention(extension.getEnableExternalDtdLoad());
-        task.getIgnoreFailuresProperty().convention(project.provider(() -> extension.isIgnoreFailures()));
+        CheckstyleParameters parameters = task.getParameters();
+        parameters.getCheckstyleClasspath().convention(configuration);
+        parameters.getConfig().convention(project.provider(() -> extension.getConfig()));
+        parameters.getConfigProperties().convention(project.provider(() -> extension.getConfigProperties()));
+        parameters.getShowViolations().convention(project.provider(() -> extension.isShowViolations()));
+        parameters.getMaxErrors().convention(project.provider(() -> extension.getMaxErrors()));
+        parameters.getMaxWarnings().convention(project.provider(() -> extension.getMaxWarnings()));
+        parameters.getConfigDirectory().convention(extension.getConfigDirectory());
+        parameters.getEnableExternalDtdLoad().convention(extension.getEnableExternalDtdLoad());
+        parameters.getIgnoreFailures().convention(project.provider(() -> extension.isIgnoreFailures()));
     }
 
     private void configureReportsConventionMapping(Checkstyle task, final String baseName) {

@@ -70,7 +70,7 @@ public abstract class AntlrPlugin implements Plugin<Project> {
         JavaPluginHelper.getJavaComponent(project).getMainFeature().getApiConfiguration().extendsFrom(antlrConfiguration);
 
         // Wire the antlr configuration into all antlr tasks
-        project.getTasks().withType(AntlrTask.class).configureEach(antlrTask -> antlrTask.getConventionMapping().map("antlrClasspath", () -> project.getConfigurations().getByName(ANTLR_CONFIGURATION_NAME)));
+        project.getTasks().withType(AntlrTask.class).configureEach(antlrTask -> antlrTask.getParameters().getAntlrClasspath().convention(project.getConfigurations().getByName(ANTLR_CONFIGURATION_NAME)));
 
         project.getExtensions().getByType(JavaPluginExtension.class).getSourceSets().all(
             new Action<SourceSet>() {
@@ -94,12 +94,10 @@ public abstract class AntlrPlugin implements Plugin<Project> {
                         task.setGroup("antlr");
                         // 3.1) point the task at the antlr source set
                         task.setSource(antlrSourceSet);
-                        // 3.2) Use convention mapping so layout.buildDirectory changes are
+                        // 3.2) Use a convention so layout.buildDirectory changes are
                         //      picked up even if the task was realized eagerly.
-                        task.getConventionMapping().map("outputDirectory", () ->
-                            project.getLayout().getBuildDirectory()
-                                .dir("generated-src/antlr/" + sourceSet.getName())
-                                .get().getAsFile());
+                        task.getParameters().getOutputDirectory().convention(
+                            project.getLayout().getBuildDirectory().dir("generated-src/antlr/" + sourceSet.getName()));
                     });
 
                     // 4) Add that task's outputs to the Java source set
