@@ -17,6 +17,7 @@
 import gradlebuild.basics.repoRoot
 import gradlebuild.basics.util.getSingleFileProvider
 import gradlebuild.cleanup.services.CachesCleaner
+import gradlebuild.cleanup.services.DaemonTracker
 import gradlebuild.integrationtests.extension.IntegrationTestExtension
 import gradlebuild.integrationtests.setSystemPropertiesOfTestJVM
 import gradlebuild.integrationtests.tasks.DistributionTest
@@ -33,7 +34,28 @@ val cachesCleanerService = gradle.sharedServices.registerIfAbsent("cachesCleaner
     parameters.homeDir = intTestHomeDir
 }
 
-fun Gradle.rootBuild(): Gradle = parent.let { it?.rootBuild() ?: this }
+/**
+ * Tells the daemon tracker which Java processes the tests of a task left behind.
+ * The root project registers the daemon tracker with the `gradlebuild.cleanup` plugin.
+ */
+abstract class LeakedDaemonsCollector : TaskLifecycleListener<DistributionTest> {
+    @get:ServiceReference("daemonTracker")
+    abstract val daemonTracker: Property<DaemonTracker>
+
+    private
+    var processesBeforeTask = emptySet<String>()
+
+    override fun beforeExecution(task: DistributionTest) {
+        processesBeforeTask = daemonTracker.get().runningJavaProcesses()
+    }
+
+    override fun afterExecution(task: DistributionTest, state: TaskState) {
+        // A task that is skipped, up-to-date or loaded from the build cache ran no tests
+        if (!state.skipped) {
+            daemonTracker.get().addProcessesLeftBy(task.path, processesBeforeTask)
+        }
+    }
+}
 
 tasks.withType<DistributionTest>().configureEach {
     shouldRunAfter("test")
@@ -41,18 +63,12 @@ tasks.withType<DistributionTest>().configureEach {
     setJvmArgsOfTestJvm()
     setSystemPropertiesOfTestJVM("default")
     configureGradleTestEnvironment()
-    addSetUpAndTearDownActions()
+    cachesCleaner = cachesCleanerService
 }
+tasks.withType<DistributionTest>().addLifecycleListener(LeakedDaemonsCollector::class.java)
 
 fun executerRequiresFullDistribution(taskName: String) =
     taskName.startsWith("noDaemon")
-
-fun DistributionTest.addSetUpAndTearDownActions() {
-    cachesCleaner = cachesCleanerService
-    gradle.rootBuild().sharedServices.registrations.findByName("daemonTracker")?.let {
-        tracker = it.service
-    }
-}
 
 fun DistributionTest.configureGradleTestEnvironment() {
     val taskName = name
