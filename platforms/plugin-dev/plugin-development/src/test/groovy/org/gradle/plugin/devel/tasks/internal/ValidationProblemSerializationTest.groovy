@@ -72,7 +72,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.definition.id.group.is(problems.groups.gradle.pluginValidation)
 
         deserialized.originLocations.isEmpty()
@@ -93,7 +93,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.originLocations[0].path == "location"
         deserialized.originLocations[0].line == 1
         deserialized.originLocations[0].column == 2
@@ -116,7 +116,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.originLocations[0].path == "location"
         deserialized.originLocations[0].line == 1
         deserialized.originLocations[0].column == 1
@@ -138,7 +138,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.originLocations == [] as List
         deserialized.definition.documentationLink == null
         deserialized.exception.message == "cause"
@@ -159,7 +159,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.originLocations == [] as List
         deserialized.definition.documentationLink == null
         deserialized.solutions[0] == "solution 0"
@@ -186,7 +186,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.originLocations == [] as List
         deserialized.definition.documentationLink == null
         (deserialized.additionalData as TypeValidationData).propertyName == 'property'
@@ -212,7 +212,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.additionalData instanceof GeneralData
         (deserialized.additionalData as GeneralData).asMap == ['foo' : 'bar']
 
@@ -234,7 +234,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id.name == "id"
-        deserialized.definition.id.displayName == "id"
+        deserialized.definition.id.displayNameInternal == "id"
         deserialized.additionalData instanceof DeprecationData
         (deserialized.additionalData as DeprecationData).type == DeprecationData.Type.BUILD_INVOCATION
 
@@ -251,7 +251,7 @@ class ValidationProblemSerializationTest extends Specification {
 
         then:
         deserialized.definition.id == id
-        deserialized.definition.id.group.parent.is(problems.groups.transformation)
+        deserialized.definition.id.group.parentInternal.is(problems.groups.transformation)
     }
 
     def "refuses to write a problem whose group is #description"() {
