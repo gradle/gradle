@@ -126,26 +126,26 @@ class DefaultArtifactVariantSelectorTest extends Specification {
         then:
         def e = thrown(ArtifactSelectionException)
         e.message == toPlatformLineSeparators("""Found multiple transformation chains that produce a variant of '<component>' with requested attributes:
-  - artifactType 'dll'
+  - artifactType=dll
 Found the following transformation chains:
   - From <variant1>:
       - With source attributes:
-          - artifactType 'jar'
+          - artifactType=jar
       - Candidate transformation chains:
           - Transformation chain: '':
               - '':
                   - Converts from attributes
                   - To attributes:
-                      - artifactType 'dll'
+                      - artifactType=dll
   - From <variant2>:
       - With source attributes:
-          - artifactType 'classes'
+          - artifactType=classes
       - Candidate transformation chains:
           - Transformation chain: '':
               - '':
                   - Converts from attributes
                   - To attributes:
-                      - artifactType 'dll'""")
+                      - artifactType=dll""")
     }
 
     def "returns no matching variant artifact set when no variants match and ignore no matching enabled"() {

@@ -462,31 +462,31 @@ class ResolutionFailureHandlerIntegrationTest extends AbstractIntegrationSpec {
         and: "Has error output"
         failure.assertHasCause("Could not resolve all dependencies for configuration ':resolveMe'.")
         assertFullMessageCorrect("""   > Found multiple transformation chains that produce a variant of 'root project 'example'' with requested attributes:
-       - color 'red'
-       - shape 'round'
+       - color=red
+       - shape=round
      Found the following transformation chains:
        - From configuration ':roundBlueLiquidElements':
            - With source attributes:
-               - color 'blue'
-               - shape 'round'
-               - state 'liquid'
+               - color=blue
+               - shape=round
+               - state=liquid
            - Candidate transformation chains:
                - Transformation chain: 'BrokenTransform':
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - color 'blue'
-                           - state 'liquid'
+                           - color=blue
+                           - state=liquid
                        - To attributes:
-                           - color 'red'
-                           - state 'gas'
+                           - color=red
+                           - state=gas
                - Transformation chain: 'BrokenTransform':
                    - 'BrokenTransform':
                        - Converts from attributes:
-                           - color 'blue'
-                           - state 'liquid'
+                           - color=blue
+                           - state=liquid
                        - To attributes:
-                           - color 'red'
-                           - state 'solid'""")
+                           - color=red
+                           - state=solid""")
 
         and: "Helpful resolutions are provided"
         assertSuggestRunningArtifactTransformsReport()

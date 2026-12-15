@@ -1355,30 +1355,30 @@ class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionT
 
         then:
         failure.assertHasCause """Found multiple transformation chains that produce a variant of 'project ':lib'' with requested attributes:
-  - artifactType 'transformed'
-  - usage 'api'
+  - artifactType=transformed
+  - usage=api
 Found the following transformation chains:
   - From configuration ':lib:compile':
       - With source attributes:
-          - artifactType 'custom'
-          - usage 'api'
+          - artifactType=custom
+          - usage=api
       - Candidate transformation chains:
           - Transformation chain: 'BrokenTransform':
               - 'BrokenTransform':
                   - Converts from attributes:
-                      - artifactType 'custom'
-                      - extra 'foo'
+                      - artifactType=custom
+                      - extra=foo
                   - To attributes:
-                      - artifactType 'transformed'
-                      - extra 'bar'
+                      - artifactType=transformed
+                      - extra=bar
           - Transformation chain: 'BrokenTransform':
               - 'BrokenTransform':
                   - Converts from attributes:
-                      - artifactType 'custom'
-                      - extra 'foo'
+                      - artifactType=custom
+                      - extra=foo
                   - To attributes:
-                      - artifactType 'transformed'
-                      - extra 'baz'"""
+                      - artifactType=transformed
+                      - extra=baz"""
     }
 
     def "user receives reasonable error message when multiple variants can be transformed to produce requested variant"() {
@@ -1464,51 +1464,51 @@ Found the following transformation chains:
 
         then:
         failure.assertHasCause """Found multiple transformation chains that produce a variant of 'project ':lib'' with requested attributes:
-  - artifactType 'transformed'
-  - usage 'api'
+  - artifactType=transformed
+  - usage=api
 Found the following transformation chains:
   - From configuration ':lib:compile' variant 'variant1':
       - With source attributes:
-          - artifactType 'jar'
-          - buildType 'release'
-          - flavor 'free'
-          - usage 'api'
+          - artifactType=jar
+          - buildType=release
+          - flavor=free
+          - usage=api
       - Candidate transformation chains:
           - Transformation chain: 'BrokenTransform':
               - 'BrokenTransform':
                   - Converts from attributes:
-                      - artifactType 'jar'
-                      - buildType 'release'
+                      - artifactType=jar
+                      - buildType=release
                   - To attributes:
-                      - artifactType 'transformed'
+                      - artifactType=transformed
   - From configuration ':lib:compile' variant 'variant2':
       - With source attributes:
-          - artifactType 'jar'
-          - buildType 'release'
-          - flavor 'paid'
-          - usage 'api'
+          - artifactType=jar
+          - buildType=release
+          - flavor=paid
+          - usage=api
       - Candidate transformation chains:
           - Transformation chain: 'BrokenTransform':
               - 'BrokenTransform':
                   - Converts from attributes:
-                      - artifactType 'jar'
-                      - buildType 'release'
+                      - artifactType=jar
+                      - buildType=release
                   - To attributes:
-                      - artifactType 'transformed'
+                      - artifactType=transformed
   - From configuration ':lib:compile' variant 'variant3':
       - With source attributes:
-          - artifactType 'jar'
-          - buildType 'debug'
-          - flavor 'free'
-          - usage 'api'
+          - artifactType=jar
+          - buildType=debug
+          - flavor=free
+          - usage=api
       - Candidate transformation chains:
           - Transformation chain: 'BrokenTransform':
               - 'BrokenTransform':
                   - Converts from attributes:
-                      - artifactType 'jar'
-                      - buildType 'debug'
+                      - artifactType=jar
+                      - buildType=debug
                   - To attributes:
-                      - artifactType 'transformed'"""
+                      - artifactType=transformed"""
     }
 
     def "result is applied for all query methods"() {
