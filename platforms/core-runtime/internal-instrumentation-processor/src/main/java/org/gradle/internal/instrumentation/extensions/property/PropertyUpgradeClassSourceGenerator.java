@@ -16,14 +16,14 @@
 
 package org.gradle.internal.instrumentation.extensions.property;
 
-import com.squareup.javapoet.AnnotationSpec;
-import com.squareup.javapoet.CodeBlock;
-import com.squareup.javapoet.MethodSpec;
-import com.squareup.javapoet.ParameterSpec;
-import com.squareup.javapoet.ParameterizedTypeName;
-import com.squareup.javapoet.TypeName;
-import com.squareup.javapoet.TypeSpec;
-import com.squareup.javapoet.TypeVariableName;
+import com.palantir.javapoet.AnnotationSpec;
+import com.palantir.javapoet.CodeBlock;
+import com.palantir.javapoet.MethodSpec;
+import com.palantir.javapoet.ParameterSpec;
+import com.palantir.javapoet.ParameterizedTypeName;
+import com.palantir.javapoet.TypeName;
+import com.palantir.javapoet.TypeSpec;
+import com.palantir.javapoet.TypeVariableName;
 import org.gradle.internal.instrumentation.extensions.property.PropertyUpgradeAnnotatedMethodReader.DeprecationSpec;
 import org.gradle.internal.instrumentation.extensions.property.PropertyUpgradeRequestExtra.BridgedMethodInfo;
 import org.gradle.internal.instrumentation.model.CallInterceptionRequest;
@@ -145,7 +145,7 @@ public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrume
             .map(TypeName::get)
             .collect(Collectors.toList());
         String passedParameters = parameters.stream()
-            .map(parameterSpec -> parameterSpec.name)
+            .map(parameterSpec -> parameterSpec.name())
             .collect(Collectors.joining(", "));
 
         CodeBlock.Builder bodyBuilder = CodeBlock.builder();
@@ -160,7 +160,7 @@ public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrume
             if (type instanceof ParameterizedTypeName) {
                 // To simplify code generation we remove type parameters from the instance type, e.g.:
                 // if we have AbstractExecTask<T>, method parameter has type `AbstractExecTask` without generics
-                type = ((ParameterizedTypeName) type).rawType;
+                type = ((ParameterizedTypeName) type).rawType();
                 annotationSpecs = Collections.singletonList(SUPPRESS_UNCHECKED_AND_RAWTYPES);
             }
             parameters.add(0, ParameterSpec.builder(type, SELF_PARAMETER_NAME).build());
