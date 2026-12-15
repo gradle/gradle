@@ -101,6 +101,7 @@ class BuildActionsFactoryTest extends Specification {
 
         then:
         isDaemon action
+        !runsInClientProcess(action)
     }
 
     def "daemon is used when command line option is used"() {
@@ -109,6 +110,7 @@ class BuildActionsFactoryTest extends Specification {
 
         then:
         isDaemon action
+        !runsInClientProcess(action)
     }
 
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "Tries to install agent twice")
@@ -121,6 +123,7 @@ class BuildActionsFactoryTest extends Specification {
 
         then:
         isInProcess action
+        runsInClientProcess(action)
     }
 
     def "shows status of daemons"() {
@@ -181,6 +184,7 @@ class BuildActionsFactoryTest extends Specification {
 
         then:
         isSingleUseDaemon action
+        !runsInClientProcess(action)
     }
 
     @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "Tries to install agent twice")
@@ -247,6 +251,11 @@ class BuildActionsFactoryTest extends Specification {
         def runnable = unwrapAction(action)
         def executor = unwrapExecutor(runnable)
         assert executor instanceof SingleUseDaemonClient
+    }
+
+    boolean runsInClientProcess(def action) {
+        // The build emits the deprecation of running in the client process based on this flag
+        return unwrapAction(action).startParameter.runInClientProcess
     }
 
     private Runnable unwrapAction(Action<?> action) {

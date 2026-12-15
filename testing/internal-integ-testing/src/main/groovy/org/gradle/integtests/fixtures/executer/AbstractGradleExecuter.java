@@ -1413,6 +1413,11 @@ public abstract class AbstractGradleExecuter implements GradleExecuter, Resettab
                 SupportedJavaVersionsExpectations.getExpectedDaemonDeprecationWarning(getComputedGradleVersion())
             ));
         }
+        if (mayRunBuildInClientProcess()) {
+            maybeExpectedDeprecationWarnings.add(ExpectedDeprecationWarning.withMessage(
+                getExpectedBuildInClientProcessDeprecationWarning(getComputedGradleVersion())
+            ));
+        }
 
         return new ResultAssertion(
             expectedDeprecationWarnings,
@@ -1422,6 +1427,23 @@ public abstract class AbstractGradleExecuter implements GradleExecuter, Resettab
             shouldCheckDeprecations,
             jdkWarningChecksOn
         );
+    }
+
+    /**
+     * Whether the build may run in the Gradle client process, which emits a deprecation warning.
+     * The warning is tolerated but not required, since the build only runs in the client process
+     * when the client JVM happens to be compatible with the build's requirements.
+     */
+    protected boolean mayRunBuildInClientProcess() {
+        return false;
+    }
+
+    private static String getExpectedBuildInClientProcessDeprecationWarning(GradleVersion gradleVersion) {
+        return "Running the build in the Gradle client process has been deprecated. " +
+            "Starting with Gradle 10, builds with the Gradle Daemon disabled will always run in a single-use Daemon. " +
+            "When the Gradle Daemon is disabled, Gradle runs the build in the client process if the client JVM is compatible with the build's requirements. " +
+            "Consult the upgrading guide for further information: " +
+            "https://docs.gradle.org/" + gradleVersion.getVersion() + "/userguide/upgrading_version_9.html#deprecated_build_in_client_process";
     }
 
     private boolean isRichConsole() {

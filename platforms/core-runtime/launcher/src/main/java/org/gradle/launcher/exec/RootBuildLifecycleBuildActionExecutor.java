@@ -96,6 +96,7 @@ public class RootBuildLifecycleBuildActionExecutor {
                 maybeNagOnDeprecatedJavaRuntimeVersion();
                 maybeNagOnImplicitParallelModelBuildingOptIn(startParameter);
                 maybeNagOnDeprecatedConfigurationCacheOptOuts(startParameter);
+                maybeNagOnBuildRunInClientProcess(startParameter);
                 RootBuildState rootBuild = buildStateRegistry.createRootBuild(BuildDefinition.fromStartParameter(startParameter, null));
                 return rootBuild.run(buildController -> buildActionRunner.run(action, buildController));
             } finally {
@@ -142,6 +143,21 @@ public class RootBuildLifecycleBuildActionExecutor {
                 .withAdvice("Set '" + toolingParallelProperty + "' to 'true' or 'false' explicitly.")
                 .willBecomeAnErrorInGradle10()
                 .withUpgradeGuideSection(9, "deprecate_implicit_parallel_model_building")
+                .nagUser();
+        }
+    }
+
+    /**
+     * Deprecates running a build in the command-line client JVM, which happens with {@code --no-daemon} when the client JVM is compatible with the build.
+     * <p>
+     * The client sets the flag, but cannot emit the deprecation itself because deprecation logging is only initialized here.
+     */
+    private static void maybeNagOnBuildRunInClientProcess(StartParameterInternal startParameter) {
+        if (startParameter.isRunInClientProcess()) {
+            DeprecationLogger.deprecateBuildInvocationFeature("Running the build in the Gradle client process")
+                .withContext("When the Gradle Daemon is disabled, Gradle runs the build in the client process if the client JVM is compatible with the build's requirements.")
+                .startingWithGradle10("builds with the Gradle Daemon disabled will always run in a single-use Daemon")
+                .withUpgradeGuideSection(9, "deprecated_build_in_client_process")
                 .nagUser();
         }
     }

@@ -208,6 +208,9 @@ class BuildActionsFactory implements CommandLineActionCreator {
     private Runnable runBuildInProcess(StartParameterInternal startParameter, DaemonParameters daemonParameters) {
         UnsupportedJavaRuntimeException.assertCurrentProcessSupportsDaemonJavaVersion();
 
+        // The deprecation logger is not available in the client yet, so the build emits the deprecation once it starts
+        startParameter.setRunInClientProcess(true);
+
         // Set the system properties and use this process
         Properties properties = new Properties();
         properties.putAll(daemonParameters.getEffectiveSystemProperties());

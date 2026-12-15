@@ -67,6 +67,7 @@ public class StartParameterInternal extends StartParameter {
     private boolean propertyUpgradeReportEnabled;
     private boolean enableProblemReportGeneration = true;
     private boolean daemonJvmCriteriaConfigured = false;
+    private boolean runInClientProcess = false;
     private Option.Value<Boolean> parallelToolingModelBuilding = Option.Value.defaultValue(false);
     private @Nullable String develocityUrl;
     private @Nullable String develocityPluginVersion;
@@ -514,6 +515,21 @@ public class StartParameterInternal extends StartParameter {
     public void setDaemonJvmCriteriaConfigured(boolean daemonJvmCriteriaConfigured) {
         onMutableCall("setDaemonJvmCriteriaConfigured(boolean)");
         this.daemonJvmCriteriaConfigured = daemonJvmCriteriaConfigured;
+    }
+
+    /**
+     * Whether the command-line client runs this build in its own JVM, rather than in a daemon.
+     * <p>
+     * This is only set for the root build of a {@code --no-daemon} invocation whose client JVM is compatible with the build.
+     * It is deliberately not copied to nested builds.
+     */
+    public boolean isRunInClientProcess() {
+        return runInClientProcess;
+    }
+
+    public void setRunInClientProcess(boolean runInClientProcess) {
+        onMutableCall("setRunInClientProcess(boolean)");
+        this.runInClientProcess = runInClientProcess;
     }
 
     /**
