@@ -21,9 +21,11 @@ import org.gradle.api.Incubating;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.util.internal.CollectionUtils;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +40,20 @@ import java.util.List;
 @Incubating
 public class ProviderAwareCompilerDaemonForkOptions extends BaseForkOptions {
 
-    private final List<CommandLineArgumentProvider> jvmArgumentProviders = new ArrayList<>();
+    private CompileOptionStorage<List<CommandLineArgumentProvider>> jvmArgumentProviders = CompileOptionStorage.inField(new ArrayList<>());
+
+    @Override
+    void attach(BaseForkOptionsParameters parameters) {
+        super.attach(parameters);
+        jvmArgumentProviders = CompileOptionStorage.movedTo(jvmArgumentProviders, ((ProviderAwareCompilerDaemonForkOptionsParameters) parameters).getJvmArgumentProviders());
+    }
+
+    // Read through @BackedByLazyProperty, see BaseForkOptions
+    @Nullable
+    @SuppressWarnings("unused")
+    private ProviderAwareCompilerDaemonForkOptionsParameters getParameters() {
+        return (ProviderAwareCompilerDaemonForkOptionsParameters) parametersOrNull();
+    }
 
     /**
      * Returns any additional JVM argument providers for the compiler process.
@@ -48,8 +63,9 @@ public class ProviderAwareCompilerDaemonForkOptions extends BaseForkOptions {
     @Optional
     @Nested
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.jvmArgumentProviders")
     public List<CommandLineArgumentProvider> getJvmArgumentProviders() {
-        return jvmArgumentProviders;
+        return jvmArgumentProviders.get();
     }
 
     /**
