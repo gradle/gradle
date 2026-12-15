@@ -22,16 +22,25 @@ import groovy.xml.XmlParser;
 import org.gradle.api.Action;
 import org.gradle.api.XmlProvider;
 import org.gradle.api.internal.DomNode;
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.internal.provider.ParametersAttachSupport;
+import org.gradle.api.internal.provider.ProviderInternal;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.MapProperty;
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.internal.Cast;
 import org.gradle.internal.IoActions;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.file.PathToFileResolver;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.xml.XmlTransformer;
 import org.gradle.plugins.ear.descriptor.DeploymentDescriptor;
+import org.gradle.plugins.ear.descriptor.DeploymentDescriptorParameters;
 import org.gradle.plugins.ear.descriptor.EarModule;
 import org.gradle.plugins.ear.descriptor.EarSecurityRole;
 import org.gradle.plugins.ear.descriptor.EarWebModule;
+import org.jspecify.annotations.Nullable;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXNotRecognizedException;
 
@@ -41,8 +50,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -61,129 +69,235 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
 
     private ObjectFactory objectFactory;
 
-    private String fileName = "application.xml";
-    private String version = "6";
-    private String applicationName;
-    private Boolean initializeInOrder = Boolean.FALSE;
-    private String description;
-    private String displayName;
-    private String libraryDirectory;
-    private Set<EarModule> modules = new LinkedHashSet<EarModule>();
-    private Set<EarSecurityRole> securityRoles = new LinkedHashSet<EarSecurityRole>();
-    private Map<String, String> moduleTypeMappings = new LinkedHashMap<String, String>();
+    private DeploymentDescriptorParameters parameters;
 
     @Inject
+    @SuppressWarnings("this-escape")
     public DefaultDeploymentDescriptor(PathToFileResolver fileResolver, ObjectFactory objectFactory) {
         this.fileResolver = fileResolver;
         this.objectFactory = objectFactory;
+        this.parameters = applyDefaults(objectFactory.newInstance(DeploymentDescriptorParameters.class));
+    }
+
+    public static DeploymentDescriptorParameters applyDefaults(DeploymentDescriptorParameters parameters) {
+        parameters.getFileName().convention("application.xml");
+        parameters.getVersion().convention("6");
+        parameters.getInitializeInOrder().convention(false);
+        return parameters;
+    }
+
+    /**
+     * Stores the values of this descriptor in {@code target} from now on.
+     * Values set on this descriptor before are moved there, unless {@code target} has a value of its own.
+     */
+    public void attach(DeploymentDescriptorParameters target) {
+        if (target != parameters) {
+            ParametersAttachSupport.transferExplicitValues(parameters, target, DeploymentDescriptorParameters.class);
+            parameters = target;
+        }
+    }
+
+    /**
+     * Stores the values of this descriptor in {@code target} from now on.
+     * The values of this descriptor replace all values of {@code target}, as the eager setter of the owner replaces the descriptor.
+     */
+    public void attachReplacing(DeploymentDescriptorParameters target) {
+        if (target != parameters) {
+            unsetAll(target);
+            ParametersAttachSupport.transferExplicitValues(parameters, target, DeploymentDescriptorParameters.class);
+            parameters = target;
+        }
+    }
+
+    /**
+     * Stores the values of this descriptor in an object of its own again, with a copy of the current values,
+     * so that later changes on either side do not reach the other.
+     */
+    public void detach() {
+        DeploymentDescriptorParameters own = applyDefaults(objectFactory.newInstance(DeploymentDescriptorParameters.class));
+        DeploymentDescriptorParameters current = parameters;
+        copyExplicit(current.getFileName(), own.getFileName());
+        copyExplicit(current.getVersion(), own.getVersion());
+        copyExplicit(current.getApplicationName(), own.getApplicationName());
+        copyExplicit(current.getInitializeInOrder(), own.getInitializeInOrder());
+        copyExplicit(current.getDescription(), own.getDescription());
+        copyExplicit(current.getDisplayName(), own.getDisplayName());
+        copyExplicit(current.getLibraryDirectory(), own.getLibraryDirectory());
+        if (ParametersAttachSupport.hasExplicitValue(current.getModules())) {
+            own.getModules().set(currentValueOf(current.getModules()));
+        }
+        if (ParametersAttachSupport.hasExplicitValue(current.getSecurityRoles())) {
+            own.getSecurityRoles().set(currentValueOf(current.getSecurityRoles()));
+        }
+        if (ParametersAttachSupport.hasExplicitValue(current.getModuleTypeMappings())) {
+            own.getModuleTypeMappings().set(currentValueOf(current.getModuleTypeMappings()));
+        }
+        parameters = own;
+    }
+
+    public static void unsetAll(DeploymentDescriptorParameters target) {
+        target.getFileName().unset();
+        target.getVersion().unset();
+        target.getApplicationName().unset();
+        target.getInitializeInOrder().unset();
+        target.getDescription().unset();
+        target.getDisplayName().unset();
+        target.getLibraryDirectory().unset();
+        target.getModules().unset();
+        target.getSecurityRoles().unset();
+        target.getModuleTypeMappings().unset();
+    }
+
+    private static <T> void copyExplicit(Property<T> source, Property<T> target) {
+        if (ParametersAttachSupport.hasExplicitValue(source)) {
+            target.set(currentValueOf(source));
+        }
+    }
+
+    // A fixed value is copied. A value that comes from a task output stays a provider, so nothing is read early
+    private static <T> Provider<? extends T> currentValueOf(Provider<T> property) {
+        return Cast.<ProviderInternal<T>>uncheckedNonnullCast(property).calculateExecutionTimeValue().toProvider();
+    }
+
+    /**
+     * Sets the library directory to {@code libDirName} when it has no value, without reading {@code libDirName}.
+     */
+    public void defaultLibraryDirectoryTo(Provider<String> libDirName) {
+        Property<String> libraryDirectory = getParameters().getLibraryDirectory();
+        if (!libraryDirectory.isPresent()) {
+            libraryDirectory.set(libDirName);
+        }
+    }
+
+    // The @BackedByLazyProperty paths of this class start here
+    private DeploymentDescriptorParameters getParameters() {
+        return parameters;
     }
 
     @Override
+    @BackedByLazyProperty("parameters.fileName")
     public String getFileName() {
-        return fileName;
+        return getParameters().getFileName().getOrNull();
     }
 
     @Override
     public void setFileName(String fileName) {
-        this.fileName = fileName;
+        EagerPropertySupport.setEager(getParameters().getFileName(), fileName);
         readFrom(new File("META-INF", fileName));
     }
 
     @Override
+    @BackedByLazyProperty("parameters.version")
     public String getVersion() {
-        return version;
+        return getParameters().getVersion().getOrNull();
     }
 
     @Override
     public void setVersion(String version) {
-        this.version = version;
+        EagerPropertySupport.setEager(getParameters().getVersion(), version);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.applicationName")
     public String getApplicationName() {
-        return applicationName;
+        return getParameters().getApplicationName().getOrNull();
     }
 
     @Override
     public void setApplicationName(String applicationName) {
-        this.applicationName = applicationName;
+        EagerPropertySupport.setEager(getParameters().getApplicationName(), applicationName);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.initializeInOrder")
     public Boolean getInitializeInOrder() {
-        return initializeInOrder;
+        return getParameters().getInitializeInOrder().getOrNull();
     }
 
     @Override
     public void setInitializeInOrder(Boolean initializeInOrder) {
-        this.initializeInOrder = initializeInOrder;
+        EagerPropertySupport.setEager(getParameters().getInitializeInOrder(), initializeInOrder);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.description")
     public String getDescription() {
-        return description;
+        return getParameters().getDescription().getOrNull();
     }
 
     @Override
     public void setDescription(String description) {
-        this.description = description;
+        EagerPropertySupport.setEager(getParameters().getDescription(), description);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.displayName")
     public String getDisplayName() {
-        return displayName;
+        return getParameters().getDisplayName().getOrNull();
     }
 
     @Override
     public void setDisplayName(String displayName) {
-        this.displayName = displayName;
+        EagerPropertySupport.setEager(getParameters().getDisplayName(), displayName);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.libraryDirectory")
     public String getLibraryDirectory() {
-        return libraryDirectory;
+        return getParameters().getLibraryDirectory().getOrNull();
     }
 
     @Override
     public void setLibraryDirectory(String libraryDirectory) {
-        this.libraryDirectory = libraryDirectory;
+        EagerPropertySupport.setEager(getParameters().getLibraryDirectory(), libraryDirectory);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.modules")
     public Set<EarModule> getModules() {
-        return modules;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getModules());
     }
 
     @Override
     public void setModules(Set<EarModule> modules) {
-        this.modules = modules;
+        EagerPropertySupport.setEager(getParameters().getModules(), modules);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.securityRoles")
     public Set<EarSecurityRole> getSecurityRoles() {
-        return securityRoles;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getSecurityRoles());
     }
 
     @Override
     public void setSecurityRoles(Set<EarSecurityRole> securityRoles) {
-        this.securityRoles = securityRoles;
+        EagerPropertySupport.setEager(getParameters().getSecurityRoles(), securityRoles);
     }
 
     @Override
+    @BackedByLazyProperty("parameters.moduleTypeMappings")
     public Map<String, String> getModuleTypeMappings() {
-        return moduleTypeMappings;
+        MapProperty<String, String> mappings = getParameters().getModuleTypeMappings();
+        return mappings.isPresent() ? EagerPropertySupport.conventionKeepingView(mappings) : null;
     }
 
     @Override
     public void setModuleTypeMappings(Map<String, String> moduleTypeMappings) {
-        this.moduleTypeMappings = moduleTypeMappings;
+        EagerPropertySupport.setEager(getParameters().getModuleTypeMappings(), moduleTypeMappings);
     }
 
     @Override
     public DefaultDeploymentDescriptor module(EarModule module, String type) {
-        modules.add(module);
-        moduleTypeMappings.put(module.getPath(), type);
+        addModule(module, type);
         return this;
+    }
+
+    private void addModule(EarModule module, String type) {
+        EagerPropertySupport.appendAll(getParameters().getModules(), Collections.singleton(module));
+        // A map property rejects a null key. Gradle 9 stored it; a module without a path then gets the type of its class when written
+        if (module.getPath() != null) {
+            getModuleTypeMappings().put(module.getPath(), type);
+        }
     }
 
     @Override
@@ -193,20 +307,19 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
 
     @Override
     public DefaultDeploymentDescriptor webModule(String path, String contextRoot) {
-        modules.add(new DefaultEarWebModule(path, contextRoot));
-        moduleTypeMappings.put(path, "web");
+        addModule(new DefaultEarWebModule(path, contextRoot), "web");
         return this;
     }
 
     @Override
     public DefaultDeploymentDescriptor securityRole(EarSecurityRole role) {
-        securityRoles.add(role);
+        addSecurityRole(role);
         return this;
     }
 
     @Override
     public DeploymentDescriptor securityRole(String role) {
-        securityRoles.add(new DefaultEarSecurityRole(role));
+        addSecurityRole(new DefaultEarSecurityRole(role));
         return this;
     }
 
@@ -214,8 +327,12 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
     public DeploymentDescriptor securityRole(Action<? super EarSecurityRole> action) {
         EarSecurityRole role = objectFactory.newInstance(DefaultEarSecurityRole.class);
         action.execute(role);
-        securityRoles.add(role);
+        addSecurityRole(role);
         return this;
+    }
+
+    private void addSecurityRole(EarSecurityRole role) {
+        EagerPropertySupport.appendAll(getParameters().getSecurityRoles(), Collections.singleton(role));
     }
 
     @Override
@@ -269,33 +386,33 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
     public DeploymentDescriptor readFrom(Reader reader) {
         try {
             Node appNode = createParser().parse(reader);
-            version = (String) appNode.attribute("version");
+            setVersion((String) appNode.attribute("version"));
             for (final Node child : Cast.<List<Node>>uncheckedCast(appNode.children())) {
                 String childLocalName = localNameOf(child);
                 switch (childLocalName) {
                     case "application-name":
 
-                        applicationName = child.text();
+                        setApplicationName(child.text());
 
                         break;
                     case "initialize-in-order":
 
-                        initializeInOrder = Boolean.parseBoolean(child.text());
+                        setInitializeInOrder(Boolean.parseBoolean(child.text()));
 
                         break;
                     case "description":
 
-                        description = child.text();
+                        setDescription(child.text());
 
                         break;
                     case "display-name":
 
-                        displayName = child.text();
+                        setDisplayName(child.text());
 
                         break;
                     case "library-directory":
 
-                        libraryDirectory = child.text();
+                        setLibraryDirectory(child.text());
 
                         break;
                     case "module":
@@ -307,15 +424,13 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
                                 String webUri = childNodeText(moduleNode, "web-uri");
                                 String contextRoot = childNodeText(moduleNode, "context-root");
                                 module = new DefaultEarWebModule(webUri, contextRoot);
-                                modules.add(module);
-                                moduleTypeMappings.put(module.getPath(), "web");
+                                addModule(module, "web");
                             } else if (moduleNodeLocalName.equals("alt-dd")) {
                                 assert module != null;
                                 module.setAltDeployDescriptor(moduleNode.text());
                             } else {
                                 module = new DefaultEarModule(moduleNode.text());
-                                modules.add(module);
-                                moduleTypeMappings.put(module.getPath(), moduleNodeLocalName);
+                                addModule(module, moduleNodeLocalName);
                             }
                         }
 
@@ -324,7 +439,7 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
 
                         String roleName = childNodeText(child, "role-name");
                         String description = childNodeText(child, "description");
-                        securityRoles.add(new DefaultEarSecurityRole(roleName, description));
+                        addSecurityRole(new DefaultEarSecurityRole(roleName, description));
 
                         break;
                     default:
@@ -371,7 +486,16 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
     }
 
     private DomNode toXmlNode() {
-        DomNode root = new DomNode(nodeNameFor("application"));
+        String version = getVersion();
+        String applicationName = getApplicationName();
+        String description = getDescription();
+        String displayName = getDisplayName();
+        Boolean initializeInOrder = getInitializeInOrder();
+        String libraryDirectory = getLibraryDirectory();
+        Set<EarModule> modules = getParameters().getModules().getOrElse(Collections.emptySet());
+        Set<EarSecurityRole> securityRoles = getSecurityRoles();
+        Map<String, String> moduleTypeMappings = getParameters().getModuleTypeMappings().getOrElse(Collections.emptyMap());
+        DomNode root = new DomNode(nodeNameFor("application", version));
         Map<String, String> rootAttributes = Cast.uncheckedCast(root.attributes());
         if (version != null) {
             rootAttributes.put("version", version);
@@ -392,37 +516,37 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
             rootAttributes.put("xsi:schemaLocation", "https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/application_" + version + ".xsd");
         }
         if (applicationName != null) {
-            new Node(root, nodeNameFor("application-name"), applicationName);
+            new Node(root, nodeNameFor("application-name", version), applicationName);
         }
         if (description != null) {
-            new Node(root, nodeNameFor("description"), description);
+            new Node(root, nodeNameFor("description", version), description);
         }
         if (displayName != null) {
-            new Node(root, nodeNameFor("display-name"), displayName);
+            new Node(root, nodeNameFor("display-name", version), displayName);
         }
         if (initializeInOrder != null && initializeInOrder) {
-            new Node(root, nodeNameFor("initialize-in-order"), initializeInOrder);
+            new Node(root, nodeNameFor("initialize-in-order", version), initializeInOrder);
         }
         for (EarModule module : modules) {
-            Node moduleNode = new Node(root, nodeNameFor("module"));
-            module.toXmlNode(moduleNode, moduleNameFor(module));
+            Node moduleNode = new Node(root, nodeNameFor("module", version));
+            module.toXmlNode(moduleNode, moduleNameFor(module, moduleTypeMappings, version));
         }
         if (securityRoles != null) {
             for (EarSecurityRole role : securityRoles) {
-                Node roleNode = new Node(root, nodeNameFor("security-role"));
+                Node roleNode = new Node(root, nodeNameFor("security-role", version));
                 if (role.getDescription() != null) {
-                    new Node(roleNode, nodeNameFor("description"), role.getDescription());
+                    new Node(roleNode, nodeNameFor("description", version), role.getDescription());
                 }
-                new Node(roleNode, nodeNameFor("role-name"), role.getRoleName());
+                new Node(roleNode, nodeNameFor("role-name", version), role.getRoleName());
             }
         }
         if (libraryDirectory != null) {
-            new Node(root, nodeNameFor("library-directory"), libraryDirectory);
+            new Node(root, nodeNameFor("library-directory", version), libraryDirectory);
         }
         return root;
     }
 
-    private Object moduleNameFor(EarModule module) {
+    private static Object moduleNameFor(EarModule module, Map<String, String> moduleTypeMappings, @Nullable String version) {
         String name = moduleTypeMappings.get(module.getPath());
         if (name == null) {
             if (module instanceof EarWebModule) {
@@ -432,10 +556,10 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
                 name = "ejb";
             }
         }
-        return nodeNameFor(name);
+        return nodeNameFor(name, version);
     }
 
-    private Object nodeNameFor(String name) {
+    private static Object nodeNameFor(String name, @Nullable String version) {
         if ("1.3".equals(version)) {
             return name;
         } else if ("1.4".equals(version)) {

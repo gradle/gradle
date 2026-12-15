@@ -17,9 +17,13 @@
 package org.gradle.internal.jacoco.rules;
 
 import org.gradle.api.Action;
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.reflect.Instantiator;
 import org.gradle.testing.jacoco.tasks.rules.JacocoViolationRule;
 import org.gradle.testing.jacoco.tasks.rules.JacocoViolationRulesContainer;
+import org.gradle.testing.jacoco.tasks.rules.JacocoViolationRulesContainerParameters;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,33 +32,70 @@ import java.util.List;
 public class JacocoViolationRulesContainerImpl implements JacocoViolationRulesContainer {
 
     private final Instantiator instantiator;
+    // Field storage until the owning task attaches its parameters object
     private boolean failOnViolation = true;
     private final List<JacocoViolationRule> rules = new ArrayList<JacocoViolationRule>();
+    private @Nullable JacocoViolationRulesContainerParameters parameters;
 
     public JacocoViolationRulesContainerImpl(Instantiator instantiator) {
         this.instantiator = instantiator;
     }
 
+    /**
+     * Stores the values of this container in {@code target} from now on. Values set before are moved there.
+     */
+    public void attach(JacocoViolationRulesContainerParameters target) {
+        target.getFailOnViolation().convention(true);
+        if (!failOnViolation) {
+            target.getFailOnViolation().set(false);
+        }
+        if (!rules.isEmpty()) {
+            EagerPropertySupport.conventionKeepingView(target.getRules()).addAll(rules);
+            rules.clear();
+        }
+        parameters = target;
+    }
+
+    // The @BackedByLazyProperty paths of this class start here
+    @Nullable
+    private JacocoViolationRulesContainerParameters getParameters() {
+        return parameters;
+    }
+
     @Override
     public void setFailOnViolation(boolean failOnViolation) {
-        this.failOnViolation = failOnViolation;
+        JacocoViolationRulesContainerParameters parameters = getParameters();
+        if (parameters != null) {
+            parameters.getFailOnViolation().set(failOnViolation);
+        } else {
+            this.failOnViolation = failOnViolation;
+        }
     }
 
     @Override
+    @BackedByLazyProperty("parameters.failOnViolation")
     public boolean isFailOnViolation() {
-        return failOnViolation;
+        JacocoViolationRulesContainerParameters parameters = getParameters();
+        return parameters != null ? parameters.getFailOnViolation().get() : failOnViolation;
     }
 
     @Override
+    @BackedByLazyProperty("parameters.rules")
     public List<JacocoViolationRule> getRules() {
-        return Collections.unmodifiableList(rules);
+        JacocoViolationRulesContainerParameters parameters = getParameters();
+        return Collections.unmodifiableList(parameters != null ? EagerPropertySupport.conventionKeepingView(parameters.getRules()) : rules);
     }
 
     @Override
     public JacocoViolationRule rule(Action<? super JacocoViolationRule> configureAction) {
         JacocoViolationRule validationRule = instantiator.newInstance(JacocoViolationRuleImpl.class);
         configureAction.execute(validationRule);
-        rules.add(validationRule);
+        JacocoViolationRulesContainerParameters parameters = getParameters();
+        if (parameters != null) {
+            EagerPropertySupport.conventionKeepingView(parameters.getRules()).add(validationRule);
+        } else {
+            rules.add(validationRule);
+        }
         return validationRule;
     }
 }
