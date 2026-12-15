@@ -112,6 +112,15 @@ val copyTestedVersionsInfo = tasks.register<Copy>("copyTestedVersionsInfo") {
     into(layout.buildDirectory.dir("generated-resources/tested-versions"))
 }
 
+val embeddedKotlinVersionDir = layout.buildDirectory.dir("generated-resources/embedded-kotlin-version")
+
+val writeEmbeddedKotlinVersion = tasks.register<WriteProperties>("writeEmbeddedKotlinVersion") {
+    group = "build"
+    description = "Writes the Kotlin version that the distribution under test embeds."
+    destinationFile = embeddedKotlinVersionDir.map { it.file("embedded-kotlin-version.properties") }
+    property("version", libs.versions.kotlin)
+}
+
 val generateLanguageAnnotations = tasks.register<GenerateLanguageAnnotations>("generateLanguageAnnotations") {
     group = "build"
     description = "Generates the Groovy language annotations used by integration test fixtures."
@@ -124,6 +133,7 @@ sourceSets.main {
     groovy.srcDir(generateLanguageAnnotations.flatMap { it.destDir })
     output.dir(mapOf("builtBy" to prepareVersionsInfo), allReleasedVersionsDir)
     output.dir(copyTestedVersionsInfo)
+    output.dir(mapOf("builtBy" to writeEmbeddedKotlinVersion), embeddedKotlinVersionDir)
 }
 
 @CacheableTask
