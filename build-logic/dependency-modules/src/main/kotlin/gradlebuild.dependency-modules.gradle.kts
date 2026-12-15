@@ -59,7 +59,7 @@ dependencies {
         applyRule<DependencyAdditionRule>("com.google.apis:google-api-services-storage", "org.slf4j:jcl-over-slf4j")
 
         // asciidoctorj depends on a lot of stuff, which causes `Can't create process, argument list too long` on Windows
-        applyRule<DependencyRemovalByNameRule>("org.gradle:sample-discovery", setOf("asciidoctorj", "asciidoctorj-api"))
+        applyRule<DependencyRemovalByNameRule>("org.gradle.exemplar:samples-discovery", setOf("asciidoctorj", "asciidoctorj-api"))
 
         withModule<RemoveXmlApisRule>("jaxen:jaxen")
         // The synthetic project used to generate precompiled script plugin accessors has no version catalogs

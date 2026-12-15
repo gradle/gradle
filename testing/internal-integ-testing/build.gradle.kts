@@ -50,9 +50,7 @@ dependencies {
     api(providedLibs.mavenResolverApi) {
         because("For ApiMavenResolver. API we interact with to resolve Maven graphs & artifacts")
     }
-    api(testLibs.samplesCheck) {
-        exclude(module = "groovy-all")
-    }
+    api(testLibs.samplesCheck)
     api(testLibs.samplesDiscovery)
     api(libs.slf4jApi)
     api(libs.sshdCommon)
