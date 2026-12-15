@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.plugins;
 
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.jvm.application.scripts.JavaAppStartScriptGenerationDetails;
 import org.jspecify.annotations.Nullable;
 
@@ -65,7 +66,12 @@ public final class DefaultJavaAppStartScriptGenerationDetails implements JavaApp
     }
 
     @Override
+    @Deprecated
     public String getExitEnvironmentVar() {
+        DeprecationLogger.deprecateMethod(JavaAppStartScriptGenerationDetails.class, "getExitEnvironmentVar()")
+            .willBeRemovedInGradle11()
+            .withUpgradeGuideSection(10, "deprecate_exit_environment_var_template_variable")
+            .nagUser();
         return exitEnvironmentVar;
     }
 
