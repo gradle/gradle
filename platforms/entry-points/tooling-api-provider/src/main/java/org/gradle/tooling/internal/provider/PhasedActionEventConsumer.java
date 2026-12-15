@@ -24,7 +24,7 @@ import org.gradle.tooling.internal.provider.serialization.PayloadSerializer;
 /**
  * Consumer of events from phased actions. This consumer deserializes the results and forward them to the correct listener.
  */
-public class PhasedActionEventConsumer implements BuildEventConsumer {
+class PhasedActionEventConsumer implements BuildEventConsumer {
     private final PhasedActionResultListener phasedActionResultListener;
     private final PayloadSerializer payloadSerializer;
     private final BuildEventConsumer delegate;

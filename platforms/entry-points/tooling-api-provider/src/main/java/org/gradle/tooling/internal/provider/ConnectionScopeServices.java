@@ -48,7 +48,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Shared services for a tooling API provider connection.
  */
-public class ConnectionScopeServices implements ServiceRegistrationProvider {
+class ConnectionScopeServices implements ServiceRegistrationProvider {
     void configure(ServiceRegistration serviceRegistration) {
         serviceRegistration.addProvider(new DaemonClientGlobalServices());
     }

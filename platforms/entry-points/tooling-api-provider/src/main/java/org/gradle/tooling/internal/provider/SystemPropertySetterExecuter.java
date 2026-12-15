@@ -24,7 +24,7 @@ import org.gradle.launcher.exec.BuildActionResult;
 
 import java.util.Properties;
 
-public class SystemPropertySetterExecuter implements BuildActionExecutor<BuildActionParameters, BuildRequestContext> {
+class SystemPropertySetterExecuter implements BuildActionExecutor<BuildActionParameters, BuildRequestContext> {
 
     private final BuildActionExecutor<BuildActionParameters, BuildRequestContext> delegate;
 

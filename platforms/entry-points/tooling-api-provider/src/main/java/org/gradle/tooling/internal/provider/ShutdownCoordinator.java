@@ -44,7 +44,7 @@ import java.util.Set;
  * @see org.gradle.tooling.internal.consumer.ConnectorServices
  */
 @ServiceScope(Scope.Global.class)
-public class ShutdownCoordinator implements DaemonStartListener {
+class ShutdownCoordinator implements DaemonStartListener {
     private final Map<File, Set<DaemonConnectDetails>> daemons = new HashMap<>();
     private final DaemonStopClientExecuter client;
     private final File incorrectDaemonRegistryPath;

@@ -110,7 +110,7 @@ import java.util.Set;
 import static java.util.Collections.emptySet;
 
 @ServiceScope(Scope.Global.class)
-public class ProviderConnection {
+class ProviderConnection {
     private static final Logger LOGGER = LoggerFactory.getLogger(ProviderConnection.class);
     private final PayloadSerializer payloadSerializer;
     private final BuildLayoutFactory buildLayoutFactory;

@@ -90,7 +90,6 @@ val core = platform("core") {
         subproject("service-registry-impl")
         subproject("start-parameter")
         subproject("time")
-        subproject("tooling-api-provider")
         subproject("versioned-cache")
     }
 
@@ -98,6 +97,7 @@ val core = platform("core") {
     module("entry-points") {
         subproject("cli")
         subproject("gradle-cli-main")
+        subproject("tooling-api-provider")
         subproject("wrapper-main")
         subproject("wrapper-shared")
     }
