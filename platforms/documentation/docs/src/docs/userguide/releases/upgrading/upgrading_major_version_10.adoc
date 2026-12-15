@@ -456,6 +456,7 @@ This includes:
 - Plugins that reference such a version with `version.ref`, even if libraries also use the version and the plugin is never applied
 - Plugins declared through the `versionCatalogs {}` block in a settings file
 - Plugins in a catalog imported with `from()`, including published catalogs
+- Plugins declared in the `catalog {}` block of the `version-catalog` plugin, which fails catalog generation
 
 [source,toml]
 .gradle/libs.versions.toml
