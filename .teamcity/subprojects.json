@@ -246,7 +246,7 @@
   },
   {
     "name": "cli",
-    "path": "platforms/core-runtime/cli",
+    "path": "platforms/entry-points/cli",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
@@ -694,7 +694,7 @@
   },
   {
     "name": "gradle-cli-main",
-    "path": "platforms/core-runtime/gradle-cli-main",
+    "path": "platforms/entry-points/gradle-cli-main",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
