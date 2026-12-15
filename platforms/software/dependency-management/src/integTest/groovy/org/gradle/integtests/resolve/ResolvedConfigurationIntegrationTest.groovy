@@ -250,7 +250,7 @@ class ResolvedConfigurationIntegrationTest extends AbstractHttpDependencyResolut
                     def artifacts = compile.artifacts.collect { it.file.name }
 
                     assert artifacts.size() == 5
-                    assert artifacts == ['a-1.0.jar', 'd-1.0.jar', 'e-1.0.jar', 'b-2.0.jar', 'f-1.0.jar']
+                    assert artifacts == ['a-1.0.jar', 'b-2.0.jar', 'd-1.0.jar', 'e-1.0.jar', 'f-1.0.jar']
 
                     def unresolved = compile.unresolvedModuleDependencies
                     assert unresolved.size() == 0
@@ -412,7 +412,7 @@ class ResolvedConfigurationIntegrationTest extends AbstractHttpDependencyResolut
                     def artifacts = compile.artifacts
 
                     assert artifacts.size() == 2
-                    assert artifacts.collect { it.file.name } == ['bar-1.jar', 'foo-2.jar']
+                    assert artifacts.collect { it.file.name } == ['foo-2.jar', 'bar-1.jar']
                 }
             }
         """

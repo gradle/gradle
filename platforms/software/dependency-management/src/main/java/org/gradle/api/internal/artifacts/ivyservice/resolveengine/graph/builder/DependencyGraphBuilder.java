@@ -73,7 +73,6 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -671,8 +670,6 @@ public class DependencyGraphBuilder {
             case BFS -> visitBfs(resolveState, maxSize, nodeVisitor);
             case TOPOLOGICAL -> visitBfsTopological(resolveState, maxSize, nodeVisitor);
             case TOPOLOGICAL_REVERSED -> visitReversed(resolveState, maxSize, nodeVisitor, DependencyGraphBuilder::visitBfsTopological);
-            case COMPONENT_TOPOLOGICAL -> visitComponentsTopological(resolveState, maxSize, nodeVisitor);
-            case COMPONENT_TOPOLOGICAL_REVERSED -> visitReversed(resolveState, maxSize, nodeVisitor, DependencyGraphBuilder::visitComponentsTopological);
         }
 
         visitor.finish(root);
@@ -811,63 +808,6 @@ public class DependencyGraphBuilder {
             }
         }
         return count;
-    }
-
-    private static void visitComponentsTopological(ResolveState resolveState, int ignoredMaxSize, Consumer<NodeState> visitor) {
-        // Collect the components to sort in consumer-first order
-        LinkedList<ComponentState> queue = new LinkedList<>();
-        for (ModuleResolveState module : resolveState.getModules()) {
-            if (module.getSelected() != null && !module.isVirtualPlatform()) {
-                queue.add(module.getSelected());
-            }
-        }
-
-        // Visit the edges after sorting the components in consumer-first order
-        while (!queue.isEmpty()) {
-            ComponentState component = queue.peekFirst();
-            if (component.getVisitState() == VisitState.NotSeen) {
-                component.setVisitState(VisitState.Visiting);
-                int pos = 0;
-                for (NodeState node : component.getNodes()) {
-                    if (!node.isSelected()) {
-                        continue;
-                    }
-                    for (EdgeState edge : node.getIncomingEdges()) {
-                        ComponentState owner = edge.getFrom().getOwner();
-                        if (owner.getVisitState() == VisitState.NotSeen && !owner.getModule().isVirtualPlatform()) {
-                            queue.add(pos, owner);
-                            pos++;
-                        } // else, already visited or currently visiting (which means a cycle), skip
-                    }
-                }
-                if (pos == 0) {
-                    // have visited all consumers, so visit this node
-                    component.setVisitState(VisitState.Visited);
-                    queue.removeFirst();
-                    for (NodeState node : component.getNodes()) {
-                        if (node.isSelected()) {
-                            visitor.accept(node);
-                        }
-                    }
-                }
-            } else if (component.getVisitState() == VisitState.Visiting) {
-                // have visited all consumers, so visit this node
-                component.setVisitState(VisitState.Visited);
-                queue.removeFirst();
-                for (NodeState node : component.getNodes()) {
-                    if (node.isSelected()) {
-                        visitor.accept(node);
-                    }
-                }
-            } else {
-                // else, already visited previously, skip
-                queue.removeFirst();
-            }
-        }
-    }
-
-    enum VisitState {
-        NotSeen, Visiting, Visited
     }
 
 }

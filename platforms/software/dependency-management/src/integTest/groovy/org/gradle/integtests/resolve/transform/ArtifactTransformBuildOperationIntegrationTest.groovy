@@ -169,7 +169,7 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
             .assertOutputContains("processing [producer.jar]")
 
         result.groupedOutput.task(":consumer:resolve")
-            .assertOutputContains("result = [producer.jar.green, test-4.2.jar]")
+            .assertOutputContains("result = [test-4.2.jar, producer.jar.green]")
 
         List<PlannedNode> plannedNodes = getPlannedNodes(1)
 
@@ -234,7 +234,7 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
             .assertOutputContains("processing [producer.jar.red]")
 
         result.groupedOutput.task(":consumer:resolve")
-            .assertOutputContains("result = [producer.jar.red.green, test-4.2.jar]")
+            .assertOutputContains("result = [test-4.2.jar, producer.jar.red.green]")
 
         def plannedNodes = getPlannedNodes(2)
 
@@ -316,7 +316,7 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
             .assertOutputContains("processing producer.jar using [producer.jar.red, test-4.2.jar]")
 
         result.groupedOutput.task(":consumer:resolve")
-            .assertOutputContains("result = [producer.jar.green, test-4.2.jar]")
+            .assertOutputContains("result = [test-4.2.jar, producer.jar.green]")
 
         def plannedNodes = getPlannedNodes(2)
 
@@ -398,7 +398,7 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
             .assertOutputContains("processing producer.jar using [test-4.2.jar]")
 
         result.groupedOutput.task(":consumer:resolve")
-            .assertOutputContains("result = [producer.jar.green, test-4.2.jar]")
+            .assertOutputContains("result = [test-4.2.jar, producer.jar.green]")
 
         def plannedNodes = getPlannedNodes(1)
 
@@ -461,7 +461,7 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
             .assertOutputContains("processing producer.jar.red using [test-4.2.jar]")
 
         result.groupedOutput.task(":consumer:resolve")
-            .assertOutputContains("result = [producer.jar.red.green, test-4.2.jar]")
+            .assertOutputContains("result = [test-4.2.jar, producer.jar.red.green]")
 
         def plannedNodes = getPlannedNodes(2)
 
@@ -582,7 +582,7 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
             .assertOutputContains("processing [producer.jar.red-2]")
 
         result.groupedOutput.task(":consumer:resolve")
-            .assertOutputContains("result = [producer.jar.red-1.green-1, producer.jar.red-2.green-1, test-4.2.jar]")
+            .assertOutputContains("result = [test-4.2.jar, producer.jar.red-1.green-1, producer.jar.red-2.green-1]")
 
         def plannedNodes = getPlannedNodes(2)
 
@@ -726,7 +726,7 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
             .assertOutputContains("processing [producer.out2.jar]")
 
         result.groupedOutput.task(":consumer:resolve")
-            .assertOutputContains("result = [producer.out1.jar.green, producer.out2.jar.green, test-4.2.jar]")
+            .assertOutputContains("result = [test-4.2.jar, producer.out1.jar.green, producer.out2.jar.green]")
 
         def plannedNodes = getPlannedNodes(2)
 
@@ -811,9 +811,9 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
         result.groupedOutput.transform("MakeGreen")
             .assertOutputContains("processing [producer.jar]")
         result.groupedOutput.task(":consumer1:resolve")
-            .assertOutputContains("result = [producer.jar.green, test-4.2.jar]")
+            .assertOutputContains("result = [test-4.2.jar, producer.jar.green]")
         result.groupedOutput.task(":consumer2:resolve")
-            .assertOutputContains("result = [producer.jar.green, test-4.2.jar]")
+            .assertOutputContains("result = [test-4.2.jar, producer.jar.green]")
 
         List<PlannedNode> plannedNodes = getPlannedNodes(2)
 
@@ -987,7 +987,7 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
         then:
         executedAndNotSkipped(":consumer:resolve")
 
-        outputContains("Task-only execution plan: [PlannedTask('Task :producer:producer', deps=[]), PlannedTask('Task :consumer:resolve', deps=[Task :producer:producer, Task :included:nested-producer:producer])]")
+        outputContains("Task-only execution plan: [PlannedTask('Task :producer:producer', deps=[]), PlannedTask('Task :consumer:resolve', deps=[Task :included:nested-producer:producer, Task :producer:producer])]")
         outputContains("Task-only execution plan: [PlannedTask('Task :included:nested-producer:producer', deps=[])]")
 
         result.groupedOutput.transform("MakeGreen", "producer.jar (project ':producer')")
@@ -997,7 +997,7 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
             .assertOutputContains("processing [nested-producer.jar]")
 
         result.groupedOutput.task(":consumer:resolve")
-            .assertOutputContains("result = [producer.jar.green, nested-producer.jar.green]")
+            .assertOutputContains("result = [nested-producer.jar.green, producer.jar.green]")
 
         // Included build runs a single task and no transforms
         def includedPlannedNodes = getPlannedNodes(0, ":included")
@@ -1093,7 +1093,7 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
             .assertOutputContains("processing [producer.jar]")
 
         result.groupedOutput.task(":included:consumer:resolve")
-            .assertOutputContains("result = [producer.jar.green, test-4.2.jar]")
+            .assertOutputContains("result = [test-4.2.jar, producer.jar.green]")
 
         // Root build runs a single task and no transforms
         getPlannedNodes(0, ":").size() == 1
@@ -1313,7 +1313,7 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
         result.groupedOutput.task(":consumer:resolveWithoutDependencies")
             .assertOutputContains("processing [producer.jar]")
             .assertOutputContains("processing [producer.jar.red]")
-            .assertOutputContains("result = [producer.jar.red.green, test-4.2.jar]")
+            .assertOutputContains("result = [test-4.2.jar, producer.jar.red.green]")
 
         getPlannedNodes(0)
         getExecutePlannedStepOperations(0).empty

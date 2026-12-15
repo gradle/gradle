@@ -321,10 +321,7 @@ public class ResolutionParameters {
     public enum SortOrder {
         BFS,
         TOPOLOGICAL,
-        TOPOLOGICAL_REVERSED,
-        // Legacy orderings, will go away in Gradle 10
-        COMPONENT_TOPOLOGICAL,
-        COMPONENT_TOPOLOGICAL_REVERSED,
+        TOPOLOGICAL_REVERSED
     }
 
 }
