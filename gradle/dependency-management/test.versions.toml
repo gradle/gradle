@@ -16,7 +16,7 @@ gradleProfiler = "0.26.0!!"
 guice = "5.1.0!!"
 hamcrest = "3.0!!"
 hikariCP = "6.3.0!!" # 5.x requires Java 11+
-httpmime = "4.5.10!!"
+httpmime = "5.6!!"
 intellijPlatform = "2.17.0!!"
 joptSimple = "5.0.4!!" # needed to create profiler in Gradle profiler API
 jtar = "2.3!!"
@@ -65,7 +65,7 @@ groovyTest = { group = "org.apache.groovy", name = "groovy-test", version.ref = 
 guice = { group = "com.google.inject", name = "guice", version.ref = "guice" }
 hamcrest = { group = "org.hamcrest", name = "hamcrest", version.ref = "hamcrest" }
 hikariCP = { group = "com.zaxxer", name = "HikariCP", version.ref = "hikariCP" }
-httpmime = { group = "org.apache.httpcomponents", name = "httpmime", version.ref = "httpmime" }
+httpmime = { group = "org.apache.httpcomponents.client5", name = "httpclient5", version.ref = "httpmime" }
 intellijPlatform = { group = "org.jetbrains.intellij.platform", name = "intellij-platform-gradle-plugin", version.ref = "intellijPlatform" }
 jacksonKotlin = { group = "com.fasterxml.jackson.module", name = "jackson-module-kotlin", version.ref = "jackson" }
 joptSimple = { group = "net.sf.jopt-simple", name = "jopt-simple", version.ref = "joptSimple" }

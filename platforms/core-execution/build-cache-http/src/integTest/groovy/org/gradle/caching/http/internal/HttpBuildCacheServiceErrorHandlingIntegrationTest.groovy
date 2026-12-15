@@ -75,7 +75,7 @@ class HttpBuildCacheServiceErrorHandlingIntegrationTest extends HttpBuildCacheFi
 
         // We see connection refused because the first partial request is retried,
         // then the subsequent is flat refused because we stopped the server.
-        String errorPattern = /(Connect to 127\.0\.0\.1:\d+ \[\/127\.0\.0\.1\] failed: Connection refused|127\.0\.0\.1:\d+ failed to respond|Connection reset|Broken pipe|Software caused connection abort: socket write error|An established connection was aborted by the software in your host machine)/
+        String errorPattern = /(Connect to (http:\/\/)?127\.0\.0\.1:\d+( \[\/127\.0\.0\.1\])? failed: Connection refused|127\.0\.0\.1:\d+ failed to respond|Connection reset|Broken pipe|Software caused connection abort: socket write error|An established connection was aborted by the software in your host machine)/
 
         when:
         withBuildCache().run "customTask"
