@@ -97,6 +97,7 @@ val core = platform("core") {
 
     // Entry Points Module
     module("entry-points") {
+        subproject("gradle-cli-options")
         subproject("tooling-api-provider")
         subproject("wrapper-main")
         subproject("wrapper-shared")

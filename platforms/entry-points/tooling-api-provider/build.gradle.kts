@@ -39,6 +39,8 @@ dependencies {
     implementation(projects.daemonProtocol)
     implementation(projects.daemonServices)
     implementation(projects.fileCollections)
+    implementation(projects.gradleCli)
+    implementation(projects.gradleCliOptions)
     implementation(projects.hashing)
     implementation(projects.instrumentationAgentServices)
     implementation(projects.io)

@@ -23,34 +23,37 @@ description = "Implementation of the `gradle` command"
 dependencies {
     api(libs.jspecify)
     api(projects.baseServices)
+    api(projects.buildDiscoveryImpl)
     api(projects.cli)
     api(projects.clientServices)
     api(projects.concurrent)
     api(projects.daemonMessaging)
     api(projects.daemonProtocol)
+    api(projects.daemonServices)
+    api(projects.fileCollections)
+    api(projects.gradleCliOptions)
     api(projects.logging)
     api(projects.loggingApi)
     api(projects.serviceLookup)
     api(projects.startParameter)
 
     // The client is able to run builds, so uses core and other projects
-    implementation(projects.core)
+    api(projects.core)
     api(projects.launcher)
 
     implementation(libs.commonsLang)
     implementation(libs.guava)
     implementation(libs.commonsIo)
-    implementation(projects.buildDiscoveryImpl)
-    implementation(projects.buildOption)
     implementation(projects.processServices)
     implementation(projects.buildProcessServices)
     implementation(projects.buildState)
+    implementation(projects.buildOption)
     implementation(projects.classloaders)
-    implementation(projects.daemonServices)
+    implementation(projects.coreApi)
     implementation(projects.enterpriseLogging)
-    implementation(projects.fileCollections)
     implementation(projects.instrumentationAgentServices)
     implementation(projects.jvmServices)
+    implementation(projects.messaging)
     implementation(projects.native)
     implementation(projects.problemsApi)
     implementation(projects.serviceProvider)
@@ -62,12 +65,18 @@ dependencies {
 
     testImplementation(libs.ant)
     testImplementation(projects.kotlinDsl)
+    testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.logging))
+    testImplementation(testFixtures(projects.toolingApi))
     testRuntimeOnly(projects.distributionsCore) {
         because("Tests instantiate DefaultClassLoaderRegistry which requires a 'gradle-plugins.properties' through DefaultPluginModuleRegistry")
     }
 
-    integTestDistributionRuntimeOnly(projects.distributionsCore)
+    integTestImplementation(testFixtures(projects.buildConfiguration))
+
+    integTestDistributionRuntimeOnly(projects.distributionsFull) {
+        because("built-in options are required to be present at runtime for 'TaskOptionsSpec'")
+    }
 }
 
 gradleModule {

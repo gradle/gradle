@@ -111,6 +111,7 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "functional",
         "gradle-cli",
         "gradle-cli-main",
+        "gradle-cli-options",
         "groovy-dsl",
         "groovy-loader",
         "hashing",
