@@ -29,6 +29,7 @@ import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.execution.BuildOutputCleanupRegistry;
 import org.gradle.internal.execution.ExecutionEngine;
 import org.gradle.internal.execution.ExecutionProblemHandler;
+import org.gradle.internal.execution.FileCollectionSnapshotter;
 import org.gradle.internal.execution.OutputChangeListener;
 import org.gradle.internal.execution.OutputSnapshotter;
 import org.gradle.internal.execution.WorkInputListeners;
@@ -43,6 +44,7 @@ import org.gradle.internal.execution.history.impl.DefaultExecutionHistoryStore;
 import org.gradle.internal.execution.history.impl.DefaultOutputFilesRepository;
 import org.gradle.internal.execution.impl.DefaultExecutionEngine;
 import org.gradle.internal.execution.impl.DefaultExecutionProblemHandler;
+import org.gradle.internal.execution.impl.DefaultOutputSnapshotter;
 import org.gradle.internal.execution.steps.AssignImmutableWorkspaceStep;
 import org.gradle.internal.execution.steps.AssignMutableWorkspaceStep;
 import org.gradle.internal.execution.steps.BroadcastChangingOutputsStep;
@@ -151,11 +153,12 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
         Deleter deleter,
         ExecutionProblemHandler problemHandler,
         ExecutionStateChangeDetector changeDetector,
+        FileCollectionSnapshotter fileCollectionSnapshotter,
         FileSystemAccess fileSystemAccess,
         ImmutableWorkspaceMetadataStore immutableWorkspaceMetadataStore,
         OutputChangeListener outputChangeListener,
         WorkInputListeners workInputListeners, OutputFilesRepository outputFilesRepository,
-        OutputSnapshotter outputSnapshotter,
+        OutputSnapshotter sharedOutputSnapshotter,
         OverlappingOutputDetector overlappingOutputDetector,
         StartParameter startParameter,
         TimeoutHandler timeoutHandler,
@@ -165,11 +168,14 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
         UniqueId buildId = buildInvocationScopeId.getId();
         Supplier<OutputsCleaner> skipEmptyWorkOutputsCleanerSupplier = () -> new OutputsCleaner(deleter, buildOutputCleanupRegistry::isOutputOwnedByBuild, buildOutputCleanupRegistry::isOutputOwnedByBuild);
         boolean emitBuildCacheDebugLogging = startParameter.isBuildCacheDebugLogging();
+        // Several builds can use the same immutable workspace, so its outputs must look the same to all of them.
+        // The outputs of mutable work belong to this build, and follow its default excludes.
+        OutputSnapshotter buildOutputSnapshotter = new DefaultOutputSnapshotter(fileCollectionSnapshotter);
 
         // @formatter:off
         // CHECKSTYLE:OFF
         Step<IdentityContext, WorkspaceResult> immutablePipeline =
-            new AssignImmutableWorkspaceStep<>(deleter, fileSystemAccess, immutableWorkspaceMetadataStore, outputSnapshotter, workerLeaseService,
+            new AssignImmutableWorkspaceStep<>(deleter, fileSystemAccess, immutableWorkspaceMetadataStore, sharedOutputSnapshotter, workerLeaseService,
             new MarkSnapshottingInputsStartedStep<>(
             new CaptureImmutableStateBeforeExecutionStep<>(
             new ValidateStep.Immutable<>(problemHandler,
@@ -177,7 +183,7 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
             new MarkSnapshottingInputsFinishedStep<>(
             new NeverUpToDateStep<>(
             new BuildCacheStep<>(buildCacheController, deleter, fileSystemAccess, outputChangeListener,
-            new CaptureOutputsAfterExecutionStep<>(buildOperationRunner, buildId, outputSnapshotter, NO_FILTER,
+            new CaptureOutputsAfterExecutionStep<>(buildOperationRunner, buildId, sharedOutputSnapshotter, NO_FILTER,
             new BroadcastChangingOutputsStep<>(outputChangeListener,
             new PreCreateOutputParentsStep<>(
             new TimeoutStep<>(timeoutHandler, currentBuildOperationRef,
@@ -191,7 +197,7 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
             new LoadPreviousExecutionStateStep<>(
             new MarkSnapshottingInputsStartedStep<>(
             new SkipEmptyMutableWorkStep(problemHandler, outputChangeListener, workInputListeners, skipEmptyWorkOutputsCleanerSupplier,
-            new CaptureMutableStateBeforeExecutionStep<>(buildOperationRunner, outputSnapshotter, overlappingOutputDetector,
+            new CaptureMutableStateBeforeExecutionStep<>(buildOperationRunner, buildOutputSnapshotter, overlappingOutputDetector,
             new ValidateStep.Mutable<>(problemHandler,
             new ResolveChangesStep<>(changeDetector,
             new ResolveMutableCachingStateStep<>(buildCacheController, emitBuildCacheDebugLogging,
@@ -200,7 +206,7 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
             new StoreExecutionStateStep<>(
             new BuildCacheStep<>(buildCacheController, deleter, fileSystemAccess, outputChangeListener,
             new ResolveInputChangesStep<>(
-            new CaptureOutputsAfterExecutionStep<>(buildOperationRunner, buildId, outputSnapshotter, new OverlappingOutputsFilter(),
+            new CaptureOutputsAfterExecutionStep<>(buildOperationRunner, buildId, buildOutputSnapshotter, new OverlappingOutputsFilter(),
             new BroadcastChangingOutputsStep<>(outputChangeListener,
             new RemovePreviousOutputsStep<>(deleter, outputChangeListener,
             new PreCreateOutputParentsStep<>(

@@ -70,8 +70,17 @@ class DefaultExcludesFixture {
                 includedFiles.add(includedFile)
                 includedFilesCopies.add(spec.file("build/output/${it.includedFileName()}"))
 
-                excludedFiles.add(spec.file("input/${it.excludedFileName()}"))
-                excludedFilesCopies.add(spec.file("build/output/${it.excludedFileName()}"))
+                def excludedFile = spec.file("input/${it.excludedFileName()}")
+                def excludedFileCopy = spec.file("build/output/${it.excludedFileName()}")
+                if (it instanceof RootBuildLocation) {
+                    excludedFiles.add(excludedFile)
+                    excludedFilesCopies.add(excludedFileCopy)
+                } else {
+                    // The patterns of another build do not apply to the copy task of the root build
+                    excludedFile.text = "input"
+                    includedFiles.add(excludedFile)
+                    includedFilesCopies.add(excludedFileCopy)
+                }
             }
         }
 

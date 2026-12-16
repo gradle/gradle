@@ -50,7 +50,7 @@ public class DefaultConfigurableFileTree extends CompositeFileTree implements Co
         TaskDependencyFactory taskDependencyFactory,
         DirectoryFileTreeFactory directoryFileTreeFactory
     ) {
-        super(taskDependencyFactory);
+        super(taskDependencyFactory, patternSetFactory);
         this.resolver = resolver;
         this.listener = listener;
         this.directoryFileTreeFactory = directoryFileTreeFactory;

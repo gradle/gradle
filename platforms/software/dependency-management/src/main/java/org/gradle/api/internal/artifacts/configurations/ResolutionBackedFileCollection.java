@@ -23,6 +23,8 @@ import org.gradle.api.internal.file.FileCollectionStructureVisitor;
 import org.gradle.api.internal.tasks.FailureCollectingTaskDependencyResolveContext;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
+import org.gradle.api.tasks.util.internal.PatternSetFactory;
+import org.gradle.api.tasks.util.internal.PatternSets;
 import org.gradle.internal.component.resolution.failure.exception.ArtifactSelectionException;
 import org.gradle.internal.logging.text.TreeFormatter;
 
@@ -36,12 +38,26 @@ public class ResolutionBackedFileCollection extends AbstractFileCollection {
         SelectedArtifactSet artifacts,
         boolean lenient,
         ResolutionHost resolutionHost,
-        TaskDependencyFactory taskDependencyFactory
+        TaskDependencyFactory taskDependencyFactory,
+        PatternSetFactory patternSetFactory
     ) {
-        super(taskDependencyFactory);
+        super(taskDependencyFactory, patternSetFactory);
         this.artifacts = artifacts;
         this.lenient = lenient;
         this.resolutionHost = resolutionHost;
+    }
+
+    /**
+     * Creates a collection for work whose results are shared between builds. Its file trees use the default excludes that
+     * do not depend on the build.
+     */
+    @SuppressWarnings("deprecation")
+    public static ResolutionBackedFileCollection forSharedWork(
+        SelectedArtifactSet artifacts,
+        ResolutionHost resolutionHost,
+        TaskDependencyFactory taskDependencyFactory
+    ) {
+        return new ResolutionBackedFileCollection(artifacts, false, resolutionHost, taskDependencyFactory, PatternSets.getNonCachingPatternSetFactory());
     }
 
     public ResolutionHost getResolutionHost() {

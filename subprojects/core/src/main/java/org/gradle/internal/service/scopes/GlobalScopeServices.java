@@ -287,7 +287,7 @@ public class GlobalScopeServices extends WorkerSharedGlobalScopeServices {
         // Pattern sets created with `new PatternSet()` use the static instance, which outlives the build in a daemon.
         // It only forgets the old excludes here: a settings script can change the DirectoryScanner and then use such
         // a pattern set, before Gradle knows about the change.
-        listenerManager.addListener((FileSystemDefaultExcludesListener) excludes -> PatternSpecFactory.INSTANCE.clearDefaultExcludes());
+        listenerManager.addListener((FileSystemDefaultExcludesListener) (sharedExcludes, snapshotExcludes) -> PatternSpecFactory.INSTANCE.clearDefaultExcludes());
         return patternSpecFactory;
     }
 

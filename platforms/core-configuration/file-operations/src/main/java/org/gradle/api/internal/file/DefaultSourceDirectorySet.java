@@ -68,14 +68,14 @@ public abstract class DefaultSourceDirectorySet extends CompositeFileTree implem
     }
 
     DefaultSourceDirectorySet(String name, String displayName, PatternSet patterns, PatternSet filters, TaskDependencyFactory taskDependencyFactory, FileCollectionFactory fileCollectionFactory, DirectoryFileTreeFactory directoryFileTreeFactory) {
-        super(taskDependencyFactory);
+        super(taskDependencyFactory, fileCollectionFactory.getPatternSetFactory());
         this.name = name;
         this.displayName = displayName;
         this.fileCollectionFactory = fileCollectionFactory;
         this.directoryFileTreeFactory = directoryFileTreeFactory;
         this.patterns = patterns;
         this.filter = filters;
-        this.dirs = new FileCollectionAdapter(new SourceDirectories(), taskDependencyFactory);
+        this.dirs = new FileCollectionAdapter(new SourceDirectories(), taskDependencyFactory, fileCollectionFactory.getPatternSetFactory());
     }
 
     @SuppressWarnings("this-escape")
@@ -91,7 +91,7 @@ public abstract class DefaultSourceDirectorySet extends CompositeFileTree implem
         this.directoryFileTreeFactory = defaultSourceSet.directoryFileTreeFactory;
         this.patterns = defaultSourceSet.patterns;
         this.filter = defaultSourceSet.filter;
-        this.dirs = new FileCollectionAdapter(new SourceDirectories(), defaultSourceSet.taskDependencyFactory);
+        this.dirs = new FileCollectionAdapter(new SourceDirectories(), defaultSourceSet.taskDependencyFactory, fileCollectionFactory.getPatternSetFactory());
         getDestinationDirectory().convention(defaultSourceSet.getDestinationDirectory());
         getClassesDirectory().convention(defaultSourceSet.getClassesDirectory());
     }

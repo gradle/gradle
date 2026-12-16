@@ -227,7 +227,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         "block, set" | "fileSystem { excludedPatterns = ['**/${EXCLUDED_FILE_NAME}'] }"
     }
 
-    def "included patterns of the root settings and of the buildSrc settings switch off built-in default excludes"() {
+    def "patterns of the buildSrc settings do not apply to the root build"() {
         file("input/.gitignore").text = "some content"
         file("input/.gitattributes").text = "some content"
 
@@ -244,7 +244,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         then:
         executedAndNotSkipped(":copyTask")
         file("build/output/.gitignore").exists()
-        file("build/output/.gitattributes").exists()
+        !file("build/output/.gitattributes").exists()
 
         when:
         file("input/.gitignore").text = "changed"
@@ -338,7 +338,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         !copyOfExcludedFile.exists()
     }
 
-    def "a build run by a GradleBuild task takes over the patterns without a deprecation (#outerSettings)"() {
+    def "a build run by a GradleBuild task does not get the patterns of the build that runs it (#outerSettings)"() {
         settingsFile """
             $outerSettings
         """
@@ -361,16 +361,17 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         when:
         run "nested"
         then:
-        file("nested/output/${EXCLUDED_FILE_NAME}").exists() == excludedFileCopied
-        file("nested/output/.gitignore").exists() == gitignoreCopied
+        file("nested/output/${EXCLUDED_FILE_NAME}").exists()
+        !file("nested/output/.gitignore").exists()
 
         where:
-        outerSettings                                                   | excludedFileCopied | gitignoreCopied
-        "fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')"   | false              | false
-        "fileSystem.includedPatterns.add('**/.gitignore')"              | true               | true
+        outerSettings << [
+            "fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')",
+            "fileSystem.includedPatterns.add('**/.gitignore')",
+        ]
     }
 
-    def "the patterns of a build that a GradleBuild task runs early apply to the outer build without a deprecation"() {
+    def "the patterns of a build that a GradleBuild task runs early do not apply to the outer build"() {
         settingsFile """
             pluginManagement {
                 includeBuild("build-logic")
@@ -398,7 +399,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
-        !copyOfExcludedFile.exists()
+        copyOfExcludedFile.exists()
     }
 
     def "legacy DirectoryScanner mutation can clear all default excludes (deprecated)"() {
@@ -460,7 +461,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
-        !copyOfExcludedFile.exists()
+        copyOfExcludedFile.exists()
         !outputDir.file('legacy-excluded.txt').exists()
     }
 

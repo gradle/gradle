@@ -275,7 +275,7 @@ class DefaultConfigurationCacheCodecs(
             val immutableCapabilitiesCodec = ImmutableCapabilitiesCodec()
             bind(immutableAttributesCodec)
             bind(immutableCapabilitiesCodec)
-            bind(ArtifactCollectionCodec(calculatedValueContainerFactory, artifactSetConverter, attributeDesugaring, taskDependencyFactory))
+            bind(ArtifactCollectionCodec(calculatedValueContainerFactory, artifactSetConverter, attributeDesugaring, taskDependencyFactory, patternSetFactory))
             bind(AttributeContainerCodec(attributesFactory, managedFactoryRegistry))
             bind(ImmutableAttributesSchemaCodec(instantiatorFactory, attributeSchemaFactory))
             bind(ComponentVariantIdentifierCodec)

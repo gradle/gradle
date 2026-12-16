@@ -16,21 +16,91 @@
 
 package org.gradle.internal.file;
 
+import com.google.common.collect.ImmutableList;
 import org.gradle.internal.service.scopes.ListenerService;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
+import org.gradle.util.Path;
+import org.jspecify.annotations.Nullable;
 
-import java.util.List;
-import java.util.Set;
+import java.util.Collection;
+import java.util.Map;
 
 /**
- * Provides default excludes for file system traversing
+ * Provides default excludes for file system traversing.
+ *
+ * <p>The shared excludes are Gradle's built-in ones plus the changes made through Ant's {@code DirectoryScanner}.
+ * Each build can have its own patterns on top of them.</p>
  */
 @ListenerService
 @ServiceScope(Scope.BuildSession.class)
 public interface FileSystemDefaultExcludesProvider {
 
-    List<String> getCurrentDefaultExcludes();
+    /**
+     * Makes a build known before it reads files, so that snapshots keep all files that the build can see.
+     */
+    void registerBuild(Path buildPath);
 
-    void updateCurrentDefaultExcludes(Set<String> excludes);
+    /**
+     * The default excludes of the given build, or null when it has no patterns of its own and uses the shared excludes.
+     */
+    @Nullable
+    ImmutableList<String> getOwnDefaultExcludes(Path buildPath);
+
+    /**
+     * The default excludes of the given build that some other build does not have. Shared snapshots contain the files they match.
+     */
+    ImmutableList<String> getExcludesMissingFromSnapshots(Path buildPath);
+
+    State getState();
+
+    void restoreState(State state);
+
+    /**
+     * What is needed to bring back the default excludes of all builds.
+     */
+    final class State {
+        private final ImmutableList<String> sharedExcludes;
+        private final Map<Path, Patterns> patternsByBuild;
+
+        public State(Collection<String> sharedExcludes, Map<Path, Patterns> patternsByBuild) {
+            this.sharedExcludes = ImmutableList.copyOf(sharedExcludes);
+            this.patternsByBuild = patternsByBuild;
+        }
+
+        public ImmutableList<String> getSharedExcludes() {
+            return sharedExcludes;
+        }
+
+        public Map<Path, Patterns> getPatternsByBuild() {
+            return patternsByBuild;
+        }
+    }
+
+    /**
+     * The patterns that a build sets in its settings.
+     */
+    final class Patterns {
+        public static final Patterns NONE = new Patterns(ImmutableList.of(), ImmutableList.of());
+
+        private final ImmutableList<String> excluded;
+        private final ImmutableList<String> included;
+
+        public Patterns(Collection<String> excluded, Collection<String> included) {
+            this.excluded = ImmutableList.copyOf(excluded);
+            this.included = ImmutableList.copyOf(included);
+        }
+
+        public ImmutableList<String> getExcluded() {
+            return excluded;
+        }
+
+        public ImmutableList<String> getIncluded() {
+            return included;
+        }
+
+        public boolean isEmpty() {
+            return excluded.isEmpty() && included.isEmpty();
+        }
+    }
 }

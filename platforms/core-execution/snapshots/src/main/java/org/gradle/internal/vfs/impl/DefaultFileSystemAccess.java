@@ -233,8 +233,8 @@ public class DefaultFileSystemAccess implements FileSystemAccess, FileSystemDefa
     }
 
     @Override
-    public void onDefaultExcludesChanged(List<String> excludes) {
-        ImmutableList<String> newDefaultExcludes = ImmutableList.copyOf(excludes);
+    public void onDefaultExcludesChanged(List<String> sharedExcludes, List<String> snapshotExcludes) {
+        ImmutableList<String> newDefaultExcludes = ImmutableList.copyOf(snapshotExcludes);
         if (!defaultExcludes.equals(newDefaultExcludes)) {
             LOGGER.debug("Default excludes changes from {} to {}", defaultExcludes, newDefaultExcludes);
             defaultExcludes = newDefaultExcludes;

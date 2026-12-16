@@ -17,6 +17,7 @@ package org.gradle.api.internal.file;
 
 import com.google.common.collect.ImmutableSet;
 import groovy.lang.Closure;
+import com.google.common.collect.ImmutableList;
 import org.gradle.api.file.DirectoryTree;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileSystemLocation;
@@ -197,7 +198,7 @@ public abstract class AbstractFileCollection implements FileCollectionInternal {
 
     @Override
     public FileCollection plus(FileCollection collection) {
-        return new UnionFileCollection(taskDependencyFactory, this, (FileCollectionInternal) collection);
+        return new UnionFileCollection(taskDependencyFactory, patternSetFactory, ImmutableList.of(this, (FileCollectionInternal) collection));
     }
 
     @Override

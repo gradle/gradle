@@ -45,15 +45,15 @@ import java.util.Set;
  * used, no matter which other includes and excludes a {@link PatternSet} has. For an
  * implementation that caches all other patterns as well, see {@link CachingPatternSpecFactory}.
  */
-@ServiceScope(Scope.Global.class)
+@ServiceScope({Scope.Global.class, Scope.Build.class})
 public class PatternSpecFactory implements FileSystemDefaultExcludesListener {
     public static final PatternSpecFactory INSTANCE = new PatternSpecFactory();
     private Set<String> previousDefaultExcludes = new HashSet<String>();
     private final Map<CaseSensitivity, Spec<FileTreeElement>> defaultExcludeSpecCache = new EnumMap<>(CaseSensitivity.class);
 
     @Override
-    public void onDefaultExcludesChanged(List<String> excludes) {
-        setDefaultExcludesFromSettings(excludes.toArray(new String[0]));
+    public void onDefaultExcludesChanged(List<String> sharedExcludes, List<String> snapshotExcludes) {
+        setDefaultExcludesFromSettings(sharedExcludes.toArray(new String[0]));
     }
 
     public Spec<FileTreeElement> createSpec(PatternSet patternSet) {
@@ -83,13 +83,17 @@ public class PatternSpecFactory implements FileSystemDefaultExcludesListener {
             allExcludeSpecs.add(createSpec(excludes, false, patternSet.isCaseSensitive()));
         }
 
-        allExcludeSpecs.add(getDefaultExcludeSpec(CaseSensitivity.forCaseSensitive(patternSet.isCaseSensitive())));
+        allExcludeSpecs.add(getDefaultExcludeSpec(patternSet.isCaseSensitive()));
         allExcludeSpecs.addAll(excludeSpecs);
 
         return Specs.union(allExcludeSpecs);
     }
 
-    private synchronized Spec<FileTreeElement> getDefaultExcludeSpec(CaseSensitivity caseSensitivity) {
+    protected Spec<FileTreeElement> getDefaultExcludeSpec(boolean caseSensitive) {
+        return getSharedDefaultExcludeSpec(CaseSensitivity.forCaseSensitive(caseSensitive));
+    }
+
+    private synchronized Spec<FileTreeElement> getSharedDefaultExcludeSpec(CaseSensitivity caseSensitivity) {
         Set<String> defaultExcludes = new HashSet<String>(Arrays.asList(DirectoryScanner.getDefaultExcludes()));
         if (defaultExcludeSpecCache.isEmpty()) {
             updateDefaultExcludeSpecCache(defaultExcludes);
