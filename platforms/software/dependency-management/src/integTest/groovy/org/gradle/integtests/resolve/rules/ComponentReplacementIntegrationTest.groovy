@@ -644,4 +644,26 @@ org:a:1 -> org:b:1""")
         }
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/40303")
+    def "replacement does not fail when replaced module also has a constraint"() {
+        publishedMavenModules 'guava->a', 'a', 'b'
+        buildFile << """
+            dependencies {
+                constraints {
+                    conf("org:a:1")
+                }
+                conf("org:guava:1")
+                conf("org:b:1")
+                modules {
+                    module("org:a") {
+                        replacedBy("org:b")
+                    }
+                }
+            }
+        """
+
+        expect:
+        resolvedModules 'guava', 'b'
+    }
+
 }
