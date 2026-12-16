@@ -98,6 +98,26 @@ class IdeaPluginTest extends AbstractProjectBuilderSpec {
         ]
     }
 
+    def "maps war providedRuntime to provided scope even when build replaces the scopes"() {
+        when:
+        applyPluginToProjects()
+        project.apply(plugin: 'war')
+        project.idea.module.scopes = [
+                PROVIDED: [plus: [], minus: []],
+                RUNTIME: [plus: [project.configurations.runtimeClasspath], minus: []],
+                TEST: [plus: [], minus: []],
+        ]
+        project.evaluate()
+
+        then:
+        def providedRuntime = project.configurations.providedRuntime
+        project.idea.module.scopes == [
+                PROVIDED: [plus: [providedRuntime], minus: []],
+                RUNTIME: [plus: [project.configurations.runtimeClasspath], minus: [providedRuntime]],
+                TEST: [plus: [], minus: [providedRuntime]],
+        ]
+    }
+
     def "picks up late changes to build dir"() {
         when:
         applyPluginToProjects()
