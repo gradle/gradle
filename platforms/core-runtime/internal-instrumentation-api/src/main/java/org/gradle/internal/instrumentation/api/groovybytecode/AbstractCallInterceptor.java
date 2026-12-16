@@ -49,7 +49,8 @@ public abstract class AbstractCallInterceptor implements CallInterceptor {
 
     @Override
     public MethodHandle decorateMethodHandle(MethodHandle original, MethodHandles.Lookup caller, int flags) {
-        MethodHandle spreader = original.asSpreader(Object[].class, original.type().parameterCount());
+        MethodHandle spreader = original.asType(original.type().changeReturnType(Object.class))
+            .asSpreader(Object[].class, original.type().parameterCount());
         MethodHandle decorated = MethodHandles.insertArguments(INTERCEPTOR, 0, this, spreader, flags, caller.lookupClass().getName());
         return decorated.asCollector(Object[].class, original.type().parameterCount()).asType(original.type());
     }
