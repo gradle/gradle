@@ -280,8 +280,6 @@ class DependencyConstraintsBugsIntegrationTest extends AbstractHttpDependencyRes
 
         settingsFile << """
             rootProject.name = "test"
-            // Otherwise the nodes cut off from the root also deliver their artifacts
-            enableFeaturePreview("ENHANCED_GRAPH_ORDERING")
         """
         buildFile << """
             ${mavenTestRepository()}
@@ -326,8 +324,6 @@ class DependencyConstraintsBugsIntegrationTest extends AbstractHttpDependencyRes
         settingsFile << """
             rootProject.name = "test"
             include("substituted")
-            // Otherwise the nodes cut off from the root also deliver their artifacts
-            enableFeaturePreview("ENHANCED_GRAPH_ORDERING")
         """
         // The project upgrades `upgraded` to 3, which evicts upgraded:2, the only path to endorsed:3 and the project.
         file("substituted/build.gradle") << """

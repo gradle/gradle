@@ -116,7 +116,7 @@ class ArtifactTransformExecutionBuildOperationIntegrationTest extends AbstractIn
             .assertOutputContains("processing [producer.jar]")
 
         result.groupedOutput.task(":consumer:resolve")
-            .assertOutputContains("result = [producer.jar.green, test-4.2.jar.green]")
+            .assertOutputContains("result = [test-4.2.jar.green, producer.jar.green]")
 
         def executionIdentifications = buildOperations.progress(IdentifyTransformExecutionProgressDetails)*.details
         executionIdentifications.size() == 2
@@ -868,7 +868,7 @@ class ArtifactTransformExecutionBuildOperationIntegrationTest extends AbstractIn
 
         // Check the final component ids do not change within the chain.
         outputContains("""components = ${
-            ((['file1.jar', 'file2.jar'] + (['Local Groovy'] * 11) + ["project ':producer'", 'com.test:test:4.2'])).collectMany {
+            ((['file1.jar', 'file2.jar'] + (['Local Groovy'] * 11) + ['com.test:test:4.2', "project ':producer'"])).collectMany {
                 [it] * 3 // The multiplier creates three copies of everything.
             }
         }""")

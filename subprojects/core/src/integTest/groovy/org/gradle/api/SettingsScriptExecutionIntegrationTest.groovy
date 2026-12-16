@@ -20,6 +20,7 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.ArtifactBuilder
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.util.GradleVersion
 import spock.lang.Issue
 
 class SettingsScriptExecutionIntegrationTest extends AbstractIntegrationSpec {
@@ -30,7 +31,7 @@ class SettingsScriptExecutionIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning("enableFeaturePreview('$feature') has been deprecated. This is scheduled to be removed in Gradle 10. " +
+        executer.expectDocumentedDeprecationWarning("enableFeaturePreview('$feature') has been deprecated. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. " +
                 "The feature flag is no longer relevant, please remove it from your settings file. " +
                 "For more information, please refer to https://docs.gradle.org/current/userguide/feature_lifecycle.html#feature_preview in the Gradle documentation.")
 

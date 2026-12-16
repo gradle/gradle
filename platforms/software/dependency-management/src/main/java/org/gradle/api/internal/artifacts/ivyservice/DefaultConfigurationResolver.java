@@ -21,7 +21,6 @@ import org.gradle.api.artifacts.ResolutionStrategy;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.attributes.Attribute;
 import org.gradle.api.attributes.AttributeContainer;
-import org.gradle.api.internal.FeaturePreviews;
 import org.gradle.api.internal.artifacts.ComponentModuleMetadataHandlerInternal;
 import org.gradle.api.internal.artifacts.ComponentSelectionRulesInternal;
 import org.gradle.api.internal.artifacts.ConfigurationResolver;
@@ -54,7 +53,6 @@ import org.gradle.api.internal.attributes.immutable.ImmutableAttributesSchemaFac
 import org.gradle.api.internal.attributes.immutable.artifact.ImmutableArtifactTypeRegistry;
 import org.gradle.api.internal.project.ProjectDomainObjectContext;
 import org.gradle.api.internal.project.ProjectIdentity;
-import org.gradle.internal.buildoption.FeatureFlags;
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveState;
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveStateFactory;
 import org.gradle.internal.component.local.model.LocalVariantGraphResolveState;
@@ -86,7 +84,6 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
     private final CalculatedValueContainerFactory calculatedValueContainerFactory;
     private final ComponentMetadataHandlerInternal componentMetadataHandler;
     private final ComponentMetadataRulesSupplier componentMetadataRulesSupplier;
-    private final boolean useEnhancedOrdering;
     private final RootComponentProvider rootComponentProvider;
 
     @Inject
@@ -100,7 +97,6 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
         CalculatedValueContainerFactory calculatedValueContainerFactory,
         ComponentMetadataHandlerInternal componentMetadataHandler,
         ComponentMetadataRulesSupplier componentMetadataRulesSupplier,
-        FeatureFlags featureFlags,
         RootComponentProvider rootComponentProvider
     ) {
         this.repositoriesSupplier = repositoriesSupplier;
@@ -112,7 +108,6 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
         this.calculatedValueContainerFactory = calculatedValueContainerFactory;
         this.componentMetadataHandler = componentMetadataHandler;
         this.componentMetadataRulesSupplier = componentMetadataRulesSupplier;
-        this.useEnhancedOrdering = featureFlags.isEnabled(FeaturePreviews.Feature.ENHANCED_GRAPH_ORDERING);
         this.rootComponentProvider = rootComponentProvider;
     }
 
@@ -175,7 +170,7 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
             rootComponent,
             rootVariant,
             moduleVersionLocks,
-            mapSortOrder(resolutionStrategy.getSortOrder(), useEnhancedOrdering),
+            mapSortOrder(resolutionStrategy.getSortOrder()),
             configuration.getConfigurationIdentity(),
             immutableArtifactTypeRegistry,
             moduleReplacements,
@@ -193,19 +188,12 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
         );
     }
 
-    private static ResolutionParameters.SortOrder mapSortOrder(ResolutionStrategy.SortOrder sortOrder, boolean useEnhancedOrdering) {
-        if (useEnhancedOrdering) {
-            return switch (sortOrder) {
-                case DEFAULT -> ResolutionParameters.SortOrder.BFS;
-                case CONSUMER_FIRST -> ResolutionParameters.SortOrder.TOPOLOGICAL;
-                case DEPENDENCY_FIRST -> ResolutionParameters.SortOrder.TOPOLOGICAL_REVERSED;
-            };
-        } else {
-            return switch (sortOrder) {
-                case DEFAULT, CONSUMER_FIRST -> ResolutionParameters.SortOrder.COMPONENT_TOPOLOGICAL;
-                case DEPENDENCY_FIRST -> ResolutionParameters.SortOrder.COMPONENT_TOPOLOGICAL_REVERSED;
-            };
-        }
+    private static ResolutionParameters.SortOrder mapSortOrder(ResolutionStrategy.SortOrder sortOrder) {
+        return switch (sortOrder) {
+            case DEFAULT -> ResolutionParameters.SortOrder.BFS;
+            case CONSUMER_FIRST -> ResolutionParameters.SortOrder.TOPOLOGICAL;
+            case DEPENDENCY_FIRST -> ResolutionParameters.SortOrder.TOPOLOGICAL_REVERSED;
+        };
     }
 
     private static class ConfigurationLegacyResolutionParameters implements LegacyResolutionParameters {
@@ -336,7 +324,6 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
         private final LocalComponentGraphResolveStateFactory localResolveStateFactory;
         private final ComponentMetadataHandlerInternal componentMetadataHandler;
         private final ComponentMetadataRulesSupplier componentMetadataRulesSupplier;
-        private final FeatureFlags featureFlags;
 
         public Factory(
             DependencyMetaDataProvider moduleIdentity,
@@ -351,8 +338,7 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
             ImmutableAttributesSchemaFactory attributesSchemaFactory,
             LocalComponentGraphResolveStateFactory localResolveStateFactory,
             ComponentMetadataHandlerInternal componentMetadataHandler,
-            ComponentMetadataRulesSupplier componentMetadataRulesSupplier,
-            FeatureFlags featureFlags
+            ComponentMetadataRulesSupplier componentMetadataRulesSupplier
         ) {
             this.moduleIdentity = moduleIdentity;
             this.repositoriesSupplier = repositoriesSupplier;
@@ -367,7 +353,6 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
             this.localResolveStateFactory = localResolveStateFactory;
             this.componentMetadataHandler = componentMetadataHandler;
             this.componentMetadataRulesSupplier = componentMetadataRulesSupplier;
-            this.featureFlags = featureFlags;
         }
 
         @Override
@@ -388,7 +373,6 @@ public class DefaultConfigurationResolver implements ConfigurationResolver {
                 calculatedValueContainerFactory,
                 componentMetadataHandler,
                 componentMetadataRulesSupplier,
-                featureFlags,
                 rootComponentProvider
             );
         }

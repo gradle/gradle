@@ -238,6 +238,27 @@ If no *artifact sets* match the requested *attributes*, Gradle will attempt to c
 
 For more details on the *attribute* matching process, see the previous <<variant_aware_resolution.adoc#sec:understanding-variant-selection,section>>.
 
+[[sec:artifact_ordering]]
+== Artifact Ordering
+
+Gradle orders the resolved artifacts by first sorting the nodes of the graph according to `ResolutionStrategy.sortArtifacts()`.
+Then, each node's selected artifact sets are joined together into the resulting artifact collection.
+
+Gradle provides three different options for sorting the nodes of the graph:
+
+`DEFAULT`::
+The graph is traversed breadth-first, starting at the root.
+Dependencies closer to the root appear earlier in the result.
+
+`CONSUMER_FIRST`::
+The graph is traversed topologically, so that a node comes before the nodes it depends on.
+When the graph has a cycle, a topological order is impossible and the cycle is broken by choosing the node that a breadth-first traversal would have reached first.
+
+`DEPENDENCY_FIRST`::
+The reverse of `CONSUMER_FIRST`.
+
+NOTE: Each sort order ignores dependency constraints when walking the graph. Declared constraints do not affect node ordering.
+
 [[sec:available_apis]]
 == Available APIs
 

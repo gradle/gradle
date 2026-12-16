@@ -57,6 +57,21 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[packaging_and_artifact_behavior_changes_10]]
+== Packaging and artifact behavior changes
+
+[[dependency_resolution_ordering_10]]
+=== Improved ordering of resolved dependencies
+
+Gradle 10.0.0 orders resolved dependencies and their artifacts the way the `ENHANCED_GRAPH_ORDERING` feature preview did, which was <<upgrading_version_9.adoc#dependency_resolution_ordering,introduced in Gradle 9.7.0>>.
+The previous ordering is no longer available.
+
+By default, artifacts are now sorted breadth-first and ignore dependency constraints.
+See <<artifact_resolution.adoc#sec:artifact_ordering,Artifact Ordering>> for more details.
+
+The `ENHANCED_GRAPH_ORDERING` feature preview has no effect anymore.
+Enabling it emits a deprecation warning, so remove it from your settings file.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 
