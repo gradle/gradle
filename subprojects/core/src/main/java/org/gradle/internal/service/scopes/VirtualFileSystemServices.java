@@ -83,6 +83,7 @@ import org.gradle.internal.session.BuildSessionLifecycleListener;
 import org.gradle.internal.snapshot.CaseSensitivity;
 import org.gradle.internal.snapshot.SnapshotHierarchy;
 import org.gradle.internal.snapshot.ValueSnapshotter;
+import org.gradle.internal.snapshot.impl.DefaultExcludesSnapshottingFilter;
 import org.gradle.internal.snapshot.impl.DirectorySnapshotterStatistics;
 import org.gradle.internal.vfs.FileSystemAccess;
 import org.gradle.internal.vfs.VirtualFileSystem;
@@ -379,13 +380,15 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
         }
 
         @Provides
-        FileCollectionSnapshotter createFileCollectionSnapshotter(FileSystemAccess fileSystemAccess, Stat stat) {
-            return new DefaultFileCollectionSnapshotter(fileSystemAccess, stat);
+        FileCollectionSnapshotter createFileCollectionSnapshotter(FileSystemAccess fileSystemAccess, Stat stat, FileSystemDefaultExcludesProvider defaultExcludesProvider) {
+            return new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getCommonExcludesMissingFromSnapshots()));
         }
 
         @Provides
-        OutputSnapshotter createOutputSnapshotter(FileCollectionSnapshotter fileCollectionSnapshotter) {
-            return new DefaultOutputSnapshotter(fileCollectionSnapshotter);
+        OutputSnapshotter createOutputSnapshotter(FileSystemAccess fileSystemAccess, Stat stat, FileSystemDefaultExcludesProvider defaultExcludesProvider) {
+            return new DefaultOutputSnapshotter(
+                new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getSharedExcludesMissingFromSnapshots()))
+            );
         }
 
         @Provides

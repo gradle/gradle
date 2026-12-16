@@ -25,11 +25,11 @@ import org.gradle.cache.internal.InMemoryCacheDecoratorFactory;
 import org.gradle.cache.scopes.BuildScopedCacheBuilderFactory;
 import org.gradle.caching.internal.controller.BuildCacheController;
 import org.gradle.initialization.BuildCancellationToken;
+import org.gradle.internal.build.BuildIdentity;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.execution.BuildOutputCleanupRegistry;
 import org.gradle.internal.execution.ExecutionEngine;
 import org.gradle.internal.execution.ExecutionProblemHandler;
-import org.gradle.internal.execution.FileCollectionSnapshotter;
 import org.gradle.internal.execution.OutputChangeListener;
 import org.gradle.internal.execution.OutputSnapshotter;
 import org.gradle.internal.execution.WorkInputListeners;
@@ -80,6 +80,9 @@ import org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinished
 import org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep;
 import org.gradle.internal.execution.timeout.TimeoutHandler;
 import org.gradle.internal.file.Deleter;
+import org.gradle.internal.file.FileSystemDefaultExcludesProvider;
+import org.gradle.internal.file.Stat;
+import org.gradle.internal.fingerprint.impl.DefaultFileCollectionSnapshotter;
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher;
 import org.gradle.internal.id.UniqueId;
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter;
@@ -88,10 +91,12 @@ import org.gradle.internal.operations.CurrentBuildOperationRef;
 import org.gradle.internal.scopeids.id.BuildInvocationScopeId;
 import org.gradle.internal.service.Provides;
 import org.gradle.internal.service.ServiceRegistrationProvider;
+import org.gradle.internal.snapshot.impl.DefaultExcludesSnapshottingFilter;
 import org.gradle.internal.vfs.FileSystemAccess;
 import org.gradle.internal.vfs.VirtualFileSystem;
 import org.gradle.internal.work.WorkerLeaseService;
 import org.gradle.util.GradleVersion;
+import org.gradle.util.Path;
 
 import java.util.Collections;
 import java.util.function.Supplier;
@@ -144,6 +149,7 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
     public ExecutionEngine createExecutionEngine(
         BuildCacheController buildCacheController,
         BuildCancellationToken cancellationToken,
+        BuildIdentity buildIdentity,
         BuildInvocationScopeId buildInvocationScopeId,
         BuildOperationRunner buildOperationRunner,
         BuildOperationProgressEventEmitter buildOperationProgressEventEmitter,
@@ -153,14 +159,15 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
         Deleter deleter,
         ExecutionProblemHandler problemHandler,
         ExecutionStateChangeDetector changeDetector,
-        FileCollectionSnapshotter fileCollectionSnapshotter,
         FileSystemAccess fileSystemAccess,
+        FileSystemDefaultExcludesProvider defaultExcludesProvider,
         ImmutableWorkspaceMetadataStore immutableWorkspaceMetadataStore,
         OutputChangeListener outputChangeListener,
         WorkInputListeners workInputListeners, OutputFilesRepository outputFilesRepository,
         OutputSnapshotter sharedOutputSnapshotter,
         OverlappingOutputDetector overlappingOutputDetector,
         StartParameter startParameter,
+        Stat stat,
         TimeoutHandler timeoutHandler,
         ProblemsInternal problems,
         WorkerLeaseService workerLeaseService
@@ -169,8 +176,12 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
         Supplier<OutputsCleaner> skipEmptyWorkOutputsCleanerSupplier = () -> new OutputsCleaner(deleter, buildOutputCleanupRegistry::isOutputOwnedByBuild, buildOutputCleanupRegistry::isOutputOwnedByBuild);
         boolean emitBuildCacheDebugLogging = startParameter.isBuildCacheDebugLogging();
         // Several builds can use the same immutable workspace, so its outputs must look the same to all of them.
-        // The outputs of mutable work belong to this build, and follow its default excludes.
-        OutputSnapshotter buildOutputSnapshotter = new DefaultOutputSnapshotter(fileCollectionSnapshotter);
+        // The outputs of mutable work belong to this build, and contain the files that it includes.
+        Path buildPath = buildIdentity.getBuildPath();
+        defaultExcludesProvider.registerBuild(buildPath);
+        OutputSnapshotter buildOutputSnapshotter = new DefaultOutputSnapshotter(
+            new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getOutputExcludesMissingFromSnapshots(buildPath)))
+        );
 
         // @formatter:off
         // CHECKSTYLE:OFF
@@ -200,7 +211,7 @@ public class ExecutionBuildServices implements ServiceRegistrationProvider {
             new CaptureMutableStateBeforeExecutionStep<>(buildOperationRunner, buildOutputSnapshotter, overlappingOutputDetector,
             new ValidateStep.Mutable<>(problemHandler,
             new ResolveChangesStep<>(changeDetector,
-            new ResolveMutableCachingStateStep<>(buildCacheController, emitBuildCacheDebugLogging,
+            new ResolveMutableCachingStateStep<>(buildCacheController, emitBuildCacheDebugLogging, () -> defaultExcludesProvider.getCustomOutputExcludes(buildPath),
             new MarkSnapshottingInputsFinishedStep<>(
             new SkipUpToDateStep<>(
             new StoreExecutionStateStep<>(

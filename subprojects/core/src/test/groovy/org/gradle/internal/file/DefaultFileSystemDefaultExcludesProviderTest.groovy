@@ -107,23 +107,24 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         when:
         settingsEvaluated(patterns, ROOT)
 
-        then: "all snapshots are for this build, so nothing needs a filter"
+        then: "snapshots contain the files that only the patterns exclude"
         provider.getOwnDefaultExcludes(ROOT) as Set == expected
-        inSnapshots() as Set == expected
-        provider.getExcludesMissingFromSnapshots(ROOT).empty
+        inSnapshots() as Set == expected - missing
+        provider.getExcludesMissingFromSnapshots(ROOT) == missing
+        provider.commonExcludesMissingFromSnapshots == missing
 
         and:
         shared() == BASELINE
         noDeprecationWarnings()
 
         where:
-        patterns                                         | expected
-        [excluded: ["**/x"]]                             | baselinePlus("**/x")
-        [included: ["**/.git"]]                          | baselineMinus("**/.git")
-        [excluded: ["**/x", "**/y"], included: ["**/x"]] | baselinePlus("**/y")
+        patterns                                         | expected                 | missing
+        [excluded: ["**/x"]]                             | baselinePlus("**/x")     | ["**/x"]
+        [included: ["**/.git"]]                          | baselineMinus("**/.git") | []
+        [excluded: ["**/x", "**/y"], included: ["**/x"]] | baselinePlus("**/y")     | ["**/y"]
     }
 
-    def "snapshots leave out only what all builds exclude"() {
+    def "snapshots leave out only the shared excludes that no build switches off"() {
         when:
         settingsEvaluated(ROOT, excluded: ["**/x", "**/both"])
         settingsEvaluated(OTHER, excluded: ["**/both"], included: ["**/.gitignore"])
@@ -131,11 +132,29 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         then:
         provider.getOwnDefaultExcludes(ROOT) as Set == baselinePlus("**/x", "**/both")
         provider.getOwnDefaultExcludes(OTHER) as Set == baselinePlus("**/both") - "**/.gitignore"
-        inSnapshots() as Set == baselinePlus("**/both") - "**/.gitignore"
+        inSnapshots() as Set == baselineMinus("**/.gitignore")
 
         and:
-        provider.getExcludesMissingFromSnapshots(ROOT) as Set == ["**/x", "**/.gitignore"] as Set
-        provider.getExcludesMissingFromSnapshots(OTHER).empty
+        provider.getExcludesMissingFromSnapshots(ROOT) as Set == ["**/x", "**/both", "**/.gitignore"] as Set
+        provider.getExcludesMissingFromSnapshots(OTHER) == ["**/both"]
+        provider.commonExcludesMissingFromSnapshots == ["**/both"]
+    }
+
+    def "outputs ignore the excluded patterns and contain what the build includes"() {
+        when:
+        settingsEvaluated(ROOT, excluded: ["**/x"])
+        settingsEvaluated(OTHER, excluded: ["**/x"], included: ["**/.gitignore"])
+
+        then:
+        provider.getOutputExcludesMissingFromSnapshots(ROOT) == ["**/.gitignore"]
+        provider.getOutputExcludesMissingFromSnapshots(OTHER).empty
+
+        and:
+        provider.getCustomOutputExcludes(ROOT) == null
+        provider.getCustomOutputExcludes(OTHER) as Set == baselineMinus("**/.gitignore")
+
+        and: "outputs that builds share do not depend on the patterns"
+        provider.sharedExcludesMissingFromSnapshots == ["**/.gitignore"]
     }
 
     def "snapshots contain the files of a registered build before its settings are evaluated"() {
