@@ -100,11 +100,12 @@ abstract class Minify : TransformAction<Minify.Parameters> {
 
     private
     fun minify(artifact: File, spec: MinifySpec, output: File) {
-        val input = if (spec.removeClassesShippedBy.isEmpty()) artifact else withoutClassesShippedBy(artifact, spec.removeClassesShippedBy)
-        val rules = File.createTempFile("minify", ".pro")
-        rules.writeText(minifyRules(artifact, input, spec, output).joinToString("\n"))
-        val log = ByteArrayOutputStream()
+        val scratch = output.resolveSibling("tmp").apply { mkdirs() }
         try {
+            val input = if (spec.removeClassesShippedBy.isEmpty()) artifact else withoutClassesShippedBy(artifact, spec.removeClassesShippedBy, scratch.resolve("filtered.jar"))
+            val rules = scratch.resolve("minify.pro")
+            rules.writeText(minifyRules(artifact, input, spec, output).joinToString("\n"))
+            val log = ByteArrayOutputStream()
             val result = execOperations.javaexec {
                 classpath = parameters.minifierClasspath
                 mainClass.set("proguard.ProGuard")
@@ -118,10 +119,8 @@ abstract class Minify : TransformAction<Minify.Parameters> {
                 throw IllegalStateException("Could not minify $artifact:\n$log")
             }
         } finally {
-            rules.delete()
-            if (input != artifact) {
-                input.delete()
-            }
+            // Anything left next to the output would become part of the transform's outputs
+            scratch.deleteRecursively()
         }
         normalizeTimestamps(output)
     }
@@ -144,9 +143,8 @@ abstract class Minify : TransformAction<Minify.Parameters> {
 
     // There are too many classes for an input filter of the minifier
     private
-    fun withoutClassesShippedBy(artifact: File, libraries: Set<String>): File {
+    fun withoutClassesShippedBy(artifact: File, libraries: Set<String>, filtered: File): File {
         val shipped = libraries.flatMapTo(HashSet(), ::classesShippedBy)
-        val filtered = File.createTempFile("minify", ".jar")
         ZipFile(artifact).use { zip ->
             ZipOutputStream(filtered.outputStream().buffered()).use { out ->
                 for (entry in zip.entries()) {
@@ -170,17 +168,22 @@ abstract class Minify : TransformAction<Minify.Parameters> {
         val modules = FileSystems.getFileSystem(URI.create("jrt:/")).getPath("modules")
         val written = mutableSetOf<String>()
         val partial = File.createTempFile("platform", ".jar", library.parentFile.apply { mkdirs() })
-        ZipOutputStream(partial.outputStream().buffered()).use { out ->
-            Files.walk(modules).use { paths ->
-                paths.filter { it.toString().endsWith(".class") }.forEach { path ->
-                    val name = modules.relativize(path).toString().substringAfter('/')
-                    if (name != "module-info.class" && written.add(name)) {
-                        out.putNextEntry(ZipEntry(name))
-                        Files.copy(path, out)
-                        out.closeEntry()
+        try {
+            ZipOutputStream(partial.outputStream().buffered()).use { out ->
+                Files.walk(modules).use { paths ->
+                    paths.filter { it.toString().endsWith(".class") }.forEach { path ->
+                        val name = modules.relativize(path).toString().substringAfter('/')
+                        if (name != "module-info.class" && written.add(name)) {
+                            out.putNextEntry(ZipEntry(name))
+                            Files.copy(path, out)
+                            out.closeEntry()
+                        }
                     }
                 }
             }
+        } catch (e: Throwable) {
+            partial.delete()
+            throw e
         }
         // Parallel transforms can race to write the library, and on Windows a rename does not replace an existing file
         if (!partial.renameTo(library)) {

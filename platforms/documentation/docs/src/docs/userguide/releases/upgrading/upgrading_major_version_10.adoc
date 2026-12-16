@@ -73,7 +73,7 @@ For full details and potential breaking changes, consult the link:https://github
 The Kotlin DSL now uses link:https://kotlinlang.org/docs/whatsnew25.html[Kotlin] language version 2.5 across the entire toolchain.
 This marks a shift from Gradle 9.x, which embedded Kotlin 2.2 to 2.4 but continued using Kotlin language version 2.2.
 
-This change impacts not only Kotlin DSL scripts (`.gradle.kts`) but also build logic and plugins written in Kotlin (both classic and convention plugins).
+This change impacts not only Kotlin DSL scripts (`.gradle.kts`) but also build logic and plugins written in Kotlin (both classic and precompiled script plugins).
 Users should review their code for compatibility with link:https://kotlinlang.org/docs/compatibility-guide-25.html[Kotlin 2.5], as link:https://kotlinlang.org/docs/compatibility-guide-23.html[Kotlin 2.3] and link:https://kotlinlang.org/docs/compatibility-guide-24.html[Kotlin 2.4] also introduced breaking language changes.
 
 This upgrade also includes an important change for build-logic and plugin authors: support for Kotlin language versions 2.0 and 2.1 has been removed, and Kotlin language version 2.2 is deprecated.

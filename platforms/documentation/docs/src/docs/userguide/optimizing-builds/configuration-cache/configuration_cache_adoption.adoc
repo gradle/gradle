@@ -82,7 +82,7 @@ None of the items below are blockers, but they tend to surface in sequence — e
 This list covers the most common cascading bumps and is not exhaustive; other plugins in your build (code generators, framework plugins, IDE tooling) can pull in their own version couplings that you will need to reconcile the same way:
 
 * **Kotlin tooling** — a Gradle bump can cascade into three places:
-** Build logic: Gradle compiles `.gradle.kts` files at a specific Kotlin _language version_ (currently `2.2` for Gradle 9.7.0). That pin advances across Gradle releases, and when it does, deprecated syntax in your build scripts may need touch-ups.
+** Build logic: Gradle compiles `.gradle.kts` files at a specific Kotlin _language version_, listed for each Gradle release in the <<compatibility.adoc#kotlin,Kotlin compatibility matrix>>. That pin advances across Gradle releases, and when it does, deprecated syntax in your build scripts may need touch-ups.
 ** link:https://kotlinlang.org/docs/gradle-configure-project.html[Kotlin Gradle Plugin] (KGP): KGP is coupled to specific Gradle versions, so a Gradle bump often requires bumping KGP to stay compatible. See the <<compatibility.adoc#kotlin, Kotlin compatibility matrix>>.
 ** Kotlin source: bumping KGP brings a newer Kotlin compiler, which can surface deprecations or compilation errors in your application code.
 * **link:https://developer.android.com/build/releases/gradle-plugin#updating-gradle[Android Gradle Plugin (AGP)]** — Android builds have their own multi-axis cascade:

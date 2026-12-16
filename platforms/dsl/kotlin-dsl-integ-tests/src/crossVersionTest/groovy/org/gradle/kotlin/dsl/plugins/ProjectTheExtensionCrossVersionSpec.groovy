@@ -70,7 +70,7 @@ class ProjectTheExtensionCrossVersionSpec extends CrossVersionIntegrationSpec {
         minGradle | kotlinLanguageVersion
         "9.0.0"   | "2.2"
         "9.0.0"   | "2.3"
-        "9.0.0"   | "2.4"
+        "9.4.0"   | "2.4"
     }
 
     private void pluginBuiltWith(GradleDistribution distribution, String kotlinVersion = null) {
