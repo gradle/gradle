@@ -23,6 +23,7 @@ import org.gradle.cache.internal.TestCrossBuildInMemoryCacheFactory
 import org.gradle.internal.instantiation.InstantiationScheme
 import org.gradle.internal.properties.annotations.PropertyAnnotationHandler
 import org.gradle.internal.reflect.DefaultTypeValidationContext
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting
 import org.gradle.internal.reflect.annotations.impl.DefaultTypeAnnotationMetadataStore
 import spock.lang.Specification
 
@@ -47,6 +48,7 @@ class InspectionSchemeFactoryTest extends Specification {
         [IgnoredThing],
         [],
         { false },
+        TypeAnnotationDeprecationReporting.VALIDATION_WARNING,
         cacheFactory
     )
     def factory = new InspectionSchemeFactory([], [handler1, handler2], [], typeAnnotationMetadataStore, cacheFactory)

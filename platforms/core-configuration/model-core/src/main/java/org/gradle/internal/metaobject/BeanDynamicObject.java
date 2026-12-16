@@ -24,7 +24,6 @@ import groovy.lang.MetaMethod;
 import groovy.lang.MetaProperty;
 import groovy.lang.MissingMethodException;
 import groovy.lang.MissingPropertyException;
-import org.apache.commons.lang3.StringUtils;
 import org.codehaus.groovy.reflection.CachedMethod;
 import org.codehaus.groovy.runtime.InvokerInvocationException;
 import org.codehaus.groovy.runtime.MetaClassHelper;
@@ -278,17 +277,6 @@ public class BeanDynamicObject extends AbstractDynamicObject {
                 PropertyMixIn propertyMixIn = (PropertyMixIn) bean;
                 return propertyMixIn.getAdditionalProperties().tryGetProperty(name);
                 // Do not check for opaque properties when implementing PropertyMixIn, as this is expensive
-            }
-
-            MetaMethod metaMethod = lookupMethod(metaClass, "is" + StringUtils.capitalize(name), MetaClassHelper.EMPTY_CLASS_ARRAY);
-            if (metaMethod != null && metaMethod.getReturnType().equals(Boolean.class)) {
-                DeprecationLogger.deprecateAction("Referencing property '" + name + "' that was declared with an 'is-' method with a Boolean type on " + getDisplayName())
-                    .withProblemName("Boolean property with an 'is-' method referenced")
-                    .withAdvice("Access the property using " + metaMethod.getName() + "() explicitly, rename " + metaMethod.getName() + ", or change the return type to boolean.")
-                    .startingWithGradle10("this property will no longer be treated like a property")
-                    .withUpgradeGuideSection(8, "groovy_boolean_properties")
-                    .nagUser();
-                return DynamicInvokeResult.found(metaMethod.invoke(bean, MetaClassHelper.EMPTY_CLASS_ARRAY));
             }
 
             if (!implementsMissing) {

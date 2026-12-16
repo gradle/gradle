@@ -826,6 +826,48 @@ class ValidatePluginsPart2IntegrationTest extends AbstractIntegrationSpec implem
         'String'           | '"abc"'                    | 'java.lang.String'        | "Type is in 'java.*' or 'javax.*' package that are reserved for standard Java API types."
     }
 
+    def "warns about @#annotation on a Boolean is-method"() {
+        javaTaskSource << """
+            import org.gradle.api.*;
+            import org.gradle.api.model.*;
+            import org.gradle.api.tasks.*;
+            import org.gradle.work.*;
+
+            @DisableCachingByDefault(because = "test task")
+            public class MyTask extends DefaultTask {
+                @$annotation$annotationArguments
+                public Boolean isFlag() {
+                    return true;
+                }
+
+                @Input
+                public Boolean getFlag() {
+                    return true;
+                }
+
+                @TaskAction
+                public void doStuff() { }
+            }
+        """
+
+        expect:
+        assertValidationFailsWith(1)
+
+        and:
+        verifyAll(receivedProblem) {
+            severity == Severity.ERROR
+            fqid == "Gradle:Plugin Validation:Ignored annotations on Boolean 'is-' method"
+            contextualLabel == "Type 'MyTask' function 'isFlag()' should not be annotated with: @$annotation"
+            details == "Methods with an 'is' prefix and a Boolean return type are not properties, so these annotations have no effect. This will fail with an error in Gradle 11."
+            solutions == ['Remove the annotations.']
+        }
+
+        where:
+        annotation   | annotationArguments
+        "Internal"   | ""
+        "ReplacedBy" | '("getFlag")'
+    }
+
     def "honors configured Java Toolchain to avoid compiled by a more recent version failure"() {
         disableProblemsApiCheck()
         def currentJdk = Jvm.current()

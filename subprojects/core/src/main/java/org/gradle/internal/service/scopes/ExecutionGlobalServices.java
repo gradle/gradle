@@ -95,6 +95,7 @@ import org.gradle.internal.properties.annotations.NoOpPropertyAnnotationHandler;
 import org.gradle.internal.properties.annotations.PropertyAnnotationHandler;
 import org.gradle.internal.properties.annotations.TypeAnnotationHandler;
 import org.gradle.internal.properties.bean.PropertyWalker;
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting;
 import org.gradle.internal.reflect.annotations.TypeAnnotationMetadataStore;
 import org.gradle.internal.reflect.annotations.impl.DefaultTypeAnnotationMetadataStore;
 import org.gradle.internal.scripts.ScriptOrigin;
@@ -160,7 +161,11 @@ public class ExecutionGlobalServices implements ServiceRegistrationProvider {
     }
 
     @Provides
-    TypeAnnotationMetadataStore createAnnotationMetadataStore(CrossBuildInMemoryCacheFactory cacheFactory, AnnotationHandlerRegistar annotationRegistry) {
+    TypeAnnotationMetadataStore createAnnotationMetadataStore(
+        CrossBuildInMemoryCacheFactory cacheFactory,
+        AnnotationHandlerRegistar annotationRegistry,
+        TypeAnnotationDeprecationReporting deprecationReporting
+    ) {
         ImmutableSet.Builder<Class<? extends Annotation>> builder = ImmutableSet.builder();
         builder.addAll(PROPERTY_TYPE_ANNOTATIONS);
         annotationRegistry.registerAnnotationTypes(builder);
@@ -202,6 +207,7 @@ public class ExecutionGlobalServices implements ServiceRegistrationProvider {
             IGNORED_METHOD_ANNOTATIONS,
             IGNORED_METHOD_ANNOTATIONS_ALLOWED_MODIFIERS,
             method -> method.isAnnotationPresent(Generated.class),
+            deprecationReporting,
             cacheFactory);
     }
 

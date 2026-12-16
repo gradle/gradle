@@ -85,6 +85,7 @@ import org.gradle.internal.operations.DefaultBuildOperationProgressEventEmitter;
 import org.gradle.internal.problems.failure.DefaultFailureFactory;
 import org.gradle.internal.problems.failure.FailureFactory;
 import org.gradle.internal.reflect.DirectInstantiator;
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting;
 import org.gradle.internal.service.CachingServiceLocator;
 import org.gradle.internal.service.DefaultServiceLocator;
 import org.gradle.internal.service.Provides;
@@ -121,6 +122,7 @@ public class GlobalScopeServices extends WorkerSharedGlobalScopeServices {
     void configure(ServiceRegistration registration) {
         super.configure(registration);
         registration.add(ValidateStep.ValidationWarningRecorder.class, WorkValidationWarningReporter.class, DefaultWorkValidationWarningRecorder.class);
+        registration.add(TypeAnnotationDeprecationReporting.class, TypeAnnotationDeprecationReporting.DEPRECATION_LOGGER);
     }
 
     @Provides

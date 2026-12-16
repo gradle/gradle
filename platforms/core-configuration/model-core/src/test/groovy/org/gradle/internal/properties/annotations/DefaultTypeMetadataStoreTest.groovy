@@ -49,6 +49,7 @@ import org.gradle.cache.internal.TestCrossBuildInMemoryCacheFactory
 import org.gradle.internal.execution.model.annotations.ModifierAnnotationCategory
 import org.gradle.internal.reflect.DefaultTypeValidationContext
 import org.gradle.internal.reflect.annotations.AnnotationCategory
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting
 import org.gradle.internal.reflect.annotations.impl.DefaultTypeAnnotationMetadataStore
 import org.gradle.internal.reflect.validation.TypeValidationContext
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
@@ -99,6 +100,7 @@ class DefaultTypeMetadataStoreTest extends Specification implements ValidationMe
         UNPROCESSED_PROPERTY_TYPE_ANNOTATIONS,
         [],
         { false },
+        TypeAnnotationDeprecationReporting.VALIDATION_WARNING,
         cacheFactory
     )
     def propertyTypeResolver = new DefaultPropertyTypeResolver()

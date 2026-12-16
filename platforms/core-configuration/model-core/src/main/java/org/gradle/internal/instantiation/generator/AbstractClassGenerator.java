@@ -50,7 +50,6 @@ import org.gradle.api.services.ServiceReference;
 import org.gradle.api.tasks.Nested;
 import org.gradle.cache.Cache;
 import org.gradle.internal.Cast;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.extensibility.NoConventionMapping;
 import org.gradle.internal.instantiation.ClassGenerationException;
 import org.gradle.internal.instantiation.InjectAnnotationHandler;
@@ -66,7 +65,6 @@ import org.gradle.internal.reflect.PropertyAccessorType;
 import org.gradle.internal.reflect.PropertyDetails;
 import org.gradle.internal.service.ServiceLookup;
 import org.gradle.internal.service.ServiceRegistry;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
@@ -195,12 +193,11 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         handlers.add(injectionHandler);
 
         // Order is significant
-        List<ClassValidator> validators = new ArrayList<>(2 + disabledAnnotations.size());
+        List<ClassValidator> validators = new ArrayList<>(1 + disabledAnnotations.size());
         for (Class<? extends Annotation> annotation : disabledAnnotations) {
             validators.add(new DisabledAnnotationValidator(annotation));
         }
         validators.add(new InjectionAnnotationValidator(enabledAnnotations, allowedTypesForAnnotation));
-        validators.add(new BooleanPropertyDeprecatingValidator());
 
         Class<?> generatedClass;
         try {
@@ -281,10 +278,6 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         }
 
         for (PropertyDetails property : classDetails.getProperties()) {
-            for (ClassValidator validator : validators) {
-                validator.validateProperty(property);
-            }
-
             PropertyMetadata propertyMetaData = classMetaData.property(property.getName());
             for (ClassGenerationHandler handler : generationHandlers) {
                 handler.visitProperty(propertyMetaData);
@@ -846,17 +839,6 @@ abstract class AbstractClassGenerator implements ClassGenerator {
          * @param accessorType the type of property this method would represent
          */
         default void validateMethod(Method method, PropertyAccessorType accessorType) {
-
-        }
-
-        /**
-         * Validate the property is declared properly.
-         *
-         * Implementations might check things like the name or type of property.
-         *
-         * @param property the property to check
-         */
-        default void validateProperty(PropertyDetails property) {
 
         }
     }
@@ -1640,50 +1622,5 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         void addNameProperty();
 
         Class<?> generate() throws Exception;
-    }
-
-    /**
-     * Groovy 4 no longer considers {@code Boolean isFoo()} a property {@code foo} of type {@code Boolean}.
-     * <p>
-     * To create a boolean property, you need to use {@code boolean isFoo()} or {@code Boolean getFoo()}.
-     */
-    @NullMarked
-    private static class BooleanPropertyDeprecatingValidator implements ClassValidator {
-        @Override
-        public void validateProperty(PropertyDetails property) {
-            // If a property only has a single getter, we need to check if its getXXX or isXXX when it's a Boolean.
-            // In a future version of Groovy, the Groovy compiler will not consider a Boolean is-getter as defining a property.
-            //
-            // However, in Groovy 3, the compiler will still generate getters for a field-like declaration:
-            // class GroovyClass {
-            //      Boolean foo
-            // }
-            // This will generate a private field "foo", a getFoo() and a isFoo().
-            // We do not emit a deprecation if a property has both a get-getter and an is-getter.
-            //
-            // In Groovy 4, the same code will only generate the field and getFoo().
-            //
-            if (property.getGetters().size() == 1) {
-                Method method = property.getGetters().iterator().next();
-                PropertyAccessorType accessorType = PropertyAccessorType.of(method);
-                if (accessorType == PropertyAccessorType.IS_GETTER && method.getReturnType().isAssignableFrom(Boolean.class)) {
-                    // To remove this deprecation, we need to do a few things:
-                    // 1. We should no longer recognize isXXX for anything that is not explicitly boolean (primitive type)
-                    // 2. We should be able to remove this validator completely. We do not need to make this an error.
-                    // See PropertyAccessorType, BeanDynamicObject and DefaultTypeAnnotationMetadataStore for similar special handling
-                    DeprecationLogger.deprecateAction("Declaring '" + property.getName() + "' as a property using an 'is-' method with a Boolean type on " + method.getDeclaringClass().getCanonicalName())
-                        .withProblemName("Boolean property declared with an 'is-' method")
-                        .withContext("The combination of method name and return type is not consistent with Java Bean property rules.")
-                        .withAdvice(String.format(
-                            "Add a method named '%s' with the same behavior and mark the old one with @Deprecated, or change the type of '%s.%s' (and the setter) to 'boolean'.",
-                            method.getName().replace("is", "get"),
-                            method.getDeclaringClass().getCanonicalName(), method.getName()
-                        ))
-                        .startingWithGradle10("this property will no longer be treated like a property")
-                        .withUpgradeGuideSection(8, "groovy_boolean_properties")
-                        .nagUser();
-                }
-            }
-        }
     }
 }

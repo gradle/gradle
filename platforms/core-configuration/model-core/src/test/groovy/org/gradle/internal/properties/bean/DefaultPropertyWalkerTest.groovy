@@ -46,6 +46,7 @@ import org.gradle.internal.properties.annotations.DefaultTypeMetadataStore
 import org.gradle.internal.properties.annotations.MissingPropertyAnnotationHandler
 import org.gradle.internal.properties.annotations.PropertyAnnotationHandler
 import org.gradle.internal.properties.annotations.TestPropertyTypeResolver
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting
 import org.gradle.internal.reflect.annotations.impl.DefaultTypeAnnotationMetadataStore
 import org.gradle.internal.reflect.validation.TypeValidationContext
 import org.gradle.internal.service.ServiceRegistryBuilder
@@ -260,6 +261,7 @@ class DefaultPropertyWalkerTest extends AbstractProjectBuilderSpec {
             IGNORED_METHOD_ANNOTATIONS,
             IGNORED_METHOD_ANNOTATIONS_ALLOWED_MODIFIERS,
             { false },
+            TypeAnnotationDeprecationReporting.VALIDATION_WARNING,
             cacheFactory
         )
         def propertyHandlers = services.getAll(PropertyAnnotationHandler)
