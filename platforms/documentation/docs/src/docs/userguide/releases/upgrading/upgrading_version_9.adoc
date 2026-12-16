@@ -358,12 +358,14 @@ The warning appears only when `validatePlugins` runs, not when it is up to date 
 
 This affects plugin builds that do not apply a publishing plugin, such as most `buildSrc` and included builds, and plugin builds that set `enableStricterValidation = false`.
 
-To list all problems, rerun `validatePlugins` with all warnings shown:
+To list all problems, rerun `validatePlugins` with all warnings shown, for example for `buildSrc`:
 
 [source,bash]
 ----
-$ ./gradlew validatePlugins --rerun --warning-mode=all
+$ ./gradlew :buildSrc:validatePlugins --rerun --warning-mode=all
 ----
+
+For an included build, use its path, such as `:build-logic:validatePlugins`.
 
 Then fix each problem:
 
