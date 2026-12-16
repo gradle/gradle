@@ -416,6 +416,39 @@ class JavaToolchainQueryServiceTest extends Specification {
         installed == 1
     }
 
+    def "fails when auto-provisioned toolchain is used without toolchain repositories"() {
+        given:
+        def queryService = setupAutoProvisionedInstallation(true, false)
+
+        when:
+        def filter = createSpec()
+        filter.languageVersion.set(JavaLanguageVersion.of(12))
+        queryService.findMatchingToolchain(filter).get()
+
+        then:
+        def e = thrown(GradleException)
+        e.message.startsWith("Using toolchain ")
+        e.message.contains("installed via auto-provisioning without toolchain repositories is not supported.")
+    }
+
+    def "uses auto-provisioned toolchain when autoDownload=#autoDownload and hasRepositories=#hasRepositories"() {
+        given:
+        def queryService = setupAutoProvisionedInstallation(autoDownload, hasRepositories)
+
+        when:
+        def filter = createSpec()
+        filter.languageVersion.set(JavaLanguageVersion.of(12))
+        def toolchain = queryService.findMatchingToolchain(filter).get()
+
+        then:
+        toolchain.languageVersion == JavaLanguageVersion.of(12)
+
+        where:
+        autoDownload | hasRepositories
+        false        | false
+        true         | true
+    }
+
     def "prefer version Gradle is running on as long as it is a match"() {
         given:
         def queryService = setupInstallations(["1.8.1", "1.8.2", "1.8.3"], locationFor("1.8.2"))
@@ -443,6 +476,19 @@ class JavaToolchainQueryServiceTest extends Specification {
 
         def queryService = createQueryService(registry, detector, createProvisioningService(), currentJvmPath)
         return queryService
+    }
+
+    private JavaToolchainQueryService setupAutoProvisionedInstallation(boolean autoDownload, boolean hasRepositories) {
+        def detector = newJvmMetadataDetector()
+        def location = InstallationLocation.autoProvisioned(new File("/path/12").absoluteFile, "test")
+        def registry = Stub(JavaInstallationRegistry)
+        registry.toolchains() >> [new JvmToolchainMetadata(detector.getMetadata(location), location)]
+
+        def provisioningService = Stub(JavaToolchainProvisioningService)
+        provisioningService.isAutoDownloadEnabled() >> autoDownload
+        provisioningService.hasConfiguredToolchainRepositories() >> hasRepositories
+
+        createQueryService(registry, detector, provisioningService)
     }
 
     private JavaToolchainProvisioningService createProvisioningService() {
