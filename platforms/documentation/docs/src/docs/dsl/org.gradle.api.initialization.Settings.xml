@@ -31,6 +31,9 @@
             <tr>
                 <td>caches</td>
             </tr>
+            <tr>
+                <td>fileSystem</td>
+            </tr>
         </table>
     </section>
     <section>
@@ -61,6 +64,9 @@
             </tr>
             <tr>
                 <td>caches</td>
+            </tr>
+            <tr>
+                <td>fileSystem</td>
             </tr>
         </table>
     </section>
