@@ -32,7 +32,9 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -56,6 +58,7 @@ public class TestCountLogger implements TestListener {
     private long skippedTests;
     private boolean hadFailures;
     private List<TestFailure> workerFailures;
+    private final Set<String> discoveredSuiteNames = new LinkedHashSet<>();
 
     public TestCountLogger(ProgressLoggerFactory factory) {
         this(factory, LoggerFactory.getLogger(TestCountLogger.class));
@@ -73,6 +76,9 @@ public class TestCountLogger implements TestListener {
 
     @Override
     public void afterTest(TestDescriptor testDescriptor, TestResult result) {
+        if (totalTests == 0 && result.getTestCount() > 0) {
+            discoveredSuiteNames.clear();
+        }
         totalTests += result.getTestCount();
         totalDiscoveredItems += result.getTestCount();
         failedTests += result.getFailedTestCount();
@@ -141,9 +147,22 @@ public class TestCountLogger implements TestListener {
             }
             // Only count suites that can be attributed to a discovered class such as test class suites, explicit test suites,
             // parameterized tests, test templates, dynamic tests, etc, and ignore the "test worker" and root suites.
-            if (suite.getClassName() != null) {
+            String className = suite.getClassName();
+            if (className != null) {
                 totalDiscoveredItems++;
+                recordDiscoveredSuite(className);
             }
+        }
+    }
+
+    /**
+     * Records the name of a discovered suite, so it can be reported if no tests execute.
+     * <p>
+     * Suites complete after their tests, so the names are only useful while {@link #totalTests} is zero.
+     */
+    private void recordDiscoveredSuite(String className) {
+        if (totalTests == 0) {
+            discoveredSuiteNames.add(className);
         }
     }
 
@@ -161,6 +180,14 @@ public class TestCountLogger implements TestListener {
      */
     public long getTotalDiscoveredItems() {
         return totalDiscoveredItems;
+    }
+
+    /**
+     * Returns the distinct class or file names of the discovered suites, in discovery order.
+     * Only meaningful when no tests were executed.
+     */
+    public Set<String> getDiscoveredSuiteNames() {
+        return Collections.unmodifiableSet(discoveredSuiteNames);
     }
 
     /**

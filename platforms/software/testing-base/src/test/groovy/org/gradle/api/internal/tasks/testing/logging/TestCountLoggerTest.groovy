@@ -160,8 +160,64 @@ class TestCountLoggerTest extends Specification {
         e.getCauses().size() == 5
     }
 
+    def "collects distinct discovered suite names in discovery order"() {
+        when:
+        logger.beforeSuite(rootSuite)
+        logger.afterSuite(suite('com.example.FooTest'), emptyResult())
+        logger.afterSuite(suite('SomeTestSpec.rbt'), emptyResult())
+        logger.afterSuite(suite('com.example.FooTest'), emptyResult())
+        logger.afterSuite(rootSuite, emptyResult())
+
+        then:
+        logger.totalTests == 0
+        logger.totalDiscoveredItems == 3
+        logger.discoveredSuiteNames as List == ['com.example.FooTest', 'SomeTestSpec.rbt']
+    }
+
+    def "does not collect root or worker suite names"() {
+        TestDescriptor workerSuite = Stub() {
+            getParent() >> rootSuite
+            getClassName() >> null
+            getDisplayName() >> 'Gradle Test Executor 1'
+        }
+
+        when:
+        logger.beforeSuite(rootSuite)
+        logger.afterSuite(workerSuite, emptyResult())
+        logger.afterSuite(rootSuite, emptyResult())
+
+        then:
+        logger.totalDiscoveredItems == 0
+        logger.discoveredSuiteNames.empty
+    }
+
+    def "drops discovered suite names once a test executes"() {
+        when:
+        logger.beforeSuite(rootSuite)
+        logger.afterSuite(suite('com.example.EmptyTest'), emptyResult())
+        logger.afterTest(test(), result())
+        logger.afterSuite(suite('com.example.FooTest'), result())
+        logger.afterSuite(rootSuite, result())
+
+        then:
+        logger.totalTests == 1
+        logger.discoveredSuiteNames.empty
+    }
+
     private test() {
         [:] as TestDescriptor
+    }
+
+    private TestDescriptor suite(String className) {
+        Stub(TestDescriptor) {
+            getParent() >> rootSuite
+            getClassName() >> className
+            getDisplayName() >> className
+        }
+    }
+
+    private static emptyResult() {
+        new DefaultTestResult(TestResult.ResultType.SUCCESS, 0, 0, 0, 0, 0, [], null)
     }
 
     private result(boolean failed = false, int failureCount = 1) {

@@ -57,6 +57,20 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[task_changes_10]]
+== Task changes
+
+[[container_and_test_nodes_reported_as_tests]]
+=== `CONTAINER_AND_TEST` nodes without child tests are reported as tests
+
+Some JUnit Platform test engines report a test as a node of type `CONTAINER_AND_TEST`.
+Previously, Gradle reported such a node only as a test suite, so a node that ran without child tests counted as zero tests.
+Gradle now also reports a test for that node inside its suite, with the node's result.
+Test counts, test reports, JUnit XML results and `TestListener` events include these tests.
+
+JUnit Jupiter, Kotest and Spek do not use `CONTAINER_AND_TEST` nodes, so their results are unchanged.
+See <<java_testing.adoc#sec:non_class_based_testing_container_and_test,Tests that can contain other tests>>.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 

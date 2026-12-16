@@ -144,6 +144,31 @@ abstract class AbstractJUnitSpockIntegrationTest extends AbstractTestingMultiVer
         result.testPath(":Sub").onlyRoot().assertChildCount(2, 0)
     }
 
+    def "fails without warning about discovered suites when a data-driven feature has no data"() {
+        given:
+        writeSpockDependencies()
+        groovyFile "src/test/groovy/ZeroRowsSpec.groovy", """
+            import spock.lang.Specification
+
+            class ZeroRowsSpec extends Specification {
+                def "data driven"() {
+                    expect:
+                    value != null
+
+                    where:
+                    value << []
+                }
+            }
+        """
+
+        when:
+        fails("test")
+
+        then:
+        failure.assertHasCause("There were failing tests.")
+        outputDoesNotContain("executed no tests")
+    }
+
     private void writeSpockDependencies() {
         file("build.gradle") << """
             apply plugin: 'groovy'

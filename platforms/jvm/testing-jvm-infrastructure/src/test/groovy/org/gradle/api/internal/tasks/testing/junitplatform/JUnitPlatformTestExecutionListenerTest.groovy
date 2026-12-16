@@ -19,6 +19,7 @@ package org.gradle.api.internal.tasks.testing.junitplatform
 import org.gradle.api.internal.tasks.testing.DefaultTestKeyValueDataEvent
 import org.gradle.api.internal.tasks.testing.TestResultProcessor
 import org.gradle.api.tasks.testing.TestFileAttachmentDataEvent
+import org.gradle.api.tasks.testing.TestResult
 import org.gradle.internal.id.IdGenerator
 import org.gradle.internal.time.Clock
 import org.gradle.internal.time.FixedClock
@@ -238,6 +239,71 @@ class JUnitPlatformTestExecutionListenerTest extends Specification {
         0 * resultProcessor._
     }
 
+    def "reports a test inside a container and test node without children that #outcome"() {
+        given:
+        def identifiers = engineAndContainerAndTest()
+        def resultProcessor = Mock(TestResultProcessor)
+        def listener = newListener(resultProcessor, identifiers)
+
+        when:
+        listener.executionStarted(identifiers.engine)
+        listener.executionStarted(identifiers.node)
+        listener.executionFinished(identifiers.node, result)
+
+        then:
+        1 * resultProcessor.started({ it.id == "1" && it.composite }, _)
+        1 * resultProcessor.started({ it.id == "2" && !it.composite && it.name == "[engine:e]/[node:n]" }, { it.parentId == "1" })
+        failures * resultProcessor.failure("2", _)
+        1 * resultProcessor.completed("2", { it.resultType == resultType })
+        1 * resultProcessor.completed("1", _)
+        0 * resultProcessor._
+
+        where:
+        outcome         | result                                                  | failures | resultType
+        "succeeded"     | TestExecutionResult.successful()                        | 0        | null
+        "failed"        | TestExecutionResult.failed(new RuntimeException("boom")) | 1        | null
+        "was aborted"   | TestExecutionResult.aborted(new RuntimeException("skip")) | 1       | TestResult.ResultType.SKIPPED
+    }
+
+    def "reports a skipped test inside a skipped container and test node without children"() {
+        given:
+        def identifiers = engineAndContainerAndTest()
+        def resultProcessor = Mock(TestResultProcessor)
+        def listener = newListener(resultProcessor, identifiers)
+
+        when:
+        listener.executionStarted(identifiers.engine)
+        listener.executionSkipped(identifiers.node, "disabled")
+
+        then:
+        1 * resultProcessor.started({ it.id == "1" && it.composite }, _)
+        1 * resultProcessor.started({ it.id == "2" && !it.composite }, { it.parentId == "1" })
+        1 * resultProcessor.completed("2", { it.resultType == TestResult.ResultType.SKIPPED })
+        1 * resultProcessor.completed("1", _)
+        0 * resultProcessor._
+    }
+
+    def "does not report an extra test for a container and test node with children"() {
+        given:
+        def identifiers = engineAndContainerAndTest(true)
+        def resultProcessor = Mock(TestResultProcessor)
+        def listener = newListener(resultProcessor, identifiers)
+
+        when:
+        listener.executionStarted(identifiers.engine)
+        listener.executionStarted(identifiers.node)
+        listener.executionStarted(identifiers.child)
+        listener.executionFinished(identifiers.child, TestExecutionResult.successful())
+        listener.executionFinished(identifiers.node, TestExecutionResult.successful())
+
+        then:
+        1 * resultProcessor.started({ it.id == "1" && it.composite }, _)
+        1 * resultProcessor.started({ it.id == "2" && !it.composite }, { it.parentId == "1" })
+        1 * resultProcessor.completed("2", _)
+        1 * resultProcessor.completed("1", _)
+        0 * resultProcessor._
+    }
+
     private JUnitPlatformTestExecutionListener newListener(
         TestResultProcessor resultProcessor,
         Map<String, TestIdentifier> identifiers,
@@ -252,6 +318,9 @@ class JUnitPlatformTestExecutionListenerTest extends Specification {
                 byUniqueId[args[0].toString()]
             }
             getChildren(_ as TestIdentifier) >> []
+            getDescendants(_ as TestIdentifier) >> { TestIdentifier node ->
+                identifiers.values().findAll { it.uniqueId.startsWith(node.uniqueId + "/") } as Set
+            }
             getParent(_) >> { TestIdentifier child ->
                 onLookup()
                 child.parentId.map { byUniqueId[it] }
@@ -267,6 +336,16 @@ class JUnitPlatformTestExecutionListenerTest extends Specification {
         def container = descriptor("[engine:e]/[container:c]", engine, TestDescriptor.Type.CONTAINER)
         def test = descriptor("[engine:e]/[container:c]/[test:t]", container, TestDescriptor.Type.TEST)
         return [engine: TestIdentifier.from(engine), container: TestIdentifier.from(container), test: TestIdentifier.from(test)]
+    }
+
+    private Map<String, TestIdentifier> engineAndContainerAndTest(boolean withChild = false) {
+        def engine = descriptor("[engine:e]", null, TestDescriptor.Type.CONTAINER)
+        def node = descriptor("[engine:e]/[node:n]", engine, TestDescriptor.Type.CONTAINER_AND_TEST)
+        def identifiers = [engine: TestIdentifier.from(engine), node: TestIdentifier.from(node)]
+        if (withChild) {
+            identifiers.child = TestIdentifier.from(descriptor("[engine:e]/[node:n]/[test:t]", node, TestDescriptor.Type.TEST))
+        }
+        return identifiers
     }
 
     private TestDescriptor descriptor(String uniqueId, TestDescriptor parent, TestDescriptor.Type type) {
