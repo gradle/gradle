@@ -70,33 +70,33 @@ abstract class UpdateEmbeddedKotlin : DefaultTask() {
     @TaskAction
     fun action() {
         val newKotlin = kotlinVersion.get()
-        val oldKotlin = update(SHARED_VERSIONS) { text ->
-            val old = sharedVersion(text, "kotlin")
-            replaceSharedVersion(text, "kotlin", newKotlin) to old
+        val oldKotlin = sharedVersion(file(SHARED_VERSIONS).readText(), "kotlin")
+        update(SHARED_VERSIONS) { text ->
+            replaceSharedVersion(text, "kotlin", newKotlin)
         }
 
-        val pluginsVersion = update(KOTLIN_DSL_PLUGINS_BUILD_SCRIPT) { text ->
-            val current = portalVersion(text)
-            val next = if (bumpKotlinDslPluginsMinor.getOrElse(false)) nextMinorVersion(current) else current
-            replacePortalVersion(text, next) to next
+        val currentPluginsVersion = portalVersion(file(KOTLIN_DSL_PLUGINS_BUILD_SCRIPT).readText())
+        val pluginsVersion = if (bumpKotlinDslPluginsMinor.getOrElse(false)) nextMinorVersion(currentPluginsVersion) else currentPluginsVersion
+        update(KOTLIN_DSL_PLUGINS_BUILD_SCRIPT) { text ->
+            replacePortalVersion(text, pluginsVersion)
         }
         update(VERSION_CATALOG) { text ->
-            replaceCatalogVersion(text, "kotlinDslPlugins", pluginsVersion) to Unit
+            replaceCatalogVersion(text, "kotlinDslPlugins", pluginsVersion)
         }
 
         val gradleVersion = file(VERSION_FILE).readText().trim()
         update(EMBEDDED_KOTLIN_VERSIONS) { text ->
-            updateEmbeddedKotlinVersions(text, newKotlin, gradleVersion, kotlinDslLanguageVersion.orNull) to Unit
+            updateEmbeddedKotlinVersions(text, newKotlin, gradleVersion, kotlinDslLanguageVersion.orNull)
         }
 
         update(KOTLIN_TEST_TOOLCHAIN) { text ->
-            replaceRequired(text, "DEFAULT_VERSION = \"$oldKotlin\"", "DEFAULT_VERSION = \"$newKotlin\"") to Unit
+            replaceRequired(text, "DEFAULT_VERSION = \"$oldKotlin\"", "DEFAULT_VERSION = \"$newKotlin\"")
         }
         update(JVM_TEST_SUITE) { text ->
-            replaceRequired(text, "Defaults to version {@code $oldKotlin}", "Defaults to version {@code $newKotlin}") to Unit
+            replaceRequired(text, "Defaults to version {@code $oldKotlin}", "Defaults to version {@code $newKotlin}")
         }
         update(INIT_TEMPLATE_VERSIONS) { text ->
-            replaceInitTemplateKotlinVersion(text, newKotlin) to Unit
+            replaceInitTemplateKotlinVersion(text, newKotlin)
         }
 
         val suspectReplacements = if (oldKotlin == newKotlin) emptyList() else updateDocumentation(oldKotlin, newKotlin)
@@ -130,15 +130,14 @@ abstract class UpdateEmbeddedKotlin : DefaultTask() {
     }
 
     private
-    fun <T> update(path: String, transform: (String) -> Pair<String, T>): T {
+    fun update(path: String, transform: (String) -> String) {
         val file = file(path)
-        val (text, result) = try {
+        val text = try {
             transform(file.readText())
         } catch (e: IllegalArgumentException) {
             throw IllegalArgumentException("Cannot update '$path': ${e.message}", e)
         }
         file.writeText(text)
-        return result
     }
 
     private
