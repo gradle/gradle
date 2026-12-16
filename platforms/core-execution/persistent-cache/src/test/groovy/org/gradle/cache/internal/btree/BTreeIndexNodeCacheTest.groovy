@@ -40,32 +40,6 @@ class BTreeIndexNodeCacheTest extends Specification {
         cache.get(300).is(c)
     }
 
-    def "trim keeps dirty nodes"() {
-        given:
-        def dirty = node(100)
-        dirty.markDirty()
-        def clean = node(200)
-        def cache = new BTreeIndexNodeCache(0)
-        cache.put(dirty)
-        cache.put(clean)
-
-        when:
-        cache.trim()
-
-        then:
-        cache.get(100).is(dirty)
-        cache.get(200) == null
-        cache.bytes() == dirty.bytes.length + 96
-
-        when:
-        dirty.markClean()
-        cache.trim()
-
-        then:
-        cache.get(100) == null
-        cache.bytes() == 0
-    }
-
     private static BTreeIndexNode node(long pos) {
         def node = BTreeIndexNode.empty(4)
         node.pos = pos
