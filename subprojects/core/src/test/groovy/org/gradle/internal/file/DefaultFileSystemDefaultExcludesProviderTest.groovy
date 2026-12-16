@@ -19,6 +19,7 @@ package org.gradle.internal.file
 import org.apache.tools.ant.DirectoryScanner
 import org.gradle.BuildListener
 import org.gradle.api.initialization.Settings
+import org.gradle.api.initialization.files.FileSystemSettings
 import org.gradle.api.logging.LogLevel
 import org.gradle.api.logging.configuration.WarningMode
 import org.gradle.initialization.RootBuildLifecycleListener
@@ -36,11 +37,8 @@ import org.junit.Rule
 import spock.lang.Specification
 
 /**
- * Unit coverage for the cross-settings-script accumulator and the property-vs-Ant precedence
- * rules in {@link DefaultFileSystemDefaultExcludesProvider}. The integration tests only ever
- * add distinct patterns per build, so the interesting accumulator branches (re-adding a removed
- * default, cancelling a previous addition, and the "both APIs used" precedence cases) are
- * exercised here.
+ * Unit coverage for how {@link DefaultFileSystemDefaultExcludesProvider} combines the patterns
+ * of several settings scripts, and for the precedence between the settings and the Ant path.
  */
 class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
 
@@ -83,9 +81,9 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         broadcasts.last() as Set == BASELINE as Set
     }
 
-    def "property can add a custom exclude"() {
+    def "settings can add a custom exclude"() {
         when:
-        settingsEvaluated(baselinePlus("**/node_modules"))
+        settingsEvaluated(excluded: ["**/node_modules"])
 
         then:
         provider.currentDefaultExcludes as Set == baselinePlus("**/node_modules")
@@ -93,9 +91,9 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         noDeprecationWarnings()
     }
 
-    def "property can remove a built-in exclude"() {
+    def "settings can remove a built-in exclude"() {
         when:
-        settingsEvaluated(baselineMinus("**/.git"))
+        settingsEvaluated(included: ["**/.git"])
 
         then:
         !provider.currentDefaultExcludes.contains("**/.git")
@@ -103,29 +101,60 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         noDeprecationWarnings()
     }
 
-    def "leaving the property at its default is not treated as a customization"() {
+    def "leaving the settings excludes at their default is not treated as a customization"() {
         when:
-        settingsEvaluated(null)
+        settingsEvaluated()
 
         then:
         provider.currentDefaultExcludes as Set == BASELINE as Set
         noDeprecationWarnings()
     }
 
-    def "property can clear every default exclude"() {
-        when: "the property is set to an empty set (e.g. fileSystemDefaultExcludes.empty())"
-        settingsEvaluated([] as Set)
+    def "an included pattern wins over the same excluded pattern"() {
+        when:
+        settingsEvaluated(excluded: ["**/x", "**/y"], included: ["**/x"])
 
-        then: "nothing is excluded by default and no Ant-quirk workaround is needed"
-        provider.currentDefaultExcludes.isEmpty()
-        broadcasts.last().isEmpty()
+        then:
+        provider.currentDefaultExcludes as Set == baselinePlus("**/y")
         noDeprecationWarnings()
+    }
+
+    def "an included pattern of one settings script wins over the excluded pattern of another (#description)"() {
+        when:
+        settingsEvaluated(first)
+        settingsEvaluated(second)
+
+        then:
+        provider.currentDefaultExcludes as Set == BASELINE as Set
+
+        where:
+        description      | first                | second
+        "included first" | [included: ["**/x"]] | [excluded: ["**/x"]]
+        "excluded first" | [excluded: ["**/x"]] | [included: ["**/x"]]
+    }
+
+    def "the patterns cannot be changed after the settings have been evaluated"() {
+        given:
+        def fileSystem = TestUtil.objectFactory().newInstance(FileSystemSettings)
+        settingsEvaluated(fileSystem)
+
+        when:
+        fileSystem.excludedPatterns.add("**/late")
+
+        then:
+        thrown(IllegalStateException)
+
+        when:
+        fileSystem.includedPatterns.add("**/.git")
+
+        then:
+        thrown(IllegalStateException)
     }
 
     def "removing every default via the DirectoryScanner clears the set and is deprecated"() {
         when: "an earlier script wipes the Ant default excludes (the legacy 'include everything' idiom)"
         DirectoryScanner.getDefaultExcludes().each { DirectoryScanner.removeDefaultExclude(it) }
-        settingsEvaluated(null)
+        settingsEvaluated()
 
         then:
         provider.currentDefaultExcludes.isEmpty()
@@ -139,8 +168,8 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
 
     def "additions from multiple settings scripts stack"() {
         when:
-        settingsEvaluated(baselinePlus("**/a"))
-        settingsEvaluated(baselinePlus("**/b"))
+        settingsEvaluated(excluded: ["**/a"])
+        settingsEvaluated(excluded: ["**/b"])
 
         then:
         provider.currentDefaultExcludes.containsAll(["**/a", "**/b"])
@@ -149,20 +178,20 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
 
     def "removals from multiple settings scripts stack"() {
         when: "an earlier script removes a built-in default"
-        settingsEvaluated(baselineMinus("**/.git"))
+        settingsEvaluated(included: ["**/.git"])
 
         then:
         !provider.currentDefaultExcludes.contains("**/.git")
 
         when: "a later script customizes something else"
-        settingsEvaluated(baselineMinus("**/.gitignore"))
+        settingsEvaluated(included: ["**/.gitignore"])
 
         then: "both removals are in effect"
         !provider.currentDefaultExcludes.contains("**/.git")
         !provider.currentDefaultExcludes.contains("**/.gitignore")
 
         when: "a later script only adds an exclude"
-        settingsEvaluated(baselinePlus("**/keep"))
+        settingsEvaluated(excluded: ["**/keep"])
 
         then: "the earlier removals stay in effect"
         !provider.currentDefaultExcludes.contains("**/.git")
@@ -173,14 +202,14 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
     def "a later script can re-include a default that an earlier script removed via the Ant path"() {
         when: "an earlier script removes a built-in default by mutating the DirectoryScanner"
         DirectoryScanner.removeDefaultExclude("**/.git")
-        settingsEvaluated(null)
+        settingsEvaluated()
 
         then:
         !provider.currentDefaultExcludes.contains("**/.git")
 
         when: "a later script adds it again via the DirectoryScanner"
         DirectoryScanner.addDefaultExclude("**/.git")
-        settingsEvaluated(null)
+        settingsEvaluated()
 
         then:
         provider.currentDefaultExcludes.contains("**/.git")
@@ -189,14 +218,14 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
     def "a later script can cancel an addition made via the Ant path"() {
         when: "an earlier script adds an exclude by mutating the DirectoryScanner"
         DirectoryScanner.addDefaultExclude("**/x")
-        settingsEvaluated(null)
+        settingsEvaluated()
 
         then:
         provider.currentDefaultExcludes.contains("**/x")
 
         when: "a later script removes it again via the DirectoryScanner"
         DirectoryScanner.removeDefaultExclude("**/x")
-        settingsEvaluated(null)
+        settingsEvaluated()
 
         then: "the earlier addition is cancelled"
         !provider.currentDefaultExcludes.contains("**/x")
@@ -206,7 +235,7 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
     def "mutating the DirectoryScanner alone is honored but deprecated"() {
         when:
         DirectoryScanner.addDefaultExclude("**/antOnly")
-        settingsEvaluated(null)
+        settingsEvaluated()
 
         then:
         provider.currentDefaultExcludes.contains("**/antOnly")
@@ -217,19 +246,28 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         warnings[0].contains("Mutating org.apache.tools.ant.DirectoryScanner default excludes has been deprecated")
     }
 
-    def "when both APIs are used the property wins and the DirectoryScanner mutation is ignored"() {
+    def "when both APIs are used both apply and the DirectoryScanner mutation is deprecated"() {
         when:
         DirectoryScanner.addDefaultExclude("**/fromAnt")
-        settingsEvaluated(baselinePlus("**/fromProperty"))
+        settingsEvaluated(excluded: ["**/fromSettings"])
 
-        then: "the property contribution is applied, the Ant mutation is dropped"
-        provider.currentDefaultExcludes.contains("**/fromProperty")
-        !provider.currentDefaultExcludes.contains("**/fromAnt")
+        then:
+        provider.currentDefaultExcludes as Set == baselinePlus("**/fromAnt", "**/fromSettings")
 
-        and: "the user is told the DirectoryScanner mutation was ignored"
+        and:
         def warnings = deprecationWarnings()
         warnings.size() == 1
-        warnings[0].contains("Configuring file-system default excludes via both")
+        warnings[0].contains("Mutating org.apache.tools.ant.DirectoryScanner default excludes has been deprecated")
+    }
+
+    def "the settings win when the DirectoryScanner mutation says the opposite"() {
+        when:
+        DirectoryScanner.addDefaultExclude("**/x")
+        DirectoryScanner.removeDefaultExclude("**/.git")
+        settingsEvaluated(excluded: ["**/.git"], included: ["**/x"])
+
+        then:
+        provider.currentDefaultExcludes as Set == BASELINE as Set
     }
 
     def "restoring from the configuration cache reapplies the stored set"() {
@@ -246,7 +284,7 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         provider.updateCurrentDefaultExcludes(baselinePlus("**/restored"))
 
         when:
-        settingsEvaluated(baselinePlus("**/later"))
+        settingsEvaluated(excluded: ["**/later"])
 
         then:
         provider.currentDefaultExcludes.containsAll(["**/restored", "**/later"])
@@ -255,15 +293,15 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
     def "a later script can add a pattern again after the Ant path added and removed it"() {
         when:
         DirectoryScanner.addDefaultExclude("**/x")
-        settingsEvaluated(null)
+        settingsEvaluated()
         DirectoryScanner.removeDefaultExclude("**/x")
-        settingsEvaluated(null)
+        settingsEvaluated()
 
         then:
         !provider.currentDefaultExcludes.contains("**/x")
 
-        when: "a later script adds the pattern through the Settings property"
-        settingsEvaluated(baselinePlus("**/x"))
+        when: "a later script excludes the pattern through the settings"
+        settingsEvaluated(excluded: ["**/x"])
 
         then:
         provider.currentDefaultExcludes.contains("**/x")
@@ -274,18 +312,19 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
     }
 
     /**
-     * Drives a {@code settingsEvaluated} callback with a {@code fileSystemDefaultExcludes} property
-     * set to the baseline (mirroring {@code DefaultSettings}). Pass {@code null} to leave the
-     * property at its default (uncustomized); pass an explicit set to customize it.
+     * Drives a {@code settingsEvaluated} callback for a settings script that adds the given
+     * {@code excluded} and {@code included} patterns to its file-system settings.
      */
-    private void settingsEvaluated(Set<String> propertyValue) {
-        def property = TestUtil.objectFactory().setProperty(String)
-        property.set(BASELINE)
-        if (propertyValue != null) {
-            property.set(propertyValue)
-        }
+    private void settingsEvaluated(Map<String, List<String>> patterns = [:]) {
+        def fileSystem = TestUtil.objectFactory().newInstance(FileSystemSettings)
+        fileSystem.excludedPatterns.addAll(patterns.excluded ?: [])
+        fileSystem.includedPatterns.addAll(patterns.included ?: [])
+        settingsEvaluated(fileSystem)
+    }
+
+    private void settingsEvaluated(FileSystemSettings fileSystem) {
         def settings = Mock(Settings) {
-            getFileSystemDefaultExcludes() >> property
+            getFileSystem() >> fileSystem
         }
         (registeredListeners.find { it instanceof BuildListener } as BuildListener).settingsEvaluated(settings)
     }

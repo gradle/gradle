@@ -360,7 +360,8 @@ To replace the `platforms` extension, migrate to the current component model, wh
 Configuring Gradle's default file-system exclude patterns by mutating `org.apache.tools.ant.DirectoryScanner` (for example, calling `DirectoryScanner.addDefaultExclude(...)` or `DirectoryScanner.removeDefaultExclude(...)` from `settings.gradle(.kts)`) is now deprecated.
 This direct dependency on Ant's static mutable state has been a long-standing source of fragility (see issues link:https://github.com/gradle/gradle/issues/11176[#11176], link:https://github.com/gradle/gradle/issues/11177[#11177]).
 
-Use the new `Settings.fileSystemDefaultExcludes` property instead:
+Use the new `Settings.fileSystem` instead.
+Replace `DirectoryScanner.addDefaultExclude(pattern)` with `excludedPatterns.add(pattern)`, and `DirectoryScanner.removeDefaultExclude(pattern)` with `includedPatterns.add(pattern)`:
 
 =====
 [.multi-language-sample]
@@ -368,9 +369,9 @@ Use the new `Settings.fileSystemDefaultExcludes` property instead:
 .settings.gradle.kts
 [source,kotlin]
 ----
-fileSystemDefaultExcludes {
-    add("**/node_modules")
-    remove("**/.gitignore")
+fileSystem {
+    excludedPatterns.add("**/node_modules")
+    includedPatterns.add("**/.gitignore")
 }
 ----
 ======
@@ -379,15 +380,16 @@ fileSystemDefaultExcludes {
 .settings.gradle
 [source,groovy]
 ----
-fileSystemDefaultExcludes {
-    add "**/node_modules"
-    remove "**/.gitignore"
+fileSystem {
+    excludedPatterns.add("**/node_modules")
+    includedPatterns.add("**/.gitignore")
 }
 ----
 ======
 =====
 
-If both APIs are used in the same build, the `Settings.fileSystemDefaultExcludes` property takes precedence and the `DirectoryScanner` mutation is ignored.
+If a build uses both APIs, both apply.
+Where they disagree on a pattern, `Settings.fileSystem` wins.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier

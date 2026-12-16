@@ -21,6 +21,8 @@ import com.google.common.collect.ImmutableSet;
 import org.apache.tools.ant.DirectoryScanner;
 import org.gradle.BuildAdapter;
 import org.gradle.api.initialization.Settings;
+import org.gradle.api.initialization.files.FileSystemSettings;
+import org.gradle.api.provider.SetProperty;
 import org.gradle.initialization.RootBuildLifecycleListener;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.event.AnonymousListenerBroadcast;
@@ -51,14 +53,21 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
     private ImmutableSet<String> lastObservedDirectoryScannerState = GradleDefaultExcludes.DEFAULT_EXCLUDES_SET;
 
     /**
-     * Accumulated additions across every settings script seen this session. Each Settings has its
-     * own {@code fileSystemDefaultExcludes} property; the historical DirectoryScanner-based path
-     * was process-global, so each script's contribution stacked. Preserve that behavior by
-     * tracking each script's additions and removals and recomputing the resolved set as
-     * {@code baseline + additions - removals}.
+     * The changes made through {@link DirectoryScanner}, the deprecated path, in the order the
+     * settings scripts made them. That state is process-global, so a later script can undo what
+     * an earlier one did.
      */
     private final Set<String> accumulatedAdditions = new LinkedHashSet<>();
     private final Set<String> accumulatedRemovals = new LinkedHashSet<>();
+
+    /**
+     * The patterns of {@link FileSystemSettings} of every settings script seen in this build
+     * invocation. Each build has its own settings, and the default excludes are global, so the
+     * patterns of all builds add up. They apply on top of the {@link DirectoryScanner} changes,
+     * and an included pattern wins over the same excluded pattern.
+     */
+    private final Set<String> excludedPatterns = new LinkedHashSet<>();
+    private final Set<String> includedPatterns = new LinkedHashSet<>();
 
     private final AnonymousListenerBroadcast<FileSystemDefaultExcludesListener> broadcast;
 
@@ -77,6 +86,8 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
                 lastObservedDirectoryScannerState = ImmutableSet.copyOf(DirectoryScanner.getDefaultExcludes());
                 accumulatedAdditions.clear();
                 accumulatedRemovals.clear();
+                excludedPatterns.clear();
+                includedPatterns.clear();
                 broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
             }
         });
@@ -85,33 +96,42 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
 
             @Override
             public void settingsEvaluated(@NonNull Settings settings) {
-                Set<String> fromSettings = settings.getFileSystemDefaultExcludes().get();
+                FileSystemSettings fileSystem = settings.getFileSystem();
+                Set<String> excluded = finalValueOf(fileSystem.getExcludedPatterns());
+                Set<String> included = finalValueOf(fileSystem.getIncludedPatterns());
                 ImmutableSet<String> fromAnt = ImmutableSet.copyOf(DirectoryScanner.getDefaultExcludes());
 
-                boolean settingsCustomized = !fromSettings.equals(GradleDefaultExcludes.DEFAULT_EXCLUDES_SET);
                 // Compare against what we last wrote/observed, not against the original baseline:
                 // otherwise our own mirror writes from a previous settings.gradle would look like
                 // user-side Ant mutations and trigger false-positive deprecations.
-                boolean antMutatedByUser = !fromAnt.equals(lastObservedDirectoryScannerState);
-
-                if (settingsCustomized) {
-                    if (antMutatedByUser) {
-                        warnAntMutationIgnored();
-                    }
-                    accumulateDelta(GradleDefaultExcludes.DEFAULT_EXCLUDES_SET, fromSettings);
-                } else if (antMutatedByUser) {
+                // The change may come from an init script or another build, so it counts even
+                // if these settings use the new API.
+                if (!fromAnt.equals(lastObservedDirectoryScannerState)) {
                     warnAntMutationDeprecated();
                     accumulateDelta(lastObservedDirectoryScannerState, fromAnt);
                 }
+                excludedPatterns.addAll(excluded);
+                includedPatterns.addAll(included);
 
                 Set<String> resolved = new LinkedHashSet<>(GradleDefaultExcludes.DEFAULT_EXCLUDES);
                 resolved.addAll(accumulatedAdditions);
                 resolved.removeAll(accumulatedRemovals);
+                resolved.addAll(excludedPatterns);
+                resolved.removeAll(includedPatterns);
 
                 syncDirectoryScanner(resolved);
                 applyDefaultExcludes(resolved);
             }
         });
+    }
+
+    /**
+     * Reads the property and locks it, so that a later change fails.
+     */
+    private static Set<String> finalValueOf(SetProperty<String> property) {
+        property.finalizeValue();
+        property.disallowChanges();
+        return property.get();
     }
 
     private void applyDefaultExcludes(Set<String> resolved) {
@@ -133,6 +153,8 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
         // call (which is unusual after this point but defensible) stacks correctly on top.
         accumulatedAdditions.clear();
         accumulatedRemovals.clear();
+        excludedPatterns.clear();
+        includedPatterns.clear();
         accumulateDelta(GradleDefaultExcludes.DEFAULT_EXCLUDES_SET, excludes);
 
         applyDefaultExcludes(excludes);
@@ -140,9 +162,8 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
 
     /**
      * Records the diff between {@code before} and {@code after} into the running accumulators.
-     * A pattern that a script adds cancels an earlier removal of it, and a pattern that a script
-     * removes cancels an earlier addition of it. A pattern that a script leaves alone changes
-     * nothing, so the removals of earlier scripts stay in effect.
+     * A pattern that was added cancels an earlier removal of it, and a pattern that was removed
+     * cancels an earlier addition of it.
      */
     private void accumulateDelta(Set<String> before, Set<String> after) {
         for (String e : after) {
@@ -172,18 +193,8 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
 
     private static void warnAntMutationDeprecated() {
         DeprecationLogger.deprecateAction("Mutating org.apache.tools.ant.DirectoryScanner default excludes")
-            .withAdvice("Use settings.fileSystemDefaultExcludes in settings.gradle(.kts) instead. " +
-                "For example: fileSystemDefaultExcludes.add(\"**/node_modules\").")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "directoryscanner_default_excludes_deprecation")
-            .nagUser();
-    }
-
-    private static void warnAntMutationIgnored() {
-        DeprecationLogger.deprecateAction("Configuring file-system default excludes via both " +
-                "org.apache.tools.ant.DirectoryScanner and settings.fileSystemDefaultExcludes")
-            .withAdvice("settings.fileSystemDefaultExcludes takes precedence; the DirectoryScanner mutation is ignored. " +
-                "Remove the DirectoryScanner calls from your settings script.")
+            .withAdvice("Use settings.fileSystem in settings.gradle(.kts) instead. " +
+                "For example: fileSystem.excludedPatterns.add(\"**/node_modules\").")
             .willBeRemovedInGradle10()
             .withUpgradeGuideSection(9, "directoryscanner_default_excludes_deprecation")
             .nagUser();

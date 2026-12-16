@@ -127,18 +127,18 @@ class DefaultExcludesFixture {
 
         /**
          * Snippet to be inserted into a settings.gradle(.kts) file to register an additional default exclude.
-         * Uses the modern Settings.fileSystemDefaultExcludes API.
+         * Uses the Settings.fileSystem API.
          */
         static String addDefaultExcludeForSettings(String excludedFileName) {
             """
-            fileSystemDefaultExcludes.add("**/${excludedFileName}")
+            fileSystem.excludedPatterns.add("**/${excludedFileName}")
             """
         }
 
         /**
          * Snippet to be inserted into a build.gradle(.kts) file to register an additional default exclude.
          * Uses the deprecated org.apache.tools.ant.DirectoryScanner static-state API because there is no
-         * project-scoped equivalent of Settings.fileSystemDefaultExcludes. This snippet still works during
+         * project-scoped equivalent of Settings.fileSystem. This snippet still works during
          * the deprecation cycle for the few tests that need to exercise this build-script path.
          */
         static String addDefaultExcludeForBuildScript(String excludedFileName) {

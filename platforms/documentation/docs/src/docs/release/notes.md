@@ -255,7 +255,7 @@ See the [Rich console](userguide/command_line_interface.html#sec:rich_console) s
 ### Build authoring improvements
 Gradle provides [rich APIs](userguide/getting_started_dev.html) for build engineers and plugin authors, enabling the creation of custom, reusable build logic and better maintainability.
 
-#### `Settings.fileSystemDefaultExcludes` for configuring default file-system excludes
+#### `Settings.fileSystem` for configuring default file-system excludes
 
 Gradle's [file operations](userguide/working_with_files.html#sec:file_trees) (copy, archive, file collections) automatically exclude common version-control directories and OS metadata files.
 
@@ -263,13 +263,13 @@ Previously, customizing these patterns required importing and mutating [`org.apa
 This coupling — a process-global, static-mutable API — has been a long-standing source of bugs and complexity: keeping it working with the configuration cache and file-system watching required
 dedicated plumbing.
 
-Gradle now provides a [`fileSystemDefaultExcludes`](javadoc/org/gradle/api/initialization/Settings.html#getFileSystemDefaultExcludes()) property on [`Settings`](javadoc/org/gradle/api/initialization/Settings.html), giving build authors a safe and idiomatic way to configure these patterns:
+Gradle now provides [`fileSystem`](javadoc/org/gradle/api/initialization/Settings.html#getFileSystem()) on [`Settings`](javadoc/org/gradle/api/initialization/Settings.html), giving build authors a safe and idiomatic way to configure these patterns:
 
 ```kotlin
 // settings.gradle.kts
-fileSystemDefaultExcludes {
-    add("**/node_modules")       // add a custom exclude
-    remove("**/.gitignore")      // remove a built-in exclude
+fileSystem {
+    excludedPatterns.add("**/node_modules")  // exclude more files by default
+    includedPatterns.add("**/.gitignore")    // switch off a built-in exclude
 }
 ```
 

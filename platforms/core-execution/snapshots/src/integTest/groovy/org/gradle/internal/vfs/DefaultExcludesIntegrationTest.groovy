@@ -27,16 +27,8 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
     private static final DIRECTORY_SCANNER_DEPRECATION =
         "Mutating org.apache.tools.ant.DirectoryScanner default excludes has been deprecated. " +
         "This is scheduled to be removed in Gradle 10. " +
-        "Use settings.fileSystemDefaultExcludes in settings.gradle(.kts) instead. " +
-        "For example: fileSystemDefaultExcludes.add(\"**/node_modules\"). " +
-        "Consult the upgrading guide for further information: " +
-        "https://docs.gradle.org/current/userguide/upgrading_version_9.html#directoryscanner_default_excludes_deprecation"
-    private static final DIRECTORY_SCANNER_AND_SETTINGS_DEPRECATION =
-        "Configuring file-system default excludes via both " +
-        "org.apache.tools.ant.DirectoryScanner and settings.fileSystemDefaultExcludes has been deprecated. " +
-        "This is scheduled to be removed in Gradle 10. " +
-        "settings.fileSystemDefaultExcludes takes precedence; the DirectoryScanner mutation is ignored. " +
-        "Remove the DirectoryScanner calls from your settings script. " +
+        "Use settings.fileSystem in settings.gradle(.kts) instead. " +
+        "For example: fileSystem.excludedPatterns.add(\"**/node_modules\"). " +
         "Consult the upgrading guide for further information: " +
         "https://docs.gradle.org/current/userguide/upgrading_version_9.html#directoryscanner_default_excludes_deprecation"
     private static final DEFAULT_EXCLUDES = [
@@ -195,9 +187,9 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         executedAndNotSkipped(":copyTask")
     }
 
-    def "default excludes defined via settings.fileSystemDefaultExcludes are used"() {
+    def "patterns excluded via settings.fileSystem are used"() {
         settingsFile << """
-            fileSystemDefaultExcludes.add('**/${EXCLUDED_FILE_NAME}')
+            fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
         """
 
         when:
@@ -213,7 +205,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         skipped(":copyTask")
     }
 
-    def "adding an exclude keeps the built-in default excludes (#description)"() {
+    def "excluding a pattern keeps the built-in default excludes (#description)"() {
         file("input/.gitignore") << "some content"
 
         settingsFile << configuration
@@ -226,24 +218,25 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         !file("build/output/.gitignore").exists()
 
         where:
-        description              | configuration
-        "property"               | "fileSystemDefaultExcludes.add('**/${EXCLUDED_FILE_NAME}')"
-        "block"                  | "fileSystemDefaultExcludes { add('**/${EXCLUDED_FILE_NAME}') }"
-        "block, add then remove" | "fileSystemDefaultExcludes { add('**/${EXCLUDED_FILE_NAME}'); remove('**/.gitattributes') }"
-        "block, remove then add" | "fileSystemDefaultExcludes { remove('**/.gitattributes'); add('**/${EXCLUDED_FILE_NAME}') }"
+        description                   | configuration
+        "getter"                      | "fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')"
+        "block"                       | "fileSystem { excludedPatterns.add('**/${EXCLUDED_FILE_NAME}') }"
+        "block, set"                  | "fileSystem { excludedPatterns = ['**/${EXCLUDED_FILE_NAME}'] }"
+        "block, with another include" | "fileSystem { excludedPatterns.add('**/${EXCLUDED_FILE_NAME}'); includedPatterns.add('**/.gitattributes') }"
     }
 
-    def "a removal in the root settings survives an unrelated removal in buildSrc settings"() {
+    def "included patterns of the root settings and of the buildSrc settings add up"() {
         file("input/.gitignore") << "some content"
+        file("input/.gitattributes") << "some content"
 
         settingsFile << """
-            fileSystemDefaultExcludes {
-                remove('**/.gitignore')
+            fileSystem {
+                includedPatterns.add('**/.gitignore')
             }
         """
         file("buildSrc/settings.gradle") << """
-            fileSystemDefaultExcludes {
-                remove('**/.gitattributes')
+            fileSystem {
+                includedPatterns.add('**/.gitattributes')
             }
         """
         file("buildSrc/build.gradle") << ""
@@ -253,15 +246,16 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         then:
         executedAndNotSkipped(":copyTask")
         file("build/output/.gitignore").exists()
+        file("build/output/.gitattributes").exists()
     }
 
-    def "settings.fileSystemDefaultExcludes can remove a built-in default exclude"() {
+    def "an included pattern switches off a built-in default exclude"() {
         def defaultExclude = '.gitignore'
         def defaultExcludeFile = file("input/$defaultExclude")
         defaultExcludeFile << "some content"
 
         settingsFile << """
-            fileSystemDefaultExcludes.set(fileSystemDefaultExcludes.get() - '**/${defaultExclude}')
+            fileSystem.includedPatterns.add('**/${defaultExclude}')
         """
 
         when:
@@ -277,14 +271,14 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         executedAndNotSkipped(":copyTask")
     }
 
-    def "fileSystemDefaultExcludes block supports add and remove"() {
+    def "fileSystem block supports excluded and included patterns"() {
         def defaultExclude = '.gitignore'
         file("input/$defaultExclude") << "some content"
 
         settingsFile << """
-            fileSystemDefaultExcludes {
-                add('**/${EXCLUDED_FILE_NAME}')
-                remove('**/${defaultExclude}')
+            fileSystem {
+                excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+                includedPatterns.add('**/${defaultExclude}')
             }
         """
 
@@ -292,17 +286,17 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
-        !copyOfExcludedFile.exists()                 // added exclude applied
-        file("build/output/$defaultExclude").exists() // built-in exclude removed
+        !copyOfExcludedFile.exists()                 // excluded pattern applied
+        file("build/output/$defaultExclude").exists() // built-in exclude switched off
     }
 
-    def "fileSystemDefaultExcludes block can remove multiple built-in excludes at once"() {
+    def "fileSystem block can include multiple built-in excludes at once"() {
         file("input/.gitignore") << "i"
         file("input/.gitattributes") << "a"
 
         settingsFile << """
-            fileSystemDefaultExcludes {
-                remove('**/.gitignore', '**/.gitattributes')
+            fileSystem {
+                includedPatterns.addAll('**/.gitignore', '**/.gitattributes')
             }
         """
 
@@ -314,14 +308,11 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         file("build/output/.gitattributes").exists()
     }
 
-    def "fileSystemDefaultExcludes block can clear all default excludes"() {
-        given:
-        file("input/.gitignore") << "ignored"
-        file("input/.git/config") << "gitdir"
-
+    def "an included pattern wins over the same excluded pattern"() {
         settingsFile << """
-            fileSystemDefaultExcludes {
-                clear()
+            fileSystem {
+                includedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+                excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
             }
         """
 
@@ -329,39 +320,20 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
-        file("build/output/.gitignore").exists()
-        file("build/output/.git/config").exists()
+        copyOfExcludedFile.exists()
     }
 
-    def "settings.fileSystemDefaultExcludes can clear all built-in default excludes"() {
-        // The andstatus 'include everything' use case: previously required wiping the Ant
-        // DirectoryScanner and adding a dummy entry; fileSystemDefaultExcludes.empty() now does it directly.
-        given:
-        file("input/.gitignore") << "ignored"
-        file("input/.git/config") << "gitdir"
-
+    def "the patterns cannot be changed after the settings have been evaluated"() {
         settingsFile << """
-            fileSystemDefaultExcludes.empty()
+            gradle.projectsLoaded {
+                settings.fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+            }
         """
 
         when:
-        run "copyTask"
+        fails "copyTask"
         then:
-        executedAndNotSkipped(":copyTask")
-        file("build/output/.gitignore").exists()
-        file("build/output/.git/config").exists()
-
-        when: "nothing changes, the empty set is stable across builds (incl. a configuration-cache hit)"
-        run "copyTask"
-        then:
-        skipped(":copyTask")
-
-        when: "a now-included file changes, the task re-runs"
-        file("input/.gitignore").text = "changed"
-        run "copyTask"
-        then:
-        executedAndNotSkipped(":copyTask")
-        file("build/output/.gitignore").text == "changed"
+        failure.assertHasDescription("The value for property 'fileSystem.excludedPatterns' is final and cannot be changed any further.")
     }
 
     def "legacy DirectoryScanner mutation can clear all default excludes (deprecated)"() {
@@ -396,21 +368,53 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         file("build/output/.gitignore").text == "changed"
     }
 
-    def "settings.fileSystemDefaultExcludes wins when both APIs configure the defaults"() {
-        // The new Settings API takes precedence; mutations to the legacy DirectoryScanner static state are ignored.
+    def "both APIs apply when a settings script uses both"() {
         settingsFile << """
             ${DirectoryScanner.name}.addDefaultExclude('**/legacy-excluded.txt')
-            fileSystemDefaultExcludes.add('**/${EXCLUDED_FILE_NAME}')
+            fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
         """
         file('input/legacy-excluded.txt').text = "from legacy API"
 
         when:
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_AND_SETTINGS_DEPRECATION)
+        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
-        !copyOfExcludedFile.exists() // new API exclude applied
-        outputDir.file('legacy-excluded.txt').exists() // legacy mutation ignored
+        !copyOfExcludedFile.exists()
+        !outputDir.file('legacy-excluded.txt').exists()
+    }
+
+    def "a DirectoryScanner change in an init script applies when an included build uses settings.fileSystem"() {
+        initScriptFile "init.gradle", """
+            ${DirectoryScanner.name}.addDefaultExclude('**/legacy-excluded.txt')
+        """
+        file('input/legacy-excluded.txt').text = "from legacy API"
+        settingsFile.text = """
+            pluginManagement {
+                includeBuild("build-logic")
+            }
+            plugins {
+                id("my-settings")
+            }
+        """
+        settingsFile "build-logic/settings.gradle", """
+            fileSystem.excludedPatterns.add('**/${EXCLUDED_FILE_NAME}')
+        """
+        buildFile "build-logic/build.gradle", """
+            plugins {
+                id("groovy-gradle-plugin")
+            }
+        """
+        groovyFile "build-logic/src/main/groovy/my-settings.settings.gradle", ""
+
+        when:
+        executer.usingInitScript(file("init.gradle"))
+        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
+        run "copyTask"
+        then:
+        executedAndNotSkipped(":copyTask")
+        !copyOfExcludedFile.exists()
+        !outputDir.file('legacy-excluded.txt').exists()
     }
 
     private static String addDefaultExclude(String excludedFileName = EXCLUDED_FILE_NAME) {
