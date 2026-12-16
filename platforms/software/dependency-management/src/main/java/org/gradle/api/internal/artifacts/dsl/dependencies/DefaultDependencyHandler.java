@@ -260,11 +260,6 @@ public abstract class DefaultDependencyHandler implements DependencyHandlerInter
     }
 
     @Override
-    public void constraints(Action<? super DependencyConstraintHandler> configureAction) {
-        configureAction.execute(dependencyConstraintHandler);
-    }
-
-    @Override
     public DependencyConstraintHandler getConstraints() {
         return dependencyConstraintHandler;
     }
