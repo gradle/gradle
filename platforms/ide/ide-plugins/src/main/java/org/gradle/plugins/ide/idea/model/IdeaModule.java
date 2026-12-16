@@ -98,6 +98,7 @@ import java.util.Set;
  *   }
  * }
  * </pre>
+ * @since 1.0
  */
 public abstract class IdeaModule {
 
