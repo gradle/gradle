@@ -564,9 +564,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      * @param action configure action
      * @since 4.4
      */
-    public void testLogging(Action<? super TestLoggingContainer> action) {
-        action.execute(testLogging);
-    }
+    public abstract void testLogging(Action<? super TestLoggingContainer> action);
 
     /**
      * Execute tests.
