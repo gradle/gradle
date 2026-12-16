@@ -314,9 +314,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      *
      * @since 8.11
      */
-    public void forkOptions(Action<? super ScalaForkOptions> action) {
-        action.execute(forkOptions);
-    }
+    public abstract void forkOptions(Action<? super ScalaForkOptions> action);
 
     /**
      * Options for incremental compilation of Scala code.
@@ -332,9 +330,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      *
      * @since 8.11
      */
-    public void incrementalOptions(Action<? super IncrementalCompileOptions> action) {
-        action.execute(incrementalOptions);
-    }
+    public abstract void incrementalOptions(Action<? super IncrementalCompileOptions> action);
 
     /**
      * Keeps Scala compiler daemon alive across builds for faster build times

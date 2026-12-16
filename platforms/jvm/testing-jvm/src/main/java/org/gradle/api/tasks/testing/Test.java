@@ -1362,9 +1362,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * @param action configuration of the test filter
      * @since 1.12
      */
-    public void filter(Action<TestFilter> action) {
-        action.execute(getFilter());
-    }
+    public abstract void filter(Action<TestFilter> action);
 
     /**
      * Sets the testExecuter property.

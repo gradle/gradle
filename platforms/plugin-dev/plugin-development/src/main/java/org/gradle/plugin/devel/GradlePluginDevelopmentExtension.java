@@ -155,9 +155,7 @@ public abstract class GradlePluginDevelopmentExtension {
      * @param action the configuration action to invoke on the plugins
      * @since 2.14
      */
-    public void plugins(Action<? super NamedDomainObjectContainer<PluginDeclaration>> action) {
-        action.execute(getPlugins());
-    }
+    public abstract void plugins(Action<? super NamedDomainObjectContainer<PluginDeclaration>> action);
 
     /**
      * Whether the plugin should automatically configure the publications for the plugins.
