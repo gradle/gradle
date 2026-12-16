@@ -502,6 +502,43 @@ See <<validation_problems.adoc#incorrect_use_of_file_annotation,Incorrect use of
 
 If the warning comes from a third-party plugin, such as the Kotlin Gradle Plugin, update the plugin once a fixed version is available, or report the problem to its authors.
 
+[[directoryscanner_default_excludes_deprecation]]
+==== Deprecation of configuring default file-system excludes via Ant's `DirectoryScanner`
+
+Configuring Gradle's default file-system exclude patterns by mutating `org.apache.tools.ant.DirectoryScanner` (for example, calling `DirectoryScanner.addDefaultExclude(...)` or `DirectoryScanner.removeDefaultExclude(...)` from `settings.gradle(.kts)`) is now deprecated.
+This state is shared by the whole process, and changing it has caused build failures (see issues link:https://github.com/gradle/gradle/issues/26600[#26600], link:https://github.com/gradle/gradle/issues/27225[#27225], link:https://github.com/gradle/gradle/issues/28802[#28802]).
+
+Use the new `Settings.fileSystem` instead.
+Replace `DirectoryScanner.addDefaultExclude(pattern)` with `excludedPatterns.add(pattern)`, and `DirectoryScanner.removeDefaultExclude(pattern)` with `includedPatterns.add(pattern)`:
+
+=====
+[.multi-language-sample]
+======
+.settings.gradle.kts
+[source,kotlin]
+----
+fileSystem {
+    excludedPatterns.add("**/node_modules/**")
+    includedPatterns.add("**/.gitignore")
+}
+----
+======
+[.multi-language-sample]
+======
+.settings.gradle
+[source,groovy]
+----
+fileSystem {
+    excludedPatterns.add("**/node_modules/**")
+    includedPatterns.add("**/.gitignore")
+}
+----
+======
+=====
+
+If a build uses both APIs, both apply.
+Where they disagree on a pattern, `Settings.fileSystem` wins.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 
