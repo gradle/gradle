@@ -358,7 +358,19 @@ The warning appears only when `validatePlugins` runs, not when it is up to date 
 
 This affects plugin builds that do not apply a publishing plugin, such as most `buildSrc` and included builds, and plugin builds that set `enableStricterValidation = false`.
 
-To find the problems, enable stricter validation and run `validatePlugins`:
+To list all problems, rerun `validatePlugins` with all warnings shown:
+
+[source,bash]
+----
+$ ./gradlew validatePlugins --rerun --warning-mode=all
+----
+
+Then fix each problem:
+
+* Annotate file inputs with `@PathSensitive`, `@Classpath` or `@CompileClasspath`.
+* Annotate tasks with `@CacheableTask`, `@DisableCachingByDefault(because = "...")` or `@UntrackedTask(because = "...")`, and artifact transforms with `@CacheableTransform` or `@DisableCachingByDefault(because = "...")`.
+
+To fail on new problems before Gradle 10, enable stricter validation:
 
 .build.gradle.kts
 [source,kotlin]
@@ -367,11 +379,6 @@ tasks.validatePlugins {
     enableStricterValidation = true
 }
 ----
-
-Then fix each problem:
-
-* Annotate file inputs with `@PathSensitive`, `@Classpath` or `@CompileClasspath`.
-* Annotate tasks with `@CacheableTask`, `@DisableCachingByDefault(because = "...")` or `@UntrackedTask(because = "...")`, and artifact transforms with `@CacheableTransform` or `@DisableCachingByDefault(because = "...")`.
 
 If you cannot fix the problems yet, set `ignoreFailures = true` on the `validatePlugins` task.
 The task then logs all validation problems, including these, instead of failing.

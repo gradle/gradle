@@ -134,6 +134,7 @@ For example, <<#missing_normalization_annotation,`missing_normalization_annotati
 See <<#disable_caching_by_default,`disable_caching_by_default`>>.
 
 When stricter validation is disabled, `validatePlugins` still detects these two problems and emits a deprecation warning for each one.
+If `ignoreFailures` is `true`, it logs them with the other problems and emits no deprecation warning.
 In Gradle 10, they will be errors in every plugin build.
 See the <<upgrading_version_9.adoc#deprecated_plugin_validation_without_stricter_checks,upgrade guide>>.
 
@@ -169,6 +170,7 @@ Fix it by adding one of:
 * link:{javadocPath}/org/gradle/api/tasks/CompileClasspath.html[`@CompileClasspath`]
 
 Under <<#stricter_validation,stricter validation>>, this check runs on non-cacheable work too.
+Otherwise, `validatePlugins` emits a deprecation warning for such work.
 
 [[value_not_set]]
 === Required value isn't set
@@ -526,7 +528,7 @@ For example, add it to your plugin's `classpath` or `buildscript` classpath.
 === Missing reason for not caching
 
 A task or artifact transform has not been marked cacheable, and there is no explicit statement of _why_ it is not cacheable.
-Gradle reports this only under <<#stricter_validation,stricter validation>>.
+Gradle reports this as an error under <<#stricter_validation,stricter validation>>, and as a deprecation warning otherwise.
 
 The intent is to force plugin authors to be explicit about caching, so consumers know whether the omission was a deliberate design decision or an oversight.
 
