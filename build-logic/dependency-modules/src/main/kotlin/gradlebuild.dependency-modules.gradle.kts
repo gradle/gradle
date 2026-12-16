@@ -99,6 +99,10 @@ dependencies {
             all<GroovyTargetJvmVersionRule>()
         }
 
+        if (bundleGroovyMajor >= 6) {
+            withModule<GroovyCallsiteDependencyRule>("org.apache.groovy:groovy")
+        }
+
         // The libraries of the XDL toolkit in lib/, each as its multiplatform root module and as the -jvm module that
         // the root's metadata points its JVM variants to
         listOf("xdl-conventions", "xdl-data", "xdl-defaults", "xdl-eval", "xdl-schema", "xdl-text").forEach { library ->
@@ -308,12 +312,12 @@ abstract class RemoveAwsSdkAnnotationsRule : ComponentMetadataRule {
 /**
  * Lowers the JVM version Groovy publishes so that Java 8 consumers can resolve it.
  *
- * Groovy 5 is built for Java 11, but Gradle's client and worker code targets Java 8, so
- * nothing in Groovy 5 matches their compile classpath. This is only safe because it applies
- * to the `-DbundleGroovyMajor=5` coverage build, which runs on Java 17+, and because no
- * distribution module has `src/main/groovy` - so no Java 8 module ever forks `groovyc` onto
- * a JDK 8 launcher. The Java 8 jars it produces link against classes that cannot load on
- * Java 8.
+ * Groovy 5 is built for Java 11 and Groovy 6 is built for Java 17, but Gradle's client and
+ * worker code targets Java 8, so nothing in Groovy 5+ matches their compile classpath. This is
+ * only safe because it applies to the `-DbundleGroovyMajor=5` / `6` coverage builds, which run
+ * on Java 17+, and because no distribution module has `src/main/groovy` - so no Java 8 module
+ * ever forks `groovyc` onto a JDK 8 launcher. The Java 8 jars it produces link against classes
+ * that cannot load on Java 8.
  */
 abstract class GroovyTargetJvmVersionRule : ComponentMetadataRule {
     override fun execute(context: ComponentMetadataContext) {
@@ -323,6 +327,28 @@ abstract class GroovyTargetJvmVersionRule : ComponentMetadataRule {
         context.details.allVariants {
             attributes {
                 attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 8)
+            }
+        }
+    }
+}
+
+
+/**
+ * Groovy 6 moved classic call-site bytecode classes (`org.codehaus.groovy.runtime.callsite.*`)
+ * into the optional `org.apache.groovy:groovy-callsite` module (GROOVY-11158). Gradle's
+ * classpath instrumentation still references those classes to instrument classic call-site
+ * Groovy bytecode from plugins compiled against earlier Groovy versions.
+ */
+abstract class GroovyCallsiteDependencyRule : ComponentMetadataRule {
+    override fun execute(context: ComponentMetadataContext) {
+        val groovyVersion = context.details.id.version
+        val major = groovyVersion.substringBefore('.').toIntOrNull() ?: return
+        if (major < 6) {
+            return
+        }
+        context.details.allVariants {
+            withDependencies {
+                add("org.apache.groovy:groovy-callsite:$groovyVersion")
             }
         }
     }
