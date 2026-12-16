@@ -23,6 +23,14 @@ import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.util.internal.TextUtil;
 import org.jspecify.annotations.Nullable;
 
+/**
+ * A capability with the coordinates of a project, read when it is queried.
+ *
+ * @deprecated Gradle no longer uses this class. It is kept since it is still referenced by third-party plugins.
+ * Use {@link org.gradle.api.artifacts.ConfigurationPublications#capability(Object)} or
+ * {@link org.gradle.api.artifacts.ModuleDependencyCapabilitiesHandler} instead.
+ */
+@Deprecated
 public class ProjectDerivedCapability implements CapabilityInternal {
 
     private final Project project;

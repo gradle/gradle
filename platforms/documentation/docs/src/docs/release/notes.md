@@ -276,6 +276,60 @@ gradle.settingsEvaluated {
 
 See the [`settingsEvaluated`](userguide/build_lifecycle.html#settings_evaluated) section in the Gradle User Manual for more details.
 
+#### Inspect the requested capabilities of a dependency
+
+A consumer requests capabilities from a dependency with [`requireFeature`](javadoc/org/gradle/api/artifacts/ModuleDependencyCapabilitiesHandler.html#requireFeature(java.lang.String)), `requireCapability`, or wrapper APIs such as `testFixtures(project(":lib"))`.
+`ModuleDependency.getCapabilitySelectors()` and `ComponentSelector.getCapabilitySelectors()` return these requests as `CapabilitySelector` instances.
+
+The new [`FeatureCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/FeatureCapabilitySelector.html) and [`ModuleCapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/ModuleCapabilitySelector.html) types tell you which kind of request each one is:
+
+```kotlin
+configurations.implementation.get().dependencies.forEach { dependency ->
+    (dependency as? ModuleDependency)?.capabilitySelectors?.forEach { selector ->
+        when (selector) {
+            is FeatureCapabilitySelector -> println("feature ${selector.featureName}")
+            is ModuleCapabilitySelector -> println("capability ${selector.group}:${selector.name}")
+        }
+    }
+}
+```
+
+A `CapabilitySelector` can now also be used as a task input.
+
+See the [`CapabilitySelector`](javadoc/org/gradle/api/artifacts/capability/CapabilitySelector.html) API documentation for more details.
+
+#### Register a feature with the name that consumers require
+
+A consumer may request a secondary feature of a dependency via [`requireFeature`](javadoc/org/gradle/api/artifacts/ModuleDependencyCapabilitiesHandler.html#requireFeature(java.lang.String)), by specifying that feature by name, like `requireFeature("my-feature")`.
+Before, [`registerFeature`](javadoc/org/gradle/api/plugins/JavaPluginExtension.html#registerFeature(java.lang.String,org.gradle.api.Action)) rejected names with dashes, such as `my-feature`, and converted a name such as `myFeature` to kebab case internally.
+
+In this release, `registerFeature` accepts names in kebab case.
+The producer and the consumer can now use the same name:
+
+```kotlin
+// Producer
+val myFeature by sourceSets.creating
+
+java {
+    registerFeature("my-feature") {
+        usingSourceSet(myFeature)
+    }
+}
+
+// Consumer
+dependencies {
+    implementation(project(":lib")) {
+        capabilities {
+            requireFeature("my-feature")
+        }
+    }
+}
+```
+
+Names in camel case are still accepted by `registerFeature`, and converted to kebab case as before.
+
+See the [Registering features](userguide/how_to_create_feature_variants_of_a_library.html#sec::declare_feature_variants) section in the Gradle User Manual for more details.
+
 #### Substitute a dependency without losing its attributes and capabilities
 
 A [dependency substitution](userguide/resolution_rules.html#sec:dependency-substitution-rules) rule that redirects a dependency with `useTarget` replaces the requested dependency entirely, including its attributes and requested capabilities.

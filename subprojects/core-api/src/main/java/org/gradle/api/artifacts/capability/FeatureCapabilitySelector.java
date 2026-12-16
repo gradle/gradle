@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-package org.gradle.api.internal.artifacts.capability;
+package org.gradle.api.artifacts.capability;
 
-import org.gradle.api.artifacts.capability.CapabilitySelector;
+import org.gradle.api.Incubating;
 
 /**
  * A capability selector that dynamically derives the capability
@@ -27,15 +27,17 @@ import org.gradle.api.artifacts.capability.CapabilitySelector;
  * is attached to a component selector that resolves to a component with module coordinates
  * 'group:name:version', the resolved capability will be 'group:name-test-fixtures:version'.
  *
- * TODO: Make this public eventually. This was made private while we are
- *       still determining the best way to model these selectors.
+ * @since 9.10.0
  */
+@Incubating
 public interface FeatureCapabilitySelector extends CapabilitySelector {
 
     /**
      * The name of the feature to select.
      *
      * @return The feature name
+     *
+     * @since 9.10.0
      */
     String getFeatureName();
 
