@@ -261,8 +261,11 @@ public class DependencyGraphBuilder {
         }
 
         // If no current selection for module, just use the candidate.
-        if (currentSelection == null) {
+        if (currentSelection == null && module.getSelected() != null) {
             // This is the first time we've seen the module, so register with conflict resolver.
+            // Selection may have been deferred (e.g. a constraint on this module is about to be
+            // linked), in which case there is no selection yet and the module must not be
+            // registered as a conflict candidate until a later selection actually happens.
             resolveState.getModuleConflictHandler().registerCandidate(module);
         }
     }
