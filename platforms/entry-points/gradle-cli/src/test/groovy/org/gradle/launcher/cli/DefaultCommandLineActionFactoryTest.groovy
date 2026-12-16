@@ -41,6 +41,7 @@ import org.gradle.test.preconditions.FileSystemTestPreconditions
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.internal.DefaultGradleVersion
 import org.gradle.util.internal.KotlinDslVersion
+import org.gradle.util.internal.XdlVersion
 import org.gradle.util.internal.RedirectStdOutAndErr
 import org.junit.Rule
 import spock.lang.Specification
@@ -285,6 +286,7 @@ class DefaultCommandLineActionFactoryTest extends Specification {
             "Build time:    $version.buildTimestamp",
             "Revision:      $version.gitRevision",
             "",
+            "XDL:           ${XdlVersion.current().xdlVersion}",
             "Kotlin:        ${KotlinDslVersion.current().kotlinVersion}",
             "Groovy:        $GroovySystem.version",
             "Ant:           $Main.antVersion",

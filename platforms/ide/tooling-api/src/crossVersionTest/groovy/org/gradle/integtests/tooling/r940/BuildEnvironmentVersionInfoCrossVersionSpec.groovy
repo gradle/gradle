@@ -21,6 +21,7 @@ import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
 import org.gradle.integtests.tooling.fixture.ToolingApiVersion
 import org.gradle.tooling.model.UnsupportedMethodException
 import org.gradle.tooling.model.build.BuildEnvironment
+import org.gradle.util.GradleVersion
 
 @ToolingApiVersion(">=9.4.0")
 @TargetGradleVersion(">=9.4.0")
@@ -46,23 +47,45 @@ class BuildEnvironmentVersionInfoCrossVersionSpec extends ToolingApiSpecificatio
         then:
         // line-by-line comparison to avoid very complex multi-line regex and get better reporting on failure
         def content = versionInfo.readLines()
-        verifyAll {
-            content.size() == 15
-            content[0] ==   ''
-            content[1] ==   '------------------------------------------------------------'
-            content[2] ==~  'Gradle .*'
-            content[3] ==   '------------------------------------------------------------'
-            content[4] ==   ''
-            content[5] ==~  'Build time:    .*'
-            content[6] ==~  'Revision:      [a-f0-9]+'
-            content[7] ==   ''
-            content[8] ==~  'Kotlin:        .*'
-            content[9] ==~  'Groovy:        .*'
-            content[10] ==~ 'Ant:           .*'
-            content[11] ==~ 'Launcher JVM:  .*'
-            content[12] ==~ 'Daemon JVM:    .*'
-            content[13] ==~ 'OS:            .*'
-            content[14] ==  ''
+        if (targetSupportsXdl) {
+            verifyAll {
+                content.size() == 16
+                content[0] ==   ''
+                content[1] ==   '------------------------------------------------------------'
+                content[2] ==~  'Gradle .*'
+                content[3] ==   '------------------------------------------------------------'
+                content[4] ==   ''
+                content[5] ==~  'Build time:    .*'
+                content[6] ==~  'Revision:      [a-f0-9]+'
+                content[7] ==   ''
+                content[8] ==~  'XDL:           .*'
+                content[9] ==~  'Kotlin:        .*'
+                content[10] ==~ 'Groovy:        .*'
+                content[11] ==~ 'Ant:           .*'
+                content[12] ==~ 'Launcher JVM:  .*'
+                content[13] ==~ 'Daemon JVM:    .*'
+                content[14] ==~ 'OS:            .*'
+                content[15] ==  ''
+            }
+        } else {
+            verifyAll {
+                content.size() == 15
+                content[0] ==   ''
+                content[1] ==   '------------------------------------------------------------'
+                content[2] ==~  'Gradle .*'
+                content[3] ==   '------------------------------------------------------------'
+                content[4] ==   ''
+                content[5] ==~  'Build time:    .*'
+                content[6] ==~  'Revision:      [a-f0-9]+'
+                content[7] ==   ''
+                content[8] ==~  'Kotlin:        .*'
+                content[9] ==~  'Groovy:        .*'
+                content[10] ==~ 'Ant:           .*'
+                content[11] ==~ 'Launcher JVM:  .*'
+                content[12] ==~ 'Daemon JVM:    .*'
+                content[13] ==~ 'OS:            .*'
+                content[14] ==  ''
+            }
         }
     }
 
@@ -74,22 +97,49 @@ class BuildEnvironmentVersionInfoCrossVersionSpec extends ToolingApiSpecificatio
         then:
         // line-by-line comparison to avoid very complex multi-line regex and get better reporting on failure
         def content = versionInfo.readLines()
-        verifyAll {
-            content.size() == 14
-            content[0] ==   ''
-            content[1] ==   '------------------------------------------------------------'
-            content[2] ==~  'Gradle .*'
-            content[3] ==   '------------------------------------------------------------'
-            content[4] ==   ''
-            content[5] ==~  'Build time:    .*'
-            content[6] ==~  'Revision:      [a-f0-9]+'
-            content[7] ==   ''
-            content[8] ==~  'Kotlin:        .*'
-            content[9] ==~  'Groovy:        .*'
-            content[10] ==~ 'Ant:           .*'
-            content[11] ==~ 'Daemon JVM:    .*'
-            content[12] ==~ 'OS:            .*'
-            content[13] ==  ''
+        if (targetSupportsXdl) {
+            verifyAll {
+                content.size() == 15
+                content[0] ==   ''
+                content[1] ==   '------------------------------------------------------------'
+                content[2] ==~  'Gradle .*'
+                content[3] ==   '------------------------------------------------------------'
+                content[4] ==   ''
+                content[5] ==~  'Build time:    .*'
+                content[6] ==~  'Revision:      [a-f0-9]+'
+                content[7] ==   ''
+                content[8] ==~  'XDL:           .*'
+                content[9] ==~  'Kotlin:        .*'
+                content[10] ==~ 'Groovy:        .*'
+                content[11] ==~ 'Ant:           .*'
+                content[12] ==~ 'Daemon JVM:    .*'
+                content[13] ==~ 'OS:            .*'
+                content[14] ==  ''
+            }
+        } else {
+            verifyAll {
+                content.size() == 14
+                content[0] ==   ''
+                content[1] ==   '------------------------------------------------------------'
+                content[2] ==~  'Gradle .*'
+                content[3] ==   '------------------------------------------------------------'
+                content[4] ==   ''
+                content[5] ==~  'Build time:    .*'
+                content[6] ==~  'Revision:      [a-f0-9]+'
+                content[7] ==   ''
+                content[8] ==~  'Kotlin:        .*'
+                content[9] ==~  'Groovy:        .*'
+                content[10] ==~ 'Ant:           .*'
+                content[11] ==~ 'Daemon JVM:    .*'
+                content[12] ==~ 'OS:            .*'
+                content[13] ==  ''
+            }
         }
+    }
+
+    private boolean isTargetSupportsXdl() {
+        // Re-parse the target version string with this test's GradleVersion to avoid comparing
+        // GradleVersion instances loaded by different classloaders across the cross-version boundary.
+        GradleVersion.version(targetDist.version.baseVersion.version) >= GradleVersion.version('9.10.0')
     }
 }

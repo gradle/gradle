@@ -358,6 +358,7 @@ Gradle 9.0.0
 Build time:    2025-07-17 12:48:00 UTC
 Revision:      2db9560bb68c367a265b10516c856c840f9bed8d
 
+XDL:           0.2.0
 Kotlin:        2.2.0
 Groovy:        4.0.28
 Ant:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024
