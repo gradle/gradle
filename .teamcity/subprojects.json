@@ -2,22 +2,8 @@
   {
     "name": "ant",
     "path": "platforms/software/ant",
-    "unitTests": false,
-    "functionalTests": false,
-    "crossVersionTests": false
-  },
-  {
-    "name": "ant-api",
-    "path": "platforms/software/ant-api",
-    "unitTests": false,
-    "functionalTests": false,
-    "crossVersionTests": false
-  },
-  {
-    "name": "ant-impl",
-    "path": "platforms/software/ant-impl",
     "unitTests": true,
-    "functionalTests": true,
+    "functionalTests": false,
     "crossVersionTests": false
   },
   {
@@ -260,7 +246,7 @@
   },
   {
     "name": "cli",
-    "path": "platforms/core-runtime/cli",
+    "path": "platforms/entry-points/cli",
     "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
@@ -708,7 +694,7 @@
   },
   {
     "name": "gradle-cli-main",
-    "path": "platforms/core-runtime/gradle-cli-main",
+    "path": "platforms/entry-points/gradle-cli-main",
     "unitTests": false,
     "functionalTests": false,
     "crossVersionTests": false
@@ -1127,13 +1113,6 @@
     "crossVersionTests": false
   },
   {
-    "name": "model-groovy",
-    "path": "platforms/core-configuration/model-groovy",
-    "unitTests": true,
-    "functionalTests": true,
-    "crossVersionTests": false
-  },
-  {
     "name": "model-reflect",
     "path": "platforms/core-configuration/model-reflect",
     "unitTests": true,
@@ -1270,13 +1249,6 @@
     "name": "plugins-jvm-test-suite",
     "path": "platforms/jvm/plugins-jvm-test-suite",
     "unitTests": false,
-    "functionalTests": true,
-    "crossVersionTests": false
-  },
-  {
-    "name": "plugins-model-native",
-    "path": "platforms/native/plugins-model-native",
-    "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": false
   },
@@ -1709,8 +1681,8 @@
   },
   {
     "name": "tooling-api-provider",
-    "path": "platforms/core-runtime/tooling-api-provider",
-    "unitTests": false,
+    "path": "platforms/entry-points/tooling-api-provider",
+    "unitTests": true,
     "functionalTests": false,
     "crossVersionTests": false
   },
@@ -1803,6 +1775,104 @@
     "path": "platforms/entry-points/wrapper-shared",
     "unitTests": true,
     "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-api",
+    "path": "platforms/dsl/xdl-api",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-benchmark",
+    "path": "platforms/dsl/xdl-benchmark",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-common-ecosystem",
+    "path": "platforms/dsl/xdl-common-ecosystem",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-integ-tests",
+    "path": "platforms/dsl/xdl-integ-tests",
+    "unitTests": false,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-lsp-extension",
+    "path": "platforms/dsl/xdl-lsp-extension",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-plugin-development",
+    "path": "platforms/dsl/xdl-plugin-development",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-plugin-development-plugin",
+    "path": "platforms/dsl/xdl-plugin-development-plugin",
+    "unitTests": false,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-plugins",
+    "path": "platforms/dsl/xdl-plugins",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-provider",
+    "path": "platforms/dsl/xdl-provider",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-runtime",
+    "path": "platforms/dsl/xdl-runtime",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-skills",
+    "path": "platforms/dsl/xdl-skills",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-sync",
+    "path": "platforms/dsl/xdl-sync",
+    "unitTests": true,
+    "functionalTests": true,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-tooling-builders",
+    "path": "platforms/dsl/xdl-tooling-builders",
+    "unitTests": true,
+    "functionalTests": false,
+    "crossVersionTests": false
+  },
+  {
+    "name": "xdl-tooling-models",
+    "path": "platforms/dsl/xdl-tooling-models",
+    "unitTests": false,
+    "functionalTests": false,
     "crossVersionTests": false
   }
 ]

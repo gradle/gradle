@@ -35,7 +35,7 @@ class DefaultProblemTest extends Specification {
 
         expect:
         newProblem.definition.id.name == problem.definition.id.name
-        newProblem.definition.id.displayName == problem.definition.id.displayName
+        newProblem.definition.id.displayNameInternal == problem.definition.id.displayNameInternal
         newProblem.definition.severity == problem.definition.severity
         newProblem.solutions == problem.solutions
         newProblem.additionalData == problem.additionalData

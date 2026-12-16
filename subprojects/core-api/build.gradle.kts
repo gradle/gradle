@@ -7,7 +7,6 @@ description = "Public and internal 'core' Gradle APIs that are required by other
 dependencies {
     compileOnly(libs.jetbrainsAnnotations)
 
-    api(projects.antApi)
     api(projects.baseServices)
     api(projects.buildCacheSpi)
     api(projects.credentialsApi)

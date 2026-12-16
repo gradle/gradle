@@ -34,6 +34,7 @@ import org.gradle.internal.component.external.model.ExternalModuleComponentGraph
 import org.gradle.internal.component.external.model.ModuleComponentArtifactIdentifier;
 import org.gradle.internal.component.external.model.ModuleComponentArtifactMetadata;
 import org.gradle.internal.component.external.model.ModuleComponentFileArtifactIdentifier;
+import org.gradle.internal.component.external.model.UrlBackedArtifactMetadata;
 import org.gradle.internal.component.model.ComponentArtifactMetadata;
 import org.gradle.internal.component.model.ComponentArtifactResolveMetadata;
 import org.gradle.internal.component.model.ComponentOverrideMetadata;
@@ -178,9 +179,19 @@ public class DependencyVerifyingModuleComponentRepository implements ModuleCompo
         }
 
         @Nullable
-        private File maybeFetchArtifactSignatureFile(ModuleSources moduleSources, ModuleComponentArtifactIdentifier artifact, IvyArtifactName ivyArtifactName) {
-            ModuleComponentArtifactIdentifier signatureArtifactId = createSignatureArtifactIdFromIvyArtifactName(artifact.getComponentIdentifier(), ivyArtifactName);
-            SignatureArtifactMetadata signatureArtifactMetadata = new SignatureArtifactMetadata(signatureArtifactId);
+        private File maybeFetchArtifactSignatureFile(ModuleSources moduleSources, ComponentArtifactMetadata artifact, ModuleComponentArtifactIdentifier artifactId) {
+            ModuleComponentArtifactMetadata signatureArtifactMetadata;
+            if (artifact instanceof UrlBackedArtifactMetadata urlArtifact) {
+                // Resolve the signature using the URL instead of rebuilding it from the parsed filename
+                signatureArtifactMetadata = new UrlBackedArtifactMetadata(
+                    urlArtifact.getComponentId(),
+                    urlArtifact.getFileName() + ".asc",
+                    urlArtifact.getRelativeUrl() + ".asc"
+                );
+            } else {
+                ModuleComponentArtifactIdentifier signatureArtifactId = createSignatureArtifactIdFromIvyArtifactName(artifactId.getComponentIdentifier(), artifact.getName());
+                signatureArtifactMetadata = new SignatureArtifactMetadata(signatureArtifactId);
+            }
             return maybeFetchSignatureFile(moduleSources, signatureArtifactMetadata);
         }
 
@@ -190,7 +201,7 @@ public class DependencyVerifyingModuleComponentRepository implements ModuleCompo
         }
 
         @Nullable
-        private File maybeFetchSignatureFile(ModuleSources moduleSources, SignatureArtifactMetadata signatureArtifactMetadata) {
+        private File maybeFetchSignatureFile(ModuleSources moduleSources, ModuleComponentArtifactMetadata signatureArtifactMetadata) {
             if (!verifySignatures) {
                 return null;
             }
@@ -225,7 +236,7 @@ public class DependencyVerifyingModuleComponentRepository implements ModuleCompo
                     ArtifactVerificationOperation.ArtifactKind artifactKind = determineArtifactKind(artifact);
                     if (!(result instanceof SignatureFileDefaultBuildableArtifactResolveResult)) {
                         // signature files are fetched using resolveArtifact, but are checked alongside the main artifact
-                        Factory<File> signatureFileFactory = () -> maybeFetchArtifactSignatureFile(moduleSources, mcai, artifact.getName());
+                        Factory<File> signatureFileFactory = () -> maybeFetchArtifactSignatureFile(moduleSources, artifact, mcai);
                         operation.onArtifact(artifactKind, mcai, result.getResult(), signatureFileFactory, getName(), getId());
                     }
                 }

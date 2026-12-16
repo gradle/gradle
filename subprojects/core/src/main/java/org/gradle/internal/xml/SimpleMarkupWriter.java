@@ -89,7 +89,11 @@ public class SimpleMarkupWriter extends Writer {
         return this;
     }
 
-    private void maybeStartText() throws IOException {
+    /**
+     * Prepares for writing text into the current element, finishing its start tag if needed. No whitespace is added
+     * around the text, even when indenting.
+     */
+    protected void maybeStartText() throws IOException {
         if (context == Context.Outside) {
             throw new IllegalStateException("Cannot write text, as there are no started elements.");
         }
@@ -285,12 +289,21 @@ public class SimpleMarkupWriter extends Writer {
         return this;
     }
 
-    private void writeRaw(char c) throws IOException {
+    protected void writeRaw(char c) throws IOException {
         output.write(c);
     }
 
     protected void writeRaw(String message) throws IOException {
         output.write(message);
+    }
+
+    protected void writeRaw(CharSequence message, int start, int end) throws IOException {
+        if (message instanceof String) {
+            // Avoid copying the range
+            output.write((String) message, start, end - start);
+        } else {
+            output.append(message, start, end);
+        }
     }
 
     private void writeXmlEncoded(char[] message, int offset, int count) throws IOException {

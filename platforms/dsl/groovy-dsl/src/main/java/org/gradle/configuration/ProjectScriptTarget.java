@@ -72,15 +72,6 @@ public class ProjectScriptTarget implements ScriptTarget {
     }
 
     @Override
-    public void addConfiguration(Runnable runnable, boolean deferrable) {
-        if (deferrable) {
-            target.addDeferredConfiguration(runnable);
-        } else {
-            runnable.run();
-        }
-    }
-
-    @Override
     public Permits getPluginsBlockPermits() {
         VersionCatalogsExtension versionCatalogs = target.getExtensions().findByType(VersionCatalogsExtension.class);
         if (versionCatalogs != null) {

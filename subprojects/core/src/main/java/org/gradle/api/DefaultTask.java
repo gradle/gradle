@@ -52,12 +52,6 @@ public abstract class DefaultTask extends org.gradle.api.internal.AbstractTask i
     // AbstractTask as also deprecated in DefaultTask.
 
     @Override
-    @Deprecated
-    public AntBuilder getAnt() {
-        return super.getAnt();
-    }
-
-    @Override
     public Project getProject() {
         return super.getProject();
     }

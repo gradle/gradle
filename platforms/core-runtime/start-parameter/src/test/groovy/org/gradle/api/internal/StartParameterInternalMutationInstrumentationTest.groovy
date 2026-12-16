@@ -142,6 +142,7 @@ class StartParameterInternalMutationInstrumentationTest extends Specification {
     private static final List<String> READS = [
         "equals(Object)",
         "getAllInitScripts()",
+        "getAllInitScripts(Consumer)",
         "getConfigurationCache()",
         "getConfigurationCacheEntriesPerKey()",
         "getConfigurationCacheHeapDumpDir()",

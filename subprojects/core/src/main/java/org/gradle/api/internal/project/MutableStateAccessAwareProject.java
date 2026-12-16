@@ -72,9 +72,7 @@ import org.gradle.internal.accesscontrol.AllowUsingApiForExternalUse;
 import org.gradle.internal.logging.StandardOutputCapture;
 import org.gradle.internal.metaobject.DynamicObject;
 import org.gradle.internal.metaobject.HierarchicalDynamicObject;
-import org.gradle.internal.model.RuleBasedPluginListener;
 import org.gradle.internal.service.ServiceRegistry;
-import org.gradle.model.internal.registry.ModelRegistry;
 import org.gradle.normalization.InputNormalizationHandler;
 import org.gradle.normalization.internal.InputNormalizationHandlerInternal;
 import org.gradle.util.Path;
@@ -319,12 +317,6 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     }
 
     @Override
-    public ProjectInternal bindAllModelRules() {
-        onMutableStateAccess("bindAllModelRules");
-        return delegate.bindAllModelRules();
-    }
-
-    @Override
     public TaskContainerInternal getTasks() {
         onMutableStateAccess("tasks");
         return delegate.getTasks();
@@ -463,11 +455,11 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
         return delegate.hasProperty(propertyName);
     }
 
-    @SuppressWarnings("deprecation")
-    @Override
-    public Map<String, ? extends @Nullable Object> getProperties() {
-        onMutableStateAccess("properties");
-        return delegate.getProperties();
+    /**
+     * Fails Groovy code that reads {@code properties} or calls {@code getProperties()} on a project.
+     */
+    protected Map<String, ? extends @Nullable Object> getProperties() {
+        throw RemovedGetPropertiesAccess.failure();
     }
 
     @Override
@@ -674,34 +666,6 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     }
 
     @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder getAnt() {
-        onMutableStateAccess("ant");
-        return delegate.getAnt();
-    }
-
-    @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder createAntBuilder() {
-        onMutableStateAccess("antBuilder");
-        return delegate.createAntBuilder();
-    }
-
-    @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder ant(Closure configureClosure) {
-        onMutableStateAccess("ant");
-        return delegate.ant(configureClosure);
-    }
-
-    @Override
-    @Deprecated
-    public org.gradle.api.AntBuilder ant(Action<? super org.gradle.api.AntBuilder> configureAction) {
-        onMutableStateAccess("ant");
-        return delegate.ant(configureAction);
-    }
-
-    @Override
     public String getBuildTreePath() {
         return delegate.getBuildTreePath();
     }
@@ -806,18 +770,6 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     }
 
     @Override
-    public void addRuleBasedPluginListener(RuleBasedPluginListener listener) {
-        onMutableStateAccess("ruleBasedPluginListener");
-        delegate.addRuleBasedPluginListener(listener);
-    }
-
-    @Override
-    public void prepareForRuleBasedPlugins() {
-        onMutableStateAccess("ruleBasedPlugins");
-        delegate.prepareForRuleBasedPlugins();
-    }
-
-    @Override
     public FileResolver getFileResolver() {
         return delegate.getFileResolver();
     }
@@ -887,12 +839,6 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     }
 
     @Override
-    public ModelRegistry getModelRegistry() {
-        onMutableStateAccess("modelRegistry");
-        return delegate.getModelRegistry();
-    }
-
-    @Override
     public ClassLoaderScope getClassLoaderScope() {
         return delegate.getClassLoaderScope();
     }
@@ -906,18 +852,6 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     public void setScript(Script script) {
         onMutableStateAccess("script");
         delegate.setScript(script);
-    }
-
-    @Override
-    public void addDeferredConfiguration(Runnable configuration) {
-        onMutableStateAccess("deferredConfiguration");
-        delegate.addDeferredConfiguration(configuration);
-    }
-
-    @Override
-    public void fireDeferredConfiguration() {
-        onMutableStateAccess("deferredConfiguration");
-        delegate.fireDeferredConfiguration();
     }
 
     @Override

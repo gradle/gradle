@@ -23,7 +23,6 @@ import org.gradle.integtests.tooling.fixture.ToolingApiVersion
 import org.gradle.integtests.tooling.r930.KotlinDslPluginRelatedToolingApiSpecification
 import org.gradle.internal.Pair
 import org.gradle.test.fixtures.dsl.GradleDsl
-import org.gradle.test.fixtures.file.TestFile
 import org.gradle.tooling.BuildActionFailureException
 import org.gradle.tooling.BuildException
 import org.gradle.tooling.IntermediateResultHandler
@@ -57,14 +56,12 @@ class ResilientKotlinDslScriptsModelBuilderCrossVersionSpec extends KotlinDslPlu
     private static final List<String> PLUGIN_BUILD_SCRIPTS = ["build-logic/settings.gradle.kts", "build-logic/build.gradle.kts", "build-logic/src/main/kotlin/custom.gradle.kts"]
     private static final List<String> PRECOMPILED_CLASSPATH_RESOLUTION_FAILURE = ["Could not resolve all", ":build-logic:compileClasspath"]
 
-    TestFile initScriptFile
     KotlinModelCollector modelCollector
 
     def setup() {
         modelCollector = new KotlinModelCollector()
         settingsFile.delete() // This is automatically created by `ToolingApiSpecification`
 
-        initScriptFile = file("init.gradle")
         initScriptFile << """
             import org.gradle.tooling.provider.model.ToolingModelBuilderRegistry
             import org.gradle.tooling.provider.model.ToolingModelBuilder

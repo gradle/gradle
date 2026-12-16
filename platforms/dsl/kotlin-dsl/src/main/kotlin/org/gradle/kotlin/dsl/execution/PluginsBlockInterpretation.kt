@@ -16,8 +16,10 @@
 
 package org.gradle.kotlin.dsl.execution
 
+import org.gradle.api.internal.plugins.DefaultPluginManager.CORE_PLUGIN_PREFIX
 import org.jetbrains.kotlin.lexer.KtTokens.DOT
 import org.jetbrains.kotlin.lexer.KtTokens.LBRACE
+import org.jetbrains.kotlin.lexer.KtTokens.LPAR
 import org.jetbrains.kotlin.lexer.KtTokens.RBRACE
 
 
@@ -36,21 +38,74 @@ sealed class PluginsBlockInterpretation {
 }
 
 
+/**
+ * Tells whether a plugin id, such as `org.gradle.java-library`, is the id of a Gradle core plugin that the accessor of the same name resolves to.
+ *
+ * It is not when the id is not the id of a core plugin, or when another declaration can take precedence over the core plugin accessor.
+ */
 internal
-fun interpret(program: Program.Plugins): PluginsBlockInterpretation {
+fun interface CorePluginIds {
+    fun contains(pluginId: String): Boolean
+}
+
+
+internal
+fun interpret(program: Program.Plugins, corePluginIds: CorePluginIds): PluginsBlockInterpretation {
     val blockString = program.fragment.blockString
     return when (val r = pluginsBlockParser(blockString)) {
         is ParserResult.Failure -> PluginsBlockInterpretation.Dynamic(r.reason)
-        is ParserResult.Success -> PluginsBlockInterpretation.Static(
-            r.result.let { (specs, spec) ->
-                buildList(specs.size + (if (spec != null) 1 else 0)) {
-                    addAll(specs)
-                    spec?.let { add(it) }
-                }
-            }
-        )
+        is ParserResult.Success -> r.result.let { (requests, lastRequest) ->
+            interpretationOf(requests + listOfNotNull(lastRequest), corePluginIds)
+        }
     }
 }
+
+
+private
+fun interpretationOf(requests: List<ParsedPluginRequest>, corePluginIds: CorePluginIds): PluginsBlockInterpretation {
+    val unknownAccessorRequest = requests.firstOrNull { it.isUnknownAccessor(corePluginIds) }
+    return when (unknownAccessorRequest) {
+        null -> PluginsBlockInterpretation.Static(requests.map { it.spec })
+        else -> PluginsBlockInterpretation.Dynamic("Plugin accessor ${unknownAccessorRequest.accessor} is not known to resolve to a core plugin")
+    }
+}
+
+
+/**
+ * A plugin request parsed from the `plugins` block.
+ *
+ * [accessor] is set when the request is written as a plugin accessor, such as `` `java-library` ``.
+ * Gradle generates such an accessor for every core plugin `org.gradle.<accessor>`, as `id("org.gradle.<accessor>")`.
+ * Any other accessor, such as one of a precompiled script plugin, can only be resolved by the compiler.
+ */
+private
+data class ParsedPluginRequest(val spec: ResidualProgram.PluginRequestSpec, val accessor: String? = null) {
+
+    fun isUnknownAccessor(corePluginIds: CorePluginIds): Boolean =
+        accessor != null && !isCorePluginAccessor(accessor, corePluginIds)
+
+    /**
+     * Core plugins with more segments after `org.gradle`, such as `org.gradle.kotlin.kotlin-dsl-project`, have no accessor.
+     */
+    private
+    fun isCorePluginAccessor(accessor: String, corePluginIds: CorePluginIds): Boolean =
+        '.' !in accessor && corePluginIds.contains(spec.id)
+}
+
+
+private
+fun pluginRequestSpecOf(id: String, versionAndApply: Pair<String?, Boolean?>?): ResidualProgram.PluginRequestSpec =
+    when (versionAndApply) {
+        null -> ResidualProgram.PluginRequestSpec(id)
+        else -> versionAndApply.let { (version, apply) ->
+            ResidualProgram.PluginRequestSpec(id, version = version, apply = apply ?: true)
+        }
+    }
+
+
+private
+fun corePluginIdOf(accessor: String): String =
+    CORE_PLUGIN_PREFIX + accessor.removeSurrounding("`")
 
 
 private
@@ -136,27 +191,34 @@ val pluginsBlockParser = run {
 
         val pluginIdSpec by debug {
             zip(pluginId, optionalVersionAndApply) { id, versionAndApply ->
-                when (versionAndApply) {
-                    null -> ResidualProgram.PluginRequestSpec(id)
-                    else -> versionAndApply.let { (v, a) ->
-                        ResidualProgram.PluginRequestSpec(id, version = v, apply = a ?: true)
-                    }
-                }
+                ParsedPluginRequest(pluginRequestSpecOf(id, versionAndApply))
             }
         }
 
         val kotlinDslSpec by debug {
             zip(symbol("`kotlin-dsl`"), optionalApply) { _, a ->
-                ResidualProgram.PluginRequestSpec(
-                    "org.gradle.kotlin.kotlin-dsl",
-                    apply = a ?: true,
-                    expectedKotlinDslPluginsVersion = true
+                ParsedPluginRequest(
+                    ResidualProgram.PluginRequestSpec(
+                        "org.gradle.kotlin.kotlin-dsl",
+                        apply = a ?: true,
+                        expectedKotlinDslPluginsVersion = true
+                    )
                 )
             }
         }
 
+        val pluginAccessor by debug {
+            symbol() * notFollowedBy(LPAR)
+        }
+
+        val pluginAccessorSpec by debug {
+            zip(pluginAccessor, optionalVersionAndApply) { accessor, versionAndApply ->
+                ParsedPluginRequest(pluginRequestSpecOf(corePluginIdOf(accessor), versionAndApply), accessor)
+            }
+        }
+
         val pluginSpec by debug {
-            pluginIdSpec + kotlinDslSpec
+            pluginIdSpec + kotlinDslSpec + pluginAccessorSpec
         }
 
         val firstLines by debug {

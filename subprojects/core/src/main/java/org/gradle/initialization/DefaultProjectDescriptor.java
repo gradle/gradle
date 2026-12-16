@@ -20,12 +20,16 @@ import org.gradle.api.initialization.ProjectDescriptor;
 import org.gradle.api.initialization.Settings;
 import org.gradle.api.internal.DocumentationRegistry;
 import org.gradle.api.problems.Problems;
+import org.gradle.initialization.scripts.KotlinScriptPrecedenceDeprecation;
 import org.gradle.internal.Cast;
 import org.gradle.internal.FileUtils;
 import org.gradle.internal.file.PathToFileResolver;
+import org.gradle.internal.initialization.BuildLogicFiles;
+import org.gradle.internal.project.BuildFileResolution;
 import org.gradle.internal.scripts.DefaultScriptFileResolver;
 import org.gradle.internal.scripts.ScriptFileResolver;
 import org.gradle.internal.scripts.ScriptFileUtil;
+import org.gradle.internal.scripts.ScriptResolutionResult;
 import org.gradle.internal.scripts.ScriptResolutionResultReporter;
 import org.gradle.util.Path;
 import org.gradle.util.internal.NameValidator;
@@ -171,7 +175,7 @@ public class DefaultProjectDescriptor implements ProjectDescriptorInternal {
 
     @Override
     public String getBuildFileName() {
-        return buildFile().getName();
+        return getBuildFile().getName();
     }
 
     @Override
@@ -181,15 +185,21 @@ public class DefaultProjectDescriptor implements ProjectDescriptorInternal {
 
     @Override
     public File getBuildFile() {
-        return FileUtils.normalize(buildFile());
+        return resolveBuildFile().getBuildFile();
     }
 
-    private File buildFile() {
+    @Override
+    public BuildFileResolution resolveBuildFile() {
         if (buildFileName != null) {
-            return new File(getProjectDir(), buildFileName);
+            return new BuildFileResolution(FileUtils.normalize(new File(getProjectDir(), buildFileName)), false);
         }
 
-        return ScriptFileUtil.resolveBuildFile(getProjectDir(), scriptFileResolver, scriptResolutionResultReporter::reportResolutionProblemsOf);
+        ScriptResolutionResult resolution = scriptFileResolver.resolveScriptFile(getProjectDir(), BuildLogicFiles.BUILD_FILE_BASENAME);
+        scriptResolutionResultReporter.reportResolutionProblemsOf(resolution);
+        return new BuildFileResolution(
+            FileUtils.normalize(ScriptFileUtil.buildFileOf(resolution)),
+            KotlinScriptPrecedenceDeprecation.isKotlinScriptIgnored(resolution)
+        );
     }
 
     @Override

@@ -15,7 +15,6 @@
  */
 package org.gradle.groovy.scripts
 
-import org.gradle.api.Action
 import org.gradle.api.internal.initialization.ClassLoaderScope
 import org.gradle.groovy.scripts.internal.CompileOperation
 import org.gradle.groovy.scripts.internal.CompiledScript
@@ -33,19 +32,18 @@ class DefaultScriptCompilerFactoryTest extends Specification {
         getFileName() >> "script.file"
         getResource() >> Stub(TextResource)
     }
-    final ScriptRunner<TestScript, ?> runner = Mock()
+    final ScriptRunner<TestScript> runner = Mock()
     final ClassLoader classLoader = Mock()
     final ClassLoaderScope targetScope = Stub() {
         createChild(_) >> Stub(ClassLoaderScope)
         getExportClassLoader() >> classLoader
     }
-    final CompileOperation<?> operation = Mock() {
+    final CompileOperation operation = Mock() {
         getId() >> "id"
     }
-    final CompiledScript<TestScript, ?> compiledScript = Mock() {
+    final CompiledScript<TestScript> compiledScript = Mock() {
         loadClass() >> TestScript
     }
-    final verifier = Mock(Action)
     final DefaultScriptCompilerFactory factory = new DefaultScriptCompilerFactory(scriptClassCompiler, scriptRunnerFactory)
 
     def "compiles script into class and wraps instance in script runner"() {
@@ -54,12 +52,12 @@ class DefaultScriptCompilerFactoryTest extends Specification {
 
         when:
         def compiler = factory.createCompiler(source)
-        def result = compiler.compile(Script, target, targetScope, operation, verifier)
+        def result = compiler.compile(Script, target, targetScope, operation)
 
         then:
         result == runner
 
-        1 * scriptClassCompiler.compile({ it instanceof CachingScriptSource}, Script, target, targetScope, operation, verifier) >> compiledScript
+        1 * scriptClassCompiler.compile({ it instanceof CachingScriptSource}, Script, target, targetScope, operation) >> compiledScript
         1 * scriptRunnerFactory.create(compiledScript, { it instanceof CachingScriptSource}, classLoader) >> runner
         0 * scriptRunnerFactory._
         0 * scriptClassCompiler._

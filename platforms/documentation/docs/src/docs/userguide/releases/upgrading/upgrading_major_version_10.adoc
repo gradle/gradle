@@ -72,6 +72,40 @@ Plugins compiled against earlier Gradle versions that call `severity()` keep wor
 
 The Tooling API keeps its own `Severity.ADVICE`, because Gradle versions before 9.6.0 still report it.
 
+[[removal_of_problems_api_legacy_identity]]
+=== Removal of the legacy problem identity API
+
+Gradle 10.0.0 removes these parts of the incubating Problems API, which were <<upgrading_version_9.adoc#problems_api_legacy_identity,deprecated in Gradle 9.9.0>>:
+
+- `ProblemGroup.getDisplayName()` and `ProblemId.getDisplayName()`
+- `ProblemGroup.getParent()`
+- The protected constructors of `ProblemGroup` and `ProblemId`, which are now package-private
+
+Use `getName()` instead of `getDisplayName()`.
+The name of a group or ID from the <<reporting_problems.adoc#sec:predefined_problem_groups,predefined hierarchy>> is the text that Gradle shows.
+A group or ID from the deprecated `create()` methods still has a display name, which Gradle shows in the console and in reports, but plugins can no longer read it.
+
+`ProblemGroup.getParent()` has no replacement.
+The groups from `problems.groups` have a fixed place in the predefined hierarchy.
+
+Plugins can no longer subclass `ProblemGroup` or `ProblemId`.
+A direct subclass written in Java or Kotlin fails to compile.
+A direct subclass written in Groovy, and any subclass of a group type such as `SecondLevelProblemGroup`, fails when it is created.
+Create the group from the predefined hierarchy and the ID from the group:
+
+[source,kotlin]
+----
+val group = problems.groups.others.group("Sample Group")
+val id = group.problemId("Recipient not set")
+----
+
+Reporting a problem with a `ProblemId` that Gradle did not create, such as a mock in a plugin test, now fails with an `IllegalArgumentException`.
+Create the ID from a predefined group instead.
+
+Plugins compiled against earlier Gradle versions that call the removed methods or subclass these types fail when Gradle runs that code.
+
+The Tooling API keeps its own `ProblemGroup.getParent()`, which clients use to show the group hierarchy.
+
 [[removal_of_pmd_target_jdk]]
 === Removal of `targetJdk` on the PMD plugin
 
@@ -162,3 +196,283 @@ configuration.attributes(attrs -> {
     attrs.attribute(TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(TargetJvmEnvironment.class, TargetJvmEnvironment.STANDARD_JVM));
 });
 ----
+
+[[removed_get_properties]]
+=== Removal of `Project.getProperties()` and script `getProperties()`
+
+Gradle 10.0.0 removes the `getProperties()` method, and with it the `properties` property, from:
+
+- `Project`
+- build scripts, settings scripts and init scripts
+
+Both were <<upgrading_version_9.adoc#deprecated_get_properties,deprecated in Gradle 9.6.0>>.
+
+The method returned one untyped map of every property Gradle could find for the project.
+Building that map read all Gradle properties at configuration time, which made each of them a Configuration Cache input.
+It also walked up the parent projects, which <<isolated_projects.adoc#isolated_projects,Isolated Projects>> forbids.
+
+A build that still uses the method fails in one of these ways:
+
+- A Kotlin DSL script fails to compile.
+- Groovy code, such as a Groovy DSL script or a Groovy plugin, statically compiled or not, fails at runtime with an error that names the replacements.
+- A Java or Kotlin plugin fails to compile against Gradle 10.0.0.
+- A plugin compiled against an earlier Gradle version fails at runtime with a `NoSuchMethodError`.
+Update the plugin to a version that supports Gradle 10.0.0.
+
+The error for statically compiled Groovy comes from the instrumentation that Gradle applies to build logic.
+A unit test that applies such a plugin to a link:{javadocPath}/org/gradle/testfixtures/ProjectBuilder.html[`ProjectBuilder`] project runs without it, and gets the bean properties of the project object.
+A <<test_kit.adoc#test_kit,TestKit>> test runs a real build and reports the error.
+
+`findProperty("properties")` and `property("properties")` fail with the same error as Groovy code that reads `properties`.
+`hasProperty("properties")` returns `true`, because Groovy gives every object a `properties` property.
+
+The `properties` task still lists the properties of a project.
+
+==== Replacements
+
+- For a Gradle property, use `providers.gradleProperty("name")`.
+It returns a `Provider` that works with lazy configuration and the Configuration Cache.
+It reads build-level <<build_environment.adoc#sec:project_properties,project properties>>: the command line, the environment, and the `gradle.properties` files of the build and the Gradle User Home.
+- For a property that may be set on the project itself, such as one from a `gradle.properties` file in a subproject directory, use `findProperty("name")` or `property("name")`.
+- For <<writing_build_scripts_intermediate.adoc#sec:extra_properties,extra properties>>, use the `ext` extension.
+
+The following table shows common migration scenarios for project properties:
+
+[cols="1a,1a", options="header"]
+|===
+| Before (removed) | After (recommended)
+
+| Accessing a single project property:
+[source,kotlin]
+----
+val value = project.properties["myProp"]
+----
+[source,groovy]
+----
+def value = project.properties.myProp
+----
+| Wire the provider as a task property for better Configuration Cache support:
+[source,kotlin]
+----
+val myProp: Provider<String> =
+    providers.gradleProperty("myProp")
+----
+[source,groovy]
+----
+def myProp = providers.gradleProperty("myProp")
+----
+If you need the value immediately:
+[source,kotlin]
+----
+val value = providers.gradleProperty("myProp")
+    .orNull
+----
+[source,groovy]
+----
+def value = providers.gradleProperty("myProp")
+    .orNull
+----
+
+| Accessing a property with a default value (Kotlin, Java, or Groovy):
+[source,kotlin]
+----
+val value = project.properties
+    .getOrDefault("myProp", "default")
+----
+Accessing a property with a default value (Groovy, idiomatic):
+[source,groovy]
+----
+def value = project.properties["myProp"] ?: "default"
+----
+| Use `providers.gradleProperty()` with `getOrElse()`:
+[source,kotlin]
+----
+val value = providers
+    .gradleProperty("myProp")
+    .getOrElse("default")
+----
+[source,groovy]
+----
+def value = providers.gradleProperty("myProp")
+    .getOrElse("default")
+----
+
+| Kotlin property delegation:
+[source,kotlin]
+----
+val myProp: String by project.properties
+----
+| Get the project property directly:
+[source,kotlin]
+----
+val myProp = project.property("myProp") as String
+----
+
+| Forwarding properties as system properties:
+[source,kotlin]
+----
+tasks.test {
+    systemProperties(
+        project.properties.filter {
+            it.key.startsWith("test.")
+        }
+    )
+}
+----
+| Use `providers.gradlePropertiesPrefixedBy()`:
+[source,kotlin]
+----
+tasks.test {
+    systemProperties(
+        providers
+            .gradlePropertiesPrefixedBy("test.")
+            .get()
+    )
+}
+----
+
+| Token replacement in resource files (common in Minecraft mods, Spring Boot, etc.):
+[source,groovy]
+----
+processResources {
+    filesMatching("plugin.yml") {
+        expand project.properties
+    }
+}
+----
+| Build an explicit map of only the properties you need:
+[source,groovy]
+----
+processResources {
+    filesMatching("plugin.yml") {
+        expand(
+            "version": project.version,
+            "name": project.name
+        )
+    }
+}
+----
+|===
+
+[[removed_software_model]]
+=== Removal of the software model
+
+The Gradle software model, <<upgrading_version_9.adoc#deprecated_software_model,deprecated earlier in the 9.x line>>, has been removed.
+
+The following are no longer available:
+
+- The `model { }` block in build scripts, and `Project.model(Closure)`.
+- The rule-authoring API in `org.gradle.model`: `RuleSource`, `ModelMap`, `ModelSet`, `ModelElement`, and the `@Model`, `@Mutate`, `@Defaults`, `@Finalize`, `@Validate`, `@Each`, `@Path`, `@RuleInput`, `@RuleTarget`, `@Rules`, `@Managed`, and `@Unmanaged` annotations.
+  Plugins that implement `RuleSource` can no longer be applied.
+- The component-model base API in `org.gradle.platform.base` and `org.gradle.language.base`: `ComponentSpec`, `BinarySpec`, `LibrarySpec`, `ApplicationSpec`, `LanguageSourceSet`, `PlatformContainer`, and related container, builder, and annotation types.
+- The native component plugins `c`, `cpp`, `objective-c`, `objective-cpp`, `assembler`, `windows-resources`, and `native-component`, along with their source-set, binary-spec, build-type, flavor, and prebuilt-library types in `org.gradle.nativeplatform` and `org.gradle.language.*`.
+- The native test plugins `cunit`, `cunit-test-suite`, `google-test`, and `google-test-test-suite`, along with the rule-based `test-suite-base` infrastructure in `org.gradle.testing.base`.
+- The `model`, `componentReport`, and `dependentComponents` diagnostic tasks.
+- The `ruleSource(Class)` methods on component metadata and component selection rules in dependency management.
+  Use the `Action`- and `Closure`-accepting overloads instead.
+
+Replace software-model-based builds with the current component model:
+
+- For C and {cpp}, use the link:{userManualPath}/cpp_application_plugin.html[`cpp-application`] and link:{userManualPath}/cpp_library_plugin.html[`cpp-library`] plugins.
+- For Swift, use the link:{userManualPath}/swift_application_plugin.html[`swift-application`] and link:{userManualPath}/swift_library_plugin.html[`swift-library`] plugins.
+- For native testing, use the link:{userManualPath}/cpp_unit_test_plugin.html[`cpp-unit-test`] and link:{userManualPath}/xctest_plugin.html[`xctest`] plugins.
+
+The new plugins configure components through ordinary Gradle extensions (`application { }`, `library { }`, `unitTest { }`) without the `model { }` block, integrate with the configuration cache, and support Gradle's standard dependency-management features.
+
+[[removal_of_ant_integration]]
+=== Removal of the Ant integration
+
+Gradle 10.0.0 removes Gradle's built-in integration with Ant, which was <<upgrading_version_9.adoc#deprecated_ant_builder,deprecated in Gradle 9.9.0>>.
+This removes:
+
+- The `AntBuilder` type, and with it `ant.importBuild()`
+- The `AntTarget` task type
+- The `AntBuilderAware` interface
+- `Project.getAnt()`, `Project.ant(Closure)`, `Project.ant(Action)`, and `Project.createAntBuilder()`
+- `Task.getAnt()`
+- `FileCollection.addToAntBuilder(Object, String)` and `FileCollection.addToAntBuilder(Object, String, AntType)`
+- The `FileCollection.AntType` enum
+- `PatternSet.addToAntBuilder(Object, String)`
+
+The `ant` object is no longer available to build scripts, and a build can no longer import an Ant build.
+To migrate, see <<migrating_from_ant.adoc#migrating_from_ant,Migrating Builds From Apache Ant>>.
+
+This change does not remove the Ant classes, such as Ant's filters, from the classpath of build scripts.
+
+[[removal_of_dependency_factory_create_project]]
+=== Removal of `DependencyFactory.create(Project)`
+
+Gradle 10.0.0 removes the `DependencyFactory.create(Project)` method, which was <<upgrading_version_9.adoc#dependency_project_notation,deprecated in Gradle 9.6.0>>.
+
+Use link:{javadocPath}/org/gradle/api/artifacts/dsl/DependencyFactory.html#createProjectDependency(java.lang.String)[`DependencyFactory.createProjectDependency(String)`] with the path of the project instead.
+To depend on the current project, use link:{javadocPath}/org/gradle/api/artifacts/dsl/DependencyFactory.html#createProjectDependency()[`DependencyFactory.createProjectDependency()`].
+
+[[removal_of_exit_environment_var]]
+=== Removal of `exitEnvironmentVar` on `CreateStartScripts`
+
+Gradle 10.0.0 removes `CreateStartScripts.getExitEnvironmentVar()` and `CreateStartScripts.setExitEnvironmentVar(String)`, which were <<upgrading_version_9.adoc#deprecate_exit_environment_var,deprecated in Gradle 9.5.0>>.
+The default Windows start script has not used an exit environment variable since that release.
+
+Remove any `exitEnvironmentVar` configuration from your `CreateStartScripts` tasks.
+
+Custom start script templates that reference `exitEnvironmentVar` still work in Gradle 10, but you can no longer configure the variable name.
+Gradle derives it from the application name, for example `MY_APP_EXIT_CONSOLE` for an application named `myApp`.
+The template variable will be deprecated in a future release.
+If your template uses it, write the environment variable name directly in the template instead.
+
+[[removal_of_maven_artifact_urls]]
+=== Removal of `artifactUrls` on Maven repositories
+
+Gradle 10.0.0 removes the `artifactUrls` methods from `MavenArtifactRepository`, which were <<upgrading_version_9.adoc#deprecated_maven_artifact_urls,deprecated in Gradle 9.6.0>>.
+This removes:
+
+- `MavenArtifactRepository.getArtifactUrls()`
+- `MavenArtifactRepository.artifactUrls(Object...)`
+- `MavenArtifactRepository.setArtifactUrls(Set)`
+- `MavenArtifactRepository.setArtifactUrls(Iterable)`
+
+These methods let a single Maven repository look for POMs at its base URL and for artifacts at additional URLs.
+This was a Gradle-specific extension with no equivalent in Maven, and there is no direct replacement.
+
+[[removal_of_repository_handler_map_overloads]]
+=== Removal of `RepositoryHandler.flatDir(Map)` and `RepositoryHandler.mavenCentral(Map)`
+
+Gradle 10.0.0 removes the map-argument overloads `RepositoryHandler.flatDir(Map)` and `RepositoryHandler.mavenCentral(Map)`, which were <<upgrading_version_9.adoc#deprecated_repository_handler_map_overloads,deprecated in Gradle 9.6.0>>.
+In the Kotlin DSL, this also removes the `flatDir(vararg Pair)` and `mavenCentral(vararg Pair)` extensions.
+
+Use the action-based overloads `flatDir(Action)` and `mavenCentral(Action)` instead:
+
+====
+[.multi-language-sample]
+=====
+.build.gradle
+[source,groovy]
+----
+repositories {
+    flatDir {
+        name = "libs"
+        dirs "libs1", "libs2"
+    }
+    mavenCentral {
+        name = "nonDefaultName"
+    }
+}
+----
+=====
+[.multi-language-sample]
+=====
+.build.gradle.kts
+[source,kotlin]
+----
+repositories {
+    flatDir {
+        name = "libs"
+        dirs("libs1", "libs2")
+    }
+    mavenCentral {
+        name = "nonDefaultName"
+    }
+}
+----
+=====
+====

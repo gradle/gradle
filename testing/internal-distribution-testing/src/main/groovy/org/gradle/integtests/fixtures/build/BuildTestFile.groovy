@@ -16,7 +16,10 @@
 
 package org.gradle.integtests.fixtures.build
 
+import org.gradle.integtests.fixtures.BuildGradleTestFile
+import org.gradle.integtests.fixtures.GradlePropertiesTestFile
 import org.gradle.integtests.fixtures.GroovyBuildScriptLanguage
+import org.gradle.integtests.fixtures.SettingsGradleTestFile
 import org.gradle.test.fixtures.file.TestFile
 
 class BuildTestFile extends TestFile {
@@ -31,20 +34,20 @@ class BuildTestFile extends TestFile {
         projectName
     }
 
-    TestFile getBuildFile() {
-        file("build.gradle")
+    BuildGradleTestFile getBuildFile() {
+        new BuildGradleTestFile(this, "build.gradle")
     }
 
     void buildFile(@GroovyBuildScriptLanguage String script) {
         buildFile << script
     }
 
-    TestFile getSettingsFile() {
-        file("settings.gradle")
+    SettingsGradleTestFile getSettingsFile() {
+        new SettingsGradleTestFile(this, "settings.gradle")
     }
 
-    TestFile getGradlePropertiesFile() {
-        file("gradle.properties")
+    GradlePropertiesTestFile getGradlePropertiesFile() {
+        new GradlePropertiesTestFile(this, "gradle.properties")
     }
 
     void addChildDir(String name) {

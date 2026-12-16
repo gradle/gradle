@@ -22,6 +22,7 @@ import org.gradle.api.internal.file.FileCollectionFactory
 import org.gradle.api.internal.initialization.ClassLoaderScope
 import org.gradle.api.internal.initialization.ScriptHandlerInternal
 import org.gradle.api.internal.plugins.PluginAwareInternal
+import org.gradle.api.internal.plugins.PluginRegistry
 import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.internal.properties.GradleProperties
 import org.gradle.api.plugins.ExtensionAware
@@ -61,6 +62,7 @@ import org.gradle.kotlin.dsl.cache.KotlinDslClasspathEntrySnapshotCache
 import org.gradle.kotlin.dsl.cache.KotlinDslIncrementalCompilationCache
 import org.gradle.kotlin.dsl.cache.KotlinDslWorkspaceProvider
 import org.gradle.kotlin.dsl.execution.CompiledScript
+import org.gradle.kotlin.dsl.execution.CorePluginIds
 import org.gradle.kotlin.dsl.execution.EvalOption
 import org.gradle.kotlin.dsl.execution.EvalOptions
 import org.gradle.kotlin.dsl.execution.Interpreter
@@ -74,10 +76,12 @@ import org.gradle.kotlin.dsl.support.ScriptCompilationException
 import org.gradle.kotlin.dsl.support.kotlinCompilerOptions
 import org.gradle.kotlin.dsl.support.serviceOf
 import org.gradle.plugin.management.internal.PluginRequests
+import org.gradle.plugin.use.internal.DefaultPluginId
 import org.gradle.plugin.use.internal.PluginRequestApplicator
 import java.io.File
 import java.nio.file.Path
 import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
 
 
 @ServiceScope(Scope.Build::class)
@@ -125,7 +129,8 @@ class StandardKotlinScriptEvaluator(
     private val propertyUpgradeReportConfig: PropertyUpgradeReportConfig,
     private val fileSystemAccess: FileSystemAccess,
     private val classpathSnapshotCache: KotlinDslClasspathEntrySnapshotCache,
-    private val incrementalCompilationCache: KotlinDslIncrementalCompilationCache
+    private val incrementalCompilationCache: KotlinDslIncrementalCompilationCache,
+    private val corePluginRegistry: PluginRegistry
 ) : KotlinScriptEvaluator {
 
     override fun evaluate(
@@ -348,6 +353,21 @@ class StandardKotlinScriptEvaluator(
 
         override val implicitImports: List<String>
             get() = this@StandardKotlinScriptEvaluator.implicitImports.list
+
+        override fun corePluginIdsFor(classLoaderScope: ClassLoaderScope) = CorePluginIds { pluginId ->
+            corePluginRegistry.lookup(DefaultPluginId.unvalidated(pluginId)) != null
+                && !hasRootPackagePluginAccessors(classLoaderScope)
+        }
+
+        private
+        val rootPackagePluginAccessorsByClassPath = ConcurrentHashMap<ClassPath, Boolean>()
+
+        private
+        fun hasRootPackagePluginAccessors(classLoaderScope: ClassLoaderScope): Boolean =
+            rootPackagePluginAccessorsByClassPath.computeIfAbsent(
+                classPathProvider.exportClassPathFromHierarchyOf(classLoaderScope),
+                ::declaresRootPackagePluginAccessors
+            )
     }
 
     private

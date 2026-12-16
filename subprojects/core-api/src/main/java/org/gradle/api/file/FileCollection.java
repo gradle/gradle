@@ -40,8 +40,7 @@ import java.util.Set;
  */
 @HasInternalProtocol
 @HiddenInDefinition
-@SuppressWarnings("deprecation")
-public interface FileCollection extends Iterable<File>, org.gradle.api.tasks.AntBuilderAware, Buildable {
+public interface FileCollection extends Iterable<File>, Buildable {
     /**
      * Returns the content of this collection, asserting it contains exactly one file.
      *
@@ -159,64 +158,4 @@ public interface FileCollection extends Iterable<File>, org.gradle.api.tasks.Ant
      * @since 5.6
      */
     Provider<Set<FileSystemLocation>> getElements();
-
-    /**
-     * Ant types which a {@code FileCollection} can be mapped to.
-     * @since 0.8
-     * @deprecated This type will be removed in Gradle 10.
-     */
-    @Deprecated
-    enum AntType {
-        /**
-         * @since 0.8
-         */
-        MatchingTask,
-        /**
-         * @since 0.8
-         */
-        FileSet,
-        /**
-         * @since 0.8
-         */
-        ResourceCollection
-    }
-
-    /**
-     * Adds this collection to an Ant task as a nested node. The given type determines how this collection is added:
-     *
-     * <ul>
-     *
-     * <li>{@link AntType#MatchingTask}: adds this collection to an Ant MatchingTask. The collection is converted to a
-     * set of source directories and include and exclude patterns. The source directories as added as an Ant Path with
-     * the given node name. The patterns are added using 'include' and 'exclude' nodes.</li>
-     *
-     * <li>{@link AntType#FileSet}: adds this collection as zero or more Ant FileSets with the given node name.</li>
-     *
-     * <li>{@link AntType#ResourceCollection}: adds this collection as zero or more Ant ResourceCollections with the
-     * given node name.</li>
-     *
-     * </ul>
-     *
-     * You should prefer using {@link AntType#ResourceCollection}, if the target Ant task supports it, as this is
-     * generally the most efficient. Using the other types may involve copying the contents of this collection to a
-     * temporary directory.
-     *
-     * @param builder The builder to add this collection to.
-     * @param nodeName The target node name.
-     * @param type The target Ant type
-     * @since 0.8
-     * @deprecated This method will be removed in Gradle 10.
-     */
-    @Deprecated
-    void addToAntBuilder(Object builder, String nodeName, AntType type);
-
-    /**
-     * Adds this collection to an Ant task as a nested node. Equivalent to calling {@code addToAntBuilder(builder,
-     * nodeName,AntType.ResourceCollection)}.
-     *
-     * @deprecated This method will be removed in Gradle 10.
-     */
-    @Override
-    @Deprecated
-    Object addToAntBuilder(Object builder, String nodeName);
 }

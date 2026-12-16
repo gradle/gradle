@@ -16,10 +16,13 @@
 
 package org.gradle.api.internal.tasks.testing;
 
+import org.gradle.internal.exceptions.DefaultMultiCauseException;
 import org.jspecify.annotations.NullMarked;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -43,10 +46,26 @@ public final class MultiTestReportGenerator implements TestReportGenerator {
 
     @Override
     public GeneratedTestReport generate(List<Path> resultsDirectories) {
-        GeneratedTestReport primaryReport = primary.generate(resultsDirectories);
-        for (TestReportGenerator other : others) {
-            other.generate(resultsDirectories);
+        List<RuntimeException> failures = new ArrayList<>();
+        GeneratedTestReport primaryReport = null;
+        try {
+            primaryReport = primary.generate(resultsDirectories);
+        } catch (RuntimeException failure) {
+            failures.add(failure);
         }
-        return primaryReport;
+        for (TestReportGenerator other : others) {
+            try {
+                other.generate(resultsDirectories);
+            } catch (RuntimeException failure) {
+                failures.add(failure);
+            }
+        }
+        if (failures.size() == 1) {
+            throw failures.get(0);
+        }
+        if (failures.size() > 1) {
+            throw new DefaultMultiCauseException("Could not generate all test reports.", failures);
+        }
+        return Objects.requireNonNull(primaryReport);
     }
 }

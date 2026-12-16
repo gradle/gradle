@@ -18,12 +18,10 @@ package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.vcs.fixtures.GitHttpRepository
 import org.junit.Rule
 
-@ToBeFixedForIsolatedProjects(because = "allprojects in included build")
 class RemoteSourceDependencyIntegrationTest extends AbstractIntegrationSpec {
     @Rule
     BlockingHttpServer httpServer = new BlockingHttpServer()
@@ -38,16 +36,11 @@ class RemoteSourceDependencyIntegrationTest extends AbstractIntegrationSpec {
         httpServer.start()
         settingsFile << """
             rootProject.name = 'consumer'
-            gradle.rootProject {
-                allprojects {
-                    configurations {
-                        compile
-                    }
-                    def compileFiles = configurations.compile
-                    tasks.register('resolve') {
-                        inputs.files compileFiles
-                        doLast { compileFiles.each { } }
-                    }
+            gradle.lifecycle.beforeProject { project ->
+                def compileFiles = project.configurations.create('compile')
+                project.tasks.register('resolve') {
+                    inputs.files compileFiles
+                    doLast { compileFiles.each { } }
                 }
             }
             sourceControl.vcsMappings.withModule("test:testA") {
@@ -152,15 +145,11 @@ class RemoteSourceDependencyIntegrationTest extends AbstractIntegrationSpec {
         repoC.commit('version 1.2')
         repoC.createLightWeightTag('1.2')
         createDirs("a", "b")
-        settingsFile << """
+        settingsFile """
             include 'a', 'b'
-        """
-        buildFile << """
-            allprojects {
-                dependencies {
-                    compile 'test:testA:1.2'
-                    compile 'test:testB:1.2'
-                }
+            gradle.lifecycle.beforeProject { project ->
+                project.dependencies.add('compile', 'test:testA:1.2')
+                project.dependencies.add('compile', 'test:testB:1.2')
             }
         """
 
@@ -221,18 +210,14 @@ class RemoteSourceDependencyIntegrationTest extends AbstractIntegrationSpec {
         repoC.commit('version 1.2')
         repoC.createLightWeightTag('1.2')
         createDirs("a", "b")
-        settingsFile << """
+        settingsFile """
             include 'a', 'b'
-        """
-        buildFile << """
-            allprojects {
-                dependencies {
-                    compile('test:testA') {
-                        versionConstraint.branch = 'release'
-                    }
-                    compile('test:testB') {
-                        versionConstraint.branch = 'release'
-                    }
+            gradle.lifecycle.beforeProject { project ->
+                project.dependencies.add('compile', 'test:testA') {
+                    versionConstraint.branch = 'release'
+                }
+                project.dependencies.add('compile', 'test:testB') {
+                    versionConstraint.branch = 'release'
                 }
             }
         """

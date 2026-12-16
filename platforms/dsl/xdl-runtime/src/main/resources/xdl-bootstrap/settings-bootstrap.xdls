@@ -1,0 +1,152 @@
+package xdl.gradle.bootstrap
+
+/// A request for a plugin of the settings, as a Gradle `plugins {}` block writes one. It is closed, since the build
+/// reads the requests before it applies any plugin.
+closed record PluginRequest {
+  /// The id of the plugin.
+  id: String
+  /// The version of the plugin, absent for a plugin that Gradle resolves with no version, such as a core plugin.
+  version: String?
+  /// Whether the build applies the plugin. With `false`, the build resolves the plugin and does not apply it.
+  apply: Bool = true
+}
+
+/// A repository: one that Gradle names, a [BuiltinRepository], or a string, the URL of a Maven repository.
+type RepositoryNotation = BuiltinRepository | String
+/// A repository that Gradle names: `:gradlePluginPortal`, the Gradle Plugin Portal, or `:mavenCentral`, Maven Central.
+type BuiltinRepository = Symbol where it in [:gradlePluginPortal, :mavenCentral]
+
+/// Where the build resolves the plugins of [Settings.plugins] from. It is closed, since the build reads it before it
+/// applies any plugin.
+closed record PluginManagement {
+  /// The repositories of the plugins, in the order Gradle searches them. Without them, Gradle searches the Gradle
+  /// Plugin Portal.
+  repositories: [RepositoryNotation]?
+  /// The directories of the builds whose plugins the build can request. The build includes each as Gradle's
+  /// `pluginManagement { includeBuild(path) }` does, before it resolves the requests.
+  includedBuilds: [String]?
+}
+
+// TODO: Map more of Gradle's `dependencyResolutionManagement` than its repositories. Today a build declares only
+// the repositories here.
+/// The repositories of the dependencies of the projects, Gradle's `dependencyResolutionManagement`. A build declares
+/// them here, since the project types of the built-in ecosystems declare no repositories of their own.
+record DependencyResolutionManagement {
+  /// The repositories, in the order Gradle searches them. Gradle keeps its default mode, `PREFER_PROJECT`, so they
+  /// serve each project that declares no repository.
+  repositories: [RepositoryNotation]?
+}
+
+/// The root project of the build, which this block renames.
+record RootProject {
+  // Required, since an empty `rootProject {}` would configure nothing.
+  /// The name of the root project.
+  name: String
+}
+
+// Closed, since an extension for this trait would add its block to every root that holds defaults.
+/// A root that holds defaults rules, in its `defaults` list, as the settings and a plugin descriptor do. The rules of
+/// the settings apply across the build, and those of a plugin in each build that applies the plugin. Those of a
+/// project's configuration apply in that project.
+///
+/// A rule `Head { ... }` gives defaults to each instance of its head, and the toolchain checks its body against the
+/// head. The head names a record, a trait, a trait intersection `A & B`, or a root or an extension by its block name or
+/// declared name. A qualified head, `pkg.Name`, names a declaration by its declared name. A value written in a
+/// configuration takes precedence over a default, and a list or a map composes with the defaults.
+///
+/// No extension can target it. An extension that adds a block to the settings targets [Settings].
+closed trait Defaults {
+  /// The defaults rules of this root.
+  defaults: [default]?
+}
+
+// Closed, since an extension for this trait would add its block to every root that holds presets.
+/// A root that holds presets, defaults rules by name, in its `presets` map, as the settings and a plugin descriptor
+/// do. An entry `name: Head { ... }` has the head of a root, an extension, a record or another preset, and not a trait
+/// or a trait intersection. The presets of the settings and of the plugins that a build applies serve every
+/// configuration of the build. Those of a project's configuration serve that project.
+///
+/// A preset does nothing until its name is written in a configuration in place of its head. That place is the top
+/// level for a root, a value for a record, and an activation for an extension, which the preset activates. Its rule
+/// then gives defaults to that instance only.
+///
+/// No extension can target it. An extension that adds a block to the settings targets [Settings].
+closed trait Presets {
+  /// The presets of this root, by name.
+  presets: [String: default]?
+}
+
+/// A reference to a JVM class by its fully qualified name as Java source writes it, its canonical name, such as
+/// `:com.example.FooPlugin`, with no `$`. Each segment is an ASCII Java identifier and not a reserved word. The last
+/// segment is not a name that Java refuses for a type, such as `record` or `var`. The plugin's build and the editor
+/// check it.
+///
+/// The toolchain maps a reference to its class, and never searches for it. An entry of [PluginDescriptor.reactions]
+/// becomes `@BindReaction(<ref>.class)`, `Class.forName` loads [PluginDescriptor.implementationClass], and the
+/// editor opens `<source-root>/<package>/<Simple>.java`, or `.kt`. A nested class is then valid only in
+/// [PluginDescriptor.reactions], whose names the Java compiler resolves. `Class.forName` loads a nested class only by
+/// its binary name, and the editor does not open one.
+type ClassRef = Symbol
+
+/// A [ClassRef] to a top-level class that implements Gradle's `Plugin`, the type of
+/// [PluginDescriptor.implementationClass]. The editor offers `Plugin` classes when it completes one.
+type PluginClassRef = ClassRef
+
+/// A [ClassRef] to a class that implements `org.gradle.api.xdl.Reaction`, the element type of
+/// [PluginDescriptor.reactions]. It may be nested. The editor offers `Reaction` classes when it completes one.
+type ReactionClassRef = ClassRef
+
+/// The descriptor of a plugin, `src/main/xdl/<plugin-id>.xdl` in the plugin's project, whose file name is the id of
+/// the plugin. The `xdl-gradle-plugin` plugin reads it at the plugin's build. Its two roles:
+///
+/// - It registers the plugin in a project that applies `java-gradle-plugin`. Its fields configure the `gradlePlugin`
+///   extension, from which that plugin writes `META-INF/gradle-plugins/<id>.properties`.
+/// - It holds the defaults and the presets of the plugin. The plugin's build generates a carrier, a `Plugin<Settings>`
+///   class that holds them with the reactions. A build takes them into account only when it applies the plugin.
+///
+/// It is closed, since the toolchain reads a fixed set of fields.
+closed root PluginDescriptor with Defaults & Presets {
+  plugin {
+    /// The class of the plugin, a `Plugin<Settings>` that the author writes, and that applies the generated carrier.
+    /// Without it, the carrier is the class of the plugin. A class that does not apply the carrier loses the
+    /// reactions, the defaults and the presets of the descriptor.
+    implementationClass: PluginClassRef?
+    /// The display name of the plugin, for its declaration in the `gradlePlugin` extension.
+    displayName: String?
+    /// The description of the plugin, for its declaration in the `gradlePlugin` extension.
+    description: String?
+    /// The tags of the plugin, for its declaration in the `gradlePlugin` extension.
+    tags: [String]?
+    // Optional, and not `= []`, since the schema language has no default for a list.
+    /// The reaction classes of the plugin, which the generated carrier binds, with one `@BindReaction` each.
+    reactions: [ReactionClassRef]?
+    /// The ids of the plugins that this plugin depends on. The plugin's build checks that each is the id of a plugin
+    /// on its dependency classpath, or of another descriptor of its project. A plugin of the list:
+    ///
+    /// - is one that a build applies with this plugin, as it applies the plugins of its own list;
+    /// - has defaults that the defaults of this plugin override where they conflict, and so have the plugins of its
+    ///   own list. A cycle of dependencies that joins such a plugin to this one is the exception;
+    /// - has presets that the rules of this plugin may reference, unlike the plugins of its own list;
+    /// - fires its reactions before those of this plugin, unless a cycle of dependencies joins the two.
+    plugins: [String]?
+  }
+}
+
+/// The settings of a build, the body of `settings.gradle.xdl`, written `settings { ... }`. Its `defaults` apply across
+/// the build, and any configuration of the build can invoke its `presets` ([Defaults], [Presets]). A plugin adds a
+/// block to it with an extension, `extension X for Settings`.
+root Settings with Defaults & Presets {
+  settings {
+    /// Where the build resolves the plugins of [plugins] from.
+    pluginManagement: PluginManagement?
+    /// The plugins of the settings that the build requests.
+    plugins: [PluginRequest]?
+    /// The repositories of the dependencies of the projects.
+    dependencyResolutionManagement: DependencyResolutionManagement?
+    /// The name of the root project, when the build renames it.
+    rootProject: RootProject?
+    /// The paths of the projects that the build includes, as Gradle's `include` takes them, such as `app` or
+    /// `libs:core`.
+    include: [String]?
+  }
+}

@@ -16,9 +16,7 @@
 
 package org.gradle.api.internal.project
 
-import org.apache.tools.ant.types.FileSet
 import org.gradle.api.Action
-import org.gradle.api.AntBuilder
 import org.gradle.api.DefaultTask
 import org.gradle.api.InvalidUserDataException
 import org.gradle.api.NamedDomainObjectFactory
@@ -56,7 +54,6 @@ import org.gradle.api.internal.initialization.loadercache.DummyClassLoaderCache
 import org.gradle.api.internal.model.DefaultObjectFactory
 import org.gradle.api.internal.model.NamedObjectInstantiator
 import org.gradle.api.internal.plugins.PluginManagerInternal
-import org.gradle.api.internal.project.ant.BasicAntBuilder
 import org.gradle.api.internal.project.taskfactory.ITaskFactory
 import org.gradle.api.internal.provider.DefaultPropertyFactory
 import org.gradle.api.internal.provider.PropertyHost
@@ -89,8 +86,6 @@ import org.gradle.internal.build.BuildState
 import org.gradle.internal.buildoption.DefaultInternalOptions
 import org.gradle.internal.buildoption.FeatureFlags
 import org.gradle.internal.buildoption.InternalOptions
-import org.gradle.internal.configuration.problems.IsolatedProjectsProblemsReporter
-import org.gradle.internal.configuration.problems.NoOpIsolatedProjectsProblemsReporter
 import org.gradle.internal.deprecation.DeprecationLogger
 import org.gradle.internal.instantiation.InstantiatorFactory
 import org.gradle.internal.logging.LoggingManagerInternal
@@ -106,9 +101,6 @@ import org.gradle.internal.resource.TextFileResourceLoader
 import org.gradle.internal.service.ServiceRegistry
 import org.gradle.internal.service.scopes.ServiceRegistryFactory
 import org.gradle.invocation.GradleLifecycleActionExecutor
-import org.gradle.model.internal.manage.instance.ManagedProxyFactory
-import org.gradle.model.internal.manage.schema.ModelSchemaStore
-import org.gradle.model.internal.registry.ModelRegistry
 import org.gradle.normalization.internal.InputNormalizationHandlerInternal
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.util.Path
@@ -155,8 +147,6 @@ class DefaultProjectTest extends Specification {
     ServiceRegistry serviceRegistryMock
     ServiceRegistryFactory projectServiceRegistryFactoryMock
     TaskContainerInternal taskContainerMock = Stub(TaskContainerInternal)
-    AntBuilderFactory antBuilderFactoryMock = Stub(AntBuilderFactory)
-    AntBuilder testAntBuilder
 
     RoleBasedConfigurationContainerInternal configurationContainerMock = Stub(RoleBasedConfigurationContainerInternal)
     RepositoryHandler repositoryHandlerMock = Stub(RepositoryHandler)
@@ -181,7 +171,6 @@ class DefaultProjectTest extends Specification {
     ProjectConfigurationActionContainer configureActions = Stub(ProjectConfigurationActionContainer)
     PluginManagerInternal pluginManager = Stub(PluginManagerInternal)
     PluginContainer pluginContainer = Stub(PluginContainer)
-    ManagedProxyFactory managedProxyFactory = Stub(ManagedProxyFactory)
     AttributesSchema attributesSchema = Stub(AttributesSchema)
     TextFileResourceLoader textResourceLoader = Stub(TextFileResourceLoader)
     ApiTextResourceAdapter.Factory textResourceAdapterFactory = Stub(ApiTextResourceAdapter.Factory)
@@ -198,9 +187,6 @@ class DefaultProjectTest extends Specification {
         rootDir = new File("/path/root").absoluteFile
         buildFile = new File(rootDir, TEST_BUILD_FILE_NAME)
 
-        testAntBuilder = new BasicAntBuilder()
-
-        antBuilderFactoryMock.createAntBuilder() >> testAntBuilder
         script.getDisplayName() >> '[build file]'
         script.getClassName() >> 'scriptClass'
         script.getResource() >> new StringTextResource("", "")
@@ -227,7 +213,6 @@ class DefaultProjectTest extends Specification {
         serviceRegistryMock.get((Type) SoftwareComponentContainer) >> softwareComponentsMock
         serviceRegistryMock.get((Type) InputNormalizationHandlerInternal) >> inputNormalizationHandler
         serviceRegistryMock.get(ProjectEvaluator) >> projectEvaluator
-        serviceRegistryMock.get(AntBuilderFactory) >> antBuilderFactoryMock
         serviceRegistryMock.get((Type) ScriptHandlerInternal) >> scriptHandlerMock
         serviceRegistryMock.get((Type) LoggingManagerInternal) >> loggingManagerMock
         serviceRegistryMock.get(FileResolver) >> fileResolver
@@ -243,7 +228,6 @@ class DefaultProjectTest extends Specification {
         serviceRegistryMock.get((Type) PluginManagerInternal) >> pluginManager
         serviceRegistryMock.get((Type) TextFileResourceLoader) >> textResourceLoader
         serviceRegistryMock.get((Type) ApiTextResourceAdapter.Factory) >> textResourceAdapterFactory
-        serviceRegistryMock.get(ManagedProxyFactory) >> managedProxyFactory
         serviceRegistryMock.get(AttributesSchema) >> attributesSchema
         serviceRegistryMock.get(BuildOperationRunner) >> buildOperationRunner
         serviceRegistryMock.get((Type) ListenerBuildOperationDecorator) >> listenerBuildOperationDecorator
@@ -251,7 +235,6 @@ class DefaultProjectTest extends Specification {
         serviceRegistryMock.get(DependencyResolutionManagementInternal) >> dependencyResolutionManagement
         serviceRegistryMock.get(DomainObjectCollectionFactory) >> TestUtil.domainObjectCollectionFactory()
         serviceRegistryMock.get(CrossProjectModelAccess) >> new DefaultCrossProjectModelAccess(projectRegistry, instantiatorMock, gradleLifecycleActionExecutor)
-        serviceRegistryMock.get(IsolatedProjectsProblemsReporter) >> new NoOpIsolatedProjectsProblemsReporter()
         serviceRegistryMock.get(GradleLifecycleActionExecutor) >> gradleLifecycleActionExecutor
         serviceRegistryMock.get(ObjectFactory) >> objectFactory
         serviceRegistryMock.get(TaskDependencyFactory) >> DefaultTaskDependencyFactory.withNoAssociatedProject()
@@ -259,17 +242,8 @@ class DefaultProjectTest extends Specification {
         serviceRegistryMock.get(ProjectFeatureApplicator) >> Stub(ProjectFeatureApplicator)
         pluginManager.getPluginContainer() >> pluginContainer
 
-        serviceRegistryMock.get((Type) DeferredProjectConfiguration) >> Stub(DeferredProjectConfiguration)
-
         serviceRegistryMock.get(ITaskFactory) >> Stub(ITaskFactory)
 
-        ModelRegistry modelRegistry = Stub(ModelRegistry)
-        serviceRegistryMock.get((Type) ModelRegistry) >> modelRegistry
-        serviceRegistryMock.get(ModelRegistry) >> modelRegistry
-
-        ModelSchemaStore modelSchemaStore = Stub(ModelSchemaStore)
-        serviceRegistryMock.get((Type) ModelSchemaStore) >> modelSchemaStore
-        serviceRegistryMock.get(ModelSchemaStore) >> modelSchemaStore
         serviceRegistryMock.get((Type) ProjectLayout) >> new DefaultProjectLayout(rootDir, rootDir, fileResolver, Stub(TaskDependencyFactory), Stub(PatternSetFactory), Stub(PropertyHost), Stub(FileCollectionFactory), TestFiles.filePropertyFactory(), TestFiles.fileFactory())
 
         serviceRegistryMock.get((Type) ObjectFactory) >> Stub(ObjectFactory)
@@ -393,9 +367,7 @@ class DefaultProjectTest extends Specification {
         assert project.rootProject.is(this.project)
         assert project.buildFile == new File(projectDir, TEST_BUILD_FILE_NAME)
         assert project.projectEvaluator.is(projectEvaluator)
-        assert project.antBuilderFactory.is(antBuilderFactoryMock)
         assert project.gradle.is(buildState.mutableModel)
-        assert project.ant != null
         assert project.extensions != null
         assert project.defaultTasks == []
         assert project.configurations.is(configurationContainerMock)
@@ -771,7 +743,7 @@ def scriptMethod(Closure closure) {
         !child1.hasProperty(propertyName)
     }
 
-    def properties() {
+    def "collects the properties of the project"() {
         given:
         serviceRegistryMock.get(ServiceRegistryFactory) >> Stub(ServiceRegistryFactory)
 
@@ -779,7 +751,7 @@ def scriptMethod(Closure closure) {
         project.ext.additional = 'additional'
 
         then:
-        def properties = project.properties
+        def properties = project.collectPropertiesInternal()
         properties.name == 'root'
         properties.additional == 'additional'
         properties['someTask'] == testTask
@@ -827,26 +799,6 @@ def scriptMethod(Closure closure) {
         project.buildDir = "abc"
         then:
         child1.buildDir == new File(rootDir, "abc")
-    }
-
-    def cachingOfAnt() {
-        expect:
-        project.ant.is(testAntBuilder)
-        project.ant.is(project.ant)
-    }
-
-    def ant() {
-        given:
-        Closure configureClosure = { fileset(dir: 'dir', id: 'fileset') }
-        when:
-        project.ant(configureClosure)
-        then:
-        project.ant.project.getReference('fileset') instanceof FileSet
-    }
-
-    def createAntBuilder() {
-        expect:
-        project.createAntBuilder().is(testAntBuilder)
     }
 
     def compareTo() {

@@ -58,6 +58,7 @@ public class TemplateOperationFactory {
         private File target;
         final private Map<String, String> bindings =  new HashMap<>();
         private URL templateUrl;
+        private boolean overwrite;
 
         public TemplateOperationBuilder(Map<String, String> defaultBindings) {
             this.bindings.putAll(defaultBindings);
@@ -98,6 +99,14 @@ public class TemplateOperationFactory {
             return this;
         }
 
+        /**
+         * Replaces an existing target file. By default, the operation appends to it.
+         */
+        public TemplateOperationBuilder overwrite() {
+            this.overwrite = true;
+            return this;
+        }
+
         public TemplateOperation create() {
             final Set<Map.Entry<String, String>> entries = bindings.entrySet();
             Map<String, TemplateValue> wrappedBindings = new HashMap<>(entries.size());
@@ -107,7 +116,7 @@ public class TemplateOperationFactory {
                 }
                 wrappedBindings.put(entry.getKey(), new TemplateValue(entry.getValue()));
             }
-            return new SimpleTemplateOperation(templateUrl, target, wrappedBindings);
+            return new SimpleTemplateOperation(templateUrl, target, wrappedBindings, overwrite);
         }
     }
 }

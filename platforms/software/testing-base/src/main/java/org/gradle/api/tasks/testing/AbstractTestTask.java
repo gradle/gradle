@@ -17,6 +17,7 @@
 package org.gradle.api.tasks.testing;
 
 import com.google.common.base.Joiner;
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
@@ -48,16 +49,22 @@ import org.gradle.api.internal.tasks.testing.logging.TestEventLogger;
 import org.gradle.api.internal.tasks.testing.logging.TestExceptionFormatter;
 import org.gradle.api.internal.tasks.testing.logging.TestWorkerProgressListener;
 import org.gradle.api.internal.tasks.testing.report.TestReporter;
+import org.gradle.api.internal.tasks.testing.report.generic.CustomEntryProblems;
+import org.gradle.api.internal.tasks.testing.report.generic.DefaultCustomHtmlReportEntries;
 import org.gradle.api.internal.tasks.testing.report.generic.GenericHtmlTestReportGenerator;
+import org.gradle.api.internal.tasks.testing.report.generic.IsolatedCustomEntry;
 import org.gradle.api.internal.tasks.testing.report.generic.JunitXmlTestReportGenerator;
 import org.gradle.api.internal.tasks.testing.report.generic.TestTreeModelResultsProvider;
 import org.gradle.api.internal.tasks.testing.results.StateTrackingTestResultProcessor;
 import org.gradle.api.internal.tasks.testing.results.SynchronizedTestListenerInternal;
 import org.gradle.api.internal.tasks.testing.results.TestListenerAdapter;
 import org.gradle.api.internal.tasks.testing.results.TestListenerInternal;
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResult;
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore;
 import org.gradle.api.invocation.Gradle;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.Property;
 import org.gradle.api.reporting.DirectoryReport;
 import org.gradle.api.reporting.Reporting;
@@ -272,7 +279,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     /**
      * Sets the test reporter to use for generating reports.
      *
-     * @deprecated Only present for compatibility with cashapp/paparazzi. No replacement.
+     * @deprecated Only present for compatibility with cashapp/paparazzi. No direct replacement, but custom entries may cover your use case.
      */
     @Deprecated
     void setTestReporter(TestReporter testReporter) {
@@ -644,11 +651,29 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
         DirectoryReport html = reports.getHtml();
         File outputLocation = html.getOutputLocation().get().getAsFile();
         if (html.getRequired().get()) {
+            DefaultCustomHtmlReportEntries entries = (DefaultCustomHtmlReportEntries) reports.getCustomHtmlReportEntries();
             if (testReporter != null) {
+                if (!entries.isEmpty()) {
+                    IllegalStateException failure = new IllegalStateException(
+                        "Cannot add custom entries to the HTML test report of " + this + ", as it uses a custom TestReporter."
+                    );
+                    throw CustomEntryProblems.createFailure(
+                        getServices().get(Problems.class),
+                        failure,
+                        CustomEntryProblems.CUSTOM_TEST_REPORTER,
+                        failure.getMessage(),
+                        ImmutableList.of("Remove the custom TestReporter.", "Remove the custom entries of the HTML report.")
+                    );
+                }
                 // Map results for legacy reporting interface
-                reportGenerators.add(new CustomTestReportingGenerator(outputLocation, testReporter));
+                reportGenerators.add(new CustomTestReportingGenerator(
+                    outputLocation,
+                    testReporter,
+                    getServices().get(SerializableTestResult.Codec.class)
+                ));
             } else {
-                reportGenerators.add(getObjectFactory().newInstance(GenericHtmlTestReportGenerator.class, outputLocation.toPath()));
+                List<IsolatedCustomEntry> customEntries = entries.isolate();
+                reportGenerators.add(getObjectFactory().newInstance(GenericHtmlTestReportGenerator.class, outputLocation.toPath(), customEntries));
             }
         } else {
             getLogger().info("Test report disabled, omitting generation of the HTML test report.");
@@ -831,10 +856,12 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     private static final class CustomTestReportingGenerator implements TestReportGenerator {
         private final File outputDir;
         private final TestReporter testReporter;
+        private final SerializableTestResult.Codec resultCodec;
 
-        private CustomTestReportingGenerator(File outputDir, TestReporter testReporter) {
+        private CustomTestReportingGenerator(File outputDir, TestReporter testReporter, SerializableTestResult.Codec resultCodec) {
             this.outputDir = outputDir;
             this.testReporter = testReporter;
+            this.resultCodec = resultCodec;
         }
 
         @Override
@@ -843,7 +870,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
                 throw new IllegalArgumentException("CustomTestReportingGenerator can only generate a report from a single results directory. Found: " + resultsDirectories);
             }
             TestTreeModelResultsProvider.useResultsFrom(
-                resultsDirectories.get(0),
+                new SerializableTestResultStore(resultsDirectories.get(0), resultCodec),
                 resultsProvider -> testReporter.generateReport(resultsProvider, outputDir)
             );
             return new GeneratedTestReport(GeneratedTestReport.Kind.HTML, outputDir.toPath().resolve("index.html"));

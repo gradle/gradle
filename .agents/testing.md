@@ -52,6 +52,21 @@ Before writing a new test, look at existing tests covering similar functionality
 Reusable test helpers are in `testing/internal-integ-testing/src/main/groovy/org/gradle/`.
 Use them where appropriate but don't over-abstract.
 
+### Write scripts and sources with the highlighting helpers
+In integration tests, write scripts and sources with the helpers of `LanguageSpecificTestFileFixture`.
+IntelliJ IDEA then highlights and completes the code in the string:
+```groovy
+buildFile """
+    plugins { id 'java' }
+"""
+javaFile "src/main/java/Foo.java", """
+    public class Foo {}
+"""
+```
+The helpers append to the file: `buildFile`, `settingsFile`, `initScriptFile`, `javaFile`, `groovyFile`, `kotlinFile`, `versionCatalogFile` and `propertiesFile`.
+For Kotlin DSL scripts, `AbstractIntegrationSpec` has `buildKotlinFile` and `settingsKotlinFile`.
+Use `file(path) << "…"` only for file types that have no helper.
+
 ### Don't assert inside build scripts under test
 Assertions in Gradle build scripts under test can be silently skipped and give poor error messages.
 Instead, print data via stdout and verify output in the test, or test via build operations.

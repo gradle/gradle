@@ -16,39 +16,36 @@
 package org.gradle.api.tasks.diagnostics
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.util.GradleVersion
 
 class DependencyReportTaskIntegrationTest extends AbstractIntegrationSpec {
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "omits repeated dependencies in case of circular dependencies"() {
         given:
         createDirs("client", "a", "b", "c")
-        file("settings.gradle") << "include 'client', 'a', 'b', 'c'"
+        settingsFile """
+            include 'client', 'a', 'b', 'c'
+            gradle.lifecycle.beforeProject { project ->
+                def compile = project.configurations.create("compile")
+                project.configurations.maybeCreate("default").extendsFrom(compile)
+                project.configurations.create("zzz")
+                project.group = "group"
+                project.version = 1.0
+            }
+        """
 
-        buildFile << """
-allprojects {
-    configurations { compile; "default" { extendsFrom compile } }
-    configurations { zzz }
-    group = "group"
-    version = 1.0
-}
-
-dependencies { compile project(":c") }
-
-project(":a") {
-    dependencies { compile project(":b") }
-    dependencies { compile project(":c") }
-}
-
-project(":b") {
-    dependencies { compile project(":c") }
-}
-
-project(":c") {
-    dependencies { compile project(":a") }
-}
-"""
+        buildFile """
+            dependencies { compile project(":c") }
+        """
+        buildFile "a/build.gradle", """
+            dependencies { compile project(":b") }
+            dependencies { compile project(":c") }
+        """
+        buildFile "b/build.gradle", """
+            dependencies { compile project(":c") }
+        """
+        buildFile "c/build.gradle", """
+            dependencies { compile project(":a") }
+        """
 
         when:
         run ":dependencies"
@@ -65,24 +62,22 @@ compile
         output.contains '(*) - Indicates repeated occurrences of a transitive dependency subtree. Gradle expands transitive dependency subtrees only once per project; repeat occurrences only display the root of the subtree, followed by this annotation.'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "marks project dependency that can't be resolved as 'FAILED'"() {
         given:
         createDirs("A", "B", "C")
-        settingsFile << "include 'A', 'B', 'C'"
+        settingsFile "include 'A', 'B', 'C'"
 
         // Fail due to missing target configurations
-        file("build.gradle") << """
+        buildFile """
             configurations.create('conf')
             dependencies {
               conf project(':A')
               conf project(':B')
             }
-
-            project(':B') {
-                configurations.create('default')
-                dependencies.add("default", dependencies.project(':C'))
-            }
+        """
+        buildFile "B/build.gradle", """
+            configurations.create('default')
+            dependencies.add("default", dependencies.project(':C'))
         """
 
         when:
@@ -256,7 +251,6 @@ config
         output.contains "foo:bar:1.0 -> 2.0"
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "renders selected versions in case of a conflict"() {
         given:
         mavenRepo.module("foo", "bar", "1.0").publish()
@@ -266,50 +260,46 @@ config
 
         mavenRepo.module("foo", "baz", "5.0").publish()
 
-        createDirs("a", "b", "c", "d", "e")
-        file("settings.gradle") << """include 'a', 'b', 'c', 'd', 'e'
-rootProject.name = 'root'
-"""
-
-        file("build.gradle") << """
-            allprojects {
-                apply plugin: 'java-library'
-                version = '1.0'
+        settingsFile """
+            include 'a', 'b', 'c', 'd', 'e'
+            rootProject.name = 'root'
+            dependencyResolutionManagement {
                 repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
             }
-
-            project(":a") {
-                dependencies {
-                    api 'foo:bar:1.0'
-                }
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java-library'
+                project.version = '1.0'
             }
+        """
 
-            project(":b") {
-                dependencies {
-                    api 'foo:bar:0.5.dont.exist'
-                }
+        buildFile "a/build.gradle", """
+            dependencies {
+                api 'foo:bar:1.0'
             }
-
-            project(":c") {
-                dependencies {
-                    api 'foo:bar:3.0'
-                }
+        """
+        buildFile "b/build.gradle", """
+            dependencies {
+                api 'foo:bar:0.5.dont.exist'
             }
-
-            project(":d") {
-                dependencies {
-                    api 'foo:bar:2.0'
-                }
+        """
+        buildFile "c/build.gradle", """
+            dependencies {
+                api 'foo:bar:3.0'
             }
-
-            project(":e") {
-                dependencies {
-                    api 'foo:bar:3.0'
-                }
+        """
+        buildFile "d/build.gradle", """
+            dependencies {
+                api 'foo:bar:2.0'
             }
-
+        """
+        buildFile "e/build.gradle", """
+            dependencies {
+                api 'foo:bar:3.0'
+            }
+        """
+        buildFile """
             dependencies {
                 api project(":a"), project(":b"), project(":c"), project(":d"), project(":e")
             }
@@ -582,20 +572,16 @@ No dependencies
         output.contains "No configurations"
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "dependencies report does not run for subprojects by default"() {
         given:
-        createDirs("a")
-        file("settings.gradle") << "include 'a'"
+        settingsFile "include 'a'"
 
-        file("build.gradle") << """
-        project(":a") {
-          configurations { foo }
-          dependencies {
-            foo "i.dont.exist:foo:1.0"
-          }
-        }
-"""
+        buildFile "a/build.gradle", """
+            configurations { foo }
+            dependencies {
+                foo "i.dont.exist:foo:1.0"
+            }
+        """
         when:
         run "dependencies"
 
@@ -675,56 +661,51 @@ conf
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "renders a mix of project and external dependencies"() {
         given:
         mavenRepo.module("foo", "bar", "1.0").publish()
         mavenRepo.module("foo", "bar", "2.0").publish()
 
-        createDirs("a", "b", "a/c", "d", "e")
-        file("settings.gradle") << """include 'a', 'b', 'a:c', 'd', 'e'
-rootProject.name = 'root'
-"""
-
-        file("build.gradle") << """
-            allprojects {
-                apply plugin: 'java-library'
-                version = '1.0'
+        settingsFile """
+            include 'a', 'b', 'a:c', 'd', 'e'
+            rootProject.name = 'root'
+            dependencyResolutionManagement {
                 repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
             }
-
-            project(":a") {
-               dependencies {
-                    api 'foo:bar:1.0'
-                }
+            gradle.lifecycle.beforeProject { project ->
+                project.apply plugin: 'java-library'
+                project.version = '1.0'
             }
+        """
 
-            project(":b") {
-               dependencies {
-                    api 'foo:bar:0.5.dont.exist'
-                }
+        buildFile "a/build.gradle", """
+            dependencies {
+                api 'foo:bar:1.0'
             }
-
-            project(":a:c") {
-               dependencies {
-                    api 'foo:bar:2.0'
-               }
+        """
+        buildFile "b/build.gradle", """
+            dependencies {
+                api 'foo:bar:0.5.dont.exist'
             }
-
-            project(":d") {
-               dependencies {
-                    api project(":e")
-                }
+        """
+        buildFile "a/c/build.gradle", """
+            dependencies {
+                api 'foo:bar:2.0'
             }
-
-            project(":e") {
-               dependencies {
-                    api 'foo:bar:2.0'
-                }
+        """
+        buildFile "d/build.gradle", """
+            dependencies {
+                api project(":e")
             }
-
+        """
+        buildFile "e/build.gradle", """
+            dependencies {
+                api 'foo:bar:2.0'
+            }
+        """
+        buildFile """
             dependencies {
                 api project(":a"), project(":b"), project(":a:c"), project(":d")
             }
@@ -748,43 +729,38 @@ compileClasspath - Compile classpath for source set 'main'.
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "reports external dependency replaced with project dependency"() {
         mavenRepo.module("org.utils", "api",  '1.3').publish()
 
         createDirs("client", "api2", "impl")
-        file("settings.gradle") << "include 'client', 'api2', 'impl'"
-
-        buildFile << """
-            allprojects {
-                version = '1.0'
+        settingsFile """
+            include 'client', 'api2', 'impl'
+            dependencyResolutionManagement {
                 repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
-
-                configurations {
-                    compile
-                }
-
-                group = "org.somethingelse"
             }
-
-            project(":api2") {
-                version = '1.5'
+            gradle.lifecycle.beforeProject { project ->
+                project.version = '1.0'
+                project.configurations.create("compile")
+                project.group = "org.somethingelse"
             }
+        """
 
-            project(":impl") {
-                dependencies {
-                    compile("org.utils:api:1.3") {
-                        targetConfiguration = "compile"
-                    }
-                }
-
-                configurations.compile.resolutionStrategy.dependencySubstitution {
-                    substitute module('org.utils:api:1.3') using project(':api2')
+        buildFile "api2/build.gradle", """
+            version = '1.5'
+        """
+        buildFile "impl/build.gradle", """
+            dependencies {
+                compile("org.utils:api:1.3") {
+                    targetConfiguration = "compile"
                 }
             }
-"""
+
+            configurations.compile.resolutionStrategy.dependencySubstitution {
+                substitute module('org.utils:api:1.3') using project(':api2')
+            }
+        """
 
         when:
         run(":impl:dependencies")
@@ -796,39 +772,35 @@ compile
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "reports external dependency with version updated by resolve rule"() {
         mavenRepo.module("org.utils", "api", '0.1').publish()
 
         createDirs("client", "impl")
-        file("settings.gradle") << "include 'client', 'impl'"
-
-        buildFile << """
-            allprojects {
-                version = '1.0'
+        settingsFile """
+            include 'client', 'impl'
+            dependencyResolutionManagement {
                 repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
+            }
+            gradle.lifecycle.beforeProject { project ->
+                project.version = '1.0'
+                project.configurations.create("compile")
+                project.group = "org.utils"
+            }
+        """
 
-                configurations {
-                    compile
-                }
-
-                group = "org.utils"
+        buildFile "impl/build.gradle", """
+            dependencies {
+                compile("org.utils:api:1.3")
             }
 
-            project(":impl") {
-                dependencies {
-                    compile("org.utils:api:1.3")
-                }
-
-                configurations.compile.resolutionStrategy.eachDependency {
-                    if (it.requested.version == '1.3') {
-                        it.useVersion '0.1'
-                    }
+            configurations.compile.resolutionStrategy.eachDependency {
+                if (it.requested.version == '1.3') {
+                    it.useVersion '0.1'
                 }
             }
-"""
+        """
 
         when:
         run(":impl:dependencies")
@@ -840,40 +812,36 @@ compile
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "reports external dependency substituted with another"() {
         mavenRepo.module("org.utils", "api", '0.1').publish()
         mavenRepo.module("org.other", "another", '0.1').publish()
 
         createDirs("client", "impl")
-        file("settings.gradle") << "include 'client', 'impl'"
-
-        buildFile << """
-            allprojects {
-                version = '1.0'
+        settingsFile """
+            include 'client', 'impl'
+            dependencyResolutionManagement {
                 repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
+            }
+            gradle.lifecycle.beforeProject { project ->
+                project.version = '1.0'
+                project.configurations.create("compile")
+                project.group = "org.utils"
+            }
+        """
 
-                configurations {
-                    compile
-                }
-
-                group = "org.utils"
+        buildFile "impl/build.gradle", """
+            dependencies {
+                compile("org.utils:api:1.3")
+                compile("org.original:original:1.0")
             }
 
-            project(":impl") {
-                dependencies {
-                    compile("org.utils:api:1.3")
-                    compile("org.original:original:1.0")
-                }
-
-                configurations.compile.resolutionStrategy.dependencySubstitution {
-                    substitute module('org.original:original') using module('org.other:another:0.1')
-                    substitute module('org.utils:api') using module('org.utils:api:0.1')
-                }
+            configurations.compile.resolutionStrategy.dependencySubstitution {
+                substitute module('org.original:original') using module('org.other:another:0.1')
+                substitute module('org.utils:api') using module('org.utils:api:0.1')
             }
-"""
+        """
 
         when:
         run(":impl:dependencies")
@@ -1049,25 +1017,23 @@ compileClasspath - Compile classpath for source set 'main'.
 """
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "adding declarations to deprecated configurations for declaration will warn"() {
         given:
-        createDirs("a", "b")
-        file("settings.gradle") << "include 'a', 'b'"
+        settingsFile "include 'a', 'b'"
 
-        buildFile << """
-            subprojects {
-                configurations {
-                    migratingLocked('compile', org.gradle.api.internal.artifacts.configurations.ConfigurationRolesForMigration.RESOLVABLE_DEPENDENCY_SCOPE_TO_RESOLVABLE)
-                    'default' { extendsFrom compile }
-                }
-                group = "group"
-                version = 1.0
+        def compileConfiguration = """
+            configurations {
+                migratingLocked('compile', org.gradle.api.internal.artifacts.configurations.ConfigurationRolesForMigration.RESOLVABLE_DEPENDENCY_SCOPE_TO_RESOLVABLE)
+                'default' { extendsFrom compile }
             }
-            project(":a") {
-                dependencies { compile project(":b") }
-            }
+            group = "group"
+            version = 1.0
         """
+        buildFile "a/build.gradle", """
+            ${compileConfiguration}
+            dependencies { compile project(":b") }
+        """
+        buildFile "b/build.gradle", compileConfiguration
 
         executer.expectDocumentedDeprecationWarning("The compile configuration has been deprecated for dependency declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Please use another configuration instead. For more information, please refer to https://docs.gradle.org/current/userguide/declaring_dependencies.html#sec:deprecated-configurations in the Gradle documentation.")
 
@@ -1075,25 +1041,23 @@ compileClasspath - Compile classpath for source set 'main'.
         succeeds ':a:dependencies'
     }
 
-    @ToBeFixedForIsolatedProjects(because = "allprojects/subprojects, configure projects from root")
     def "adding declarations to invalid configurations for declaration will fail"() {
         given:
-        createDirs("a", "b")
-        file("settings.gradle") << "include 'a', 'b'"
+        settingsFile "include 'a', 'b'"
 
-        buildFile << """
-            subprojects {
-                configurations {
-                    compile.canBeDeclared = false
-                    'default' { extendsFrom compile }
-                }
-                group = "group"
-                version = 1.0
+        def compileConfiguration = """
+            configurations {
+                compile.canBeDeclared = false
+                'default' { extendsFrom compile }
             }
-            project(":a") {
-                dependencies { compile project(":b") }
-            }
+            group = "group"
+            version = 1.0
         """
+        buildFile "a/build.gradle", """
+            ${compileConfiguration}
+            dependencies { compile project(":b") }
+        """
+        buildFile "b/build.gradle", compileConfiguration
         expect:
         fails ':a:dependencies'
         result.assertHasErrorOutput("Dependencies can not be declared against the `compile` configuration.")

@@ -25,7 +25,6 @@ import org.gradle.internal.build.AllProjectsAccess;
 import org.gradle.internal.build.BuildProjectRegistry;
 import org.gradle.internal.build.BuildState;
 import org.gradle.internal.concurrent.CompositeStoppable;
-import org.gradle.internal.lazy.Lazy;
 import org.gradle.internal.model.StateTransitionControllerFactory;
 import org.gradle.internal.project.DefaultImmutableProjectDescriptor;
 import org.gradle.internal.project.ImmutableProjectDescriptor;
@@ -36,7 +35,6 @@ import org.gradle.util.Path;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Closeable;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -48,7 +46,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 public class DefaultProjectStateRegistry implements ProjectStateRegistry, Closeable {
     private final WorkerLeaseService workerLeaseService;
@@ -98,9 +95,8 @@ public class DefaultProjectStateRegistry implements ProjectStateRegistry, Closea
         // TODO:isolated avoid preserving a reference to the original mutable descriptor
         // We avoid getting the build file early here, because otherwise it will be registered as a build-scoped configuration input,
         // which makes the project invalidation less-fine grained. See `ProjectScopedScriptResolution.resolveScriptsForProject(...)`
-        Supplier<File> buildFileSupplier = Lazy.locking().of(descriptor::getBuildFile);
         ImmutableProjectDescriptor immutableDescriptor = new DefaultImmutableProjectDescriptor(
-            identity, descriptor.getProjectDir(), buildFileSupplier, parentIdentity, children
+            identity, descriptor.getProjectDir(), descriptor::resolveBuildFile, parentIdentity, children
         );
 
         addProject(buildState, projectRegistry, immutableDescriptor);

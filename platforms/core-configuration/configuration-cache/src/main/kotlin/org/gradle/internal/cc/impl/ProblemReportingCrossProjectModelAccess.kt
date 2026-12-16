@@ -70,11 +70,9 @@ import org.gradle.internal.logging.StandardOutputCapture
 import org.gradle.internal.metaobject.DynamicInvokeResult
 import org.gradle.internal.metaobject.DynamicObject
 import org.gradle.internal.metaobject.HierarchicalDynamicObject
-import org.gradle.internal.model.RuleBasedPluginListener
 import org.gradle.internal.reflect.Instantiator
 import org.gradle.internal.service.ServiceRegistry
 import org.gradle.invocation.GradleLifecycleActionExecutor
-import org.gradle.model.internal.registry.ModelRegistry
 import org.gradle.util.Path
 import java.io.File
 import java.net.URI
@@ -197,14 +195,6 @@ class ProblemReportingCrossProjectModelAccess(
             onIsolationViolation("setProperty")
             return ipProblems.runIgnoringProblemsOnCurrentThread {
                 delegate.setProperty(name, value)
-            }
-        }
-
-        @Suppress("DEPRECATION")
-        override fun getProperties(): Map<String, Any?> {
-            onIsolationViolation("properties")
-            return ipProblems.runIgnoringProblemsOnCurrentThread {
-                delegate.properties
             }
         }
 
@@ -413,23 +403,11 @@ class ProblemReportingCrossProjectModelAccess(
             shouldNotBeUsed()
         }
 
-        override fun bindAllModelRules(): ProjectInternal {
-            shouldNotBeUsed()
-        }
-
         override fun getBuildScriptSource(): ScriptSource {
             shouldNotBeUsed()
         }
 
         override fun getProjectEvaluationBroadcaster(): ProjectEvaluationListener {
-            shouldNotBeUsed()
-        }
-
-        override fun addRuleBasedPluginListener(listener: RuleBasedPluginListener) {
-            shouldNotBeUsed()
-        }
-
-        override fun prepareForRuleBasedPlugins() {
             shouldNotBeUsed()
         }
 
@@ -453,10 +431,6 @@ class ProblemReportingCrossProjectModelAccess(
             shouldNotBeUsed()
         }
 
-        override fun getModelRegistry(): ModelRegistry {
-            shouldNotBeUsed()
-        }
-
         override fun getClassLoaderScope(): ClassLoaderScope {
             shouldNotBeUsed()
         }
@@ -466,14 +440,6 @@ class ProblemReportingCrossProjectModelAccess(
         }
 
         override fun setScript(script: Script) {
-            shouldNotBeUsed()
-        }
-
-        override fun addDeferredConfiguration(configuration: Runnable) {
-            shouldNotBeUsed()
-        }
-
-        override fun fireDeferredConfiguration() {
             shouldNotBeUsed()
         }
 

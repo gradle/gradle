@@ -25,11 +25,14 @@ import org.gradle.internal.buildtree.BuildModelParameters;
 import org.gradle.internal.configuration.inputs.InstrumentedInputs;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.deprecation.StartParameterDeprecations;
+import org.gradle.internal.initialization.scripts.InitScripts;
+import org.gradle.internal.scripts.ScriptResolutionResult;
 import org.gradle.internal.watch.registry.WatchMode;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -556,5 +559,12 @@ public class StartParameterInternal extends StartParameter {
 
     public BuildLayoutConfiguration toBuildLayoutConfiguration() {
         return new BuildLayoutConfiguration(getCurrentDir(), isSearchUpwards(), isUseEmptySettings());
+    }
+
+    /**
+     * Returns all init scripts, like {@link #getAllInitScripts()}, and passes the resolution of the {@code init} script in the Gradle User Home to the given consumer.
+     */
+    public List<File> getAllInitScripts(Consumer<ScriptResolutionResult> userInitScriptResolutionConsumer) {
+        return InitScripts.findAll(getInitScripts(), getGradleUserHomeDir(), gradleHomeDir, userInitScriptResolutionConsumer);
     }
 }

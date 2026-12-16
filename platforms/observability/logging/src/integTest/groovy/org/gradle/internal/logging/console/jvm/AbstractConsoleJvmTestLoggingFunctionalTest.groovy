@@ -19,6 +19,7 @@ package org.gradle.internal.logging.console.jvm
 import org.gradle.api.logging.configuration.ConsoleOutput
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.executer.ExecutionResult
+import org.gradle.test.fixtures.dsl.GradleDsl
 
 abstract class AbstractConsoleJvmTestLoggingFunctionalTest extends AbstractIntegrationSpec {
     private static final String TEST_TASK_NAME = 'test'
@@ -159,7 +160,25 @@ abstract class AbstractConsoleJvmTestLoggingFunctionalTest extends AbstractInteg
 
     def "can use setOf() in Kotlin DSL to configure logging no events"() {
         given:
-        buildKotlinFile << testLoggingStandardStreamWithEmptyEventSet()
+        buildFile.delete()
+        buildKotlinFile << """
+            plugins {
+                java
+            }
+
+            ${mavenCentralRepository(GradleDsl.KOTLIN)}
+
+            dependencies {
+                testImplementation("junit:junit:4.13")
+            }
+
+            tasks.test {
+                testLogging {
+                    showStandardStreams = true
+                    events = setOf()
+                }
+            }
+        """
 
         file(JAVA_TEST_FILE_PATH) << javaTestClass {
             """
@@ -219,14 +238,6 @@ abstract class AbstractConsoleJvmTestLoggingFunctionalTest extends AbstractInteg
         """
     }
 
-    private static String testLoggingStandardStreamWithEmptyEventSet() {
-        """
-            test {
-                showStandardStreams = true
-                testLogging.events = setOf()
-            }
-        """
-    }
 
     private static String javaTestClass(Closure<String> testMethodBody) {
         """

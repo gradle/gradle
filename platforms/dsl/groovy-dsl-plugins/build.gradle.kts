@@ -19,7 +19,6 @@ dependencies {
     implementation(projects.hashing)
     implementation(projects.logging)
     implementation(projects.modelCore)
-    implementation(projects.modelGroovy)
     implementation(projects.pluginDevelopment)
     implementation(projects.pluginsGroovy)
     implementation(projects.platformJvm)

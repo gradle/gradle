@@ -29,7 +29,6 @@ import org.gradle.api.tasks.TaskDependency
 import org.gradle.api.tasks.util.AbstractTestForPatternSet
 import org.gradle.api.tasks.util.PatternFilterable
 import org.gradle.api.tasks.util.PatternSet
-import org.gradle.test.fixtures.ExpectDeprecation
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.junit.Rule
 
@@ -37,7 +36,6 @@ import static org.gradle.api.file.FileVisitorUtil.assertCanStopVisiting
 import static org.gradle.api.file.FileVisitorUtil.assertVisits
 import static org.gradle.api.internal.file.TestFiles.directoryFileTreeFactory
 import static org.gradle.api.internal.file.TestFiles.resolver
-import static org.gradle.api.tasks.AntBuilderAwareUtil.assertSetContainsForAllTypes
 
 class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
     TaskDependencyFactory taskDependencyFactory = DefaultTaskDependencyFactory.withNoAssociatedProject()
@@ -178,19 +176,6 @@ class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
         then:
         !result
         1 * listener.fileCollectionObserved(fileTree)
-    }
-
-    @ExpectDeprecation("The FileCollection.addToAntBuilder(Object, String, AntType) method has been deprecated.")
-    def testCanAddToAntTask() {
-        File included1 = new File(testDir, 'subDir/included1')
-        File included2 = new File(testDir, 'subDir2/included2')
-        [included1, included2].each { File file ->
-            file.parentFile.mkdirs()
-            file.text = 'some text'
-        }
-
-        expect:
-        assertSetContainsForAllTypes(fileTree, 'subDir/included1', 'subDir2/included2')
     }
 
     def testIsEmptyWhenBaseDirDoesNotExist() {

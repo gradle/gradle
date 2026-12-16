@@ -173,19 +173,19 @@ public final class DefaultProblemGroups implements ProblemGroupsInternal {
         boolean changed = false;
         for (ProblemGroup group : rootToLeaf) {
             ProblemGroup canonicalGroup = group;
-            // only the legacy factories create DefaultProblemGroup; the predefined hierarchy never does
-            if (group instanceof DefaultProblemGroup) {
+            // every group of the predefined hierarchy is resolvable; the others come from the legacy factories
+            if (!(group instanceof ResolvableProblemGroup)) {
                 ProblemGroup predefined = predefinedGroup(canonicalParent, group.getName());
                 if (predefined != null) {
                     canonicalGroup = predefined;
                 } else if (changed) {
-                    canonicalGroup = new DefaultProblemGroup(group.getName(), ProblemGroupInternal.displayNameOf(group), canonicalParent);
+                    canonicalGroup = ProblemIdentityFactory.group(group.getName(), ProblemGroupInternal.displayNameOf(group), canonicalParent);
                 }
             }
             changed |= canonicalGroup != group;
             canonicalParent = canonicalGroup;
         }
-        return changed ? new DefaultProblemId(id.getName(), DefaultProblemId.displayNameOf(id), Objects.requireNonNull(canonicalParent)) : id;
+        return changed ? ProblemIdentityFactory.problemId(id.getName(), ProblemIdInternal.displayNameOf(id), Objects.requireNonNull(canonicalParent)) : id;
     }
 
     @Nullable

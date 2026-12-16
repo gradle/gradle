@@ -1335,9 +1335,6 @@ include::sample[dir="snippets/reference/gradle-types/misc/kotlin",files="build.g
 include::sample[dir="snippets/reference/gradle-types/misc/groovy",files="build.gradle[tags=mkdir-example]"]
 ====
 
-As described in the {antManual}/Tasks/mkdir.html[Apache Ant manual], the `mkdir` task will automatically create all necessary directories in the given path.
-It will do nothing if the directory already exists.
-
 [[using_project_mkdir]]
 === Using `Project.mkdir`
 

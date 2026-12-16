@@ -121,9 +121,6 @@ public class LocalTaskNode extends TaskNode {
 
     @Override
     public void resolveDependencies(TaskDependencyResolver dependencyResolver) {
-        // Make sure it has been configured
-        taskProject.getTasks().prepareForExecution(task);
-
         for (Node targetNode : getDependencies(dependencyResolver)) {
             addDependencySuccessor(targetNode);
         }

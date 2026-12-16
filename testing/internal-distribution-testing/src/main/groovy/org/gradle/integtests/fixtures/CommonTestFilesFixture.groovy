@@ -31,45 +31,50 @@ trait CommonTestFilesFixture {
     /**
      * Default Groovy build script file - {@code build.gradle}
      * <p>
-     * For syntax highlighting in IDEA use {@link LanguageSpecificTestFileFixture#buildFile(String)} or its overloads.
+     * IDEA highlights the code in {@code buildFile << """..."""} and in
+     * {@link LanguageSpecificTestFileFixture#buildFile(String)} and its overloads.
      */
-    TestFile getBuildFile() {
-        userActionRootDir.file("build.gradle")
+    BuildGradleTestFile getBuildFile() {
+        new BuildGradleTestFile(userActionRootDir, "build.gradle")
     }
 
     /**
      * Default Groovy settings script file - {@code settings.gradle}
      * <p>
-     * For syntax highlighting in IDEA use {@link LanguageSpecificTestFileFixture#settingsFile(String)} or its overloads.
+     * IDEA highlights the code in {@code settingsFile << """..."""} and in
+     * {@link LanguageSpecificTestFileFixture#settingsFile(String)} and its overloads.
      */
-    TestFile getSettingsFile() {
-        userActionRootDir.file("settings.gradle")
+    SettingsGradleTestFile getSettingsFile() {
+        new SettingsGradleTestFile(userActionRootDir, "settings.gradle")
     }
 
     /**
      * An init script file - {@code init.gradle}
      * <p>
-     * For syntax highlighting in IDEA use {@link LanguageSpecificTestFileFixture#initScriptFile(String)} or its overloads.
+     * IDEA highlights the code in {@code initScriptFile << """..."""} and in
+     * {@link LanguageSpecificTestFileFixture#initScriptFile(String)} and its overloads.
      */
-    TestFile getInitScriptFile() {
-        userActionRootDir.file("init.gradle")
+    InitGradleTestFile getInitScriptFile() {
+        new InitGradleTestFile(userActionRootDir, "init.gradle")
     }
 
     /**
      * Root build properties file - {@code gradle.properties}
      * <p>
-     * For syntax highlighting in IDEA use {@link LanguageSpecificTestFileFixture#propertiesFile(String)} or its overloads.
+     * IDEA highlights the code in {@code propertiesFile << """..."""} and in
+     * {@link LanguageSpecificTestFileFixture#propertiesFile(String)} and its overloads.
      */
-    TestFile getPropertiesFile() {
-        userActionRootDir.file("gradle.properties")
+    GradlePropertiesTestFile getPropertiesFile() {
+        new GradlePropertiesTestFile(userActionRootDir, "gradle.properties")
     }
 
     /**
      * Default version catalog file - {@code gradle/libs.versions.toml}
      * <p>
-     * For syntax highlighting in IDEA use {@link LanguageSpecificTestFileFixture#versionCatalogFile(String)} or its overloads.
+     * IDEA highlights the code in {@code versionCatalogFile << """..."""} and in
+     * {@link LanguageSpecificTestFileFixture#versionCatalogFile(String)} and its overloads.
      */
-    TestFile getVersionCatalogFile() {
-        userActionRootDir.file("gradle/libs.versions.toml")
+    VersionCatalogTestFile getVersionCatalogFile() {
+        new VersionCatalogTestFile(userActionRootDir, "gradle/libs.versions.toml")
     }
 }

@@ -283,6 +283,21 @@ At the end of the build, Gradle prints one link to the <<java_testing.adoc#sec:a
 
 A `Test` task with `ignoreFailures` enabled no longer logs a warning when tests fail.
 
+[[test_event_reporter_close_throws_overload_removed]]
+==== Incubating `createTestEventReporter` overload with `closeThrowsOnTestFailures` removed
+
+The incubating link:{javadocPath}/org/gradle/api/tasks/testing/TestEventReporterFactory.html[`TestEventReporterFactory`] method `createTestEventReporter(String, Directory, Directory, boolean)` was removed.
+Options for a reporter are now configured with a link:{javadocPath}/org/gradle/api/tasks/testing/TestEventReporterSpec.html[`TestEventReporterSpec`] instead:
+
+[source,java]
+----
+// Before
+getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, false);
+
+// After
+getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, spec -> spec.getCloseThrowsOnTestFailures().set(false));
+----
+
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]
@@ -297,6 +312,37 @@ Gradle 9.10.0 also warns in two more cases where a dependency resolves to the cu
 A dependency that resolves to something else, such as a higher version from a repository or the other project, already behaves as it will in Gradle 10, and Gradle does not warn about it.
 
 See <<module_identity_for_root_component,the original deprecation>> for examples and how to update your build.
+
+[[kotlin_dsl_script_precedence]]
+==== Deprecation of running Groovy DSL scripts before Kotlin DSL scripts
+
+When a directory contains both a Groovy DSL script and a Kotlin DSL script with the same name, such as `build.gradle` and `build.gradle.kts`, Gradle runs the Groovy DSL script and ignores the Kotlin DSL script.
+Starting with Gradle 10, Gradle runs the Kotlin DSL script and ignores the Groovy DSL script.
+
+This applies to settings scripts, build scripts, and the `init` script in the Gradle User Home.
+Gradle emits a deprecation warning for each directory that contains both scripts.
+Gradle does not emit the warning for scripts in `init.d` directories, where it runs all scripts, for a Kotlin DSL script next to a `.gradle.dcl` script, or for a project whose build file name is set in the settings script.
+
+To prepare for Gradle 10, choose one of these options:
+
+* Delete the script you no longer use.
+* If you are migrating a build to the Kotlin DSL, keep both scripts. In Gradle 10, Gradle runs the Kotlin DSL script, so finish porting the build before you upgrade.
+* To keep running the Groovy DSL script for a project, set its build file name explicitly in the settings script, for example `project(":app").buildFileName = "build.gradle"`.
+
+[[deprecated_software_model_types_9_10]]
+==== Deprecation of more software model types
+
+Gradle 9.6.0 <<deprecated_software_model,deprecated the software model>>.
+Gradle 9.10.0 also deprecates the following types, which only the software model uses. They will be removed in Gradle 10.
+
+* link:{javadocPath}/org/gradle/api/artifacts/component/LibraryComponentSelector.html[`LibraryComponentSelector`]
+* link:{javadocPath}/org/gradle/api/artifacts/component/LibraryBinaryIdentifier.html[`LibraryBinaryIdentifier`]
+* `PlatformContainer`, the type of the `platforms` extension that the software model plugins add
+
+Gradle does not use `LibraryComponentSelector` or `LibraryBinaryIdentifier` in dependency resolution results.
+If your build or plugin checks for either type, remove that check.
+
+To replace the `platforms` extension, migrate to the current component model, which configures target machines with the link:{javadocPath}/org/gradle/language/ComponentWithTargetMachines.html#getTargetMachines()[`targetMachines`] property of the `application { }` and `library { }` extensions.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
@@ -1451,7 +1497,7 @@ Otherwise, implement a `java.io.FilterReader` and pass it to `filter(Map, Class)
 This is a migration path for Gradle 10.
 Builds running on Gradle 9.x need no change.
 When you upgrade to Gradle 10 and want to keep using Ant's filters, add Ant to the classpath of your build logic.
-If your build uses convention plugins, add Ant as a dependency of the build that contains them, for example with `implementation("org.apache.ant:ant:1.10.17")`.
+If your build uses convention plugins, add Ant as a dependency of the build that contains them, for example with `implementation("org.apache.ant:ant:1.10.18")`.
 Otherwise, add Ant to the `classpath` configuration in the `buildscript` block of your build script:
 
 ====
@@ -1467,7 +1513,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("org.apache.ant:ant:1.10.17")
+        classpath("org.apache.ant:ant:1.10.18")
     }
 }
 
@@ -1490,7 +1536,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("org.apache.ant:ant:1.10.17")
+        classpath("org.apache.ant:ant:1.10.18")
     }
 }
 
@@ -1513,18 +1559,18 @@ Ant classes will also stop being implicitly available to build scripts; see <<an
 
 The following types and methods will be removed:
 
-* link:{javadocPath}/org/gradle/api/AntBuilder.html[`AntBuilder`]
-* link:{javadocPath}/org/gradle/api/tasks/ant/AntTarget.html[`AntTarget`]
-* link:{javadocPath}/org/gradle/api/tasks/AntBuilderAware.html[`AntBuilderAware`]
-* link:{javadocPath}/org/gradle/api/Project.html#getAnt()[`Project.getAnt()`]
-* link:{javadocPath}/org/gradle/api/Project.html#ant(groovy.lang.Closure)[`Project.ant(Closure)`]
-* link:{javadocPath}/org/gradle/api/Project.html#ant(org.gradle.api.Action)[`Project.ant(Action)`]
-* link:{javadocPath}/org/gradle/api/Project.html#createAntBuilder()[`Project.createAntBuilder()`]
-* link:{javadocPath}/org/gradle/api/Task.html#getAnt()[`Task.getAnt()`]
-* link:{javadocPath}/org/gradle/api/file/FileCollection.html#addToAntBuilder(java.lang.Object,java.lang.String)[`FileCollection.addToAntBuilder(Object, String)`]
-* link:{javadocPath}/org/gradle/api/file/FileCollection.html#addToAntBuilder(java.lang.Object,java.lang.String,org.gradle.api.file.FileCollection.AntType)[`FileCollection.addToAntBuilder(Object, String, AntType)`]
-* link:{javadocPath}/org/gradle/api/file/FileCollection.AntType.html[`FileCollection.AntType`]
-* link:{javadocPath}/org/gradle/api/tasks/util/PatternSet.html#addToAntBuilder(java.lang.Object,java.lang.String)[`PatternSet.addToAntBuilder(Object, String)`]
+* `AntBuilder`
+* `AntTarget`
+* `AntBuilderAware`
+* `Project.getAnt()`
+* `Project.ant(Closure)`
+* `Project.ant(Action)`
+* `Project.createAntBuilder()`
+* `Task.getAnt()`
+* `FileCollection.addToAntBuilder(Object, String)`
+* `FileCollection.addToAntBuilder(Object, String, AntType)`
+* `FileCollection.AntType`
+* `PatternSet.addToAntBuilder(Object, String)`
 
 ===== Switch to Gradle equivalent
 
@@ -1545,111 +1591,15 @@ First, declare configurations for Ant and the tool you want to execute.
 Then, register the task that executes Ant, using the resolvable configuration as its classpath.
 
 ====
-[.multi-language-sample]
-=====
-.build.gradle.kts
-[source,kotlin]
-----
-val antTool = configurations.dependencyScope("antTool")
-val antClasspath = configurations.resolvable("antClasspath") {
-    extendsFrom(antTool)
-}
-
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    antTool("org.apache.ant:ant:1.10.17")
-    antTool("org.glassfish.jaxb:jaxb-xjc:4.0.9")
-}
-
-tasks.register<GenerateJaxbClasses>("generateJaxbClasses") {
-    toolClasspath.from(antClasspath)
-    schema = layout.projectDirectory.file("src/main/schema/order.xsd")
-    packageName = "com.example.order"
-    outputDir = layout.buildDirectory.dir("generated/jaxb")
-}
-----
-=====
-[.multi-language-sample]
-=====
-.build.gradle
-[source,groovy]
-----
-def antToolScope = configurations.dependencyScope("antTool")
-def antClasspath = configurations.resolvable("antClasspath") {
-    extendsFrom(antToolScope)
-}
-
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    antTool("org.apache.ant:ant:1.10.17")
-    antTool("org.glassfish.jaxb:jaxb-xjc:4.0.9")
-}
-
-tasks.register("generateJaxbClasses", GenerateJaxbClasses) {
-    toolClasspath.from(antClasspath)
-    schema = layout.projectDirectory.file("src/main/schema/order.xsd")
-    packageName = "com.example.order"
-    outputDir = layout.buildDirectory.dir("generated/jaxb")
-}
-----
-=====
+include::sample[dir="snippets/releases/migrating/antSeparateProcess/kotlin",files="build.gradle.kts[tags=run-ant]"]
+include::sample[dir="snippets/releases/migrating/antSeparateProcess/groovy",files="build.gradle[tags=run-ant]"]
 ====
 
 The task generates an Ant build file, then executes Ant with link:{javadocPath}/org/gradle/process/ExecOperations.html#javaexec(org.gradle.api.Action)[`ExecOperations.javaexec()`].
 
-.buildSrc/src/main/java/GenerateJaxbClasses.java
-[source,java]
-----
-@CacheableTask
-public abstract class GenerateJaxbClasses extends DefaultTask {
-    @Classpath
-    public abstract ConfigurableFileCollection getToolClasspath();
-
-    @InputFile
-    @PathSensitive(PathSensitivity.RELATIVE)
-    public abstract RegularFileProperty getSchema();
-
-    @Input
-    public abstract Property<String> getPackageName();
-
-    @OutputDirectory
-    public abstract DirectoryProperty getOutputDir();
-
-    @Inject
-    protected abstract ExecOperations getExecOperations();
-
-    @TaskAction
-    public void generate() throws IOException {
-        File buildFile = new File(getTemporaryDir(), "build.xml");
-        Files.writeString(buildFile.toPath(), """
-            <project name="jaxb">
-                <taskdef name="xjc" classname="com.sun.tools.xjc.XJCTask"/>
-                <target name="generate">
-                    <xjc schema="${schema}" destdir="${destdir}" package="${package}"/>
-                </target>
-            </project>
-            """);
-
-        getExecOperations().javaexec(spec -> {
-            spec.classpath(getToolClasspath());
-            spec.getMainClass().set("org.apache.tools.ant.Main");
-            spec.args(
-                "-buildfile", buildFile.getAbsolutePath(),
-                "-Dschema=" + getSchema().get().getAsFile().getAbsolutePath(),
-                "-Ddestdir=" + getOutputDir().get().getAsFile().getAbsolutePath(),
-                "-Dpackage=" + getPackageName().get(),
-                "generate"
-            );
-        });
-    }
-}
-----
+====
+include::sample[dir="snippets/releases/migrating/antSeparateProcess/common",files="buildSrc/src/main/java/GenerateJaxbClasses.java[tags=task]"]
+====
 
 [[legacy_dependency_lock_format]]
 ==== Deprecation of the legacy dependency lock file format
@@ -2063,7 +2013,7 @@ enableFeaturePreview("ENHANCED_GRAPH_ORDERING")
 [[deprecated_software_model]]
 ==== Deprecation of the software model
 
-The Gradle software model — including the `model { }` DSL, link:{javadocPath}/org/gradle/model/RuleSource.html[`RuleSource`] plugins, and the native and JVM component types built on top of them — is deprecated and will be removed in Gradle 10.
+The Gradle software model — including the `model { }` DSL, `RuleSource` plugins, and the native and JVM component types built on top of them — is deprecated and will be removed in Gradle 10.
 
 This affects the following groups of public API types:
 
@@ -2268,7 +2218,7 @@ See the link:https://docs.develocity.ai/current/miscellaneous/compatibility/#dev
 
 The following usages of `getProperties()` have been deprecated and will be removed in Gradle 10:
 
-- link:{javadocPath}/org/gradle/api/Project.html#getProperties()[`Project.getProperties()`] — calling `getProperties()` or accessing the `properties` property on a `Project` instance.
+- `Project.getProperties()` — calling `getProperties()` or accessing the `properties` property on a `Project` instance.
 - Calling `getProperties()` (or accessing the `properties` property) on a build script, settings script, or init script. This is a separate API on the script base class, but has the same problems.
 
 This method, which historically existed for convenience, makes build logic harder to understand and navigate due to the untyped nature of the properties and the fact that they are sourced from many different locations and containers.
@@ -3067,13 +3017,14 @@ If you rely on seeing attributeless variants or configurations in these reports,
 [[deprecate_exit_environment_var]]
 ==== Deprecation of setting an exit environment variable
 
-link:{javadocPath}/org/gradle/jvm/application/tasks/CreateStartScripts.html#getExitEnvironmentVar()[`CreateStartScripts.getExitEnvironmentVar()`] and link:{javadocPath}/org/gradle/jvm/application/tasks/CreateStartScripts.html#setExitEnvironmentVar(java.lang.String)[`CreateStartScripts.setExitEnvironmentVar(String)`] have been deprecated and will be removed in Gradle 10.0.0.
+`CreateStartScripts.getExitEnvironmentVar()` and `CreateStartScripts.setExitEnvironmentVar(String)` have been deprecated and will be removed in Gradle 10.0.0.
 
-As of this release, these methods are no-ops and have no effect, even with custom start script templates.
+As of this release, these methods have no effect on the default start scripts.
 This is a result of the link:https://github.com/gradle/gradle/pull/36510[Windows start script template no longer using an exit environment variable].
 
-If you are using a custom start script template that references the exit environment variable, update your template to remove this dependency.
-There is no replacement API, the exit environment variable concept has been removed entirely.
+The methods still set the value of the `exitEnvironmentVar` variable in custom start script templates.
+If your custom template needs a specific environment variable name, write it directly in the template instead of calling `setExitEnvironmentVar(String)`.
+There is no replacement API.
 
 [[changes_9.4.0]]
 == Upgrading from 9.3.1 and earlier
@@ -3681,14 +3632,14 @@ Unlike `Project.container(Class)`, the `ObjectFactory` version decorates contain
 [[dependency_management_rules]]
 ==== Deprecation of ruleSource-based dependency management APIs
 
-The link:{javadocPath}/org/gradle/model/RuleSource.html[`RuleSource`]-based dependency management APIs have been deprecated and will be removed in Gradle 10.0.0.
+The `RuleSource`-based dependency management APIs have been deprecated and will be removed in Gradle 10.0.0.
 
 Deprecated APIs include:
 
-- link:{javadocPath}/org/gradle/api/artifacts/dsl/ComponentMetadataHandler.html#all(java.lang.Object)[`ComponentMetadataHandler.all(Object)`]
-- link:{javadocPath}/org/gradle/api/artifacts/dsl/ComponentMetadataHandler.html#all(java.lang.Object)[`ComponentMetadataHandler.withModule(Object,Object)`]
-- link:{javadocPath}/org/gradle/api/artifacts/ComponentSelectionRules.html#all(java.lang.Object)[`ComponentSelectionRules.all(Object)`]
-- link:{javadocPath}/org/gradle/api/artifacts/ComponentSelectionRules.html#withModule(java.lang.Object,java.lang.Object)[`ComponentSelectionRules.withModule(Object,Object)`]
+- `ComponentMetadataHandler.all(Object)`
+- `ComponentMetadataHandler.withModule(Object,Object)`
+- `ComponentSelectionRules.all(Object)`
+- `ComponentSelectionRules.withModule(Object,Object)`
 
 Use the alternative methods that accept a `ComponentMetadataRule` class or an `Action`.
 

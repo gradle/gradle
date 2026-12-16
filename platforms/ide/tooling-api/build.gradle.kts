@@ -69,9 +69,6 @@ dependencies {
     crossVersionTestImplementation(testFixtures(projects.buildProcessServices))
     crossVersionTestImplementation(testFixtures(projects.problemsApi))
     crossVersionTestImplementation(libs.commonsIo)
-    crossVersionTestRuntimeOnly(testLibs.cglib) {
-        because("BuildFinishedCrossVersionSpec classpath inference requires cglib enhancer")
-    }
 
     testImplementation(projects.daemonMessaging)
 

@@ -16,17 +16,11 @@
 
 package org.gradle.integtests.fixtures
 
-import org.gradle.test.fixtures.file.TestFile
 
 abstract class KotlinScriptIntegrationTest extends AbstractIntegrationSpec {
 
-    @Override
-    TestFile getBuildFile() {
-        return super.getBuildKotlinFile()
-    }
-
     def setup() {
-        settingsFile << "rootProject.buildFileName = '${buildFile.name}'"
+        settingsFile << "rootProject.buildFileName = '${buildKotlinFile.name}'"
     }
 
     protected void withKotlinBuildSrc() {

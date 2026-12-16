@@ -31,8 +31,6 @@ import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.SkipWhenEmpty;
 import org.gradle.api.tasks.TaskAction;
-import org.gradle.configuration.CompileOperationFactory;
-import org.gradle.groovy.scripts.internal.CompileOperation;
 import org.gradle.groovy.scripts.internal.CompiledScript;
 import org.gradle.groovy.scripts.internal.ScriptCompilationHandler;
 import org.gradle.initialization.ClassLoaderScopeRegistry;
@@ -71,9 +69,6 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
     abstract protected ScriptCompilationHandler getScriptCompilationHandler();
 
     @Inject
-    abstract protected CompileOperationFactory getCompileOperationFactory();
-
-    @Inject
     abstract protected ProjectLayout getProjectLayout();
 
     @InputFiles
@@ -101,7 +96,7 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
     }
 
     private String generateFirstPassAdapterCode(PrecompiledGroovyScript scriptPlugin) {
-        CompiledScript<PluginsAwareScript, ?> pluginsBlock = loadCompiledPluginsBlocks(scriptPlugin);
+        CompiledScript<PluginsAwareScript> pluginsBlock = loadCompiledPluginsBlocks(scriptPlugin);
         if (!pluginsBlock.getRunDoesSomething()) {
             return "";
         }
@@ -152,7 +147,7 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
         }
     }
 
-    private PluginRequests extractPluginRequests(CompiledScript<PluginsAwareScript, ?> pluginsBlock, PrecompiledGroovyScript scriptPlugin) {
+    private PluginRequests extractPluginRequests(CompiledScript<PluginsAwareScript> pluginsBlock, PrecompiledGroovyScript scriptPlugin) {
         try {
             PluginsAwareScript pluginsAwareScript = pluginsBlock.loadClass().getDeclaredConstructor().newInstance();
             pluginsAwareScript.setScriptSource(scriptPlugin.getBodySource());
@@ -164,12 +159,11 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
         }
     }
 
-    private CompiledScript<PluginsAwareScript, ?> loadCompiledPluginsBlocks(PrecompiledGroovyScript scriptPlugin) {
+    private CompiledScript<PluginsAwareScript> loadCompiledPluginsBlocks(PrecompiledGroovyScript scriptPlugin) {
         ClassLoaderScope classLoaderScope = getClassLoaderScopeRegistry().getCoreAndPluginsScope();
-        CompileOperation<?> pluginsCompileOperation = getCompileOperationFactory().getPluginsBlockCompileOperation(scriptPlugin.getScriptTarget());
         File compiledPluginRequestsDir = getExtractedPluginRequestsClassesDirectory().get().dir(scriptPlugin.getId()).getAsFile();
         return getScriptCompilationHandler().loadFromDir(scriptPlugin.getFirstPassSource(), scriptPlugin.getContentHash(),
-            classLoaderScope, DefaultClassPath.of(compiledPluginRequestsDir), compiledPluginRequestsDir, pluginsCompileOperation, PluginsAwareScript.class);
+            classLoaderScope, DefaultClassPath.of(compiledPluginRequestsDir), compiledPluginRequestsDir, PluginsAwareScript.class);
     }
 
     private void generateScriptPluginAdapter(PrecompiledGroovyScript scriptPlugin, String firstPassCode) {

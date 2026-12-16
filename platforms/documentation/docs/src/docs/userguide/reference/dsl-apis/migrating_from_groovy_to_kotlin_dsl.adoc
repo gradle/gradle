@@ -159,6 +159,10 @@ To use the Kotlin DSL, simply name your files `build.gradle.kts` instead of `bui
 
 The <<settings_file_basics.adoc#sec:settings_file_script,settings file>>, `settings.gradle`, can also be renamed `settings.gradle.kts`.
 
+NOTE: If a directory contains both `build.gradle` and `build.gradle.kts`, Gradle 9 runs `build.gradle` and emits a deprecation warning.
+Starting with Gradle 10, Gradle runs `build.gradle.kts`.
+See <<upgrading_version_9.adoc#kotlin_dsl_script_precedence,the upgrade guide>> for your options.
+
 In a multi-project build, you can have some modules using the Groovy DSL (with `build.gradle`) and others using the Kotlin DSL (with `build.gradle.kts`).
 
 On top of that, apply the following conventions for better IDE support:

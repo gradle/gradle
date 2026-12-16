@@ -23,7 +23,6 @@ import org.gradle.api.problems.Problems
 import org.gradle.configuration.ImportsReader
 import org.gradle.configuration.ScriptTarget
 import org.gradle.groovy.scripts.TextResourceScriptSource
-import org.gradle.internal.Actions
 import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.internal.file.Deleter
 import org.gradle.internal.hash.Hashing
@@ -66,7 +65,7 @@ class BuildScriptTransformerSpec extends Specification {
         metadataCacheDir = new File(testProjectDir, "metadata")
     }
 
-    private CompiledScript<Script, BuildScriptData> parse(String script) {
+    private CompiledScript<Script> parse(String script) {
         def source = new TextResourceScriptSource(new StringTextResource("test script", script))
         def sourceHashCode = Hashing.hashString(script)
         def target = Mock(ScriptTarget) {
@@ -76,17 +75,16 @@ class BuildScriptTransformerSpec extends Specification {
             createChild(_ as String) >> Stub(ClassLoaderScope)
         }
         def loader = getClass().getClassLoader()
-        def transformer = new BuildScriptTransformer(source, target)
-        def operation = new FactoryBackedCompileOperation<BuildScriptData>("id", 'stage', transformer, transformer, new BuildScriptDataSerializer())
-        scriptCompilationHandler.compileToDir(source, loader, scriptCacheDir, metadataCacheDir, operation, ProjectScript, Actions.doNothing())
-        return scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, DefaultClassPath.of(scriptCacheDir), metadataCacheDir, operation, ProjectScript)
+        def transformer = new BuildScriptTransformer(target)
+        def operation = new DefaultCompileOperation("id", 'stage', transformer)
+        scriptCompilationHandler.compileToDir(source, loader, scriptCacheDir, metadataCacheDir, operation, ProjectScript)
+        return scriptCompilationHandler.loadFromDir(source, sourceHashCode, targetScope, DefaultClassPath.of(scriptCacheDir), metadataCacheDir, ProjectScript)
     }
 
     def "empty script does not contain any code"() {
         expect:
         def scriptData = parse(script)
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
 
         where:
@@ -109,7 +107,6 @@ class BuildScriptTransformerSpec extends Specification {
 
         expect:
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
     }
 
@@ -123,7 +120,6 @@ class BuildScriptTransformerSpec extends Specification {
 
         expect:
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
     }
 
@@ -137,7 +133,6 @@ class BuildScriptTransformerSpec extends Specification {
 
         expect:
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
     }
 
@@ -158,48 +153,7 @@ buildscript {
 
         expect:
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
-    }
-
-    def "model blocks are not considered imperative code"() {
-        given:
-        def scriptData = parse("""
-model {
-    task { foo(Task) { println "hi" } }
-}
-
-model { thing { println "hi" } }
-""")
-
-        expect:
-        scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
-        !scriptData.hasMethods
-    }
-
-    def "model blocks combined with other non imperative elements are not considered imperative code"() {
-        given:
-        def scriptData = parse("""
-model {
-    task { foo(Task) { println "hi" } }
-}
-
-"constant"
-
-def something() { return 12 }
-
-model { thing { println "hi" } }
-
-class Thing { }
-
-return null
-""")
-
-        expect:
-        scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
-        scriptData.hasMethods
     }
 
     def "imports are not considered imperative code"() {
@@ -209,7 +163,6 @@ import java.lang.*
 import static java.lang.String.*
 """)
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
     }
 
@@ -219,7 +172,6 @@ import static java.lang.String.*
 private void doSomething() { thing = true }
 """)
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         scriptData.hasMethods
     }
 
@@ -227,7 +179,6 @@ private void doSomething() { thing = true }
         expect:
         def scriptData = parse(script)
         !scriptData.runDoesSomething
-        !scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
 
         where:
@@ -249,7 +200,6 @@ return 12
         expect:
         def scriptData = parse(script)
         scriptData.runDoesSomething
-        scriptData.data.hasImperativeStatements
         !scriptData.hasMethods
 
         where:

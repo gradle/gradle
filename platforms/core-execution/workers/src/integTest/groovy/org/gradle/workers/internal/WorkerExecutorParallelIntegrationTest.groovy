@@ -17,7 +17,7 @@
 package org.gradle.workers.internal
 
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
@@ -555,14 +555,12 @@ class WorkerExecutorParallelIntegrationTest extends AbstractWorkerExecutorIntegr
         succeeds("parallelWorkTask")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root, cross-project task reference")
     def "starts dependent task in another project as soon as submitted work for current task is complete (with --parallel)"() {
         given:
-        createDirs("childProject")
-        settingsFile << """
+        settingsFile """
             include ':childProject'
         """
-        buildFile << """
+        buildFile """
             task workTask(type: MultipleWorkItemTask) {
                 doLast {
                     submitWorkItem("workTask")
@@ -575,15 +573,15 @@ class WorkerExecutorParallelIntegrationTest extends AbstractWorkerExecutorIntegr
                     ${blockingHttpServer.callFromBuild("slowTask2")}
                 }
             }
-
-            project(':childProject') {
-                task dependsOnWorkTask(type: MultipleWorkItemTask) {
-                    doLast { submitWorkItem("dependsOnWorkTask") }
-
-                    dependsOn project(':').workTask
-                }
-            }
         """
+        withMultipleActionTaskTypeInBuildScript("childProject/build.gradle")
+        buildFile("childProject/build.gradle", """
+            task dependsOnWorkTask(type: MultipleWorkItemTask) {
+                doLast { submitWorkItem("dependsOnWorkTask") }
+
+                dependsOn ':workTask'
+            }
+        """)
 
         blockingHttpServer.expectConcurrent("workTask", "slowTask1")
         blockingHttpServer.expectConcurrent("dependsOnWorkTask", "slowTask2")
@@ -641,28 +639,27 @@ class WorkerExecutorParallelIntegrationTest extends AbstractWorkerExecutorIntegr
         succeeds("allTasks")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root, cross-project task reference")
+    @UnsupportedWithIsolatedProjects(because = "Isolated Projects always runs projects in parallel")
     def "does not start task in another project when a task action is executing without --parallel"() {
         given:
-        createDirs("childProject")
-        settingsFile << """
+        settingsFile """
             include ':childProject'
         """
-        buildFile << """
+        buildFile """
             task firstTask(type: MultipleWorkItemTask) {
                 doLast { ${blockingHttpServer.callFromBuild("task1")} }
             }
 
-            project(':childProject') {
-                task secondTask(type: MultipleWorkItemTask) {
-                    doLast { submitWorkItem("task2") }
-                }
-            }
-
             task allTasks {
-                dependsOn firstTask, project(':childProject').secondTask
+                dependsOn firstTask, ':childProject:secondTask'
             }
         """
+        withMultipleActionTaskTypeInBuildScript("childProject/build.gradle")
+        buildFile("childProject/build.gradle", """
+            task secondTask(type: MultipleWorkItemTask) {
+                doLast { submitWorkItem("task2") }
+            }
+        """)
 
         blockingHttpServer.expectConcurrent("task1")
         blockingHttpServer.expectConcurrent("task2")
@@ -672,28 +669,27 @@ class WorkerExecutorParallelIntegrationTest extends AbstractWorkerExecutorIntegr
         succeeds("allTasks")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root, cross-project task reference")
+    @UnsupportedWithIsolatedProjects(because = "Isolated Projects always runs projects in parallel")
     def "can start task in another project when a task submits async work without --parallel"() {
         given:
-        createDirs("childProject")
-        settingsFile << """
+        settingsFile """
             include ':childProject'
         """
-        buildFile << """
+        buildFile """
             task firstTask(type: MultipleWorkItemTask) {
                 doLast { submitWorkItem("task1") }
             }
 
-            project(':childProject') {
-                task secondTask(type: MultipleWorkItemTask) {
-                    doLast { ${blockingHttpServer.callFromBuild("task2")} }
-                }
-            }
-
             task allTasks {
-                dependsOn firstTask, project(':childProject').secondTask
+                dependsOn firstTask, ':childProject:secondTask'
             }
         """
+        withMultipleActionTaskTypeInBuildScript("childProject/build.gradle")
+        buildFile("childProject/build.gradle", """
+            task secondTask(type: MultipleWorkItemTask) {
+                doLast { ${blockingHttpServer.callFromBuild("task2")} }
+            }
+        """)
 
         blockingHttpServer.expectConcurrent("task1", "task2")
 
@@ -780,14 +776,12 @@ See https://github.com/gradle/gradle/pull/25540 for details."""
         succeeds("allTasks")
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root, cross-project task reference")
     def "can start task in another project when a task awaits async work (with --parallel)"() {
         given:
-        createDirs("childProject")
-        settingsFile << """
+        settingsFile """
             include ':childProject'
         """
-        buildFile << """
+        buildFile """
             task firstTask(type: MultipleWorkItemTask) {
                 doLast {
                     submitWorkItem("task1-1")
@@ -796,16 +790,16 @@ See https://github.com/gradle/gradle/pull/25540 for details."""
                 }
             }
 
-            project(':childProject') {
-                task secondTask(type: MultipleWorkItemTask) {
-                    doLast { ${blockingHttpServer.callFromBuild("task2")} }
-                }
-            }
-
             task allTasks {
-                dependsOn firstTask, project(':childProject').secondTask
+                dependsOn firstTask, ':childProject:secondTask'
             }
         """
+        withMultipleActionTaskTypeInBuildScript("childProject/build.gradle")
+        buildFile("childProject/build.gradle", """
+            task secondTask(type: MultipleWorkItemTask) {
+                doLast { ${blockingHttpServer.callFromBuild("task2")} }
+            }
+        """)
 
         blockingHttpServer.expectConcurrent("task1-1", "task2")
         blockingHttpServer.expectConcurrent("task1-2")
@@ -931,6 +925,16 @@ See https://github.com/gradle/gradle/pull/25540 for details."""
         buildFile << """
             $multipleActionTaskType
         """
+    }
+
+    def withMultipleActionTaskTypeInBuildScript(String path) {
+        buildFile(path, """
+            ${parallelParameterType.importDeclarations}
+            ${parallelParameterType.body}
+            ${parallelWorkAction.importDeclarations}
+            ${parallelWorkAction.body}
+            $multipleActionTaskType
+        """)
     }
 
     @Override

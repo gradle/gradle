@@ -60,7 +60,7 @@ public class TasksFromProjectDependencies implements TaskDependencyInternal {
         for (ProjectDependency projectDependency : projectDependencies) {
             Path identityPath = ((ProjectDependencyInternal) projectDependency).getTargetProjectIdentity().getBuildTreePath();
             ProjectState projectState = projectStateRegistry.stateFor(identityPath);
-            projectState.ensureTasksDiscovered();
+            projectState.ensureConfigured();
 
             Task nextTask = projectState.getMutableModel().getTasks().findByName(taskName);
             if (nextTask != null && context.getTask() != nextTask) {

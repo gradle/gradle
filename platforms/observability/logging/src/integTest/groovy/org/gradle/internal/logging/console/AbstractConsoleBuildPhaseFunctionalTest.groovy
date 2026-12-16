@@ -16,7 +16,6 @@
 
 package org.gradle.internal.logging.console
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 import org.gradle.integtests.fixtures.console.AbstractConsoleGroupedTaskFunctionalTest
 import org.gradle.integtests.fixtures.executer.GradleHandle
@@ -287,7 +286,6 @@ abstract class AbstractConsoleBuildPhaseFunctionalTest extends AbstractConsoleGr
         waitForFinish()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "multi-project tests via BlockingHttpServer/parallel fail under IP")
     def "shows progress bar and percent phase completion with artifact transforms"() {
         given:
         setupTransformBuild()
@@ -330,7 +328,6 @@ abstract class AbstractConsoleBuildPhaseFunctionalTest extends AbstractConsoleGr
     }
 
     @Issue("https://github.com/gradle/gradle/issues/24370")
-    @ToBeFixedForIsolatedProjects(because = "multi-project tests via BlockingHttpServer/parallel fail under IP")
     def "shows progress bar and percent phase completion with non-planned planned artifact transforms"() {
         given:
         setupTransformBuild()
@@ -375,16 +372,44 @@ abstract class AbstractConsoleBuildPhaseFunctionalTest extends AbstractConsoleGr
     }
 
     def setupTransformBuild() {
-        createDirs("lib", "util")
-        settingsFile << """
+        settingsFile """
             include 'lib'
             include 'util'
         """
-        buildFile << """
-            import org.gradle.api.artifacts.transform.TransformParameters
-
+        def compileConfiguration = """
             def usage = Attribute.of('usage', String)
             def artifactType = Attribute.of('artifactType', String)
+
+            dependencies {
+                attributesSchema {
+                    attribute(usage)
+                }
+            }
+            configurations {
+                compile {
+                    attributes.attribute usage, 'api'
+                }
+            }
+        """
+        buildFile("lib/build.gradle", """
+            $compileConfiguration
+
+            apply plugin: 'base'
+            task jar(type: Jar) {
+                destinationDirectory = buildDir
+                archiveFileName = 'lib.jar'
+                doLast {
+                    ${server.callFromBuild('jar')}
+                }
+            }
+            artifacts {
+                compile tasks.jar
+            }
+        """)
+        buildFile("util/build.gradle", """
+            import org.gradle.api.artifacts.transform.TransformParameters
+
+            $compileConfiguration
 
             abstract class FileSizer implements TransformAction<Parameters> {
                 interface Parameters extends TransformParameters {
@@ -417,74 +442,46 @@ abstract class AbstractConsoleBuildPhaseFunctionalTest extends AbstractConsoleGr
                 }
             }
 
-            allprojects {
-                dependencies {
-                    attributesSchema {
-                        attribute(usage)
-                    }
+            dependencies {
+                compile project(':lib')
+                registerTransform(FileDoubler) {
+                    from.attribute(artifactType, "jar")
+                    to.attribute(artifactType, "double")
                 }
-                configurations {
-                    compile {
-                        attributes.attribute usage, 'api'
-                    }
-                }
-            }
-
-            project(':lib') {
-                apply plugin: 'base'
-                task jar(type: Jar) {
-                    destinationDirectory = buildDir
-                    archiveFileName = 'lib.jar'
-                    doLast {
-                        ${server.callFromBuild('jar')}
-                    }
-                }
-                artifacts {
-                    compile tasks.jar
-                }
-            }
-
-            project(':util') {
-                dependencies {
-                    compile project(':lib')
-                    registerTransform(FileDoubler) {
-                        from.attribute(artifactType, "jar")
-                        to.attribute(artifactType, "double")
-                    }
-                    registerTransform(FileSizer) {
-                        from.attribute(artifactType, "double")
-                        to.attribute(artifactType, "size")
-                        parameters {
-                            suffix = ".txt"
-                        }
-                    }
-                }
-                task resolve {
-                    def size = configurations.compile.incoming.artifactView {
-                        attributes { it.attribute(artifactType, 'size') }
-                    }.artifacts
-
-                    inputs.files size.artifactFiles
-
-                    doLast {
-                        ${server.callFromBuild('resolve-task')}
-                        size.artifactFiles.files.each { println it }
-                    }
-                }
-                task resolveWithoutDependencies {
-                    def size = configurations.compile.incoming.artifactView {
-                        attributes { it.attribute(artifactType, 'size') }
-                    }.artifacts
-
-                    dependsOn(":lib:jar")
-
-                    doLast {
-                        ${server.callFromBuild('resolve-task')}
-                        size.artifactFiles.files.each { println it }
+                registerTransform(FileSizer) {
+                    from.attribute(artifactType, "double")
+                    to.attribute(artifactType, "size")
+                    parameters {
+                        suffix = ".txt"
                     }
                 }
             }
+            task resolve {
+                def size = configurations.compile.incoming.artifactView {
+                    attributes { it.attribute(artifactType, 'size') }
+                }.artifacts
 
+                inputs.files size.artifactFiles
+
+                doLast {
+                    ${server.callFromBuild('resolve-task')}
+                    size.artifactFiles.files.each { println it }
+                }
+            }
+            task resolveWithoutDependencies {
+                def size = configurations.compile.incoming.artifactView {
+                    attributes { it.attribute(artifactType, 'size') }
+                }.artifacts
+
+                dependsOn(":lib:jar")
+
+                doLast {
+                    ${server.callFromBuild('resolve-task')}
+                    size.artifactFiles.files.each { println it }
+                }
+            }
+        """)
+        buildFile """
             ${buildFinishedCall('build-finished')}
         """
     }

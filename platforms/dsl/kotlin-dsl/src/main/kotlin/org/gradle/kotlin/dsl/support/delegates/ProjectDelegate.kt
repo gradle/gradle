@@ -14,13 +14,10 @@
  * limitations under the License.
  */
 
-@file:Suppress("DEPRECATION")
-
 package org.gradle.kotlin.dsl.support.delegates
 
 import groovy.lang.Closure
 import org.gradle.api.Action
-import org.gradle.api.AntBuilder
 import org.gradle.api.NamedDomainObjectContainer
 import org.gradle.api.NamedDomainObjectFactory
 import org.gradle.api.PathValidation
@@ -100,11 +97,6 @@ abstract class ProjectDelegate : Project {
     override fun getBuildDir(): File =
         @Suppress("DEPRECATION")
         delegate.buildDir
-
-    @Deprecated("Will be removed in Gradle 10")
-    override fun getAnt(): AntBuilder =
-        @Suppress("DEPRECATION")
-        delegate.ant
 
     override fun getVersion(): Any =
         delegate.version
@@ -213,10 +205,6 @@ abstract class ProjectDelegate : Project {
 
     override fun getExtensions(): ExtensionContainer =
         delegate.extensions
-
-    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
-    override fun getProperties(): MutableMap<String, *> =
-        delegate.properties
 
     override fun absoluteProjectPath(path: String): String =
         delegate.absoluteProjectPath(path)
@@ -408,23 +396,8 @@ abstract class ProjectDelegate : Project {
     override fun getPlugins(): PluginContainer =
         delegate.plugins
 
-    @Deprecated("Will be removed in Gradle 10")
-    override fun ant(configureClosure: Closure<*>): AntBuilder =
-        @Suppress("DEPRECATION")
-        delegate.ant(configureClosure)
-
-    @Deprecated("Will be removed in Gradle 10")
-    override fun ant(configureAction: Action<in AntBuilder>): AntBuilder =
-        @Suppress("DEPRECATION")
-        delegate.ant(configureAction)
-
     override fun getAllprojects(): MutableSet<Project> =
         delegate.allprojects
-
-    @Deprecated("Will be removed in Gradle 10")
-    override fun createAntBuilder(): AntBuilder =
-        @Suppress("DEPRECATION")
-        delegate.createAntBuilder()
 
     override fun getObjects(): ObjectFactory =
         delegate.objects

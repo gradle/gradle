@@ -23,5 +23,5 @@ import org.gradle.internal.service.scopes.ServiceScope;
 
 @ServiceScope(Scope.Build.class)
 public interface ScriptRunnerFactory {
-    <T extends Script, M> ScriptRunner<T, M> create(CompiledScript<T, M> scriptClass, ScriptSource source, ClassLoader contextClassLoader);
+    <T extends Script> ScriptRunner<T> create(CompiledScript<T> scriptClass, ScriptSource source, ClassLoader contextClassLoader);
 }

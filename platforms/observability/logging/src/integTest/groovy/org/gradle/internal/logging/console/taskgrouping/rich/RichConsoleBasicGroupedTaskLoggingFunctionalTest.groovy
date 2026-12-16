@@ -18,7 +18,6 @@ package org.gradle.internal.logging.console.taskgrouping.rich
 
 import org.fusesource.jansi.Ansi
 import org.gradle.api.logging.configuration.ConsoleOutput
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.internal.logging.console.taskgrouping.AbstractBasicGroupedTaskLoggingFunctionalTest
 import spock.lang.Issue
 
@@ -108,38 +107,34 @@ class RichConsoleBasicGroupedTaskLoggingFunctionalTest extends AbstractBasicGrou
         failure.assertHasFailures(2)
     }
 
-    @ToBeFixedForIsolatedProjects(because = "multi-project tests via BlockingHttpServer/parallel fail under IP")
     def "tasks that complete without output do not break up other task output"() {
         server.start()
 
         given:
-        createDirs("a", "b")
-        settingsFile << "include ':a', ':b'"
-        buildFile << """
-            project(':a') {
-                task longRunning {
-                    doLast {
-                        println "longRunning has started..."
-                        ${callFromBuild('longRunningStart')}
-                        ${callFromBuild('longRunningFinish')}
-                        println "longRunning has finished..."
-                    }
+        settingsFile "include ':a', ':b'"
+        buildFile("a/build.gradle", """
+            task longRunning {
+                doLast {
+                    println "longRunning has started..."
+                    ${callFromBuild('longRunningStart')}
+                    ${callFromBuild('longRunningFinish')}
+                    println "longRunning has finished..."
                 }
             }
-            project(':b') {
-                task task1 {
-                    doLast {
-                        ${callFromBuild('task1')}
-                    }
-                }
-                task task2 {
-                    dependsOn task1
-                    doLast {
-                        ${callFromBuild('task2')}
-                    }
+        """)
+        buildFile("b/build.gradle", """
+            task task1 {
+                doLast {
+                    ${callFromBuild('task1')}
                 }
             }
-        """
+            task task2 {
+                dependsOn task1
+                doLast {
+                    ${callFromBuild('task2')}
+                }
+            }
+        """)
 
         when:
         def handle = server.expectConcurrentAndBlock('longRunningStart', 'task1')

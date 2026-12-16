@@ -17,7 +17,9 @@
 package org.gradle.integtests.fixtures.build
 
 import groovy.transform.CompileStatic
+import org.gradle.integtests.fixtures.BuildGradleKtsTestFile
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
+import org.gradle.integtests.fixtures.SettingsGradleKtsTestFile
 import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.test.fixtures.file.TestFile
 
@@ -253,20 +255,22 @@ trait KotlinDslTestProjectInitiation {
         return new ProjectSourceRoots(file(projectDir), ["main"], ["java", "kotlin"])
     }
 
-    TestFile getBuildFileKts() {
-        file(defaultBuildKotlinFileName)
+    BuildGradleKtsTestFile getBuildFileKts() {
+        def file = file(defaultBuildKotlinFileName)
+        new BuildGradleKtsTestFile(file.parentFile, file.name)
     }
 
-    TestFile getBuildKotlinFile() {
+    BuildGradleKtsTestFile getBuildKotlinFile() {
         getBuildFileKts()
     }
 
-    TestFile getSettingsKotlinFile() {
+    SettingsGradleKtsTestFile getSettingsKotlinFile() {
         getSettingsFileKts()
     }
 
-    TestFile getSettingsFileKts() {
-        file(settingsKotlinFileName)
+    SettingsGradleKtsTestFile getSettingsFileKts() {
+        def file = file(settingsKotlinFileName)
+        new SettingsGradleKtsTestFile(file.parentFile, file.name)
     }
 
     String getSettingsKotlinFileName() {

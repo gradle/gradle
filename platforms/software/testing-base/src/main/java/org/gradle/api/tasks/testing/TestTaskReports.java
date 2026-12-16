@@ -16,10 +16,12 @@
 
 package org.gradle.api.tasks.testing;
 
+import org.gradle.api.Incubating;
 import org.gradle.api.reporting.DirectoryReport;
 import org.gradle.api.reporting.Report;
 import org.gradle.api.reporting.ReportContainer;
 import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Nested;
 
 /**
  * The reports produced by the {@link Test} task.
@@ -44,5 +46,15 @@ public interface TestTaskReports extends ReportContainer<Report> {
      */
     @Internal
     JUnitXmlReport getJunitXml();
+
+    /**
+     * The custom entries of the HTML report.
+     *
+     * @return the custom entries
+     * @since 9.10.0
+     */
+    @Incubating
+    @Nested
+    CustomHtmlReportEntries getCustomHtmlReportEntries();
 
 }

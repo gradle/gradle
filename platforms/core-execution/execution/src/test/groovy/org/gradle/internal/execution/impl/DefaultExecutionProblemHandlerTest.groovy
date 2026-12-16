@@ -69,7 +69,7 @@ class DefaultExecutionProblemHandlerTest extends Specification implements Valida
         verifyAll(problems.singleEmittedProblem()) {
             it.definition.severity == Severity.ERROR
             it.definition.id.name == 'Validation error'
-            it.definition.id.displayName == 'Validation error'
+            it.definition.id.displayNameInternal == 'Validation error'
             it.contextualLabel == "Type 'java.lang.Object' Validation error"
             it.details == 'Test'
             it.definition.documentationLink.url.endsWith('/userguide/id.html#section')
@@ -107,7 +107,7 @@ class DefaultExecutionProblemHandlerTest extends Specification implements Valida
         verifyAll(problems.emitted[0]) {
             definition.severity == Severity.ERROR
             definition.id.name == 'Validation error #1'
-            definition.id.displayName == 'Validation error #1'
+            definition.id.displayNameInternal == 'Validation error #1'
             contextualLabel == "Type 'java.lang.Object' Validation error #1"
             details == 'Test'
             definition.documentationLink.url.endsWith('/userguide/id.html#section')
@@ -117,7 +117,7 @@ class DefaultExecutionProblemHandlerTest extends Specification implements Valida
         verifyAll(problems.emitted[1]) {
             definition.severity == Severity.ERROR
             definition.id.name == 'Validation error #2'
-            definition.id.displayName == 'Validation error #2'
+            definition.id.displayNameInternal == 'Validation error #2'
             contextualLabel == "Type 'java.lang.Object' Validation error #2"
             details == 'Test'
             definition.documentationLink.url.endsWith('/userguide/id.html#section')
@@ -148,7 +148,7 @@ class DefaultExecutionProblemHandlerTest extends Specification implements Valida
         verifyAll(problems.singleEmittedProblem()) {
             it.definition.severity == Severity.WARNING
             it.definition.id.name == 'Validation warning'
-            it.definition.id.displayName == 'Validation warning'
+            it.definition.id.displayNameInternal == 'Validation warning'
             it.contextualLabel == "Type 'java.lang.Object' Validation warning"
             it.details == 'Test'
             it.definition.documentationLink.url.endsWith('/userguide/id.html#section')
@@ -197,7 +197,7 @@ class DefaultExecutionProblemHandlerTest extends Specification implements Valida
         verifyAll(problems.emitted[0]) {
             definition.severity == Severity.WARNING
             definition.id.name == 'Validation problem'
-            definition.id.displayName == 'Validation problem'
+            definition.id.displayNameInternal == 'Validation problem'
             contextualLabel == "Type 'java.lang.Object' Validation problem"
             details == 'Test'
             definition.documentationLink.url.endsWith('/userguide/id.html#section')
@@ -207,7 +207,7 @@ class DefaultExecutionProblemHandlerTest extends Specification implements Valida
         verifyAll(problems.emitted[1]) {
             definition.severity == Severity.ERROR
             definition.id.name == 'Validation problem'
-            definition.id.displayName == 'Validation problem'
+            definition.id.displayNameInternal == 'Validation problem'
             contextualLabel == "Type 'java.lang.Object' Validation problem"
             details == 'Test'
             definition.documentationLink.url.endsWith('/userguide/id.html#section')

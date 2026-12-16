@@ -121,7 +121,7 @@ public class JavadocConverter {
         handler.add(new HtmlElementTranslatingHandler(nodes, document));
         handler.add(new PreElementHandler(nodes, document));
         handler.add(new JavadocTagToElementTranslatingHandler(nodes, document));
-        handler.add(new HeaderHandler(nodes, document));
+        handler.add(new HeaderHandler(nodes, document, classMetaData));
         handler.add(new LinkHandler(nodes, linkConverter, classMetaData, listener));
         handler.add(new InheritDocHandler(nodes, inheritedCommentSource));
         handler.add(new ValueTagHandler(nodes, linkConverter, classMetaData, listener));
@@ -404,11 +404,13 @@ public class JavadocConverter {
     private static class HeaderHandler implements HtmlElementHandler {
         final DocBookBuilder nodes;
         final Document document;
+        final ClassMetaData classMetaData;
         int sectionDepth;
 
-        private HeaderHandler(DocBookBuilder nodes, Document document) {
+        private HeaderHandler(DocBookBuilder nodes, Document document, ClassMetaData classMetaData) {
             this.nodes = nodes;
             this.document = document;
+            this.classMetaData = classMetaData;
         }
 
         @Override
@@ -426,6 +428,11 @@ public class JavadocConverter {
                 sectionDepth--;
             }
             Element section = document.createElement("section");
+            String id = attributes.get("id");
+            if (id != null) {
+                // The target of an <a href="#id"> link, see AToLinkTranslatingHandler
+                section.setAttribute("id", String.format("%s.%s", classMetaData.getClassName(), id));
+            }
             while (sectionDepth < depth) {
                 nodes.push(section);
                 sectionDepth++;

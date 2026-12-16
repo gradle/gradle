@@ -395,6 +395,20 @@ open class Combinator(
 
 
     internal
+    fun notFollowedBy(ktToken: KtToken): Parser<Unit> = {
+        val mark = currentPosition
+        skipWhitespace()
+        val nextTokenType = tokenType
+        // no advancing, we don't want to consume whatever is there
+        restore(mark)
+        when (nextTokenType) {
+            ktToken -> failure("Unexpected token of type $ktToken")
+            else -> unitSuccess
+        }
+    }
+
+
+    internal
     fun notWhiteSpace(): Parser<Unit> = {
         when {
             tokenType == WHITE_SPACE -> {

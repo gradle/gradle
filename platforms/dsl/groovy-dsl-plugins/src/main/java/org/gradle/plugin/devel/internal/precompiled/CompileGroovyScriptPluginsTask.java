@@ -37,7 +37,6 @@ import org.gradle.api.tasks.SkipWhenEmpty;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.configuration.CompileOperationFactory;
 import org.gradle.configuration.ScriptTarget;
-import org.gradle.groovy.scripts.internal.BuildScriptData;
 import org.gradle.groovy.scripts.internal.CompileOperation;
 import org.gradle.groovy.scripts.internal.ScriptCompilationHandler;
 import org.gradle.initialization.ClassLoaderScopeRegistry;
@@ -47,7 +46,6 @@ import org.gradle.internal.classpath.DefaultClassPath;
 import org.gradle.internal.hash.Hasher;
 import org.gradle.internal.hash.Hashing;
 import org.gradle.internal.vfs.FileSystemAccess;
-import org.gradle.model.dsl.internal.transform.ClosureCreationInterceptingVerifier;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
@@ -129,13 +127,12 @@ abstract class CompileGroovyScriptPluginsTask extends DefaultTask {
 
     private void compileBuildScript(PrecompiledGroovyScript scriptPlugin, ClassLoader compileClassLoader) {
         ScriptTarget target = scriptPlugin.getScriptTarget();
-        CompileOperation<BuildScriptData> scriptCompileOperation = getCompileOperationFactory().getScriptCompileOperation(scriptPlugin.getBodySource(), target);
+        CompileOperation scriptCompileOperation = getCompileOperationFactory().getScriptCompileOperation(scriptPlugin.getBodySource(), target);
         File scriptMetadataDir = subdirectory(intermediatePluginMetadataDirectory, scriptPlugin.getId());
         File scriptClassesDir = subdirectory(intermediatePluginClassesDirectory, scriptPlugin.getId());
         getScriptCompilationHandler().compileToDir(
             scriptPlugin.getBodySource(), compileClassLoader, scriptClassesDir,
-            scriptMetadataDir, scriptCompileOperation, target.getScriptClass(),
-            ClosureCreationInterceptingVerifier.INSTANCE);
+            scriptMetadataDir, scriptCompileOperation, target.getScriptClass());
     }
 
     /**
