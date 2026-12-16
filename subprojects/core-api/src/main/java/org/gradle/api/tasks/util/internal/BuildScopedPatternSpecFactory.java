@@ -48,6 +48,16 @@ public class BuildScopedPatternSpecFactory extends PatternSpecFactory {
     }
 
     @Override
+    public @Nullable ImmutableList<String> getOwnDefaultExcludes() {
+        return ownDefaultExcludes.get();
+    }
+
+    @Override
+    public PatternSpecFactory withOwnDefaultExcludes(@Nullable ImmutableList<String> ownDefaultExcludes) {
+        return shared.withOwnDefaultExcludes(ownDefaultExcludes);
+    }
+
+    @Override
     protected Spec<FileTreeElement> getDefaultExcludeSpec(boolean caseSensitive) {
         // Always ask the shared factory: it fails when the DirectoryScanner was changed too late.
         Spec<FileTreeElement> sharedSpec = shared.getDefaultExcludeSpec(caseSensitive);

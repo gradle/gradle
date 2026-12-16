@@ -166,6 +166,81 @@ class ConfigurationCacheFileSystemDefaultExcludesTest extends AbstractConfigurat
         owner << [".", "build-logic"]
     }
 
+    def "checks the sources of buildSrc with the patterns of buildSrc when #owner has patterns"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        settingsFile owner == "the root build" ? EXCLUDE_GENERATED : ""
+        settingsFile "buildSrc/settings.gradle", owner == "buildSrc" ? EXCLUDE_GENERATED : ""
+        javaFile "buildSrc/src/main/java/A.java", "public class A {}"
+        javaFile "buildSrc/src/main/java/generated/B.java", "package generated; public class B {}"
+
+        when:
+        configurationCacheRun "help"
+        then:
+        configurationCache.assertStateStored()
+
+        when:
+        configurationCacheRun "help"
+        then:
+        configurationCache.assertStateLoaded()
+
+        when:
+        javaFile "buildSrc/src/main/java/generated/C.java", "package generated; public class C {}"
+        configurationCacheRun "help"
+        then:
+        if (seesNewSource) {
+            configurationCache.assertStateStored()
+        } else {
+            configurationCache.assertStateLoaded()
+        }
+
+        where:
+        owner            | seesNewSource
+        "no build"       | true
+        "the root build" | true
+        "buildSrc"       | false
+    }
+
+    def "a loaded task of an included build reads a file tree with the patterns of that build when #owner has patterns"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        ["a.txt", "secret.txt"].each { file("other/input/$it").text = it }
+        settingsFile """
+            includeBuild("other")
+            ${owner == "." ? EXCLUDE_SECRET : ""}
+        """
+        settingsFile "other/settings.gradle", owner == "other" ? EXCLUDE_SECRET : ""
+        buildFile "other/build.gradle", """
+            def plain = fileTree("input")
+            def filtered = fileTree("input") { include("**/*.txt") }
+            def directory = files("input").asFileTree
+            tasks.register("show") {
+                doLast {
+                    println("plain: " + plain.files*.name.sort())
+                    println("filtered: " + filtered.files*.name.sort())
+                    println("directory: " + directory.files*.name.sort())
+                }
+            }
+        """
+
+        when:
+        2.times { configurationCacheRun ":other:show" }
+
+        then:
+        configurationCache.assertStateLoaded()
+        outputContains("plain: $names")
+        outputContains("filtered: $names")
+        outputContains("directory: $names")
+
+        where:
+        owner   | names
+        "."     | "[a.txt, secret.txt]"
+        "other" | "[a.txt]"
+    }
+
+    private static final String EXCLUDE_GENERATED = "fileSystem.excludedPatterns.add('**/generated/**')"
+    private static final String EXCLUDE_SECRET = "fileSystem.excludedPatterns.add('**/secret.txt')"
+
     private static final String SHOW_FILES = """
         def names = fileTree("input").files*.name.sort()
         tasks.register("show") {

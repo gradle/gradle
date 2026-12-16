@@ -16,6 +16,7 @@
 
 package org.gradle.api.tasks.util.internal;
 
+import com.google.common.collect.ImmutableList;
 import org.apache.tools.ant.DirectoryScanner;
 import org.gradle.api.InvalidUserCodeException;
 import org.gradle.api.file.FileTreeElement;
@@ -28,6 +29,7 @@ import org.gradle.api.tasks.util.PatternSet;
 import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -54,6 +56,20 @@ public class PatternSpecFactory implements FileSystemDefaultExcludesListener {
     @Override
     public void onDefaultExcludesChanged(List<String> sharedExcludes, List<String> snapshotExcludes) {
         setDefaultExcludesFromSettings(sharedExcludes.toArray(new String[0]));
+    }
+
+    /**
+     * The default excludes of the build that this factory belongs to, or null when it uses the shared ones.
+     */
+    public @Nullable ImmutableList<String> getOwnDefaultExcludes() {
+        return null;
+    }
+
+    /**
+     * A factory that applies the given default excludes, or the shared ones for null.
+     */
+    public PatternSpecFactory withOwnDefaultExcludes(@Nullable ImmutableList<String> ownDefaultExcludes) {
+        return ownDefaultExcludes == null ? this : new BuildScopedPatternSpecFactory(this, () -> ownDefaultExcludes);
     }
 
     public Spec<FileTreeElement> createSpec(PatternSet patternSet) {

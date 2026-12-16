@@ -16,11 +16,13 @@
 
 package org.gradle.internal.serialize.codecs.core
 
+import com.google.common.collect.ImmutableList
 import org.gradle.api.file.FileTreeElement
 import org.gradle.api.specs.Spec
 import org.gradle.api.tasks.util.PatternSet
 import org.gradle.api.tasks.util.internal.IntersectionPatternSet
 import org.gradle.api.tasks.util.internal.PatternSetFactory
+import org.gradle.api.tasks.util.internal.PatternSets
 import org.gradle.internal.serialize.graph.Codec
 import org.gradle.internal.serialize.graph.ReadContext
 import org.gradle.internal.serialize.graph.WriteContext
@@ -31,16 +33,27 @@ import org.gradle.internal.serialize.graph.writeCollection
 import org.gradle.internal.serialize.graph.writeStrings
 
 
+/**
+ * Stores the default excludes of the build that created the pattern set. The build that reads the pattern set can be another one:
+ * the root build checks the inputs of `buildSrc` and of included builds.
+ */
 class PatternSetCodec(private val patternSetFactory: PatternSetFactory) : Codec<PatternSet> {
 
     override suspend fun WriteContext.encode(value: PatternSet) {
+        val ownDefaultExcludes = PatternSets.getOwnDefaultExcludes(value)
+        writeBoolean(ownDefaultExcludes != null)
+        if (ownDefaultExcludes != null) {
+            writeStrings(ownDefaultExcludes)
+        }
         writePatternSet(value)
     }
 
-    override suspend fun ReadContext.decode(): PatternSet =
-        patternSetFactory.createPatternSet().apply {
+    override suspend fun ReadContext.decode(): PatternSet {
+        val ownDefaultExcludes = if (readBoolean()) ImmutableList.copyOf(readStrings()) else null
+        return PatternSets.createPatternSet(patternSetFactory, ownDefaultExcludes).apply {
             readPatternSet(this)
         }
+    }
 }
 
 
