@@ -120,6 +120,28 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
     }
 
     @Override
+    public ImmutableList<String> getCommonExcludesMissingFromSnapshots() {
+        return current.commonMissingFromSnapshots;
+    }
+
+    @Override
+    public ImmutableList<String> getOutputExcludesMissingFromSnapshots(Path buildPath) {
+        Resolved resolved = current;
+        return Resolved.minus(resolved.getOutputExcludes(buildPath), resolved.snapshotExcludes);
+    }
+
+    @Override
+    public ImmutableList<String> getSharedExcludesMissingFromSnapshots() {
+        return current.sharedMissingFromSnapshots;
+    }
+
+    @Override
+    public @Nullable ImmutableList<String> getCustomOutputExcludes(Path buildPath) {
+        ImmutableList<String> excludes = current.getOutputExcludes(buildPath);
+        return ImmutableSet.copyOf(excludes).equals(GradleDefaultExcludes.DEFAULT_EXCLUDES_SET) ? null : excludes;
+    }
+
+    @Override
     public State getState() {
         Resolved resolved = current;
         return new State(resolved.shared, resolved.patternsByBuild);
@@ -192,10 +214,12 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
         private final ImmutableMap<Path, ImmutableList<String>> ownExcludes;
 
         /**
-         * The excludes that every build has. Snapshots are shared by all builds, so they can leave out only these.
+         * The shared excludes that no build switches off. Snapshots are shared by all builds and also used for outputs,
+         * so they can leave out only these.
          */
         private final ImmutableList<String> snapshotExcludes;
         private final ImmutableMap<Path, ImmutableList<String>> missingFromSnapshots;
+        private final ImmutableList<String> commonMissingFromSnapshots;
         private final ImmutableList<String> sharedMissingFromSnapshots;
 
         private Resolved(
@@ -204,6 +228,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
             ImmutableMap<Path, ImmutableList<String>> ownExcludes,
             ImmutableList<String> snapshotExcludes,
             ImmutableMap<Path, ImmutableList<String>> missingFromSnapshots,
+            ImmutableList<String> commonMissingFromSnapshots,
             ImmutableList<String> sharedMissingFromSnapshots
         ) {
             this.shared = shared;
@@ -211,6 +236,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
             this.ownExcludes = ownExcludes;
             this.snapshotExcludes = snapshotExcludes;
             this.missingFromSnapshots = missingFromSnapshots;
+            this.commonMissingFromSnapshots = commonMissingFromSnapshots;
             this.sharedMissingFromSnapshots = sharedMissingFromSnapshots;
         }
 
@@ -229,12 +255,21 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
                     common.retainAll(ImmutableSet.copyOf(excludes));
                 }
             }
-            ImmutableList<String> snapshotExcludes = common == null ? shared : ImmutableList.copyOf(common);
+            ImmutableList<String> commonExcludes = common == null ? shared : ImmutableList.copyOf(common);
+            ImmutableSet<String> sharedSet = ImmutableSet.copyOf(shared);
+            ImmutableList<String> snapshotExcludes = commonExcludes.stream().filter(sharedSet::contains).collect(ImmutableList.toImmutableList());
 
             ImmutableMap<Path, ImmutableList<String>> own = ownExcludes.build();
             ImmutableMap.Builder<Path, ImmutableList<String>> missing = ImmutableMap.builder();
             own.forEach((build, excludes) -> missing.put(build, minus(excludes, snapshotExcludes)));
-            return new Resolved(shared, patternsByBuild, own, snapshotExcludes, missing.build(), minus(shared, snapshotExcludes));
+            return new Resolved(shared, patternsByBuild, own, snapshotExcludes, missing.build(), minus(commonExcludes, snapshotExcludes), minus(shared, snapshotExcludes));
+        }
+
+        /**
+         * Outputs ignore the excluded patterns of a build, but contain the files that it includes.
+         */
+        private ImmutableList<String> getOutputExcludes(Path buildPath) {
+            return minus(shared, patternsByBuild.getOrDefault(buildPath, Patterns.NONE).getIncluded());
         }
 
         private static ImmutableList<String> resolve(ImmutableList<String> shared, Patterns patterns) {

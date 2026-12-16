@@ -77,7 +77,7 @@ public class TestExecutionEngineFactory {
             new CaptureMutableStateBeforeExecutionStep<>(buildOperationRunner, outputSnapshotter, overlappingOutputDetector,
             new ValidateStep.Mutable<>(problemHandler,
             new ResolveChangesStep<>(changeDetector,
-            new ResolveMutableCachingStateStep<>(buildCacheController, false,
+            new ResolveMutableCachingStateStep<>(buildCacheController, false, () -> null,
             new SkipUpToDateStep<>(
             new StoreExecutionStateStep<>(
             new ResolveInputChangesStep<>(

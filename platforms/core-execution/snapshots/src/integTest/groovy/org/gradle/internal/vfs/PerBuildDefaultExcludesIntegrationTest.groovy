@@ -157,7 +157,7 @@ class PerBuildDefaultExcludesIntegrationTest extends AbstractIntegrationSpec {
         owner << [".", "buildSrc", "other", "other/buildSrc", "other/inner"]
     }
 
-    def "a changed output reruns the task only in a build that sees it"() {
+    def "a changed output reruns the task although the build excludes the file"() {
         given:
         settingsFile """
             includeBuild("other")
@@ -187,8 +187,8 @@ class PerBuildDefaultExcludesIntegrationTest extends AbstractIntegrationSpec {
         run "writeFiles"
 
         then:
-        skipped(":writeFiles")
-        executedAndNotSkipped(":other:writeFiles")
+        executedAndNotSkipped(":writeFiles", ":other:writeFiles")
+        file("out/secret.txt").text == "secret"
     }
 
     def "patterns apply to the file tree of #collection"() {

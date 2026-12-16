@@ -86,6 +86,9 @@ public interface FileSystemSettings {
      *     The same happens for a directory excluded without the trailing <code>&#47;**</code>.</li>
      * </ul>
      *
+     * <p>The outputs of a task keep the files that match these patterns. Gradle checks them for changes and stores them
+     * in the build cache.</p>
+     *
      * <p>To exclude files by their path, use the <code>exclude</code> method of the task or file tree.</p>
      *
      * @since 9.10.0

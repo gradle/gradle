@@ -390,6 +390,7 @@ fileSystem {
 
 `Settings.fileSystem` applies to the build whose settings script sets it, while a change to `DirectoryScanner` also affects the other builds of a composite that run after it.
 If `buildSrc` or an included build needs a pattern too, set it in the settings of that build as well.
+The outputs of a task keep the files that match `excludedPatterns`: Gradle checks them for changes and stores them in the build cache.
 To set a pattern for all builds in one place, use an init script:
 
 =====

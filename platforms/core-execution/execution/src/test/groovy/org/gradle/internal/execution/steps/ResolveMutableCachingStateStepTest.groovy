@@ -17,6 +17,7 @@
 package org.gradle.internal.execution.steps
 
 import com.google.common.collect.ImmutableList
+import org.gradle.internal.execution.UnitOfWork
 import org.gradle.internal.execution.history.PreviousExecutionState
 import org.gradle.internal.execution.history.changes.ExecutionStateChanges
 import org.gradle.internal.hash.TestHashCodes
@@ -24,9 +25,10 @@ import org.gradle.internal.hash.TestHashCodes
 class ResolveMutableCachingStateStepTest extends AbstractResolveCachingStateStepTest<MutableChangesContext, ResolveMutableCachingStateStep<MutableChangesContext>> {
     @Override
     ResolveMutableCachingStateStep<MutableChangesContext> createStep() {
-        return new ResolveMutableCachingStateStep<>(buildCache, false, delegate)
+        return new ResolveMutableCachingStateStep<>(buildCache, false, { customOutputExcludes }, delegate)
     }
 
+    ImmutableList<String> customOutputExcludes = null
     def executionStateChanges = Mock(ExecutionStateChanges)
     def previousExecutionState = Mock(PreviousExecutionState)
 
@@ -80,6 +82,31 @@ class ResolveMutableCachingStateStepTest extends AbstractResolveCachingStateStep
 
         where:
         buildCacheEnabled << [true, false]
+    }
+
+    def "the cache key depends on custom excludes for outputs"() {
+        def keys = []
+        delegateResult.executionReasons >> ImmutableList.of()
+        delegateResult.reusedOutputOriginMetadata >> Optional.empty()
+        delegateResult.afterExecutionOutputState >> Optional.empty()
+
+        when:
+        [null, ["**/a"], ["**/a", "**/b"], [], null].each {
+            customOutputExcludes = it == null ? null : ImmutableList.copyOf(it)
+            step.execute(work, context)
+        }
+        then:
+        _ * buildCache.enabled >> true
+        _ * context.changes >> Optional.empty()
+        _ * context.beforeExecutionState >> Optional.of(beforeExecutionState)
+        _ * context.previousExecutionState >> Optional.empty()
+        _ * context.validationProblems >> ImmutableList.of()
+        5 * delegate.execute(work, _) >> { UnitOfWork work, CachingContext context ->
+            keys << context.cachingState.cacheKeyCalculatedState.get().key.hashCode
+            delegateResult
+        }
+        keys.first() == keys.last()
+        keys.toSet().size() == 4
     }
 
     def "calculates cache key when there is no history available"() {
