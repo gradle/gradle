@@ -26,7 +26,6 @@ import org.gradle.api.plugins.JavaPluginExtension;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.ProblemReporter;
 import org.gradle.api.problems.Problems;
-import org.gradle.api.problems.internal.DefaultProblemId;
 import org.gradle.api.problems.internal.ProblemInternal;
 import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.api.provider.Property;
@@ -206,7 +205,7 @@ public abstract class ValidatePlugins extends DefaultTask {
     private static void nagAboutFutureErrors(List<? extends ProblemInternal> futureErrors) {
         for (ProblemInternal problem : WorkValidationUtils.deduplicate(futureErrors)) {
             DeprecationLogger.deprecateBehaviour(WorkValidationUtils.singleLineWarning(problem) + ".")
-                .withProblemName(DefaultProblemId.displayNameOf(problem.getDefinition().getId()))
+                .withProblemName(problem.getDefinition().getId().getName())
                 .willBecomeAnErrorInGradle10()
                 .withUpgradeGuideSection(9, "deprecated_plugin_validation_without_stricter_checks")
                 .nagUser();
