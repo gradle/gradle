@@ -74,7 +74,7 @@ class JavaExecIntegrationTest extends AbstractIntegrationSpec {
         """
     }
 
-    def "emits deprecation warning if executable specified as relative path"() {
+    def "fails if executable specified as relative path"() {
         given:
         def executable = TextUtil.normaliseFileSeparators(Jvm.current().javaExecutable.toString())
 
@@ -85,15 +85,11 @@ class JavaExecIntegrationTest extends AbstractIntegrationSpec {
         """
 
         when:
-        executer.expectDocumentedDeprecationWarning("Configuring a Java executable via a relative path. " +
-            "This behavior has been deprecated. This will fail with an error in Gradle 10. " +
-            "Resolving relative file paths might yield unexpected results, there is no single clear location it would make sense to resolve against. " +
-            "Configure an absolute path to a Java executable instead. " +
-            "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_8.html#no_relative_paths_for_java_executables")
-        run "run"
+        fails "run"
 
         then:
-        executedAndNotSkipped ":run"
+        // With the configuration cache, this fails while storing the entry rather than as a task failure cause
+        failure.assertHasErrorOutput("The configured executable is a relative path (")
     }
 
     def "is not incremental by default"() {
