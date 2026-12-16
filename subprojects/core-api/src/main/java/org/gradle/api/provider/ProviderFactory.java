@@ -130,6 +130,7 @@ public interface ProviderFactory {
 
     /**
      * Creates a {@link Provider} whose value is fetched from the environment variable with the given name.
+     * The returned provider carries the task dependencies of {@code variableName}.
      *
      * @param variableName The provider for the name of the environment variable; when the given provider has no value, the returned provider has no value.
      * @return The provider. Never returns null.
@@ -150,6 +151,7 @@ public interface ProviderFactory {
     /**
      * Creates a {@link Provider} whose value is a name-to-value map of the environment variables with the names starting with the given prefix.
      * The prefix comparison is case-sensitive. The returned map is immutable.
+     * The returned provider carries the task dependencies of {@code variableNamePrefix}.
      *
      * @param variableNamePrefix The prefix of the environment variable names
      * @return The provider. Never returns null.
@@ -168,6 +170,7 @@ public interface ProviderFactory {
 
     /**
      * Creates a {@link Provider} whose value is fetched from system properties using the given property name.
+     * The returned provider carries the task dependencies of {@code propertyName}.
      *
      * @param propertyName the name of the system property
      * @return the provider for the system property, never returns null
@@ -188,6 +191,7 @@ public interface ProviderFactory {
     /**
      * Creates a {@link Provider} whose value is a name-to-value map of the system properties with the names starting with the given prefix.
      * The prefix comparison is case-sensitive. The returned map is immutable.
+     * The returned provider carries the task dependencies of {@code variableNamePrefix}.
      *
      * @param variableNamePrefix The prefix of the system property names
      * @return The provider. Never returns null.
@@ -297,6 +301,8 @@ public interface ProviderFactory {
      * <p>When the file contents are read at configuration time the file is automatically considered
      * as an input to the configuration model.
      *
+     * <p>The providers returned by {@link FileContents} carry the task dependencies of {@code file}.
+     *
      * @param file provider of the file whose contents to read.
      * @return an interface that allows lazy access to the contents of the given file.
      *
@@ -347,6 +353,7 @@ public interface ProviderFactory {
 
     /**
      * Creates a {@link Provider} whose value is obtained from the given {@link ValueSource}.
+     * The returned provider carries the task dependencies of the providers and file collections in the parameters of the {@link ValueSource}.
      *
      * @param valueSourceType the type of the {@link ValueSource}
      * @param configuration action to configure the parameters to the given {@link ValueSource}
