@@ -99,7 +99,7 @@ class PrecompiledScriptPluginAccessorsTest : AbstractPrecompiledScriptPluginTest
         )
 
         buildAndFail("compileKotlin").apply {
-            assertHasCause("Kotlin compiler: UNRESOLVED_REFERENCE")
+            assertHasCause("kotlin-unresolved_reference")
             assertOutputContainsPattern("""Unresolved reference 'after'\.\s+Location: .*?consumer\.plugin\.gradle\.kts:4""")
         }
     }

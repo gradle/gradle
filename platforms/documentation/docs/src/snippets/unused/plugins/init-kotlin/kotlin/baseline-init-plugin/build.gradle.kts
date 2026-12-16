@@ -1,5 +1,5 @@
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "2.5.20-dev-6313"
+    id("org.jetbrains.kotlin.jvm") version "2.5.20-dev-8269"
     `java-gradle-plugin`
     `maven-publish`
 }
