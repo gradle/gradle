@@ -87,7 +87,7 @@ The property had no effect for any supported PMD version, since PMD 5.0 and late
 Remove any `targetJdk` configuration from your build.
 
 [[removal_of_antlr_package_argument]]
-=== Setting `-package` in `AntlrTask` arguments is an error
+=== Removal of support for `-package` in `AntlrTask` arguments
 
 Gradle 10.0.0 fails the build when the `arguments` of an `AntlrTask` contain the `-package` argument.
 This was deprecated in Gradle 9.1.0.
