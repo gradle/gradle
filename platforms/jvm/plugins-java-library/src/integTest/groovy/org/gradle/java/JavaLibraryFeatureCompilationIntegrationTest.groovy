@@ -682,7 +682,7 @@ class JavaLibraryFeatureCompilationIntegrationTest extends AbstractIntegrationSp
                     assert it.canBeResolved == false
                     assert it.canBeDeclared == false
 
-                    assert it.deprecatedForDeclarationAgainst == false
+                    assert it.deprecatedForDeclaration == false
                     assert it.deprecatedForResolution == false
                     assert it.deprecatedForConsumption == false
                 }

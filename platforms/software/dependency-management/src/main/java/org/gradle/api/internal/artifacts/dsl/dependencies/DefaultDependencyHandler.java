@@ -192,6 +192,7 @@ public abstract class DefaultDependencyHandler implements DependencyHandlerInter
     }
 
     private Dependency doAddRegularDependency(Configuration configuration, Object dependencyNotation, Closure<?> configureClosure) {
+        DeclarableConfigurationValidation.validateDependencyDeclaration(configuration, false);
         Dependency dependency = create(dependencyNotation, configureClosure);
         configuration.getDependencies().add(dependency);
         return dependency;
@@ -209,6 +210,7 @@ public abstract class DefaultDependencyHandler implements DependencyHandlerInter
                 return null;
             }
         }
+        DeclarableConfigurationValidation.validateDependencyDeclaration(configuration, true);
         Provider<Dependency> lazyDependency = dependencyNotation.map(mapDependencyProvider(configuration, configureClosure));
         configuration.getDependencies().addLater(lazyDependency);
         // Return null here because we don't want to prematurely realize the dependency

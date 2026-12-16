@@ -223,7 +223,12 @@ class ProjectAccessorsClassPathTest : AbstractDslTest() {
                 configurations = listOf(
                     ConfigurationEntry("api"),
                     ConfigurationEntry("implementation"),
-                    ConfigurationEntry("compile", listOf("api", "implementation"))
+                    ConfigurationEntry("compile", listOf("api", "implementation"), isDeprecatedForDeclaration = true),
+                    ConfigurationEntry("legacyCompile", isDeprecatedForDeclaration = true),
+                    // Alternatives only fill in deprecation messages. They don't deprecate the accessors.
+                    ConfigurationEntry("withAlternatives", listOf("api")),
+                    ConfigurationEntry("runtimeClasspath", isDeclarable = false),
+                    ConfigurationEntry("runtimeElements", listOf("api"), isDeclarable = false, isDeprecatedForDeclaration = true)
                 ),
                 modelDefaults = listOf(),
                 projectFeatureEntries = emptyList(),
@@ -249,31 +254,29 @@ class ProjectAccessorsClassPathTest : AbstractDslTest() {
 
                     require(File(accessorsDir, "$className.class").exists())
 
+                    val declarationDeprecation = when {
+                        !config.isDeclarable -> "The '$name' configuration is not declarable. Please use a dependency scope configuration that '$name' extends from instead."
+                        config.dependencyDeclarationAlternatives.isEmpty() -> "The $name configuration has been deprecated for dependency declaration. Please use another configuration instead."
+                        else -> "The $name configuration has been deprecated for dependency declaration. Please use the 'api' or 'implementation' configuration instead."
+                    }
+                    val shouldDeprecateDeclarations = !config.isDeclarable || config.isDeprecatedForDeclaration
+
                     loadClass("org.gradle.kotlin.dsl.$className").run {
                         dependencyHandlerExtensionMethods(name).forEach {
-                            val shouldBeDeprecated = config.hasDeclarationDeprecations() || isDeprecatedAccessor(it)
-                            assertEquals(
-                                "The accessor for '${config.target}' should be ${if (shouldBeDeprecated) "" else "not "} deprecated in $classesDir",
-                                shouldBeDeprecated,
-                                isDeprecated(it),
-                            )
-
                             // The multi-string accessor is always deprecated, advising single-string notation,
                             // and for a configuration deprecated for declaration it also appends that configuration's
                             // own declaration-deprecation message.
-                            if (isDeprecatedAccessor(it)) {
-                                val message = deprecationMessageOf(it)!!
-                                assertTrue(
-                                    "The multi-string accessor for '${config.target}' should advise single-string notation in $classesDir, but was: $message",
-                                    message.startsWith("Use single-string notation or DependencyFactory instead")
-                                )
-                                if (config.hasDeclarationDeprecations()) {
-                                    assertTrue(
-                                        "The multi-string accessor for the deprecated configuration '${config.target}' should append its declaration-deprecation message in $classesDir, but was: $message",
-                                        message.contains(". The ${config.target} configuration has been deprecated for dependency declaration.")
-                                    )
-                                }
+                            val expectedMessage = when {
+                                isDeprecatedAccessor(it) && shouldDeprecateDeclarations -> "Use single-string notation or DependencyFactory instead. $declarationDeprecation"
+                                isDeprecatedAccessor(it) -> "Use single-string notation or DependencyFactory instead"
+                                shouldDeprecateDeclarations -> declarationDeprecation
+                                else -> null
                             }
+                            assertEquals(
+                                "The accessor ${it.name}(${it.parameterTypes.joinToString { type -> type.simpleName }}) for '${config.target}' has the wrong deprecation message in $classesDir",
+                                expectedMessage,
+                                deprecationMessageOf(it)
+                            )
                         }
                     }
                 }

@@ -303,6 +303,23 @@ The new `because` method sets the reason for the substitution.
 
 See the [Changing the coordinates of a dependency](userguide/resolution_rules.html#sec:changing-coordinates) section in the Gradle User Manual for more details.
 
+#### Plugins can add dependencies directly to resolvable and consumable configurations
+
+Plugins can now add dependencies and dependency constraints directly to resolvable and consumable configurations via their [`dependencies`](javadoc/org/gradle/api/artifacts/Configuration.html#getDependencies()) and [`dependencyConstraints`](javadoc/org/gradle/api/artifacts/Configuration.html#getDependencyConstraints()) containers.
+Previously, calling `add` and `addAll` was forbidden, while calling `addLater` and `addAllLater` was permitted.
+Now all four methods accept dependencies for any configuration:
+
+```kotlin
+configurations.resolvable("toolClasspath") {
+    dependencies.add(dependencyFactory.create("org.example:tool:1.0"))
+}
+```
+
+The `dependencies` block continues to only permit dependency declarations for dependency scope configurations and for configurations with `isCanBeDeclared` enabled.
+Plugin authors should continue to encourage users to declare their dependencies via the `dependencies` block by defining appropriate dependency scope configurations.
+Adding dependencies directly to resolvable or consumable configurations should be restricted to scenarios where user configuration is limited.
+See the [Adding dependencies to configurations](userguide/declaring_configurations.html#sec:adding-dependencies-to-configurations) section in the Gradle User Manual for more details.
+
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.
 

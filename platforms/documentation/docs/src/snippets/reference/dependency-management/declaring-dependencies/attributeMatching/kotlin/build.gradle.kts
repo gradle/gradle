@@ -1,16 +1,28 @@
 // tag::java-configuration-example[]
-// declare a "configuration" named "implementation"
-val implementation = configurations.create("implementation") {
-    isCanBeConsumed = false
-    isCanBeResolved = false
-}
+// tag::declarable-configuration[]
+configurations {
+    // declare a dependency scope configuration named "implementation"
+// end::java-configuration-example[]
 
-// tag::declare-configuration[]
-dependencies {
-    // add a project dependency to the implementation configuration
-    implementation(project(":lib"))
+    // Using lazy & newer API: realized only when needed
+// tag::java-configuration-example[]
+    dependencyScope("implementation")
+// end::java-configuration-example[]
+    // Using lazy & older API: realized only when needed
+    register("implementation-lazy") {
+        isCanBeConsumed = false
+        isCanBeResolved = false
+    }
+    // Using eager & older API: realized immediately - avoid
+    create("implementation-eager") {
+        isCanBeConsumed = false
+        isCanBeResolved = false
+    }
+// tag::java-configuration-example[]
 }
-// end::declare-configuration[]
+// end::declarable-configuration[]
+
+val implementation = configurations.named("implementation")
 
 // tag::concrete-classpath[]
 configurations {

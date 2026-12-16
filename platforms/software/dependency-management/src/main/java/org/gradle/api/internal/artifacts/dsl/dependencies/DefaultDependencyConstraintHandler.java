@@ -188,6 +188,7 @@ public class DefaultDependencyConstraintHandler implements DependencyConstraintH
         if (dependencyNotation instanceof Provider<?>) {
             return doAddProvider(configuration, (Provider<?>) dependencyNotation, configureAction);
         }
+        DeclarableConfigurationValidation.validateDependencyConstraintDeclaration(configuration, false);
         DependencyConstraint dependency = doCreate(dependencyNotation, configureAction);
         configuration.getDependencyConstraints().add(dependency);
         return dependency;
@@ -204,6 +205,7 @@ public class DefaultDependencyConstraintHandler implements DependencyConstraintH
                 return DUMMY_CONSTRAINT;
             }
         }
+        DeclarableConfigurationValidation.validateDependencyConstraintDeclaration(configuration, true);
         Provider<DependencyConstraint> lazyConstraint = dependencyNotation.map(mapDependencyConstraintProvider(configureAction));
         configuration.getDependencyConstraints().addLater(lazyConstraint);
         // Return a fake dependency constraint object to satisfy Kotlin DSL backwards compatibility
@@ -229,6 +231,7 @@ public class DefaultDependencyConstraintHandler implements DependencyConstraintH
             if (dependencyNotation instanceof Provider<?>) {
                 return doAddProvider(configuration, (Provider<?>) dependencyNotation, ConfigureUtil.configureUsing(configureClosure));
             }
+            DeclarableConfigurationValidation.validateDependencyConstraintDeclaration(configuration, false);
             DependencyConstraint dependencyConstraint = ConfigureUtil.configure(configureClosure, dependencyConstraintFactory.createDependencyConstraint(dependencyNotation));
             configuration.getDependencyConstraints().add(dependencyConstraint);
             return dependencyConstraint;

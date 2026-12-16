@@ -1,0 +1,9 @@
+
+------------------------------------------------------------
+Root project 'declaringConfigurations-addingDependencies'
+------------------------------------------------------------
+
+compileClasspath
+\--- org.example:lib:1.0 FAILED
+
+A web-based, searchable dependency report is available by adding the --scan option.
