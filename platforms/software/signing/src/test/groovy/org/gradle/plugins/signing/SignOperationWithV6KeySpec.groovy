@@ -42,6 +42,6 @@ class SignOperationWithV6KeySpec extends SigningProjectSpec {
 
         then:
         testSignature.exists()
-        testSignature == operation.singleSignature.file
+        operation.signatureFiles.files.toList() == [testSignature]
     }
 }
