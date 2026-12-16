@@ -38,6 +38,7 @@ import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
+import org.gradle.api.tasks.util.internal.PatternSetFactory;
 import org.gradle.internal.Actions;
 import org.gradle.internal.model.CalculatedValueContainerFactory;
 
@@ -59,6 +60,7 @@ public class DefaultResolutionOutputs implements ResolutionOutputsInternal {
 
     private final ResolutionAccess resolutionAccess;
     private final TaskDependencyFactory taskDependencyFactory;
+    private final PatternSetFactory patternSetFactory;
     private final CalculatedValueContainerFactory calculatedValueContainerFactory;
     private final AttributesFactory attributesFactory;
     private final AttributeDesugaring attributeDesugaring;
@@ -67,6 +69,7 @@ public class DefaultResolutionOutputs implements ResolutionOutputsInternal {
     public DefaultResolutionOutputs(
         ResolutionAccess resolutionAccess,
         TaskDependencyFactory taskDependencyFactory,
+        PatternSetFactory patternSetFactory,
         CalculatedValueContainerFactory calculatedValueContainerFactory,
         AttributesFactory attributesFactory,
         AttributeDesugaring attributeDesugaring,
@@ -74,6 +77,7 @@ public class DefaultResolutionOutputs implements ResolutionOutputsInternal {
     ) {
         this.resolutionAccess = resolutionAccess;
         this.taskDependencyFactory = taskDependencyFactory;
+        this.patternSetFactory = patternSetFactory;
         this.calculatedValueContainerFactory = calculatedValueContainerFactory;
         this.attributesFactory = attributesFactory;
         this.attributeDesugaring = attributeDesugaring;
@@ -113,6 +117,7 @@ public class DefaultResolutionOutputs implements ResolutionOutputsInternal {
 
             resolutionAccess,
             taskDependencyFactory,
+            patternSetFactory,
             calculatedValueContainerFactory,
             attributesFactory,
             attributeDesugaring
@@ -131,6 +136,7 @@ public class DefaultResolutionOutputs implements ResolutionOutputsInternal {
         // Services
         private final ResolutionAccess resolutionAccess;
         private final TaskDependencyFactory taskDependencyFactory;
+        private final PatternSetFactory patternSetFactory;
         private final CalculatedValueContainerFactory calculatedValueContainerFactory;
         private final AttributesFactory attributesFactory;
         private final AttributeDesugaring attributeDesugaring;
@@ -143,6 +149,7 @@ public class DefaultResolutionOutputs implements ResolutionOutputsInternal {
 
             ResolutionAccess resolutionAccess,
             TaskDependencyFactory taskDependencyFactory,
+            PatternSetFactory patternSetFactory,
             CalculatedValueContainerFactory calculatedValueContainerFactory,
             AttributesFactory attributesFactory,
             AttributeDesugaring attributeDesugaring
@@ -154,6 +161,7 @@ public class DefaultResolutionOutputs implements ResolutionOutputsInternal {
 
             this.resolutionAccess = resolutionAccess;
             this.taskDependencyFactory = taskDependencyFactory;
+            this.patternSetFactory = patternSetFactory;
             this.calculatedValueContainerFactory = calculatedValueContainerFactory;
             this.attributesFactory = attributesFactory;
             this.attributeDesugaring = attributeDesugaring;
@@ -170,6 +178,7 @@ public class DefaultResolutionOutputs implements ResolutionOutputsInternal {
                 lenient,
                 resolutionAccess.getHost(),
                 taskDependencyFactory,
+                patternSetFactory,
                 calculatedValueContainerFactory,
                 attributeDesugaring
             );

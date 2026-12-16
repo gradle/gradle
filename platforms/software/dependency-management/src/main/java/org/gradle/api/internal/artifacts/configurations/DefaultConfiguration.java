@@ -233,7 +233,7 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
         ConfigurationRole roleAtCreation,
         boolean lockUsage
     ) {
-        super(configurationServices.getTaskDependencyFactory());
+        super(configurationServices.getTaskDependencyFactory(), configurationServices.getFileCollectionFactory().getPatternSetFactory());
         this.userCodeApplicationContext = userCodeApplicationContext;
         this.identityPath = getIdentityPath(domainObjectContext, name);
         this.name = name;
@@ -606,6 +606,7 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
             return new DefaultResolutionOutputs(
                 this,
                 taskDependencyFactory,
+                patternSetFactory,
                 configurationServices.getCalculatedValueContainerFactory(),
                 configurationServices.getAttributesFactory(),
                 configurationServices.getAttributeDesugaring(),

@@ -34,6 +34,7 @@ import org.gradle.api.internal.tasks.properties.OutputUnpacker;
 import org.gradle.api.specs.AndSpec;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.tasks.TaskOutputFilePropertyBuilder;
+import org.gradle.api.tasks.util.internal.PatternSetFactory;
 import org.gradle.internal.properties.OutputFilePropertyType;
 import org.gradle.internal.properties.PropertyValue;
 import org.gradle.internal.properties.PropertyVisitor;
@@ -66,7 +67,7 @@ public class DefaultTaskOutputs implements TaskOutputsEnterpriseInternal {
     public DefaultTaskOutputs(final TaskInternal task, TaskMutator taskMutator, PropertyWalker propertyWalker, TaskDependencyFactory taskDependencyFactory, FileCollectionFactory fileCollectionFactory) {
         this.task = task;
         this.taskMutator = taskMutator;
-        this.allOutputFiles = new TaskOutputUnionFileCollection(taskDependencyFactory, task);
+        this.allOutputFiles = new TaskOutputUnionFileCollection(taskDependencyFactory, fileCollectionFactory.getPatternSetFactory(), task);
         this.propertyWalker = propertyWalker;
         this.fileCollectionFactory = fileCollectionFactory;
     }
@@ -234,8 +235,8 @@ public class DefaultTaskOutputs implements TaskOutputsEnterpriseInternal {
     private class TaskOutputUnionFileCollection extends CompositeFileCollection implements Describable {
         private final TaskInternal buildDependencies;
 
-        public TaskOutputUnionFileCollection(TaskDependencyFactory taskDependencyFactory, TaskInternal buildDependencies) {
-            super(taskDependencyFactory);
+        public TaskOutputUnionFileCollection(TaskDependencyFactory taskDependencyFactory, PatternSetFactory patternSetFactory, TaskInternal buildDependencies) {
+            super(taskDependencyFactory, patternSetFactory);
             this.buildDependencies = buildDependencies;
         }
 

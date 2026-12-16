@@ -42,6 +42,7 @@ import org.gradle.internal.cc.impl.serialize.ParallelStringDecoder
 import org.gradle.internal.cc.impl.serialize.ParallelStringEncoder
 import org.gradle.internal.configuration.problems.ProblemsListener
 import org.gradle.internal.encryption.EncryptionService
+import org.gradle.internal.file.FileSystemDefaultExcludesProvider
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.instantiation.InstantiatorFactory
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter
@@ -114,6 +115,7 @@ class DefaultConfigurationCacheIO internal constructor(
     private val encryptionService: EncryptionService,
     private val buildInvocationScopeId: BuildInvocationScopeId,
     private val instrumentationComposer: ClassLoadTimeInstrumentationComposer,
+    private val defaultExcludesProvider: FileSystemDefaultExcludesProvider,
 ) : ConfigurationCacheBuildTreeIO, ConfigurationCacheIncludedBuildIO {
 
     override fun writeCacheEntryDetailsTo(
@@ -127,6 +129,7 @@ class DefaultConfigurationCacheIO internal constructor(
         withWriteContextFor(stateFile, { "entry details" }, customClassEncoder = NullClassEncoder) {
             writeString(buildInvocationScopeId.id.asString())
             writeCollection(rootDirs) { writeFile(it) }
+            writeDefaultExcludes(defaultExcludesProvider.state)
             val addressSerializer = BlockAddressSerializer()
             writeCollection(intermediateModels.entries) { entry ->
                 writeModelKey(entry.key)
@@ -149,6 +152,7 @@ class DefaultConfigurationCacheIO internal constructor(
         return withReadContextFor(stateFile, customClassDecoder = NullClassDecoder) {
             val buildInvocationScopeId = readString()
             val rootDirs = readList { readFile() }
+            val defaultExcludes = readDefaultExcludes()
             val addressSerializer = BlockAddressSerializer()
             val intermediateModels = mutableMapOf<ModelKey, BlockAddress>()
             readCollection {
@@ -165,7 +169,7 @@ class DefaultConfigurationCacheIO internal constructor(
             val sideEffects = readList {
                 addressSerializer.read(this)
             }
-            EntryDetails(buildInvocationScopeId, rootDirs, intermediateModels, metadata, sideEffects)
+            EntryDetails(buildInvocationScopeId, rootDirs, defaultExcludes, intermediateModels, metadata, sideEffects)
         }
     }
 

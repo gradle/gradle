@@ -25,5 +25,11 @@ import java.util.List;
 @EventScope(Scope.BuildSession.class)
 public interface FileSystemDefaultExcludesListener {
 
-    void onDefaultExcludesChanged(List<String> excludes);
+    /**
+     * Called when the default excludes of the build tree change.
+     *
+     * @param sharedExcludes the excludes of everything that does not belong to a build with its own patterns
+     * @param snapshotExcludes the excludes that all builds have in common. Shared snapshots leave out only these.
+     */
+    void onDefaultExcludesChanged(List<String> sharedExcludes, List<String> snapshotExcludes);
 }

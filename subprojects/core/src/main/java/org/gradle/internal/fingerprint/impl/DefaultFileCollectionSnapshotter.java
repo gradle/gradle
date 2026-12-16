@@ -27,24 +27,36 @@ import org.gradle.internal.execution.FileCollectionSnapshotter;
 import org.gradle.internal.file.Stat;
 import org.gradle.internal.snapshot.CompositeFileSystemSnapshot;
 import org.gradle.internal.snapshot.FileSystemSnapshot;
+import org.gradle.internal.snapshot.SnapshottingFilter;
+import org.gradle.internal.snapshot.impl.DefaultExcludesSnapshottingFilter;
 import org.gradle.internal.vfs.FileSystemAccess;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 public class DefaultFileCollectionSnapshotter implements FileCollectionSnapshotter {
     private final FileSystemAccess fileSystemAccess;
     private final Stat stat;
+    private final Supplier<SnapshottingFilter> additionalExcludes;
 
     public DefaultFileCollectionSnapshotter(FileSystemAccess fileSystemAccess, Stat stat) {
+        this(fileSystemAccess, stat, () -> SnapshottingFilter.EMPTY);
+    }
+
+    /**
+     * @param additionalExcludes leaves out the default excludes that the snapshots of {@code fileSystemAccess} still contain
+     */
+    public DefaultFileCollectionSnapshotter(FileSystemAccess fileSystemAccess, Stat stat, Supplier<SnapshottingFilter> additionalExcludes) {
         this.fileSystemAccess = fileSystemAccess;
         this.stat = stat;
+        this.additionalExcludes = additionalExcludes;
     }
 
     @Override
     public FileSystemSnapshot snapshot(FileCollection fileCollection, FileCollectionStructureVisitor visitor) {
-        SnapshottingVisitor snapshottingVisitor = new SnapshottingVisitor(visitor);
+        SnapshottingVisitor snapshottingVisitor = new SnapshottingVisitor(visitor, additionalExcludes.get());
         ((FileCollectionInternal) fileCollection).visitStructure(snapshottingVisitor);
         return CompositeFileSystemSnapshot.of(snapshottingVisitor.getRoots());
     }
@@ -52,15 +64,21 @@ public class DefaultFileCollectionSnapshotter implements FileCollectionSnapshott
     private class SnapshottingVisitor extends DelegatingFileCollectionStructureVisitor {
         private final List<FileSystemSnapshot> roots = new ArrayList<>();
 
-        private SnapshottingVisitor(FileCollectionStructureVisitor delegate) {
+        private final SnapshottingFilter excludes;
+
+        private SnapshottingVisitor(FileCollectionStructureVisitor delegate, SnapshottingFilter excludes) {
             super(delegate);
+            this.excludes = excludes;
         }
 
         @Override
         public void visitCollection(FileCollectionInternal.Source source, Iterable<File> contents) {
             super.visitCollection(source, contents);
             for (File file : contents) {
-                roots.add(fileSystemAccess.read(file.getAbsolutePath()));
+                String location = file.getAbsolutePath();
+                // Default excludes never leave out the root itself
+                roots.add(fileSystemAccess.read(location, excludes)
+                    .orElseGet(() -> fileSystemAccess.read(location)));
             }
         }
 
@@ -69,7 +87,7 @@ public class DefaultFileCollectionSnapshotter implements FileCollectionSnapshott
             super.visitFileTree(root, patterns, fileTree);
             fileSystemAccess.read(
                     root.getAbsolutePath(),
-                    new PatternSetSnapshottingFilter(patterns, stat)
+                    DefaultExcludesSnapshottingFilter.intersect(excludes, new PatternSetSnapshottingFilter(patterns, stat))
                 )
                 .ifPresent(roots::add);
         }

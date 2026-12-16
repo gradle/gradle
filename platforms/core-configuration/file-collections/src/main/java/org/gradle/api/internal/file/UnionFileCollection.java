@@ -18,6 +18,7 @@ package org.gradle.api.internal.file;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
+import org.gradle.api.tasks.util.internal.PatternSetFactory;
 import org.gradle.internal.logging.text.TreeFormatter;
 
 import java.util.Optional;
@@ -33,6 +34,11 @@ public class UnionFileCollection extends CompositeFileCollection {
 
     public UnionFileCollection(TaskDependencyFactory taskDependencyFactory, FileCollectionInternal... source) {
         super(taskDependencyFactory);
+        this.source = ImmutableSet.copyOf(source);
+    }
+
+    public UnionFileCollection(TaskDependencyFactory taskDependencyFactory, PatternSetFactory patternSetFactory, Iterable<? extends FileCollectionInternal> source) {
+        super(taskDependencyFactory, patternSetFactory);
         this.source = ImmutableSet.copyOf(source);
     }
 
@@ -70,7 +76,7 @@ public class UnionFileCollection extends CompositeFileCollection {
             newSource.add(newCollection);
         }
         if (hasChanges) {
-            return new UnionFileCollection(taskDependencyFactory, newSource.build());
+            return new UnionFileCollection(taskDependencyFactory, patternSetFactory, newSource.build());
         } else {
             return this;
         }

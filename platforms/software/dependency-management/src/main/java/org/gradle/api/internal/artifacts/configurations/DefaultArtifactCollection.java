@@ -26,6 +26,7 @@ import org.gradle.api.internal.file.FileCollectionInternal;
 import org.gradle.api.internal.provider.BuildableBackedProvider;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.util.internal.PatternSetFactory;
 import org.gradle.internal.Cast;
 import org.gradle.internal.Factory;
 import org.gradle.internal.model.CalculatedValue;
@@ -42,12 +43,14 @@ public class DefaultArtifactCollection implements ArtifactCollectionInternal {
     private final ResolutionHost resolutionHost;
     private final CalculatedValue<ArtifactSetResult> result;
     private final TaskDependencyFactory taskDependencyFactory;
+    private final PatternSetFactory patternSetFactory;
 
     public DefaultArtifactCollection(
         SelectedArtifactSet artifacts,
         boolean lenient,
         ResolutionHost resolutionHost,
         TaskDependencyFactory taskDependencyFactory,
+        PatternSetFactory patternSetFactory,
         CalculatedValueFactory calculatedValueFactory,
         AttributeDesugaring attributeDesugaring
     ) {
@@ -55,6 +58,7 @@ public class DefaultArtifactCollection implements ArtifactCollectionInternal {
         this.lenient = lenient;
         this.resolutionHost = resolutionHost;
         this.taskDependencyFactory = taskDependencyFactory;
+        this.patternSetFactory = patternSetFactory;
 
         this.result = calculatedValueFactory.create(resolutionHost.displayName("files"), () -> {
             ResolvedArtifactCollectingVisitor visitor = new ResolvedArtifactCollectingVisitor(attributeDesugaring);
@@ -86,7 +90,8 @@ public class DefaultArtifactCollection implements ArtifactCollectionInternal {
             artifacts,
             lenient,
             resolutionHost,
-            taskDependencyFactory
+            taskDependencyFactory,
+            patternSetFactory
         );
     }
 

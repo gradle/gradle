@@ -161,6 +161,7 @@ class DefaultConfigurationCache internal constructor(
             virtualFileSystem,
             buildOperationRunner,
             gradlePropertiesController,
+            host.service(),
             isolateOwnerHost
         )
     }

@@ -224,7 +224,7 @@ public class DefaultTaskInputs implements TaskInputsInternal {
         private final FileCollectionFactory fileCollectionFactory;
 
         TaskInputUnionFileCollection(String taskDisplayName, String type, boolean skipWhenEmptyOnly, TaskInternal task, PropertyWalker propertyWalker, TaskDependencyFactory taskDependencyFactory, FileCollectionFactory fileCollectionFactory) {
-            super(taskDependencyFactory);
+            super(taskDependencyFactory, fileCollectionFactory.getPatternSetFactory());
             this.taskDisplayName = taskDisplayName;
             this.type = type;
             this.skipWhenEmptyOnly = skipWhenEmptyOnly;

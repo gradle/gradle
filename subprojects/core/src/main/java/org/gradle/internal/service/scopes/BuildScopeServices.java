@@ -37,10 +37,15 @@ import org.gradle.api.internal.component.ComponentTypeRegistry;
 import org.gradle.api.internal.component.DefaultComponentTypeRegistry;
 import org.gradle.api.internal.file.DefaultArchiveOperations;
 import org.gradle.api.internal.file.DefaultFileOperations;
+import org.gradle.api.internal.file.DefaultFilePropertyFactory;
 import org.gradle.api.internal.file.DefaultFileSystemOperations;
 import org.gradle.api.internal.file.FileCollectionFactory;
+import org.gradle.api.internal.file.FileFactory;
 import org.gradle.api.internal.file.FileOperations;
+import org.gradle.api.internal.file.FilePropertyFactory;
 import org.gradle.api.internal.file.FileResolver;
+import org.gradle.api.internal.file.collections.DefaultDirectoryFileTreeFactory;
+import org.gradle.api.internal.file.collections.DirectoryFileTreeFactory;
 import org.gradle.api.internal.file.temp.TemporaryFileProvider;
 import org.gradle.api.internal.initialization.BuildLogicBuildQueue;
 import org.gradle.api.internal.initialization.BuildLogicBuilder;
@@ -50,6 +55,8 @@ import org.gradle.api.internal.initialization.DefaultScriptHandlerFactory;
 import org.gradle.api.internal.initialization.DefaultSharedModelDefaults;
 import org.gradle.api.internal.initialization.ScriptClassPathResolver;
 import org.gradle.api.internal.initialization.ScriptHandlerFactory;
+import org.gradle.api.internal.model.DefaultObjectFactory;
+import org.gradle.api.internal.model.NamedObjectInstantiator;
 import org.gradle.api.internal.plugins.CorePluginRegistryProvider;
 import org.gradle.api.internal.plugins.DefaultPluginManager;
 import org.gradle.api.internal.plugins.ImperativeOnlyPluginTarget;
@@ -71,6 +78,8 @@ import org.gradle.api.internal.properties.GradleProperties;
 import org.gradle.api.internal.properties.GradlePropertiesController;
 import org.gradle.api.internal.provider.DefaultProviderFactory;
 import org.gradle.api.internal.provider.DefaultValueSourceProviderFactory;
+import org.gradle.api.internal.provider.PropertyFactory;
+import org.gradle.api.internal.provider.PropertyHost;
 import org.gradle.api.internal.provider.ValueSourceProviderFactory;
 import org.gradle.api.internal.provider.sources.process.ExecSpecFactory;
 import org.gradle.api.internal.provider.sources.process.ProcessOutputProviderFactory;
@@ -90,6 +99,10 @@ import org.gradle.api.services.internal.BuildServiceProvider;
 import org.gradle.api.services.internal.BuildServiceProviderNagger;
 import org.gradle.api.services.internal.BuildServiceRegistryInternal;
 import org.gradle.api.services.internal.DefaultBuildServicesRegistry;
+import org.gradle.api.tasks.util.internal.BuildScopedPatternSpecFactory;
+import org.gradle.api.tasks.util.internal.DefaultPatternSetFactory;
+import org.gradle.api.tasks.util.internal.PatternSetFactory;
+import org.gradle.api.tasks.util.internal.PatternSpecFactory;
 import org.gradle.buildinit.specs.internal.BuildInitSpecRegistry;
 import org.gradle.cache.GlobalCacheLocations;
 import org.gradle.cache.UnscopedCacheBuilderFactory;
@@ -189,8 +202,15 @@ import org.gradle.internal.configuration.problems.IsolatedProjectsProblemsReport
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.event.ScopedListenerManager;
 import org.gradle.internal.execution.BuildOutputCleanupRegistry;
+import org.gradle.internal.execution.FileCollectionFingerprinterRegistry;
+import org.gradle.internal.execution.FileCollectionSnapshotter;
+import org.gradle.internal.execution.InputFingerprinter;
 import org.gradle.internal.execution.WorkExecutionTracker;
+import org.gradle.internal.execution.impl.DefaultInputFingerprinter;
+import org.gradle.internal.file.FileSystemDefaultExcludesProvider;
 import org.gradle.internal.file.RelativeFilePathResolver;
+import org.gradle.internal.file.Stat;
+import org.gradle.internal.fingerprint.impl.DefaultFileCollectionSnapshotter;
 import org.gradle.internal.instantiation.InstantiatorFactory;
 import org.gradle.internal.instantiation.managed.ManagedObjectRegistry;
 import org.gradle.internal.invocation.DefaultBuildInvocationDetails;
@@ -216,6 +236,8 @@ import org.gradle.internal.service.Provides;
 import org.gradle.internal.service.ServiceRegistration;
 import org.gradle.internal.service.ServiceRegistrationProvider;
 import org.gradle.internal.service.ServiceRegistry;
+import org.gradle.internal.snapshot.ValueSnapshotter;
+import org.gradle.internal.snapshot.impl.DefaultExcludesSnapshottingFilter;
 import org.gradle.internal.vfs.FileSystemAccess;
 import org.gradle.invocation.DefaultGradle;
 import org.gradle.process.internal.DefaultExecOperations;
@@ -227,6 +249,7 @@ import org.gradle.tooling.provider.model.internal.IntermediateToolingModelProvid
 import org.gradle.tooling.provider.model.internal.ToolingModelParameterCarrier;
 import org.gradle.tooling.provider.model.internal.ToolingModelProjectDependencyListener;
 
+import org.gradle.util.Path;
 import java.util.List;
 
 /**
@@ -349,8 +372,77 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
     }
 
     @Provides
-    protected FileCollectionFactory decorateFileCollectionFactory(FileCollectionFactory fileCollectionFactory, FileResolver fileResolver) {
-        return fileCollectionFactory.withResolver(fileResolver);
+    protected FileCollectionFactory decorateFileCollectionFactory(
+        FileCollectionFactory fileCollectionFactory,
+        FileResolver fileResolver,
+        DirectoryFileTreeFactory directoryFileTreeFactory,
+        PatternSetFactory patternSetFactory
+    ) {
+        return fileCollectionFactory
+            .forChildScope(directoryFileTreeFactory, patternSetFactory)
+            .withResolver(fileResolver);
+    }
+
+    @Provides
+    protected PatternSpecFactory decoratePatternSpecFactory(PatternSpecFactory shared, FileSystemDefaultExcludesProvider defaultExcludesProvider, BuildIdentity buildIdentity) {
+        Path buildPath = buildIdentity.getBuildPath();
+        defaultExcludesProvider.registerBuild(buildPath);
+        return new BuildScopedPatternSpecFactory(shared, () -> defaultExcludesProvider.getOwnDefaultExcludes(buildPath));
+    }
+
+    @Provides
+    protected PatternSetFactory createPatternSetFactory(PatternSpecFactory patternSpecFactory) {
+        return new DefaultPatternSetFactory(patternSpecFactory);
+    }
+
+    @Provides
+    protected DirectoryFileTreeFactory createDirectoryFileTreeFactory(PatternSetFactory patternSetFactory, FileSystem fileSystem) {
+        return new DefaultDirectoryFileTreeFactory(patternSetFactory, fileSystem);
+    }
+
+    @Provides({FilePropertyFactory.class, FileFactory.class})
+    protected DefaultFilePropertyFactory createFilePropertyFactory(PropertyHost propertyHost, FileResolver fileResolver, FileCollectionFactory fileCollectionFactory) {
+        return new DefaultFilePropertyFactory(propertyHost, fileResolver, fileCollectionFactory);
+    }
+
+    @Provides
+    protected ObjectFactory createObjectFactory(
+        ServiceRegistry buildServices,
+        InstantiatorFactory instantiatorFactory, DirectoryFileTreeFactory directoryFileTreeFactory, PatternSetFactory patternSetFactory,
+        PropertyFactory propertyFactory, FilePropertyFactory filePropertyFactory, TaskDependencyFactory taskDependencyFactory, FileCollectionFactory fileCollectionFactory,
+        DomainObjectCollectionFactory domainObjectCollectionFactory, NamedObjectInstantiator instantiator
+    ) {
+        return new DefaultObjectFactory(
+            instantiatorFactory.decorate(buildServices),
+            instantiator,
+            directoryFileTreeFactory,
+            patternSetFactory,
+            propertyFactory,
+            filePropertyFactory,
+            taskDependencyFactory,
+            fileCollectionFactory,
+            domainObjectCollectionFactory);
+    }
+
+    @Provides
+    protected FileCollectionSnapshotter createFileCollectionSnapshotter(
+        FileSystemAccess fileSystemAccess,
+        Stat stat,
+        FileSystemDefaultExcludesProvider defaultExcludesProvider,
+        BuildIdentity buildIdentity
+    ) {
+        Path buildPath = buildIdentity.getBuildPath();
+        defaultExcludesProvider.registerBuild(buildPath);
+        return new DefaultFileCollectionSnapshotter(fileSystemAccess, stat, () -> DefaultExcludesSnapshottingFilter.of(defaultExcludesProvider.getExcludesMissingFromSnapshots(buildPath)));
+    }
+
+    @Provides
+    protected InputFingerprinter createInputFingerprinter(
+        FileCollectionSnapshotter snapshotter,
+        FileCollectionFingerprinterRegistry fingerprinterRegistry,
+        ValueSnapshotter valueSnapshotter
+    ) {
+        return new DefaultInputFingerprinter(snapshotter, fingerprinterRegistry, valueSnapshotter);
     }
 
     @Provides

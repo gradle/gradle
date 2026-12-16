@@ -27,6 +27,7 @@ import org.gradle.api.UnknownTaskException
 import org.gradle.api.internal.AbstractPolymorphicDomainObjectContainerSpec
 import org.gradle.api.internal.GradleInternal
 import org.gradle.api.internal.TaskInternal
+import org.gradle.api.internal.file.FileCollectionFactory
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.api.internal.project.BuildOperationCrossProjectConfigurator
 import org.gradle.api.internal.project.CrossProjectModelAccess
@@ -58,6 +59,7 @@ class DefaultTaskContainerTest extends AbstractPolymorphicDomainObjectContainerS
     private instantiatorFactory = Mock(InstantiatorFactory)
     private serviceRegistry = Mock(ServiceRegistry) {
         get(InstantiatorFactory) >> instantiatorFactory
+        get(FileCollectionFactory) >> TestFiles.fileCollectionFactory()
     }
     private buildState = Stub(BuildState) {
         getIdentityPath() >> Path.ROOT

@@ -49,7 +49,7 @@ public abstract class DefaultSourceSetOutput extends CompositeFileCollection imp
     @SuppressWarnings("this-escape")
     @Inject
     public DefaultSourceSetOutput(String sourceSetDisplayName, TaskDependencyFactory taskDependencyFactory, FileResolver fileResolver, FileCollectionFactory fileCollectionFactory) {
-        super(taskDependencyFactory);
+        super(taskDependencyFactory, fileCollectionFactory.getPatternSetFactory());
         this.fileResolver = fileResolver;
 
         this.classesDirs = fileCollectionFactory.configurableFiles(sourceSetDisplayName + " classesDirs");
