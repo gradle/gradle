@@ -68,6 +68,17 @@ dependencies {
     integTestDistributionRuntimeOnly(projects.distributionsFull)
 }
 
+// Version manifest read at runtime by `org.gradle.util.internal.XdlVersion` (in base-services) to
+// report the embedded XDL version in `gradle --version`. Mirrors the Kotlin version manifest.
+val writeXdlVersionsManifest = tasks.register<WriteProperties>("writeXdlVersionsManifest") {
+    destinationFile = layout.buildDirectory.file("versionsManifest/gradle-xdl-versions.properties")
+    property("xdl", libs.versions.xdl.get())
+}
+
+tasks.processResources {
+    from(writeXdlVersionsManifest)
+}
+
 gradleModule {
     // The XDL provider should not be part of the public API
     publicApiStubs = false

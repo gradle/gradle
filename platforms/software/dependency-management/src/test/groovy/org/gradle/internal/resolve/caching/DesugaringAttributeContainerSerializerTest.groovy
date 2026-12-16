@@ -31,7 +31,35 @@ class DesugaringAttributeContainerSerializerTest extends SerializerSpec {
     private AttributesFactory attributesFactory = AttributeTestUtil.attributesFactory()
     private DesugaringAttributeContainerSerializer serializer = new DesugaringAttributeContainerSerializer(attributesFactory, TestUtil.objectInstantiator())
 
-    def "round-trips a #type.simpleName attribute value (#value)"() {
+    def "round-trips an Integer attribute value (#value)"() {
+        given:
+        def attribute = Attribute.of("test", type)
+        //noinspection GroovyAssignabilityCheck
+        def container = attributesFactory.concat(ImmutableAttributes.EMPTY, attribute, value)
+
+        when:
+        ImmutableAttributes result = serialize(container, serializer) as ImmutableAttributes
+
+        then:
+        result.keySet().size() == 1
+        def resultAttribute = result.keySet().first()
+        resultAttribute.name == "test"
+        resultAttribute.type == type
+        def resultValue = result.getAttribute(resultAttribute)
+        resultValue.class == type
+
+        and:
+        resultValue == value
+
+        where:
+        type    | value
+        Integer | 7
+        Integer | Integer.MIN_VALUE
+        Integer | Integer.MAX_VALUE
+    }
+
+    @ExpectDeprecation("Using a Number type other than Integer as an attribute value type has been deprecated.")
+    def "round-trips a deprecated #type.simpleName attribute value (#value)"() {
         given:
         def attribute = Attribute.of("test", type)
         //noinspection GroovyAssignabilityCheck
@@ -62,9 +90,6 @@ class DesugaringAttributeContainerSerializerTest extends SerializerSpec {
         Short      | (Short) 4242
         Short      | Short.MIN_VALUE
         Short      | Short.MAX_VALUE
-        Integer    | 7
-        Integer    | Integer.MIN_VALUE
-        Integer    | Integer.MAX_VALUE
         Long       | 9000000000L
         Long       | Long.MIN_VALUE
         Long       | Long.MAX_VALUE
@@ -186,6 +211,7 @@ class DesugaringAttributeContainerSerializerTest extends SerializerSpec {
         result.getAttribute(attribute) == NamedFlavor.VANILLA
     }
 
+    @ExpectDeprecation("Using a Number type other than Integer as an attribute value type has been deprecated.")
     def "round-trips a container holding a mix of value types"() {
         given:
         def container = attributesFactory.concat(ImmutableAttributes.EMPTY, Attribute.of("s", String), "text")

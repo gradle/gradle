@@ -515,8 +515,8 @@ Avoid using `Named` types.
 
 === Explanation
 
-Gradle accepts four kinds of attribute value type: `String`, `Boolean`, any subtype of `Number`, and any type implementing link:{javadocPath}/org/gradle/api/Named.html[`Named`].
-The first three are plain data, though only `Integer` among the numeric types can be published.
+Gradle accepts four kinds of attribute value type: `String`, `Boolean`, `Integer`, and any type implementing link:{javadocPath}/org/gradle/api/Named.html[`Named`].
+The first three are plain data.
 Gradle's own attributes, such as `Usage` and `LibraryElements`, use `Named` interfaces, which makes `Named` look like the idiomatic choice for your own attributes.
 It is not.
 
