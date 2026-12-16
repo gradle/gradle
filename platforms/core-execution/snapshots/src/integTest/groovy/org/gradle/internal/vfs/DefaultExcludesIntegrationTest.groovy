@@ -28,7 +28,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         "Mutating org.apache.tools.ant.DirectoryScanner default excludes has been deprecated. " +
         "This is scheduled to be removed in Gradle 10. " +
         "Use settings.fileSystem in settings.gradle(.kts) instead. " +
-        "For example: fileSystem.excludedPatterns.add(\"**/node_modules\"). " +
+        "For example: fileSystem.excludedPatterns.add(\"**/node_modules/**\"). " +
         "Consult the upgrading guide for further information: " +
         "https://docs.gradle.org/current/userguide/upgrading_version_9.html#directoryscanner_default_excludes_deprecation"
     private static final DEFAULT_EXCLUDES = [

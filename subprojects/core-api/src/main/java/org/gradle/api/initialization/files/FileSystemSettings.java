@@ -52,11 +52,37 @@ public interface FileSystemSettings {
     /**
      * The Ant-style patterns to exclude by default, on top of Gradle's built-in default excludes.
      *
+     * <p>Use one of these two forms:</p>
+     * <ul>
+     *     <li><code>**&#47;&lt;name&gt;</code> for files, for example <code>**&#47;.env</code>.
+     *     The name may contain one <code>*</code>, as in <code>**&#47;*.log</code>.</li>
+     *     <li><code>**&#47;&lt;name&gt;&#47;**</code> for directories and everything in them, for example
+     *     <code>**&#47;node_modules&#47;**</code>.</li>
+     * </ul>
+     *
      * <pre>
      * fileSystem {
-     *     excludedPatterns.add("**&#47;node_modules")
+     *     excludedPatterns.add("**&#47;*.log")
+     *     excludedPatterns.add("**&#47;node_modules&#47;**")
      * }
      * </pre>
+     *
+     * <p>Gradle applies the patterns in two places: when it reads a file tree, for example to copy it,
+     * and when it checks whether the inputs of a task have changed. A file tree supports all Ant-style
+     * patterns and matches them against the path relative to its root. The check for changed inputs
+     * looks only at the name of each file or directory. With other forms, the two can disagree:</p>
+     * <ul>
+     *     <li>A pattern without the leading <code>**&#47;</code>, such as <code>docs&#47;**</code> or
+     *     <code>*.log</code>, applies only at the root of a file tree, but the check for changed inputs
+     *     applies it at any depth. A task can then stay up-to-date although a file it reads has
+     *     changed.</li>
+     *     <li>A pattern with several names, such as <code>**&#47;docs&#47;draft.txt</code>, or with a
+     *     wildcard in a directory name, such as <code>**&#47;build-*&#47;**</code>, has no effect on the
+     *     check for changed inputs. A task can then run again although only excluded files have changed.
+     *     The same happens for a directory excluded without the trailing <code>&#47;**</code>.</li>
+     * </ul>
+     *
+     * <p>To exclude files by their path, use the <code>exclude</code> method of the task or file tree.</p>
      *
      * @since 9.10.0
      */

@@ -268,8 +268,8 @@ Gradle now provides [`fileSystem`](javadoc/org/gradle/api/initialization/Setting
 ```kotlin
 // settings.gradle.kts
 fileSystem {
-    excludedPatterns.add("**/node_modules")  // exclude more files by default
-    includedPatterns.add("**/.gitignore")    // switch off a built-in exclude
+    excludedPatterns.add("**/node_modules/**")  // exclude more files by default
+    includedPatterns.add("**/.gitignore")       // switch off a built-in exclude
 }
 ```
 

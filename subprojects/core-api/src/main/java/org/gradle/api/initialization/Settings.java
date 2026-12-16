@@ -500,7 +500,7 @@ public interface Settings extends PluginAware, ExtensionAware {
      * Gradle excludes by default:</p>
      * <pre>
      * fileSystem {
-     *     excludedPatterns.add("**&#47;node_modules")
+     *     excludedPatterns.add("**&#47;node_modules&#47;**")
      *     includedPatterns.add("**&#47;.gitignore")
      * }
      * </pre>

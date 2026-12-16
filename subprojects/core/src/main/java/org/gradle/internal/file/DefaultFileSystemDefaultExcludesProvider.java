@@ -194,7 +194,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
     private static void warnAntMutationDeprecated() {
         DeprecationLogger.deprecateAction("Mutating org.apache.tools.ant.DirectoryScanner default excludes")
             .withAdvice("Use settings.fileSystem in settings.gradle(.kts) instead. " +
-                "For example: fileSystem.excludedPatterns.add(\"**/node_modules\").")
+                "For example: fileSystem.excludedPatterns.add(\"**/node_modules/**\").")
             .willBeRemovedInGradle10()
             .withUpgradeGuideSection(9, "directoryscanner_default_excludes_deprecation")
             .nagUser();

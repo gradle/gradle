@@ -370,7 +370,7 @@ Replace `DirectoryScanner.addDefaultExclude(pattern)` with `excludedPatterns.add
 [source,kotlin]
 ----
 fileSystem {
-    excludedPatterns.add("**/node_modules")
+    excludedPatterns.add("**/node_modules/**")
     includedPatterns.add("**/.gitignore")
 }
 ----
@@ -381,7 +381,7 @@ fileSystem {
 [source,groovy]
 ----
 fileSystem {
-    excludedPatterns.add("**/node_modules")
+    excludedPatterns.add("**/node_modules/**")
     includedPatterns.add("**/.gitignore")
 }
 ----
