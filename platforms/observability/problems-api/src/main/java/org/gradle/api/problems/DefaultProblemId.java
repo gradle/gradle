@@ -14,28 +14,32 @@
  * limitations under the License.
  */
 
-package org.gradle.api.problems.internal;
+package org.gradle.api.problems;
 
 import com.google.common.base.Objects;
-import org.gradle.api.problems.ProblemGroup;
-import org.gradle.api.problems.ProblemId;
+import org.gradle.api.problems.internal.ProblemGroupInternal;
+import org.gradle.api.problems.internal.ProblemIdInternal;
 import org.gradle.util.internal.TextUtil;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 
-public class DefaultProblemId extends ProblemId implements Serializable {
+/**
+ * The only implementation of {@link ProblemId}.
+ * <p>
+ * Gradle's own code creates it through {@link org.gradle.api.problems.internal.ProblemIdentityFactory}.
+ */
+final class DefaultProblemId extends ProblemId implements ProblemIdInternal, Serializable {
 
     private final String name;
-    private final String displayName;
-    private final ProblemGroup parent;
+    private final String displayNameInternal;
+    private final ProblemGroup group;
 
-    @SuppressWarnings("deprecation") // only Gradle may subclass
-    public DefaultProblemId(String name, String displayName, ProblemGroup parent) {
+    DefaultProblemId(String name, String displayName, ProblemGroup parent) {
         validateFields(name, displayName, parent);
         this.name = TextUtil.replaceLineSeparatorsOf(name, "");
-        this.displayName = TextUtil.replaceLineSeparatorsOf(displayName, "");
-        this.parent = parent;
+        this.displayNameInternal = TextUtil.replaceLineSeparatorsOf(displayName, "");
+        this.group = parent;
     }
 
     private static void validateFields(String name, String displayName, ProblemGroup parent) {
@@ -48,6 +52,8 @@ public class DefaultProblemId extends ProblemId implements Serializable {
         if (parent == null) {
             throw new IllegalArgumentException("Problem id parent must not be null");
         }
+        // fails for a group that Gradle did not create
+        ProblemGroupInternal.of(parent);
     }
 
     @Override
@@ -56,30 +62,19 @@ public class DefaultProblemId extends ProblemId implements Serializable {
     }
 
     @Override
-    @Deprecated
-    public String getDisplayName() {
-        LegacyProblemIdentityUsage.used(LegacyProblemIdentityUsage.Usage.ID_DISPLAY_NAME);
-        return displayName;
-    }
-
-    /**
-     * Returns the display name of {@code id} without emitting a deprecation warning.
-     * A foreign id is asked through the public method, which is the plugin's own code.
-     */
-    @SuppressWarnings("deprecation") // a foreign id keeps its display name until Gradle 10
-    public static String displayNameOf(ProblemId id) {
-        return id instanceof DefaultProblemId ? ((DefaultProblemId) id).displayName : id.getDisplayName();
+    public String getDisplayNameInternal() {
+        return displayNameInternal;
     }
 
     @Override
     public ProblemGroup getGroup() {
-        return parent;
+        return group;
     }
 
     @Override
     public String toString() {
         // a debugging aid; the rendering for humans, with quoting, lives in problems-rendering
-        return name + " (in " + groupPath(parent) + ")";
+        return name + " (in " + groupPath(group) + ")";
     }
 
     private static String groupPath(ProblemGroup group) {
@@ -101,11 +96,11 @@ public class DefaultProblemId extends ProblemId implements Serializable {
         if (!name.equals(that.getName())) {
             return false;
         }
-        return parent.equals(that.getGroup());
+        return group.equals(that.getGroup());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(name, parent);
+        return Objects.hashCode(name, group);
     }
 }

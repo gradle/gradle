@@ -65,6 +65,7 @@ dependencies {
 
     testImplementation(libs.ant)
     testImplementation(projects.kotlinDsl)
+    testImplementation(projects.xdlProvider)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.logging))
     testImplementation(testFixtures(projects.toolingApi))

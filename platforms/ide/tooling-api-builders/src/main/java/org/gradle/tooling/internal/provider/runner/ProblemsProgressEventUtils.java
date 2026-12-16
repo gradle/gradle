@@ -146,9 +146,10 @@ public class ProblemsProgressEventUtils {
         );
     }
 
-    // sends the display name of a legacy id; 9.x clients read it until Gradle 11, so Gradle 10 sends the name
+    // Sends the display name, which 9.x clients read until Gradle 11.
+    // It equals the name, except for an id from the deprecated ProblemId.create().
     private static InternalProblemId toInternalId(ProblemId problemId) {
-        return new DefaultProblemId(problemId.getName(), org.gradle.api.problems.internal.DefaultProblemId.displayNameOf(problemId), toInternalGroup(ProblemGroupInternal.of(problemId.getGroup())));
+        return new DefaultProblemId(problemId.getName(), org.gradle.api.problems.internal.ProblemIdInternal.displayNameOf(problemId), toInternalGroup(ProblemGroupInternal.of(problemId.getGroup())));
     }
 
     private static InternalProblemGroup toInternalGroup(ProblemGroupInternal group) {
