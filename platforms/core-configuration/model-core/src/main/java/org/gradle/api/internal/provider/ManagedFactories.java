@@ -23,7 +23,6 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.SetProperty;
 import org.gradle.internal.Cast;
-import org.gradle.internal.snapshot.impl.IsolatableType;
 import org.gradle.internal.state.ManagedFactory;
 import org.jspecify.annotations.Nullable;
 
@@ -37,7 +36,7 @@ public class ManagedFactories {
 
         @Nullable
         @Override
-        public <T> T fromState(Class<T> type, Object state) {
+        public <T> T fromState(Class<T> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
@@ -62,17 +61,16 @@ public class ManagedFactories {
 
         @Nullable
         @Override
-        public <S> S fromState(Class<S> type, Object state) {
+        public <S> S fromState(Class<S> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
 
-            Object[] typeAndValue = (Object[]) state;
-            DefaultProperty<S> property = propertyFactory.property(typeFrom(typeAndValue[0]));
+            DefaultProperty<S> property = propertyFactory.property(Cast.uncheckedNonnullCast(typeArguments[0]));
             // TODO: The restored value is always explicit, even if the original had no value or only a convention,
             //  so conventions set on the restored property are ignored. This applies to all property factories here
             //  and matches how the configuration cache restores properties, see PropertyCodec in ProviderCodecs.kt.
-            property.set(Cast.<ProviderInternal<S>>uncheckedNonnullCast(typeAndValue[1]));
+            property.set(Cast.<ProviderInternal<S>>uncheckedNonnullCast(state));
             return type.cast(property);
         }
 
@@ -94,13 +92,12 @@ public class ManagedFactories {
 
         @Nullable
         @Override
-        public <S> S fromState(Class<S> type, Object state) {
+        public <S> S fromState(Class<S> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
-            Object[] typeAndValue = (Object[]) state;
-            DefaultListProperty<Object> property = propertyFactory.listProperty(typeFrom(typeAndValue[0]));
-            property.set(Cast.<Iterable<Object>>uncheckedCast(typeAndValue[1]));
+            DefaultListProperty<Object> property = propertyFactory.listProperty(Cast.uncheckedNonnullCast(typeArguments[0]));
+            property.set(Cast.<Iterable<Object>>uncheckedCast(state));
             return type.cast(property);
         }
 
@@ -123,13 +120,12 @@ public class ManagedFactories {
 
         @Nullable
         @Override
-        public <T> T fromState(Class<T> type, Object state) {
+        public <T> T fromState(Class<T> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
-            Object[] typeAndValue = (Object[]) state;
-            DefaultSetProperty<Object> property = propertyFactory.setProperty(typeFrom(typeAndValue[0]));
-            property.set(Cast.<Iterable<Object>>uncheckedCast(typeAndValue[1]));
+            DefaultSetProperty<Object> property = propertyFactory.setProperty(Cast.uncheckedNonnullCast(typeArguments[0]));
+            property.set(Cast.<Iterable<Object>>uncheckedCast(state));
             return type.cast(property);
         }
 
@@ -152,13 +148,12 @@ public class ManagedFactories {
 
         @Nullable
         @Override
-        public <S> S fromState(Class<S> type, Object state) {
+        public <S> S fromState(Class<S> type, Class<?>[] typeArguments, Object state) {
             if (!type.isAssignableFrom(PUBLIC_TYPE)) {
                 return null;
             }
-            Object[] typesAndValue = (Object[]) state;
-            DefaultMapProperty<Object, Object> property = propertyFactory.mapProperty(typeFrom(typesAndValue[0]), typeFrom(typesAndValue[1]));
-            property.set(Cast.<Map<Object, Object>>uncheckedCast(typesAndValue[2]));
+            DefaultMapProperty<Object, Object> property = propertyFactory.mapProperty(Cast.uncheckedNonnullCast(typeArguments[0]), Cast.uncheckedNonnullCast(typeArguments[1]));
+            property.set(Cast.<Map<Object, Object>>uncheckedCast(state));
             return type.cast(property);
         }
 
@@ -166,9 +161,5 @@ public class ManagedFactories {
         public int getId() {
             return FACTORY_ID;
         }
-    }
-
-    private static <T> Class<T> typeFrom(Object isolatableType) {
-        return Cast.uncheckedNonnullCast(((IsolatableType) isolatableType).getType());
     }
 }

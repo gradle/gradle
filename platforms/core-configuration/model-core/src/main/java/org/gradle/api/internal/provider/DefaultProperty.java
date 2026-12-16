@@ -21,7 +21,6 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.Cast;
 import org.gradle.internal.evaluation.EvaluationScopeContext;
-import org.gradle.internal.snapshot.impl.IsolatableType;
 import org.jspecify.annotations.Nullable;
 
 import static java.util.Objects.requireNonNull;
@@ -52,9 +51,12 @@ public class DefaultProperty<T> extends AbstractProperty<T, ProviderInternal<? e
 
     @Override
     public Object unpackState() {
-        // The type cannot be inferred from the value when restoring the state: the property may have no value,
-        // or the value may be of a subtype of the declared type.
-        return new Object[]{new IsolatableType(type), getProvider()};
+        return getProvider();
+    }
+
+    @Override
+    public Class<?>[] typeArguments() {
+        return new Class<?>[]{type};
     }
 
     @Override

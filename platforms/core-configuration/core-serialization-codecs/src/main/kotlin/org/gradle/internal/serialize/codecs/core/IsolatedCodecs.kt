@@ -178,15 +178,20 @@ object BooleanValueSnapshotCodec : Codec<BooleanValueSnapshot> {
 class IsolatedManagedValueCodec(private val managedFactory: ManagedFactoryRegistry) : Codec<IsolatedManagedValue> {
     override suspend fun WriteContext.encode(value: IsolatedManagedValue) {
         writeClass(value.targetType)
+        val typeArguments = value.typeArguments
+        writeSmallInt(typeArguments.size)
+        typeArguments.forEach { writeClass(it) }
         writeSmallInt(value.factoryId)
         write(value.state)
     }
 
     override suspend fun ReadContext.decode(): IsolatedManagedValue {
         val targetType = readClass()
+        val typeArgumentCount = readSmallInt()
+        val typeArguments = if (typeArgumentCount == 0) Managed.NO_TYPE_ARGUMENTS else Array(typeArgumentCount) { readClass() }
         val factoryId = readSmallInt()
         val state = readNonNull<Isolatable<Any>>()
-        return IsolatedManagedValue(targetType, managedFactory.lookup(factoryId), state)
+        return IsolatedManagedValue(targetType, typeArguments, managedFactory.lookup(factoryId), state)
     }
 }
 

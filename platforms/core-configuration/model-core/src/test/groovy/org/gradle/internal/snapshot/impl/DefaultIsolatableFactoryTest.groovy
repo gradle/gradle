@@ -28,6 +28,9 @@ import org.gradle.cache.internal.TestCrossBuildInMemoryCacheFactory
 import org.gradle.internal.classloader.ClasspathUtil
 import org.gradle.internal.classloader.FilteringClassLoader
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher
+import org.gradle.internal.hash.HashCode
+import org.gradle.internal.hash.Hashable
+import org.gradle.internal.hash.Hashing
 import org.gradle.internal.hash.TestHashCodes
 import org.gradle.internal.state.ManagedFactoryRegistry
 import org.gradle.util.TestUtil
@@ -396,6 +399,25 @@ class DefaultIsolatableFactoryTest extends Specification {
         isolatableFactory.isolate(factory.mapProperty(String, String).value([a: "b"])) == isolatableFactory.isolate(factory.mapProperty(String, String).value([a: "b"]))
         isolatableFactory.isolate(factory.property(String).value("a")) != isolatableFactory.isolate(factory.property(CharSequence).value("a"))
         isolatableFactory.isolate(factory.listProperty(String)) != isolatableFactory.isolate(factory.listProperty(CharSequence))
+    }
+
+    def "isolated #description hashes like its snapshot"() {
+        def isolated = isolatableFactory.isolate(property)
+
+        expect:
+        hashOf(isolated) == hashOf(isolated.asSnapshot())
+        hashOf(isolated) == hashOf(snapshotter.snapshot(property))
+
+        where:
+        description    | property
+        "property"     | TestUtil.propertyFactory().property(String).value("a")
+        "map property" | TestUtil.propertyFactory().mapProperty(String, Integer).value([a: 1])
+    }
+
+    private static HashCode hashOf(Hashable value) {
+        def hasher = Hashing.newHasher()
+        value.appendToHasher(hasher)
+        return hasher.hash()
     }
 
     @Issue("https://github.com/gradle/gradle/issues/34704")

@@ -173,7 +173,7 @@ public class DefaultInstantiatorFactory implements InstantiatorFactory {
 
         @Nullable
         @Override
-        public <T> T fromState(Class<T> type, Object state) {
+        public <T> T fromState(Class<T> type, Class<?>[] typeArguments, Object state) {
             try {
                 Object instance = deserializationInstantiator.newInstance(type, Object.class);
                 instance.getClass().getMethod("initFromState", Object[].class).invoke(instance, state);
