@@ -549,9 +549,8 @@ See <<how_to_fix_version_catalog_problems.adoc#unsupported_plugin_version_notati
 [[removal_of_find_all]]
 === Removal of `DomainObjectCollection.findAll(Closure)`
 
-Gradle 10.0.0 removes the `findAll(Closure)` method from Gradle collections, such as `tasks` and `configurations`.
+Gradle 10.0.0 removes `findAll(Closure)` from `DomainObjectCollection`, `DomainObjectSet`, `NamedDomainObjectSet` and `NamedDomainObjectList`, which back Gradle collections such as `tasks` and `configurations`.
 The method was <<upgrading_version_9.adoc#findAll_removal,deprecated in Gradle 9.4.0>>.
-This removes `findAll(Closure)` from `DomainObjectCollection`, `DomainObjectSet`, `NamedDomainObjectSet`, and `NamedDomainObjectList`.
 
 Groovy build scripts that call `findAll` on a collection now use Groovy's own `Collection.findAll(Closure)`, which also realizes every element of the collection.
 Plugins compiled against an earlier Gradle version that call `findAll(Closure)` directly fail with a `NoSuchMethodError`.
@@ -561,7 +560,7 @@ Unlike `findAll`, `matching` is lazy: it returns a live collection that filters 
 
 [source,groovy]
 ----
-// Removed:
+// Before:
 def checkTasks = tasks.findAll { it.name.startsWith("check") }
 
 // Use instead:
