@@ -1674,7 +1674,7 @@
   },
   {
     "name": "tooling-api",
-    "path": "platforms/ide/tooling-api",
+    "path": "platforms/entry-points/tooling-api",
     "unitTests": true,
     "functionalTests": true,
     "crossVersionTests": true

@@ -101,7 +101,7 @@ It is made up of 4 architecture modules:
 - **core-runtime**: Provides the runtimes or "containers" in which code runs. These runtimes include the Gradle client, the daemon and the worker processes. This is the base module on which all other architecture modules depend.
 - **core-configuration**: Allows the build structure and work, such as tasks, to be specified. This includes the project model, the DSL, plugin resolution and so on.
 - **core-execution**: Runs the work efficiently. This includes scheduling, execution, caching and so on.
-- **entry-points**: The programs that users start to run Gradle. This includes the Gradle wrapper and the command-line parser.
+- **entry-points**: The programs that users start to run Gradle. This includes the Gradle wrapper, the command-line parser and the Tooling API, which IDEs and other tools use to run builds.
 
 ### Reporting plugins platform
 
