@@ -27,7 +27,6 @@ import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.TaskOutcome
 import org.gradle.util.GradleVersion
 import org.gradle.util.internal.VersionNumber
-import org.junit.Assume
 import spock.lang.Issue
 
 import java.nio.charset.StandardCharsets
@@ -128,10 +127,7 @@ class DevelocityPluginSmokeTest extends AbstractSmokeTest {
         "3.12.4",
         "3.12.5",
         "3.12.6",
-        "3.13"
-    ]
-
-    private static final List<String> SUPPORTED = [
+        "3.13",
         "3.13.1",
         "3.13.2",
         "3.13.3",
@@ -155,7 +151,10 @@ class DevelocityPluginSmokeTest extends AbstractSmokeTest {
         "3.18.2",
         "3.19",
         "3.19.1",
-        "3.19.2",
+        "3.19.2"
+    ]
+
+    private static final List<String> SUPPORTED = [
         "4.0",
         "4.0.1",
         "4.0.2",
@@ -178,19 +177,7 @@ class DevelocityPluginSmokeTest extends AbstractSmokeTest {
         "4.6.2",
     ]
 
-    // Current injection scripts support Develocity plugin 3.6.4 and above
-    private static final List<String> SUPPORTED_BY_CI_INJECTION = SUPPORTED
-        .findAll { VersionNumber.parse("3.6.4") <= VersionNumber.parse(it) }
-
-    private static final VersionNumber FIRST_VERSION_SUPPORTING_ISOLATED_PROJECTS = VersionNumber.parse("4.0")
-    private static final VersionNumber FIRST_VERSION_SUPPORTING_SAFE_MODE = VersionNumber.parse("3.15")
-    private static final VersionNumber FIRST_VERSION_UNDER_DEVELOCITY_BRAND = VersionNumber.parse("3.17")
-    private static final VersionNumber FIRST_VERSION_WITH_IMPORT_JUNIT_XML_REPORTS = VersionNumber.parse("3.17")
     private static final VersionNumber FIRST_VERSION_WITHOUT_CROSS_PROJECT_IMPORT_JUNIT_XML_REPORTS = VersionNumber.parse("4.4")
-    private static final VersionNumber FIRST_VERSION_WITHOUT_PARENT_PROPERTY_LOOKUP = VersionNumber.parse("4.0")
-
-    private String currentPluginVersion
-
     def "coverage at least up to auto-applied version"() {
         expect:
         VersionNumber.parse(AutoAppliedDevelocityPlugin.VERSION) <= VersionNumber.parse(SUPPORTED.last())
@@ -205,19 +192,11 @@ class DevelocityPluginSmokeTest extends AbstractSmokeTest {
             .build().output.contains("Build scan written to")
 
         where:
-        version << (
-            GradleContextualExecuter.isolatedProjects
-                ? SUPPORTED.findAll { FIRST_VERSION_SUPPORTING_ISOLATED_PROJECTS <= VersionNumber.parse(it) }
-                : SUPPORTED
-        )
+        version << SUPPORTED
     }
 
     @Issue("https://github.com/gradle/gradle/issues/34252")
     def "does not fail when using TD #version"() {
-        Assume.assumeTrue(
-            GradleContextualExecuter.notIsolatedProjects || VersionNumber.parse(version) >= FIRST_VERSION_SUPPORTING_ISOLATED_PROJECTS
-        )
-
         when:
         usePluginVersion version
 
@@ -282,7 +261,7 @@ public class MyFlakyTest {
         scanRunner("test").build()
 
         where:
-        version << SUPPORTED.grep { String version -> VersionNumber.parse(version) >= FIRST_VERSION_UNDER_DEVELOCITY_BRAND }
+        version << SUPPORTED
     }
 
     @Requires(value = TestExecutionPreconditions.NotConfigCached, reason = "Isolated projects implies config cache")
@@ -346,25 +325,6 @@ public class MyFlakyTest {
 
         where:
         version << SUPPORTED
-            .findAll { VersionNumber.parse(it) >= FIRST_VERSION_SUPPORTING_ISOLATED_PROJECTS }
-    }
-
-    @Requires(value = TestExecutionPreconditions.NotConfigCached, reason = "Isolated projects implies config cache")
-    def "cannot use plugin #version with isolated projects"() {
-        when:
-        usePluginVersion version
-
-        and:
-        def output = scanRunner("-Dorg.gradle.isolated-projects=true")
-            .build().output
-
-        then:
-        output.contains("Gradle Enterprise plugin $version has been disabled as it is incompatible with Isolated Projects. Upgrade to Gradle Enterprise plugin 4.0 or newer to restore functionality.")
-        !output.contains("Build scan written to")
-
-        where:
-        version << SUPPORTED
-            .findAll { VersionNumber.parse(it) < FIRST_VERSION_SUPPORTING_ISOLATED_PROJECTS }
     }
 
     def "cannot use plugin #version"() {
@@ -395,7 +355,7 @@ public class MyFlakyTest {
         def output = buildResult.output
 
         then:
-        output.contains("Gradle Enterprise plugin $version has been disabled as it is incompatible with this version of Gradle. Upgrade to Gradle Enterprise plugin 3.13.1 or newer to restore functionality.")
+        output.contains("Develocity plugin $version has been disabled as it is incompatible with this version of Gradle. Upgrade to Develocity plugin 4.0 or newer to restore functionality.")
         !output.contains("Build scan written to")
 
         if (expectedToFailWithConfigCacheProblem) {
@@ -409,8 +369,6 @@ public class MyFlakyTest {
 
     @Requires(TestExecutionPreconditions.NotConfigCached)
     def "can inject plugin #pluginVersion in #ci using '#ciScriptVersion' script version"() {
-        currentPluginVersion = pluginVersion
-        def versionNumber = VersionNumber.parse(pluginVersion)
         def initScript = "init-script.gradle"
         file(initScript) << getCiInjectionScriptContent(ci)
 
@@ -431,34 +389,32 @@ public class MyFlakyTest {
 
         setupLocalBuildCache()
         setupJavaProject()
-        if (supportsSafeMode(versionNumber)) {
-            new TestFile(buildFile).with {
-                touch()
-                prepend("""
-                    plugins {
-                        id "org.gradle.test-retry" version "${TestedVersions.testRetryPlugin}"
-                    }
-                """)
-            }
+        new TestFile(buildFile).with {
+            touch()
+            prepend("""
+                plugins {
+                    id "org.gradle.test-retry" version "${TestedVersions.testRetryPlugin}"
+                }
+            """)
         }
 
         when:
         def result = scanRunner("--init-script", initScript)
-            .maybeExpectLegacyDeprecationWarningIf(FIRST_VERSION_UNDER_DEVELOCITY_BRAND <= versionNumber,
+            .maybeExpectLegacyDeprecationWarning(
                 "WARNING: The following functionality has been deprecated and will be removed in the next major release of the Develocity Gradle plugin:")
-            .maybeExpectLegacyDeprecationWarningIf(FIRST_VERSION_UNDER_DEVELOCITY_BRAND <= versionNumber,
+            .maybeExpectLegacyDeprecationWarning(
                 "WARNING: The following functionality has been deprecated and will be removed in the next major release of the Develocity Gradle plugin. " +
                     "For assistance with migration, see https://gradle.com/help/gradle-plugin-develocity-migration.")
-            .maybeExpectLegacyDeprecationWarningIf(FIRST_VERSION_UNDER_DEVELOCITY_BRAND <= versionNumber,
+            .maybeExpectLegacyDeprecationWarning(
                 "WARNING: The following functionality has been deprecated and will be removed in the next major release of the Develocity Gradle plugin. Run with '-Ddevelocity.deprecation.captureOrigin=true' to see where the deprecated functionality is being used. " +
                     "For assistance with migration, see https://gradle.com/help/gradle-plugin-develocity-migration.")
-            .maybeExpectLegacyDeprecationWarningIf(FIRST_VERSION_UNDER_DEVELOCITY_BRAND <= versionNumber,
+            .maybeExpectLegacyDeprecationWarning(
                 "- The deprecated \"gradleEnterprise.server\" API has been replaced by \"develocity.server\"")
-            .maybeExpectLegacyDeprecationWarningIf(FIRST_VERSION_UNDER_DEVELOCITY_BRAND <= versionNumber,
+            .maybeExpectLegacyDeprecationWarning(
                 "- The deprecated \"gradleEnterprise.allowUntrustedServer\" API has been replaced by \"develocity.allowUntrustedServer\"")
-            .maybeExpectLegacyDeprecationWarningIf(FIRST_VERSION_UNDER_DEVELOCITY_BRAND <= versionNumber,
+            .maybeExpectLegacyDeprecationWarning(
                 "- The deprecated \"gradleEnterprise.buildScan.uploadInBackground\" API has been replaced by \"develocity.buildScan.uploadInBackground\"")
-            .maybeExpectLegacyDeprecationWarningIf(FIRST_VERSION_UNDER_DEVELOCITY_BRAND <= versionNumber,
+            .maybeExpectLegacyDeprecationWarning(
                 "- The deprecated \"gradleEnterprise.buildScan.value\" API has been replaced by \"develocity.buildScan.value\"")
             .maybeExpectLegacyDeprecationWarning(
                 "Properties should be assigned using the 'propName = value' syntax. Setting a property via the Gradle-generated 'propName value' or 'propName(value)' syntax in Groovy DSL has been deprecated. " +
@@ -472,7 +428,7 @@ public class MyFlakyTest {
         result.output.contains("Build scan written to")
 
         where:
-        [ci, pluginVersion] << [CI.values(), SUPPORTED_BY_CI_INJECTION].combinations()
+        [ci, pluginVersion] << [CI.values(), SUPPORTED].combinations()
         ciScriptVersion = ci.gitRef
     }
 
@@ -506,10 +462,7 @@ public class MyFlakyTest {
         result.task(":sub:fakeTestImportJUnitXmlReports").outcome == TaskOutcome.SUCCESS
 
         where:
-        version << SUPPORTED.findAll {
-            def v = VersionNumber.parse(it)
-            v >= FIRST_VERSION_WITH_IMPORT_JUNIT_XML_REPORTS && v < FIRST_VERSION_WITHOUT_CROSS_PROJECT_IMPORT_JUNIT_XML_REPORTS
-        }
+        version << SUPPORTED.findAll { VersionNumber.parse(it) < FIRST_VERSION_WITHOUT_CROSS_PROJECT_IMPORT_JUNIT_XML_REPORTS }
     }
 
     def "can use ImportJUnitXmlReports in same project"() {
@@ -552,32 +505,16 @@ public class MyFlakyTest {
 </testsuite>"""
     }
 
-    private static boolean supportsSafeMode(VersionNumber pluginVersion) {
-        pluginVersion >= FIRST_VERSION_SUPPORTING_SAFE_MODE
-    }
-
     BuildResult build(String... args) {
         scanRunner(args).build()
     }
 
     SmokeTestGradleRunner scanRunner(String... args) {
         // Run with --build-cache to test also build cache events
-        def runner = runner("build", "-Dscan.dump", "--build-cache", *args)
-        if (currentPluginVersion != null && VersionNumber.parse(currentPluginVersion) < FIRST_VERSION_WITHOUT_PARENT_PROPERTY_LOOKUP) {
-            // Plugin check-in only deprecates once per daemon, so multiple builds in the same test
-            // would only see the warning on the first run.
-            runner.maybeExpectLegacyDeprecationWarning(
-                "Usage of the Develocity plugin ${currentPluginVersion} has been deprecated. " +
-                    "This will fail with an error in Gradle 10. " +
-                    "Upgrade to version 4.0 or later of the Develocity plugin. " +
-                    "Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#deprecated_develocity_plugin_pre_4_0"
-            )
-        }
-        runner
+        runner("build", "-Dscan.dump", "--build-cache", *args)
     }
 
     void usePluginVersion(String version) {
-        currentPluginVersion = version
         def develocityPlugin = VersionNumber.parse(version) >= VersionNumber.parse("3.17")
         def gradleEnterprisePlugin = VersionNumber.parse(version) >= VersionNumber.parse("3.0")
         if (develocityPlugin) {
