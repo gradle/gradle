@@ -155,11 +155,6 @@ public class DefaultVariantTransformRegistry implements VariantTransformRegistry
             return parameterObject;
         }
 
-        @Override
-        public void parameters(Action<? super T> action) {
-            action.execute(parameterObject);
-        }
-
         public void validateAttributes() {
             if (to.isEmpty()) {
                 throw new VariantTransformConfigurationException("At least one 'to' attribute must be provided.", getDocumentationRegistry());
