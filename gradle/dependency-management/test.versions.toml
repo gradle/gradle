@@ -32,7 +32,6 @@ objenesis = "3.6!!"
 opentest4j = "1.3.0!!" # MultipleFailuresError appears only since 1.3.0-RC2
 playwright = "1.65.2!!"
 samples = "2.0.0!!"
-snappy = "0.5!!"
 socksProxy = "4.2.0!!"
 spock = "2.4-groovy-4.0!!"
 testcontainers = "1.20.4!!"
@@ -99,7 +98,6 @@ opentest4j = { group = "org.opentest4j", name = "opentest4j", version.ref = "ope
 playwright = { group = "com.microsoft.playwright", name = "playwright", version.ref = "playwright" }
 samplesCheck = { group = "org.gradle.exemplar", name = "samples-check", version.ref = "samples" }
 samplesDiscovery = { group = "org.gradle.exemplar", name = "samples-discovery", version.ref = "samples" }
-snappy = { group = "org.iq80.snappy", name = "snappy", version.ref = "snappy" }
 socksProxy = { group = "com.github.bbottema", name = "java-socks-proxy-server", version.ref = "socksProxy" }
 spock = { group = "org.spockframework", name = "spock-core", version.ref = "spock" }
 spockJUnit4 = { group = "org.spockframework", name = "spock-junit4", version.ref = "spock" }

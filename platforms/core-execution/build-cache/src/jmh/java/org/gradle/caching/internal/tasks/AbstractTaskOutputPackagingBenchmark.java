@@ -46,7 +46,6 @@ public abstract class AbstractTaskOutputPackagingBenchmark {
     private static final Map<String, Packer> PACKERS = ImmutableMap.<String, Packer>builder()
         .put("tar.snappy", new SnappyPacker(new CommonsTarPacker(4)))
         .put("tar.snappy.commons", new SnappyCommonsPacker(new CommonsTarPacker(4)))
-        .put("tar.snappy.dain", new SnappyDainPacker(new CommonsTarPacker(4)))
         .put("tar.snappy.small", new SnappyPacker(new CommonsTarPacker(2)))
         .put("tar.snappy.large", new SnappyPacker(new CommonsTarPacker(64)))
         .put("tar", new CommonsTarPacker(4))
