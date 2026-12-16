@@ -64,16 +64,23 @@ public class TypeValidationProblemRenderer {
         if (solutionCount > 0) {
             formatter.blankLine();
             if (solutionCount == 1) {
-                formatter.node("Possible solution: " + capitalize(endLineWithDot(possibleSolutions.get(0))));
+                formatter.node("Possible solution: " + normalizeSolution(possibleSolutions.get(0)));
             } else {
                 formatter.node("Possible solutions");
                 formatter.startNumberedChildren();
                 possibleSolutions.forEach(solution ->
-                    formatter.node(capitalize(endLineWithDot(solution)))
+                    formatter.node(normalizeSolution(solution))
                 );
                 formatter.endChildren();
             }
         }
+    }
+
+    /**
+     * Ends a solution with a dot, but keeps its case: a solution may start with text where case matters, such as a command.
+     */
+    private static String normalizeSolution(String solution) {
+        return endLineWithDot(solution);
     }
 
     /**
