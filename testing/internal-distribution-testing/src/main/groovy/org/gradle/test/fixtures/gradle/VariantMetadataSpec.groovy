@@ -54,7 +54,7 @@ class VariantMetadataSpec {
     }
 
     void dependsOn(String group, String module, String version, Map<String, ?> attributes = [:]) {
-        dependencies << new DependencySpec(group, module, version, null, attributes)
+        dependencies << new DependencySpec(group, module, version, null, attributes != null ? new LinkedHashMap<String, Object>(attributes) : null)
     }
 
     void dependsOn(String group, String module, String version, @DelegatesTo(value=DependencySpec, strategy=Closure.DELEGATE_FIRST) Closure<?> config) {

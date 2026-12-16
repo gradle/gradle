@@ -469,6 +469,16 @@ public class TestFile extends File {
         return this;
     }
 
+    /**
+     * Keeps non-null {@link TestFile} instances truthy under Groovy 6+, where
+     * {@code ResourceGroovyMethods.asBoolean(File)} checks {@code exists()}.
+     * Many Spock {@code then:} blocks invoke fluent assertions such as
+     * {@link #assertDoesNotExist()} that return {@code this} for a non-existent file.
+     */
+    public boolean asBoolean() {
+        return true;
+    }
+
     public TestFile assertDoesNotExist() {
         if (exists()) {
             Set<String> descendants = new TreeSet<>();
