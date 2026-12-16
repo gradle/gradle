@@ -37,6 +37,8 @@ public final class GradleDefaultExcludes {
     /**
      * The default exclude patterns. Ported verbatim from Ant 1.10.17's
      * {@code DirectoryScanner.DEFAULTEXCLUDES} to preserve behavioral parity.
+     *
+     * <p>The Javadoc of {@code FileSystemSettings} lists these patterns for users. Keep it in step.</p>
      */
     public static final ImmutableList<String> DEFAULT_EXCLUDES = ImmutableList.<String>builder().add(
         // Miscellaneous typical temporary files
