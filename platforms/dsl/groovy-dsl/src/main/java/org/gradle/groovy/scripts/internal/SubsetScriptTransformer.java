@@ -94,10 +94,16 @@ public class SubsetScriptTransformer extends AbstractScriptTransformer {
 
         // Remove all the inner classes and methods from the main class
         if (scriptClass != null) {
-            Iterator<InnerClassNode> innerClasses = scriptClass.getInnerClasses();
-            while (innerClasses.hasNext()) {
-                innerClasses.next();
-                innerClasses.remove();
+            // Groovy 6 returns an unmodifiable iterator from ClassNode.getInnerClasses()
+            try {
+                Field innerClassesField = ClassNode.class.getDeclaredField("innerClasses");
+                innerClassesField.setAccessible(true);
+                @SuppressWarnings("unchecked") List<InnerClassNode> innerClasses = (List<InnerClassNode>) innerClassesField.get(scriptClass);
+                if (innerClasses != null) {
+                    innerClasses.clear();
+                }
+            } catch (Exception e) {
+                throw UncheckedException.throwAsUncheckedException(e);
             }
 
             for (MethodNode methodNode : new ArrayList<>(scriptClass.getMethods())) {
