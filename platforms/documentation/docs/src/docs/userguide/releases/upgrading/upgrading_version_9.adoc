@@ -374,7 +374,7 @@ Then fix each problem:
 * Annotate tasks with `@CacheableTask`, `@DisableCachingByDefault(because = "...")` or `@UntrackedTask(because = "...")`, and artifact transforms with `@CacheableTransform` or `@DisableCachingByDefault(because = "...")`.
 
 If you cannot fix the problems yet, set `ignoreFailures = true` on the `validatePlugins` task.
-Gradle then emits no deprecation warning for these problems, and in Gradle 10 the task will log them instead of failing.
+The task then logs all validation problems, including these, instead of failing.
 
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier

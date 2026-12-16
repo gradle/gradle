@@ -920,7 +920,7 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
     }
 
     @Issue("https://github.com/gradle/gradle/issues/22600")
-    def "ignored failures emit no stricter validation deprecation"() {
+    def "logs stricter validation problems without a deprecation when failures are ignored"() {
         javaTaskSource << """
             import org.gradle.api.*;
             import org.gradle.api.tasks.*;
@@ -934,6 +934,10 @@ class ValidatePluginsPart1IntegrationTest extends AbstractIntegrationSpec implem
 
         expect:
         assertValidationSucceeds()
+
+        and:
+        outputContains("Plugin validation finished with errors.")
+        outputContains("Type 'MyTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault")
     }
 
     def "untracked tasks don't need a disable caching by default reason"() {

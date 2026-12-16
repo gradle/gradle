@@ -57,6 +57,7 @@ import org.gradle.workers.WorkerExecutor;
 import javax.inject.Inject;
 import java.io.IOException;
 import java.io.StringWriter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -170,8 +171,11 @@ public abstract class ValidatePlugins extends DefaultTask {
             getServices().get(ProblemsInternal.class).getGroups()
         );
         List<? extends ProblemInternal> warnings = parsedProblems.getWarnings();
-        List<? extends ProblemInternal> errors = parsedProblems.getErrors();
-        if (!getIgnoreFailures().get()) {
+        List<ProblemInternal> errors = new ArrayList<>(parsedProblems.getErrors());
+        if (getIgnoreFailures().get()) {
+            // The task only logs errors, so log these with them, as Gradle 10 will
+            errors.addAll(WorkValidationUtils.deduplicate(parsedProblems.getFutureErrors()));
+        } else {
             nagAboutFutureErrors(parsedProblems.getFutureErrors());
         }
 
