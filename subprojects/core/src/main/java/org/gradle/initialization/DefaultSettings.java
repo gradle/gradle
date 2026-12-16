@@ -26,6 +26,7 @@ import org.gradle.api.initialization.ProjectDescriptor;
 import org.gradle.api.initialization.Settings;
 import org.gradle.api.initialization.SharedModelDefaults;
 import org.gradle.api.initialization.dsl.ScriptHandler;
+import org.gradle.api.initialization.files.FileSystemSettings;
 import org.gradle.api.initialization.resolve.DependencyResolutionManagement;
 import org.gradle.api.internal.FeaturePreviews.Feature;
 import org.gradle.api.internal.GradleInternal;
@@ -39,6 +40,7 @@ import org.gradle.api.internal.plugins.PluginManagerInternal;
 import org.gradle.api.internal.project.AbstractPluginAware;
 import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.ProviderFactory;
+import org.gradle.api.tasks.Nested;
 import org.gradle.api.toolchain.management.ToolchainManagement;
 import org.gradle.caching.configuration.BuildCacheConfiguration;
 import org.gradle.caching.configuration.internal.BuildCacheConfigurationInternal;
@@ -431,5 +433,14 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
     @Override
     public void defaults(Action<? super SharedModelDefaults> action) {
         action.execute(getDefaults());
+    }
+
+    @Override
+    @Nested
+    public abstract FileSystemSettings getFileSystem();
+
+    @Override
+    public void fileSystem(Action<? super FileSystemSettings> action) {
+        action.execute(getFileSystem());
     }
 }
