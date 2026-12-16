@@ -536,6 +536,37 @@ fileSystem {
 ======
 =====
 
+`Settings.fileSystem` applies to the build whose settings script sets it, while a change to `DirectoryScanner` also affects the other builds of a composite that run after it.
+If `buildSrc` or an included build needs a pattern too, set it in the settings of that build as well.
+To set a pattern for all builds in one place, use an init script:
+
+=====
+[.multi-language-sample]
+======
+.init.gradle.kts
+[source,kotlin]
+----
+beforeSettings {
+    fileSystem.excludedPatterns.add("**/node_modules/**")
+}
+----
+======
+[.multi-language-sample]
+======
+.init.gradle
+[source,groovy]
+----
+beforeSettings { settings ->
+    settings.fileSystem.excludedPatterns.add("**/node_modules/**")
+}
+----
+======
+=====
+
+Ant tasks, such as `ant.copy`, and pattern sets that a plugin creates with `new PatternSet()` do not see the patterns of `Settings.fileSystem`.
+Pass the patterns to the Ant task itself.
+To filter a file tree with the patterns of the build, use `matching { }` with a configuration block.
+
 If a build uses both APIs, both apply.
 Where they disagree on a pattern, `Settings.fileSystem` wins.
 

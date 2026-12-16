@@ -57,11 +57,9 @@ import org.gradle.api.provider.SetProperty;
  *     <code>**&#47;.DS_Store</code></li>
  * </ul>
  *
- * <p>All builds of a composite share one list of default excludes. The patterns that the root build,
- * <code>buildSrc</code> and included builds set add up, and apply to all these builds. An included
- * pattern of one build wins over the same excluded pattern of another. The patterns of a build take
- * effect when its settings script has run, so a build that runs earlier does not see them. A build that
- * a <code>GradleBuild</code> task runs also gets the patterns of the builds that ran before it.</p>
+ * <p>The patterns apply to the build whose settings set them. <code>buildSrc</code> and each included
+ * build have their own. To use a pattern in several builds, set it in each of them, or once in an init
+ * script with {@link org.gradle.api.invocation.Gradle#beforeSettings(org.gradle.api.Action) Gradle.beforeSettings}.</p>
  *
  * <p>Gradle reads both properties when the settings script has run, before it calls
  * {@link org.gradle.api.invocation.Gradle#settingsEvaluated(org.gradle.api.Action) Gradle.settingsEvaluated}
