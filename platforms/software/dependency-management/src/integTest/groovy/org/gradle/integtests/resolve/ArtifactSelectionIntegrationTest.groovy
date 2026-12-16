@@ -1179,7 +1179,7 @@ class ArtifactSelectionIntegrationTest extends AbstractHttpDependencyResolutionT
 
         file("ui/build.gradle") << """
             $header
-            def attr = Attribute.of('attr', Number)
+            def attr = Attribute.of('attr', Integer)
             dependencies {
                 attributesSchema {
                     attribute(attr)

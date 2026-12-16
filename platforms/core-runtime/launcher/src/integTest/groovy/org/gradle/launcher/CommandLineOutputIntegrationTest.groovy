@@ -62,4 +62,14 @@ class CommandLineOutputIntegrationTest extends AbstractIntegrationSpec implement
         then:
         outputContains("Daemon JVM:    Compatible with Java 17, any vendor, nativeImageCapable=false (from gradle/gradle-daemon-jvm.properties)")
     }
+
+    def "displays Kotlin, Groovy and XDL versions"() {
+        when:
+        succeeds("--version")
+
+        then:
+        output =~ /(?m)^Kotlin:\s+\S+/
+        output =~ /(?m)^Groovy:\s+\S+/
+        output =~ /(?m)^XDL:\s+\S+/
+    }
 }
