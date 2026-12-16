@@ -17,5 +17,8 @@
 /**
  * Types to define build environment.
  */
+@NullMarked
 @org.gradle.api.Incubating
 package org.gradle.platform;
+
+import org.jspecify.annotations.NullMarked;

@@ -17,14 +17,12 @@
 package org.gradle.api.logging.configuration;
 
 import org.gradle.api.Incubating;
-import org.jspecify.annotations.NullMarked;
 
 /**
  * Specifies how to use Unicode characters in console output.
  *
  * @since 9.4.0
  */
-@NullMarked
 @Incubating
 public enum ConsoleUnicodeSupport {
     /**

@@ -19,6 +19,9 @@
  *
  * @since 3.1
  */
+@NullMarked
 package org.gradle.authentication.aws;
+
+import org.jspecify.annotations.NullMarked;
 
 

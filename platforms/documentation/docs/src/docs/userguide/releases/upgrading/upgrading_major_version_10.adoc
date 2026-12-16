@@ -57,6 +57,39 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+[[api_changes_10]]
+== API changes
+
+[[null_marked_public_api_10]]
+=== More public API packages declare nullability
+
+Gradle adds link:https://jspecify.dev/[JSpecify] `@NullMarked` to more packages of its public API.
+In a marked package, a type without an annotation is non-null.
+Kotlin then reports an error where code passes a nullable value to such a parameter, and a warning where code treats such a return value as nullable.
+
+The packages marked in this release:
+
+* `org.gradle.api.logging`
+* `org.gradle.api.logging.configuration`
+* `org.gradle.api.specs`
+* `org.gradle.authentication`
+* `org.gradle.authentication.aws`
+* `org.gradle.platform`
+
+The same applies to these types:
+
+* `org.gradle.api.reflect.ObjectInstantiationException`
+* `org.gradle.process.CommandLineArgumentProvider`
+* `org.gradle.process.ExecResult`
+* `org.gradle.util.GradleVersion`
+* `org.gradle.util.Path`
+
+To fix an error, pass a non-null value, for example with `?:` or `checkNotNull()`.
+
+Most calls to the `Logger` methods compile as before: `lifecycle(message)`, `quiet(message)`, `log(level, message)` and their variants with a throwable accept nullable values, and so do the format arguments.
+The format string of the variants with format arguments is non-null.
+Other methods that can return or accept `null` and are yet to be annotated also keep their previous behavior for Kotlin callers.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 

@@ -30,7 +30,7 @@ import java.util.List;
  * @param <T> The target type for this Spec
  * @since 0.7
  */
-public abstract class CompositeSpec<T> implements Spec<T> {
+public abstract class CompositeSpec<T extends @Nullable Object> implements Spec<T> {
     private static final Spec<?>[] EMPTY = new Spec<?>[0];
 
     private final Spec<? super T>[] specs;

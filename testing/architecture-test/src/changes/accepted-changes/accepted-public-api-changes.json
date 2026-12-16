@@ -369,6 +369,78 @@
             ]
         },
         {
+            "type": "org.gradle.api.logging.Logger",
+            "member": "Method org.gradle.api.logging.Logger.lifecycle(java.lang.String)",
+            "acceptation": "Callers pass nullable messages and throwables. The method keeps unspecified nullness while its package becomes @NullMarked (see #35420)",
+            "changes": [
+                "From non-null returning to null-unmarked returning breaking change"
+            ]
+        },
+        {
+            "type": "org.gradle.api.logging.Logger",
+            "member": "Method org.gradle.api.logging.Logger.lifecycle(java.lang.String,java.lang.Throwable)",
+            "acceptation": "Callers pass nullable messages and throwables. The method keeps unspecified nullness while its package becomes @NullMarked (see #35420)",
+            "changes": [
+                "From non-null returning to null-unmarked returning breaking change"
+            ]
+        },
+        {
+            "type": "org.gradle.api.logging.Logger",
+            "member": "Method org.gradle.api.logging.Logger.log(org.gradle.api.logging.LogLevel,java.lang.String)",
+            "acceptation": "Callers pass nullable messages and throwables. The method keeps unspecified nullness while its package becomes @NullMarked (see #35420)",
+            "changes": [
+                "From non-null returning to null-unmarked returning breaking change"
+            ]
+        },
+        {
+            "type": "org.gradle.api.logging.Logger",
+            "member": "Method org.gradle.api.logging.Logger.log(org.gradle.api.logging.LogLevel,java.lang.String,java.lang.Throwable)",
+            "acceptation": "Callers pass nullable messages and throwables. The method keeps unspecified nullness while its package becomes @NullMarked (see #35420)",
+            "changes": [
+                "From non-null returning to null-unmarked returning breaking change"
+            ]
+        },
+        {
+            "type": "org.gradle.api.logging.Logger",
+            "member": "Method org.gradle.api.logging.Logger.quiet(java.lang.String)",
+            "acceptation": "Callers pass nullable messages and throwables. The method keeps unspecified nullness while its package becomes @NullMarked (see #35420)",
+            "changes": [
+                "From non-null returning to null-unmarked returning breaking change"
+            ]
+        },
+        {
+            "type": "org.gradle.api.logging.Logger",
+            "member": "Method org.gradle.api.logging.Logger.quiet(java.lang.String,java.lang.Throwable)",
+            "acceptation": "Callers pass nullable messages and throwables. The method keeps unspecified nullness while its package becomes @NullMarked (see #35420)",
+            "changes": [
+                "From non-null returning to null-unmarked returning breaking change"
+            ]
+        },
+        {
+            "type": "org.gradle.api.logging.LoggingManager",
+            "member": "Method org.gradle.api.logging.LoggingManager.getLevel()",
+            "acceptation": "The method can return null. It keeps unspecified nullness while its package becomes @NullMarked (see #35420)",
+            "changes": [
+                "From non-null returning to null-unmarked returning breaking change"
+            ]
+        },
+        {
+            "type": "org.gradle.api.logging.LoggingManager",
+            "member": "Method org.gradle.api.logging.LoggingManager.getStandardErrorCaptureLevel()",
+            "acceptation": "The method can return null. It keeps unspecified nullness while its package becomes @NullMarked (see #35420)",
+            "changes": [
+                "From non-null returning to null-unmarked returning breaking change"
+            ]
+        },
+        {
+            "type": "org.gradle.api.logging.LoggingManager",
+            "member": "Method org.gradle.api.logging.LoggingManager.getStandardOutputCaptureLevel()",
+            "acceptation": "The method can return null. It keeps unspecified nullness while its package becomes @NullMarked (see #35420)",
+            "changes": [
+                "From non-null returning to null-unmarked returning breaking change"
+            ]
+        },
+        {
             "type": "org.gradle.api.plugins.HelpTasksPlugin",
             "member": "Field MODEL_TASK",
             "acceptation": "Removed as part of the software model removal",
@@ -774,6 +846,46 @@
             "acceptation": "Removed as part of the software model removal",
             "changes": [
                 "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.specs.AndSpec",
+            "member": "Class org.gradle.api.specs.AndSpec",
+            "acceptation": "The type parameter accepts nullable types, as it did before its package became @NullMarked (see #35420)",
+            "changes": [
+                "Type parameter 0 nullability changed, might be a breaking change depending on its usage"
+            ]
+        },
+        {
+            "type": "org.gradle.api.specs.CompositeSpec",
+            "member": "Class org.gradle.api.specs.CompositeSpec",
+            "acceptation": "The type parameter accepts nullable types, as it did before its package became @NullMarked (see #35420)",
+            "changes": [
+                "Type parameter 0 nullability changed, might be a breaking change depending on its usage"
+            ]
+        },
+        {
+            "type": "org.gradle.api.specs.NotSpec",
+            "member": "Class org.gradle.api.specs.NotSpec",
+            "acceptation": "The type parameter accepts nullable types, as it did before its package became @NullMarked (see #35420)",
+            "changes": [
+                "Type parameter 0 nullability changed, might be a breaking change depending on its usage"
+            ]
+        },
+        {
+            "type": "org.gradle.api.specs.OrSpec",
+            "member": "Class org.gradle.api.specs.OrSpec",
+            "acceptation": "The type parameter accepts nullable types, as it did before its package became @NullMarked (see #35420)",
+            "changes": [
+                "Type parameter 0 nullability changed, might be a breaking change depending on its usage"
+            ]
+        },
+        {
+            "type": "org.gradle.api.specs.Spec",
+            "member": "Class org.gradle.api.specs.Spec",
+            "acceptation": "The type parameter accepts nullable types, as it did before its package became @NullMarked (see #35420)",
+            "changes": [
+                "Type parameter 0 nullability changed, might be a breaking change depending on its usage"
             ]
         },
         {

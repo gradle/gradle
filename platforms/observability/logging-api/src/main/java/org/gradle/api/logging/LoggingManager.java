@@ -17,6 +17,7 @@
 package org.gradle.api.logging;
 
 import org.gradle.internal.HasInternalProtocol;
+import org.jspecify.annotations.NullUnmarked;
 
 /**
  * <p>A {@code LoggingManager} provides access to and control over the Gradle logging system. Using this interface, you
@@ -51,6 +52,7 @@ public interface LoggingManager extends LoggingOutput {
      * @return The log level. Returns null when standard output capture is disabled.
      * @since 0.9
      */
+    @NullUnmarked
     LogLevel getStandardOutputCaptureLevel();
 
     /**
@@ -59,6 +61,7 @@ public interface LoggingManager extends LoggingOutput {
      * @return The log level. Returns null when standard error capture is disabled.
      * @since 0.9
      */
+    @NullUnmarked
     LogLevel getStandardErrorCaptureLevel();
 
     /**
@@ -67,5 +70,6 @@ public interface LoggingManager extends LoggingOutput {
      * @return The current logging level.
      * @since 1.0
      */
+    @NullUnmarked
     LogLevel getLevel();
 }

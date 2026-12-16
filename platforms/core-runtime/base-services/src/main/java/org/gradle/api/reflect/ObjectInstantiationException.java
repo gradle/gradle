@@ -17,6 +17,7 @@
 package org.gradle.api.reflect;
 
 import org.gradle.internal.exceptions.Contextual;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -24,6 +25,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @since 4.2
  */
+@NullMarked
 @Contextual
 public class ObjectInstantiationException extends RuntimeException {
     /**

@@ -15,13 +15,15 @@
  */
 package org.gradle.api.specs;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * A {@link org.gradle.api.specs.Spec} implementation which negates another {@code Spec}.
  * 
  * @param <T> The target type for this Spec
  * @since 0.7
  */
-public class NotSpec<T> implements Spec<T> {
+public class NotSpec<T extends @Nullable Object> implements Spec<T> {
     private Spec<? super T> sourceSpec;
 
     /**
