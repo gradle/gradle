@@ -18,4 +18,5 @@
 
 call "%~dp0scripts\check-maven-home-not-polluted.bat"
 call "%~dp0scripts\clean-maven-and-android-home.bat"
+call "%~dp0scripts\collect-daemon-heap-dumps.bat"
 exit /b 0
