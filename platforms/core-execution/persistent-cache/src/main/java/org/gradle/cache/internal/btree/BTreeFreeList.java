@@ -80,6 +80,8 @@ final class BTreeFreeList {
         dirty.clear();
         pendingPos.clear();
         pendingSize.clear();
+        allocatedFrom = null;
+        unlistedByRound = null;
     }
 
     /**

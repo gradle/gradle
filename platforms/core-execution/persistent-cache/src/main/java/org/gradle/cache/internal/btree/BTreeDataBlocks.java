@@ -91,8 +91,10 @@ final class BTreeDataBlocks<V> {
     long overwrite(long pos, byte[] block, int length) throws IOException {
         readHead(pos, false);
         if (length > headCapacity) {
-            freeList.free(pos, headBlockSize);
-            return writeNew(block, length);
+            int oldBlockSize = headBlockSize;
+            long newPos = writeNew(block, length);
+            freeList.free(pos, oldBlockSize);
+            return newPos;
         }
         // Type, payload size and capacity stay as they are in the file
         BTreeBlockImage.putInt(block, LENGTH_OFFSET, length);

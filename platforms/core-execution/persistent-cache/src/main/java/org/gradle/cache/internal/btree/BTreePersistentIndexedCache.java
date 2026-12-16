@@ -80,10 +80,18 @@ public class BTreePersistentIndexedCache<K, V> {
 
     private void open() throws Exception {
         LOGGER.debug("Opening {}", this);
+        boolean isCompleted = false;
         try {
-            doOpen();
-        } catch (CorruptedCacheException e) {
-            rebuild();
+            try {
+                doOpen();
+            } catch (CorruptedCacheException e) {
+                rebuild();
+            }
+            isCompleted = true;
+        } finally {
+            if (!isCompleted) {
+                closeAfterFailure();
+            }
         }
     }
 
@@ -125,6 +133,7 @@ public class BTreePersistentIndexedCache<K, V> {
     }
 
     public void put(K key, V value) {
+        boolean isCompleted = false;
         try {
             try {
                 doPut(key, value);
@@ -134,8 +143,13 @@ public class BTreePersistentIndexedCache<K, V> {
                     doPut(key, value);
                 }
             }
+            isCompleted = true;
         } catch (Exception e) {
             throw UncheckedException.throwAsUncheckedException(new IOException(String.format("Could not add entry '%s' to %s.", key, this), e), true);
+        } finally {
+            if (!isCompleted) {
+                discardMemoryChanges();
+            }
         }
     }
 
@@ -157,14 +171,20 @@ public class BTreePersistentIndexedCache<K, V> {
     }
 
     public void remove(K key) {
+        boolean isCompleted = false;
         try {
             try {
                 doRemove(hash(key));
             } catch (CorruptedCacheException e) {
                 rebuild();
             }
+            isCompleted = true;
         } catch (Exception e) {
             throw UncheckedException.throwAsUncheckedException(new IOException(String.format("Could not remove entry '%s' from %s.", key, this), e), true);
+        } finally {
+            if (!isCompleted) {
+                discardMemoryChanges();
+            }
         }
     }
 
@@ -184,6 +204,27 @@ public class BTreePersistentIndexedCache<K, V> {
         dataBlocks.releaseLargeBuffers();
     }
 
+    /**
+     * Drops what a failed operation changed in memory and reads the file again, so that no later flush writes a half-done change.
+     * Blocks the operation placed or wrote stay unused. Closes the cache if the file cannot be read.
+     */
+    private void discardMemoryChanges() {
+        if (!open) {
+            return;
+        }
+        try {
+            nodes.close();
+            freeList.close();
+            tree.clearPath();
+            freeList.open();
+            nodes.open();
+        } catch (Throwable e) {
+            // The failure of the operation is the one thrown
+            LOGGER.warn("{} couldn't be read again after a failed write. Closing.", this, e);
+            closeAfterFailure();
+        }
+    }
+
     public void reset() {
         closeFile();
         try {
@@ -197,25 +238,35 @@ public class BTreePersistentIndexedCache<K, V> {
         closeFile();
     }
 
+    /**
+     * Every completed operation has flushed its changes, and a failed one has discarded them, so there is nothing to write.
+     */
     private void closeFile() {
         LOGGER.debug("Closing {}", this);
         if (!open) {
             return;
         }
         open = false;
+        nodes.close();
+        freeList.close();
+        tree.clearPath();
+        dataBlocks.releaseBuffers();
+        keyHasher.releaseBuffers();
         try {
-            try {
-                flush();
-            } finally {
-                nodes.close();
-                freeList.close();
-                tree.clearPath();
-                dataBlocks.releaseBuffers();
-                keyHasher.releaseBuffers();
-                file.close();
-            }
-        } catch (Exception e) {
+            file.close();
+        } catch (IOException e) {
             throw UncheckedException.throwAsUncheckedException(e);
+        }
+    }
+
+    /**
+     * Closes without hiding the failure being thrown.
+     */
+    private void closeAfterFailure() {
+        try {
+            closeFile();
+        } catch (Throwable e) {
+            LOGGER.warn("{} couldn't be closed.", this, e);
         }
     }
 
@@ -235,18 +286,20 @@ public class BTreePersistentIndexedCache<K, V> {
     }
 
     public void clear() {
+        boolean isCompleted = false;
         try {
             nodes.discardAll();
             freeList.close();
             file.clear();
-        } catch (IOException e) {
-            throw UncheckedException.throwAsUncheckedException(e);
-        }
-        closeFile();
-        try {
+            closeFile();
             doOpen();
+            isCompleted = true;
         } catch (Exception e) {
             throw UncheckedException.throwAsUncheckedException(e);
+        } finally {
+            if (!isCompleted) {
+                closeAfterFailure();
+            }
         }
     }
 

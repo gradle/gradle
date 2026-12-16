@@ -77,10 +77,7 @@ final class BTreeIndexNodeCache {
         BTreeIndexNode node = oldest;
         while (bytes > maxBytes && node != null) {
             BTreeIndexNode newer = node.newer;
-            // A node that failed to be written stays until a later flush writes it
-            if (!node.isDirty()) {
-                remove(node);
-            }
+            remove(node);
             node = newer;
         }
     }
