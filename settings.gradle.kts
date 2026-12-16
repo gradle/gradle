@@ -97,6 +97,7 @@ val core = platform("core") {
     module("entry-points") {
         subproject("cli")
         subproject("gradle-cli-main")
+        subproject("tooling-api")
         subproject("tooling-api-provider")
         subproject("wrapper-main")
         subproject("wrapper-shared")
@@ -181,7 +182,6 @@ module("ide") {
     subproject("ide-model-impls")
     subproject("ide-native")
     subproject("ide-plugins")
-    subproject("tooling-api")
     subproject("tooling-api-builders")
 }
 
