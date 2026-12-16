@@ -23,7 +23,6 @@ import org.gradle.api.internal.file.FileResolver;
 import org.gradle.initialization.IncludedBuildSpec;
 import org.gradle.internal.Actions;
 import org.gradle.internal.build.BuildIncluder;
-import org.gradle.plugin.management.PluginResolutionStrategy;
 import org.gradle.plugin.use.PluginDependenciesSpec;
 import org.gradle.plugin.use.PluginDependencySpec;
 import org.gradle.plugin.use.PluginId;
@@ -58,18 +57,8 @@ public abstract class DefaultPluginManagementSpec implements PluginManagementSpe
     }
 
     @Override
-    public void resolutionStrategy(Action<? super PluginResolutionStrategy> action) {
-        action.execute(pluginResolutionStrategy);
-    }
-
-    @Override
     public PluginResolutionStrategyInternal getResolutionStrategy() {
         return pluginResolutionStrategy;
-    }
-
-    @Override
-    public void plugins(Action<? super PluginDependenciesSpec> action) {
-        action.execute(pluginDependenciesSpec);
     }
 
     @Override
