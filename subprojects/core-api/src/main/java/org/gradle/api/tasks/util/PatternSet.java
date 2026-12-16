@@ -23,6 +23,7 @@ import org.gradle.api.file.FileTreeElement;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
 import org.gradle.api.tasks.util.internal.IntersectionPatternSet;
+import org.gradle.api.tasks.util.internal.PatternSets;
 import org.gradle.api.tasks.util.internal.PatternSpecFactory;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeMigratedToLazy;
@@ -42,6 +43,10 @@ import java.util.Set;
 @NotToBeMigratedToLazy
 @SuppressWarnings("deprecation")
 public class PatternSet implements org.gradle.api.tasks.AntBuilderAware, PatternFilterable {
+
+    static {
+        PatternSets.setPatternSpecFactoryAccessor(patternSet -> patternSet.patternSpecFactory);
+    }
 
     private static final NotationParser<Object, String> PARSER = NotationParserBuilder.toType(String.class).fromCharSequence().toComposite();
     private final PatternSpecFactory patternSpecFactory;
