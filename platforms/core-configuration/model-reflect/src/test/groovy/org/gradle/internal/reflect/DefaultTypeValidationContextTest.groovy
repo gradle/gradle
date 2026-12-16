@@ -34,8 +34,8 @@ class DefaultTypeValidationContextTest extends Specification {
         visitError(context, "Other problem")
 
         then:
-        context.errors*.definition*.id*.displayName == ["Other problem"]
-        context.skippedCacheabilityErrors*.definition*.id*.displayName == [MISSING_NORMALIZATION]
+        context.errors*.definition*.id*.name == ["Other problem"]
+        context.skippedCacheabilityErrors*.definition*.id*.name == [MISSING_NORMALIZATION]
         context.warnings.empty
     }
 
@@ -48,7 +48,7 @@ class DefaultTypeValidationContextTest extends Specification {
         visitError(context, "Other problem")
 
         then:
-        context.errors*.definition*.id*.displayName == [MISSING_NORMALIZATION, "Other problem"]
+        context.errors*.definition*.id*.name == [MISSING_NORMALIZATION, "Other problem"]
         context.skippedCacheabilityErrors.empty
         context.warnings.empty
     }
