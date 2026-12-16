@@ -58,7 +58,7 @@ class NamedCodec(
             val factoryId = readSmallInt()
             val type = readClass()
             val state = read()
-            val value = managedFactory.lookup(factoryId).fromState(type, state)
+            val value = managedFactory.lookup(factoryId).fromState(type, Managed.NO_TYPE_ARGUMENTS, state)
                 ?: error("Failed to recreate Named value of type $type from state $state")
             isolate.identities.putInstance(id, value as Named)
             value

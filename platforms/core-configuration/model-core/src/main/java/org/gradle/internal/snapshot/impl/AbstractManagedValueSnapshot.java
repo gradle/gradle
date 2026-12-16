@@ -20,12 +20,25 @@ import org.gradle.internal.hash.Hashable;
 import org.gradle.internal.hash.Hasher;
 import org.jspecify.annotations.Nullable;
 
-class AbstractManagedValueSnapshot<T extends Hashable> implements Hashable {
+import java.util.ArrayList;
+import java.util.List;
+
+abstract class AbstractManagedValueSnapshot<T extends Hashable> implements Hashable {
     protected final T state;
 
     public AbstractManagedValueSnapshot(T state) {
         this.state = state;
     }
+
+    static List<String> namesOf(Class<?>[] types) {
+        List<String> names = new ArrayList<>(types.length);
+        for (Class<?> type : types) {
+            names.add(type.getName());
+        }
+        return names;
+    }
+
+    public abstract List<String> getTypeArgumentNames();
 
     public T getState() {
         return state;
@@ -39,8 +52,8 @@ class AbstractManagedValueSnapshot<T extends Hashable> implements Hashable {
         if (obj == null || obj.getClass() != getClass()) {
             return false;
         }
-        AbstractManagedValueSnapshot other = (AbstractManagedValueSnapshot) obj;
-        return state.equals(other.state);
+        AbstractManagedValueSnapshot<?> other = (AbstractManagedValueSnapshot<?>) obj;
+        return state.equals(other.state) && getTypeArgumentNames().equals(other.getTypeArgumentNames());
     }
 
     @Override
@@ -50,6 +63,9 @@ class AbstractManagedValueSnapshot<T extends Hashable> implements Hashable {
 
     @Override
     public void appendToHasher(Hasher hasher) {
+        for (String typeArgumentName : getTypeArgumentNames()) {
+            hasher.putString(typeArgumentName);
+        }
         state.appendToHasher(hasher);
     }
 }
