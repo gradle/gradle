@@ -436,6 +436,8 @@ If needed, you can increase the heap size by specifying the following property i
 org.gradle.jvmargs=-Xmx2048M
 ----
 
+Setting `-Xmx` keeps the other defaults, such as the Metaspace limit.
+
 For more details, see the <<config_gradle.adoc#sec:configuring_jvm_memory,JVM Memory Configuration>> documentation.
 
 [[optimize_configuration]]
