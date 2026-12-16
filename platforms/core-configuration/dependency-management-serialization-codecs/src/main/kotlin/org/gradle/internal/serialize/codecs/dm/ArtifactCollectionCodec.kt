@@ -17,6 +17,7 @@
 package org.gradle.internal.serialize.codecs.dm
 
 import org.gradle.api.artifacts.component.ComponentArtifactIdentifier
+import org.gradle.api.tasks.util.internal.PatternSetFactory
 import org.gradle.internal.component.model.VariantIdentifier
 import org.gradle.api.internal.artifacts.configurations.ArtifactCollectionInternal
 import org.gradle.api.internal.artifacts.configurations.DefaultArtifactCollection
@@ -46,7 +47,8 @@ class ArtifactCollectionCodec(
     private val calculatedValueContainerFactory: CalculatedValueContainerFactory,
     private val artifactSetConverter: ArtifactSetToFileCollectionFactory,
     private val attributeDesugaring: AttributeDesugaring,
-    private val taskDependencyFactory: TaskDependencyFactory
+    private val taskDependencyFactory: TaskDependencyFactory,
+    private val patternSetFactory: PatternSetFactory
 ) : Codec<ArtifactCollectionInternal> {
 
     override suspend fun WriteContext.encode(value: ArtifactCollectionInternal) {
@@ -73,7 +75,7 @@ class ArtifactCollectionCodec(
             }
         )
 
-        return DefaultArtifactCollection(artifacts, lenient, artifactSetConverter.resolutionHost(displayName), taskDependencyFactory, calculatedValueContainerFactory, attributeDesugaring)
+        return DefaultArtifactCollection(artifacts, lenient, artifactSetConverter.resolutionHost(displayName), taskDependencyFactory, patternSetFactory, calculatedValueContainerFactory, attributeDesugaring)
     }
 }
 

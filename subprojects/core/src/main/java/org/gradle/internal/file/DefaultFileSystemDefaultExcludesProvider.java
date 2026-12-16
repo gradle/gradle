@@ -17,11 +17,13 @@
 package org.gradle.internal.file;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import org.apache.tools.ant.DirectoryScanner;
 import org.gradle.BuildAdapter;
 import org.gradle.api.initialization.Settings;
 import org.gradle.api.initialization.files.FileSystemSettings;
+import org.gradle.api.internal.GradleInternal;
 import org.gradle.api.provider.SetProperty;
 import org.gradle.initialization.RootBuildLifecycleListener;
 import org.gradle.internal.deprecation.DeprecationLogger;
@@ -29,47 +31,29 @@ import org.gradle.internal.event.AnonymousListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
 import org.gradle.internal.file.excludes.GradleDefaultExcludes;
+import org.gradle.util.Path;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefaultExcludesProvider {
 
-    private ImmutableList<String> currentDefaultExcludes = GradleDefaultExcludes.DEFAULT_EXCLUDES;
+    private final AnonymousListenerBroadcast<FileSystemDefaultExcludesListener> broadcast;
+
+    private volatile Resolved current = Resolved.of(GradleDefaultExcludes.DEFAULT_EXCLUDES, ImmutableMap.of());
 
     /**
-     * The DirectoryScanner state we last observed or wrote ourselves. Used to detect user-side
-     * mutations to {@link DirectoryScanner} (the deprecated legacy path) without false-positives
-     * from the mirror writes this class performs in {@link #syncDirectoryScanner(Set)}.
-     *
-     * <p>Initialized to {@link DirectoryScanner#getDefaultExcludes()} immediately after
-     * {@link DirectoryScanner#resetDefaultExcludes()} in {@code afterStart}, so the user-mutation
-     * diff stays correct even if Ant's {@code DEFAULTEXCLUDES} ever drifts from
-     * {@link GradleDefaultExcludes#DEFAULT_EXCLUDES_SET} (the parity test would catch the drift,
-     * but we shouldn't emit false-positive deprecation warnings if it slips through).</p>
+     * The {@link DirectoryScanner} state we last observed. Used to detect changes that build logic
+     * makes to it, which is the deprecated way to configure the shared excludes.
      */
     private ImmutableSet<String> lastObservedDirectoryScannerState = GradleDefaultExcludes.DEFAULT_EXCLUDES_SET;
 
-    /**
-     * The changes made through {@link DirectoryScanner}, the deprecated path, in the order the
-     * settings scripts made them. That state is process-global, so a later script can undo what
-     * an earlier one did.
-     */
-    private final Set<String> accumulatedAdditions = new LinkedHashSet<>();
-    private final Set<String> accumulatedRemovals = new LinkedHashSet<>();
-
-    /**
-     * The patterns of {@link FileSystemSettings} of every settings script seen in this build
-     * invocation. Each build has its own settings, and the default excludes are global, so the
-     * patterns of all builds add up. They apply on top of the {@link DirectoryScanner} changes,
-     * and an included pattern wins over the same excluded pattern.
-     */
-    private final Set<String> excludedPatterns = new LinkedHashSet<>();
-    private final Set<String> includedPatterns = new LinkedHashSet<>();
-
-    private final AnonymousListenerBroadcast<FileSystemDefaultExcludesListener> broadcast;
+    private boolean initialized;
 
     public DefaultFileSystemDefaultExcludesProvider(ListenerManager listenerManager) {
         broadcast = listenerManager.createAnonymousBroadcaster(FileSystemDefaultExcludesListener.class);
@@ -77,18 +61,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
         listenerManager.addListener(new RootBuildLifecycleListener() {
             @Override
             public void afterStart() {
-                DirectoryScanner.resetDefaultExcludes();
-                currentDefaultExcludes = GradleDefaultExcludes.DEFAULT_EXCLUDES;
-                // Snapshot the freshly-reset DirectoryScanner state rather than assuming it
-                // matches GradleDefaultExcludes.DEFAULT_EXCLUDES_SET. If Ant's DEFAULTEXCLUDES
-                // ever drifts from our port, the user-mutation diff still works correctly and
-                // we don't emit false-positive deprecations.
-                lastObservedDirectoryScannerState = ImmutableSet.copyOf(DirectoryScanner.getDefaultExcludes());
-                accumulatedAdditions.clear();
-                accumulatedRemovals.clear();
-                excludedPatterns.clear();
-                includedPatterns.clear();
-                broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
+                reset();
             }
         });
 
@@ -97,32 +70,110 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
             @Override
             public void settingsEvaluated(@NonNull Settings settings) {
                 FileSystemSettings fileSystem = settings.getFileSystem();
-                Set<String> excluded = finalValueOf(fileSystem.getExcludedPatterns());
-                Set<String> included = finalValueOf(fileSystem.getIncludedPatterns());
-                ImmutableSet<String> fromAnt = ImmutableSet.copyOf(DirectoryScanner.getDefaultExcludes());
-
-                // Compare against what we last wrote/observed, not against the original baseline:
-                // otherwise our own mirror writes from a previous settings.gradle would look like
-                // user-side Ant mutations and trigger false-positive deprecations.
-                // The change may come from an init script or another build, so it counts even
-                // if these settings use the new API.
-                if (!fromAnt.equals(lastObservedDirectoryScannerState)) {
-                    warnAntMutationDeprecated();
-                    accumulateDelta(lastObservedDirectoryScannerState, fromAnt);
-                }
-                excludedPatterns.addAll(excluded);
-                includedPatterns.addAll(included);
-
-                Set<String> resolved = new LinkedHashSet<>(GradleDefaultExcludes.DEFAULT_EXCLUDES);
-                resolved.addAll(accumulatedAdditions);
-                resolved.removeAll(accumulatedRemovals);
-                resolved.addAll(excludedPatterns);
-                resolved.removeAll(includedPatterns);
-
-                syncDirectoryScanner(resolved);
-                applyDefaultExcludes(resolved);
+                Patterns patterns = new Patterns(finalValueOf(fileSystem.getExcludedPatterns()), finalValueOf(fileSystem.getIncludedPatterns()));
+                Path buildPath = ((GradleInternal) settings.getGradle()).getIdentityPath();
+                applySettings(buildPath, patterns);
             }
         });
+    }
+
+    private synchronized void reset() {
+        initialized = true;
+        DirectoryScanner.resetDefaultExcludes();
+        lastObservedDirectoryScannerState = ImmutableSet.copyOf(DirectoryScanner.getDefaultExcludes());
+        // The root build is registered before it starts
+        update(GradleDefaultExcludes.DEFAULT_EXCLUDES, ImmutableMap.of(Path.ROOT, Patterns.NONE));
+    }
+
+    private synchronized void applySettings(Path buildPath, Patterns patterns) {
+        ImmutableList<String> shared = current.shared;
+        ImmutableSet<String> fromAnt = ImmutableSet.copyOf(DirectoryScanner.getDefaultExcludes());
+        if (!fromAnt.equals(lastObservedDirectoryScannerState)) {
+            warnAntMutationDeprecated();
+            shared = inStableOrder(fromAnt);
+            lastObservedDirectoryScannerState = fromAnt;
+        }
+        update(shared, withPatterns(buildPath, patterns));
+    }
+
+    @Override
+    public synchronized void registerBuild(Path buildPath) {
+        if (!initialized) {
+            // The daemon keeps the changes that an earlier build made to the DirectoryScanner. The configuration cache
+            // reads files to check its entry before the root build starts, so this cannot wait for the start.
+            reset();
+        }
+        if (!current.patternsByBuild.containsKey(buildPath)) {
+            update(current.shared, withPatterns(buildPath, Patterns.NONE));
+        }
+    }
+
+    @Override
+    public @Nullable ImmutableList<String> getOwnDefaultExcludes(Path buildPath) {
+        return current.ownExcludes.get(buildPath);
+    }
+
+    @Override
+    public ImmutableList<String> getExcludesMissingFromSnapshots(Path buildPath) {
+        Resolved resolved = current;
+        return resolved.missingFromSnapshots.getOrDefault(buildPath, resolved.sharedMissingFromSnapshots);
+    }
+
+    @Override
+    public ImmutableList<String> getCommonExcludesMissingFromSnapshots() {
+        return current.commonMissingFromSnapshots;
+    }
+
+    @Override
+    public ImmutableList<String> getOutputExcludesMissingFromSnapshots(Path buildPath) {
+        Resolved resolved = current;
+        return Resolved.minus(resolved.getOutputExcludes(buildPath), resolved.snapshotExcludes);
+    }
+
+    @Override
+    public ImmutableList<String> getSharedExcludesMissingFromSnapshots() {
+        return current.sharedMissingFromSnapshots;
+    }
+
+    @Override
+    public @Nullable ImmutableList<String> getCustomOutputExcludes(Path buildPath) {
+        ImmutableList<String> excludes = current.getOutputExcludes(buildPath);
+        return ImmutableSet.copyOf(excludes).equals(GradleDefaultExcludes.DEFAULT_EXCLUDES_SET) ? null : excludes;
+    }
+
+    @Override
+    public State getState() {
+        Resolved resolved = current;
+        return new State(resolved.shared, resolved.patternsByBuild);
+    }
+
+    @Override
+    public synchronized void restoreState(State state) {
+        initialized = true;
+        syncDirectoryScanner(state.getSharedExcludes());
+        lastObservedDirectoryScannerState = ImmutableSet.copyOf(state.getSharedExcludes());
+        update(state.getSharedExcludes(), ImmutableMap.copyOf(state.getPatternsByBuild()));
+    }
+
+    private ImmutableMap<Path, Patterns> withPatterns(Path buildPath, Patterns patterns) {
+        Map<Path, Patterns> result = new LinkedHashMap<>(current.patternsByBuild);
+        result.put(buildPath, patterns);
+        return ImmutableMap.copyOf(result);
+    }
+
+    private synchronized void update(ImmutableList<String> shared, ImmutableMap<Path, Patterns> patternsByBuild) {
+        current = Resolved.of(shared, patternsByBuild);
+        broadcast.getSource().onDefaultExcludesChanged(current.shared, current.snapshotExcludes);
+    }
+
+    /**
+     * Ant keeps its default excludes in a set without an order.
+     */
+    private static ImmutableList<String> inStableOrder(Set<String> excludes) {
+        ImmutableList.Builder<String> result = ImmutableList.builder();
+        GradleDefaultExcludes.DEFAULT_EXCLUDES.stream().filter(excludes::contains).forEach(result::add);
+        excludes.stream().filter(it -> !GradleDefaultExcludes.DEFAULT_EXCLUDES_SET.contains(it)).sorted().forEach(result::add);
+        return result.build();
     }
 
     /**
@@ -134,53 +185,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
         return property.get();
     }
 
-    private void applyDefaultExcludes(Set<String> resolved) {
-        lastObservedDirectoryScannerState = ImmutableSet.copyOf(resolved);
-        currentDefaultExcludes = ImmutableList.copyOf(resolved);
-        broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
-    }
-
-    @Override
-    public List<String> getCurrentDefaultExcludes() {
-        return currentDefaultExcludes;
-    }
-
-    @Override
-    public void updateCurrentDefaultExcludes(Set<String> excludes) {
-        syncDirectoryScanner(excludes);
-
-        // Re-derive the accumulators from the supplied state so a later settingsEvaluated
-        // call (which is unusual after this point but defensible) stacks correctly on top.
-        accumulatedAdditions.clear();
-        accumulatedRemovals.clear();
-        excludedPatterns.clear();
-        includedPatterns.clear();
-        accumulateDelta(GradleDefaultExcludes.DEFAULT_EXCLUDES_SET, excludes);
-
-        applyDefaultExcludes(excludes);
-    }
-
-    /**
-     * Records the diff between {@code before} and {@code after} into the running accumulators.
-     * A pattern that was added cancels an earlier removal of it, and a pattern that was removed
-     * cancels an earlier addition of it.
-     */
-    private void accumulateDelta(Set<String> before, Set<String> after) {
-        for (String e : after) {
-            if (!before.contains(e)) {
-                accumulatedAdditions.add(e);
-                accumulatedRemovals.remove(e);
-            }
-        }
-        for (String e : before) {
-            if (!after.contains(e)) {
-                accumulatedRemovals.add(e);
-                accumulatedAdditions.remove(e);
-            }
-        }
-    }
-
-    private static void syncDirectoryScanner(Set<String> excludes) {
+    private static void syncDirectoryScanner(Collection<String> excludes) {
         for (String oldExclude : DirectoryScanner.getDefaultExcludes()) {
             if (!excludes.contains(oldExclude)) {
                 DirectoryScanner.removeDefaultExclude(oldExclude);
@@ -198,5 +203,86 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
             .willBeRemovedInGradle10()
             .withUpgradeGuideSection(9, "directoryscanner_default_excludes_deprecation")
             .nagUser();
+    }
+
+    /**
+     * The default excludes of all builds, derived from the shared excludes and the patterns of each build.
+     */
+    private static final class Resolved {
+        private final ImmutableList<String> shared;
+        private final ImmutableMap<Path, Patterns> patternsByBuild;
+        private final ImmutableMap<Path, ImmutableList<String>> ownExcludes;
+
+        /**
+         * The shared excludes that no build switches off. Snapshots are shared by all builds and also used for outputs,
+         * so they can leave out only these.
+         */
+        private final ImmutableList<String> snapshotExcludes;
+        private final ImmutableMap<Path, ImmutableList<String>> missingFromSnapshots;
+        private final ImmutableList<String> commonMissingFromSnapshots;
+        private final ImmutableList<String> sharedMissingFromSnapshots;
+
+        private Resolved(
+            ImmutableList<String> shared,
+            ImmutableMap<Path, Patterns> patternsByBuild,
+            ImmutableMap<Path, ImmutableList<String>> ownExcludes,
+            ImmutableList<String> snapshotExcludes,
+            ImmutableMap<Path, ImmutableList<String>> missingFromSnapshots,
+            ImmutableList<String> commonMissingFromSnapshots,
+            ImmutableList<String> sharedMissingFromSnapshots
+        ) {
+            this.shared = shared;
+            this.patternsByBuild = patternsByBuild;
+            this.ownExcludes = ownExcludes;
+            this.snapshotExcludes = snapshotExcludes;
+            this.missingFromSnapshots = missingFromSnapshots;
+            this.commonMissingFromSnapshots = commonMissingFromSnapshots;
+            this.sharedMissingFromSnapshots = sharedMissingFromSnapshots;
+        }
+
+        static Resolved of(ImmutableList<String> shared, ImmutableMap<Path, Patterns> patternsByBuild) {
+            ImmutableMap.Builder<Path, ImmutableList<String>> ownExcludes = ImmutableMap.builder();
+            Set<String> common = null;
+            for (Map.Entry<Path, Patterns> entry : patternsByBuild.entrySet()) {
+                ImmutableList<String> excludes = shared;
+                if (!entry.getValue().isEmpty()) {
+                    excludes = resolve(shared, entry.getValue());
+                    ownExcludes.put(entry.getKey(), excludes);
+                }
+                if (common == null) {
+                    common = new LinkedHashSet<>(excludes);
+                } else {
+                    common.retainAll(ImmutableSet.copyOf(excludes));
+                }
+            }
+            ImmutableList<String> commonExcludes = common == null ? shared : ImmutableList.copyOf(common);
+            ImmutableSet<String> sharedSet = ImmutableSet.copyOf(shared);
+            ImmutableList<String> snapshotExcludes = commonExcludes.stream().filter(sharedSet::contains).collect(ImmutableList.toImmutableList());
+
+            ImmutableMap<Path, ImmutableList<String>> own = ownExcludes.build();
+            ImmutableMap.Builder<Path, ImmutableList<String>> missing = ImmutableMap.builder();
+            own.forEach((build, excludes) -> missing.put(build, minus(excludes, snapshotExcludes)));
+            return new Resolved(shared, patternsByBuild, own, snapshotExcludes, missing.build(), minus(commonExcludes, snapshotExcludes), minus(shared, snapshotExcludes));
+        }
+
+        /**
+         * Outputs ignore the excluded patterns of a build, but contain the files that it includes.
+         */
+        private ImmutableList<String> getOutputExcludes(Path buildPath) {
+            return minus(shared, patternsByBuild.getOrDefault(buildPath, Patterns.NONE).getIncluded());
+        }
+
+        private static ImmutableList<String> resolve(ImmutableList<String> shared, Patterns patterns) {
+            Set<String> result = new LinkedHashSet<>(shared);
+            result.addAll(patterns.getExcluded());
+            patterns.getIncluded().forEach(result::remove);
+            return ImmutableList.copyOf(result);
+        }
+
+        private static ImmutableList<String> minus(ImmutableList<String> excludes, ImmutableList<String> others) {
+            Set<String> result = new LinkedHashSet<>(excludes);
+            others.forEach(result::remove);
+            return ImmutableList.copyOf(result);
+        }
     }
 }

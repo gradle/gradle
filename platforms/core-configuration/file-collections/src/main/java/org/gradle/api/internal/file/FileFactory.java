@@ -23,7 +23,7 @@ import org.gradle.internal.service.scopes.ServiceScope;
 
 import java.io.File;
 
-@ServiceScope({Scope.Global.class, Scope.Project.class})
+@ServiceScope({Scope.Global.class, Scope.Build.class, Scope.Project.class})
 public interface FileFactory {
     Directory dir(File dir);
 

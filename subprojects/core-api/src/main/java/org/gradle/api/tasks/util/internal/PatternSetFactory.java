@@ -20,7 +20,7 @@ import org.gradle.api.tasks.util.PatternSet;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 
-@ServiceScope(Scope.Global.class)
+@ServiceScope({Scope.Global.class, Scope.Build.class})
 public interface PatternSetFactory {
 
     PatternSet createPatternSet();

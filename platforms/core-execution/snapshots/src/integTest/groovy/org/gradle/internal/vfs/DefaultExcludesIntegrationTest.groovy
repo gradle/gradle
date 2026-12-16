@@ -225,7 +225,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         "block, with another include" | "fileSystem { excludedPatterns.add('**/${EXCLUDED_FILE_NAME}'); includedPatterns.add('**/.gitattributes') }"
     }
 
-    def "included patterns of the root settings and of the buildSrc settings add up"() {
+    def "patterns of the buildSrc settings do not apply to the root build"() {
         file("input/.gitignore") << "some content"
         file("input/.gitattributes") << "some content"
 
@@ -246,7 +246,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         then:
         executedAndNotSkipped(":copyTask")
         file("build/output/.gitignore").exists()
-        file("build/output/.gitattributes").exists()
+        !file("build/output/.gitattributes").exists()
     }
 
     def "an included pattern switches off a built-in default exclude"() {
@@ -413,7 +413,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
-        !copyOfExcludedFile.exists()
+        copyOfExcludedFile.exists()
         !outputDir.file('legacy-excluded.txt').exists()
     }
 

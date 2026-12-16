@@ -20,6 +20,7 @@ import org.apache.tools.ant.DirectoryScanner
 import org.gradle.BuildListener
 import org.gradle.api.initialization.Settings
 import org.gradle.api.initialization.files.FileSystemSettings
+import org.gradle.api.internal.GradleInternal
 import org.gradle.api.logging.LogLevel
 import org.gradle.api.logging.configuration.WarningMode
 import org.gradle.initialization.RootBuildLifecycleListener
@@ -32,15 +33,19 @@ import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter
 import org.gradle.internal.problems.NoOpProblemDiagnosticsFactory
+import org.gradle.util.Path
 import org.gradle.util.TestUtil
 import org.junit.Rule
 import spock.lang.Specification
 
 /**
- * Unit coverage for how {@link DefaultFileSystemDefaultExcludesProvider} combines the patterns
- * of several settings scripts, and for the precedence between the settings and the Ant path.
+ * Covers how {@link DefaultFileSystemDefaultExcludesProvider} resolves the default excludes of each build
+ * from the built-in excludes, the changes to the {@link DirectoryScanner} and the patterns of the build.
  */
 class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
+
+    private static final Path ROOT = Path.ROOT
+    private static final Path OTHER = Path.path(":other")
 
     private static final List<String> BASELINE = GradleDefaultExcludes.DEFAULT_EXCLUDES
 
@@ -50,7 +55,8 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
     public final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
 
     private final List<Object> registeredListeners = []
-    private final List<List<String>> broadcasts = []
+    private final List<List<String>> sharedBroadcasts = []
+    private final List<List<String>> snapshotBroadcasts = []
 
     private DefaultFileSystemDefaultExcludesProvider provider
 
@@ -58,7 +64,10 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         DeprecationLogger.reset()
         DeprecationLogger.init(WarningMode.All, Mock(BuildOperationProgressEventEmitter), TestUtil.problemsService(), new NoOpProblemDiagnosticsFactory().newUnlimitedStream())
 
-        def broadcastSource = { List<String> excludes -> broadcasts << excludes } as FileSystemDefaultExcludesListener
+        def broadcastSource = { List<String> shared, List<String> snapshots ->
+            sharedBroadcasts << shared
+            snapshotBroadcasts << snapshots
+        } as FileSystemDefaultExcludesListener
         def broadcaster = Mock(AnonymousListenerBroadcast)
         broadcaster.getSource() >> broadcastSource
         def listenerManager = Mock(ListenerManager)
@@ -66,6 +75,7 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         listenerManager.addListener(_) >> { args -> registeredListeners << args[0] }
 
         provider = new DefaultFileSystemDefaultExcludesProvider(listenerManager)
+        provider.registerBuild(ROOT)
         afterStart()
     }
 
@@ -75,68 +85,140 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         DeprecationLogger.reset()
     }
 
-    def "starts from the Gradle-owned baseline and broadcasts it"() {
+    def "starts from the built-in excludes"() {
         expect:
-        provider.currentDefaultExcludes as Set == BASELINE as Set
-        broadcasts.last() as Set == BASELINE as Set
+        shared() == BASELINE
+        inSnapshots() == BASELINE
+        provider.getOwnDefaultExcludes(ROOT) == null
+        provider.getExcludesMissingFromSnapshots(ROOT).empty
     }
 
-    def "settings can add a custom exclude"() {
+    def "a build without patterns uses the shared excludes"() {
         when:
-        settingsEvaluated(excluded: ["**/node_modules"])
+        settingsEvaluated(ROOT)
 
         then:
-        provider.currentDefaultExcludes as Set == baselinePlus("**/node_modules")
-        broadcasts.last() as Set == baselinePlus("**/node_modules")
+        provider.getOwnDefaultExcludes(ROOT) == null
+        inSnapshots() == BASELINE
         noDeprecationWarnings()
     }
 
-    def "settings can remove a built-in exclude"() {
+    def "a single build resolves #patterns"() {
         when:
-        settingsEvaluated(included: ["**/.git"])
+        settingsEvaluated(patterns, ROOT)
 
-        then:
-        !provider.currentDefaultExcludes.contains("**/.git")
-        provider.currentDefaultExcludes as Set == baselineMinus("**/.git")
+        then: "snapshots contain the files that only the patterns exclude"
+        provider.getOwnDefaultExcludes(ROOT) as Set == expected
+        inSnapshots() as Set == expected - missing
+        provider.getExcludesMissingFromSnapshots(ROOT) == missing
+        provider.commonExcludesMissingFromSnapshots == missing
+
+        and:
+        shared() == BASELINE
         noDeprecationWarnings()
-    }
-
-    def "leaving the settings excludes at their default is not treated as a customization"() {
-        when:
-        settingsEvaluated()
-
-        then:
-        provider.currentDefaultExcludes as Set == BASELINE as Set
-        noDeprecationWarnings()
-    }
-
-    def "an included pattern wins over the same excluded pattern"() {
-        when:
-        settingsEvaluated(excluded: ["**/x", "**/y"], included: ["**/x"])
-
-        then:
-        provider.currentDefaultExcludes as Set == baselinePlus("**/y")
-        noDeprecationWarnings()
-    }
-
-    def "an included pattern of one settings script wins over the excluded pattern of another (#description)"() {
-        when:
-        settingsEvaluated(first)
-        settingsEvaluated(second)
-
-        then:
-        provider.currentDefaultExcludes as Set == BASELINE as Set
 
         where:
-        description      | first                | second
-        "included first" | [included: ["**/x"]] | [excluded: ["**/x"]]
-        "excluded first" | [excluded: ["**/x"]] | [included: ["**/x"]]
+        patterns                                         | expected                 | missing
+        [excluded: ["**/x"]]                             | baselinePlus("**/x")     | ["**/x"]
+        [included: ["**/.git"]]                          | baselineMinus("**/.git") | []
+        [excluded: ["**/x", "**/y"], included: ["**/x"]] | baselinePlus("**/y")     | ["**/y"]
+    }
+
+    def "snapshots leave out only the shared excludes that no build switches off"() {
+        when:
+        settingsEvaluated(ROOT, excluded: ["**/x", "**/both"])
+        settingsEvaluated(OTHER, excluded: ["**/both"], included: ["**/.gitignore"])
+
+        then:
+        provider.getOwnDefaultExcludes(ROOT) as Set == baselinePlus("**/x", "**/both")
+        provider.getOwnDefaultExcludes(OTHER) as Set == baselinePlus("**/both") - "**/.gitignore"
+        inSnapshots() as Set == baselineMinus("**/.gitignore")
+
+        and:
+        provider.getExcludesMissingFromSnapshots(ROOT) as Set == ["**/x", "**/both", "**/.gitignore"] as Set
+        provider.getExcludesMissingFromSnapshots(OTHER) == ["**/both"]
+        provider.commonExcludesMissingFromSnapshots == ["**/both"]
+    }
+
+    def "outputs ignore the excluded patterns and contain what the build includes"() {
+        when:
+        settingsEvaluated(ROOT, excluded: ["**/x"])
+        settingsEvaluated(OTHER, excluded: ["**/x"], included: ["**/.gitignore"])
+
+        then:
+        provider.getOutputExcludesMissingFromSnapshots(ROOT) == ["**/.gitignore"]
+        provider.getOutputExcludesMissingFromSnapshots(OTHER).empty
+
+        and:
+        provider.getCustomOutputExcludes(ROOT) == null
+        provider.getCustomOutputExcludes(OTHER) as Set == baselineMinus("**/.gitignore")
+
+        and: "outputs that builds share do not depend on the patterns"
+        provider.sharedExcludesMissingFromSnapshots == ["**/.gitignore"]
+    }
+
+    def "snapshots contain the files of a registered build before its settings are evaluated"() {
+        given:
+        settingsEvaluated(ROOT, excluded: ["**/x"])
+
+        when:
+        provider.registerBuild(OTHER)
+
+        then:
+        inSnapshots() == BASELINE
+        provider.getExcludesMissingFromSnapshots(ROOT) == ["**/x"]
+        provider.getExcludesMissingFromSnapshots(OTHER).empty
+    }
+
+    def "the root build counts before its settings are evaluated"() {
+        when: "a plugin build evaluates its settings while the root settings script still runs"
+        settingsEvaluated(OTHER, excluded: ["**/x"])
+
+        then:
+        inSnapshots() == BASELINE
+        provider.getExcludesMissingFromSnapshots(OTHER) == ["**/x"]
+        provider.getExcludesMissingFromSnapshots(ROOT).empty
+    }
+
+    def "the first registered build undoes the DirectoryScanner changes of an earlier build"() {
+        given:
+        DirectoryScanner.addDefaultExclude("**/earlier")
+        def listenerManager = Stub(ListenerManager) {
+            createAnonymousBroadcaster(FileSystemDefaultExcludesListener) >> Stub(AnonymousListenerBroadcast) {
+                getSource() >> Stub(FileSystemDefaultExcludesListener)
+            }
+        }
+
+        when:
+        new DefaultFileSystemDefaultExcludesProvider(listenerManager).registerBuild(ROOT)
+
+        then:
+        DirectoryScanner.defaultExcludes as Set == BASELINE as Set
+    }
+
+    def "registering a build again keeps its patterns"() {
+        given:
+        settingsEvaluated(ROOT, excluded: ["**/x"])
+
+        when:
+        provider.registerBuild(ROOT)
+
+        then:
+        provider.getOwnDefaultExcludes(ROOT) as Set == baselinePlus("**/x")
+    }
+
+    def "the patterns are not written to the DirectoryScanner"() {
+        when:
+        settingsEvaluated(ROOT, excluded: ["**/x"])
+
+        then:
+        DirectoryScanner.defaultExcludes as Set == BASELINE as Set
     }
 
     def "the patterns cannot be changed after the settings have been evaluated"() {
         given:
         def fileSystem = TestUtil.objectFactory().newInstance(FileSystemSettings)
-        settingsEvaluated(fileSystem)
+        settingsEvaluated(ROOT, fileSystem)
 
         when:
         fileSystem.excludedPatterns.add("**/late")
@@ -151,160 +233,84 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         thrown(IllegalStateException)
     }
 
-    def "removing every default via the DirectoryScanner clears the set and is deprecated"() {
-        when: "an earlier script wipes the Ant default excludes (the legacy 'include everything' idiom)"
-        DirectoryScanner.getDefaultExcludes().each { DirectoryScanner.removeDefaultExclude(it) }
-        settingsEvaluated()
-
-        then:
-        provider.currentDefaultExcludes.isEmpty()
-        broadcasts.last().isEmpty()
-
-        and:
-        def warnings = deprecationWarnings()
-        warnings.size() == 1
-        warnings[0].contains("Mutating org.apache.tools.ant.DirectoryScanner default excludes has been deprecated")
-    }
-
-    def "additions from multiple settings scripts stack"() {
-        when:
-        settingsEvaluated(excluded: ["**/a"])
-        settingsEvaluated(excluded: ["**/b"])
-
-        then:
-        provider.currentDefaultExcludes.containsAll(["**/a", "**/b"])
-        provider.currentDefaultExcludes as Set == baselinePlus("**/a", "**/b")
-    }
-
-    def "removals from multiple settings scripts stack"() {
-        when: "an earlier script removes a built-in default"
-        settingsEvaluated(included: ["**/.git"])
-
-        then:
-        !provider.currentDefaultExcludes.contains("**/.git")
-
-        when: "a later script customizes something else"
-        settingsEvaluated(included: ["**/.gitignore"])
-
-        then: "both removals are in effect"
-        !provider.currentDefaultExcludes.contains("**/.git")
-        !provider.currentDefaultExcludes.contains("**/.gitignore")
-
-        when: "a later script only adds an exclude"
-        settingsEvaluated(excluded: ["**/keep"])
-
-        then: "the earlier removals stay in effect"
-        !provider.currentDefaultExcludes.contains("**/.git")
-        !provider.currentDefaultExcludes.contains("**/.gitignore")
-        provider.currentDefaultExcludes.contains("**/keep")
-    }
-
-    def "a later script can re-include a default that an earlier script removed via the Ant path"() {
-        when: "an earlier script removes a built-in default by mutating the DirectoryScanner"
-        DirectoryScanner.removeDefaultExclude("**/.git")
-        settingsEvaluated()
-
-        then:
-        !provider.currentDefaultExcludes.contains("**/.git")
-
-        when: "a later script adds it again via the DirectoryScanner"
-        DirectoryScanner.addDefaultExclude("**/.git")
-        settingsEvaluated()
-
-        then:
-        provider.currentDefaultExcludes.contains("**/.git")
-    }
-
-    def "a later script can cancel an addition made via the Ant path"() {
-        when: "an earlier script adds an exclude by mutating the DirectoryScanner"
-        DirectoryScanner.addDefaultExclude("**/x")
-        settingsEvaluated()
-
-        then:
-        provider.currentDefaultExcludes.contains("**/x")
-
-        when: "a later script removes it again via the DirectoryScanner"
-        DirectoryScanner.removeDefaultExclude("**/x")
-        settingsEvaluated()
-
-        then: "the earlier addition is cancelled"
-        !provider.currentDefaultExcludes.contains("**/x")
-        provider.currentDefaultExcludes as Set == BASELINE as Set
-    }
-
-    def "mutating the DirectoryScanner alone is honored but deprecated"() {
-        when:
-        DirectoryScanner.addDefaultExclude("**/antOnly")
-        settingsEvaluated()
-
-        then:
-        provider.currentDefaultExcludes.contains("**/antOnly")
-
-        and:
-        def warnings = deprecationWarnings()
-        warnings.size() == 1
-        warnings[0].contains("Mutating org.apache.tools.ant.DirectoryScanner default excludes has been deprecated")
-    }
-
-    def "when both APIs are used both apply and the DirectoryScanner mutation is deprecated"() {
+    def "a DirectoryScanner change applies to all builds and is deprecated"() {
         when:
         DirectoryScanner.addDefaultExclude("**/fromAnt")
-        settingsEvaluated(excluded: ["**/fromSettings"])
+        settingsEvaluated(OTHER, excluded: ["**/x"])
+        settingsEvaluated(ROOT)
 
         then:
-        provider.currentDefaultExcludes as Set == baselinePlus("**/fromAnt", "**/fromSettings")
+        shared() as Set == baselinePlus("**/fromAnt")
+        provider.getOwnDefaultExcludes(OTHER) as Set == baselinePlus("**/fromAnt", "**/x")
 
         and:
-        def warnings = deprecationWarnings()
-        warnings.size() == 1
-        warnings[0].contains("Mutating org.apache.tools.ant.DirectoryScanner default excludes has been deprecated")
+        singleDirectoryScannerWarning()
     }
 
-    def "the settings win when the DirectoryScanner mutation says the opposite"() {
+    def "a later DirectoryScanner change can undo an earlier one"() {
+        when:
+        DirectoryScanner.addDefaultExclude("**/x")
+        settingsEvaluated(OTHER)
+        DirectoryScanner.removeDefaultExclude("**/x")
+        settingsEvaluated(ROOT)
+
+        then:
+        shared() == BASELINE
+    }
+
+    def "removing every default via the DirectoryScanner clears the shared excludes"() {
+        when:
+        DirectoryScanner.getDefaultExcludes().each { DirectoryScanner.removeDefaultExclude(it) }
+        settingsEvaluated(ROOT)
+
+        then:
+        shared().empty
+        inSnapshots().empty
+        singleDirectoryScannerWarning()
+    }
+
+    def "the settings win when the DirectoryScanner change says the opposite"() {
         when:
         DirectoryScanner.addDefaultExclude("**/x")
         DirectoryScanner.removeDefaultExclude("**/.git")
-        settingsEvaluated(excluded: ["**/.git"], included: ["**/x"])
+        settingsEvaluated(ROOT, excluded: ["**/.git"], included: ["**/x"])
 
         then:
-        provider.currentDefaultExcludes as Set == BASELINE as Set
+        provider.getOwnDefaultExcludes(ROOT) as Set == BASELINE as Set
+        singleDirectoryScannerWarning()
     }
 
-    def "restoring from the configuration cache reapplies the stored set"() {
-        when:
-        provider.updateCurrentDefaultExcludes(baselinePlus("**/restored"))
-
-        then:
-        provider.currentDefaultExcludes as Set == baselinePlus("**/restored")
-        broadcasts.last() as Set == baselinePlus("**/restored")
-    }
-
-    def "a settings script evaluated after a configuration-cache restore stacks on the restored set"() {
+    def "the state of all builds can be restored"() {
         given:
-        provider.updateCurrentDefaultExcludes(baselinePlus("**/restored"))
+        DirectoryScanner.addDefaultExclude("**/fromAnt")
+        settingsEvaluated(ROOT, excluded: ["**/x"])
+        settingsEvaluated(OTHER, included: ["**/.gitignore"])
+        def state = provider.state
 
         when:
-        settingsEvaluated(excluded: ["**/later"])
+        afterStart()
 
         then:
-        provider.currentDefaultExcludes.containsAll(["**/restored", "**/later"])
+        shared() == BASELINE
+        provider.getOwnDefaultExcludes(ROOT) == null
+
+        when:
+        provider.restoreState(state)
+
+        then:
+        shared() as Set == baselinePlus("**/fromAnt")
+        DirectoryScanner.defaultExcludes as Set == baselinePlus("**/fromAnt")
+        provider.getOwnDefaultExcludes(ROOT) as Set == baselinePlus("**/fromAnt", "**/x")
+        provider.getOwnDefaultExcludes(OTHER) as Set == baselinePlus("**/fromAnt") - "**/.gitignore"
     }
 
-    def "a later script can add a pattern again after the Ant path added and removed it"() {
-        when:
-        DirectoryScanner.addDefaultExclude("**/x")
-        settingsEvaluated()
-        DirectoryScanner.removeDefaultExclude("**/x")
-        settingsEvaluated()
+    private List<String> shared() {
+        assert sharedBroadcasts.last() == provider.state.sharedExcludes
+        sharedBroadcasts.last()
+    }
 
-        then:
-        !provider.currentDefaultExcludes.contains("**/x")
-
-        when: "a later script excludes the pattern through the settings"
-        settingsEvaluated(excluded: ["**/x"])
-
-        then:
-        provider.currentDefaultExcludes.contains("**/x")
+    private List<String> inSnapshots() {
+        snapshotBroadcasts.last()
     }
 
     private void afterStart() {
@@ -312,21 +318,31 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
     }
 
     /**
-     * Drives a {@code settingsEvaluated} callback for a settings script that adds the given
-     * {@code excluded} and {@code included} patterns to its file-system settings.
+     * Drives a {@code settingsEvaluated} callback for the given build, whose settings add the given
+     * {@code excluded} and {@code included} patterns.
      */
-    private void settingsEvaluated(Map<String, List<String>> patterns = [:]) {
+    private void settingsEvaluated(Map<String, List<String>> patterns = [:], Path buildPath) {
         def fileSystem = TestUtil.objectFactory().newInstance(FileSystemSettings)
         fileSystem.excludedPatterns.addAll(patterns.excluded ?: [])
         fileSystem.includedPatterns.addAll(patterns.included ?: [])
-        settingsEvaluated(fileSystem)
+        settingsEvaluated(buildPath, fileSystem)
     }
 
-    private void settingsEvaluated(FileSystemSettings fileSystem) {
-        def settings = Mock(Settings) {
+    private void settingsEvaluated(Path buildPath, FileSystemSettings fileSystem) {
+        def gradle = Stub(GradleInternal) {
+            getIdentityPath() >> buildPath
+        }
+        def settings = Stub(Settings) {
             getFileSystem() >> fileSystem
+            getGradle() >> gradle
         }
         (registeredListeners.find { it instanceof BuildListener } as BuildListener).settingsEvaluated(settings)
+    }
+
+    private void singleDirectoryScannerWarning() {
+        def warnings = deprecationWarnings()
+        assert warnings.size() == 1
+        assert warnings[0].contains("Mutating org.apache.tools.ant.DirectoryScanner default excludes has been deprecated")
     }
 
     private List<String> deprecationWarnings() {

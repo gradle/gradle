@@ -111,6 +111,16 @@ public class DefaultFileCollectionFactory implements FileCollectionFactory {
     }
 
     @Override
+    public PatternSetFactory getPatternSetFactory() {
+        return patternSetFactory;
+    }
+
+    @Override
+    public FileCollectionFactory forChildScope(DirectoryFileTreeFactory directoryFileTreeFactory, PatternSetFactory patternSetFactory) {
+        return new DefaultFileCollectionFactory(fileResolver, taskDependencyFactory, directoryFileTreeFactory, patternSetFactory, propertyHost, fileSystem, listener);
+    }
+
+    @Override
     public FileCollectionFactory forChildScope(PathToFileResolver fileResolver, TaskDependencyFactory taskDependencyFactory, PropertyHost propertyHost) {
         return new DefaultFileCollectionFactory(fileResolver, taskDependencyFactory, directoryFileTreeFactory, patternSetFactory, propertyHost, fileSystem, listener);
     }

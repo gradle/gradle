@@ -591,7 +591,7 @@ public class TaskExecution implements MutableUnitOfWork {
         private final ImmutableSortedMap<String, FileSystemSnapshot> previousOutputs;
 
         public PreviousOutputFileCollection(TaskInternal task, TaskDependencyFactory taskDependencyFactory, FileCollectionFactory fileCollectionFactory, ImmutableSortedMap<String, FileSystemSnapshot> previousOutputs) {
-            super(taskDependencyFactory);
+            super(taskDependencyFactory, fileCollectionFactory.getPatternSetFactory());
             this.task = task;
             this.fileCollectionFactory = fileCollectionFactory;
             this.previousOutputs = previousOutputs;

@@ -116,7 +116,8 @@ class FileCollectionCodec(
                         artifactSetConverter.getSelectedArtifacts(element.elements),
                         element.lenient,
                         artifactSetConverter.resolutionHost(element.displayName),
-                        taskDependencyFactory
+                        taskDependencyFactory,
+                        fileCollectionFactory.patternSetFactory
                     )
                     is BeanSpec -> element.bean
                     else -> throw IllegalArgumentException("Unexpected item $element in file collection contents")

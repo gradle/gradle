@@ -18,6 +18,7 @@ package org.gradle.internal.cc.impl
 
 import org.gradle.api.internal.properties.GradlePropertiesController
 import org.gradle.internal.cc.base.logger
+import org.gradle.internal.cc.impl.cacheentry.EntryDetails
 import org.gradle.internal.cc.impl.fingerprint.ClassLoaderScopesFingerprintController
 import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheFingerprintController
 import org.gradle.internal.cc.impl.fingerprint.InvalidationReason
@@ -28,6 +29,7 @@ import org.gradle.internal.cc.operations.EntrySearchResult
 import org.gradle.internal.cc.operations.withFingerprintCheckOperations
 import org.gradle.internal.configuration.problems.StructuredMessage
 import org.gradle.internal.extensions.stdlib.uncheckedCast
+import org.gradle.internal.file.FileSystemDefaultExcludesProvider
 import org.gradle.internal.operations.BuildOperationRunner
 import org.gradle.internal.serialize.graph.IsolateOwner
 import org.gradle.internal.serialize.graph.ReadContext
@@ -50,6 +52,7 @@ internal class ConfigurationCacheEntrySelector(
     private val virtualFileSystem: BuildLifecycleAwareVirtualFileSystem,
     private val buildOperationRunner: BuildOperationRunner,
     private val gradlePropertiesController: GradlePropertiesController,
+    private val defaultExcludesProvider: FileSystemDefaultExcludesProvider,
     private val isolateOwner: IsolateOwner
 ) {
     fun selectEntry(): CheckedFingerprint = buildOperationRunner.withFingerprintCheckOperations {
@@ -74,15 +77,16 @@ internal class ConfigurationCacheEntrySelector(
     fun ConfigurationCacheRepository.Layout.checkedFingerprint(candidateEntry: CandidateEntry): EntrySearchResult {
         val entryDetails = cacheIO.readCacheEntryDetailsFrom(fileFor(StateType.Entry))
             ?: return EntrySearchResult(null, CheckedFingerprint.NotFound)
-        // TODO:configuration-cache read only rootDirs at this point
+        // TODO:configuration-cache read only rootDirs and defaultExcludes at this point
         return EntrySearchResult(
             entryDetails.buildInvocationScopeId,
-            checkFingerprint(candidateEntry, entryDetails.rootDirs)
+            checkFingerprint(candidateEntry, entryDetails)
         )
     }
 
     private
-    fun ConfigurationCacheRepository.Layout.checkFingerprint(candidateEntry: CandidateEntry, rootDirs: List<File>): CheckedFingerprint {
+    fun ConfigurationCacheRepository.Layout.checkFingerprint(candidateEntry: CandidateEntry, entryDetails: EntryDetails): CheckedFingerprint {
+        val rootDirs = entryDetails.rootDirs
         if (rootDirs.isNotEmpty() && startParameter.buildTreeRootDirectory !in rootDirs) {
             return invalidBuildTreeFingerprint(
                 StructuredMessage.build {
@@ -98,6 +102,10 @@ internal class ConfigurationCacheEntrySelector(
         // so we can load the fingerprint for build scripts and other files from included builds
         // without violating file system invariants.
         registerWatchableBuildDirectories(rootDirs)
+
+        // The fingerprint leaves out the files that the builds exclude by default, so the check must do the same.
+        // When the entry is discarded, the start of the root build resets the excludes.
+        defaultExcludesProvider.restoreState(entryDetails.defaultExcludes)
 
         val classLoaderScopesInvalidationReason = checkClassLoaderScopes()
         if (classLoaderScopesInvalidationReason != null) {

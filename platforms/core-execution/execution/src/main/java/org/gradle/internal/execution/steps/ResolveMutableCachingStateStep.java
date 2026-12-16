@@ -26,25 +26,48 @@ import org.gradle.internal.execution.history.BeforeExecutionState;
 import org.gradle.internal.execution.history.OverlappingOutputs;
 import org.gradle.internal.execution.history.PreviousExecutionState;
 import org.gradle.internal.hash.HashCode;
+import org.gradle.internal.hash.Hasher;
+import org.gradle.internal.hash.Hashing;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.function.Supplier;
 
 public class ResolveMutableCachingStateStep<C extends MutableChangesContext> extends AbstractResolveCachingStateStep<C> {
+    private final Supplier<@Nullable ImmutableList<String>> customOutputExcludes;
     private final Step<? super MutableCachingContext, ? extends UpToDateResult> delegate;
 
+    /**
+     * @param customOutputExcludes the default excludes for outputs, or null when they are the built-in ones.
+     * Work with the same inputs stores other files when they differ, so they are part of the cache key.
+     */
     public ResolveMutableCachingStateStep(
         BuildCacheController buildCache,
         boolean emitDebugLogging,
+        Supplier<@Nullable ImmutableList<String>> customOutputExcludes,
         Step<? super MutableCachingContext, ? extends UpToDateResult> delegate
     ) {
         super(buildCache, emitDebugLogging);
+        this.customOutputExcludes = customOutputExcludes;
         this.delegate = delegate;
     }
 
     @Override
     protected HashCode calculateCacheKey(C context, BeforeExecutionState beforeExecutionState, CachingStateFactory cachingStateFactory) {
         return getPreviousCacheKeyIfApplicable(context)
-            .orElseGet(() -> super.calculateCacheKey(context, beforeExecutionState, cachingStateFactory));
+            .orElseGet(() -> withCustomOutputExcludes(super.calculateCacheKey(context, beforeExecutionState, cachingStateFactory)));
+    }
+
+    private HashCode withCustomOutputExcludes(HashCode cacheKey) {
+        ImmutableList<String> excludes = customOutputExcludes.get();
+        if (excludes == null) {
+            return cacheKey;
+        }
+        Hasher hasher = Hashing.newHasher();
+        hasher.putHash(cacheKey);
+        hasher.putInt(excludes.size());
+        excludes.forEach(hasher::putString);
+        return hasher.hash();
     }
 
     /**
