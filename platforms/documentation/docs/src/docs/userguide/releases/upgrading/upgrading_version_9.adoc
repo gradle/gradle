@@ -358,7 +358,7 @@ To replace the `platforms` extension, migrate to the current component model, wh
 ==== Deprecation of configuring default file-system excludes via Ant's `DirectoryScanner`
 
 Configuring Gradle's default file-system exclude patterns by mutating `org.apache.tools.ant.DirectoryScanner` (for example, calling `DirectoryScanner.addDefaultExclude(...)` or `DirectoryScanner.removeDefaultExclude(...)` from `settings.gradle(.kts)`) is now deprecated.
-This direct dependency on Ant's static mutable state has been a long-standing source of fragility (see issues link:https://github.com/gradle/gradle/issues/11176[#11176], link:https://github.com/gradle/gradle/issues/11177[#11177]).
+This direct dependency on Ant's static mutable state has been a long-standing source of fragility (see issues link:https://github.com/gradle/gradle/issues/11176[#11176], link:https://github.com/gradle/gradle/issues/11177[#11177], link:https://github.com/gradle/gradle/issues/27225[#27225]).
 
 Use the new `Settings.fileSystem` instead.
 Replace `DirectoryScanner.addDefaultExclude(pattern)` with `excludedPatterns.add(pattern)`, and `DirectoryScanner.removeDefaultExclude(pattern)` with `includedPatterns.add(pattern)`:
@@ -387,6 +387,37 @@ fileSystem {
 ----
 ======
 =====
+
+`Settings.fileSystem` applies to the build whose settings script sets it, while a change to `DirectoryScanner` also affects the other builds of a composite that run after it.
+If `buildSrc` or an included build needs a pattern too, set it in the settings of that build as well.
+To set a pattern for all builds in one place, use an init script:
+
+=====
+[.multi-language-sample]
+======
+.init.gradle.kts
+[source,kotlin]
+----
+beforeSettings {
+    fileSystem.excludedPatterns.add("**/node_modules/**")
+}
+----
+======
+[.multi-language-sample]
+======
+.init.gradle
+[source,groovy]
+----
+beforeSettings { settings ->
+    settings.fileSystem.excludedPatterns.add("**/node_modules/**")
+}
+----
+======
+=====
+
+Ant tasks, such as `ant.copy`, and pattern sets that a plugin creates with `new PatternSet()` do not see the patterns of `Settings.fileSystem`.
+Pass the patterns to the Ant task itself.
+To filter a file tree with the patterns of the build, use `matching { }` with a configuration block.
 
 If a build uses both APIs, both apply.
 Where they disagree on a pattern, `Settings.fileSystem` wins.

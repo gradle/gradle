@@ -273,6 +273,8 @@ fileSystem {
 }
 ```
 
+The patterns apply to the build that sets them; `buildSrc` and each included build have their own.
+
 The legacy `DirectoryScanner` mutation is now deprecated and will be removed in Gradle 10.
 
 See the [Working with Files](userguide/working_with_files.html#sec:change_default_excludes) section in the Gradle User Manual for more information.

@@ -32,6 +32,10 @@ import org.gradle.api.provider.SetProperty;
  * {@linkplain #getExcludedPatterns() excluded patterns}, minus the
  * {@linkplain #getIncludedPatterns() included patterns}.</p>
  *
+ * <p>The patterns apply to the build whose settings set them. <code>buildSrc</code> and each included
+ * build have their own. To use a pattern in several builds, set it in each of them, or once in an init
+ * script with {@link org.gradle.api.invocation.Gradle#beforeSettings(org.gradle.api.Action) Gradle.beforeSettings}.</p>
+ *
  * <p>Gradle reads both properties when the settings script has run, before it calls
  * {@link org.gradle.api.invocation.Gradle#settingsEvaluated(org.gradle.api.Action) Gradle.settingsEvaluated}
  * actions. They cannot be changed afterwards, so set them earlier:</p>
