@@ -20,7 +20,7 @@ class AvroPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
     @Override
     Map<String, Versions> getPluginsToValidate() {
         [
-            'com.github.davidmc24.gradle.plugin.avro': TestedVersions.avro,
+            'eu.eventloopsoftware.avro-gradle-plugin': TestedVersions.avro,
         ]
     }
 

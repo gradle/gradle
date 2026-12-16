@@ -18,9 +18,15 @@ package org.gradle.smoketests
 
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
+import spock.lang.IgnoreIf
 
+import java.time.LocalDate
 
 @Requires(JdkVersionTestPreconditions.Jdk25OrLater)
+@IgnoreIf(
+    reason = "Fails until a Micronaut plugin release includes https://github.com/micronaut-projects/micronaut-gradle-plugin/pull/1264",
+    value = { LocalDate.now().isBefore(LocalDate.of(2027, 3, 1)) }
+)
 class MicronautPluginsSmokeTest extends AbstractPluginValidatingSmokeTest {
     @Override
     String getBuildScriptConfigurationForValidation() {

@@ -21,10 +21,10 @@ import org.gradle.internal.MutableActionSet;
 import org.gradle.util.internal.ConfigureUtil;
 
 /**
- * Models the generation/parsing/merging capabilities.
+ * Holds the {@code beforeMerged} and {@code whenMerged} hooks of an IDE model.
  * <p>
  * For examples see docs for {@link org.gradle.plugins.ide.eclipse.model.EclipseProject}
- * or {@link org.gradle.plugins.ide.idea.model.IdeaProject} and others.
+ * or {@link org.gradle.plugins.ide.eclipse.model.EclipseClasspath}.
  * @since 1.0
  */
 public class FileContentMerger {
@@ -70,13 +70,12 @@ public class FileContentMerger {
 
 
     /**
-     * Adds an action to be called after content is loaded from existing file but before gradle build information is merged.
+     * Adds an action to be called with the empty domain object, before gradle build information is merged.
      * <p>
      * This is advanced api that gives access to internal implementation.
-     * It might be useful if you want to alter the way gradle build information is merged into existing file content.
      * <p>
      * For examples see docs for {@link org.gradle.plugins.ide.eclipse.model.EclipseProject}
-     * or {@link org.gradle.plugins.ide.idea.model.IdeaProject} and others.
+     * or {@link org.gradle.plugins.ide.eclipse.model.EclipseClasspath}.
      *
      * @param action The action to execute.
      * @since 3.0
@@ -87,13 +86,13 @@ public class FileContentMerger {
     }
 
     /**
-     * Adds an action to be called after content is loaded from existing file and after gradle build information is merged.
+     * Adds an action to be called with the fully populated domain object, after gradle build information is merged.
      * <p>
-     * This is advanced api that gives access to internal implementation of idea plugin.
+     * This is advanced api that gives access to internal implementation.
      * Use it only to tackle some tricky edge cases.
      * <p>
      * For examples see docs for {@link org.gradle.plugins.ide.eclipse.model.EclipseProject}
-     * or {@link org.gradle.plugins.ide.idea.model.IdeaProject} and others.
+     * or {@link org.gradle.plugins.ide.eclipse.model.EclipseClasspath}.
      *
      * @param action The action to execute.
      * @since 3.0
@@ -104,13 +103,12 @@ public class FileContentMerger {
     }
 
     /**
-     * Adds a closure to be called after content is loaded from existing file but before gradle build information is merged.
+     * Adds a closure to be called with the empty domain object, before gradle build information is merged.
      * <p>
      * This is advanced api that gives access to internal implementation.
-     * It might be useful if you want to alter the way gradle build information is merged into existing file content.
      * <p>
      * For examples see docs for {@link org.gradle.plugins.ide.eclipse.model.EclipseProject}
-     * or {@link org.gradle.plugins.ide.idea.model.IdeaProject} and others.
+     * or {@link org.gradle.plugins.ide.eclipse.model.EclipseClasspath}.
      *
      * @param closure The closure to execute.
      * @since 1.0
@@ -121,13 +119,13 @@ public class FileContentMerger {
     }
 
     /**
-     * Adds a closure to be called after content is loaded from existing file and after gradle build information is merged.
+     * Adds a closure to be called with the fully populated domain object, after gradle build information is merged.
      * <p>
-     * This is advanced api that gives access to internal implementation of idea plugin.
+     * This is advanced api that gives access to internal implementation.
      * Use it only to tackle some tricky edge cases.
      * <p>
      * For examples see docs for {@link org.gradle.plugins.ide.eclipse.model.EclipseProject}
-     * or {@link org.gradle.plugins.ide.idea.model.IdeaProject} and others.
+     * or {@link org.gradle.plugins.ide.eclipse.model.EclipseClasspath}.
      *
      * @param closure The closure to execute.
      * @since 1.0

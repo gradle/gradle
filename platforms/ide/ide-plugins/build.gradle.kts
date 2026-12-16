@@ -45,7 +45,6 @@ dependencies {
     implementation(projects.ear)
     implementation(projects.fileCollections)
     implementation(projects.languageJava)
-    implementation(projects.logging)
     implementation(projects.pluginsGroovy)
     implementation(projects.pluginsJava)
     implementation(projects.pluginsJavaBase)
