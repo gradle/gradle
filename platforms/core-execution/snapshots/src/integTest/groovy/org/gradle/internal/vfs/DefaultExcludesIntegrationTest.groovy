@@ -508,6 +508,49 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         }
     }
 
+    @Issue(["https://github.com/gradle/gradle/issues/26600", "https://github.com/gradle/gradle/issues/28802"])
+    def "a pattern set created without a service follows a change of the default excludes between builds"() {
+        given:
+        executer.requireIsolatedDaemons()
+        executer.requireDaemon()
+        buildFile """
+            tasks.register("usePatternSet") {
+                def patterns = new PatternSet()
+                doLast {
+                    def file = [getRelativePath: { new RelativePath(true, "${EXCLUDED_FILE_NAME}") }] as FileTreeElement
+                    println("matches: " + patterns.asSpec.isSatisfiedBy(file))
+                }
+            }
+        """
+
+        when:
+        run "usePatternSet"
+        then:
+        outputContains("matches: true")
+
+        when:
+        settingsFile addDefaultExclude()
+        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
+        run "usePatternSet"
+        then:
+        outputContains("matches: false")
+    }
+
+    def "a settings script can use a pattern set created without a service after it changed the DirectoryScanner"() {
+        given:
+        settingsFile addDefaultExclude()
+        settingsFile """
+            def file = [getRelativePath: { new RelativePath(true, "${EXCLUDED_FILE_NAME}") }] as FileTreeElement
+            println("matches: " + new PatternSet().asSpec.isSatisfiedBy(file))
+        """
+
+        when:
+        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
+        run "help"
+        then:
+        outputContains("matches: false")
+    }
+
     private static String addDefaultExclude(String excludedFileName = EXCLUDED_FILE_NAME) {
         """
             ${DirectoryScanner.name}.addDefaultExclude('**/${ excludedFileName}')

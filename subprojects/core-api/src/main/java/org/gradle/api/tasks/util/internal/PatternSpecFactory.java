@@ -119,6 +119,14 @@ public class PatternSpecFactory implements FileSystemDefaultExcludesListener {
         }
     }
 
+    /**
+     * Forgets the default excludes, so that the next pattern set takes the current ones from {@link DirectoryScanner}.
+     */
+    public synchronized void clearDefaultExcludes() {
+        previousDefaultExcludes = new HashSet<>();
+        defaultExcludeSpecCache.clear();
+    }
+
     private void updateDefaultExcludeSpecCache(Set<String> defaultExcludes) {
         previousDefaultExcludes = defaultExcludes;
         for (CaseSensitivity caseSensitivity : CaseSensitivity.values()) {

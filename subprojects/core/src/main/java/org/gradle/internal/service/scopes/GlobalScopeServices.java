@@ -67,6 +67,7 @@ import org.gradle.internal.execution.history.changes.DefaultExecutionStateChange
 import org.gradle.internal.execution.history.changes.ExecutionStateChangeDetector;
 import org.gradle.internal.execution.history.impl.DefaultOverlappingOutputDetector;
 import org.gradle.internal.execution.steps.ValidateStep;
+import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
 import org.gradle.internal.installation.CurrentGradleInstallation;
 import org.gradle.internal.installation.GradleRuntimeShadedJarDetector;
 import org.gradle.internal.instantiation.InjectAnnotationHandler;
@@ -232,6 +233,10 @@ public class GlobalScopeServices extends WorkerSharedGlobalScopeServices {
     PatternSpecFactory createPatternSpecFactory(ListenerManager listenerManager) {
         PatternSpecFactory patternSpecFactory = new CachingPatternSpecFactory();
         listenerManager.addListener(patternSpecFactory);
+        // Pattern sets created with `new PatternSet()` use the static instance, which outlives the build in a daemon.
+        // It only forgets the old excludes here: a settings script can change the DirectoryScanner and then use such
+        // a pattern set, before Gradle knows about the change.
+        listenerManager.addListener((FileSystemDefaultExcludesListener) excludes -> PatternSpecFactory.INSTANCE.clearDefaultExcludes());
         return patternSpecFactory;
     }
 
