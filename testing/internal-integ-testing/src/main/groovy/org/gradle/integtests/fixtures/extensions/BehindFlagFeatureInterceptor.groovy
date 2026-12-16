@@ -66,10 +66,10 @@ abstract class BehindFlagFeatureInterceptor extends AbstractMultiTestInterceptor
     protected void createExecutions() {
         def requiredFeatures = requiredFeatures(target.annotations)
         def allFeatures = features.values()
-        def combinations = allFeatures.collect { it.displayNames.keySet() }.combinations()
-        combinations.each {
+        List<List<String>> combinations = (List<List<String>>) allFeatures.collect { it.displayNames.keySet() }.combinations()
+        combinations.each { List<String> combination ->
             Map<String, String> executionValues = [:]
-            Iterator<String> iter = it.iterator()
+            Iterator<String> iter = combination.iterator()
             boolean skip = false
             features.keySet().each { String key ->
                 executionValues[key] = iter.next()

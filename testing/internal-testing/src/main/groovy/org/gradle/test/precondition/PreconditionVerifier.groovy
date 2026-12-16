@@ -25,7 +25,7 @@ class PreconditionVerifier implements JUnit4CompatibleFixture {
     void before(FixtureContext context) {
         List<Class<? extends TestPrecondition>> preconditions = context.getAnnotation(Requires)?.value()?.toList() ?: []
         PredicatesFile.checkValidCombinations(preconditions, PredicatesFile.DEFAULT_ACCEPTED_COMBINATIONS)
-        if (!TestPrecondition.allSatisfied(preconditions.toArray(new Class<? extends TestPrecondition>[0]))) {
+        if (!TestPrecondition.allSatisfied(preconditions.toArray(new Class[0]))) {
             throw new TestAbortedException("Not all Requirements ${preconditions*.simpleName} are satisfied")
         }
     }
