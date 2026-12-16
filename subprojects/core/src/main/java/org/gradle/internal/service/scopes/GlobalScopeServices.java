@@ -283,6 +283,8 @@ public class GlobalScopeServices extends WorkerSharedGlobalScopeServices {
     PatternSpecFactory createPatternSpecFactory(ListenerManager listenerManager) {
         PatternSpecFactory patternSpecFactory = new CachingPatternSpecFactory();
         listenerManager.addListener(patternSpecFactory);
+        // Pattern sets created with `new PatternSet()` use the static instance, which outlives the build in a daemon
+        listenerManager.addListener(PatternSpecFactory.INSTANCE);
         return patternSpecFactory;
     }
 

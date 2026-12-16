@@ -417,6 +417,33 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         !outputDir.file('legacy-excluded.txt').exists()
     }
 
+    @Issue(["https://github.com/gradle/gradle/issues/26600", "https://github.com/gradle/gradle/issues/28802"])
+    def "a pattern set created without a service follows a change of the default excludes between builds"() {
+        given:
+        executer.requireIsolatedDaemons()
+        executer.requireDaemon()
+        buildFile """
+            tasks.register("usePatternSet") {
+                def patterns = new PatternSet().include("**/*.txt")
+                doLast {
+                    println("matches: " + (patterns.asSpec != null))
+                }
+            }
+        """
+
+        when:
+        run "usePatternSet"
+        then:
+        outputContains("matches: true")
+
+        when:
+        settingsFile << addDefaultExclude()
+        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
+        run "usePatternSet"
+        then:
+        outputContains("matches: true")
+    }
+
     private static String addDefaultExclude(String excludedFileName = EXCLUDED_FILE_NAME) {
         """
             ${DirectoryScanner.name}.addDefaultExclude('**/${ excludedFileName}')
