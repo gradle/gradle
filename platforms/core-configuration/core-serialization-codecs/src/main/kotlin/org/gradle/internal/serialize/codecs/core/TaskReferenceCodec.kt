@@ -18,12 +18,14 @@ package org.gradle.internal.serialize.codecs.core
 
 import org.gradle.api.Task
 import org.gradle.api.internal.GeneratedSubclasses.unpackType
+import org.gradle.api.internal.tasks.TaskViews
 import org.gradle.internal.configuration.problems.DocumentationSection.RequirementsTaskAccess
 import org.gradle.internal.serialize.graph.Codec
 import org.gradle.internal.serialize.graph.ReadContext
 import org.gradle.internal.serialize.graph.WriteContext
 import org.gradle.internal.serialize.graph.logUnsupported
 import org.gradle.internal.serialize.graph.logUnsupportedBaseType
+import org.gradle.internal.serialize.graph.readClassOf
 import org.gradle.internal.serialize.graph.readEnum
 import org.gradle.internal.serialize.graph.writeEnum
 
@@ -31,6 +33,7 @@ import org.gradle.internal.serialize.graph.writeEnum
 private
 enum class ReferenceType {
     SELF_REF,
+    SELF_VIEW_REF,
     PROHIBITED
 }
 
@@ -40,6 +43,11 @@ object TaskReferenceCodec : Codec<Task> {
     override suspend fun WriteContext.encode(value: Task) = when {
         value === isolate.owner.delegate ->
             writeEnum(ReferenceType.SELF_REF)
+
+        isViewOfOwner(value) -> {
+            writeEnum(ReferenceType.SELF_VIEW_REF)
+            writeClass(unpackType(value))
+        }
 
         else -> {
             writeEnum(ReferenceType.PROHIBITED)
@@ -52,9 +60,16 @@ object TaskReferenceCodec : Codec<Task> {
         }
     }
 
+    private
+    fun WriteContext.isViewOfOwner(task: Task): Boolean =
+        TaskViews.unwrap(task) === isolate.owner.delegate
+
     override suspend fun ReadContext.decode(): Task? = when (readEnum<ReferenceType>()) {
         ReferenceType.SELF_REF ->
             isolate.owner.delegate as Task
+
+        ReferenceType.SELF_VIEW_REF ->
+            TaskViews.viewAs(isolate.owner.delegate as Task, readClassOf<Task>())
 
         ReferenceType.PROHIBITED -> {
             logUnsupported(

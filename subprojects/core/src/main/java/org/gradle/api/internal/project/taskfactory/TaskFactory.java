@@ -97,4 +97,16 @@ public class TaskFactory implements ITaskFactory {
             }
         });
     }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public <V extends Task> V createView(DefaultTask viewedTask, Class<V> viewType, boolean invokeConstructor) {
+        Class<? extends DefaultTask> implType = viewType.asSubclass(DefaultTask.class);
+        return org.gradle.api.internal.AbstractTask.injectViewIntoNewInstance(viewedTask, () -> {
+            Task instance = invokeConstructor
+                ? instantiationScheme.instantiator().newInstanceWithDisplayName(implType, Describables.withTypeAndName("task", viewedTask.getTaskIdentity().getBuildTreePath().asString()))
+                : instantiationScheme.deserializationInstantiator().newInstance(implType, org.gradle.api.internal.AbstractTask.class);
+            return viewType.cast(instance);
+        });
+    }
 }

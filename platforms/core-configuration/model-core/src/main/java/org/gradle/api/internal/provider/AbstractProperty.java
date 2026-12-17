@@ -130,7 +130,7 @@ public abstract class AbstractProperty<T, S extends ValueSupplier> extends Abstr
     public void attachProducer(ModelObject owner) {
         if (this.producer == null) {
             this.producer = owner;
-        } else if (this.producer != owner) {
+        } else if (!this.producer.equals(owner)) {
             TreeFormatter formatter = new TreeFormatter();
             formatter.node(getDisplayName().getCapitalizedDisplayName());
             formatter.append(" is already declared as an output property of ");

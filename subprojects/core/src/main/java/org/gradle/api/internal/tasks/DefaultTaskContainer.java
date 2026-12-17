@@ -135,7 +135,8 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
             throw new InvalidUserDataException("The task name must be provided.");
         }
 
-        final Class<? extends TaskInternal> type = Objects.requireNonNull(Cast.uncheckedCast(actualArgs.get(Task.TASK_TYPE)), "Task type must not be null");
+        final Class<? extends Task> requestedType = Objects.requireNonNull(Cast.uncheckedCast(actualArgs.get(Task.TASK_TYPE)), "Task type must not be null");
+        final Class<? extends TaskInternal> type = Cast.uncheckedNonnullCast(TaskViews.implementationTypeOf(requestedType));
 
         final TaskIdentity<? extends TaskInternal> identity = taskIdentityFactory.create(name, type, project, getUserCodeSource());
         return buildOperationRunner.call(new CallableBuildOperation<Task>() {
@@ -172,10 +173,11 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
                         task.doFirst(closure);
                     }
 
-                    addTask(task, replace ? AddTaskBehavior.REPLACE_EXISTING : AddTaskBehavior.FAIL_ON_DUPLICATE);
-                    configureAction.execute(task);
+                    Task requestedTask = asRegisteredType(task, requestedType);
+                    addTask(requestedTask, replace ? AddTaskBehavior.REPLACE_EXISTING : AddTaskBehavior.FAIL_ON_DUPLICATE);
+                    configureAction.execute(requestedTask);
                     context.setResult(REALIZE_RESULT);
-                    return task;
+                    return requestedTask;
                 } catch (Throwable t) {
                     throw taskCreationException(name, t);
                 }
@@ -244,14 +246,14 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
                     if (taskProvider != null) {
                         removeInternal(taskProvider);
 
-                        final Action<? super T> onCreate;
-                        if (!taskProvider.getType().isAssignableFrom(task.getClass())) {
+                        final Action<? super Task> onCreate;
+                        if (!TaskViews.INSTANCE.isCompatible(taskProvider.getType(), task.getClass())) {
                             throw new IllegalStateException("Replacing an existing task with an incompatible type is not supported.  Use a different name for this task ('" + name + "') or use a compatible type (" + ((TaskInternal) task).getTaskIdentity().getTaskType().getName() + ")");
                         } else {
                             onCreate = Cast.uncheckedCast(taskProvider.getOnCreateActions().mergeFrom(getEventRegister().getAddActions()));
                         }
 
-                        doAdd(task, onCreate);
+                        doAdd(asRegisteredType(task, taskProvider.getType()), onCreate);
                         return; // Exit early as we are reusing the create actions from the provider
                     } else {
                         throw new IllegalStateException("Unnecessarily replacing a task that does not exist is not supported.  Use create() or register() directly instead.  You attempted to replace a task named '" + name + "', but there is no existing task with that name.");
@@ -282,7 +284,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
     public <U extends Task> U maybeCreate(String name, Class<U> type) throws InvalidUserDataException {
         Task existing = findByName(name);
         if (existing != null) {
-            return Transformers.cast(type).transform(existing);
+            return TaskViews.INSTANCE.isCompatible(type, existing.getClass()) ? TaskViews.viewAs(existing, type) : Transformers.cast(type).transform(existing);
         }
         return create(name, type);
     }
@@ -312,18 +314,19 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
      * @param constructorArgs null == do not invoke constructor, empty == invoke constructor with no args, non-empty = invoke constructor with args
      */
     private <T extends Task> T doCreate(final String name, final Class<T> type, @Nullable final Object[] constructorArgs, final Action<? super T> configureAction) throws InvalidUserDataException {
-        return doCreate(taskIdentityFactory.create(name, type, project, getUserCodeSource()), constructorArgs, configureAction, AddTaskBehavior.FAIL_ON_DUPLICATE);
+        TaskIdentity<? extends Task> identity = taskIdentityFactory.create(name, TaskViews.implementationTypeOf(type), project, getUserCodeSource());
+        return doCreate(identity, type, constructorArgs, configureAction, AddTaskBehavior.FAIL_ON_DUPLICATE);
     }
 
     /**
      * @param constructorArgs null == do not invoke constructor, empty == invoke constructor with no args, non-empty = invoke constructor with args
      */
-    private <T extends Task> T doCreate(TaskIdentity<T> identity, @Nullable final Object[] constructorArgs, final Action<? super T> configureAction, final AddTaskBehavior behavior) throws InvalidUserDataException {
+    private <T extends Task> T doCreate(TaskIdentity<? extends Task> identity, Class<T> registeredType, @Nullable final Object[] constructorArgs, final Action<? super T> configureAction, final AddTaskBehavior behavior) throws InvalidUserDataException {
         return buildOperationRunner.call(new CallableBuildOperation<T>() {
             @Override
             public T call(BuildOperationContext context) {
                 try {
-                    T task = createTask(identity, constructorArgs);
+                    T task = asRegisteredType(createTask(identity, constructorArgs), registeredType);
                     statistics.eagerTask(identity.getTaskType());
                     addTask(task, behavior);
                     configureAction.execute(task);
@@ -427,12 +430,12 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         return registerTask(name, type, null, constructorArgs);
     }
 
-    private <T extends Task> TaskProvider<T> registerTask(final String name, final Class<T> type, @Nullable final Action<? super T> configurationAction, final Object... constructorArgs) {
+    private <T extends Task> TaskProvider<T> registerTask(String name, Class<T> type, @Nullable Action<? super T> configurationAction, Object... constructorArgs) {
         if (hasWithName(name)) {
             failOnDuplicateTask(name);
         }
 
-        final TaskIdentity<T> identity = taskIdentityFactory.create(name, type, project, getUserCodeSource());
+        final TaskIdentity<? extends Task> identity = taskIdentityFactory.create(name, TaskViews.implementationTypeOf(type), project, getUserCodeSource());
 
         TaskProvider<T> provider = buildOperationRunner.call(new CallableBuildOperation<TaskProvider<T>>() {
             @Override
@@ -444,7 +447,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
             public TaskProvider<T> call(BuildOperationContext context) {
                 TaskProvider<T> provider = Cast.uncheckedNonnullCast(
                     getInstantiator().newInstance(
-                        TaskCreatingProvider.class, DefaultTaskContainer.this, identity, configurationAction, constructorArgs
+                        TaskCreatingProvider.class, DefaultTaskContainer.this, identity, type, configurationAction, constructorArgs
                     )
                 );
                 addLaterInternal(provider);
@@ -460,15 +463,30 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         return provider;
     }
 
+    /**
+     * The container stores the task in its registered type, so lookups without a type return that type.
+     */
+    private static <T extends Task> T asRegisteredType(Task task, Class<T> registeredType) {
+        if (TaskViews.viewTypeOf(registeredType) == null) {
+            return Cast.uncheckedNonnullCast(task);
+        }
+        T registered = TaskViews.viewAs(task, registeredType);
+        Task running = TaskViews.unwrap(registered);
+        if (running instanceof DefaultTask) {
+            ((DefaultTask) running).setRegisteredAsView(registered != running);
+        }
+        return registered;
+    }
+
     @Override
     public <T extends Task> T replace(final String name, final Class<T> type) {
         assertCanMutate("replace(String, Class)");
-        final TaskIdentity<T> identity = taskIdentityFactory.create(name, type, project, getUserCodeSource());
+        final TaskIdentity<? extends Task> identity = taskIdentityFactory.create(name, TaskViews.implementationTypeOf(type), project, getUserCodeSource());
         return buildOperationRunner.call(new CallableBuildOperation<T>() {
             @Override
             public T call(BuildOperationContext context) {
                 try {
-                    T task = taskFactory.create(identity, NO_ARGS);
+                    T task = asRegisteredType(taskFactory.create(identity, NO_ARGS), type);
                     addTask(task, AddTaskBehavior.REPLACE_EXISTING);
                     context.setResult(REALIZE_RESULT);
                     return task;
@@ -487,7 +505,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
     @Override
     public <T extends Task> T createWithoutConstructor(String name, Class<T> type, long uniqueId, UserCodeSource userCodeSource) {
         assertCanMutate("createWithoutConstructor(String, Class, Object...)");
-        return doCreate(taskIdentityFactory.recreate(name, type, project, uniqueId, userCodeSource), null, Actions.doNothing(), AddTaskBehavior.ASSUME_UNIQUE);
+        return doCreate(taskIdentityFactory.recreate(name, type, project, uniqueId, userCodeSource), type, null, Actions.doNothing(), AddTaskBehavior.ASSUME_UNIQUE);
     }
 
     @Override
@@ -634,11 +652,11 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
 
     // Cannot be private due to reflective instantiation
     public class TaskCreatingProvider<I extends Task> extends AbstractDomainObjectCreatingProvider<I> implements TaskProvider<I> {
-        private final TaskIdentity<I> identity;
+        private final TaskIdentity<? extends Task> identity;
         private Object[] constructorArgs;
 
-        public TaskCreatingProvider(TaskIdentity<I> identity, @Nullable Action<? super I> configureAction, Object... constructorArgs) {
-            super(identity.getName(), identity.getTaskType(), configureAction);
+        public TaskCreatingProvider(TaskIdentity<? extends Task> identity, Class<I> registeredType, @Nullable Action<? super I> configureAction, Object... constructorArgs) {
+            super(identity.getName(), registeredType, configureAction);
             this.identity = identity;
             this.constructorArgs = constructorArgs;
             statistics.lazyTask();
@@ -651,6 +669,12 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         @Override
         public ValueProducer getProducer() {
             return ValueProducer.taskState(get());
+        }
+
+        @Override
+        public void configure(Action<? super I> action) {
+            // After replace(), the actions can receive a task that has only a view of this type
+            super.configure(action == Actions.doNothing() ? action : task -> action.execute(TaskViews.viewAs(task, getType())));
         }
 
         @Override
@@ -676,12 +700,12 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
 
         @Override
         protected I createDomainObject() {
-            return createTask(identity, constructorArgs);
+            return asRegisteredType(createTask(identity, constructorArgs), getType());
         }
 
         @Override
         protected void onLazyDomainObjectRealized() {
-            statistics.lazyTaskRealized(getType());
+            statistics.lazyTaskRealized(identity.getTaskType());
         }
 
         @Override

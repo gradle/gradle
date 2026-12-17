@@ -42,6 +42,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.function.Function;
 
 import static org.gradle.internal.UncheckedException.uncheckedCall;
 
@@ -55,17 +56,29 @@ public class ConventionAwareHelper implements ConventionMapping {
     private final Set<String> _ineligiblePropertyNames;
 
     private final Map<String, MappedPropertyImpl> _mappings = new HashMap<>();
+    // Finds the lazy property that holds the value of an eager property of the source
+    private final Function<String, @Nullable SupportsConvention> _lazyProperties;
 
     public ConventionAwareHelper(IConventionAware source) {
+        this(source, propertyName -> null);
+    }
+
+    public ConventionAwareHelper(IConventionAware source, Function<String, @Nullable SupportsConvention> lazyProperties) {
         this._source = source;
         this._propertyNames = JavaPropertyReflectionUtil.propertyNames(source);
         this._ineligiblePropertyNames = new HashSet<>();
+        this._lazyProperties = lazyProperties;
     }
 
     private MappedProperty map(String propertyName, MappedPropertyImpl mapping) {
         if (!_propertyNames.contains(propertyName)) {
             throw new InvalidUserDataException(
                 "You can't map a property that does not exist: propertyName=" + propertyName);
+        }
+
+        SupportsConvention lazyProperty = _lazyProperties.apply(propertyName);
+        if (lazyProperty != null && mapConventionOn(lazyProperty, mapping)) {
+            return mapping;
         }
 
         Class<? extends IConventionAware> sourceType = _source.getClass();

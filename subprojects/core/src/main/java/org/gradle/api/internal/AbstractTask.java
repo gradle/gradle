@@ -23,6 +23,7 @@ import groovy.lang.MissingPropertyException;
 import groovy.util.ObservableList;
 import org.codehaus.groovy.runtime.InvokerInvocationException;
 import org.gradle.api.Action;
+import org.gradle.api.DefaultTask;
 import org.gradle.api.Describable;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.Project;
@@ -31,6 +32,7 @@ import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.file.temp.TemporaryFileProvider;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.project.ProjectOrderingUtil;
+import org.gradle.api.internal.project.taskfactory.ITaskFactory;
 import org.gradle.api.internal.project.taskfactory.TaskIdentity;
 import org.gradle.api.internal.tasks.DefaultTaskDependency;
 import org.gradle.api.internal.tasks.DefaultTaskDestroyables;
@@ -46,6 +48,7 @@ import org.gradle.api.internal.tasks.TaskLocalStateInternal;
 import org.gradle.api.internal.tasks.TaskMutator;
 import org.gradle.api.internal.tasks.TaskRequiredServices;
 import org.gradle.api.internal.tasks.TaskStateInternal;
+import org.gradle.api.internal.tasks.TaskViews;
 import org.gradle.api.internal.tasks.execution.DescribingAndSpec;
 import org.gradle.api.internal.tasks.execution.TaskLifecycleListenerClassInfo;
 import org.gradle.api.internal.tasks.execution.TaskLifecycleListenerClassInfoStore;
@@ -61,6 +64,7 @@ import org.gradle.api.services.BuildService;
 import org.gradle.api.services.internal.BuildServiceProvider;
 import org.gradle.api.services.internal.BuildServiceRegistryInternal;
 import org.gradle.api.specs.Spec;
+import org.gradle.api.specs.Specs;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskDependency;
 import org.gradle.api.tasks.TaskDestroyables;
@@ -71,6 +75,7 @@ import org.gradle.internal.Cast;
 import org.gradle.internal.Factory;
 import org.gradle.internal.code.UserCodeApplicationContext;
 import org.gradle.internal.execution.history.changes.InputChangesInternal;
+import org.gradle.internal.extensibility.DefaultExtensionContainer;
 import org.gradle.internal.extensibility.ExtensibleDynamicObject;
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher;
 import org.gradle.internal.hash.HashCode;
@@ -80,6 +85,7 @@ import org.gradle.internal.logging.LoggingManagerInternal;
 import org.gradle.internal.logging.StandardOutputCapture;
 import org.gradle.internal.logging.slf4j.ContextAwareTaskLogger;
 import org.gradle.internal.logging.slf4j.DefaultContextAwareTaskLogger;
+import org.gradle.internal.metaobject.BeanDynamicObject;
 import org.gradle.internal.metaobject.DynamicObject;
 import org.gradle.internal.properties.bean.PropertyWalker;
 import org.gradle.internal.resources.ResourceLock;
@@ -98,11 +104,15 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static org.gradle.internal.UncheckedException.uncheckedCall;
@@ -115,6 +125,20 @@ import static org.gradle.internal.UncheckedException.uncheckedCall;
 public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
     private static final Logger BUILD_LOGGER = Logging.getLogger(Task.class);
     private static final ThreadLocal<TaskInfo> NEXT_INSTANCE = new ThreadLocal<TaskInfo>();
+
+    /**
+     * The task that runs. Another task when this object is only a view, see {@link TaskViews}.
+     * A view shares the state of this task, so mutable fields must always be accessed through it.
+     */
+    private final AbstractTask owner;
+
+    @Nullable
+    private AbstractTask counterpartView;
+
+    @Nullable
+    private Map<Class<?>, Object> sharedState;
+
+    private boolean registeredAsView;
 
     private final TaskIdentity<?> identity;
 
@@ -161,7 +185,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     private final TaskStateInternal state;
 
-    private final ContextAwareTaskLogger logger = new DefaultContextAwareTaskLogger(BUILD_LOGGER);
+    private final ContextAwareTaskLogger logger;
 
     private final TaskMutator taskMutator;
     private ObservableList observableActionList;
@@ -196,6 +220,32 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
         assert project != null;
         assert identity.getName() != null;
+
+        AbstractTask viewedTask = taskInfo.viewedTask;
+        if (viewedTask != null) {
+            this.owner = viewedTask;
+            this.state = viewedTask.state;
+            this.mustRunAfter = viewedTask.mustRunAfter;
+            this.finalizedBy = viewedTask.finalizedBy;
+            this.shouldRunAfter = viewedTask.shouldRunAfter;
+            this.lifecycleDependencies = viewedTask.lifecycleDependencies;
+            this.services = viewedTask.services;
+            this.taskMutator = viewedTask.taskMutator;
+            this.taskInputs = viewedTask.taskInputs;
+            this.taskOutputs = viewedTask.taskOutputs;
+            this.taskDestroyables = viewedTask.taskDestroyables;
+            this.taskLocalState = viewedTask.taskLocalState;
+            this.dependencies = viewedTask.dependencies;
+            this.taskRequiredServices = viewedTask.taskRequiredServices;
+            this.taskExecutionAccessChecker = viewedTask.taskExecutionAccessChecker;
+            this.timeout = viewedTask.timeout;
+            this.reasonsNotToTrackState = viewedTask.reasonsNotToTrackState;
+            this.logger = viewedTask.logger;
+            return;
+        }
+
+        this.owner = this;
+        this.logger = new DefaultContextAwareTaskLogger(BUILD_LOGGER);
         this.state = new TaskStateInternal();
         final TaskDependencyFactory taskDependencyFactory = project.getTaskDependencyFactory();
         this.mustRunAfter = taskDependencyFactory.configurableDependency();
@@ -222,12 +272,112 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     private void assertDynamicObject() {
         if (extensibleDynamicObject == null) {
-            extensibleDynamicObject = new ExtensibleDynamicObject(this, identity.getTaskType(), services.get(InstantiatorFactory.class).decorateLenient(services));
+            if (owner == this) {
+                extensibleDynamicObject = new ExtensibleDynamicObject(this, identity.getTaskType(), services.get(InstantiatorFactory.class).decorateLenient(services));
+            } else {
+                DefaultExtensionContainer sharedExtensions = (DefaultExtensionContainer) owner.getExtensionsWithoutNotification();
+                extensibleDynamicObject = new ExtensibleDynamicObject(this, new BeanDynamicObject(this, GeneratedSubclasses.unpackType(this)), sharedExtensions);
+            }
         }
     }
 
+    private ExtensionContainer getExtensionsWithoutNotification() {
+        assertDynamicObject();
+        return extensibleDynamicObject.getExtensions();
+    }
+
+    public static <V extends Task> V injectViewIntoNewInstance(AbstractTask viewedTask, Callable<V> factory) {
+        // A view can be created in the constructor of the viewed task
+        TaskInfo previous = NEXT_INSTANCE.get();
+        NEXT_INSTANCE.set(new TaskInfo(viewedTask.identity, viewedTask.project, viewedTask));
+        try {
+            return uncheckedCall(factory);
+        } finally {
+            NEXT_INSTANCE.set(previous);
+        }
+    }
+
+    public boolean hasViewedTask() {
+        return owner != this;
+    }
+
+    public Task unwrapView() {
+        return owner;
+    }
+
+    /**
+     * The object of the other task type of {@link TaskViews}, always the same one. Only for types that have a counterpart.
+     */
+    public synchronized Task counterpartView() {
+        if (owner != this) {
+            return owner;
+        }
+        if (counterpartView == null) {
+            Class<? extends Task> viewType = Objects.requireNonNull(TaskViews.viewTypeOf(getClass()));
+            counterpartView = (AbstractTask) services.get(ITaskFactory.class).createView((DefaultTask) this, viewType, TaskViews.isStateHolder(viewType));
+        }
+        return counterpartView;
+    }
+
+    /**
+     * Creates the counterpart view as an empty object, so that its state can be restored.
+     */
+    public synchronized Task counterpartViewForRestore() {
+        if (counterpartView == null) {
+            Class<? extends Task> viewType = Objects.requireNonNull(TaskViews.viewTypeOf(getClass()));
+            counterpartView = (AbstractTask) services.get(ITaskFactory.class).createView((DefaultTask) this, viewType, false);
+        }
+        return counterpartView;
+    }
+
+    /**
+     * Internal state that is not a property, shared by all types of this task. It is kept in the task that runs.
+     */
+    public <T> T getOrCreateSharedState(Class<T> type, Supplier<? extends T> factory) {
+        synchronized (owner) {
+            if (owner.sharedState == null) {
+                owner.sharedState = new LinkedHashMap<>();
+            }
+            return type.cast(owner.sharedState.computeIfAbsent(type, key -> factory.get()));
+        }
+    }
+
+    @Nullable
+    public Map<Class<?>, Object> sharedStateForSerialization() {
+        return owner.sharedState;
+    }
+
+    public void restoreSharedState(@Nullable Map<Class<?>, Object> state) {
+        owner.sharedState = state;
+    }
+
+    /**
+     * Whether the container holds the counterpart view of this task, so that other places should give out that view too.
+     */
+    public boolean shouldGiveOutView() {
+        return owner.registeredAsView;
+    }
+
+    public void setRegisteredAsView(boolean registeredAsView) {
+        owner.registeredAsView = registeredAsView;
+    }
+
+    public synchronized boolean hasCounterpartView() {
+        return counterpartView != null;
+    }
+
+    @Override
+    public boolean equals(@Nullable Object other) {
+        return other instanceof AbstractTask && ((AbstractTask) other).owner == owner;
+    }
+
+    @Override
+    public int hashCode() {
+        return System.identityHashCode(owner);
+    }
+
     public static <T extends Task> T injectIntoNewInstance(ProjectInternal project, TaskIdentity<T> identity, Callable<T> factory) {
-        NEXT_INSTANCE.set(new TaskInfo(identity, project));
+        NEXT_INSTANCE.set(new TaskInfo(identity, project, null));
         try {
             return uncheckedCall(factory);
         } finally {
@@ -276,20 +426,24 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public List<InputChangesAwareTaskAction> getTaskActions() {
-        if (actions == null) {
-            actions = new ArrayList<InputChangesAwareTaskAction>(3);
+        if (owner.actions == null) {
+            owner.actions = new ArrayList<InputChangesAwareTaskAction>(3);
         }
-        return actions;
+        return owner.actions;
     }
 
     @Override
     public void restoreTaskActions(List<InputChangesAwareTaskAction> taskActions) {
-        actions = taskActions;
+        owner.actions = taskActions;
     }
 
     @Override
     public boolean hasTaskActions() {
-        return actions != null && !actions.isEmpty();
+        return owner.actions != null && !owner.actions.isEmpty();
+    }
+
+    public boolean hasActionsOfEagerType() {
+        return owner.actions != null && owner.actions.stream().anyMatch(action -> action instanceof ViewTaskAction && !TaskViews.isStateHolder(((ViewTaskAction) action).viewType));
     }
 
     @Override
@@ -340,7 +494,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
         taskMutator.mutate("Task.onlyIf(Closure)", new Runnable() {
             @Override
             public void run() {
-                onlyIfSpec = onlyIfSpec.and(onlyIfClosure, "Task satisfies onlyIf closure");
+                owner.onlyIfSpec = owner.onlyIfSpec.and(specForThisType(Specs.<Task>convertClosureToSpec(onlyIfClosure)), "Task satisfies onlyIf closure");
             }
         });
     }
@@ -350,7 +504,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
         taskMutator.mutate("Task.onlyIf(Spec)", new Runnable() {
             @Override
             public void run() {
-                onlyIfSpec = onlyIfSpec.and(spec, "Task satisfies onlyIf spec");
+                owner.onlyIfSpec = owner.onlyIfSpec.and(specForThisType(spec), "Task satisfies onlyIf spec");
             }
         });
     }
@@ -360,7 +514,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
         taskMutator.mutate("Task.onlyIf(String, Spec)", new Runnable() {
             @Override
             public void run() {
-                onlyIfSpec = onlyIfSpec.and(spec, onlyIfReason);
+                owner.onlyIfSpec = owner.onlyIfSpec.and(specForThisType(spec), onlyIfReason);
             }
         });
     }
@@ -370,7 +524,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
         taskMutator.mutate("Task.setOnlyIf(Spec)", new Runnable() {
             @Override
             public void run() {
-                onlyIfSpec = createNewOnlyIfSpec().and(spec, "Task satisfies onlyIf spec");
+                owner.onlyIfSpec = owner.createNewOnlyIfSpec().and(specForThisType(spec), "Task satisfies onlyIf spec");
             }
         });
     }
@@ -380,7 +534,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
         taskMutator.mutate("Task.setOnlyIf(String, Spec)", new Runnable() {
             @Override
             public void run() {
-                onlyIfSpec = createNewOnlyIfSpec().and(spec, onlyIfReason);
+                owner.onlyIfSpec = owner.createNewOnlyIfSpec().and(specForThisType(spec), onlyIfReason);
             }
         });
     }
@@ -390,9 +544,17 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
         taskMutator.mutate("Task.setOnlyIf(Closure)", new Runnable() {
             @Override
             public void run() {
-                onlyIfSpec = createNewOnlyIfSpec().and(onlyIfClosure, "Task satisfies onlyIf closure");
+                owner.onlyIfSpec = owner.createNewOnlyIfSpec().and(specForThisType(Specs.<Task>convertClosureToSpec(onlyIfClosure)), "Task satisfies onlyIf closure");
             }
         });
+    }
+
+    private Spec<? super Task> specForThisType(Spec<? super Task> spec) {
+        return owner == this ? spec : new ViewSpec(spec, ownType());
+    }
+
+    private Class<? extends Task> ownType() {
+        return Cast.uncheckedNonnullCast(GeneratedSubclasses.unpackType(this));
     }
 
     private DescribingAndSpec<Task> createNewOnlyIfSpec() {
@@ -406,12 +568,12 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public Spec<? super TaskInternal> getOnlyIf() {
-        return onlyIfSpec;
+        return owner.onlyIfSpec;
     }
 
     @Override
     public void restoreOnlyIf(Spec<? super TaskInternal> onlyIf) {
-        onlyIfSpec = Cast.uncheckedCast(onlyIf);
+        owner.onlyIfSpec = Cast.uncheckedCast(onlyIf);
     }
 
     @Override
@@ -420,7 +582,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
             throw new InvalidUserDataException("notTrackingReason must not be null!");
         }
         taskMutator.mutate("Task.doNotTrackState(String)",
-            () -> this.reasonsNotToTrackState.add(reasonNotToTrackState)
+            () -> reasonsNotToTrackState.add(reasonNotToTrackState)
         );
     }
 
@@ -449,18 +611,18 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
     @Override
     public void notCompatibleWithConfigurationCache(String reason) {
         taskMutator.mutate("Task.notCompatibleWithConfigurationCache(String)", () -> {
-            reasonIncompatibleWithConfigurationCache = reason;
+            owner.reasonIncompatibleWithConfigurationCache = reason;
         });
     }
 
     @Override
     public boolean isCompatibleWithConfigurationCache() {
-        return reasonIncompatibleWithConfigurationCache == null;
+        return owner.reasonIncompatibleWithConfigurationCache == null;
     }
 
     @Override
     public Optional<String> getReasonTaskIsIncompatibleWithConfigurationCache() {
-        return Optional.ofNullable(reasonIncompatibleWithConfigurationCache);
+        return Optional.ofNullable(owner.reasonIncompatibleWithConfigurationCache);
     }
 
     @Internal
@@ -476,13 +638,13 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Internal
     public boolean isEnabled() {
-        return enabled;
+        return owner.enabled;
     }
 
     @Internal
     @Override
     public boolean getEnabled() {
-        return enabled;
+        return owner.enabled;
     }
 
     @Override
@@ -490,19 +652,19 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
         taskMutator.mutate("Task.setEnabled(boolean)", new Runnable() {
             @Override
             public void run() {
-                AbstractTask.this.enabled = enabled;
+                owner.enabled = enabled;
             }
         });
     }
 
     @Override
     public boolean getImpliesSubProjects() {
-        return impliesSubProjects;
+        return owner.impliesSubProjects;
     }
 
     @Override
     public void setImpliesSubProjects(boolean impliesSubProjects) {
-        this.impliesSubProjects = impliesSubProjects;
+        owner.impliesSubProjects = impliesSubProjects;
     }
 
     @Internal
@@ -534,7 +696,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public Task doFirst(final String actionName, final Action<? super Task> action) {
-        hasCustomActions = true;
+        owner.hasCustomActions = true;
         if (action == null) {
             throw new InvalidUserDataException("Action must not be null!");
         }
@@ -554,7 +716,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public Task doLast(final String actionName, final Action<? super Task> action) {
-        hasCustomActions = true;
+        owner.hasCustomActions = true;
         if (action == null) {
             throw new InvalidUserDataException("Action must not be null!");
         }
@@ -577,17 +739,17 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
                 .getClassInfo(listenerType, getServices().get(ProblemsInternal.class));
             // The compiler cannot check this for Groovy or reflective callers
             for (Class<?> acceptedTaskType : listenerInfo.getAcceptedTaskTypes()) {
-                if (!acceptedTaskType.isInstance(this)) {
+                if (!TaskViews.INSTANCE.isCompatible(acceptedTaskType, getClass())) {
                     throw new InvalidUserDataException(String.format(
                         "Cannot add lifecycle listener %s to %s: the listener accepts tasks of type %s, but the task is of type %s.",
                         listenerType.getName(), this, acceptedTaskType.getName(), GeneratedSubclasses.unpackType(this).getName()
                     ));
                 }
             }
-            if (lifecycleListeners == null) {
-                lifecycleListeners = new LinkedHashSet<>();
+            if (owner.lifecycleListeners == null) {
+                owner.lifecycleListeners = new LinkedHashSet<>();
             }
-            if (lifecycleListeners.add(listenerType)) {
+            if (owner.lifecycleListeners.add(listenerType)) {
                 // The task uses the build services referenced by the listener as if it referenced them itself.
                 // They depend only on the listener type, so they are registered here and not found again later,
                 // including after loading from the configuration cache, where only the listener types are restored.
@@ -596,17 +758,23 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
         });
     }
 
+    public Task taskForLifecycleListener(Class<? extends TaskLifecycleListener<?>> listenerType) {
+        TaskLifecycleListenerClassInfo listenerInfo = getServices().get(TaskLifecycleListenerClassInfoStore.class)
+            .getClassInfo(listenerType, getServices().get(ProblemsInternal.class));
+        return listenerInfo.getAcceptedTaskTypes().stream().allMatch(type -> type.isInstance(this)) ? this : counterpartView();
+    }
+
     /**
      * The services referenced by the listeners are restored together with the other services used by the task.
      */
     @Override
     public void restoreLifecycleListeners(Collection<Class<? extends TaskLifecycleListener<?>>> listenerTypes) {
-        lifecycleListeners = listenerTypes.isEmpty() ? null : new LinkedHashSet<>(listenerTypes);
+        owner.lifecycleListeners = listenerTypes.isEmpty() ? null : new LinkedHashSet<>(listenerTypes);
     }
 
     @Override
     public Set<Class<? extends TaskLifecycleListener<?>>> getLifecycleListeners() {
-        return lifecycleListeners == null ? Collections.emptySet() : Collections.unmodifiableSet(lifecycleListeners);
+        return owner.lifecycleListeners == null ? Collections.emptySet() : Collections.unmodifiableSet(owner.lifecycleListeners);
     }
 
     @Override
@@ -622,7 +790,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
     @Internal
     @Override
     public Logger getLogger() {
-        return logger;
+        return owner.logger;
     }
 
     @Internal
@@ -637,16 +805,16 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
     }
 
     private LoggingManagerInternal loggingManager() {
-        if (loggingManager == null) {
-            loggingManager = services.get(LoggingManagerFactory.class).createLoggingManager();
+        if (owner.loggingManager == null) {
+            owner.loggingManager = services.get(LoggingManagerFactory.class).createLoggingManager();
         }
-        return loggingManager;
+        return owner.loggingManager;
     }
 
     @Nullable
     @Override
     public LoggingManagerInternal getLoggingManager() {
-        return loggingManager;
+        return owner.loggingManager;
     }
 
     @Override
@@ -686,24 +854,24 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
     @Override
     @Nullable
     public String getDescription() {
-        return description;
+        return owner.description;
     }
 
     @Override
     public void setDescription(@Nullable String description) {
-        this.description = description;
+        owner.description = description;
     }
 
     @Internal
     @Override
     @Nullable
     public String getGroup() {
-        return group;
+        return owner.group;
     }
 
     @Override
     public void setGroup(@Nullable String group) {
-        this.group = group;
+        owner.group = group;
     }
 
     @Internal
@@ -737,7 +905,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public Task doFirst(final Closure action) {
-        hasCustomActions = true;
+        owner.hasCustomActions = true;
         if (action == null) {
             throw new InvalidUserDataException("Action must not be null!");
         }
@@ -752,7 +920,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public Task doLast(final Closure action) {
-        hasCustomActions = true;
+        owner.hasCustomActions = true;
         if (action == null) {
             throw new InvalidUserDataException("Action must not be null!");
         }
@@ -783,7 +951,7 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
     }
 
     private InputChangesAwareTaskAction convertClosureToAction(Closure actionClosure, String actionName) {
-        return new ClosureTaskAction(actionClosure, actionName, getServices().get(UserCodeApplicationContext.class).current());
+        return actionForThisType(new ClosureTaskAction(actionClosure, actionName, getServices().get(UserCodeApplicationContext.class).current()));
     }
 
     private InputChangesAwareTaskAction wrap(final Action<? super Task> action) {
@@ -798,16 +966,91 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
             Closure<?> configureClosure = ((ConfigureUtil.WrappedConfigureAction<?>) action).getConfigureClosure();
             return convertClosureToAction(configureClosure, actionName);
         }
-        return new TaskActionWrapper(action, actionName);
+        return actionForThisType(new TaskActionWrapper(action, actionName));
+    }
+
+    private InputChangesAwareTaskAction actionForThisType(InputChangesAwareTaskAction action) {
+        return owner == this ? action : new ViewTaskAction(action, ownType());
     }
 
     private static class TaskInfo {
         private final TaskIdentity<?> identity;
         private final ProjectInternal project;
+        @Nullable
+        private final AbstractTask viewedTask;
 
-        private TaskInfo(TaskIdentity<?> identity, ProjectInternal project) {
+        private TaskInfo(TaskIdentity<?> identity, ProjectInternal project, @Nullable AbstractTask viewedTask) {
             this.identity = identity;
             this.project = project;
+            this.viewedTask = viewedTask;
+        }
+    }
+
+    /**
+     * Passes the task to the spec in the type of the object that the spec was added to.
+     */
+    private static class ViewSpec implements Spec<Task> {
+        private final Spec<? super Task> spec;
+        private final Class<? extends Task> viewType;
+
+        private ViewSpec(Spec<? super Task> spec, Class<? extends Task> viewType) {
+            this.spec = spec;
+            this.viewType = viewType;
+        }
+
+        @Override
+        public boolean isSatisfiedBy(Task element) {
+            return spec.isSatisfiedBy(TaskViews.viewAs(element, viewType));
+        }
+    }
+
+    /**
+     * Passes the task to the action in the type of the object that the action was added to.
+     */
+    private static class ViewTaskAction implements InputChangesAwareTaskAction {
+        private final InputChangesAwareTaskAction action;
+        private final Class<? extends Task> viewType;
+
+        private ViewTaskAction(InputChangesAwareTaskAction action, Class<? extends Task> viewType) {
+            this.action = action;
+            this.viewType = viewType;
+        }
+
+        @Override
+        public void setInputChanges(InputChangesInternal inputChanges) {
+            action.setInputChanges(inputChanges);
+        }
+
+        @Override
+        public void clearInputChanges() {
+            action.clearInputChanges();
+        }
+
+        @Override
+        public void execute(Task task) {
+            action.execute(TaskViews.viewAs(task, viewType));
+        }
+
+        @Override
+        public ImplementationSnapshot getActionImplementation(ClassLoaderHierarchyHasher hasher) {
+            return action.getActionImplementation(hasher);
+        }
+
+        @Override
+        public String getDisplayName() {
+            return action.getDisplayName();
+        }
+
+        @Override
+        public boolean equals(@Nullable Object o) {
+            return o instanceof ViewTaskAction
+                && ((ViewTaskAction) o).viewType == viewType
+                && ((ViewTaskAction) o).action.equals(action);
+        }
+
+        @Override
+        public int hashCode() {
+            return action.hashCode();
         }
     }
 
@@ -1105,13 +1348,13 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public boolean isHasCustomActions() {
-        return hasCustomActions;
+        return owner.hasCustomActions;
     }
 
     @Internal
     @Override
     public Property<Duration> getTimeout() {
-        return timeout;
+        return owner.timeout;
     }
 
     @Override
