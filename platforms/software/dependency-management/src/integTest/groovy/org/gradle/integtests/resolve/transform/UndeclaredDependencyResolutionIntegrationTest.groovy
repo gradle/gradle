@@ -17,62 +17,30 @@
 package org.gradle.integtests.resolve.transform
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
-import org.gradle.integtests.fixtures.UndeclaredArtifactTransformInputDeprecation
 import spock.lang.Issue
 
-import static org.hamcrest.CoreMatchers.containsString
+class UndeclaredDependencyResolutionIntegrationTest extends AbstractIntegrationSpec implements ArtifactTransformTestFixture {
+    private static final String UNDECLARED_BY_BROKEN = undeclaredBy(":broken")
 
-class UndeclaredDependencyResolutionIntegrationTest extends AbstractIntegrationSpec implements ArtifactTransformTestFixture, UndeclaredArtifactTransformInputDeprecation {
-    @ToBeFixedForConfigurationCache(because = "Emits a deprecation warning, but under CC the underlying 'project not found' failure still occurs after the warning")
-    @Issue("https://github.com/gradle/gradle/issues/37219")
-    def "querying transform output of project artifacts without declaring this access emits deprecation"() {
-        setupBuildWithProjectArtifactTransforms()
-        taskQueriesFilesWithoutDeclaringInput()
-
-        when:
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("broken")
-
-        then:
-        assertTransformed("a.jar", "b.jar")
-        output.contains("result = [a.jar.green, b.jar.green]")
-
-        when:
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("broken")
-
-        then:
-        assertTransformed()
-        output.contains("result = [a.jar.green, b.jar.green]")
+    private static String undeclaredBy(String taskPath) {
+        "Task '${taskPath}' queried the output of an artifact transform without declaring it as a task input."
     }
 
-    @UnsupportedWithConfigurationCache(because = "explicitly enables Configuration Cache in the test body to demonstrate the new actionable CC error")
     @Issue("https://github.com/gradle/gradle/issues/37219")
-    def "undeclared project-artifact transform output query under CC fails with actionable error naming each unscheduled producer project"() {
-        // With Configuration Cache enabled, the very first run fails when the task action resolves
-        // the artifact view: the producer project's state cannot be reached because the transform
-        // was not declared as a task input (no edge in the work graph). Production now translates
-        // the underlying project-state-not-registered failure into an actionable cause that names
-        // each producer project and tells the user how to fix the declaration.
-        //
-        // A deprecation warning is also emitted before the failure to point users at the same
-        // root cause and the upgrade guide.
-
+    def "querying transform output of project artifacts without declaring this access fails"() {
         setupBuildWithProjectArtifactTransforms()
         taskQueriesFilesWithoutDeclaringInput()
 
         when:
-        executer.withArgument("--configuration-cache")
-        expectUndeclaredArtifactTransformInputDeprecation()
         fails("broken")
 
         then:
-        failure.assertHasDescription("Execution failed for task ':broken'")
-        failure.assertHasCause("Could not resolve all files for configuration ':implementation'.")
-        failure.assertThatCause(containsString("Could not access project ':a'. No task declared this project as part of an input, so it was not scheduled."))
-        failure.assertThatCause(containsString("Could not access project ':b'. No task declared this project as part of an input, so it was not scheduled."))
+        failure.assertHasDescription("Execution failed for task ':broken' (registered in build file 'build.gradle').")
+        failure.assertHasCause("Task ':broken' queried the output of an artifact transform without declaring it as a task input. " +
+            "Declare the files or artifacts produced by the configuration using the transform as a task input to properly wire it into the execution plan. " +
+            "Consult the upgrading guide for further information: " + documentationRegistry.getDocumentationFor("upgrading_major_version_10", "undeclared_artifact_transform_input_fails"))
+        assertTransformed()
     }
 
     @UnsupportedWithConfigurationCache(because = "task dependency logic is not executed when loaded from the configuration cache")
@@ -81,23 +49,13 @@ class UndeclaredDependencyResolutionIntegrationTest extends AbstractIntegrationS
         taskQueriesFilesDuringTaskGraphCalculation()
 
         when:
-        // Both the dependsOn closure query (during task graph calculation) and the doLast query
-        // (during execution) reach the same TransformStepNodes, but the per-(node, task)
-        // naggedTaskPaths set dedupes them to a single warning per task per node per build.
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("broken")
+        // Only the query from the task action fails
+        fails("broken")
 
         then:
         assertTransformed("a.jar", "b.jar")
-        output.count("result = [a.jar.green, b.jar.green]") == 2
-
-        when:
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("broken")
-
-        then:
-        assertTransformed()
-        output.count("result = [a.jar.green, b.jar.green]") == 2
+        output.count("result = [a.jar.green, b.jar.green]") == 1
+        failure.assertHasCause(UNDECLARED_BY_BROKEN)
     }
 
     private void setupBuildWithProjectArtifactTransforms() {
@@ -116,25 +74,22 @@ class UndeclaredDependencyResolutionIntegrationTest extends AbstractIntegrationS
         """
     }
 
-    @ToBeFixedForConfigurationCache(because = "Emits a deprecation warning, but under CC the underlying 'project not found' failure still occurs after the warning")
     @Issue("https://github.com/gradle/gradle/issues/37219")
-    def "task A's undeclared query emits deprecation when run alone, even though task B in the same build correctly declares the same transform output"() {
-        // Characterizes that a sibling task B's correct declaration does NOT silence the nag for
-        // task A when A is invoked on its own. B never enters the work graph (it isn't invoked),
-        // so the post-graph BFS in DefaultExecutionPlan only walks taskA's subgraph and does not
-        // mark the transform nodes as declared by taskA. At execution time, taskA's inline query
-        // finds itself absent from each node's declaringTaskPaths set and the nag fires.
+    def "task A's undeclared query fails when run alone, even though task B in the same build correctly declares the same transform output"() {
+        // B never enters the work graph (it isn't invoked), so the post-graph BFS in
+        // DefaultExecutionPlan only walks taskA's subgraph and does not mark the transform nodes
+        // as declared by taskA. At execution time, taskA's inline query finds itself absent from
+        // each node's declaringTaskPaths set and fails.
 
         setupBuildWithProjectArtifactTransforms()
         twoTasksSharingViewOnlyOneDeclaresIt()
 
         when:
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("taskA")
+        fails("taskA")
 
         then:
-        assertTransformed("a.jar", "b.jar")
-        output.contains("taskA result = [a.jar.green, b.jar.green]")
+        failure.assertHasCause(undeclaredBy(":taskA"))
+        assertTransformed()
     }
 
     private void twoTasksSharingViewOnlyOneDeclaresIt() {
@@ -162,27 +117,24 @@ class UndeclaredDependencyResolutionIntegrationTest extends AbstractIntegrationS
         """
     }
 
-    @ToBeFixedForConfigurationCache(because = "Emits a deprecation warning, but under CC the underlying 'project not found' failure still occurs after the warning")
     @Issue("https://github.com/gradle/gradle/issues/37219")
-    def "task B's undeclared query emits deprecation when run alone, even though task A in the same build correctly declares the same transform output"() {
-        // Mirror image of "task A's undeclared query emits deprecation when run alone...":
+    def "task B's undeclared query fails when run alone, even though task A in the same build correctly declares the same transform output"() {
+        // Mirror image of "task A's undeclared query fails when run alone...":
         // the well-behaved declarer (now A) sits in the build but never enters the work graph
-        // because we invoke only B. Without A's declared input scheduling the transforms,
-        // B's inline view query reaches the transform nodes first and fires the nag.
+        // because we invoke only B.
 
         setupBuildWithProjectArtifactTransforms()
-        twoTasksSharingViewOnlyADeclaresIt(false)
+        twoTasksSharingViewOnlyADeclaresIt()
 
         when:
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("taskB")
+        fails("taskB")
 
         then:
-        assertTransformed("a.jar", "b.jar")
-        output.contains("taskB result = [a.jar.green, b.jar.green]")
+        failure.assertHasCause(undeclaredBy(":taskB"))
+        assertTransformed()
     }
 
-    private void twoTasksSharingViewOnlyADeclaresIt(boolean bDependsOnA) {
+    private void twoTasksSharingViewOnlyADeclaresIt() {
         buildFile << """
             def view = configurations.implementation.incoming.artifactView {
                 attributes.attribute(color, 'green')
@@ -198,7 +150,6 @@ class UndeclaredDependencyResolutionIntegrationTest extends AbstractIntegrationS
 
             // task B does NOT declare the view as an input but queries it from its action.
             task taskB {
-                ${bDependsOnA ? "dependsOn taskA" : ""}
                 doLast {
                     println "taskB result = " + view.files.name
                 }
@@ -206,12 +157,10 @@ class UndeclaredDependencyResolutionIntegrationTest extends AbstractIntegrationS
         """
     }
 
-    @ToBeFixedForConfigurationCache(because = "Emits a deprecation warning, but under CC the underlying 'project not found' failure still occurs after the warning")
     @Issue("https://github.com/gradle/gradle/issues/37219")
     def "querying transform output of dependency-requiring transform names the offending task and configuration"() {
         // When the transform declares @InputArtifactDependencies, the upstream resolver carries
-        // through the originating configuration's identity, so the deprecation includes a
-        // contextual line identifying the offending task and configuration.
+        // through the originating configuration's identity, so the failure names the configuration.
         createDirs("a", "b")
         settingsFile << """
             include 'a', 'b'
@@ -261,34 +210,23 @@ class UndeclaredDependencyResolutionIntegrationTest extends AbstractIntegrationS
         """
 
         when:
-        expectUndeclaredArtifactTransformInputDeprecation(":broken", "implementation")
-        run("broken")
+        fails("broken")
 
         then:
-        output.contains("result = [a.jar.green, b.jar.green]")
+        failure.assertHasCause("Task ':broken' queried the output of an artifact transform of configuration 'implementation' without declaring it as a task input.")
     }
 
-    @ToBeFixedForConfigurationCache(because = "under CC the underlying 'project not found' failure still occurs after the deprecation warning")
     @Issue("https://github.com/gradle/gradle/issues/37219")
-    def "querying chained transform output of project artifacts without declaring this access emits deprecation"() {
+    def "querying chained transform output of project artifacts without declaring this access fails"() {
         setupBuildWithChainedProjectArtifactTransforms()
         taskQueriesFilesWithoutDeclaringInput()
 
         when:
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("broken")
+        fails("broken")
 
         then:
-        assertTransformed("a.jar", "b.jar", "a.jar.red", "b.jar.red")
-        output.contains("result = [a.jar.red.green, b.jar.red.green]")
-
-        when:
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("broken")
-
-        then:
+        failure.assertHasCause(UNDECLARED_BY_BROKEN)
         assertTransformed()
-        output.contains("result = [a.jar.red.green, b.jar.red.green]")
     }
 
     @UnsupportedWithConfigurationCache(because = "task dependency logic is not executed when loaded from the configuration cache")
@@ -297,23 +235,13 @@ class UndeclaredDependencyResolutionIntegrationTest extends AbstractIntegrationS
         taskQueriesFilesDuringTaskGraphCalculation()
 
         when:
-        // Both the dependsOn closure query (during task graph calculation) and the doLast query
-        // (during execution) reach the same TransformStepNodes, but the per-(node, task)
-        // naggedTaskPaths set dedupes them to a single warning per task per node per build.
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("broken")
+        // Only the query from the task action fails
+        fails("broken")
 
         then:
         assertTransformed("a.jar", "b.jar", "a.jar.red", "b.jar.red")
-        output.count("result = [a.jar.red.green, b.jar.red.green]") == 2
-
-        when:
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("broken")
-
-        then:
-        assertTransformed()
-        output.count("result = [a.jar.red.green, b.jar.red.green]") == 2
+        output.count("result = [a.jar.red.green, b.jar.red.green]") == 1
+        failure.assertHasCause(UNDECLARED_BY_BROKEN)
     }
 
     private void setupBuildWithChainedProjectArtifactTransforms() {

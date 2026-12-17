@@ -35,7 +35,6 @@ import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.TaskAction
 import org.gradle.build.event.BuildEventsListenerRegistry
-import org.gradle.integtests.fixtures.UndeclaredArtifactTransformInputDeprecation
 import org.gradle.internal.operations.BuildOperationDescriptor
 import org.gradle.internal.operations.BuildOperationListener
 import org.gradle.internal.operations.OperationFinishEvent
@@ -52,7 +51,7 @@ import spock.lang.Issue
 import javax.inject.Inject
 import java.util.concurrent.atomic.AtomicInteger
 
-class ConfigurationCacheBuildServiceIntegrationTest extends AbstractConfigurationCacheIntegrationTest implements UndeclaredArtifactTransformInputDeprecation {
+class ConfigurationCacheBuildServiceIntegrationTest extends AbstractConfigurationCacheIntegrationTest {
 
     @Issue('https://github.com/gradle/gradle/issues/31039')
     def "build service with transformer-dependent parameter"() {
@@ -107,28 +106,32 @@ class ConfigurationCacheBuildServiceIntegrationTest extends AbstractConfiguratio
 
             abstract class ValueTask extends DefaultTask {
                 @ServiceReference('valueProvider') abstract Property<ValueProviderService> getValueProvider()
+                @InputFiles abstract ConfigurableFileCollection getInFiles()
                 @TaskAction def doIt() {
                     println("value: " + valueProvider.get().value)
                 }
             }
 
+            def blueFiles = configurations.implementation.incoming.artifactView {
+                attributes { attribute(color, 'blue') }
+            }.files
+
             gradle.sharedServices.registerIfAbsent('valueProvider', ValueProviderService) {
                 parameters {
                     inFiles.set(
-                        configurations.implementation.incoming.artifactView {
-                            attributes { attribute(color, 'blue') }
-                        }.files.elements.map {
+                        blueFiles.elements.map {
                             it.asFile.name
                         }
                     )
                 }
             }
 
-            tasks.register('ok', ValueTask)
+            tasks.register('ok', ValueTask) {
+                inFiles.from(blueFiles)
+            }
         """
 
         when:
-        expectUndeclaredArtifactTransformInputDeprecation()
         configurationCacheRun 'ok'
 
         then:
@@ -136,7 +139,6 @@ class ConfigurationCacheBuildServiceIntegrationTest extends AbstractConfiguratio
         outputContains "value: file.txt"
 
         when:
-        expectUndeclaredArtifactTransformInputDeprecation()
         configurationCacheRun 'ok'
 
         then:

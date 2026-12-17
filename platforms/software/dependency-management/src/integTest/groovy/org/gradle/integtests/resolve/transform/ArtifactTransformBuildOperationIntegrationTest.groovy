@@ -29,7 +29,6 @@ import org.gradle.api.tasks.Input
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.integtests.fixtures.DirectoryBuildCacheFixture
-import org.gradle.integtests.fixtures.UndeclaredArtifactTransformInputDeprecation
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.internal.operations.trace.BuildOperationRecord
 import org.gradle.internal.taskgraph.CalculateTaskGraphBuildOperationType
@@ -47,7 +46,7 @@ import java.util.function.Predicate
 import static org.gradle.api.internal.initialization.DefaultScriptClassPathResolver.INSTRUMENTED_ATTRIBUTE
 import static org.gradle.api.internal.initialization.DefaultScriptClassPathResolver.InstrumentationPhase.NOT_INSTRUMENTED
 
-class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegrationSpec implements ArtifactTransformTestFixture, DirectoryBuildCacheFixture, UndeclaredArtifactTransformInputDeprecation {
+class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegrationSpec implements ArtifactTransformTestFixture, DirectoryBuildCacheFixture {
 
     @EqualsAndHashCode
     static class TypedNodeId {
@@ -1260,63 +1259,6 @@ class ArtifactTransformBuildOperationIntegrationTest extends AbstractIntegration
             .assertOutputContains("processing [producer.jar]")
 
         checkExecuteTransformWorkOperations(getExecutePlannedStepOperations(1).first(), [null])
-    }
-
-    def "no build operation for planned steps executed non-planned"() {
-        createDirs("producer", "consumer")
-        settingsFile << """
-            include 'producer', 'consumer'
-        """
-
-        setupBuildWithChainedColorTransform()
-        setupExternalDependency()
-
-        buildFile("consumer/build.gradle", """
-            class ShowFileCollectionWithoutDependencies extends DefaultTask {
-                @Internal
-                final ConfigurableFileCollection files = project.objects.fileCollection()
-
-                ShowFileCollectionWithoutDependencies() {
-                    outputs.upToDateWhen { false }
-                }
-
-                @TaskAction
-                def go() {
-                    println "result = \${files.files.name}"
-                }
-            }
-        """)
-        buildFile("consumer/build.gradle", """
-            dependencies {
-                implementation project(":producer")
-            }
-        """)
-        buildFile("consumer/build.gradle", """
-            tasks.register("resolveWithoutDependencies", ShowFileCollectionWithoutDependencies) {
-                def view = configurations.resolver.incoming.artifactView {
-                    attributes.attribute(color, 'green')
-                }.files
-                files.from(view)
-                dependsOn(":producer:producer")
-            }
-        """)
-
-        when: "this test relies on undeclared artifact transforms - the files property is annotated with @Internal, not @InputFiles"
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run ":consumer:resolveWithoutDependencies"
-
-        then:
-        executedAndNotSkipped(":consumer:resolveWithoutDependencies")
-
-        outputContains("Task-only execution plan: [PlannedTask('Task :producer:producer', deps=[]), PlannedTask('Task :consumer:resolveWithoutDependencies', deps=[Task :producer:producer])]")
-
-        result.groupedOutput.task(":consumer:resolveWithoutDependencies")
-            .assertOutputContains("processing [producer.jar]")
-            .assertOutputContains("processing [producer.jar.red]")
-            .assertOutputContains("result = [producer.jar.red.green, test-4.2.jar]")
-
-        getPlannedNodes(0)
-        getExecutePlannedStepOperations(0).empty
     }
 
     def "planned transform steps from script plugin buildscript block are not captured"() {
