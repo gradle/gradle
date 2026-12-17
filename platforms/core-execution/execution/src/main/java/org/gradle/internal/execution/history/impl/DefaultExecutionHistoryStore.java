@@ -25,10 +25,10 @@ import org.gradle.cache.PersistentCache;
 import org.gradle.cache.internal.InMemoryCacheDecoratorFactory;
 import org.gradle.internal.execution.history.AfterExecutionState;
 import org.gradle.internal.execution.history.ExecutionHistoryStore;
+import org.gradle.internal.execution.history.InputValueHashes;
 import org.gradle.internal.execution.history.PreviousExecutionState;
 import org.gradle.internal.fingerprint.CurrentFileCollectionFingerprint;
 import org.gradle.internal.fingerprint.FileCollectionFingerprint;
-import org.gradle.internal.hash.Hashing;
 import org.gradle.internal.serialize.HashCodeSerializer;
 
 import java.util.Optional;
@@ -71,7 +71,7 @@ public class DefaultExecutionHistoryStore implements ExecutionHistoryStore {
             executionState.getCacheKey(),
             executionState.getImplementation(),
             executionState.getAdditionalImplementations(),
-            copyOfSorted(transformValues(executionState.getInputProperties(), Hashing::hashHashable)),
+            copyOfSorted(transformValues(executionState.getInputProperties(), InputValueHashes::hash)),
             prepareForSerialization(executionState.getInputFileProperties()),
             executionState.getOutputFilesProducedByWork(),
             executionState.isSuccessful()
