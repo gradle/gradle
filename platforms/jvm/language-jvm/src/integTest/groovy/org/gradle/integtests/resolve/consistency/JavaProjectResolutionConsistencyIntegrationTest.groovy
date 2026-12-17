@@ -23,9 +23,6 @@ class JavaProjectResolutionConsistencyIntegrationTest extends AbstractHttpDepend
     def resolve = new ResolveTestFixture(testDirectory)
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
         buildFile << """
             apply plugin: 'java-library' // not using plugins { ... } because of the injected test fixture
 

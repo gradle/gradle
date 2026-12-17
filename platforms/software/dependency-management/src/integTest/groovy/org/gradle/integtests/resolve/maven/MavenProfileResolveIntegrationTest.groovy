@@ -25,9 +25,6 @@ class MavenProfileResolveIntegrationTest extends AbstractHttpDependencyResolutio
     ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
 
     def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
         buildFile << """
              plugins {
                  id("jvm-ecosystem")

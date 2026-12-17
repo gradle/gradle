@@ -100,9 +100,6 @@ class RepositoryInteractionDependencyResolveIntegrationTest extends AbstractHttp
         }
 
         def conf = "conf"
-        settingsFile << """
-            rootProject.name = 'test'
-        """
         buildFile << """
             configurations {
                 $conf

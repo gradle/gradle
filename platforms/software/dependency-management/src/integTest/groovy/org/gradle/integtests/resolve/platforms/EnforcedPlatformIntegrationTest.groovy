@@ -23,12 +23,6 @@ class EnforcedPlatformIntegrationTest extends AbstractHttpDependencyResolutionTe
 
     def resolve = new ResolveTestFixture(testDirectory)
 
-    def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
-    }
-
     def "dependency substitution on a dependency enforced by a published platform should not cause an exception"() {
         settingsFile << """
             includeBuild 'jackson-core'

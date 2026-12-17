@@ -22,12 +22,6 @@ import spock.lang.Issue
 
 class JavaPlatformEcosystemIntegrationTest extends AbstractHttpDependencyResolutionTest {
 
-    def setup() {
-        settingsFile << """
-            rootProject.name = 'test'
-        """
-    }
-
     @Issue("https://github.com/gradle/gradle/issues/12728")
     def "the Java Platform plugin should apply the Java derivation strategy"() {
         def resolve = new ResolveTestFixture(testDirectory)
