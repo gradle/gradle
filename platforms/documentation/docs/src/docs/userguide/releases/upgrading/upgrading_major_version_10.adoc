@@ -76,7 +76,7 @@ Gradle 9 warns about this. See <<upgrading_version_9.adoc#module_identity_for_ro
 * A dependency on another project with the same `group` and `name` as the current project now resolves to that project, instead of the current project.
 * A dependency on the current project, such as `project(":")`, selects the project's component like any other project dependency.
 In the link:{javadocPath}/org/gradle/api/artifacts/result/ResolutionResult.html[`ResolutionResult`], that component is no longer the root component, and the root component no longer owns the variants of the project.
-* The root component of a `ResolutionResult` has a `RootComponentIdentifier`, and placeholder module coordinates (`unspecified:unspecified:unspecified`).
+* The root component of a `ResolutionResult` has a `RootComponentIdentifier`, and no module version. Its link:{javadocPath}/org/gradle/api/artifacts/result/ResolvedComponentResult.html#getModuleVersion()[`getModuleVersion()`] returns `null`.
 Code that expects the root to have a `ProjectComponentIdentifier`, or the project's module coordinates, must be updated.
 
 [[removed_apis_and_features_10]]
