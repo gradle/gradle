@@ -59,7 +59,7 @@ dependencies {
         expect:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(':', 'org.gradle:testproject:1.0') {
+            root {
                 module("org.gradle:test:1.45") {
                     module("org.gradle:other:preview-1")
                 }
@@ -109,7 +109,7 @@ dependencies {
         expect:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(':', 'org.gradle:testproject:1.0') {
+            root {
                 module("org.gradle:test:1.45") {
                     artifact(classifier: 'classifier')
                     module("org.gradle:other:preview-1")
@@ -164,7 +164,7 @@ dependencies {
         expect:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(':', 'org.gradle:testproject:1.0') {
+            root {
                 module("org.gradle:test:1.45") {
                     artifact(type: 'aar', classifier: 'classifier')
                     module("org.gradle:other:preview-1")
@@ -209,7 +209,7 @@ dependencies {
 
         then:
         resolve.expectGraph {
-            root(':', 'org.gradle:testproject:1.0') {
+            root {
                 module("org.gradle:test:1.45") {
                     artifact(classifier: 'classifier')
                 }
@@ -245,7 +245,7 @@ dependencies {
         expect:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module("org.gradle:test:1.45")
             }
         }

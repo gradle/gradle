@@ -1551,7 +1551,7 @@ Found the following transformation chains:
 
         then:
         resolve.expectGraph(":app") {
-            root(":app", "root:app:") {
+            root {
                 project(":lib", "root:lib:") {
                     artifact(name: "lib.jar", type: "txt")
                 }

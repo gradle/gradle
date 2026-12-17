@@ -65,7 +65,7 @@ class ForcingUsingStrictlyPlatformAlignmentTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:core:2.9.4", "org:core:2.7.9") {
                     byConstraint('belongs to platform org:platform:2.7.9')
                     forced()
@@ -315,7 +315,7 @@ include 'other'
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("com.amazonaws:aws-java-sdk-core:1.11.438") {
                     edge("org:cbor:2.6.7", "org:cbor:2.8.10") {
                         byConstraint("belongs to platform org:platform:2.8.11.1")
@@ -374,7 +374,7 @@ include 'other'
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("com.amazonaws:aws-java-sdk-core:1.11.438") {
                     module("org:cbor:2.6.7") {
                         byConstraint("belongs to platform org:platform:2.6.7.1")

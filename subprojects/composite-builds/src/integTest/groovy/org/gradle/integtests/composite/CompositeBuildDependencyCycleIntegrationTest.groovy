@@ -462,7 +462,7 @@ class CompositeBuildDependencyCycleIntegrationTest extends AbstractCompositeBuil
 
     void checkGraph(@DelegatesTo(ResolveTestFixture.NodeBuilder) Closure closure) {
         resolve.expectGraph(":") {
-            root(":", "org.test:buildA:1.0", closure)
+            root(closure)
         }
     }
 }

@@ -85,7 +85,7 @@ class DependencyResolveRulesPreferProjectModulesIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph(":Subproject_with_preferProjectModules") {
-            root(":Subproject_with_preferProjectModules", "test:Subproject_with_preferProjectModules:") {
+            root {
                 module("myorg:ModuleB:1.0") {
                     // Prefers project, regardless of version
                     edge("myorg:ModuleC:2.0", ":ModuleC", "myorg:ModuleC:1.0") {
@@ -103,7 +103,7 @@ class DependencyResolveRulesPreferProjectModulesIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph(":Subproject_without_preferProjectModules") {
-            root(":Subproject_without_preferProjectModules", "test:Subproject_without_preferProjectModules:") {
+            root {
                 project(":Subproject_with_preferProjectModules", "test:Subproject_with_preferProjectModules:") {
                     noArtifacts()
                     module("myorg:ModuleB:1.0") {
@@ -167,7 +167,7 @@ class DependencyResolveRulesPreferProjectModulesIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph(":ProjectA") {
-            root(":ProjectA", "test:ProjectA:") {
+            root {
                 module("myorg:ModuleB:1.0") {
                     module("myorg:ModuleC:2.0") {
                         byConflictResolution("between versions 1.0 and 2.0")
@@ -184,7 +184,7 @@ class DependencyResolveRulesPreferProjectModulesIntegrationTest extends Abstract
 
         then:
         resolve.expectGraph(":ProjectA") {
-            root(":ProjectA", "test:ProjectA:") {
+            root {
                 module("myorg:ModuleB:1.0") {
                     edge("myorg:ModuleC:2.0", ":ModuleC", "myorg:ModuleC:1.0") {
                         byConflictResolution("between versions 1.0 and 2.0")

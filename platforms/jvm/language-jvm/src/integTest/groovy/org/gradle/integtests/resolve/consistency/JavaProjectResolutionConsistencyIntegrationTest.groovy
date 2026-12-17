@@ -72,7 +72,7 @@ class JavaProjectResolutionConsistencyIntegrationTest extends AbstractHttpDepend
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0') {
                     byConsistentResolution('compileClasspath')
                     module("org:transitive:1.0") {
@@ -96,7 +96,7 @@ class JavaProjectResolutionConsistencyIntegrationTest extends AbstractHttpDepend
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0') {
                     byConsistentResolution('testCompileClasspath')
                     module("org:transitive:1.0")
@@ -152,7 +152,7 @@ class JavaProjectResolutionConsistencyIntegrationTest extends AbstractHttpDepend
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0') {
                     byConsistentResolution('runtimeClasspath')
                     edge("org:transitive:1.0", "org:transitive:1.1") {
@@ -200,7 +200,7 @@ class JavaProjectResolutionConsistencyIntegrationTest extends AbstractHttpDepend
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0') {
                     byConsistentResolution('customCompileClasspath')
                     module("org:transitive:1.0") {
@@ -271,7 +271,7 @@ class JavaProjectResolutionConsistencyIntegrationTest extends AbstractHttpDepend
 
         then:
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module('org:foo:1.0') {
                     byConsistentResolution("runtimeClasspath")
                 }

@@ -119,7 +119,7 @@ class VariantAttributesRulesIntegrationTest extends AbstractModuleDependencyReso
         succeeds 'checkDep'
         def expectedVariant = getExpectedSelectedVariant()
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleA:1.0:$expectedVariant") {
                     module("org.test:moduleB:1.0")
                 }
@@ -189,7 +189,7 @@ class VariantAttributesRulesIntegrationTest extends AbstractModuleDependencyReso
         succeeds 'checkDep'
         def expectedVariant = getExpectedSelectedVariant()
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleA:1.0:$expectedVariant") {
                     module("org.test:moduleB:1.0") {
                         String expectedTargetVariant
@@ -297,7 +297,7 @@ class VariantAttributesRulesIntegrationTest extends AbstractModuleDependencyReso
         succeeds 'checkDep'
         def expectedVariant = getExpectedSelectedVariant()
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleA:1.0:$expectedVariant") {
                     module("org.test:moduleB:1.0") {
                         if (GradleMetadataResolveRunner.isGradleMetadataPublished()) {
@@ -357,7 +357,7 @@ class VariantAttributesRulesIntegrationTest extends AbstractModuleDependencyReso
         succeeds 'checkDep'
         def expectedVariant = getExpectedSelectedVariant()
         resolve.expectGraph {
-            root(':', ':test:') {
+            root {
                 module("org.test:moduleA:1.0:$expectedVariant") {
                     module("org.test:moduleB:1.0")
                 }
@@ -434,7 +434,7 @@ class VariantAttributesRulesIntegrationTest extends AbstractModuleDependencyReso
 
             def expectedVariant = getExpectedSelectedVariant()
             resolve.expectGraph {
-                root(':', ':test:') {
+                root {
                     module("org.test:moduleA:1.0:$expectedVariant") {
                         module("org.test:moduleB:1.0") {
                             artifact(classifier: (selectedVariant - 'custom').toLowerCase())
@@ -518,7 +518,7 @@ class VariantAttributesRulesIntegrationTest extends AbstractModuleDependencyReso
         then:
         run ':checkDeps'
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.test:module:1.0:customVariant2')
             }
         }
@@ -584,7 +584,7 @@ class VariantAttributesRulesIntegrationTest extends AbstractModuleDependencyReso
         then:
         run ':checkDeps'
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org.test:module:1.0:customVariant2')
             }
         }
