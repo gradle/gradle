@@ -208,7 +208,7 @@ class ForcedModulesIntegrationTest extends AbstractIntegrationSpec {
         expect:
         succeeds(":tool:checkDeps")
         resolve.expectGraph(":tool") {
-            root(":tool", "org.foo.unittests:tool:1.0") {
+            root {
                 project(":api", "org.foo.unittests:api:1.0") {
                     edge("org:foo:1.4.4", "org:foo:1.5.5") {
                         forced()

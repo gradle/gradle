@@ -25,12 +25,6 @@ import org.gradle.test.preconditions.TestEnvironmentPreconditions
 class MavenRealProjectsDependencyResolveIntegrationTest extends AbstractDependencyResolutionTest {
     def resolve = new ResolveTestFixture(testDirectory)
 
-    def setup() {
-        settingsFile << """
-            rootProject.name = 'testproject'
-        """
-    }
-
     @Requires(TestEnvironmentPreconditions.Online)
     def "resolves dependencies on real projects"() {
         // Real but ancient projects
@@ -62,7 +56,7 @@ class MavenRealProjectsDependencyResolveIntegrationTest extends AbstractDependen
         expect:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(':', ':testproject:') {
+            root {
                 module('ch.qos.logback:logback-classic:0.9.30') {
                     module('ch.qos.logback:logback-core:0.9.30')
                     module('org.slf4j:slf4j-api:1.6.2')

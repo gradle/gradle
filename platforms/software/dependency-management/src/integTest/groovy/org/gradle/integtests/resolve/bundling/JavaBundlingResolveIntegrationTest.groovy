@@ -83,7 +83,7 @@ class JavaBundlingResolveIntegrationTest extends AbstractModuleDependencyResolve
         then:
         String status = defaultStatus()
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:producer:1.0') {
                     variant('api', [
                             'org.gradle.dependency.bundling': 'external',
@@ -160,7 +160,7 @@ class JavaBundlingResolveIntegrationTest extends AbstractModuleDependencyResolve
         } else {
             String status = defaultStatus()
             resolve.expectGraph {
-                root(":", ":test:") {
+                root {
                     module('org:producer:1.0') {
                         variant('fatApi', [
                                 'org.gradle.dependency.bundling': selected,

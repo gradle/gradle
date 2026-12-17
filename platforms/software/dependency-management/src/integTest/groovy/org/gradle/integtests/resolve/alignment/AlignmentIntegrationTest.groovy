@@ -50,7 +50,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xml:1.0", "org:xml:1.1") {
                     byConstraint("belongs to platform org:platform:1.1")
                     byConflictResolution("between versions 1.1 and 1.0")
@@ -102,7 +102,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xml:1.0", "org:xml:1.1") {
                     byConstraint("belongs to platform org:platform:1.1")
                     byConflictResolution("between versions 1.1 and 1.0")
@@ -154,7 +154,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xml:1.0", "org:xml:1.1") {
                     byConstraint("belongs to platform org:platform:1.1")
                     byConflictResolution("between versions 1.1 and 1.0")
@@ -199,7 +199,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:xml:1.0") {
                     byConstraint("belongs to platform org:platform:1.1")
                     edge('org:core:1.0', 'org:core:1.1') {
@@ -243,7 +243,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xml:1.0", "org:xml:1.1") {
                     byConstraint("belongs to platform org:platform:1.1")
                     byConflictResolution("between versions 1.1 and 1.0")
@@ -298,7 +298,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:core:2.9.4') {
                     byConstraint("belongs to platform org:platform:2.9.4.1")
                     byConflictResolution("between versions 2.9.4 and 2.7.9")
@@ -358,7 +358,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:core:2.9.4') {
                     byConstraint("belongs to platform org:platform:2.9.4.1")
                     byConflictResolution("between versions 2.9.4 and 2.7.9")
@@ -461,7 +461,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:core:2.9.4') {
                     byConstraint()
                     byConflictResolution("between versions 2.9.4 and 2.7.9")
@@ -534,7 +534,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xml:1.0", "org:xml:1.1") {
                     byConstraint("belongs to platform org:platform:1.1")
                     byConflictResolution("between versions 1.1 and 1.0")
@@ -601,7 +601,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:xml:1.0') {
                     byConstraint("belongs to platform org:platform:1.0")
                     module('org:core:1.0') {
@@ -672,7 +672,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xml:1.0", "org:xml:1.0") {
                     byConstraint("belongs to platform org:platform:1.1")
                     edge('org:core:1.0', 'org:core:1.1') {
@@ -718,7 +718,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xml:1.0", "org:xml:1.1") {
                     byConstraint("belongs to platform org:platform:1.1")
                     byConstraint("belongs to platform org:platform2:1.1")
@@ -811,7 +811,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.apache.groovy:xml:2.4", "org.apache.groovy:xml:2.5") {
                     byConstraint()
                     byConflictResolution("between versions 2.5 and 2.4")
@@ -915,7 +915,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org.apache.groovy:xml:2.4", "org.apache.groovy:xml:2.5") {
                     byConstraint("belongs to platform org.apache.groovy:platform:2.5")
                     byConflictResolution("between versions 2.5 and 2.4")
@@ -979,7 +979,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xml:1.0", "org:xml:1.1") {
                     byConstraint("belongs to platform org:platform:1.1")
                     byConflictResolution("between versions 1.1 and 1.0")
@@ -1001,7 +1001,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then: "no network requests are issued"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:xml:1.0", "org:xml:1.1") {
                     byConstraint("belongs to platform org:platform:1.1")
                     byConflictResolution("between versions 1.1 and 1.0")
@@ -1113,7 +1113,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:core:2.9.4') {
                     byConstraint()
                     byConflictResolution("between versions 2.9.4 and 2.7.9")
@@ -1152,7 +1152,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then: "no more network requests should be issued"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module('org:core:2.9.4') {
                     byConstraint()
                     byConflictResolution("between versions 2.9.4 and 2.7.9")
@@ -1216,7 +1216,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:member2:1.1") {
                     byConstraint("belongs to platform org:platform:1.1")
                     module("org:member1:1.1") {
@@ -1257,7 +1257,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 edge("org:foo:1.0", "org:foo:1.1") {
                     byConflictResolution("between versions 1.1 and 1.0")
                     byConstraint("belongs to platform org:platform:1.1")
@@ -1304,7 +1304,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("start:start:1.0") {
                     edge("org:foo:1.0", "org:foo:1.1") {
                         byConstraint("belongs to platform org:platform:1.1")
@@ -1392,7 +1392,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("start:start:1.0") {
                     edge("org:foo:1.2", "org:foo:1.5") {
                         byConstraint("belongs to platform org:platform:1.5")
@@ -1558,7 +1558,7 @@ class AlignmentIntegrationTest extends AbstractAlignmentSpec {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org:a:1.0") {
                     edge('proto:java:1.0', "nebula:java:2.0")
                     module('proto:java-util:1.0') {

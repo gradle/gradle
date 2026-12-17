@@ -50,7 +50,7 @@ class DynamicVersionsReadOnlyCacheDependencyResolutionTest extends AbstractReadO
 
         then:
         resolve.expectGraph {
-            root(':', 'org.gradle:ro-test:20') {
+            root {
                 edge('org.module:core:+', 'org.module:core:1.1')
             }
         }

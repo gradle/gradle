@@ -84,8 +84,6 @@ repositories {
             .expectNoMetadataFiles()
             .createVerifyTaskForProjectComponentIdentifier()
 
-        module.pom.expectGet()
-
         then:
         checkArtifactsResolvedAndCached()
     }

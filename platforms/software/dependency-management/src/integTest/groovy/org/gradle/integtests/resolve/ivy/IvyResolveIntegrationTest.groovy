@@ -65,9 +65,8 @@ class IvyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
 
         then:
         resolve.expectGraph {
-            root(":", "org.gradle:test:1.0") {
+            root {
                 module("org.gradle:test:1.45") {
-                    byConflictResolution("between versions 1.45 and 1.0")
                     artifact()
                     artifact(classifier: "classifier")
                     artifact(name: "test-extra")
@@ -118,7 +117,7 @@ class IvyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45")
             }
         }
@@ -129,7 +128,7 @@ class IvyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45")
             }
         }
@@ -166,7 +165,7 @@ class IvyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
         expect:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45") {
                     artifact(classifier: "classifier")
                     module("org.gradle:other:preview-1")
@@ -205,7 +204,7 @@ class IvyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
         expect:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45") {
                     artifact(classifier: "classifier")
                 }
@@ -255,7 +254,7 @@ class IvyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
         then:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45") {
                     artifact(name: "test-extra")
                     module("org.gradle:other:preview-1")
@@ -308,7 +307,7 @@ class IvyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
         then:
         succeeds "checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45") {
                     artifact(name: "my-test-artifact")
                 }
@@ -351,7 +350,7 @@ class IvyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45") {
                     module("org.gradle:other:preview-1") // no dependencies
                 }
@@ -363,7 +362,7 @@ class IvyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
 
         then:
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("org.gradle:test:1.45") {
                     module("org.gradle:other:preview-1") {
                         module("org.gradle:other2:7")
@@ -427,7 +426,7 @@ class IvyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
 
         then:
         resolve.expectGraph {
-            root(":", "com.acme:test:1.9") {
+            root {
                 edge('org:foo', 'org:foo:1.0') {
                     variant('alice')
                     byConstraint()

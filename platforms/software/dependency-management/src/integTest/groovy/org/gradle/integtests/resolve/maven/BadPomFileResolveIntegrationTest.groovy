@@ -24,12 +24,6 @@ class BadPomFileResolveIntegrationTest extends AbstractHttpDependencyResolutionT
     final resolve = new ResolveTestFixture(testDirectory)
     final failedResolve = new ResolveFailureTestFixture(buildFile, "compile")
 
-    def setup() {
-        settingsFile """
-            rootProject.name = 'test'
-        """
-    }
-
     @Issue("https://issues.gradle.org/browse/GRADLE-1005")
     def "can handle self referencing dependency"() {
         given:
@@ -50,7 +44,7 @@ class BadPomFileResolveIntegrationTest extends AbstractHttpDependencyResolutionT
         expect:
         succeeds ":checkDeps"
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:artifact:1.0")
             }
         }
@@ -252,7 +246,7 @@ dependencies {
         then:
         succeeds("checkDeps")
         resolve.expectGraph {
-            root(":", ":test:") {
+            root {
                 module("group:projectA:1.2") {
                     artifact(fileName: "projectA-1.2.jar", type: "jar")
                 }

@@ -20,6 +20,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
+import org.gradle.api.artifacts.component.RootComponentIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.internal.artifacts.DefaultModuleVersionIdentifier;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.ComponentResolutionState;
@@ -79,7 +80,6 @@ public class ComponentState implements ComponentResolutionState, DependencyGraph
     private DependencyGraphBuilder.VisitState visitState = DependencyGraphBuilder.VisitState.NotSeen;
 
     private boolean rejected;
-    private boolean root;
 
     ComponentState(long resultId, ModuleResolveState module, String version, ComponentIdentifier componentIdentifier, ComponentMetaDataResolver resolver) {
         this.resultId = resultId;
@@ -259,7 +259,7 @@ public class ComponentState implements ComponentResolutionState, DependencyGraph
     }
 
     private ComponentSelectionReasonInternal computeReason() {
-        if (root) {
+        if (componentIdentifier instanceof RootComponentIdentifier) {
             return ComponentSelectionReasons.root();
         }
 
@@ -285,14 +285,6 @@ public class ComponentState implements ComponentResolutionState, DependencyGraph
     @Override
     public void addCause(ComponentSelectionDescriptorInternal componentSelectionDescriptor) {
         selectionCauses.add(componentSelectionDescriptor);
-    }
-
-    public void setRoot() {
-        this.root = true;
-    }
-
-    public boolean isRoot() {
-        return root;
     }
 
     @Override

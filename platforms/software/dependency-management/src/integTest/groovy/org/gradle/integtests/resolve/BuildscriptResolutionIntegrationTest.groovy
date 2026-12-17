@@ -160,16 +160,14 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
         failure.assertHasCause("Script classpath dependencies must reside in a separate build from the script itself.")
     }
 
-    def "project buildscript classpath configuration has unspecified identity"() {
+    def "project buildscript classpath configuration has no module identity"() {
         buildFile << """
             task resolve {
                 def rootComponent = buildscript.configurations.classpath.incoming.resolutionResult.rootComponent
                 doLast {
                     def root = rootComponent.get()
-                    assert root.moduleVersion.group == "unspecified"
-                    assert root.moduleVersion.name == "unspecified"
-                    assert root.moduleVersion.version == "unspecified"
                     assert root.id instanceof RootComponentIdentifier
+                    assert root.moduleVersion == null
                 }
             }
         """
@@ -178,28 +176,24 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
         succeeds("resolve")
     }
 
-    def "settings buildscript classpath configuration has unspecified identity"() {
+    def "settings buildscript classpath configuration has no module identity"() {
         settingsFile << """
             def rootComponent = buildscript.configurations.classpath.incoming.resolutionResult.rootComponent
             def root = rootComponent.get()
-            assert root.moduleVersion.group == "unspecified"
-            assert root.moduleVersion.name == "unspecified"
-            assert root.moduleVersion.version == "unspecified"
             assert root.id instanceof RootComponentIdentifier
+            assert root.moduleVersion == null
         """
 
         expect:
         succeeds("help")
     }
 
-    def "init buildscript classpath configuration has unspecified identity"() {
+    def "init buildscript classpath configuration has no module identity"() {
         initScriptFile << """
             def rootComponent = buildscript.configurations.classpath.incoming.resolutionResult.rootComponent
             def root = rootComponent.get()
-            assert root.moduleVersion.group == "unspecified"
-            assert root.moduleVersion.name == "unspecified"
-            assert root.moduleVersion.version == "unspecified"
             assert root.id instanceof RootComponentIdentifier
+            assert root.moduleVersion == null
         """
 
         when:
@@ -209,14 +203,12 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
         succeeds("help")
     }
 
-    def "standalone buildscript classpath configuration has unspecified identity"() {
+    def "standalone buildscript classpath configuration has no module identity"() {
         file("foo.gradle") << """
             def rootComponent = buildscript.configurations.classpath.incoming.resolutionResult.rootComponent
             def root = rootComponent.get()
-            assert root.moduleVersion.group == "unspecified"
-            assert root.moduleVersion.name == "unspecified"
-            assert root.moduleVersion.version == "unspecified"
             assert root.id instanceof RootComponentIdentifier
+            assert root.moduleVersion == null
         """
 
         buildFile << """
@@ -440,11 +432,7 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
         succeeds("help")
     }
 
-    @ToBeImplemented("See #30320, the final solution might be different and require this test to be updated")
-    // This is not necessarily desired behavior, or important behavior at all.
-    // The detached configuration is _not_ the project. It should not claim to be the project.
-    // Ideally, this configuration would have an unspecified identity, similar to init, settings, and standalone scripts.
-    def "project buildscripts detached configurations are identified as detached from root project's identity"() {
+    def "project buildscripts detached configurations have no module identity"() {
         mavenRepo.module("org", "foo").publish()
         buildFile << """
             buildscript {
@@ -460,23 +448,17 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
                 ).incoming.resolutionResult.rootComponent
                 doLast {
                     def root = rootComponent.get()
-                    assert root.moduleVersion.group == "foo"
-                    assert root.moduleVersion.name == "root-detachedConfiguration1"
-                    assert root.moduleVersion.version == "1.0"
-                    assert root.id instanceof ModuleComponentIdentifier
-                    assert root.id.group == "foo"
-                    assert root.id.module == "root-detachedConfiguration1"
-                    assert root.id.version == "1.0"
+                    assert root.id instanceof RootComponentIdentifier
+                    assert root.moduleVersion == null
                 }
             }
         """
 
         expect:
-        fails("resolve")
+        succeeds("resolve")
     }
 
-    @ToBeImplemented("See #30320, the final solution might be different and require this test to be updated")
-    def "settings buildscripts detached configurations have unspecified identity"() {
+    def "settings buildscripts detached configurations have no module identity"() {
         mavenRepo.module("org", "foo").publish()
         settingsFile << """
             buildscript {
@@ -486,21 +468,15 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
                 buildscript.dependencies.create("org:foo:1.0")
             ).incoming.resolutionResult.rootComponent
             def root = rootComponent.get()
-            assert root.moduleVersion.group == "unspecified"
-            assert root.moduleVersion.name == "unspecified-detachedConfiguration1"
-            assert root.moduleVersion.version == "unspecified"
-            assert root.id instanceof ModuleComponentIdentifier
-            assert root.id.module == "unspecified-detachedConfiguration1"
-            assert root.id.group == "unspecified"
-            assert root.id.version == "unspecified"
+            assert root.id instanceof RootComponentIdentifier
+            assert root.moduleVersion == null
         """
 
         expect:
-        fails("help")
+        succeeds("help")
     }
 
-    @ToBeImplemented("See #30320, the final solution might be different and require this test to be updated")
-    def "init buildscripts detached configurations have unspecified identity"() {
+    def "init buildscripts detached configurations have no module identity"() {
         mavenRepo.module("org", "foo").publish()
         initScriptFile << """
             buildscript {
@@ -510,24 +486,18 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
                 buildscript.dependencies.create("org:foo:1.0")
             ).incoming.resolutionResult.rootComponent
             def root = rootComponent.get()
-            assert root.moduleVersion.group == "unspecified"
-            assert root.moduleVersion.name == "unspecified-detachedConfiguration1"
-            assert root.moduleVersion.version == "unspecified"
-            assert root.id instanceof ModuleComponentIdentifier
-            assert root.id.module == "unspecified-detachedConfiguration1"
-            assert root.id.group == "unspecified"
-            assert root.id.version == "unspecified"
+            assert root.id instanceof RootComponentIdentifier
+            assert root.moduleVersion == null
         """
 
         when:
         executer.usingInitScript(initScriptFile)
 
         then:
-        fails("help")
+        succeeds("help")
     }
 
-    @ToBeImplemented("See #30320, the final solution might be different and require this test to be updated")
-    def "standalone buildscripts detached configurations have unspecified identity"() {
+    def "standalone buildscripts detached configurations have no module identity"() {
         mavenRepo.module("org", "foo").publish()
         file("foo.gradle") << """
             buildscript {
@@ -537,13 +507,8 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
                 buildscript.dependencies.create("org:foo:1.0")
             ).incoming.resolutionResult.rootComponent
             def root = rootComponent.get()
-            assert root.moduleVersion.group == "unspecified"
-            assert root.moduleVersion.name == "unspecified-detachedConfiguration1"
-            assert root.moduleVersion.version == "unspecified"
-            assert root.id instanceof ModuleComponentIdentifier
-            assert root.id.module == "unspecified-detachedConfiguration1"
-            assert root.id.group == "unspecified"
-            assert root.id.version == "unspecified"
+            assert root.id instanceof RootComponentIdentifier
+            assert root.moduleVersion == null
         """
 
         buildFile << """
@@ -551,7 +516,7 @@ class BuildscriptResolutionIntegrationTest extends AbstractIntegrationSpec {
         """
 
         expect:
-        fails("help")
+        succeeds("help")
     }
 
     def "project buildscripts support detached configurations for resolving local dependencies"() {
