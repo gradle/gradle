@@ -139,7 +139,7 @@ class XdlGradlePluginSpec : FunSpec({
         val foo = gradlePlugin.plugins.getByName("com.example.foo")
         foo.id shouldBe "com.example.foo"
         // The class of the carrier, named by `CarrierNaming`.
-        foo.implementationClass shouldBe "xdl.generated.plugins.ComExampleFooPlugin"
+        foo.implementationClass shouldBe "com.example.foo.xdl.FooPlugin"
         foo.displayName shouldBe "Foo"
     }
 

@@ -70,8 +70,6 @@ object CodegenFiles {
      *
      * @throws RuntimeException when a schema or a plugin descriptor has an error, with the message of its
      *   [CodegenException] and that exception as its cause.
-     * @throws IllegalStateException when two plugin descriptors under [schemasDir] have ids that map to one carrier
-     *   class.
      * @throws java.io.IOException when a file cannot be read or written, such as a file of [importedSchemaRoots] or of
      *   [dependencyClasspath] that is not a readable jar.
      */

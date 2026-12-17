@@ -261,12 +261,12 @@
     },
     {
       "id": 24,
-      "prompt": "My plugin schema declares `package xdl.generated.plugins` with a `record MyPlugin { ... }` in it, and my plugin id is 'my'. Codegen says the facade for 'MyPlugin' would be written where a generated plugin carrier already is. Why does that package matter?",
-      "expected_output": "xdl.generated.plugins is where codegen writes the generated Plugin<Settings> CARRIER for each '<plugin-id>.xdl' descriptor — the class that ships your reaction bindings, defaults and presets. A carrier's name comes from the plugin id, which the descriptor's filename fixes, so the carrier cannot be renamed out of the way; your record can. The reservation is on the PATH, not the package: codegen refuses only the declaration whose facade would land on the same file, so other types in that package still generate. Declare 'MyPlugin' in another package (your own plugin's package is the natural home). This is a hard error rather than a silent overwrite on purpose — the two outputs used to be merged with the carrier last, so the facade simply vanished while the build still counted it, and nothing said so.",
+      "prompt": "My plugin schema declares `package my.xdl` with a `record MyPlugin { ... }` in it, and my plugin id is 'my'. Codegen says the facade for 'MyPlugin' would be written where a generated plugin carrier already is. Why does that path matter?",
+      "expected_output": "Codegen writes the generated Plugin<Settings> CARRIER for each '<plugin-id>.xdl' descriptor to a package derived from the plugin id plus an 'xdl' marker segment, named after the id's last segment PascalCased + 'Plugin' — so id 'my' puts the carrier at my.xdl.MyPlugin, exactly the path your record would take. A carrier's name is a function of the plugin id, which the descriptor's filename fixes, so the carrier cannot be renamed out of the way; your record can. The reservation is on the PATH, not the whole package: codegen refuses only the declaration whose facade would land on the carrier's file, so other types in my.xdl still generate. Rename your record, or move it out of the derived carrier package (your own plugin's package is the natural home). This is a hard error rather than a silent overwrite on purpose — the two outputs used to be merged with the carrier last, so the facade simply vanished while the build still counted it, and nothing said so.",
       "expectations": [
-        "It identifies xdl.generated.plugins as the package codegen writes each plugin's generated carrier into",
-        "It says the carrier's name is the plugin id's (fixed by the descriptor filename) so the carrier cannot move — the schema type must",
-        "The fix is to declare the type in another package",
+        "It identifies the carrier path as <plugin-id>.xdl.<LastSegment>Plugin (the id-derived package plus an 'xdl' marker, class named after the id's last segment), so id 'my' gives my.xdl.MyPlugin",
+        "It says the carrier's name is a function of the plugin id (fixed by the descriptor filename) so the carrier cannot move — the schema type must",
+        "The fix is to rename the type or declare it in another package",
         "It notes the reservation is on the specific output path, so unrelated types in that package still generate"
       ]
     },

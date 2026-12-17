@@ -28,7 +28,8 @@ build's configuration time and feeds Gradle's `gradlePlugin` extension — so yo
 metadata once, here, not again in `build.gradle[.kts]`.
 
 - With **no `implementationClass`**, codegen registers a **generated carrier**
-  (`xdl.generated.plugins.<CamelId>Plugin`) as the plugin's entry point.
+  (`<your-plugin-id>.xdl.<LastSegment>Plugin`, e.g. `com.example.greeting` →
+  `com.example.greeting.xdl.GreetingPlugin`) as the plugin's entry point.
 - With an `implementationClass`, **your** class is the entry point, and **it must apply the generated
   carrier** — roles 2 and 3 both ride that carrier (the trap below).
 
@@ -70,7 +71,7 @@ per entry **on the generated carrier**. The full rules, and the `implementationC
   descriptor `reactions` list binds them. This is the low-ceremony path.
 - **Custom `implementationClass`** → your class is applied, not the generated carrier, so the
   descriptor list **alone won't fire the reactions**. **Have your class apply the generated carrier**
-  (`xdl.generated.plugins.<CamelId>Plugin`) — that is what the field's contract requires, and
+  (`<your-plugin-id>.xdl.<LastSegment>Plugin`) — that is what the field's contract requires, and
   the only fix that also preserves the `defaults`/`presets` this descriptor ships: they ride the
   carrier's `@PluginDefaults`, which the consuming build reads only from *applied* carriers.
   Self-annotating `@BindReaction` on your class fires the reactions but **silently drops** those

@@ -248,7 +248,7 @@ object PresetsFixture {
             importedSchemas = BootstrapSchemas.all() + NamedSchema("javalib.xdls", SCHEMA),
             configs = mapOf(documentName to descriptorSource),
         )
-        val carrier = output.javaFiles.entries.single { (path, _) -> path.startsWith("xdl/generated/plugins/") }
+        val carrier = output.javaFiles.entries.single { (path, _) -> path.substringBeforeLast('/').endsWith("/xdl") }
         val fqn = carrier.key.removeSuffix(".java").replace('/', '.')
 
         val classes = FixtureRepo.compile(
