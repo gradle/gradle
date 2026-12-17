@@ -20,7 +20,6 @@ import org.gradle.nativeplatform.fixtures.RequiresInstalledToolChain
 import org.gradle.nativeplatform.fixtures.ToolChainRequirement
 import org.gradle.nativeplatform.fixtures.app.SwiftAppWithLibraries
 import org.gradle.nativeplatform.fixtures.app.SwiftLib
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class SwiftPackageManagerSwiftBuildExportIntegrationTest extends AbstractSwiftPackageManagerExportIntegrationTest {
 
@@ -68,32 +67,37 @@ let package = Package(
         swiftPmBuildSucceeds()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "produces manifest for multi-project Swift build"() {
         given:
-        createDirs("hello", "log")
-        settingsFile << "include 'hello', 'log'"
-        buildFile << """
+        settingsFile """
+            include 'hello', 'log'
+        """
+        buildFile """
             plugins {
                 id 'swiftpm-export'
                 id 'swift-application'
-            }
-            subprojects {
-                apply plugin: 'swift-library'
             }
             application {
                 dependencies {
                     implementation project(':hello')
                 }
             }
-            project(':hello') {
-                library {
-                    dependencies {
-                        implementation project(':log')
-                    }
+        """
+        buildFile "hello/build.gradle", """
+            plugins {
+                id 'swift-library'
+            }
+            library {
+                dependencies {
+                    implementation project(':log')
                 }
             }
-"""
+        """
+        buildFile "log/build.gradle", """
+            plugins {
+                id 'swift-library'
+            }
+        """
         def app = new SwiftAppWithLibraries()
         app.application.writeToProject(testDirectory)
         app.library.writeToProject(file("hello"))
@@ -242,38 +246,41 @@ let package = Package(
         swiftPmBuildSucceeds()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "Swift Package Manager export uses allprojects")
     def "honors customizations to Swift module name"() {
         given:
-        createDirs("lib1", "lib2")
-        settingsFile << "include 'lib1', 'lib2'"
-        buildFile << """
+        settingsFile """
+            include 'lib1', 'lib2'
+        """
+        buildFile """
             plugins {
                 id 'swiftpm-export'
                 id 'swift-application'
-            }
-            subprojects {
-                apply plugin: 'swift-library'
             }
             application {
                 dependencies {
                     implementation project(':lib1')
                 }
             }
-            project(':lib1') {
-                library {
-                    module = 'Hello'
-                    dependencies {
-                        implementation project(':lib2')
-                    }
+        """
+        buildFile "lib1/build.gradle", """
+            plugins {
+                id 'swift-library'
+            }
+            library {
+                module = 'Hello'
+                dependencies {
+                    implementation project(':lib2')
                 }
             }
-            project(':lib2') {
-                library {
-                    module = 'Log'
-                }
+        """
+        buildFile "lib2/build.gradle", """
+            plugins {
+                id 'swift-library'
             }
-"""
+            library {
+                module = 'Log'
+            }
+        """
         def app = new SwiftAppWithLibraries()
         app.application.writeToProject(testDirectory)
         app.library.writeToProject(file("lib1"))
