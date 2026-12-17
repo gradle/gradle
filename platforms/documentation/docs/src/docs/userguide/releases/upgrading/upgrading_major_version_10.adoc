@@ -545,3 +545,10 @@ If a catalog you import has a plugin that references a version with other constr
 If the plugin declares its version inline, the catalog's publisher has to fix it.
 
 See <<how_to_fix_version_catalog_problems.adoc#unsupported_plugin_version_notation,Fixing Unsupported Plugin Version Notations>> for more details.
+
+[[removal_of_wrapper_get_available_distribution_types]]
+=== Removal of `Wrapper.getAvailableDistributionTypes()`
+
+Gradle 10.0.0 removes the `getAvailableDistributionTypes()` method from the link:{javadocPath}/org/gradle/api/tasks/wrapper/Wrapper.html[`Wrapper`] task, which was <<upgrading_version_9.adoc#deprecated_wrapper_get_available_distribution_types,deprecated in Gradle 9.3.0>>.
+
+Use link:{javadocPath}/org/gradle/api/tasks/wrapper/Wrapper.DistributionType.html#values()[`Wrapper.DistributionType.values()`] instead.

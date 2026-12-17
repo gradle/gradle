@@ -849,6 +849,14 @@
             ]
         },
         {
+            "type": "org.gradle.api.tasks.wrapper.Wrapper",
+            "member": "Method org.gradle.api.tasks.wrapper.Wrapper.getAvailableDistributionTypes()",
+            "acceptation": "Removed deprecated method (deprecated in 9.3, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.jvm.application.tasks.CreateStartScripts",
             "member": "Method org.gradle.jvm.application.tasks.CreateStartScripts.getExitEnvironmentVar()",
             "acceptation": "Removed deprecated method (deprecated in 9.5, removed in 10.0)",
