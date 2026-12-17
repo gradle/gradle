@@ -36,14 +36,10 @@ import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionS
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionSelectorScheme;
 import org.gradle.api.internal.artifacts.ivyservice.projectmodule.ProjectDependencyPublicationResolver;
 import org.gradle.api.internal.artifacts.ivyservice.projectmodule.ProjectPublicationRegistry;
-import org.gradle.api.internal.artifacts.ivyservice.projectmodule.ProjectPublicationRegistry.PublicationForProject;
-import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.project.ProjectOrderingUtil;
 import org.gradle.api.internal.project.ProjectState;
-import org.gradle.api.internal.project.ProjectStateRegistry;
 import org.gradle.api.provider.Provider;
-import org.gradle.internal.build.BuildIdentity;
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector;
 import org.gradle.language.cpp.CppApplication;
 import org.gradle.language.cpp.CppLibrary;
@@ -74,7 +70,6 @@ import javax.inject.Inject;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -88,10 +83,6 @@ import java.util.concurrent.Callable;
  * @since 4.6
  */
 public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project> {
-    private static final Comparator<PublicationForProject<NativeProjectPublication>> PROJECT_THEN_COMPONENT_TYPE_ORDER =
-        Comparator.<PublicationForProject<NativeProjectPublication>, ProjectIdentity>comparing(PublicationForProject::getProducingProjectId, ProjectOrderingUtil::compare)
-            .thenComparingInt(publication -> componentTypeOrder(publication.getPublication().getNativeComponent()));
-
     private final VcsResolver vcsResolver;
     private final VersionSelectorScheme versionSelectorScheme;
     private final ProjectDependencyPublicationResolver publicationResolver;
@@ -153,20 +144,22 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
             List<DefaultTarget> targets = new ArrayList<DefaultTarget>();
             List<Dependency> dependencies = new ArrayList<Dependency>();
             SwiftVersion swiftLanguageVersion = null;
-            ProjectStateRegistry projectStateRegistry = ((ProjectInternal) project).getServices().get(ProjectStateRegistry.class);
-            for (PublicationForProject<NativeProjectPublication> publicationForProject : nativePublicationsInProjectOrder()) {
-                // The other project may store its configuration cache state in parallel, so read its component holding its lock
-                ProjectState producingProject = projectStateRegistry.stateFor(publicationForProject.getProducingProjectId().getBuildTreePath());
-                ExportedComponent exported = producingProject.fromMutableState(p -> addComponent(publicationForProject, products, targets, dependencies));
-                if (exported == null) {
-                    continue;
+            ProjectInternal projectInternal = (ProjectInternal) project;
+            ProjectPublicationRegistry publicationRegistry = projectInternal.getServices().get(ProjectPublicationRegistry.class);
+            for (ProjectState producingProject : ProjectOrderingUtil.orderedAllProjectsOf(projectInternal.getOwner())) {
+                for (NativeProjectPublication publication : publicationRegistry.getPublicationsForProject(NativeProjectPublication.class, producingProject.getIdentityPath())) {
+                    // The other project may store its configuration cache state in parallel, so read its component holding its lock
+                    ExportedComponent exported = producingProject.fromMutableState(p -> addComponent(publication, producingProject, products, targets, dependencies));
+                    if (exported == null) {
+                        continue;
+                    }
+                    // Resolving a project dependency takes the lock of the dependency project, releasing the lock of the producing project, so do it after the read
+                    for (Path projectDependency : exported.projectDependencies) {
+                        SwiftPmTarget identifier = publicationResolver.resolveComponent(SwiftPmTarget.class, projectDependency);
+                        exported.target.getRequiredTargets().add(identifier.getTargetName());
+                    }
+                    swiftLanguageVersion = max(swiftLanguageVersion, exported.swiftLanguageVersion);
                 }
-                // Resolving a project dependency takes the lock of the dependency project, releasing the lock of the producing project, so do it after the read
-                for (Path projectDependency : exported.projectDependencies) {
-                    SwiftPmTarget identifier = publicationResolver.resolveComponent(SwiftPmTarget.class, projectDependency);
-                    exported.target.getRequiredTargets().add(identifier.getTargetName());
-                }
-                swiftLanguageVersion = max(swiftLanguageVersion, exported.swiftLanguageVersion);
             }
             return new DefaultPackage(products, targets, dependencies, swiftLanguageVersion);
         }
@@ -177,13 +170,12 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
          * @return the component, or null if it is of a type that can't be exported
          */
         @Nullable
-        private ExportedComponent addComponent(PublicationForProject<NativeProjectPublication> publicationForProject, Set<AbstractProduct> products, List<DefaultTarget> targets, List<Dependency> dependencies) {
+        private ExportedComponent addComponent(NativeProjectPublication publication, ProjectState producingProject, Set<AbstractProduct> products, List<DefaultTarget> targets, List<Dependency> dependencies) {
             SwiftVersion swiftLanguageVersion = null;
             DefaultTarget target;
             List<Path> projectDependencies;
-            NativeProjectPublication publication = publicationForProject.getPublication();
-            String projectName = publicationForProject.getProducingProjectId().getProjectName();
-            File projectDir = publication.getProjectDir();
+            String projectName = producingProject.getIdentity().getProjectName();
+            File projectDir = producingProject.getProjectDir();
             SoftwareComponent component = publication.getNativeComponent();
             if (component instanceof CppApplication) {
                 CppApplication application = (CppApplication) component;
@@ -235,23 +227,6 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
                 return null;
             }
             return new ExportedComponent(target, projectDependencies, swiftLanguageVersion);
-        }
-
-        /**
-         * Returns the native components of this project and its subprojects, read from the publications that each project registers.
-         * The components are ordered as the projects in {@link Project#getAllprojects()}, and then by type.
-         */
-        private List<PublicationForProject<NativeProjectPublication>> nativePublicationsInProjectOrder() {
-            ProjectIdentity projectIdentity = ((ProjectInternal) project).getProjectIdentity();
-            ProjectPublicationRegistry publicationRegistry = ((ProjectInternal) project).getServices().get(ProjectPublicationRegistry.class);
-            List<PublicationForProject<NativeProjectPublication>> publications = new ArrayList<>();
-            for (PublicationForProject<NativeProjectPublication> publication : publicationRegistry.getPublicationsForBuild(NativeProjectPublication.class, new BuildIdentity(projectIdentity.getBuildPath()))) {
-                if (publication.getProducingProjectId().getProjectPath().startsWith(projectIdentity.getProjectPath())) {
-                    publications.add(publication);
-                }
-            }
-            publications.sort(PROJECT_THEN_COMPONENT_TYPE_ORDER);
-            return publications;
         }
 
         private SwiftVersion max(SwiftVersion v1, SwiftVersion v2) {
@@ -336,19 +311,6 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
             }
             throw new InvalidUserDataException(String.format("Cannot map a dependency on %s:%s with version constraint (%s).", externalDependency.getGroup(), externalDependency.getName(), externalDependency.getVersion()));
         }
-    }
-
-    private static int componentTypeOrder(SoftwareComponent component) {
-        if (component instanceof CppApplication) {
-            return 0;
-        }
-        if (component instanceof CppLibrary) {
-            return 1;
-        }
-        if (component instanceof SwiftApplication) {
-            return 2;
-        }
-        return 3;
     }
 
     /**

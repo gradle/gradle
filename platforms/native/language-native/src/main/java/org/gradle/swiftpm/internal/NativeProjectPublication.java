@@ -24,28 +24,20 @@ import org.gradle.api.provider.Provider;
 import org.gradle.internal.DisplayName;
 import org.jspecify.annotations.Nullable;
 
-import java.io.File;
-
 public class NativeProjectPublication implements ProjectComponentPublication {
     private final DisplayName displayName;
     // Read only when the target is requested, so that the build script of the project can change it
     private final Provider<String> swiftPmTargetName;
     private final SoftwareComponent component;
-    private final File projectDir;
 
-    public NativeProjectPublication(DisplayName displayName, Provider<String> swiftPmTargetName, SoftwareComponent component, File projectDir) {
+    public NativeProjectPublication(DisplayName displayName, Provider<String> swiftPmTargetName, SoftwareComponent component) {
         this.displayName = displayName;
         this.swiftPmTargetName = swiftPmTargetName;
         this.component = component;
-        this.projectDir = projectDir;
     }
 
     public SoftwareComponent getNativeComponent() {
         return component;
-    }
-
-    public File getProjectDir() {
-        return projectDir;
     }
 
     @Override

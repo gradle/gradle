@@ -96,7 +96,7 @@ public abstract class CppBasePlugin implements Plugin<Project> {
         project.getComponents().withType(ProductionCppComponent.class, component -> {
             DefaultCppComponent componentInternal = (DefaultCppComponent) component;
             ProjectIdentity projectIdentity = ((ProjectInternal) project).getProjectIdentity();
-            publicationRegistry.registerPublication(projectIdentity, new NativeProjectPublication(componentInternal.getDisplayName(), component.getBaseName(), component, project.getProjectDir()));
+            publicationRegistry.registerPublication(projectIdentity, new NativeProjectPublication(componentInternal.getDisplayName(), component.getBaseName(), component));
         });
     }
 }

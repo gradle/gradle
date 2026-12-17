@@ -103,7 +103,7 @@ public abstract class SwiftBasePlugin implements Plugin<Project> {
         project.getComponents().withType(ProductionSwiftComponent.class, component -> {
             DefaultNativeComponent componentInternal = (DefaultNativeComponent) component;
             ProjectIdentity projectIdentity = ((ProjectInternal) project).getProjectIdentity();
-            publicationRegistry.registerPublication(projectIdentity, new NativeProjectPublication(componentInternal.getDisplayName(), component.getModule(), component, project.getProjectDir()));
+            publicationRegistry.registerPublication(projectIdentity, new NativeProjectPublication(componentInternal.getDisplayName(), component.getModule(), component));
         });
     }
 
