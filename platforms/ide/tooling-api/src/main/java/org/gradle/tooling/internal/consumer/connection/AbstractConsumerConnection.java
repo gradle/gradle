@@ -89,4 +89,9 @@ public abstract class AbstractConsumerConnection extends HasCompatibilityMapping
     public void stopWhenIdle(ConsumerOperationParameters operationParameters) {
         // Default is no-op
     }
+
+    @Override
+    public void stopDaemons(ConsumerOperationParameters operationParameters) {
+        throw Exceptions.unsupportedFeature(operationParameters.getEntryPointName(), getVersionDetails().getVersion(), "9.10");
+    }
 }

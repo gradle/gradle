@@ -21,11 +21,17 @@ import org.gradle.api.logging.Logging;
 import org.gradle.launcher.daemon.logging.DaemonMessages;
 import org.gradle.launcher.daemon.protocol.*;
 import org.gradle.internal.remote.internal.Connection;
+import org.jspecify.annotations.Nullable;
 
 public class StopDispatcher {
     private static final Logger LOGGER = Logging.getLogger(StopDispatcher.class);
 
-    public boolean dispatch(Connection<Message> connection, Command stopCommand) {
+    /**
+     * Sends the stop command and waits for the daemon's result.
+     *
+     * @return the failure if the daemon could not be stopped, or {@code null} if it acknowledged the stop.
+     */
+    public @Nullable Throwable dispatch(Connection<Message> connection, Command stopCommand) {
         Throwable failure = null;
         try {
             connection.dispatch(stopCommand);
@@ -41,6 +47,6 @@ public class StopDispatcher {
             LOGGER.lifecycle(DaemonMessages.UNABLE_TO_STOP_DAEMON);
             LOGGER.debug(String.format("Unable to complete stop daemon using %s.", connection), failure);
         }
-        return failure == null;
+        return failure;
     }
 }

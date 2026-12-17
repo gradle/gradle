@@ -417,6 +417,26 @@ See [S3 credentials from the AWS default credential chain](userguide/supported_r
 ### Tooling and IDE integration
 Gradle provides [Tooling APIs](userguide/third_party_integration.html) that facilitate deep integration with modern IDEs and CI/CD pipelines.
 
+#### Stopping daemons from the Tooling API
+
+Tools built on the [Tooling API](userguide/tooling_api.html#sec:embedding_stop_daemons), such as benchmarking tools or IDE integrations, sometimes need to stop all Gradle daemons, for example to start from a clean state.
+Until now, the only way to do this was to run `gradle --stop` from the command line.
+
+The new [`ProjectConnection.stopDaemons()`](javadoc/org/gradle/tooling/ProjectConnection.html#stopDaemons()) method stops all daemons of the target Gradle version that use the connection's Gradle user home, just like `gradle --stop`:
+
+```java
+try (ProjectConnection connection = GradleConnector.newConnector()
+        .forProjectDirectory(new File("someFolder"))
+        .connect()) {
+    connection.stopDaemons();
+}
+```
+
+To cancel the call, use the `stopDaemons(CancellationToken)` overload.
+The method requires the target Gradle version to be 9.10 or later.
+
+See the [Stopping daemons](userguide/tooling_api.html#sec:embedding_stop_daemons) section in the Gradle User Manual for more details.
+
 ### Performance improvements
 Gradle continuously improves [build performance](userguide/performance.html) through caching, parallelism, and reduced overhead across all phases of the build.
 

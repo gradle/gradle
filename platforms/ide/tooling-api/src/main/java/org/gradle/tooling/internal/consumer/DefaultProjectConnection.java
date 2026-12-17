@@ -15,9 +15,11 @@
  */
 package org.gradle.tooling.internal.consumer;
 
+import com.google.common.base.Preconditions;
 import org.gradle.tooling.BuildAction;
 import org.gradle.tooling.BuildActionExecuter;
 import org.gradle.tooling.BuildLauncher;
+import org.gradle.tooling.CancellationToken;
 import org.gradle.tooling.ModelBuilder;
 import org.gradle.tooling.ProjectConnection;
 import org.gradle.tooling.ResultHandler;
@@ -124,5 +126,43 @@ class DefaultProjectConnection implements ProjectConnection {
                     }
                 })
             ));
+    }
+
+    @Override
+    public void stopDaemons() {
+        stopDaemons(new DefaultCancellationTokenSource().token());
+    }
+
+    @Override
+    public void stopDaemons(CancellationToken cancellationToken) {
+        final ConsumerOperationParameters.Builder operationParamsBuilder = ConsumerOperationParameters.builder();
+        operationParamsBuilder.setCancellationToken(Preconditions.checkNotNull(cancellationToken));
+        operationParamsBuilder.setParameters(parameters);
+        operationParamsBuilder.setEntryPoint("Stop daemons API");
+        BlockingResultHandler<Void> handler = new BlockingResultHandler<Void>(Void.class);
+        connection.run(
+            new ConsumerAction<Void>() {
+                @Override
+                public ConsumerOperationParameters getParameters() {
+                    return operationParamsBuilder.build();
+                }
+
+                @Override
+                public Void run(ConsumerConnection connection) {
+                    connection.stopDaemons(getParameters());
+                    return null;
+                }
+            },
+            new ResultHandlerAdapter<Void>(
+                handler,
+                new ConnectionExceptionTransformer(new ConnectionExceptionTransformer.ConnectionFailureMessageProvider() {
+                    @Override
+                    public String getConnectionFailureMessage(Throwable throwable) {
+                        return String.format("Could not stop daemons: %s.", connection.getDisplayName());
+                    }
+                })
+            )
+        );
+        handler.getResult();
     }
 }
