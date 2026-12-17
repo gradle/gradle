@@ -87,7 +87,7 @@ public class DefaultCompatibilityRuleChain<T> implements CompatibilityRuleChain<
      * it can be serialized by the configuration cache (lambda-synthesized classes aren't visible to
      * the CC classloader hierarchy).
      */
-    private static class ValidatingAction<T> implements Action<CompatibilityCheckDetails<T>> {
+    private static class ValidatingAction<T> implements Action<CompatibilityCheckDetails<T>>, WrappingRuleAction {
         private final Class<?> ruleClass;
         private final Action<CompatibilityCheckDetails<T>> delegate;
 
@@ -112,6 +112,11 @@ public class DefaultCompatibilityRuleChain<T> implements CompatibilityRuleChain<
                 AttributeTypeValidator.validateRuleTypeParameter(ruleClass, AttributeCompatibilityRule.class);
             }
             delegate.execute(details);
+        }
+
+        @Override
+        public Action<CompatibilityCheckDetails<T>> getDelegate() {
+            return delegate;
         }
 
         @Override

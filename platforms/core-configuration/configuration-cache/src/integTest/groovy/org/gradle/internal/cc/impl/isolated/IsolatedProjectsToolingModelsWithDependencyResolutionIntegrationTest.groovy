@@ -103,6 +103,64 @@ class IsolatedProjectsToolingModelsWithDependencyResolutionIntegrationTest exten
         }
     }
 
+    def "restores the final attribute compatibility rule of a reused producer"() {
+        given:
+        withSomeToolingModelBuilderPluginThatPerformsDependencyResolutionInBuildSrc()
+        file("buildSrc/src/main/groovy/my/ThingRule.groovy") << """
+            package my
+
+            import org.gradle.api.attributes.AttributeCompatibilityRule
+            import org.gradle.api.attributes.CompatibilityCheckDetails
+
+            final class ThingRule implements AttributeCompatibilityRule<String> {
+                void execute(CompatibilityCheckDetails<String> details) {
+                    if (details.consumerValue == "custom" && details.producerValue == "other") {
+                        details.compatible()
+                    }
+                }
+            }
+        """
+        settingsFile << """
+            include("a")
+            include("b")
+        """
+        file("a/build.gradle") << """
+            plugins.apply(my.MyPlugin)
+            dependencies {
+                implementation(project(":b"))
+            }
+        """
+        file("b/build.gradle") << """
+            plugins.apply(my.MyPlugin)
+            dependencies.attributesSchema.attribute(Attribute.of("thing", String)) { compatibilityRules.add(my.ThingRule) }
+            configurations.runtimeElements.attributes.attribute(Attribute.of("thing", String), "other")
+        """
+
+        when:
+        withIsolatedProjects()
+        def model = runBuildAction(new FetchCustomModelForEachProject())
+
+        then:
+        model[0].message == "project :a classpath = 1"
+
+        when:
+        file("a/build.gradle") << """
+            // some change
+        """
+        withIsolatedProjects()
+        def model2 = runBuildAction(new FetchCustomModelForEachProject())
+
+        then:
+        model2[0].message == "project :a classpath = 1"
+        fixture.assertModelUpdated {
+            fileChanged("a/build.gradle")
+            projectConfigured(":buildSrc")
+            projectConfigured(":")
+            modelsCreated(":a")
+            modelsReused(":", ":b", ":buildSrc")
+        }
+    }
+
     def "updates cached state when project dependency is added to project"() {
         given:
         withSomeToolingModelBuilderPluginThatPerformsDependencyResolutionInBuildSrc()

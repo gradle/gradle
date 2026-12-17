@@ -92,7 +92,7 @@ public class DefaultDisambiguationRuleChain<T> implements DisambiguationRuleChai
      * inner class rather than a lambda so it can be serialized by the configuration cache
      * (lambda-synthesized classes aren't visible to the CC classloader hierarchy).
      */
-    private static class ValidatingAction<T> implements Action<MultipleCandidatesDetails<T>> {
+    private static class ValidatingAction<T> implements Action<MultipleCandidatesDetails<T>>, WrappingRuleAction {
         private final Class<?> ruleClass;
         private final Action<MultipleCandidatesDetails<T>> delegate;
 
@@ -117,6 +117,11 @@ public class DefaultDisambiguationRuleChain<T> implements DisambiguationRuleChai
                 AttributeTypeValidator.validateRuleTypeParameter(ruleClass, AttributeDisambiguationRule.class);
             }
             delegate.execute(details);
+        }
+
+        @Override
+        public Action<MultipleCandidatesDetails<T>> getDelegate() {
+            return delegate;
         }
 
         @Override

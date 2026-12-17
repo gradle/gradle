@@ -24,6 +24,7 @@ import org.gradle.api.attributes.CompatibilityCheckDetails
 import org.gradle.api.attributes.MultipleCandidatesDetails
 import org.gradle.api.internal.attributes.DefaultCompatibilityRuleChain
 import org.gradle.api.internal.attributes.DefaultDisambiguationRuleChain
+import org.gradle.api.internal.attributes.WrappingRuleAction
 import org.gradle.api.internal.attributes.immutable.ImmutableAttributesSchema
 import org.gradle.api.internal.attributes.immutable.ImmutableAttributesSchemaFactory
 import org.gradle.internal.action.ConfigurableRule
@@ -83,27 +84,27 @@ suspend fun WriteContext.writeSchema(schema: ImmutableAttributesSchema) {
 private
 suspend fun <T: Any> WriteContext.writeStrategy(value: ImmutableAttributesSchema.ImmutableAttributeMatchingStrategy<T>) {
     writeCollection(value.compatibilityRules) {
-        when (it) {
-            is InstantiatingAction -> {
-                writeSmallInt(INSTANTIATING_ACTION_TYPE)
-                writeInstantiatingAction(it)
-            }
-            else -> {
-                writeSmallInt(OPAQUE_ACTION_TYPE)
-                write(it)
-            }
-        }
+        writeRuleAction(it)
     }
     writeCollection(value.disambiguationRules) {
-        when (it) {
-            is InstantiatingAction -> {
-                writeSmallInt(INSTANTIATING_ACTION_TYPE)
-                writeInstantiatingAction(it)
-            }
-            else -> {
-                writeSmallInt(OPAQUE_ACTION_TYPE)
-                write(it)
-            }
+        writeRuleAction(it)
+    }
+}
+
+
+/**
+ * Reading creates the wrapper of an instantiating action again, see `DefaultCompatibilityRuleChain.createAction`.
+ */
+private
+suspend fun WriteContext.writeRuleAction(action: Any) {
+    when (val unwrapped = (action as? WrappingRuleAction)?.delegate ?: action) {
+        is InstantiatingAction<*> -> {
+            writeSmallInt(INSTANTIATING_ACTION_TYPE)
+            writeInstantiatingAction(unwrapped)
+        }
+        else -> {
+            writeSmallInt(OPAQUE_ACTION_TYPE)
+            write(action)
         }
     }
 }
