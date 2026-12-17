@@ -37,9 +37,9 @@ import org.gradle.api.internal.tasks.testing.filter.DefaultLazyTestFilter;
 import org.gradle.api.internal.tasks.testing.filter.TestFilterAdapter;
 import org.gradle.api.internal.tasks.testing.junit.JUnitTestFramework;
 import org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestFramework;
-import org.gradle.api.internal.tasks.testing.logging.DefaultTestLoggingContainer;
+import org.gradle.api.internal.tasks.testing.logging.DefaultLazyTestLoggingContainer;
 import org.gradle.api.internal.tasks.testing.testng.TestNGTestFramework;
-import org.gradle.api.internal.tasks.testing.DefaultTestTaskReports;
+import org.gradle.api.internal.tasks.testing.DefaultLazyTestTaskReports;
 import org.gradle.api.internal.tasks.testing.TestForkOptionsAdapter;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.model.ObjectFactory;
@@ -67,11 +67,8 @@ import org.gradle.api.tasks.testing.TestFrameworkOptions;
 import org.gradle.api.tasks.testing.TestListener;
 import org.gradle.api.tasks.testing.TestMetadataListener;
 import org.gradle.api.tasks.testing.TestOutputListener;
-import org.gradle.api.tasks.testing.TestTaskReports;
-import org.gradle.api.tasks.testing.junit.JUnitOptions;
-import org.gradle.api.tasks.testing.junitplatform.JUnitPlatformOptions;
-import org.gradle.api.tasks.testing.logging.TestLoggingContainer;
-import org.gradle.api.tasks.testing.testng.TestNGOptions;
+import org.gradle.api.tasks.testing.logging.v2.TestLoggingContainer;
+import org.gradle.api.tasks.testing.reports.v2.TestTaskReports;
 import org.gradle.api.tasks.util.PatternFilterable;
 import org.gradle.api.tasks.util.PatternSet;
 import org.gradle.api.tasks.util.internal.PatternSetFactory;
@@ -120,10 +117,10 @@ public abstract class Test extends DefaultTask {
         ObjectFactory objects = getServices().get(ObjectFactory.class);
         filter = objects.newInstance(DefaultLazyTestFilter.class);
         eagerFilter = objects.newInstance(TestFilterAdapter.class, filter);
-        reports = objects.newInstance(DefaultTestTaskReports.class, Describables.quoted("Task", getIdentityPath()));
+        reports = objects.newInstance(DefaultLazyTestTaskReports.class, Describables.quoted("Task", getIdentityPath()));
         reports.getJunitXml().getRequired().set(true);
         reports.getHtml().getRequired().set(true);
-        testLogging = objects.newInstance(DefaultTestLoggingContainer.class);
+        testLogging = objects.newInstance(DefaultLazyTestLoggingContainer.class);
         modularity = objects.newInstance(DefaultModularitySpec.class);
         debugOptions = objects.newInstance(DefaultJavaDebugOptions.class, objects);
         specPatterns = getServices().get(PatternSetFactory.class).createPatternSet();
@@ -457,7 +454,7 @@ public abstract class Test extends DefaultTask {
      */
     @Nested
     public TestFrameworkOptions getOptions() {
-        return getTestFramework().get().getOptions();
+        return getTestFramework().get().getLazyOptions();
     }
 
     /**
@@ -744,7 +741,7 @@ public abstract class Test extends DefaultTask {
 
                     @Override
                     public boolean testsAreNotFiltered() {
-                        return !TestTaskWork.patternFiltersSpecified(eagerFilter) && JvmTestTaskWork.noCategoryOrTagOrGroupSpecified(testFramework.getOptions());
+                        return !TestTaskWork.patternFiltersSpecified(eagerFilter) && JvmTestTaskWork.noCategoryOrTagOrGroupSpecified(testFramework);
                     }
                 }
             ).execute();

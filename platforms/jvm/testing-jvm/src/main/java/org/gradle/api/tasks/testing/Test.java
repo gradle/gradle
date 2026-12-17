@@ -22,7 +22,9 @@ import org.gradle.api.internal.provider.EagerViews;
 import org.gradle.api.internal.file.FileResolver;
 import org.gradle.api.internal.tasks.testing.JvmTestTaskWork;
 import org.gradle.api.internal.tasks.testing.TestForkOptionsAdapter;
+import org.gradle.api.internal.tasks.testing.TestTaskReportsAdapter;
 import org.gradle.api.internal.tasks.testing.TestTaskSharedState;
+import org.gradle.api.internal.tasks.testing.logging.TestLoggingContainerAdapter;
 import org.gradle.api.internal.tasks.testing.filter.DefaultLazyTestFilter;
 import org.gradle.api.internal.tasks.testing.filter.TestFilterAdapter;
 import org.gradle.api.specs.Specs;
@@ -171,6 +173,8 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     private transient org.gradle.api.tasks.testing.v2.@Nullable Test lazyTask;
     private transient @Nullable TestFilterAdapter filterAdapter;
     private transient @Nullable FileCollection stableClasspath;
+    private transient @Nullable TestTaskReports reportsAdapter;
+    private transient @Nullable TestLoggingContainer testLoggingAdapter;
 
     /**
      * Creates a new {@code Test}.
@@ -1276,7 +1280,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     }
 
     private boolean noCategoryOrTagOrGroupSpecified() {
-        return JvmTestTaskWork.noCategoryOrTagOrGroupSpecified(getTestFramework().getOptions());
+        return JvmTestTaskWork.noCategoryOrTagOrGroupSpecified(getTestFramework());
     }
 
     @Override
@@ -1289,12 +1293,18 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
 
     @Override
     public TestTaskReports getReports() {
-        return lazyTask().getReports();
+        if (reportsAdapter == null) {
+            reportsAdapter = getObjectFactory().newInstance(TestTaskReportsAdapter.class, lazyTask().getReports());
+        }
+        return reportsAdapter;
     }
 
     @Override
     public TestLoggingContainer getTestLogging() {
-        return lazyTask().getTestLogging();
+        if (testLoggingAdapter == null) {
+            testLoggingAdapter = getObjectFactory().newInstance(TestLoggingContainerAdapter.class, lazyTask().getTestLogging());
+        }
+        return testLoggingAdapter;
     }
 
     @Override

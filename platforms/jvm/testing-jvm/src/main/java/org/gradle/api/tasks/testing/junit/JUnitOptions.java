@@ -38,8 +38,8 @@ public abstract class JUnitOptions extends TestFrameworkOptions {
      * @since 8.0
      */
     public void copyFrom(JUnitOptions other) {
-        replace(this.includeCategories, other.includeCategories);
-        replace(this.excludeCategories, other.excludeCategories);
+        replace(getIncludeCategories(), other.getIncludeCategories());
+        replace(getExcludeCategories(), other.getExcludeCategories());
     }
 
     private static void replace(Set<String> target, Set<String> source) {
@@ -53,7 +53,7 @@ public abstract class JUnitOptions extends TestFrameworkOptions {
      * @since 1.6
      */
     public JUnitOptions includeCategories(String... includeCategories) {
-        this.includeCategories.addAll(Arrays.asList(includeCategories));
+        getIncludeCategories().addAll(Arrays.asList(includeCategories));
         return this;
     }
 
@@ -63,7 +63,7 @@ public abstract class JUnitOptions extends TestFrameworkOptions {
      * @since 1.6
      */
     public JUnitOptions excludeCategories(String... excludeCategories) {
-        this.excludeCategories.addAll(Arrays.asList(excludeCategories));
+        getExcludeCategories().addAll(Arrays.asList(excludeCategories));
         return this;
     }
 

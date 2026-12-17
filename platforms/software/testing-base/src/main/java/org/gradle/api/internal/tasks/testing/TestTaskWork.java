@@ -32,6 +32,7 @@ import org.gradle.api.internal.tasks.testing.logging.ShortExceptionFormatter;
 import org.gradle.api.internal.tasks.testing.logging.TestCountLogger;
 import org.gradle.api.internal.tasks.testing.logging.TestEventLogger;
 import org.gradle.api.internal.tasks.testing.logging.TestExceptionFormatter;
+import org.gradle.api.internal.tasks.testing.logging.TestLoggingAdapter;
 import org.gradle.api.internal.tasks.testing.logging.TestWorkerProgressListener;
 import org.gradle.api.internal.tasks.testing.report.TestReporter;
 import org.gradle.api.internal.tasks.testing.report.generic.CustomEntryProblems;
@@ -52,11 +53,11 @@ import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.reporting.DirectoryReport;
 import org.gradle.api.tasks.testing.AbstractTestTask;
-import org.gradle.api.tasks.testing.JUnitXmlReport;
 import org.gradle.api.tasks.testing.TestEventReporterFactory;
-import org.gradle.api.tasks.testing.TestTaskReports;
 import org.gradle.api.tasks.testing.logging.TestLogging;
-import org.gradle.api.tasks.testing.logging.TestLoggingContainer;
+import org.gradle.api.tasks.testing.logging.v2.TestLoggingContainer;
+import org.gradle.api.tasks.testing.reports.v2.JUnitXmlReport;
+import org.gradle.api.tasks.testing.reports.v2.TestTaskReports;
 import org.gradle.internal.Cast;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.event.ListenerBroadcast;
@@ -137,7 +138,8 @@ public class TestTaskWork {
 
     public void execute() {
         LogLevel currentLevel = determineCurrentLogLevel();
-        TestLogging levelLogging = testLogging.get(currentLevel);
+        // The loggers read the lazy options of the level through an eager view
+        TestLogging levelLogging = new TestLoggingAdapter(testLogging.get(currentLevel));
         TestExceptionFormatter exceptionFormatter = getExceptionFormatter(levelLogging);
         TestEventLogger eventLogger = new TestEventLogger(services.get(StyledTextOutputFactory.class), currentLevel, levelLogging, exceptionFormatter);
         state.getTestListeners().addListener(eventLogger);
@@ -273,7 +275,7 @@ public class TestTaskWork {
         JUnitXmlReport junitXml = reports.getJunitXml();
         if (junitXml.getRequired().get()) {
             JUnitXmlResultOptions xmlResultOptions = new JUnitXmlResultOptions(
-                junitXml.isOutputPerTestCase(),
+                junitXml.getOutputPerTestCase().get(),
                 junitXml.getMergeReruns().get(),
                 junitXml.getIncludeSystemOutLog().get(),
                 junitXml.getIncludeSystemErrLog().get()

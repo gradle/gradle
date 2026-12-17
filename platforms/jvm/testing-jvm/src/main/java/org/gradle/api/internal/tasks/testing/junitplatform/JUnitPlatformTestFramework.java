@@ -27,14 +27,17 @@ import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.testing.TestFilter;
 import org.gradle.api.tasks.testing.junitplatform.JUnitPlatformOptions;
 import org.gradle.internal.scan.UsedByScanPlugin;
 import org.gradle.process.internal.worker.WorkerProcessBuilder;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.IOException;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -45,12 +48,16 @@ public abstract class JUnitPlatformTestFramework implements TestFramework {
     private final DefaultTestFilter filter;
     private final Provider<Boolean> dryRun;
     private final ProjectLayout projectLayout;
+    private final org.gradle.api.tasks.testing.v2.JUnitPlatformOptions lazyOptions;
+    private transient @Nullable JUnitPlatformOptions options;
 
+    @SuppressWarnings("this-escape")
     @Inject
     public JUnitPlatformTestFramework(DefaultTestFilter filter, Provider<Boolean> dryRun, ProjectLayout projectLayout) {
         this.filter = filter;
         this.dryRun = dryRun;
         this.projectLayout = projectLayout;
+        this.lazyOptions = getObjectFactory().newInstance(org.gradle.api.tasks.testing.v2.JUnitPlatformOptions.class);
     }
 
     @UsedByScanPlugin("test-retry")
@@ -72,8 +79,8 @@ public abstract class JUnitPlatformTestFramework implements TestFramework {
     public WorkerTestDefinitionProcessorFactory<?> getProcessorFactory() {
         validateOptions();
         return new JUnitPlatformTestDefinitionProcessorFactory(new JUnitPlatformSpec(
-            filter.toSpec(), getOptions().getIncludeEngines(), getOptions().getExcludeEngines(),
-            getOptions().getIncludeTags(), getOptions().getExcludeTags(), dryRun.get()));
+            filter.toSpec(), new LinkedHashSet<>(getLazyOptions().getIncludeEngines().get()), new LinkedHashSet<>(getLazyOptions().getExcludeEngines().get()),
+            new LinkedHashSet<>(getLazyOptions().getIncludeTags().get()), new LinkedHashSet<>(getLazyOptions().getExcludeTags().get()), dryRun.get()));
     }
 
     @Override
@@ -83,7 +90,18 @@ public abstract class JUnitPlatformTestFramework implements TestFramework {
 
     @Override
     @Nested
-    public abstract JUnitPlatformOptions getOptions();
+    public JUnitPlatformOptions getOptions() {
+        if (options == null) {
+            options = getObjectFactory().newInstance(JUnitPlatformOptionsAdapter.class, getLazyOptions());
+        }
+        return options;
+    }
+
+    @Override
+    @Internal
+    public org.gradle.api.tasks.testing.v2.JUnitPlatformOptions getLazyOptions() {
+        return lazyOptions;
+    }
 
     @Override
     public TestFrameworkDetector getDetector() {
@@ -96,8 +114,8 @@ public abstract class JUnitPlatformTestFramework implements TestFramework {
     }
 
     private void validateOptions() {
-        Set<String> intersection = Sets.newHashSet(getOptions().getIncludeTags());
-        intersection.retainAll(getOptions().getExcludeTags());
+        Set<String> intersection = Sets.newHashSet(getLazyOptions().getIncludeTags().get());
+        intersection.retainAll(getLazyOptions().getExcludeTags().get());
         if (!intersection.isEmpty()) {
             if (intersection.size() == 1) {
                 LOGGER.warn("The tag '" + intersection.iterator().next() + "' is both included and excluded.  " +

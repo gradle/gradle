@@ -17,7 +17,6 @@
 package org.gradle.api.internal.tasks.testing.testng;
 
 import org.gradle.api.Action;
-import org.gradle.api.internal.plugins.DslObject;
 import org.gradle.api.internal.tasks.testing.TestFramework;
 import org.gradle.api.internal.tasks.testing.WorkerTestDefinitionProcessorFactory;
 import org.gradle.api.internal.tasks.testing.detection.ClassFileExtractionManager;
@@ -25,16 +24,23 @@ import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.reporting.DirectoryReport;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.testing.TestFilter;
 import org.gradle.api.tasks.testing.testng.TestNGOptions;
+import org.gradle.internal.ErroringAction;
 import org.gradle.internal.Factory;
+import org.gradle.internal.IoActions;
 import org.gradle.internal.scan.UsedByScanPlugin;
 import org.gradle.process.internal.worker.WorkerProcessBuilder;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 @UsedByScanPlugin("test-retry")
@@ -44,6 +50,8 @@ public abstract class TestNGTestFramework implements TestFramework {
     private final Factory<File> testTaskTemporaryDir;
     private final Provider<Boolean> dryRun;
     private final DirectoryReport html;
+    private final org.gradle.api.tasks.testing.v2.TestNGOptions lazyOptions;
+    private transient @Nullable TestNGOptions options;
 
     @SuppressWarnings("this-escape")
     @Inject
@@ -53,11 +61,8 @@ public abstract class TestNGTestFramework implements TestFramework {
         this.detector = new TestNGDetector(new ClassFileExtractionManager(testTaskTemporaryDir));
         this.dryRun = dryRun;
         this.html = html;
-        conventionMapOutputDirectory(getOptions(), html);
-    }
-
-    private static void conventionMapOutputDirectory(TestNGOptions options, final DirectoryReport html) {
-        new DslObject(options).getConventionMapping().map("outputDirectory", () -> html.getOutputLocation().getAsFile().getOrNull());
+        this.lazyOptions = getObjectFactory().newInstance(org.gradle.api.tasks.testing.v2.TestNGOptions.class);
+        getLazyOptions().getOutputDirectory().convention(html.getOutputLocation().getLocationOnly());
     }
 
     @Inject
@@ -74,18 +79,42 @@ public abstract class TestNGTestFramework implements TestFramework {
 
     @Override
     public WorkerTestDefinitionProcessorFactory<?> getProcessorFactory() {
-        List<File> suiteFiles = getOptions().getSuites(testTaskTemporaryDir.create());
-        TestNGSpec spec = toSpec(getOptions(), filter);
-        return new TestNgTestDefinitionProcessorFactory(this.getOptions().getOutputDirectory(), spec, suiteFiles);
+        org.gradle.api.tasks.testing.v2.TestNGOptions options = getLazyOptions();
+        List<File> suiteFiles = suites(options.getSuiteXmlFiles().get(), options.getSuiteXml().getOrNull(), testTaskTemporaryDir.create());
+        TestNGSpec spec = toSpec(options, filter);
+        return new TestNgTestDefinitionProcessorFactory(options.getOutputDirectory().getAsFile().getOrNull(), spec, suiteFiles);
     }
 
-    private TestNGSpec toSpec(TestNGOptions options, DefaultTestFilter filter) {
+    private TestNGSpec toSpec(org.gradle.api.tasks.testing.v2.TestNGOptions options, DefaultTestFilter filter) {
         return new TestNGSpec(filter.toSpec(),
-            options.getSuiteName(), options.getTestName(), options.getParallel(), options.getThreadCount(), options.getSuiteThreadPoolSize().get(),
-            options.getUseDefaultListeners(), options.getThreadPoolFactoryClass(),
-            options.getIncludeGroups(), options.getExcludeGroups(), options.getListeners(),
-            options.getConfigFailurePolicy(), options.getPreserveOrder(), options.getGroupByInstances(), dryRun.get()
+            options.getSuiteName().get(), options.getTestName().get(), options.getParallel().getOrNull(), options.getThreadCount().get(), options.getSuiteThreadPoolSize().get(),
+            options.getUseDefaultListeners().get(), options.getThreadPoolFactoryClass().getOrNull(),
+            new LinkedHashSet<>(options.getIncludeGroups().get()), new LinkedHashSet<>(options.getExcludeGroups().get()), new LinkedHashSet<>(options.getListeners().get()),
+            options.getConfigFailurePolicy().get(), options.getPreserveOrder().get(), options.getGroupByInstances().get(), dryRun.get()
         );
+    }
+
+    /**
+     * The given suite files, and a file with the given suite XML when there is one.
+     */
+    public static List<File> suites(List<File> suiteXmlFiles, @Nullable String suiteXml, File testSuitesDir) {
+        List<File> suites = new ArrayList<>(suiteXmlFiles);
+        if (suiteXml != null) {
+            File buildSuiteXml = new File(testSuitesDir.getAbsolutePath(), "build-suite.xml");
+            if (buildSuiteXml.exists() && !buildSuiteXml.delete()) {
+                throw new RuntimeException("failed to remove already existing build-suite.xml file");
+            }
+            IoActions.writeTextFile(buildSuiteXml, new ErroringAction<BufferedWriter>() {
+                @Override
+                protected void doExecute(BufferedWriter writer) throws Exception {
+                    writer.write("<!DOCTYPE suite SYSTEM \"http://testng.org/testng-1.0.dtd\">");
+                    writer.newLine();
+                    writer.write(suiteXml);
+                }
+            });
+            suites.add(buildSuiteXml);
+        }
+        return suites;
     }
 
     @Override
@@ -95,7 +124,18 @@ public abstract class TestNGTestFramework implements TestFramework {
 
     @Override
     @Nested
-    public abstract TestNGOptions getOptions();
+    public TestNGOptions getOptions() {
+        if (options == null) {
+            options = getObjectFactory().newInstance(TestNGOptionsAdapter.class, getLazyOptions());
+        }
+        return options;
+    }
+
+    @Override
+    @Internal
+    public org.gradle.api.tasks.testing.v2.TestNGOptions getLazyOptions() {
+        return lazyOptions;
+    }
 
     @Override
     public TestNGDetector getDetector() {

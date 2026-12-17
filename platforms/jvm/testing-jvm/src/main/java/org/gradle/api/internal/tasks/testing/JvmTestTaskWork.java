@@ -35,9 +35,9 @@ import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.testing.TestFrameworkOptions;
 import org.gradle.api.tasks.testing.TestResult;
-import org.gradle.api.tasks.testing.junit.JUnitOptions;
-import org.gradle.api.tasks.testing.junitplatform.JUnitPlatformOptions;
-import org.gradle.api.tasks.testing.testng.TestNGOptions;
+import org.gradle.api.tasks.testing.v2.JUnitOptions;
+import org.gradle.api.tasks.testing.v2.JUnitPlatformOptions;
+import org.gradle.api.tasks.testing.v2.TestNGOptions;
 import org.gradle.internal.actor.ActorFactory;
 import org.gradle.internal.jvm.JavaModuleDetector;
 import org.gradle.internal.jvm.SupportedJavaVersions;
@@ -226,23 +226,24 @@ public class JvmTestTaskWork {
         return reasons;
     }
 
-    public static boolean noCategoryOrTagOrGroupSpecified(@Nullable TestFrameworkOptions frameworkOptions) {
-        if (frameworkOptions == null) {
+    public static boolean noCategoryOrTagOrGroupSpecified(@Nullable TestFramework testFramework) {
+        if (testFramework == null) {
             return true;
         }
+        TestFrameworkOptions frameworkOptions = testFramework.getLazyOptions();
 
         if (JUnitOptions.class.isAssignableFrom(frameworkOptions.getClass())) {
             JUnitOptions junitOptions = (JUnitOptions) frameworkOptions;
-            return junitOptions.getIncludeCategories().isEmpty()
-                && junitOptions.getExcludeCategories().isEmpty();
+            return junitOptions.getIncludeCategories().get().isEmpty()
+                && junitOptions.getExcludeCategories().get().isEmpty();
         } else if (JUnitPlatformOptions.class.isAssignableFrom(frameworkOptions.getClass())) {
             JUnitPlatformOptions junitPlatformOptions = (JUnitPlatformOptions) frameworkOptions;
-            return junitPlatformOptions.getIncludeTags().isEmpty()
-                && junitPlatformOptions.getExcludeTags().isEmpty();
+            return junitPlatformOptions.getIncludeTags().get().isEmpty()
+                && junitPlatformOptions.getExcludeTags().get().isEmpty();
         } else if (TestNGOptions.class.isAssignableFrom(frameworkOptions.getClass())) {
             TestNGOptions testNGOptions = (TestNGOptions) frameworkOptions;
-            return testNGOptions.getIncludeGroups().isEmpty()
-                && testNGOptions.getExcludeGroups().isEmpty();
+            return testNGOptions.getIncludeGroups().get().isEmpty()
+                && testNGOptions.getExcludeGroups().get().isEmpty();
         } else {
             throw new IllegalArgumentException("Unknown test framework: " + frameworkOptions.getClass().getName());
         }

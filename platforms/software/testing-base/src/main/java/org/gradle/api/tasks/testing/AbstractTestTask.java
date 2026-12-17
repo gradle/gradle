@@ -23,13 +23,15 @@ import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.internal.ConventionTask;
-import org.gradle.api.internal.tasks.testing.DefaultTestTaskReports;
+import org.gradle.api.internal.tasks.testing.DefaultLazyTestTaskReports;
 import org.gradle.api.internal.tasks.testing.TestExecuter;
 import org.gradle.api.internal.tasks.testing.TestExecutionSpec;
+import org.gradle.api.internal.tasks.testing.TestTaskReportsAdapter;
 import org.gradle.api.internal.tasks.testing.TestTaskSharedState;
 import org.gradle.api.internal.tasks.testing.TestTaskWork;
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter;
-import org.gradle.api.internal.tasks.testing.logging.DefaultTestLoggingContainer;
+import org.gradle.api.internal.tasks.testing.logging.DefaultLazyTestLoggingContainer;
+import org.gradle.api.internal.tasks.testing.logging.TestLoggingContainerAdapter;
 import org.gradle.api.internal.tasks.testing.report.TestReporter;
 import org.gradle.api.invocation.Gradle;
 import org.gradle.api.model.ObjectFactory;
@@ -57,6 +59,7 @@ import org.gradle.listener.ClosureBackedMethodInvocationDispatch;
 import org.gradle.util.internal.ClosureBackedAction;
 import org.gradle.util.internal.ConfigureUtil;
 import org.gradle.work.DisableCachingByDefault;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.util.List;
@@ -78,8 +81,10 @@ import java.util.List;
 public abstract class AbstractTestTask extends ConventionTask implements VerificationTask, Reporting<TestTaskReports> {
 
     private final DefaultTestFilter filter;
-    private final TestTaskReports reports;
-    private final TestLoggingContainer testLogging;
+    private org.gradle.api.tasks.testing.reports.v2.@Nullable TestTaskReports lazyReports;
+    private transient @Nullable TestTaskReports reports;
+    private org.gradle.api.tasks.testing.logging.v2.@Nullable TestLoggingContainer lazyTestLogging;
+    private transient @Nullable TestLoggingContainer testLogging;
     private boolean ignoreFailures;
     private boolean failFast;
 
@@ -91,12 +96,6 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     @SuppressWarnings("this-escape")
     public AbstractTestTask() {
         ObjectFactory objectFactory = getObjectFactory();
-        testLogging = objectFactory.newInstance(DefaultTestLoggingContainer.class);
-
-        reports = getObjectFactory().newInstance(DefaultTestTaskReports.class, Describables.quoted("Task", getIdentityPath()));
-        reports.getJunitXml().getRequired().set(true);
-        reports.getHtml().getRequired().set(true);
-
         filter = objectFactory.newInstance(DefaultTestFilter.class);
         getFailOnNoDiscoveredTests().convention(true);
     }
@@ -397,6 +396,12 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Nested
     public TestLoggingContainer getTestLogging() {
+        if (testLogging == null) {
+            if (lazyTestLogging == null) {
+                lazyTestLogging = getObjectFactory().newInstance(DefaultLazyTestLoggingContainer.class);
+            }
+            testLogging = getObjectFactory().newInstance(TestLoggingContainerAdapter.class, lazyTestLogging);
+        }
         return testLogging;
     }
 
@@ -449,8 +454,8 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
             this,
             getServices(),
             sharedState(),
-            getTestLogging(),
-            getReports(),
+            ((TestLoggingContainerAdapter) getTestLogging()).lazy(),
+            ((TestTaskReportsAdapter) getReports()).lazy(),
             getBinaryResultsDirectory(),
             (DefaultTestFilter) getFilter(),
             getFailFast(),
@@ -530,6 +535,14 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     @Override
     @Nested
     public TestTaskReports getReports() {
+        if (reports == null) {
+            if (lazyReports == null) {
+                lazyReports = getObjectFactory().newInstance(DefaultLazyTestTaskReports.class, Describables.quoted("Task", getIdentityPath()));
+                lazyReports.getJunitXml().getRequired().set(true);
+                lazyReports.getHtml().getRequired().set(true);
+            }
+            reports = getObjectFactory().newInstance(TestTaskReportsAdapter.class, lazyReports);
+        }
         return reports;
     }
 

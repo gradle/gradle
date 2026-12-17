@@ -58,7 +58,7 @@ import org.gradle.api.tasks.compile.v2.CompileOptions;
 import org.gradle.api.tasks.internal.JavaExecExecutableUtils;
 import org.gradle.api.tasks.javadoc.Javadoc;
 import org.gradle.api.tasks.javadoc.internal.JavadocExecutableUtils;
-import org.gradle.api.tasks.testing.JUnitXmlReport;
+import org.gradle.api.tasks.testing.reports.v2.JUnitXmlReport;
 import org.gradle.internal.Cast;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.jvm.JavaModuleDetector;
