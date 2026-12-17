@@ -115,17 +115,11 @@ public abstract class GeneratePluginAdaptersTask extends DefaultTask {
         Set<String> validationErrors = new LinkedHashSet<>();
         for (PluginRequestInternal pluginRequest : pluginRequests) {
             if (pluginRequest.getVersion() != null) {
-                String advice;
-                if ("org.gradle.kotlin.kotlin-dsl".equals(pluginRequest.getId().getId())) {
-                    advice = "If you have been using the `kotlin-dsl` helper function, then simply replace it by 'id(\"org.gradle.kotlin.kotlin-dsl\")'";
-                } else {
-                    advice = "Please remove the version from the offending request";
-                }
                 validationErrors.add(String.format("Invalid plugin request %s. " +
                         "Plugin requests from precompiled scripts must not include a version number. " +
-                        "%s. Make sure the module containing the " +
-                        "requested plugin '%s' is an implementation dependency",
-                    pluginRequest, advice, pluginRequest.getId()));
+                        "Remove the version from the request. " +
+                        "If the plugin comes from another module, declare that module as an implementation dependency of %s.",
+                    pluginRequest, projectDescription));
             }
             if (!pluginRequest.isApply()) {
                 validationErrors.add(String.format("Invalid plugin request %s. " +

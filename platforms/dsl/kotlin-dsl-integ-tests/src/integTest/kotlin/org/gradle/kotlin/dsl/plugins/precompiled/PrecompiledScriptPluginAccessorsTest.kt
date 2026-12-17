@@ -224,11 +224,13 @@ class PrecompiledScriptPluginAccessorsTest : AbstractPrecompiledScriptPluginTest
             """
         )
 
+        val output = buildFailureOutput("assemble")
+        assertThat(output, containsString(existing("src/main/kotlin/invalid-plugin.gradle.kts").path))
         assertThat(
-            buildFailureOutput("assemble"),
+            output,
             containsMultiLineString(
                 """
-                Invalid plugin request [id: 'a.plugin', version: '1.0']. Plugin requests from precompiled scripts must not include a version number. Please remove the version from the offending request. Make sure the module containing the requested plugin 'a.plugin' is an implementation dependency of root project 'invalid-plugin'.
+                Invalid plugin request [id: 'a.plugin', version: '1.0']. Plugin requests from precompiled scripts must not include a version number. Remove the version from the request. If the plugin comes from another module, declare that module as an implementation dependency of root project 'invalid-plugin'.
                 """
             )
         )
@@ -255,11 +257,13 @@ class PrecompiledScriptPluginAccessorsTest : AbstractPrecompiledScriptPluginTest
             """
         )
 
+        val output = buildFailureOutput("assemble")
+        assertThat(output, containsString(existing("src/main/kotlin/invalid-plugin.settings.gradle.kts").path))
         assertThat(
-            buildFailureOutput("assemble"),
+            output,
             containsMultiLineString(
                 """
-                Invalid plugin request [id: 'a.plugin', version: '1.0']. Plugin requests from precompiled scripts must not include a version number. Please remove the version from the offending request. Make sure the module containing the requested plugin 'a.plugin' is an implementation dependency of root project 'invalid-plugin'.
+                Invalid plugin request [id: 'a.plugin', version: '1.0']. Plugin requests from precompiled scripts must not include a version number. Remove the version from the request. If the plugin comes from another module, declare that module as an implementation dependency of root project 'invalid-plugin'.
                 """
             )
         )
@@ -368,7 +372,7 @@ class PrecompiledScriptPluginAccessorsTest : AbstractPrecompiledScriptPluginTest
             output,
             containsMultiLineString(
                 """
-                Invalid plugin request [id: 'a.plugin', version: '1.0', apply: false]. Plugin requests from precompiled scripts must not include a version number. Please remove the version from the offending request. Make sure the module containing the requested plugin 'a.plugin' is an implementation dependency of root project 'invalid-plugin'.
+                Invalid plugin request [id: 'a.plugin', version: '1.0', apply: false]. Plugin requests from precompiled scripts must not include a version number. Remove the version from the request. If the plugin comes from another module, declare that module as an implementation dependency of root project 'invalid-plugin'.
                 Invalid plugin request [id: 'a.plugin', version: '1.0', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'. To apply the plugin, remove 'apply false'. To only put the plugin on the classpath, remove the request. If the plugin comes from another module, declare that module as an implementation dependency of root project 'invalid-plugin'.
                 """
             )

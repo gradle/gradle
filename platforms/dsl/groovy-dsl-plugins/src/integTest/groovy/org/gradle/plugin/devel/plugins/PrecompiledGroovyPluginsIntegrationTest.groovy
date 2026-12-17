@@ -610,7 +610,8 @@ class PrecompiledGroovyPluginsIntegrationTest extends AbstractIntegrationSpec {
         fails("help")
 
         then:
-        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', version: '42.0']. Plugin requests from precompiled scripts must not include a version number. Please remove the version from the offending request. Make sure the module containing the requested plugin 'some-plugin' is an implementation dependency")
+        failure.assertHasFileName("Script '${file("buildSrc/src/main/groovy/plugins/foo.gradle")}'")
+        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', version: '42.0']. Plugin requests from precompiled scripts must not include a version number. Remove the version from the request. If the plugin comes from another module, declare that module as an implementation dependency of project ':buildSrc'.")
     }
 
     def "fails the build with help message for settings plugin spec with version"() {
@@ -635,7 +636,8 @@ class PrecompiledGroovyPluginsIntegrationTest extends AbstractIntegrationSpec {
         fails("help")
 
         then:
-        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', version: '42.0']. Plugin requests from precompiled scripts must not include a version number. Please remove the version from the offending request. Make sure the module containing the requested plugin 'some-plugin' is an implementation dependency")
+        failure.assertHasFileName("Script '${file("build-logic/src/main/groovy/plugins/foo.settings.gradle")}'")
+        failureDescriptionContains("Invalid plugin request [id: 'some-plugin', version: '42.0']. Plugin requests from precompiled scripts must not include a version number. Remove the version from the request. If the plugin comes from another module, declare that module as an implementation dependency of project ':build-logic'.")
     }
 
     @Issue("https://github.com/gradle/gradle/issues/14437")
@@ -714,7 +716,7 @@ class PrecompiledGroovyPluginsIntegrationTest extends AbstractIntegrationSpec {
         failure.assertHasFileName("Script '${file("buildSrc/src/main/groovy/plugins/foo.gradle")}'")
         failureDescriptionContains(
             "Invalid plugin request [id: 'some-plugin', version: '42.0', apply: false]. Plugin requests from precompiled scripts must not include a version number. " +
-                "Please remove the version from the offending request. Make sure the module containing the requested plugin 'some-plugin' is an implementation dependency\n" +
+                "Remove the version from the request. If the plugin comes from another module, declare that module as an implementation dependency of project ':buildSrc'.\n" +
                 "Invalid plugin request [id: 'some-plugin', version: '42.0', apply: false]. Plugin requests from precompiled scripts must not use 'apply false'."
         )
     }
@@ -767,7 +769,7 @@ class PrecompiledGroovyPluginsIntegrationTest extends AbstractIntegrationSpec {
             }
         """
 
-        file("buildSrc/src/main/groovy/plugins/foo.gradle") << """
+        buildFile "buildSrc/src/main/groovy/plugins/foo.gradle", """
             import org.apache.commons.lang3.StringUtils
             println StringUtils
             println StringUtils.capitalize('test')
