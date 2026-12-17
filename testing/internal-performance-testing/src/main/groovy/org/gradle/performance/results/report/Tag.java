@@ -38,6 +38,7 @@ public interface Tag {
         FAILED("FAILED", "badge badge-danger", "Regression confidence > 99.9% despite retries."),
         NEARLY_FAILED("NEARLY-FAILED", "badge badge-warning", "Regression confidence > 90%, we're going to fail soon."),
         REGRESSED("REGRESSED", "badge badge-danger", "Regression confidence > 99.9% despite retries."),
+        PASSED_ON_RETRY("PASSED-ON-RETRY", "badge badge-warning", "The scenario failed, then passed on retry, so it does not fail the build."),
         IMPROVED("IMPROVED", "badge badge-success", "Improvement confidence > 90%, rebaseline it to keep this improvement! :-)"),
         UNKNOWN("UNKNOWN", "badge badge-dark", "The status is unknown, may be it's cancelled?"),
         FLAKY("FLAKY", "badge badge-danger", "The scenario's difference confidence > 95% even when running identical code."),

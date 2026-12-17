@@ -85,9 +85,8 @@ abstract class AbstractWritableResultsStore<T extends PerformanceTestResult> imp
      * - Branches are combined using {@code union all} to avoid the temp-table
      *   materialisation that {@code union distinct} requires before applying
      *   {@code ORDER BY / LIMIT}. Duplicate rows (e.g. a build whose channel
-     *   also matches a pattern) are handled by callers: {@code executionsForName}
-     *   callers skip already-seen IDs in Java; {@code operationsForExecution}
-     *   callers deduplicate IDs via {@code GROUP BY} before joining testOperation.
+     *   also matches a pattern) are handled by callers, which deduplicate IDs via
+     *   {@code GROUP BY} before applying {@code LIMIT} and joining back.
      *
      * Parameter binding contract:
      * - This method only generates SQL text.
