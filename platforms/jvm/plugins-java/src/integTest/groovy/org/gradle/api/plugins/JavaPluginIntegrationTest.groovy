@@ -748,20 +748,25 @@ Artifacts
                 id("java")
             }
 
-            interface ProjectModel {
-                ConfigurableFileCollection getStrict()
+            interface UpstreamModel {
                 DirectoryProperty getDir()
             }
 
-            project.extensions.create('thing', ProjectModel.class)
-            thing.dir = layout.projectDirectory.dir("a")
-            sourceSets.main.output.resourcesDir = thing.dir
-            thing.strict.disallowUnsafeRead()
-            thing.strict.from(sourceSets.main.output)
+            interface StrictModel {
+                ConfigurableFileCollection getFiles()
+            }
+
+            project.extensions.create('upstream', UpstreamModel.class)
+            upstream.dir = layout.projectDirectory.dir("a")
+            sourceSets.main.output.resourcesDir = upstream.dir
+
+            project.extensions.create('strict', StrictModel.class)
+            strict.files.disallowUnsafeRead()
+            strict.files.from(sourceSets.main.output)
 
             gradle.taskGraph.whenReady {
-                thing.strict.files
-                thing.dir = layout.projectDirectory.dir("b")
+                strict.files.files
+                upstream.dir = layout.projectDirectory.dir("b")
             }
 
             task show
@@ -771,7 +776,7 @@ Artifacts
         fails("show")
 
         then:
-        failure.assertHasDescription("The value for extension 'thing' property 'dir' is final and cannot be changed any further.")
+        failure.assertHasDescription("The value for extension 'upstream' property 'dir' is final and cannot be changed any further.")
     }
 
 }

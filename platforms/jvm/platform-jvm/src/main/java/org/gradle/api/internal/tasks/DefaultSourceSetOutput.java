@@ -73,7 +73,8 @@ public abstract class DefaultSourceSetOutput extends CompositeFileCollection imp
     @Override
     protected void visitContents(FileCollectionStructureVisitor visitor) {
         if (resourcesDir instanceof ProviderInternal && visitor.getValueConsumer() == ValueSupplier.ValueConsumer.DisallowUnsafeRead) {
-            // The resources directory is resolved later, without the visitor
+            // The value is not used: a strict read finalizes the property behind the resources directory.
+            // The directory itself is resolved later, where the visitor is not available.
             ((ProviderInternal<?>) resourcesDir).calculateValue(ValueSupplier.ValueConsumer.DisallowUnsafeRead);
         }
         super.visitContents(visitor);
