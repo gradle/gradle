@@ -457,6 +457,80 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
     }
 
     @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes upstream file collection when strict property derived from its #description is read"() {
+        given:
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getFiles()
+                ListProperty<String> getNames()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.names.disallowUnsafeRead()
+            thing.names = ${derived}.elements.map { elements -> elements.collect { it.asFile.name } }
+            thing.files.from("a")
+
+            gradle.taskGraph.whenReady {
+                thing.names.get()
+                thing.files.from("b")
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property 'files' is final and cannot be changed any further.")
+
+        where:
+        description                 | derived
+        "filtered files"            | "thing.files.filter { true }"
+        "files minus others"        | "thing.files.minus(files('c'))"
+        "files removed from others" | "files('c').minus(thing.files)"
+        "file tree"                 | "thing.files.asFileTree"
+        "filtered file tree"        | "thing.files.asFileTree.matching { include '**' }"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes upstream file collection when strict file collection derived from its #description is read"() {
+        given:
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getStrict()
+                ConfigurableFileCollection getFiles()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.strict.disallowUnsafeRead()
+            thing.strict.from(${derived})
+            thing.files.from("a")
+
+            gradle.taskGraph.whenReady {
+                thing.strict.files
+                thing.files.from("b")
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property 'files' is final and cannot be changed any further.")
+
+        where:
+        description                 | derived
+        "filtered files"            | "thing.files.filter { true }"
+        "files minus others"        | "thing.files.minus(files('c'))"
+        "files removed from others" | "files('c').minus(thing.files)"
+        "file tree"                 | "thing.files.asFileTree"
+        "filtered file tree"        | "thing.files.asFileTree.matching { include '**' }"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
     def "finalizes upstream property when strict file collection is read using #method"() {
         given:
         buildFile """

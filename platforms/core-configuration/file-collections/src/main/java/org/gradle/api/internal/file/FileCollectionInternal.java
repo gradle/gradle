@@ -52,6 +52,16 @@ public interface FileCollectionInternal extends FileCollection, TaskDependencyCo
     void visitStructure(FileCollectionStructureVisitor visitor);
 
     /**
+     * Finalizes the configurable file collections and properties the files of this collection are calculated from, including this collection when it is configurable.
+     *
+     * <p>Called when a value that disallows unsafe reads is calculated from this collection,
+     * the same way a property that disallows unsafe reads finalizes the properties it is derived from.
+     * Does not calculate the files of collections that are not configurable.</p>
+     */
+    default void finalizeUpstream() {
+    }
+
+    /**
      * Returns this collection as a set of {@link DirectoryTree} instance. These are used to map to Ant types.
      */
     Collection<DirectoryTree> getAsDirectoryTrees();

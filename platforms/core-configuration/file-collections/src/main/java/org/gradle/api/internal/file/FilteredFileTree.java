@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.file;
 
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
 import org.gradle.api.tasks.util.PatternFilterable;
@@ -58,6 +59,20 @@ public class FilteredFileTree extends CompositeFileTree implements FileCollectio
      */
     public PatternSet getPatterns() {
         return patternSupplier.get();
+    }
+
+    @Override
+    public void finalizeUpstream() {
+        tree.finalizeUpstream();
+    }
+
+    @Override
+    protected void visitContents(FileCollectionStructureVisitor visitor) {
+        if (visitor.getValueConsumer() == ValueSupplier.ValueConsumer.DisallowUnsafeRead) {
+            // The backing tree is not visited with this visitor
+            finalizeUpstream();
+        }
+        super.visitContents(visitor);
     }
 
     @Override
