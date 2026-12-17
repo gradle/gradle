@@ -53,9 +53,6 @@ import spock.lang.Specification
 class DefaultConfigurationContainerTest extends Specification {
 
     private ConfigurationResolver resolver = Mock(ConfigurationResolver)
-    private ConfigurationResolver.Factory resolverFactory = Mock(ConfigurationResolver.Factory) {
-        create(_, _, _) >> resolver
-    }
 
     private ListenerManager listenerManager = Stub(ListenerManager.class)
     private DependencyMetaDataProvider metaDataProvider = Mock(DependencyMetaDataProvider.class)
@@ -104,13 +101,11 @@ class DefaultConfigurationContainerTest extends Specification {
     private DefaultConfigurationContainer configurationContainer = objectFactory.newInstance(DefaultConfigurationContainer.class,
         TestUtil.instantiatorFactory().decorateLenient(),
         callbackActionDecorator,
-        DomainObjectContext.NONE,
         configurationServices.instanceIdentity,
         configurationFactory,
         Mock(ResolutionStrategyFactory),
         TestUtil.problemsService(),
-        resolverFactory,
-        AttributeTestUtil.mutableSchema()
+        resolver
     )
 
     def addsNewConfigurationWhenConfiguringSelf() {

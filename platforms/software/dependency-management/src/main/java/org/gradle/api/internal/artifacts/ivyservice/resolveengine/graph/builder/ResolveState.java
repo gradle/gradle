@@ -143,6 +143,7 @@ public class ResolveState {
 
         this.moduleConflictHandler = new DefaultModuleConflictHandler(moduleReplacements, this);
         this.capabilitiesConflictHandler = new DefaultCapabilitiesConflictHandler(capabilityResolutionRules, this.versionComparator, versionParser, this);
+        this.selectorStateResolver = new SelectorStateResolver<>(moduleConflictResolver, resolveOptimizations, this.versionComparator, versionParser);
 
         ModuleVersionIdentifier rootModuleVersionId = rootComponentState.getMetadata().getModuleVersionId();
         ComponentIdentifier rootComponentId = rootComponentState.getId();
@@ -155,15 +156,12 @@ public class ResolveState {
         this.selectors = new LinkedHashMap<>(5 * graphSize / 2);
         this.queue = new ArrayDeque<>(graphSize);
 
-        // Create root component and module
-        ModuleResolveState rootModule = getModule(rootModuleVersionId.getModule(), true);
+        // Create root component and module. We do not register the module in the global map
+        // to prevent dependencies from selecting the root component.
+        ModuleResolveState rootModule = createModule(rootModuleVersionId.getModule());
         ComponentState rootComponent = rootModule.getVersion(rootComponentId, rootModuleVersionId.getVersion());
-        rootComponent.setRoot();
         rootComponent.setState(rootComponentState, ComponentGraphSpecificResolveState.EMPTY_STATE);
         rootModule.select(rootComponent);
-
-        this.selectorStateResolver = new SelectorStateResolver<>(moduleConflictResolver, rootComponent, resolveOptimizations, this.versionComparator, versionParser);
-        rootModule.setSelectorStateResolver(selectorStateResolver);
 
         // Create root node
         this.root = new RootNode(idGenerator.nextGraphNodeId(), rootComponent, this, syntheticDependencies, rootVariant);
@@ -200,15 +198,15 @@ public class ResolveState {
     }
 
     public ModuleResolveState getModule(ModuleIdentifier id) {
-        return getModule(id, false);
+        return modules.computeIfAbsent(id, this::createModule);
     }
 
     public ComponentMetaDataResolver getComponentMetadataResolver() {
         return metaDataResolver;
     }
 
-    private ModuleResolveState getModule(ModuleIdentifier id, boolean rootModule) {
-        return modules.computeIfAbsent(id, mid -> new ModuleResolveState(this, id, metaDataResolver, attributesFactory, versionComparator, versionParser, selectorStateResolver, resolveOptimizations, rootModule, conflictResolution));
+    private ModuleResolveState createModule(ModuleIdentifier id) {
+        return new ModuleResolveState(this, id, metaDataResolver, attributesFactory, versionComparator, versionParser, selectorStateResolver, resolveOptimizations, conflictResolution);
     }
 
     public Collection<NodeState> getNodes() {

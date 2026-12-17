@@ -57,6 +57,28 @@ Breaking changes and removals are added to this chapter as they are made.
 // == Updated versions
 // == Removed APIs and features
 
+== API changes
+
+[[root_component_identity]]
+=== Root components are identified by RootComponentIdentifier
+
+Every dependency graph resolution now starts from a synthetic root component, identified by a link:{javadocPath}/org/gradle/api/artifacts/component/RootComponentIdentifier.html[`RootComponentIdentifier`].
+Previously, the root variant of a graph, derived from the configuration being resolved, lived in the resolving project's own component.
+This meant the root component was identified by a link:{javadocPath}/org/gradle/api/artifacts/component/ProjectComponentIdentifier.html[`ProjectComponentIdentifier`] with the project's module coordinates (`group`, `name`, `version`).
+Since Gradle 9.0.0, buildscript classpaths and detached configurations already resolve from such a root component.
+
+This has the following consequences:
+
+* A dependency on the module coordinates of the current project, in any version, no longer resolves to the current project.
+Gradle resolves it from a repository instead.
+To depend on the current project, use a `project` dependency.
+Gradle 9 warns about this. See <<upgrading_version_9.adoc#module_identity_for_root_component,the deprecation of resolving dependencies to the current project by its module coordinates>>.
+* A dependency on another project with the same `group` and `name` as the current project now resolves to that project, instead of the current project.
+* A dependency on the current project, such as `project(":")`, selects the project's component like any other project dependency.
+In the link:{javadocPath}/org/gradle/api/artifacts/result/ResolutionResult.html[`ResolutionResult`], that component is no longer the root component, and the root component no longer owns the variants of the project.
+* The root component of a `ResolutionResult` has a `RootComponentIdentifier`, and placeholder module coordinates (`unspecified:unspecified:unspecified`).
+Code that expects the root to have a `ProjectComponentIdentifier`, or the project's module coordinates, must be updated.
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 
