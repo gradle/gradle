@@ -20,11 +20,15 @@ import com.google.common.collect.ImmutableList
 import com.google.common.collect.ImmutableSortedMap
 import org.gradle.api.internal.cache.StringInterner
 import org.gradle.caching.internal.origin.OriginMetadata
+import org.gradle.internal.execution.history.InputValueHashes
 import org.gradle.internal.fingerprint.FileCollectionFingerprint
+import org.gradle.internal.hash.HashCode
 import org.gradle.internal.hash.TestHashCodes
 import org.gradle.internal.serialize.HashCodeSerializer
 import org.gradle.internal.serialize.SerializerSpec
+import org.gradle.internal.snapshot.impl.BooleanValueSnapshot
 import org.gradle.internal.snapshot.impl.ClassImplementationSnapshot
+import org.gradle.internal.snapshot.impl.NullValueSnapshot
 
 import java.time.Duration
 
@@ -37,16 +41,7 @@ class DefaultPreviousExecutionStateSerializerTest extends SerializerSpec {
     )
 
     def "reads and writes previous execution state with #inputPropertyHashes.size() input property hashes"() {
-        def state = new DefaultPreviousExecutionState(
-            new OriginMetadata("build-id", TestHashCodes.hashCodeFrom(1), Duration.ofSeconds(1)),
-            TestHashCodes.hashCodeFrom(2),
-            new ClassImplementationSnapshot("Work", TestHashCodes.hashCodeFrom(3)),
-            ImmutableList.of(new ClassImplementationSnapshot("Action", TestHashCodes.hashCodeFrom(4))),
-            ImmutableSortedMap.copyOf(inputPropertyHashes),
-            ImmutableSortedMap.of("inputFiles", FileCollectionFingerprint.EMPTY),
-            ImmutableSortedMap.of(),
-            true
-        )
+        def state = previousState(inputPropertyHashes)
 
         when:
         def out = serialize(state, serializer)
@@ -67,5 +62,48 @@ class DefaultPreviousExecutionStateSerializerTest extends SerializerSpec {
             [single: TestHashCodes.hashCodeFrom(10)],
             [first: TestHashCodes.hashCodeFrom(10), second: TestHashCodes.hashCodeFrom(20), third: TestHashCodes.hashCodeFrom(30)]
         ]
+    }
+
+    def "reads the shared hashes of null and boolean input values"() {
+        def nullHash = InputValueHashes.hash(NullValueSnapshot.INSTANCE)
+        def trueHash = InputValueHashes.hash(BooleanValueSnapshot.TRUE)
+        def falseHash = InputValueHashes.hash(BooleanValueSnapshot.FALSE)
+        def otherHash = TestHashCodes.hashCodeFrom(10)
+        def state = previousState(nullInput: nullHash, trueInput: trueHash, falseInput: falseHash, otherInput: otherHash)
+
+        when:
+        def out = serialize(state, serializer)
+
+        then:
+        out.inputPropertyHashes.nullInput.is(nullHash)
+        out.inputPropertyHashes.trueInput.is(trueHash)
+        out.inputPropertyHashes.falseInput.is(falseHash)
+        out.inputPropertyHashes.otherInput == otherHash
+    }
+
+    def "reads the shared hash of a single #snapshot input value"() {
+        def sharedHash = InputValueHashes.hash(snapshot)
+
+        when:
+        def out = serialize(previousState(single: sharedHash), serializer)
+
+        then:
+        out.inputPropertyHashes.single.is(sharedHash)
+
+        where:
+        snapshot << [NullValueSnapshot.INSTANCE, BooleanValueSnapshot.TRUE, BooleanValueSnapshot.FALSE]
+    }
+
+    private static DefaultPreviousExecutionState previousState(Map<String, HashCode> inputPropertyHashes) {
+        new DefaultPreviousExecutionState(
+            new OriginMetadata("build-id", TestHashCodes.hashCodeFrom(1), Duration.ofSeconds(1)),
+            TestHashCodes.hashCodeFrom(2),
+            new ClassImplementationSnapshot("Work", TestHashCodes.hashCodeFrom(3)),
+            ImmutableList.of(new ClassImplementationSnapshot("Action", TestHashCodes.hashCodeFrom(4))),
+            ImmutableSortedMap.copyOf(inputPropertyHashes),
+            ImmutableSortedMap.of("inputFiles", FileCollectionFingerprint.EMPTY),
+            ImmutableSortedMap.of(),
+            true
+        )
     }
 }

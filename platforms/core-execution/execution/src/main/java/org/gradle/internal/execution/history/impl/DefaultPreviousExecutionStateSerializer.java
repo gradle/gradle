@@ -20,6 +20,7 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSortedMap;
 import org.gradle.caching.internal.origin.OriginMetadata;
+import org.gradle.internal.execution.history.InputValueHashes;
 import org.gradle.internal.execution.history.PreviousExecutionState;
 import org.gradle.internal.fingerprint.FileCollectionFingerprint;
 import org.gradle.internal.hash.HashCode;
@@ -113,12 +114,12 @@ public class DefaultPreviousExecutionStateSerializer extends AbstractSerializer<
             return ImmutableSortedMap.of();
         }
         if (size == 1) {
-            return ImmutableSortedMap.of(decoder.readString(), hashCodeSerializer.read(decoder));
+            return ImmutableSortedMap.of(decoder.readString(), InputValueHashes.intern(hashCodeSerializer.read(decoder)));
         }
 
         ImmutableSortedMap.Builder<String, HashCode> builder = ImmutableSortedMap.naturalOrder();
         for (int i = 0; i < size; i++) {
-            builder.put(decoder.readString(), hashCodeSerializer.read(decoder));
+            builder.put(decoder.readString(), InputValueHashes.intern(hashCodeSerializer.read(decoder)));
         }
         return builder.build();
     }
