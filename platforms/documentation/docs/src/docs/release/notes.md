@@ -67,6 +67,65 @@ You can extract the URL from YouTube by clicking the "Share" button.
 ADD RELEASE FEATURES BELOW
 vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv -->
 
+### Declarative Gradle with XDL
+
+A build script in Kotlin or Groovy is imperative code.
+Without strong conventions, it can be hard for you, or a coding agent, to follow where values come from.
+
+Gradle 9.10 introduces [XDL](https://declarative.gradle.org/), the eXtensible Data Language, as an experimental feature.
+With XDL, plugin authors declare types in schemas, and build authors write only data in `settings.gradle.xdl` and `build.gradle.xdl` files.
+Gradle validates each file against the schemas of its plugins.
+
+This excerpt of the settings file of [Acme Store](https://declarative.gradle.org/get-started/sample-build/), a sample build, declares a plugin and three [defaults rules](https://declarative.gradle.org/glossary/#defaults-rule):
+
+```xdl
+settings {
+  pluginManagement {
+    includedBuilds ["build-logic"]
+  }
+  plugins [
+    { id "local.jvm-ecosystem" },
+  ]
+  defaults [
+    HasJavaTarget { javaVersion 17 },
+    HasGroupAndVersion {
+      group "com.acme.store"
+      version "1.0.0"
+    },
+    Checkstyle { checkstyleVersion "10.21.1" },
+  ]
+}
+```
+
+This is the project file `shared/util/build.gradle.xdl`:
+
+```xdl
+javaLibrary {
+  dependencies {
+    api [
+      "com.google.guava:guava:33.8.0-jre",
+    ]
+    implementation [
+      "org.apache.commons:commons-text:1.15.0",
+    ]
+  }
+  checkstyle {}
+}
+```
+
+The project file holds no Java version, no group, no version and no Checkstyle version, because these values are defaults of the settings file.
+Your editor shows the [provenance](https://declarative.gradle.org/glossary/#provenance) of each value, such as the defaults rule headed by `Checkstyle` for the Checkstyle version.
+To get it, install the [XDL package for your editor of choice](https://declarative.gradle.org/tools/editors/features/).
+Gradle does not ship a declarative plugin for Java projects yet, so `javaLibrary` comes from `local.jvm-ecosystem`, a plugin of Acme Store.
+
+If you start using XDL today, be ready to update your build at each Gradle release.
+The Groovy DSL and the Kotlin DSL stay supported.
+Gradle 10.0.0 removes DCL, the Declarative Configuration Language.
+If you used DCL, see [From DCL to XDL](https://declarative.gradle.org/resources/dcl-prototype/#from-dcl-to-xdl).
+
+For feedback, join `#declarative-gradle` on the [Gradle community Slack](https://gradle.org/slack-invite), or [report a problem](https://declarative.gradle.org/resources/feedback/#issues).
+See [declarative.gradle.org](https://declarative.gradle.org/) to get started.
+
 ### Isolated Projects
 [Isolated Projects](userguide/isolated_projects.html) is an incubating performance feature that safely runs project configuration in parallel, significantly reducing configuration time in many scenarios, including IDE sync and CI builds.
 

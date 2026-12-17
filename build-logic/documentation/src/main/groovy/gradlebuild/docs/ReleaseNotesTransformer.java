@@ -20,6 +20,7 @@ import com.google.common.io.CharStreams;
 import org.gradle.api.GradleException;
 import org.gradle.internal.UncheckedException;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.DataNode;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.DocumentType;
 import org.jsoup.nodes.Element;
@@ -31,8 +32,10 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FilterReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.Reader;
 import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -174,7 +177,20 @@ public class ReleaseNotesTransformer extends FilterReader {
 
         head.appendElement("script").attr("src", base + "/highlight.min.js");
         head.appendElement("script").attr("src", base + "/languages/groovy.min.js");
+        // highlight.js has no XDL language, so the notes register their own for ```xdl code blocks.
+        head.appendElement("script").appendChild(new DataNode(loadResource("/highlight-xdl.js")));
         head.appendElement("script").append("hljs.highlightAll();");
+    }
+
+    private static String loadResource(String path) {
+        try (InputStream in = ReleaseNotesTransformer.class.getResourceAsStream(path)) {
+            if (in == null) {
+                throw new IllegalStateException("Missing classpath resource: " + path);
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw UncheckedException.throwAsUncheckedException(e);
+        }
     }
 
     private void addJavascriptToHead(Document document) {
