@@ -37,7 +37,7 @@ import org.gradle.api.internal.tasks.JvmConstants;
 import org.gradle.api.internal.tasks.TaskViews;
 import org.gradle.api.internal.tasks.compile.CompilationSourceDirs;
 import org.gradle.api.internal.tasks.compile.JavaCompileExecutableUtils;
-import org.gradle.api.internal.tasks.testing.TestExecutableUtils;
+import org.gradle.api.internal.tasks.testing.TestForkOptionsAdapter;
 import org.gradle.api.plugins.internal.DefaultJavaPluginExtension;
 import org.gradle.api.plugins.internal.JavaConfigurationVariantMapping;
 import org.gradle.api.plugins.internal.JvmPluginsHelper;
@@ -59,7 +59,6 @@ import org.gradle.api.tasks.internal.JavaExecExecutableUtils;
 import org.gradle.api.tasks.javadoc.Javadoc;
 import org.gradle.api.tasks.javadoc.internal.JavadocExecutableUtils;
 import org.gradle.api.tasks.testing.JUnitXmlReport;
-import org.gradle.api.tasks.testing.Test;
 import org.gradle.internal.Cast;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.jvm.JavaModuleDetector;
@@ -429,20 +428,20 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
     }
 
     private void configureTest(final Project project, final JavaPluginExtension javaPluginExtension) {
-        project.getTasks().withType(Test.class).configureEach(test -> configureTestDefaults(test, project, javaPluginExtension));
+        project.getTasks().withType(org.gradle.api.tasks.testing.v2.Test.class).configureEach(test -> configureTestDefaults(test, project, javaPluginExtension));
     }
 
-    private void configureTestDefaults(final Test test, Project project, final JavaPluginExtension javaPluginExtension) {
+    private void configureTestDefaults(final org.gradle.api.tasks.testing.v2.Test test, Project project, final JavaPluginExtension javaPluginExtension) {
         DirectoryReport htmlReport = test.getReports().getHtml();
         JUnitXmlReport xmlReport = test.getReports().getJunitXml();
 
         xmlReport.getOutputLocation().convention(javaPluginExtension.getTestResultsDir().dir(test.getName()));
         htmlReport.getOutputLocation().convention(javaPluginExtension.getTestReportDir().dir(test.getName()));
         test.getBinaryResultsDirectory().convention(javaPluginExtension.getTestResultsDir().dir(test.getName() + "/binary"));
-        test.workingDir(project.getProjectDir());
+        test.getWorkingDirectory().convention(project.getLayout().getProjectDirectory());
 
-        Provider<JavaToolchainSpec> toolchainOverrideSpec = project.provider(() ->
-            TestExecutableUtils.getExecutableToolchainSpec(test, propertyFactory));
+        Provider<JavaToolchainSpec> toolchainOverrideSpec = test.getExecutable().map(executable ->
+            TestForkOptionsAdapter.toolchainSpecOf(executable, propertyFactory));
         test.getJavaLauncher().convention(getToolchainTool(project, JavaToolchainService::launcherFor, toolchainOverrideSpec));
     }
 

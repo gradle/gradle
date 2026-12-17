@@ -111,12 +111,17 @@ public class DefaultProcessForkOptions implements ProcessForkOptions {
 
     @Override
     public ProcessForkOptions workingDir(Object dir) {
+        setWorkingDirectory(getWorkingDirectory(), dir, resolver);
+        return this;
+    }
+
+    public static void setWorkingDirectory(DirectoryProperty workingDirectory, Object dir, PathToFileResolver resolver) {
         if (dir instanceof DirectoryProperty) {
-            getWorkingDirectory().set((DirectoryProperty) dir);
+            workingDirectory.set((DirectoryProperty) dir);
         } else if (dir instanceof Directory) {
-            getWorkingDirectory().set((Directory) dir);
+            workingDirectory.set((Directory) dir);
         } else if (dir instanceof Provider) {
-            getWorkingDirectory().fileProvider(((Provider<?>) dir).map((SerializableTransformer<File, Object>) value -> {
+            workingDirectory.fileProvider(((Provider<?>) dir).map((SerializableTransformer<File, Object>) value -> {
                 if (value instanceof FileSystemLocation) {
                     return resolver.resolve(((FileSystemLocation) value).getAsFile());
                 } else {
@@ -124,9 +129,8 @@ public class DefaultProcessForkOptions implements ProcessForkOptions {
                 }
             }));
         } else {
-            getWorkingDirectory().set(resolver.resolve(dir));
+            workingDirectory.set(resolver.resolve(dir));
         }
-        return this;
     }
 
     @Override

@@ -20,6 +20,7 @@ import org.gradle.api.Action;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
+import org.gradle.api.internal.tasks.TaskViews;
 import org.gradle.api.plugins.ReportingBasePlugin;
 import org.gradle.api.reporting.DirectoryReport;
 import org.gradle.api.reporting.GenerateBuildDashboard;
@@ -61,7 +62,7 @@ public abstract class BuildDashboardPlugin implements Plugin<Project> {
             aProject.getTasks().configureEach(new Action<Task>() {
                 @Override
                 public void execute(Task task) {
-                    if (!(task instanceof Reporting)) {
+                    if (TaskViews.INSTANCE.adapt(Reporting.class, task) == null) {
                         return;
                     }
 
