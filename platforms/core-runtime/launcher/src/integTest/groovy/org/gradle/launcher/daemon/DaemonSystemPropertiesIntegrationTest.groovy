@@ -31,13 +31,15 @@ task verify {
     doLast {
         assert System.getProperty("java.vendor") != "hollywood"
         assert System.getProperty("java.vendor") != null
+        assert System.getProperty("java.vendor.version") != "hollywood"
+        assert System.getProperty("java.version.date") != "1970-01-01"
         assert System.getProperty("sun.sunny") == null
     }
 }
         """
 
         expect:
-        executer.withBuildJvmOpts("-Djava.vendor=hollywood", "-Dsun.sunny=california").withTasks("verify").run()
+        executer.withBuildJvmOpts("-Djava.vendor=hollywood", "-Djava.vendor.version=hollywood", "-Djava.version.date=1970-01-01", "-Dsun.sunny=california").withTasks("verify").run()
     }
 
     def "other client JVM system properties are carried over to daemon JVM"() {
