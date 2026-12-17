@@ -3216,8 +3216,6 @@ The fix depends on whether you actually want the plugin to be active in your pre
 plugins {
     // Deprecated (and misleading, as it is still applied)
     id("org.gradle.test-retry") apply false
-    // The plugin will still be on the classpath,
-    // but it will not be applied as part of this precompiled script plugin.
 
     // Recommended: Either remove 'apply false' to keep using it,
     // or delete the line to stop using it.
@@ -3240,9 +3238,9 @@ To fix this, remove the `.version()` or `version "..."` call from the `plugins {
 ----
 plugins {
     // Deprecated:
-    id("org.gradle.test-retry") version "x.y.z"
+    id("com.gradle.develocity") version "x.y.z"
     // Recommended:
-    id("org.gradle.test-retry")
+    id("com.gradle.develocity")
 }
 ----
 
