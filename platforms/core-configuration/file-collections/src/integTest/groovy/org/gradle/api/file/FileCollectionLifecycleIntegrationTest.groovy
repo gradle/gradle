@@ -531,6 +531,76 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
     }
 
     @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes upstream directory property when strict property derived from #description is read"() {
+        given:
+        buildFile """
+            interface ProjectModel {
+                DirectoryProperty getDir()
+                ListProperty<String> getNames()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.dir = layout.projectDirectory.dir("a")
+            thing.names.disallowUnsafeRead()
+            thing.names = ${derived}.elements.map { elements -> elements.collect { it.asFile.name } }
+
+            gradle.taskGraph.whenReady {
+                thing.names.get()
+                thing.dir = layout.projectDirectory.dir("b")
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property 'dir' is final and cannot be changed any further.")
+
+        where:
+        description                                  | derived
+        "a file tree rooted at it"                   | "fileTree(thing.dir)"
+        "a source directory set containing it"       | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir)"
+        "a source directory set whose source has it" | "objects.sourceDirectorySet('all', 'all').source(objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir))"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes upstream directory property when strict file collection derived from #description is read"() {
+        given:
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getStrict()
+                DirectoryProperty getDir()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.dir = layout.projectDirectory.dir("a")
+            thing.strict.disallowUnsafeRead()
+            thing.strict.from(${derived})
+
+            gradle.taskGraph.whenReady {
+                thing.strict.files
+                thing.dir = layout.projectDirectory.dir("b")
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property 'dir' is final and cannot be changed any further.")
+
+        where:
+        description                                  | derived
+        "a file tree rooted at it"                   | "fileTree(thing.dir)"
+        "a source directory set containing it"       | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir)"
+        "a source directory set whose source has it" | "objects.sourceDirectorySet('all', 'all').source(objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir))"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
     def "finalizes upstream property when strict file collection is read using #method"() {
         given:
         buildFile """

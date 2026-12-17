@@ -28,6 +28,7 @@ import org.gradle.api.internal.file.collections.DirectoryFileTree;
 import org.gradle.api.internal.file.collections.DirectoryFileTreeFactory;
 import org.gradle.api.internal.file.collections.FileCollectionAdapter;
 import org.gradle.api.internal.file.collections.MinimalFileSet;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
 import org.gradle.api.specs.Spec;
@@ -260,6 +261,26 @@ public abstract class DefaultSourceDirectorySet extends CompositeFileTree implem
         for (DirectoryFileTree directoryTree : getSourceTrees()) {
             visitor.accept(fileCollectionFactory.treeOf(directoryTree.filter(filter)));
         }
+    }
+
+    @Override
+    public void finalizeUpstream() {
+        for (Object path : source) {
+            if (path instanceof DefaultSourceDirectorySet) {
+                ((DefaultSourceDirectorySet) path).finalizeUpstream();
+            } else {
+                fileCollectionFactory.resolving(path).finalizeUpstream();
+            }
+        }
+    }
+
+    @Override
+    protected void visitContents(FileCollectionStructureVisitor visitor) {
+        if (visitor.getValueConsumer() == ValueSupplier.ValueConsumer.DisallowUnsafeRead) {
+            // The source directories are not visited, they are resolved later
+            finalizeUpstream();
+        }
+        super.visitContents(visitor);
     }
 
     @Override
