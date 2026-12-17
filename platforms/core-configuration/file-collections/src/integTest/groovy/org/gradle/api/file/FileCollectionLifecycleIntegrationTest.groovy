@@ -559,10 +559,11 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
         failure.assertHasDescription("The value for extension 'thing' property 'dir' is final and cannot be changed any further.")
 
         where:
-        description                                  | derived
-        "a file tree rooted at it"                   | "fileTree(thing.dir)"
-        "a source directory set containing it"       | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir)"
-        "a source directory set whose source has it" | "objects.sourceDirectorySet('all', 'all').source(objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir))"
+        description                                            | derived
+        "a file tree rooted at it"                             | "fileTree(thing.dir)"
+        "a source directory set containing it"                 | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir)"
+        "a source directory set whose source has it"           | "objects.sourceDirectorySet('all', 'all').source(objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir))"
+        "source directories of a source directory set with it" | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir).sourceDirectories"
     }
 
     @Issue("https://github.com/gradle/gradle/issues/12798")
@@ -594,10 +595,87 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
         failure.assertHasDescription("The value for extension 'thing' property 'dir' is final and cannot be changed any further.")
 
         where:
-        description                                  | derived
-        "a file tree rooted at it"                   | "fileTree(thing.dir)"
-        "a source directory set containing it"       | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir)"
-        "a source directory set whose source has it" | "objects.sourceDirectorySet('all', 'all').source(objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir))"
+        description                                            | derived
+        "a file tree rooted at it"                             | "fileTree(thing.dir)"
+        "a source directory set containing it"                 | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir)"
+        "a source directory set whose source has it"           | "objects.sourceDirectorySet('all', 'all').source(objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir))"
+        "source directories of a source directory set with it" | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir).sourceDirectories"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes upstream file property when strict property derived from #description is read"() {
+        given:
+        file("content/a.txt").createFile()
+        file("content").zipTo(file("a.zip"))
+        file("content").tarTo(file("a.tar"))
+        buildFile """
+            interface ProjectModel {
+                RegularFileProperty getArchive()
+                ListProperty<String> getNames()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.archive = layout.projectDirectory.file("${archive}")
+            thing.names.disallowUnsafeRead()
+            thing.names = ${derived}.elements.map { elements -> elements.collect { it.asFile.name } }
+
+            gradle.taskGraph.whenReady {
+                thing.names.get()
+                thing.archive = layout.projectDirectory.file("b")
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property 'archive' is final and cannot be changed any further.")
+
+        where:
+        description                | archive | derived
+        "a ZIP file tree of it"    | "a.zip" | "zipTree(thing.archive)"
+        "a TAR file tree of it"    | "a.tar" | "tarTree(thing.archive)"
+        "a filtered ZIP file tree" | "a.zip" | "zipTree(thing.archive).matching { include '**' }"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/12798")
+    def "finalizes upstream file property when strict file collection derived from #description is read"() {
+        given:
+        file("content/a.txt").createFile()
+        file("content").zipTo(file("a.zip"))
+        file("content").tarTo(file("a.tar"))
+        buildFile """
+            interface ProjectModel {
+                ConfigurableFileCollection getStrict()
+                RegularFileProperty getArchive()
+            }
+
+            project.extensions.create('thing', ProjectModel.class)
+            thing.archive = layout.projectDirectory.file("${archive}")
+            thing.strict.disallowUnsafeRead()
+            thing.strict.from(${derived})
+
+            gradle.taskGraph.whenReady {
+                thing.strict.files
+                thing.archive = layout.projectDirectory.file("b")
+            }
+
+            task show
+        """
+
+        when:
+        fails("show")
+
+        then:
+        failure.assertHasDescription("The value for extension 'thing' property 'archive' is final and cannot be changed any further.")
+
+        where:
+        description                | archive | derived
+        "a ZIP file tree of it"    | "a.zip" | "zipTree(thing.archive)"
+        "a TAR file tree of it"    | "a.tar" | "tarTree(thing.archive)"
+        "a filtered ZIP file tree" | "a.zip" | "zipTree(thing.archive).matching { include '**' }"
     }
 
     @Issue("https://github.com/gradle/gradle/issues/12798")

@@ -76,7 +76,7 @@ public abstract class DefaultSourceDirectorySet extends CompositeFileTree implem
         this.directoryFileTreeFactory = directoryFileTreeFactory;
         this.patterns = patterns;
         this.filter = filters;
-        this.dirs = new FileCollectionAdapter(new SourceDirectories(), taskDependencyFactory);
+        this.dirs = new SourceDirectoriesCollection(new SourceDirectories(), taskDependencyFactory);
     }
 
     @SuppressWarnings("this-escape")
@@ -92,7 +92,7 @@ public abstract class DefaultSourceDirectorySet extends CompositeFileTree implem
         this.directoryFileTreeFactory = defaultSourceSet.directoryFileTreeFactory;
         this.patterns = defaultSourceSet.patterns;
         this.filter = defaultSourceSet.filter;
-        this.dirs = new FileCollectionAdapter(new SourceDirectories(), defaultSourceSet.taskDependencyFactory);
+        this.dirs = new SourceDirectoriesCollection(new SourceDirectories(), defaultSourceSet.taskDependencyFactory);
         getDestinationDirectory().convention(defaultSourceSet.getDestinationDirectory());
         getClassesDirectory().convention(defaultSourceSet.getClassesDirectory());
     }
@@ -335,6 +335,26 @@ public abstract class DefaultSourceDirectorySet extends CompositeFileTree implem
         @Override
         public String getDisplayName() {
             return displayName;
+        }
+    }
+
+    private class SourceDirectoriesCollection extends FileCollectionAdapter {
+        SourceDirectoriesCollection(SourceDirectories sourceDirectories, TaskDependencyFactory taskDependencyFactory) {
+            super(sourceDirectories, taskDependencyFactory);
+        }
+
+        @Override
+        public void finalizeUpstream() {
+            DefaultSourceDirectorySet.this.finalizeUpstream();
+        }
+
+        @Override
+        protected void visitContents(FileCollectionStructureVisitor visitor) {
+            if (visitor.getValueConsumer() == ValueSupplier.ValueConsumer.DisallowUnsafeRead) {
+                // The source directories are not visited, they are resolved later
+                finalizeUpstream();
+            }
+            super.visitContents(visitor);
         }
     }
 }
