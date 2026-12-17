@@ -828,9 +828,7 @@ Required by:
         failure.assertHasCause("Invalid format: 'foobar'")
     }
 
-    def "provides decent feedback when target module specified using deprecated ModuleVersionSelector"() {
-        mavenRepo.module("org", "b", "1.0").publish()
-
+    def "provides decent feedback when target module specified using ModuleVersionSelector"() {
         buildFile << """
             $common
 
@@ -842,21 +840,13 @@ Required by:
                 it.useTarget dependencies.constraints.create("org:b:1.0")
             }
         """
-        executer.expectDocumentedDeprecationWarning(
-            "Converting an instance of ModuleVersionSelector to ModuleComponentSelector has been deprecated. This will fail with an error in Gradle 10. Don't create or use ModuleVersionSelector instances and pass one of the other supported notations instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecate_moduleversionselector_to_modulecomponentselector"
-        )
 
         when:
-        succeeds("checkDeps")
+        runAndFail("checkDeps")
 
         then:
-        resolve.expectGraph {
-            root(":", ":test:") {
-                edge("org:a:1.0", "org:b:1.0") {
-                    selectedByRule()
-                }
-            }
-        }
+        failure.assertHasCause("Could not resolve org:a:1.0.")
+        failure.assertHasCause("Cannot convert the provided notation to an object of type ModuleComponentSelector: constraint org:b:1.0")
     }
 
     def "substituted module version participates in conflict resolution"() {

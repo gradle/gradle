@@ -20,15 +20,12 @@ import org.gradle.api.IllegalDependencyNotation;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.artifacts.ExternalDependency;
 import org.gradle.api.artifacts.MinimalExternalModuleDependency;
-import org.gradle.api.artifacts.ModuleVersionSelector;
 import org.gradle.api.artifacts.VersionConstraint;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.internal.artifacts.DefaultModuleIdentifier;
-import org.gradle.api.internal.artifacts.dependencies.DefaultImmutableVersionConstraint;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderConvertible;
 import org.gradle.internal.component.external.model.DefaultModuleComponentSelector;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.exceptions.DiagnosticsVisitor;
 import org.gradle.internal.typeconversion.MapKey;
 import org.gradle.internal.typeconversion.MapNotationConverter;
@@ -59,8 +56,7 @@ public class ModuleComponentSelectorParsers {
             .converter(new MapConverter())
             .converter(new ProviderConverter(dslContext))
             .converter(new ProviderConvertibleConverter(dslContext))
-            .converter(new ExternalDependencyConverter())
-            .converter(new ModuleVersionSelectorConverter());
+            .converter(new ExternalDependencyConverter());
     }
 
     static class MapConverter extends MapNotationConverter<ModuleComponentSelector> {
@@ -182,29 +178,6 @@ public class ModuleComponentSelectorParsers {
         @Override
         protected ModuleComponentSelector parseType(ExternalDependency notation) {
             return DefaultModuleComponentSelector.newSelector(notation.getModule(), notation.getVersionConstraint());
-        }
-    }
-
-    static class ModuleVersionSelectorConverter extends TypedNotationConverter<ModuleVersionSelector, ModuleComponentSelector> {
-        @Override
-        public void describe(DiagnosticsVisitor visitor) {
-            visitor.candidate("ModuleVersionSelector instances. (deprecated)");
-        }
-
-        public ModuleVersionSelectorConverter() {
-            super(new TypeInfo<>(ModuleVersionSelector.class));
-        }
-
-        @Override
-        protected ModuleComponentSelector parseType(ModuleVersionSelector notation) {
-            DeprecationLogger.deprecateAction("Converting an instance of ModuleVersionSelector to ModuleComponentSelector")
-                .withAdvice("Don't create or use ModuleVersionSelector instances and pass one of the other supported notations instead.")
-                .willBecomeAnErrorInGradle10()
-                .withUpgradeGuideSection(9, "deprecate_moduleversionselector_to_modulecomponentselector")
-                .nagUser();
-            return DefaultModuleComponentSelector.newSelector(
-                notation.getModule(), DefaultImmutableVersionConstraint.of(notation.getVersion())
-            );
         }
     }
 }
