@@ -67,7 +67,7 @@ public class TaskLifecycleListenerScheme extends AbstractTypeScheme {
      * <p>Abstract base listeners are reported too, so a base listener leaves a value to its subclasses
      * with an abstract method that is not a getter.</p>
      */
-    public static final MissingPropertyAnnotationHandler MISSING_ANNOTATION_HANDLER = (context, property, displayName, supportedAnnotations) -> {
+    public static final MissingPropertyAnnotationHandler MISSING_ANNOTATION_HANDLER = (context, property, displayName, supportedAnnotations, hasAnnotatedProperties) -> {
         if (!Modifier.isAbstract(property.getMethod().getModifiers())) {
             return;
         }

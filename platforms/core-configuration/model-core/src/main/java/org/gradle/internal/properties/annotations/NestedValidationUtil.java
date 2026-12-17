@@ -96,7 +96,7 @@ public class NestedValidationUtil {
         String propertyName,
         Class<?> keyType
     ) {
-        if (!SUPPORTED_KEY_TYPES.contains(keyType) && !Enum.class.isAssignableFrom(keyType)) {
+        if (!isSupportedKeyType(keyType)) {
             validationContext.visitPropertyError(problem ->
                 problem
                     .forProperty(propertyName)
@@ -107,6 +107,10 @@ public class NestedValidationUtil {
                     .solution("Change type of key to an enum or one of the following types: " + getSupportedKeyTypes())
             );
         }
+    }
+
+    static boolean isSupportedKeyType(Class<?> keyType) {
+        return SUPPORTED_KEY_TYPES.contains(keyType) || Enum.class.isAssignableFrom(keyType);
     }
 
     private static final ImmutableSet<Class<?>> SUPPORTED_KEY_TYPES = ImmutableSet.of(String.class, Integer.class);

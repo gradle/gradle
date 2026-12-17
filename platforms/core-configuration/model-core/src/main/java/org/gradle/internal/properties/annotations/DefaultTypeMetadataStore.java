@@ -38,6 +38,7 @@ import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -123,7 +124,7 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
             Map<AnnotationCategory, Annotation> propertyAnnotations = propertyAnnotationMetadata.getAnnotationsByCategory();
             Class<? extends Annotation> propertyType = propertyTypeResolver.resolveAnnotationType(propertyAnnotations);
             if (propertyType == null) {
-                missingPropertyAnnotationHandler.handleMissingPropertyAnnotation(validationContext, propertyAnnotationMetadata, displayName, propertyAnnotationHandlers.keySet());
+                missingPropertyAnnotationHandler.handleMissingPropertyAnnotation(validationContext, propertyAnnotationMetadata, displayName, propertyAnnotationHandlers.keySet(), this::hasAnnotatedProperties);
                 continue;
             }
 
@@ -180,6 +181,17 @@ public class DefaultTypeMetadataStore implements TypeMetadataStore {
             }
         }
         return effectiveProperties.build();
+    }
+
+    /**
+     * Same answer as {@link TypeMetadata#hasAnnotatedProperties()}, without building the type metadata
+     */
+    private boolean hasAnnotatedProperties(Class<?> type) {
+        return typeAnnotationMetadataStore.getTypeAnnotationMetadata(type).getPropertiesAnnotationMetadata().stream()
+            .map(property -> propertyTypeResolver.resolveAnnotationType(property.getAnnotationsByCategory()))
+            .filter(Objects::nonNull)
+            .map(propertyAnnotationHandlers::get)
+            .anyMatch(handler -> handler != null && handler.isPropertyRelevant());
     }
 
     @NonNull
