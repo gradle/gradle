@@ -23,6 +23,8 @@ import org.gradle.internal.state.ManagedFactory;
 import org.gradle.internal.state.ManagedFactoryRegistry;
 import org.jspecify.annotations.Nullable;
 
+import java.io.File;
+
 public class IsolatedImmutableManagedValue extends AbstractIsolatableScalarValue<Managed> {
     private final ManagedFactoryRegistry managedFactoryRegistry;
 
@@ -38,6 +40,14 @@ public class IsolatedImmutableManagedValue extends AbstractIsolatableScalarValue
 
     @Override
     public void appendToHasher(Hasher hasher) {
+        Object state = getValue().unpackState();
+        if (state instanceof File) {
+            // A fixed file location, which the snapshot cannot hold
+            hasher.putString(IsolatedImmutableManagedValue.class.getName());
+            hasher.putString(getValue().publicType().getName());
+            hasher.putString(((File) state).getAbsolutePath());
+            return;
+        }
         asSnapshot().appendToHasher(hasher);
     }
 

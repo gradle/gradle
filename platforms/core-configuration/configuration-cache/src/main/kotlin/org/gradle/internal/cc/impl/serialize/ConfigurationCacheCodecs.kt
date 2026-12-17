@@ -37,6 +37,7 @@ import org.gradle.api.internal.file.FileOperations
 import org.gradle.api.internal.file.FilePropertyFactory
 import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.file.collections.DirectoryFileTreeFactory
+import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.internal.provider.PropertyFactory
 import org.gradle.api.internal.tasks.TaskDependencyFactory
 import org.gradle.api.problems.internal.ProblemsInternal
@@ -45,6 +46,7 @@ import org.gradle.execution.plan.ActionNode
 import org.gradle.execution.plan.LocalTaskNode
 import org.gradle.internal.build.BuildStateRegistry
 import org.gradle.internal.buildtree.BuildModelParameters
+import org.gradle.internal.cc.impl.incremental.EncodedBuildServices
 import org.gradle.internal.execution.InputFingerprinter
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher
 import org.gradle.internal.instantiation.InstantiatorFactory
@@ -174,7 +176,11 @@ interface ConfigurationCacheCodecs {
 
     fun internalTypesCodec(): Codec<Any?>
 
-    fun workNodeCodecFor(gradle: GradleInternal, contextSource: IsolateContextSource): WorkNodeCodec
+    fun workNodeCodecFor(
+        gradle: GradleInternal,
+        contextSource: IsolateContextSource,
+        projectNodesScope: (ProjectInternal, () -> Unit) -> Unit = { _, write -> write() }
+    ): WorkNodeCodec
 
 }
 
@@ -216,7 +222,8 @@ class DefaultConfigurationCacheCodecs(
     transformStepNodeFactory: TransformStepNodeFactory,
     problems: ProblemsInternal,
     private val objectOpener: ObjectOpener,
-    startParameter: StartParameterInternal
+    startParameter: StartParameterInternal,
+    encodedBuildServices: EncodedBuildServices
 ) : ConfigurationCacheCodecs {
 
     private
@@ -359,7 +366,8 @@ class DefaultConfigurationCacheCodecs(
                 propertyFactory,
                 filePropertyFactory,
                 nestedProviderCodec(
-                    buildStateRegistry
+                    buildStateRegistry,
+                    encodedBuildServices
                 )
             )
         }
@@ -397,7 +405,7 @@ class DefaultConfigurationCacheCodecs(
     val internalTypesBindings = BindingsBlueprint.of {
         baseTypes(objectOpener)
 
-        providerTypes(propertyFactory, filePropertyFactory, nestedProviderCodec(buildStateRegistry))
+        providerTypes(propertyFactory, filePropertyFactory, nestedProviderCodec(buildStateRegistry, encodedBuildServices))
         fileCollectionTypes(directoryFileTreeFactory, fileCollectionFactory, artifactSetConverter, fileOperations, fileFactory, patternSetFactory, fileLookup, taskDependencyFactory)
 
         bind(TaskInAnotherBuildCodec(PathSerializer()))
@@ -439,11 +447,12 @@ class DefaultConfigurationCacheCodecs(
      */
     private
     fun nestedProviderCodec(
-        buildStateRegistry: BuildStateRegistry
+        buildStateRegistry: BuildStateRegistry,
+        encodedBuildServices: EncodedBuildServices
     ) = FixedValueReplacingProviderCodec(
         defaultCodecForProviderWithChangingValue(
             ValueSourceProviderCodec(::userTypesCodec),
-            BuildServiceProviderCodec(buildStateRegistry),
+            BuildServiceProviderCodec(buildStateRegistry, encodedBuildServices::record),
             FlowProvidersCodec
         )
     )
@@ -483,6 +492,6 @@ class DefaultConfigurationCacheCodecs(
         bind(PatternSetCodec(patternSetFactory))
     }
 
-    override fun workNodeCodecFor(gradle: GradleInternal, contextSource: IsolateContextSource) =
-        WorkNodeCodec(gradle, internalTypesCodec(), contextSource, parallelStore, parallelLoad)
+    override fun workNodeCodecFor(gradle: GradleInternal, contextSource: IsolateContextSource, projectNodesScope: (ProjectInternal, () -> Unit) -> Unit) =
+        WorkNodeCodec(gradle, internalTypesCodec(), contextSource, parallelStore, parallelLoad, projectNodesScope)
 }

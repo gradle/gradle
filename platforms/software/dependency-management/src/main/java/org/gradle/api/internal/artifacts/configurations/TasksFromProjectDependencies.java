@@ -33,6 +33,7 @@ import java.util.function.Supplier;
 @Deprecated
 public class TasksFromProjectDependencies implements TaskDependencyInternal {
 
+    private final String taskName;
     private final TaskDependencyInternal taskDependencyDelegate;
 
     public TasksFromProjectDependencies(
@@ -41,6 +42,7 @@ public class TasksFromProjectDependencies implements TaskDependencyInternal {
         TaskDependencyFactory taskDependencyFactory,
         ProjectStateRegistry projectStateRegistry
     ) {
+        this.taskName = taskName;
         this.taskDependencyDelegate = taskDependencyFactory.visitingDependencies(
             context -> resolveProjectDependencies(context, projectDependencies.get(), projectStateRegistry, taskName)
         );
@@ -72,6 +74,10 @@ public class TasksFromProjectDependencies implements TaskDependencyInternal {
     @Override
     public Set<? extends Task> getDependencies(@Nullable Task task) {
         return taskDependencyDelegate.getDependencies(task);
+    }
+
+    public String getTaskName() {
+        return taskName;
     }
 
 }

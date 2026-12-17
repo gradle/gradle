@@ -50,7 +50,7 @@ class DefaultTaskDependencyTest extends Specification {
         def input = new StringBuilder("other")
 
         given:
-        1 * resolver.resolveTask(Path.path("other")) >> otherTask
+        1 * resolver.resolveTaskOrPlaceholder(Path.path("other")) >> otherTask
 
         when:
         dependency.add(input)

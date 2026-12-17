@@ -33,7 +33,7 @@ class DefaultProjectsPreparerTest extends Specification {
     def projectConfigurer = Mock(ProjectConfigurer)
     def modelParameters = Mock(BuildModelParameters)
     def buildOperationRunner = Mock(BuildOperationRunner)
-    def configurer = new DefaultProjectsPreparer(projectConfigurer, modelParameters, buildOperationRunner)
+    def configurer = new DefaultProjectsPreparer(projectConfigurer, modelParameters, new ProjectConfigurationDeferral(), buildOperationRunner)
 
     def setup() {
         gradle.startParameter >> startParameter

@@ -21,6 +21,7 @@ import org.gradle.internal.buildtree.BuildModelParameters
 import org.gradle.internal.cc.base.exceptions.ConfigurationCacheError
 import org.gradle.internal.cc.base.problems.AbstractProblemsListener
 import org.gradle.internal.cc.base.serialize.IsolateOwners
+import org.gradle.internal.cc.impl.incremental.EncodedBuildServices
 import org.gradle.internal.cc.impl.serialize.ConfigurationCacheCodecs
 import org.gradle.internal.cc.impl.serialize.DefaultClassDecoder
 import org.gradle.internal.cc.impl.serialize.DefaultClassEncoder
@@ -246,7 +247,8 @@ abstract class AbstractUserTypeCodecTest {
         taskDependencyFactory = mock(),
         moduleIdentifierFactory = mock(),
         objectOpener = ObjectOpener.agentless(),
-        startParameter = StartParameterInternal()
+        startParameter = StartParameterInternal(),
+        encodedBuildServices = EncodedBuildServices()
     )
 
     private

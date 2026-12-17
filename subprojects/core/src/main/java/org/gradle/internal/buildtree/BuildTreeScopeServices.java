@@ -48,6 +48,7 @@ import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.api.problems.internal.RootBuildDisplayNameProvider;
 import org.gradle.api.problems.internal.TaskIdentityProvider;
 import org.gradle.api.tasks.util.internal.PatternSetFactory;
+import org.gradle.configuration.ProjectConfigurationDeferral;
 import org.gradle.configuration.project.BuiltInCommand;
 import org.gradle.execution.DefaultTaskSelector;
 import org.gradle.execution.ProjectConfigurer;
@@ -144,6 +145,7 @@ public class BuildTreeScopeServices implements ServiceRegistrationProvider {
         registration.add(ConfigurationTimeBarrier.class, DefaultConfigurationTimeBarrier.class);
         registration.add(ProblemReporter.class, DeprecationsReporter.class);
         registration.add(ProjectConfigurer.class, TaskPathProjectEvaluator.class);
+        registration.add(ProjectConfigurationDeferral.class);
         registration.add(ProblemDiagnosticsFactory.class, DefaultProblemDiagnosticsFactory.class);
         registration.add(ExceptionCollector.class, DefaultExceptionAnalyser.class);
         registration.add(ConfigurationCacheableIdFactory.class);

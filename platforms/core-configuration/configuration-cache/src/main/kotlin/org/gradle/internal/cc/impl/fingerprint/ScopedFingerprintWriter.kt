@@ -34,6 +34,9 @@ internal class ScopedFingerprintWriter<T>(
 
     private var isWriting = false
 
+    /** The number of values written so far by type, for logging. */
+    val writeCounts = sortedMapOf<String, Int>()
+
     override fun close() {
         // we synchronize access to all resources used by callbacks
         // in case there was still an event being dispatched at closing time.
@@ -49,6 +52,7 @@ internal class ScopedFingerprintWriter<T>(
 
     fun write(value: T, trace: PropertyTrace? = null) {
         synchronized(writeContext) {
+            value?.let { writeCounts.merge(it.javaClass.simpleName, 1, Int::plus) }
             if (isWriting) {
                 // This re-entrance can only happen on the same thread that does the enclosing write because of the synchronized block.
 

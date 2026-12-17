@@ -1,0 +1,743 @@
+/*
+ * Copyright 2026 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package org.gradle.internal.cc.impl.incremental
+
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
+import org.gradle.api.CircularReferenceException
+import org.gradle.api.Task
+import org.gradle.api.internal.GradleInternal
+import org.gradle.api.internal.TaskInternal
+import org.gradle.api.internal.artifacts.configurations.ProjectComponentObservationListener
+import org.gradle.api.internal.artifacts.ivyservice.projectmodule.BuildTreeLocalComponentProvider
+import org.gradle.api.internal.artifacts.ivyservice.projectmodule.LocalComponentCache
+import org.gradle.api.internal.project.HoldsProjectState
+import org.gradle.api.internal.project.ProjectState
+import org.gradle.api.logging.Logging
+import org.gradle.configuration.ProjectConfigurationDeferral
+import org.gradle.execution.plan.ActionNode
+import org.gradle.execution.plan.LocalTaskNode
+import org.gradle.execution.plan.Node
+import org.gradle.execution.plan.TaskNode
+import org.gradle.initialization.ProjectsEvaluatedNotifier
+import org.gradle.internal.Factory
+import org.gradle.internal.build.BuildStateRegistry
+import org.gradle.internal.buildtree.BuildTreeWorkGraph
+import org.gradle.internal.cc.base.serialize.IsolateOwners
+import org.gradle.internal.cc.impl.CheckedFingerprint
+import org.gradle.internal.cc.impl.ConfigurationCacheBuildTreeIO
+import org.gradle.internal.cc.impl.ConfigurationCacheRepository
+import org.gradle.internal.cc.impl.ConfigurationCacheStateFile
+import org.gradle.internal.cc.impl.StateType
+import org.gradle.internal.component.local.model.LocalComponentGraphResolveState
+import org.gradle.internal.component.local.model.LocalComponentGraphResolveStateFactory
+import org.gradle.internal.extensions.core.serviceOf
+import org.gradle.internal.operations.BuildOperationRunner
+import org.gradle.internal.serialize.codecs.core.IdForNode
+import org.gradle.internal.serialize.codecs.core.IndexedNode
+import org.gradle.internal.serialize.codecs.core.IndexedNodeKind
+import org.gradle.internal.serialize.codecs.core.SuccessorKind
+import org.gradle.internal.serialize.codecs.core.WorkGraphIndex
+import org.gradle.internal.serialize.graph.IsolateOwner
+import org.gradle.internal.service.scopes.ParallelListener
+import org.gradle.util.Path
+import java.io.Closeable
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+
+
+/**
+ * Updates a stored work graph by configuring a single project, see [tryPartialUpdate].
+ */
+internal
+class IncrementalConfiguration(
+    private val buildStateRegistry: BuildStateRegistry,
+    private val cacheIO: ConfigurationCacheBuildTreeIO,
+    private val observedProjects: ObservedProjects,
+    private val isolateOwner: () -> IsolateOwner
+) {
+
+    sealed class Outcome {
+        class NotPossible(val reason: String) : Outcome()
+        class Updated(
+            val graph: BuildTreeWorkGraph.FinalizedGraph,
+            /** The identity paths of the projects whose stored state and fingerprint are kept. */
+            val reusedProjects: Set<Path>
+        ) : Outcome()
+    }
+
+    private
+    val rootBuild
+        get() = buildStateRegistry.rootBuild
+
+    private
+    val rootGradle: GradleInternal
+        get() = rootBuild.mutableModel
+
+    /**
+     * Writes the [IncrementalEntry] for a work graph that was just stored in full, or deletes a stale one.
+     * Deletes the node files of [previousEntry] that the new graph does not use.
+     */
+    fun storeEntry(indexedWorkGraph: IndexedWorkGraph?, previousEntry: IncrementalEntry?, layout: ConfigurationCacheRepository.Layout) {
+        val workFile = layout.fileFor(StateType.Work)
+        val entryFile = workFile.incrementalEntryFile()
+        val index = indexedWorkGraph?.written
+        if (index == null) {
+            entryFile.delete()
+            return
+        }
+        val ownerProjects = index.nodes.mapNotNullTo(LinkedHashSet()) { it.ownerProject }
+        val allProjects = rootBuild.projects.allProjects
+        val facts = factsOf(observedProjects.targets())
+        val metadataStart = System.nanoTime()
+        val metadata = writeMetadata(facts.keys, 0, workFile)
+        logger.info(
+            "Incremental configuration: stored the metadata of {} projects in {} ms, {} bytes, {} projects cannot be restored: {}",
+            metadata.files.size, (System.nanoTime() - metadataStart) / 1_000_000,
+            metadata.files.values.sumOf { workFile.relatedStateFile(Path.path(it)).stateFile.file.length() },
+            metadata.unrestorable.size, metadata.unrestorable
+        )
+        val buildServiceFiles = BuildServiceTable.writeTables(cacheIO, workFile, IsolateOwners.OwnerGradle(rootGradle), indexedWorkGraph.encodedBuildServices, 0)
+        val entry = IncrementalEntry(
+            index,
+            buildServiceFiles,
+            indexedWorkGraph.isOnlyRootBuildWithWork,
+            facts,
+            ownerProjects.associateWith { records.recordOf(projectStateOf(it)) },
+            records.buildScopedRecord(),
+            allProjects.filter { it.childProjects.isNotEmpty() }.associate { it.identityPath.asString() to records.classLoaderExportsOf(it) },
+            allProjects.associate { it.identityPath.asString() to records.publicationsOf(it) },
+            ownerProjects.associateWith { records.taskNamesOf(projectStateOf(it)) },
+            records.lookedUpTaskNames(),
+            buildServiceRecords.current(),
+            metadata.files,
+            metadata.unrestorable,
+            observedProjects.observations(),
+            observedProjects.buildTargets().sorted(),
+            records.systemPropertyChanges.all()
+        )
+        write(entry, entryFile)
+        // Relinking supports a single ordinal group, like partial updates
+        if (isDebugOptionEnabled(CHECK_RELINK_OPTION) && index.nodes.all { WorkGraphPatch.hasSingleOrdinal(it.group) }) {
+            val differences = WorkGraphRelink.differencesFromStoredGroups(index)
+            check(differences.isEmpty()) {
+                "Relinking the stored work graph gives other node groups than the execution plan, ${differences.size} differences:\n" +
+                    differences.take(MAX_REPORTED_DIFFERENCES).joinToString("\n")
+            }
+            logger.lifecycle("Incremental configuration: relinking reproduces the groups of all {} stored nodes", index.nodes.size)
+        }
+        if (previousEntry != null) {
+            deleteUnusedNodeFiles(workFile, previousEntry.index, index)
+            deleteUnusedMetadataFiles(workFile, previousEntry, entry)
+        }
+    }
+
+    fun deleteUnusedNodeFiles(workFile: ConfigurationCacheStateFile, previous: WorkGraphIndex, current: WorkGraphIndex) {
+        (previous.ownerFiles - current.ownerFiles.toSet()).forEach {
+            workFile.relatedStateFile(Path.path(it)).delete()
+        }
+    }
+
+    private
+    fun factsOf(projectPaths: Collection<Path>): Map<String, String> {
+        val componentProvider = rootGradle.serviceOf<BuildTreeLocalComponentProvider>()
+        return projectPaths
+            .filter { it.asString().let { path -> rootBuild.projects.findProject(Path.path(path)) != null } }
+            .sortedBy { it.asString() }
+            .associate { path -> path.asString() to ProjectFacts.fingerprintOf(projectStateOf(path.asString()), componentProvider) }
+    }
+
+    /**
+     * Configures only the invalid projects and replaces their part of the stored work graph.
+     * Projects that are not configured contribute their stored metadata and placeholders for their tasks.
+     * Returns [Outcome.NotPossible] when the normal full path must be taken; this is decided before any work is scheduled.
+     */
+    @Suppress("ReturnCount", "CyclomaticComplexMethod", "LongParameterList")
+    fun tryPartialUpdate(
+        graph: BuildTreeWorkGraph,
+        invalidProjects: CheckedFingerprint.InvalidProjects,
+        hasPlainTaskSelection: Boolean,
+        storedEntry: IncrementalEntry?,
+        readStateFile: StateFileReader,
+        store: (write: (ConfigurationCacheRepository.Layout) -> Pair<() -> Unit, () -> Unit>) -> Unit,
+        discardEntry: () -> Unit
+    ): Outcome {
+        if (invalidProjects.all.values.any { it.buildPath != Path.ROOT }) {
+            return notPossible("a changed project is not in the root build")
+        }
+        if (!hasPlainTaskSelection) {
+            return notPossible("the task selection is not supported")
+        }
+        val requestedTasks = RequestedTasks.of(rootGradle.startParameter)
+            ?: return notPossible("the requested tasks are not plain task names or paths")
+        if (storedEntry == null) {
+            return notPossible("the entry has no work graph index")
+        }
+        if (!storedEntry.isOnlyRootBuildWithWork) {
+            return notPossible("builds other than the root build have work")
+        }
+        val editedProjects = invalidProjects.all.values.mapTo(sortedSetOf(compareBy<Path> { it.asString() })) { it.projectPath }
+        // A cheap first check; the projects that spreading adds are checked again
+        checkStoredWork(storedEntry, editedProjects, requestedTasks)?.let {
+            return notPossible(it)
+        }
+        val componentCache = rootGradle.serviceOf<LocalComponentCache>() as? IncrementalLocalComponentCache
+            ?: return notPossible("the component metadata cache does not support incremental configuration")
+
+        val deferral = rootGradle.serviceOf<ProjectConfigurationDeferral>()
+        timings.start()
+        deferral.isDeferred = true
+        try {
+            rootBuild.ensureProjectsConfigured()
+        } finally {
+            deferral.isDeferred = false
+        }
+        val unconfigured = UnconfiguredProjects(rootBuild, editedProjects, storedEntry) { readStateFile.read(it, ::readMetadata) }
+        componentCache.restorer = unconfigured::restoreMetadata
+        deferral.setTaskPlaceholders(unconfigured::placeholderFor)
+        val outcome = try {
+            configureProjectsAndUpdate(graph, requestedTasks, storedEntry, unconfigured, readStateFile, store)
+        } catch (e: Throwable) {
+            if (unconfigured.restoredProjects.isNotEmpty()) {
+                // The failure may come from restored metadata, and retrying on the live resolution state is not safe, so the next build runs in full
+                discardEntry()
+            }
+            throw e
+        } finally {
+            componentCache.restorer = null
+            deferral.setTaskPlaceholders(null)
+            // Projects configured later must resolve against their own metadata
+            (rootGradle.serviceOf<BuildTreeLocalComponentProvider>() as HoldsProjectState).discardAll()
+        }
+        if (outcome is Outcome.NotPossible) {
+            // The full path must see the projects configured as without incremental configuration
+            deferral.runDeferredConfiguration()
+        } else {
+            deferral.discardDeferredConfiguration()
+        }
+        logger.info("Incremental configuration timings: {}", timings)
+        return outcome
+    }
+
+    /**
+     * Checks that the stored work graph can be patched for [projects], and returns why not.
+     */
+    private
+    fun checkStoredWork(storedEntry: IncrementalEntry, projects: Set<Path>, requestedTasks: List<RequestedTask>): String? {
+        val analysis = WorkGraphPatch.analyze(storedEntry.index, projects.mapTo(LinkedHashSet()) { it.asString() })
+        if (analysis is Analysis.NotPossible) {
+            return analysis.reason
+        }
+        for (entryTaskPath in (analysis as Analysis.Possible).work.entryTaskPaths) {
+            val taskPath = Path.path(entryTaskPath)
+            if (taskPath.parent !in projects && requestedTasks.none { it.matches(taskPath) }) {
+                return "the stored entry task '$entryTaskPath' does not match the requested tasks"
+            }
+        }
+        return null
+    }
+
+    /**
+     * Reads a state file of the stored entry.
+     */
+    interface StateFileReader {
+        fun <T : Any> read(fileName: String, read: (ConfigurationCacheStateFile) -> T): T
+    }
+
+    @Suppress("ReturnCount", "LongMethod", "LongParameterList", "CyclomaticComplexMethod")
+    private
+    fun configureProjectsAndUpdate(
+        graph: BuildTreeWorkGraph,
+        requestedTasks: List<RequestedTask>,
+        storedEntry: IncrementalEntry,
+        unconfigured: UnconfiguredProjects,
+        readStateFile: StateFileReader,
+        store: (write: (ConfigurationCacheRepository.Layout) -> Pair<() -> Unit, () -> Unit>) -> Unit
+    ): Outcome {
+        val factSpreading = FactSpreading(rootBuild)
+        val spreading = factSpreading.spread(unconfigured, storedEntry)
+        timings.mark("configure")
+        timings.addNanos("of which facts", factSpreading.factsNanos)
+        if (spreading is FactSpreading.Outcome.NotPossible) {
+            return notPossible(spreading.reason)
+        }
+        val spread = spreading as FactSpreading.Outcome.Done
+        unconfigured.restoredProjects.firstOrNull { it in spread.changedProjects }?.let {
+            // A consumer may hold a resolution of the old metadata, which the full path would keep
+            error("Incremental configuration restored the metadata of project '$it' before its facts changed. Disable incremental configuration to work around this.")
+        }
+        val invalidProjects: Set<Path> = unconfigured.invalidProjects.sortedBy { it.asString() }.toCollection(LinkedHashSet())
+        logger.lifecycle(
+            "Incremental configuration: spreading added {} projects in {} rounds, {} projects have changed facts",
+            spread.addedProjects, spread.rounds, spread.changedProjects.size
+        )
+        checkStoredWork(storedEntry, invalidProjects, requestedTasks)?.let {
+            return notPossible(it)
+        }
+        val storedWork = (WorkGraphPatch.analyze(storedEntry.index, invalidProjects.mapTo(LinkedHashSet()) { it.asString() }) as Analysis.Possible).work
+        checkConfiguredProjects(unconfigured)?.let {
+            return notPossible(it)
+        }
+        val projectStates = invalidProjects.map { rootBuild.projects.getProject(it) }
+        val selection = RequestedTasks.select(projectStates.map { it.mutableModel }, requestedTasks, storedWork, rootGradle.defaultProjectState.identityPath)
+        if (selection is RequestedTasks.Selection.NotPossible) {
+            return notPossible(selection.reason)
+        }
+        val requestedTasksOfProjects = (selection as RequestedTasks.Selection.Selected).tasks
+        val requiredTasks = storedWork.requiredTaskPaths.map { taskPath ->
+            val path = Path.path(taskPath)
+            rootBuild.projects.getProject(path.parent!!).mutableModel.tasks.findByName(path.name!!)
+                ?: return notPossible("task '$taskPath', which other projects depend on, no longer exists")
+        }
+        val walkStart = System.nanoTime()
+        val workCheck = rootBuild.projects.withMutableStateOfAllProjects(Factory {
+            WorkWalk.check(invalidProjects, requestedTasksOfProjects + requiredTasks)
+        })
+        timings.add("of which walk", walkStart)
+        // Resolving the dependencies of the walked work configures a project whose metadata cannot be restored
+        checkConfiguredProjects(unconfigured)?.let {
+            return notPossible(it)
+        }
+        if (workCheck is WorkCheck.NotPossible) {
+            return notPossible(workCheck.reason)
+        }
+        val work = workCheck as WorkCheck.Possible
+        work.taskPaths.firstOrNull { it in storedWork.unscheduledOrderingTargets }?.let {
+            return notPossible("task '$it' would be scheduled, and a task of another project must or should run after it")
+        }
+        val storedTaskIds = storedEntry.index.nodes
+            .filter { it.kind == IndexedNodeKind.TASK && it.ownerProject?.let(Path::path) !in invalidProjects }
+            .associate { it.label to it.id }
+        work.placeholderPaths.firstOrNull { it !in storedTaskIds }?.let {
+            return notPossible("task '$it' of a project that is not configured would be scheduled, but it is not in the stored work graph")
+        }
+        for (projectState in projectStates) {
+            records.checkProjectRecords(projectState, storedEntry)?.let {
+                return notPossible(it)
+            }
+        }
+        val observedInvalidProjects = (observedProjects.targets().filter { it in invalidProjects }.map { it.asString() } +
+            storedEntry.facts.keys.filter { Path.path(it) in invalidProjects }).toSortedSet()
+        val componentProvider = rootGradle.serviceOf<BuildTreeLocalComponentProvider>()
+        val facts = observedInvalidProjects.associateWith { spread.factsByProject[it] ?: ProjectFacts.fingerprintOf(projectStateOf(it), componentProvider) }
+        val projectsWithWork = work.taskPaths.mapNotNullTo(HashSet()) { Path.path(it).parent }
+        for (projectState in projectStates) {
+            val stored = storedEntry.projectRecords[projectState.identityPath.asString()]
+            if ((stored != null || projectState.identityPath in projectsWithWork) && records.recordOf(projectState) != stored) {
+                return notPossible("the build directory or input normalization of project '${projectState.identityPath}' has changed")
+            }
+        }
+        records.checkBuildScopedRecord(storedEntry.buildScopedRecord)?.let {
+            return notPossible(it)
+        }
+        records.checkSystemPropertyChanges(storedEntry)?.let {
+            return notPossible(it)
+        }
+        val buildServices = buildServiceRecords.current()
+        buildServiceRecords.check(buildServices, storedEntry.buildServices)?.let {
+            return notPossible(it)
+        }
+        timings.mark("checks")
+
+        ProjectsEvaluatedNotifier(rootGradle.serviceOf<BuildOperationRunner>()).notify(rootGradle)
+        val entryNodes = requestedTasksOfProjects.map(::nodeOf)
+        val scheduledTasks = (requestedTasksOfProjects + requiredTasks).distinct()
+        val finalizedGraph = graph.scheduleWork { builder ->
+            builder.withWorkGraph(rootBuild) { workGraph ->
+                rootBuild.projects.withMutableStateOfAllProjects { workGraph.addEntryTasks(scheduledTasks) }
+            }
+        }
+        val scheduledNodes = rootGradle.taskGraph.executionPlan?.contents?.scheduledNodes?.scheduledNodes.orEmpty()
+        val (placeholderNodes, nodes) = scheduledNodes.partition(::isPlaceholder)
+        checkScheduledNodes(nodes, invalidProjects)
+        val storedRootBuildServices = storedEntry.buildServiceFiles[Path.ROOT.asString()]
+            ?.let { file -> readStateFile.read(file) { BuildServiceTable.read(cacheIO, it, IsolateOwners.OwnerGradle(rootGradle)) } }
+            .orEmpty()
+        timings.mark("schedule")
+
+        store { layout ->
+            val generation = storedEntry.index.nextNodeId
+            val ids = assignNodeIds(nodes, generation, placeholderNodes, storedTaskIds)
+            val workFile = layout.fileFor(StateType.Work)
+            val (writtenNodes, encodedServices) = rootGradle.serviceOf<EncodedBuildServices>().recording {
+                cacheIO.writeNodesOfOwnersTo(workFile, nodes, ids.first, generation)
+            }
+            val rootBuildServiceFile = BuildServiceTable.writeTables(
+                cacheIO, workFile, IsolateOwners.OwnerGradle(rootGradle), buildServiceRecords.updatedRootTable(storedRootBuildServices, encodedServices), generation
+            )
+            val newNodes = withOrderingToPlaceholders(writtenNodes, nodes, ids.first, storedTaskIds)
+            timings.mark("write nodes")
+            val metadata = writeMetadata(observedInvalidProjects, generation, workFile)
+            timings.mark("write metadata")
+            val newEntryNodeIds = nodes.filter { it in entryNodes }.map(ids.first)
+            val patched = try {
+                WorkGraphPatch.patch(storedEntry.index, storedWork, newNodes, newEntryNodeIds, ids.second)
+            } catch (e: CircularReferenceException) {
+                // The stored graph no longer matches the build, and a full run reports the cycle the usual way
+                layout.fileFor(StateType.Entry).delete()
+                throw e
+            }
+            val nextEntryFile = workFile.relatedStateFile(Path.path("index@$generation"))
+            val invalidPaths = invalidProjects.map { it.asString() }.toSet()
+            val entry = storedEntry.copy(
+                index = patched,
+                buildServiceFiles = (storedEntry.buildServiceFiles + rootBuildServiceFile).toSortedMap(),
+                facts = (storedEntry.facts + facts).toSortedMap(),
+                taskNames = storedEntry.taskNames + projectStates.associate { it.identityPath.asString() to records.taskNamesOf(it) },
+                buildServices = storedEntry.buildServices + buildServices,
+                metadataFiles = (storedEntry.metadataFiles - invalidPaths + metadata.files).toSortedMap(),
+                unrestorableMetadata = (storedEntry.unrestorableMetadata - invalidPaths + metadata.unrestorable).toSortedMap(),
+                observations = (storedEntry.observations - invalidPaths + observedProjects.observations().filterKeys { it in invalidPaths }).toSortedMap(),
+                buildObservedProjects = (storedEntry.buildObservedProjects + observedProjects.buildTargets()).sorted().distinct(),
+                systemPropertyChanges = (storedEntry.systemPropertyChanges.filterKeys { Path.path(it) !in records.configuredProjects() } + records.systemPropertyChanges.all()).toSortedMap()
+            )
+            write(entry, nextEntryFile)
+            timings.mark("patch and write index")
+            val commit = {
+                // A build that stops before the fingerprint is committed must not leave the new graph with the old fingerprint
+                layout.fileFor(StateType.Entry).delete()
+                workFile.incrementalEntryFile().moveFrom(nextEntryFile.stateFile.file)
+            }
+            val cleanUp = {
+                deleteUnusedNodeFiles(workFile, storedEntry.index, patched)
+                deleteUnusedMetadataFiles(workFile, storedEntry, entry)
+            }
+            // A project configured this late is not in the reused projects, so the fingerprint would miss the inputs of its stored work
+            unconfigured.unexpectedlyConfiguredProjects().firstOrNull()?.let {
+                layout.fileFor(StateType.Entry).delete()
+                error("Incremental configuration configured project '$it' after it checked the configured projects. Disable incremental configuration to work around this.")
+            }
+            commit to cleanUp
+        }
+
+        val reusedProjects = rootBuild.projects.allProjects
+            .filter { it.mutableModel.state.isUnconfigured }
+            .mapTo(LinkedHashSet()) { it.identityPath }
+        logger.lifecycle(
+            "Incremental configuration: reused {} projects, updated {}, restored the metadata of {} projects, {} placeholders",
+            reusedProjects.size, invalidProjects.joinToString(", ") { "'$it'" }, unconfigured.restoredProjects.size, work.placeholderPaths.size
+        )
+        return Outcome.Updated(finalizedGraph, reusedProjects)
+    }
+
+    private
+    fun checkConfiguredProjects(unconfigured: UnconfiguredProjects): String? {
+        val configured = unconfigured.unexpectedlyConfiguredProjects()
+        if (configured.isEmpty()) {
+            return null
+        }
+        val reason = unconfigured.unrestorable[configured.first()]?.let { " because its metadata cannot be restored: $it" } ?: ""
+        return "project '${configured.first()}' was configured$reason"
+    }
+
+    private
+    class WrittenMetadata(val files: Map<String, String>, val unrestorable: Map<String, String>)
+
+    /**
+     * Writes the metadata of [projectPaths] to state files of [generation].
+     */
+    private
+    fun writeMetadata(projectPaths: Collection<String>, generation: Int, workFile: ConfigurationCacheStateFile): WrittenMetadata {
+        val componentProvider = rootGradle.serviceOf<BuildTreeLocalComponentProvider>()
+        val files = sortedMapOf<String, String>()
+        val unrestorable = sortedMapOf<String, String>()
+        for (projectPath in projectPaths) {
+            val project = projectStateOf(projectPath)
+            val component = componentProvider.getComponent(project.identity, project.owner.identityPath)
+            val reason = project.fromMutableState { ProducerMetadataCodec.unsupportedReasonOf(component) }
+            if (reason != null) {
+                unrestorable[projectPath] = reason
+                continue
+            }
+            val fileName = metadataFileName(projectPath, generation)
+            val file = workFile.relatedStateFile(Path.path(fileName))
+            val encoder = cacheIO.encoderFor(file.stateType, file::outputStream)
+            (encoder as Closeable).use {
+                project.applyToMutableState { metadataCodec.write(encoder, component) }
+            }
+            files[projectPath] = fileName
+        }
+        return WrittenMetadata(files, unrestorable)
+    }
+
+    private
+    fun metadataFileName(projectPath: String, generation: Int): String =
+        // Node files are named after projects, and a project name rarely starts with '@'
+        ":@metadata$generation" + if (projectPath == ":") "" else projectPath
+
+    fun readMetadata(file: ConfigurationCacheStateFile): LocalComponentGraphResolveState {
+        val decoder = cacheIO.decoderFor(file.stateType, file::inputStream)
+        return (decoder as Closeable).use {
+            metadataCodec.read(decoder)
+        }
+    }
+
+    private
+    fun deleteUnusedMetadataFiles(workFile: ConfigurationCacheStateFile, previous: IncrementalEntry, current: IncrementalEntry) {
+        val currentFiles = current.metadataFiles.values.toSet() + current.buildServiceFiles.values
+        (previous.metadataFiles.values + previous.buildServiceFiles.values).filter { it !in currentFiles }.forEach {
+            workFile.relatedStateFile(Path.path(it)).delete()
+        }
+    }
+
+    private
+    val metadataCodec by lazy {
+        ProducerMetadataCodec(isolateOwner(), cacheIO, rootGradle.serviceOf<LocalComponentGraphResolveStateFactory>(), ::taskOrPlaceholderFor)
+    }
+
+    private
+    fun taskOrPlaceholderFor(taskPath: String): Any {
+        val path = Path.path(taskPath)
+        rootGradle.serviceOf<ProjectConfigurationDeferral>().placeholderFor(path)?.let {
+            return it
+        }
+        val project = rootBuild.projects.getProject(path.parent!!)
+        project.ensureConfigured()
+        return project.mutableModel.tasks.getByName(path.name!!)
+    }
+
+
+    private
+    fun debugOption(name: String): String? =
+        rootGradle.startParameter.systemPropertiesArgs[name] ?: System.getProperty(name)
+
+    private
+    fun isDebugOptionEnabled(name: String): Boolean =
+        debugOption(name)?.let { it.isEmpty() || it.toBoolean() } ?: false
+
+    private
+    val buildServiceRecords by lazy { BuildServiceRecords(rootGradle) }
+
+    private
+    val records by lazy { BuildRecords(rootBuild) }
+
+    private
+    val timings = Timings()
+
+    private
+    class Timings {
+        private
+        val phases = mutableListOf<String>()
+
+        private
+        var last = 0L
+
+        fun start() {
+            last = System.nanoTime()
+        }
+
+        fun mark(phase: String) {
+            val now = System.nanoTime()
+            phases.add("$phase=${(now - last) / 1_000_000}ms")
+            last = now
+        }
+
+        fun add(phase: String, start: Long) {
+            addNanos(phase, System.nanoTime() - start)
+        }
+
+        fun addNanos(phase: String, nanos: Long) {
+            phases.add("$phase=${nanos / 1_000_000}ms")
+        }
+
+        override fun toString() = phases.joinToString(" ")
+    }
+
+    private
+    fun notPossible(reason: String): Outcome {
+        logger.lifecycle("Incremental configuration: not possible because $reason")
+        return Outcome.NotPossible(reason)
+    }
+
+    /**
+     * After scheduling there is no way back to the full path, so anything unexpected fails the build.
+     */
+    private
+    fun checkScheduledNodes(nodes: List<Node>, editedProjects: Set<Path>) {
+        for (node in nodes) {
+            check(node.owningProject?.identityPath in editedProjects) {
+                "Incremental configuration scheduled '$node', which is not owned by an edited project. Disable incremental configuration to work around this."
+            }
+            val successors = node.allSuccessors + ((node as? TaskNode)?.lifecycleSuccessors ?: emptySet())
+            for (successor in successors) {
+                check(isPlaceholder(successor) || successor.owningProject?.identityPath in editedProjects) {
+                    "Incremental configuration scheduled '$node', which depends on '$successor' outside the edited projects. Disable incremental configuration to work around this."
+                }
+            }
+        }
+    }
+
+    private
+    fun isPlaceholder(node: Node): Boolean =
+        node is ActionNode && node.action is TaskPlaceholder
+
+    private
+    fun placeholderPathOf(node: Node): String? =
+        ((node as? ActionNode)?.action as? TaskPlaceholder)?.taskPath
+
+    /**
+     * Gives new ids to [nodes], and to each placeholder the id of the stored node of its task.
+     */
+    private
+    fun assignNodeIds(nodes: List<Node>, firstId: Int, placeholderNodes: List<Node>, storedTaskIds: Map<String, Int>): Pair<IdForNode, Int> {
+        val ids = Object2IntOpenHashMap<Node>().apply { defaultReturnValue(-1) }
+        var nextId = firstId
+        for (node in nodes) {
+            ids.put(node, nextId++)
+            if (node is LocalTaskNode) {
+                ids.put(node.prepareNode, nextId++)
+            }
+        }
+        for (node in placeholderNodes) {
+            val taskPath = placeholderPathOf(node)!!
+            ids.put(node, checkNotNull(storedTaskIds[taskPath]) { "Incremental configuration scheduled $node, which is not in the stored work graph." })
+        }
+        val idForNode: IdForNode = { node ->
+            ids.getInt(node).also { require(it >= 0) { "Node id missing for node $node" } }
+        }
+        return idForNode to nextId
+    }
+
+    /**
+     * Must-run-after and should-run-after edges to placeholders are not required, so they are not in the written nodes.
+     * They become edges to the stored task, or unscheduled ordering targets when the stored graph does not have the task.
+     */
+    private
+    fun withOrderingToPlaceholders(indexedNodes: List<IndexedNode>, nodes: List<Node>, idForNode: IdForNode, storedTaskIds: Map<String, Int>): List<IndexedNode> {
+        val nodesById = nodes.associateBy(idForNode)
+        return indexedNodes.map { indexed ->
+            val node = nodesById[indexed.id] as? TaskNode ?: return@map indexed
+            val should = node.shouldSuccessors.mapNotNull(::placeholderPathOf)
+            val must = node.mustSuccessors.mapNotNull(::placeholderPathOf)
+            if (should.isEmpty() && must.isEmpty()) {
+                return@map indexed
+            }
+            val successors = indexed.successors.toMutableList()
+            val unscheduled = indexed.unscheduledOrderingTargets.toMutableList()
+            for ((kind, paths) in listOf(SuccessorKind.SHOULD to should, SuccessorKind.MUST to must)) {
+                val ids = paths.mapNotNull { path -> storedTaskIds[path].also { if (it == null) unscheduled.add(path) } }
+                successors[kind.ordinal] = (successors[kind.ordinal].asList() + ids).distinct().toIntArray()
+            }
+            indexed.withSuccessors(successors, unscheduled.distinct())
+        }
+    }
+
+    private
+    fun nodeOf(task: Task): Node =
+        rootBuild.workGraph.locateTaskNode(task as TaskInternal)
+
+    private
+    fun projectStateOf(projectPath: String): ProjectState =
+        rootBuild.projects.getProject(Path.path(projectPath))
+
+    private
+    fun write(entry: IncrementalEntry, file: ConfigurationCacheStateFile) {
+        val encoder = cacheIO.encoderFor(file.stateType, file::outputStream)
+        (encoder as Closeable).use {
+            encoder.writeIncrementalEntry(entry)
+        }
+        debugOption(DUMP_INDEX_OPTION)?.let {
+            dumpIndex(entry.index, File(it))
+        }
+    }
+
+    /**
+     * Prototype aid: writes the index as text, to compare a patched graph with a graph stored from scratch.
+     */
+    private
+    fun dumpIndex(index: WorkGraphIndex, file: File) {
+        val groups = WorkGraphRelink.describeGroups(index)
+        file.printWriter().use { out ->
+            groups.finalizerGroups.forEach { (finalizer, group) -> out.println("finalizer\t$finalizer\t$group") }
+            index.nodes.forEach { node ->
+                out.println("node\t${node.id}\t${node.kind}\t${node.label}\t${groups.nodeGroups.getValue(node.id)}\t${node.ownerProject.orEmpty()}")
+                node.successors.forEachIndexed { kind, ids ->
+                    ids.forEach { out.println("succ\t${node.id}\t${SuccessorKind.entries[kind]}\t$it") }
+                }
+            }
+            index.entryNodeIds.forEach { out.println("entry\t$it") }
+        }
+    }
+
+    fun read(file: ConfigurationCacheStateFile): IncrementalEntry? {
+        val start = System.nanoTime()
+        return file.takeIf { it.exists }?.let {
+            try {
+                val decoder = cacheIO.decoderFor(file.stateType, file::inputStream)
+                (decoder as Closeable).use {
+                    decoder.readIncrementalEntry()
+                }
+            } catch (e: Exception) {
+                // An entry of another prototype version has another format
+                logger.info("Incremental configuration: cannot read the stored entry", e)
+                null
+            }
+        }.also { timings.add("read index", start) }
+    }
+
+    private
+    companion object {
+        val logger = Logging.getLogger(IncrementalConfiguration::class.java)
+
+        /** Prototype aid: compares the groups of every fully stored work graph with the groups [WorkGraphRelink] computes. */
+        const val CHECK_RELINK_OPTION = "org.gradle.internal.isolated-projects.incremental-configuration.check-relink"
+
+        /** Prototype aid: writes each stored index as text to the given file. */
+        const val DUMP_INDEX_OPTION = "org.gradle.internal.isolated-projects.incremental-configuration.dump-index"
+
+        private
+        const val MAX_REPORTED_DIFFERENCES = 30
+    }
+}
+
+
+/**
+ * Collects the projects whose dependency resolution metadata other projects or the build observed.
+ */
+@ParallelListener
+internal
+class ObservedProjects : ProjectComponentObservationListener {
+
+    private
+    val targets = ConcurrentHashMap.newKeySet<Path>()
+
+    private
+    val targetsByConsumer = ConcurrentHashMap<Path, MutableSet<Path>>()
+
+    private
+    val buildTargets = ConcurrentHashMap.newKeySet<String>()
+
+    override fun projectObserved(consumingProjectPath: Path?, targetProjectPath: Path) {
+        if (consumingProjectPath != targetProjectPath) {
+            targets.add(targetProjectPath)
+            if (consumingProjectPath != null) {
+                targetsByConsumer.computeIfAbsent(consumingProjectPath) { ConcurrentHashMap.newKeySet() }.add(targetProjectPath)
+            } else {
+                buildTargets.add(targetProjectPath.asString())
+            }
+        }
+    }
+
+    fun targets(): Set<Path> = targets.toSet()
+
+    /** The projects that the build observed, with no consuming project. */
+    fun buildTargets(): List<String> = buildTargets.toList()
+
+    fun observations(): Map<String, List<String>> =
+        targetsByConsumer.entries
+            .associate { (consumer, targets) -> consumer.asString() to targets.map { it.asString() }.sorted() }
+            .toSortedMap()
+}

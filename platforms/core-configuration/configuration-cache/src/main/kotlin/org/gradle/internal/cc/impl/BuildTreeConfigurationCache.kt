@@ -44,7 +44,11 @@ interface BuildTreeConfigurationCache {
      * Schedules the requested tasks by running the given function, and writes the result to the cache unless the
      * entry is being skipped or discarded.
      */
-    fun scheduleRequestedTasks(graph: BuildTreeWorkGraph, scheduler: (BuildTreeWorkGraph) -> BuildTreeWorkGraph.FinalizedGraph): ScheduleOutcome
+    fun scheduleRequestedTasks(
+        graph: BuildTreeWorkGraph,
+        hasPlainTaskSelection: Boolean,
+        scheduler: (BuildTreeWorkGraph) -> BuildTreeWorkGraph.FinalizedGraph
+    ): ScheduleOutcome
 
     /**
      * Loads the scheduled tasks from cache.

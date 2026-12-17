@@ -58,20 +58,34 @@ class ConfigurationCacheStartParameter internal constructor(
     }
 
     /**
+     * Whether a cache entry whose fingerprint is invalid for a single project can be updated by configuring only that project.
+     * Takes effect only with Isolated Projects in builds that run tasks and build no models.
+     *
+     * The default is `false`.
+     */
+    val isIncrementalConfiguration: Boolean =
+        internalOptions.getBoolean("org.gradle.internal.isolated-projects.incremental-configuration", false) &&
+            modelParameters.isIsolatedProjects &&
+            !modelParameters.isModelBuilding
+
+    /**
      * Whether strings stored to the configuration cache should be deduplicated
      * in order to save space on disk and to use less memory on a cache hit.
      *
-     * The default is `true`.
+     * The default is `true`. With [isIncrementalConfiguration], strings are deduplicated inside each state file only,
+     * as one strings file per entry cannot be updated per project.
      */
-    val isDeduplicatingStrings: Boolean = internalOptions.getBoolean("org.gradle.internal.configuration-cache.deduplicate-strings", true)
+    val isDeduplicatingStrings: Boolean =
+        internalOptions.getBoolean("org.gradle.internal.configuration-cache.deduplicate-strings", true)
 
     /**
      * Whether shareable objects in the configuration cache should be shared
      * in order to save space on disk and to use less memory on a cache hit.
      *
-     * The default is `true`.
+     * The default is `true`. Always `false` with [isIncrementalConfiguration], for the same reason as [isDeduplicatingStrings].
      */
-    val isSharingObjects: Boolean = internalOptions.getBoolean("org.gradle.internal.configuration-cache.share-objects", true)
+    val isSharingObjects: Boolean =
+        !isIncrementalConfiguration && internalOptions.getBoolean("org.gradle.internal.configuration-cache.share-objects", true)
 
     /**
      * See [org.gradle.initialization.StartParameterBuildOptions.ConfigurationCacheFineGrainedPropertyTracking].

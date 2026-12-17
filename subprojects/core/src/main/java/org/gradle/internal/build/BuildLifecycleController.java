@@ -15,6 +15,7 @@
  */
 package org.gradle.internal.build;
 
+import org.gradle.api.Task;
 import org.gradle.api.internal.GradleInternal;
 import org.gradle.api.internal.SettingsInternal;
 import org.gradle.execution.EntryTaskSelector;
@@ -162,6 +163,11 @@ public interface BuildLifecycleController {
          * Adds the given nodes and their dependencies to the work graph for this build.
          */
         void addEntryNodes(List<? extends Node> nodes);
+
+        /**
+         * Adds the given tasks and their dependencies to the work graph for this build, all in the same ordinal group.
+         */
+        void addEntryTasks(List<? extends Task> tasks);
 
         /**
          * Sets the set of scheduled node to the work graph for this build. Short-circuits dependency discovery and any sorting. Nodes must be restored in the same order they were scheduled.

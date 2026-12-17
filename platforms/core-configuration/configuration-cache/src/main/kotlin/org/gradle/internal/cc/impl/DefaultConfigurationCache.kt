@@ -40,6 +40,10 @@ import org.gradle.internal.cc.impl.fingerprint.ClassLoaderScopesFingerprintContr
 import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheFingerprintController
 import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheFingerprintStartParameters
 import org.gradle.internal.cc.impl.fingerprint.readFingerprintFrom
+import org.gradle.internal.cc.impl.incremental.IncrementalConfiguration
+import org.gradle.internal.cc.impl.incremental.IndexedWorkGraph
+import org.gradle.internal.cc.impl.incremental.ObservedProjects
+import org.gradle.internal.cc.impl.incremental.incrementalEntryFile
 import org.gradle.internal.cc.impl.initialization.ConfigurationCacheStartParameter
 import org.gradle.internal.cc.impl.metadata.ProjectMetadataController
 import org.gradle.internal.cc.impl.models.BuildTreeModel
@@ -61,6 +65,7 @@ import org.gradle.internal.concurrent.CompositeStoppable
 import org.gradle.internal.concurrent.Stoppable
 import org.gradle.internal.configuration.inputs.InstrumentedInputs
 import org.gradle.internal.configuration.problems.StructuredMessage
+import org.gradle.internal.event.ListenerManager
 import org.gradle.internal.extensions.core.get
 import org.gradle.internal.extensions.stdlib.toDefaultLowerCase
 import org.gradle.internal.extensions.stdlib.uncheckedCast
@@ -103,8 +108,42 @@ class DefaultConfigurationCache internal constructor(
     private val modelSideEffectExecutor: ConfigurationCacheBuildTreeModelSideEffectExecutor,
     private val deferredRootBuildGradle: DeferredRootBuildGradle,
     private val gradlePropertiesController: GradlePropertiesController,
-    private val entryCollector: ConfigurationCacheEntryCollector
+    private val entryCollector: ConfigurationCacheEntryCollector,
+    listenerManager: ListenerManager
 ) : BuildTreeConfigurationCache, Stoppable {
+
+    private
+    val observedProjects = ObservedProjects()
+
+    init {
+        if (startParameter.isIncrementalConfiguration) {
+            listenerManager.addListener(observedProjects)
+        }
+    }
+
+    private
+    val incrementalConfiguration by lazy {
+        IncrementalConfiguration(buildStateRegistry, cacheIO, observedProjects) { isolateOwnerHost }
+    }
+
+    // The projects whose fingerprint entries a partial update keeps, or null when the entry was not partially updated
+    private
+    var partiallyReusedProjects: Set<Path>? = null
+
+    // Runs once the partially updated entry is committed
+    private
+    var afterPartialUpdateCommit: (() -> Unit)? = null
+
+    private
+    val previousIncrementalEntry by lazy {
+        if (cacheAction is Update) {
+            entryStore.useForStateLoad(StateType.Work) { workFile ->
+                listOfNotNull(incrementalConfiguration.read(workFile.incrementalEntryFile()))
+            }.value.singleOrNull()
+        } else {
+            null
+        }
+    }
 
     private
     lateinit var cacheAction: ConfigurationCacheAction
@@ -274,6 +313,7 @@ class DefaultConfigurationCache internal constructor(
 
     override fun scheduleRequestedTasks(
         graph: BuildTreeWorkGraph,
+        hasPlainTaskSelection: Boolean,
         scheduler: (BuildTreeWorkGraph) -> BuildTreeWorkGraph.FinalizedGraph
     ): BuildTreeConfigurationCache.ScheduleOutcome {
         return when (cacheAction) {
@@ -292,6 +332,16 @@ class DefaultConfigurationCache internal constructor(
 
             Store, is Update -> {
                 runWorkThatContributesToCacheEntry {
+                    val action = cacheAction
+                    if (startParameter.isIncrementalConfiguration) {
+                        if (action is Update) {
+                            tryPartialUpdate(graph, action, hasPlainTaskSelection)?.let {
+                                return@runWorkThatContributesToCacheEntry it
+                            }
+                        } else {
+                            logger.lifecycle("Incremental configuration: not possible because the configuration cache entry is stored from scratch")
+                        }
+                    }
                     val finalizedGraph = scheduler(graph)
                     val rootBuild = buildStateRegistry.rootBuild
                     degradeGracefullyOr { saveWorkGraph(rootBuild) }
@@ -303,6 +353,74 @@ class DefaultConfigurationCache internal constructor(
                     }
                 }
             }
+        }
+    }
+
+    private
+    fun tryPartialUpdate(graph: BuildTreeWorkGraph, action: Update, hasPlainTaskSelection: Boolean): BuildTreeConfigurationCache.ScheduleOutcome? {
+        val outcome = incrementalConfiguration.tryPartialUpdate(
+            graph,
+            action.invalidProjects,
+            hasPlainTaskSelection,
+            previousIncrementalEntry,
+            stateFileReader,
+            ::storePartialUpdate,
+            ::discardEntry
+        )
+        return when (outcome) {
+            is IncrementalConfiguration.Outcome.NotPossible -> null
+            is IncrementalConfiguration.Outcome.Updated -> {
+                partiallyReusedProjects = outcome.reusedProjects
+                crossConfigurationTimeBarrier()
+                BuildTreeConfigurationCache.ScheduleOutcome.Stored(outcome.graph)
+            }
+        }
+    }
+
+    private
+    fun discardEntry() {
+        entryStore.useForStore { fileFor(StateType.Entry).delete() }
+    }
+
+    private
+    val stateFileReader = object : IncrementalConfiguration.StateFileReader {
+        override fun <T : Any> read(fileName: String, read: (ConfigurationCacheStateFile) -> T): T =
+            entryStore.useForStateLoad<T>(StateType.Work) { workFile ->
+                read(workFile.relatedStateFile(Path.path(fileName)))
+            }.value
+    }
+
+    /**
+     * Runs [write], which must leave the stored entry intact, and then the commit it returns, unless the entry must be discarded.
+     * The stored entry is changed in place, so problems found after scheduling fail the build instead of discarding the entry.
+     */
+    private
+    fun storePartialUpdate(write: (ConfigurationCacheRepository.Layout) -> Pair<() -> Unit, () -> Unit>) {
+        check(!problems.shouldDegradeGracefully()) {
+            "Incremental configuration scheduled work that requires the configuration cache to be disabled."
+        }
+        if (startParameter.isIgnoreInputsDuringStore) {
+            InstrumentedInputs.discardListener()
+        }
+        buildOperationRunner.withWorkGraphStoreOperation(cacheKey.string) {
+            val result = entryStore.useForStore {
+                val (actions, failure) = try {
+                    val actions = write(this)
+                    actions to problems.queryFailure()
+                } catch (error: Exception) {
+                    problems.onStoreSerializationError()
+                    throw error
+                }
+                check(failure == null && !problems.shouldDiscardEntry) {
+                    "Incremental configuration cannot update the configuration cache entry because of configuration cache problems."
+                }
+                val (commit, cleanUp) = actions
+                commit()
+                afterPartialUpdateCommit = cleanUp
+                cacheEntryRequiresCommit = true
+                failure
+            }
+            WorkGraphStoreResult(result.accessedFiles, result.value)
         }
     }
 
@@ -397,8 +515,9 @@ class DefaultConfigurationCache internal constructor(
 
             cacheEntryRequiresCommit -> {
                 val projectUsage = collectProjectUsage()
-                commitCacheEntry(projectUsage.reused)
-                problems.projectStateStats(projectUsage.reused.size, projectUsage.updated.size)
+                val reusedProjects = projectUsage.reused + partiallyReusedProjects.orEmpty()
+                commitCacheEntry(reusedProjects)
+                problems.projectStateStats(reusedProjects.size, projectUsage.updated.size)
                 cacheEntryRequiresCommit = false
                 // Can reuse the cache entry for the rest of this build invocation
                 cacheAction = Load(entryId)
@@ -438,6 +557,8 @@ class DefaultConfigurationCache internal constructor(
                 fileFor(StateType.Entry)
             )
             classLoaderScopes.commit(fileFor(StateType.ClassLoaderScopes))
+            afterPartialUpdateCommit?.invoke()
+            afterPartialUpdateCommit = null
         }
         candidateEntries.markMostRecentlyUsed(entryId)
     }
@@ -622,8 +743,14 @@ class DefaultConfigurationCache internal constructor(
         }
 
         buildOperationRunner.withWorkGraphStoreOperation(cacheKey.string) {
+            var indexedWorkGraph: IndexedWorkGraph? = null
             val stateStoreResult = runAndStore(stateType = StateType.Work) { stateFile: ConfigurationCacheStateFile ->
-                writeConfigurationCacheState(rootBuild, stateFile)
+                indexedWorkGraph = writeConfigurationCacheState(rootBuild, stateFile)
+            }
+            if (startParameter.isIncrementalConfiguration) {
+                entryStore.useForStore {
+                    incrementalConfiguration.storeEntry(indexedWorkGraph, previousIncrementalEntry, this)
+                }
             }
             WorkGraphStoreResult(stateStoreResult.accessedFiles, stateStoreResult.value)
         }
@@ -715,6 +842,13 @@ class DefaultConfigurationCache internal constructor(
 
     private
     fun ConfigurationCacheRepository.Layout.writeConfigurationCacheFingerprint(reusedProjects: Set<Path>) {
+        if (partiallyReusedProjects != null) {
+            cacheIO.readFingerprintFrom(fileForRead(StateType.BuildFingerprint), isolateOwnerHost) { _ ->
+                cacheFingerprintController.run {
+                    collectBuildScopedFingerprintOfPreviousEntry()
+                }
+            }
+        }
         // Collect fingerprint entries for any projects whose state was reused from cache
         if (reusedProjects.isNotEmpty()) {
             cacheIO.readFingerprintFrom(fileForRead(StateType.ProjectFingerprint), isolateOwnerHost) { fingerprintHost ->

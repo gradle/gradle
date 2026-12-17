@@ -103,6 +103,9 @@ open class BuildFlowScope @Inject internal constructor(
         instantiatorFactory.decorateLenient()
     }
 
+    val pendingActionTypes: List<Class<*>>
+        get() = state.pendingActions.map { it.type }
+
     fun store(): Any {
         val (memento, newState) = state.store()
         state = newState

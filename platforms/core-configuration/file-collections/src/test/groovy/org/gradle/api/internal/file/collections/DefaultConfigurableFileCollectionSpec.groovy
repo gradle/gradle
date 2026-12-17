@@ -540,7 +540,7 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
 
         then:
         dependencies.toList() == [task]
-        1 * taskResolver.resolveTask(Path.path("c")) >> task
+        1 * taskResolver.resolveTaskOrPlaceholder(Path.path("c")) >> task
         0 * _
     }
 
@@ -559,7 +559,7 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
         then:
         dependencies.toList() == [taskA, taskB]
         1 * fileCollectionMock.visitDependencies(_) >> { TaskDependencyResolveContext context -> context.add(taskA) }
-        1 * taskResolver.resolveTask(Path.path("b")) >> taskB
+        1 * taskResolver.resolveTaskOrPlaceholder(Path.path("b")) >> taskB
         0 * _
     }
 
@@ -577,7 +577,7 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
         dependencies.toList() == [task]
         fileTreeDependencies.toList() == [task]
         filteredFileTreeDependencies.toList() == [task]
-        3 * taskResolver.resolveTask(Path.path("task")) >> task
+        3 * taskResolver.resolveTaskOrPlaceholder(Path.path("task")) >> task
         0 * _
     }
 
@@ -1771,7 +1771,7 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
         then:
         copyDeps == [task] as Set<Task>
 
-        _ * taskResolver.resolveTask(Path.path("a")) >> task
+        _ * taskResolver.resolveTaskOrPlaceholder(Path.path("a")) >> task
     }
 
     def "shallow copy does not follow changes to dependencies of the original"() {
@@ -1788,7 +1788,7 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
         then:
         copyDeps == [task] as Set<Task>
 
-        _ * taskResolver.resolveTask(Path.path("a")) >> task
+        _ * taskResolver.resolveTaskOrPlaceholder(Path.path("a")) >> task
     }
 
     def "shallow copy reflects changes to inner collection"() {

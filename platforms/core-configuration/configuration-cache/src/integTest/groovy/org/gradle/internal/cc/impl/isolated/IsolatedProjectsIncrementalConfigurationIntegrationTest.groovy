@@ -1,0 +1,2632 @@
+/*
+ * Copyright 2026 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package org.gradle.internal.cc.impl.isolated
+
+import org.gradle.initialization.StartParameterBuildOptions
+import spock.lang.PendingFeature
+
+import static org.hamcrest.CoreMatchers.containsString
+
+class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIsolatedProjectsIntegrationTest {
+
+    static final String INCREMENTAL = "-Dorg.gradle.internal.isolated-projects.incremental-configuration=true"
+    static final String RECREATE = "-D${StartParameterBuildOptions.ConfigurationCacheRecreateOption.PROPERTY_NAME}=true"
+    static final String CHECK_RELINK = "-Dorg.gradle.internal.isolated-projects.incremental-configuration.check-relink=true"
+
+    def setup() {
+        settingsFile """
+            rootProject.name = 'root'
+            include("a", "b", "c")
+        """
+        buildFile """
+            println("configuring :")
+        """
+        ["a", "b", "c"].each { file(it).mkdirs() }
+    }
+
+    def "configures only the project with a private edit in a java-library build"() {
+        javaLibraries()
+        buildFile "a/build.gradle", """
+            def hello = tasks.register('hello') {
+                def out = layout.buildDirectory.file('hello.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = 'hello 1' }
+            }
+            tasks.named('assemble') { dependsOn(hello) }
+        """
+
+        when:
+        runIncremental("assemble")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        def tasks = executedTasks()
+        tasks.contains(":a:hello")
+        file("a/build/hello.txt").text == "hello 1"
+
+        when: "a comment changes"
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental("assemble")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        executedTasks() == tasks
+        isNormalCacheHitAndSameAsRecreated(tasks, "assemble")
+
+        when: "a task action changes"
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("hello 1", "hello 2")
+        runIncremental("assemble")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        file("a/build/hello.txt").text == "hello 2"
+        result.assertTaskExecuted(":a:hello")
+        executedTasks() == tasks
+        isNormalCacheHitAndSameAsRecreated(tasks, "assemble")
+
+        when: "a new task is wired into the requested lifecycle task"
+        buildFile "a/build.gradle", """
+            def extra = tasks.register('extra') {
+                def out = layout.buildDirectory.file('extra.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = 'extra' }
+            }
+            tasks.named('assemble') { dependsOn(extra) }
+        """
+        runIncremental("assemble")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        file("a/build/extra.txt").text == "extra"
+        executedTasks() == (tasks + ":a:extra").sort()
+        isNormalCacheHitAndSameAsRecreated((tasks + ":a:extra").sort(), "assemble")
+
+        when: "a private task is removed"
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("tasks.named('assemble') { dependsOn(hello) }", "")
+        runIncremental("assemble")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        executedTasks() == (tasks - ":a:hello" + ":a:extra").sort()
+        isNormalCacheHitAndSameAsRecreated((tasks - ":a:hello" + ":a:extra").sort(), "assemble")
+    }
+
+    def "tasks of the edited project run before the tasks of consumers"() {
+        javaLibraries()
+        file("a/src/main/java/a/A.java").text = """
+            package a;
+            public class A { public static String message() { return "one"; } }
+        """
+
+        when:
+        runIncremental(":c:compileJava")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+
+        when: "a source and a private build logic edit"
+        file("a/src/main/java/a/A.java").text = file("a/src/main/java/a/A.java").text.replace('"one"', '"two"')
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental(":c:compileJava")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        result.assertTaskOrder(":a:compileJava", ":b:compileJava", ":c:compileJava")
+        file("a/build/classes/java/main/a/A.class").exists()
+        assertSameTasksAsRecreated(":c:compileJava")
+    }
+
+    def "can update different projects and the same project several times"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        def tasks = executedTasks()
+
+        when:
+        file("a/build.gradle") << "\n// one\n"
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a")
+        executedTasks() == tasks
+        file("c/build/consumed.txt").text == "a1,b1"
+
+        when:
+        file("b/build.gradle").text = file("b/build.gradle").text.replace("'b1'", "'b2'")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":b")
+        configured(":", ":b")
+        executedTasks() == tasks
+        file("c/build/consumed.txt").text == "a1,b2"
+        assertSameTasksAsRecreated("consume")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'a1'", "'a2'")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a")
+        file("c/build/consumed.txt").text == "a2,b2"
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'a2'", "'a3'")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        executedTasks() == tasks
+        file("c/build/consumed.txt").text == "a3,b2"
+        isNormalCacheHitAndSameAsRecreated(tasks, "consume")
+    }
+
+    def "updates a consumer with the stored metadata of its producers"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        def tasks = executedTasks()
+
+        when: "a comment changes"
+        file("c/build.gradle") << "\n// a comment\n"
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":c")
+        configured(":", ":c")
+        outputContains("restored the metadata of 2 projects, 2 placeholders")
+        executedTasks() == tasks
+        isNormalCacheHitAndSameAsRecreated(tasks, "consume")
+
+        when: "the task action changes"
+        file("c/build.gradle").text = file("c/build.gradle").text.replace(".join(',')", ".join(';')")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":c")
+        configured(":", ":c")
+        result.assertTaskOrder(":a:make", ":c:consume")
+        result.assertTaskOrder(":b:make", ":c:consume")
+        file("c/build/consumed.txt").text == "a1;b1"
+        isNormalCacheHitAndSameAsRecreated(tasks, "consume")
+    }
+
+    def "updates a consumer that starts to use a producer whose task is scheduled"() {
+        producers()
+        settingsFile << "include('d')"
+        withConsumerOf("d", ":b")
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("texts(project(':b'))", "")
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c", ":d")
+        file("c/build/consumed.txt").text == "a1"
+
+        when:
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("texts(project(':a'))", "texts(project(':a')); texts(project(':b'))")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":c")
+        configured(":", ":c")
+        file("c/build/consumed.txt").text == "a1,b1"
+        result.assertTaskOrder(":b:make", ":c:consume")
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "falls back when a consumer starts to use a producer whose task is not scheduled"() {
+        producers()
+        settingsFile << "include('d')"
+        withConsumerOf("d", ":b", "resolvesOnlyTheGraph")
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("texts(project(':b'))", "")
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c", ":d")
+        !executedTasks().contains(":b:make")
+
+        when:
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("texts(project(':a'))", "texts(project(':a')); texts(project(':b'))")
+        runIncremental("consume")
+
+        then:
+        notPossible("task ':b:make' of a project that is not configured would be scheduled, but it is not in the stored work graph")
+        configured(":", ":a", ":b", ":c", ":d")
+        file("c/build/consumed.txt").text == "a1,b1"
+    }
+
+    def "falls back when a consumer starts to use a project that nobody observed"() {
+        producers()
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("texts(project(':b'))", "")
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+
+        when:
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("texts(project(':a'))", "texts(project(':a')); texts(project(':b'))")
+        runIncremental("consume")
+
+        then:
+        notPossible("project ':b' was configured because its metadata cannot be restored: it has no stored metadata")
+        file("c/build/consumed.txt").text == "a1,b1"
+    }
+
+    def "updates a consumer that stops using a producer and drops the work only it needed"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        def tasks = executedTasks()
+
+        when:
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("texts(project(':b'))", "")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":c")
+        configured(":", ":c")
+        executedTasks() == tasks - ":b:make"
+        file("c/build/consumed.txt").text == "a1"
+        isNormalCacheHitAndSameAsRecreated(tasks - ":b:make", "consume")
+    }
+
+    def "keeps the metadata current across alternating consumer and producer edits"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        def tasks = executedTasks()
+
+        when: "the consumer changes"
+        file("c/build.gradle").text = file("c/build.gradle").text.replace(".join(',')", ".join(';')")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":c")
+        file("c/build/consumed.txt").text == "a1;b1"
+
+        when: "the producer changes without changing what it publishes"
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'a1'", "'a2'")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        file("c/build/consumed.txt").text == "a2;b1"
+
+        when: "the consumer changes again"
+        file("c/build.gradle").text = file("c/build.gradle").text.replace(".join(';')", ".join('+')")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":c")
+        configured(":", ":c")
+        executedTasks() == tasks
+        file("c/build/consumed.txt").text == "a2+b1"
+        isNormalCacheHitAndSameAsRecreated(tasks, "consume")
+    }
+
+    def "updates a consumer after a producer edit that changed what it publishes"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("outgoing.artifact(make)", "outgoing.artifact(make); outgoing.artifact(makeOther)")
+        runIncremental("consume")
+
+        then:
+        spread(1)
+        partiallyUpdated(":a", ":c")
+        configured(":", ":a", ":c")
+        def tasks = executedTasks()
+        def consumed = file("c/build/consumed.txt").text
+        consumed == "a1,other,b1"
+
+        when:
+        file("c/build.gradle").text = file("c/build.gradle").text.replace(".join(',')", ".join(';')")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":c")
+        configured(":", ":c")
+        executedTasks() == tasks
+        file("c/build/consumed.txt").text == "a1;other;b1"
+        isNormalCacheHitAndSameAsRecreated(tasks, "consume")
+    }
+
+    def "updates several edited projects at once"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        def tasks = executedTasks()
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'a1'", "'a2'")
+        file("c/build.gradle").text = file("c/build.gradle").text.replace(".join(',')", ".join(';')")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a", ":c")
+        configured(":", ":a", ":c")
+        outputContains("restored the metadata of 1 projects, 1 placeholders")
+        result.assertTaskOrder(":a:make", ":c:consume")
+        file("c/build/consumed.txt").text == "a2;b1"
+        isNormalCacheHitAndSameAsRecreated(tasks, "consume")
+    }
+
+    def "updates a consumer that transforms the artifacts of its producers"() {
+        producers()
+        buildFile "c/build.gradle", """
+            abstract class Upper implements TransformAction<org.gradle.api.artifacts.transform.TransformParameters.None> {
+                @InputArtifact
+                abstract Provider<FileSystemLocation> getInputArtifact()
+
+                void transform(TransformOutputs outputs) {
+                    def input = inputArtifact.get().asFile
+                    outputs.file(input.name + '.upper').text = input.text.toUpperCase()
+                }
+            }
+            dependencies {
+                registerTransform(Upper) {
+                    from.attribute(Attribute.of('kind', String), 'text')
+                    to.attribute(Attribute.of('kind', String), 'upper')
+                }
+            }
+            tasks.register('consumeUpper') {
+                def files = resolvableTexts.get().incoming.artifactView {
+                    attributes.attribute(Attribute.of('kind', String), 'upper')
+                }.files
+                inputs.files(files)
+                def out = layout.buildDirectory.file('upper.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = files.files.collect { it.text }.join(',') }
+            }
+        """
+
+        when:
+        runIncremental("consumeUpper")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        file("c/build/upper.txt").text == "A1,B1"
+        def tasks = executedTasks()
+
+        when:
+        file("c/build.gradle") << "\n// a comment\n"
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'a1'", "'a2'")
+        runIncremental("consumeUpper")
+
+        then:
+        partiallyUpdated(":a", ":c")
+        file("c/build/upper.txt").text == "A2,B1"
+
+        when:
+        file("c/build.gradle") << "\n// another comment\n"
+        runIncremental("consumeUpper")
+
+        then:
+        partiallyUpdated(":c")
+        configured(":", ":c")
+        executedTasks() == tasks
+        isNormalCacheHitAndSameAsRecreated(tasks, "consumeUpper")
+    }
+
+    def "updates a project whose tasks depend on and run after tasks of projects that are not configured"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('x') {
+                def out = layout.buildDirectory.file('x.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = 'x' }
+            }
+            tasks.register('t') {
+                doLast { println('running :a:t') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('t') {
+                dependsOn(':a:x')
+                mustRunAfter(':a:t')
+                doLast { println('running :b:t 1') }
+            }
+        """
+        buildFile "c/build.gradle", """
+            println("configuring :c")
+            tasks.register('t') {
+                shouldRunAfter(':b:t', ':a:x')
+                doLast { println('running :c:t 1') }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        def tasks = executedTasks()
+
+        when:
+        file("b/build.gradle").text = file("b/build.gradle").text.replace(":b:t 1", ":b:t 2")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":b")
+        configured(":", ":b")
+        outputContains("running :b:t 2")
+        result.assertTaskOrder(":a:x", ":b:t")
+        result.assertTaskOrder(":a:t", ":b:t")
+        assertSameTasksAsRecreated("t")
+
+        when:
+        file("c/build.gradle").text = file("c/build.gradle").text.replace(":c:t 1", ":c:t 2")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":c")
+        configured(":", ":c")
+        outputContains("running :c:t 2")
+        executedTasks() == tasks
+        isNormalCacheHitAndSameAsRecreated(tasks, "t")
+    }
+
+    def "fails with a cycle that an edit closes between two projects and runs a full configuration next time"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('x') {
+                dependsOn(':b:y')
+                doLast { println('running :a:x') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('y') {
+                doLast { println('running :b:y') }
+            }
+            tasks.register('t') {
+                dependsOn(':a:x')
+                doLast { println('running :b:t') }
+            }
+        """
+
+        when:
+        runIncremental(":b:t")
+
+        then:
+        result.assertTaskOrder(":b:y", ":a:x", ":b:t")
+
+        when:
+        file("b/build.gradle").text = file("b/build.gradle").text.replace("tasks.register('y') {", "tasks.register('y') { dependsOn(':a:x');")
+        failsIncremental(":b:t")
+
+        then:
+        configured(":", ":b")
+        failure.assertThatDescription(containsString("Circular dependency between the following tasks: "))
+
+        when:
+        failsIncremental(":b:t")
+
+        then:
+        outputDoesNotContain("Incremental configuration: reused")
+        configured(":", ":a", ":b")
+        failure.assertThatDescription(containsString("Circular dependency between the following tasks"))
+    }
+
+    def "restores the attribute compatibility rules of a producer"() {
+        groovyFile "buildSrc/src/main/groovy/KindRule.groovy", """
+            import org.gradle.api.attributes.AttributeCompatibilityRule
+            import org.gradle.api.attributes.CompatibilityCheckDetails
+
+            final class KindRule implements AttributeCompatibilityRule<String> {
+                void execute(CompatibilityCheckDetails<String> details) {
+                    if (details.consumerValue == 'any-text' && details.producerValue == 'text') {
+                        details.compatible()
+                    }
+                }
+            }
+        """
+        producers()
+        file("a/build.gradle") << """
+            dependencies.attributesSchema.attribute(Attribute.of('kind', String)) { compatibilityRules.add(KindRule) }
+        """
+        file("c/build.gradle").text = file("c/build.gradle").text
+            .replace("texts(project(':b'))", "")
+            .replace("attributes.attribute(Attribute.of('kind', String), 'text')", "attributes.attribute(Attribute.of('kind', String), 'any-text')")
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        file("c/build/consumed.txt").text == "a1"
+
+        when:
+        file("c/build.gradle").text = file("c/build.gradle").text.replace(".join(',')", ".join(';')")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":c")
+        configured(":", ":c")
+        file("c/build/consumed.txt").text == "a1"
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "notices an input read while the work of a producer that a consumer configures is stored"() {
+        buildFile "a/build.gradle", """
+            plugins { id 'java-library'; id 'maven-publish' }
+            println("configuring :a")
+            group = 'org'; version = '1'
+            publishing { publications { maven(MavenPublication) { from components.java } } }
+            def tree = fileTree(projectDir) { include '*.txt' }
+            tasks.register('t') {
+                def count = provider { tree.files.size() }
+                inputs.property('count', count)
+                doLast { println 'OUT a count ' + count.get() }
+            }
+        """
+        buildFile "b/build.gradle", """
+            plugins { id 'java-library'; id 'maven-publish' }
+            println("configuring :b")
+            group = 'org'; version = '1'
+            dependencies { api project(':a') }
+            publishing { publications { maven(MavenPublication) { from components.java } } }
+            tasks.register('t') { dependsOn('generatePomFileForMavenPublication') }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        outputContains("OUT a count 0")
+
+        when:
+        file("b/build.gradle") << "\n// a comment\n"
+        runIncremental("t")
+
+        then:
+        outputContains("OUT a count 0")
+
+        when:
+        file("a/one.txt").text = "one"
+        runIncremental("t")
+
+        then:
+        outputContains("OUT a count 1")
+    }
+
+    def "drops the finalizer of work that only the old nodes needed"() {
+        producers()
+        buildFile "b/build.gradle", """
+            def prepareCleanup = tasks.register('prepareCleanup') { doLast { } }
+            def cleanup = tasks.register('cleanup') { dependsOn(prepareCleanup); doLast { } }
+            tasks.named('make') { finalizedBy(cleanup) }
+        """
+
+        when:
+        runIncremental("consume")
+
+        then:
+        executedTasks().contains(":b:cleanup")
+
+        when:
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("texts(project(':b'))", "")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":c")
+        !executedTasks().contains(":b:cleanup")
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "drops a task of the edited project that only dropped work needed"() {
+        producers()
+        buildFile "b/build.gradle", "tasks.named('make') { dependsOn(':c:prepare') }"
+        buildFile "c/build.gradle", "tasks.register('prepare') { doLast { } }"
+
+        when:
+        runIncremental("consume")
+
+        then:
+        executedTasks().contains(":c:prepare")
+
+        when:
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("texts(project(':b'))", "")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":c")
+        !executedTasks().contains(":c:prepare")
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "configures a producer whose stored metadata cannot be read, which leads to a full run"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+        file(".gradle/configuration-cache").eachFileRecurse(groovy.io.FileType.FILES) {
+            if (it.name.startsWith("_@metadata")) {
+                it.bytes = new byte[0]
+            }
+        }
+        file("c/build.gradle") << "\n// a comment\n"
+        runIncremental("consume")
+
+        then:
+        outputContains("because its metadata cannot be restored: reading the stored metadata failed")
+        configured(":", ":a", ":b", ":c")
+        file("c/build/consumed.txt").text == "a1,b1"
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured()
+    }
+
+    def "value sources do not pile up in the fingerprint over partial updates"() {
+        groovyFile "buildSrc/src/main/groovy/Probe.groovy", """
+            import org.gradle.api.provider.*
+
+            abstract class Probe implements ValueSource<String, ValueSourceParameters.None> {
+                String obtain() { println('OBTAINED none'); 'x' }
+            }
+
+            abstract class NamedProbe implements ValueSource<String, NamedProbe.Params> {
+                interface Params extends ValueSourceParameters {
+                    Property<String> getName()
+                }
+                String obtain() { println('OBTAINED ' + parameters.name.get()); parameters.name.get() }
+            }
+        """
+        ["a", "b"].each {
+            buildFile "$it/build.gradle", """
+                println("configuring :$it " + providers.of(Probe) {}.get() + providers.of(NamedProbe) { parameters.name = 'shared' }.get())
+                tasks.register('t') { doLast { } }
+            """
+        }
+
+        when:
+        runIncremental("t")
+        runIncremental("t")
+        def obtainedOnHit = result.output.count("OBTAINED")
+        def counts = (1..10).collect {
+            file("a/build.gradle") << "\n// comment $it\n"
+            run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, "--info", "t")
+            partiallyUpdated(":a")
+            (result.output =~ /wrote \d+ build-scoped inputs .*/)[0]
+        }
+        runIncremental("t")
+
+        then:
+        configured()
+        result.output.count("OBTAINED") == obtainedOnHit
+        counts.toSet().size() == 1
+    }
+
+    def "notices a changed value source after partial updates that deduplicated it"() {
+        groovyFile "buildSrc/src/main/groovy/SharedFile.groovy", """
+            import org.gradle.api.file.RegularFileProperty
+            import org.gradle.api.provider.*
+
+            abstract class SharedFile implements ValueSource<String, SharedFile.Params> {
+                interface Params extends ValueSourceParameters {
+                    RegularFileProperty getFile()
+                }
+                String obtain() { parameters.file.get().asFile.text }
+            }
+        """
+        file("shared.txt").text = "one"
+        ["a", "b"].each {
+            buildFile "$it/build.gradle", """
+                def value = providers.of(SharedFile) { parameters.file = layout.projectDirectory.file('../shared.txt') }.get()
+                println("configuring :$it " + value)
+                tasks.register('t') { doLast { } }
+            """
+        }
+
+        when:
+        runIncremental("t")
+        3.times {
+            file("a/build.gradle") << "\n// comment $it\n"
+            runIncremental("t")
+            partiallyUpdated(":a")
+        }
+        file("shared.txt").text = "two"
+        runIncremental("t")
+
+        then:
+        outputContains("configuring :a two")
+        outputContains("configuring :b two")
+    }
+
+    def "spreads changed published facts to the consumers: #change"() {
+        javaLibraries()
+
+        when:
+        runIncremental("assemble")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+
+        when:
+        buildFile "a/build.gradle", edit
+        runIncremental("assemble")
+
+        then:
+        spread(2)
+        partiallyUpdated(":a", ":b", ":c")
+        configured(":", ":a", ":b", ":c")
+        assertSameTasksAsRecreated("assemble")
+
+        where:
+        change           | edit
+        "new api dep"    | "dependencies { api files('lib.jar') }"
+        "renamed jar"    | "tasks.named('jar') { archiveBaseName = 'renamed' }"
+        "new capability" | "configurations.apiElements.outgoing.capability('org:other:1.0')"
+    }
+
+    def "spreads a changed producing task to the consumer"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("outgoing.artifact(make)", "outgoing.artifact(makeOther)")
+        runIncremental("consume")
+
+        then:
+        spread(1)
+        partiallyUpdated(":a", ":c")
+        configured(":", ":a", ":c")
+        file("c/build/consumed.txt").text == "other,b1"
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "a fallback configures the same projects as a full run"() {
+        producers()
+
+        when:
+        runIncremental(":c:consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+
+        when: "the edit changes the build directory, which spreads to the consumer and then falls back"
+        file("a/build.gradle") << "\nlayout.buildDirectory = file('out')\n"
+        runIncremental(":c:consume")
+
+        then:
+        spread(1)
+        notPossible("the build directory or input normalization of project ':a' has changed")
+        configured(":", ":a", ":b", ":c")
+        file("c/build/consumed.txt").text == "a1,b1"
+        file("a/out/made.txt").exists()
+        assertSameTasksAsRecreated(":c:consume")
+    }
+
+    def "falls back when the classes a parent project exports to its children change"() {
+        ["1", "2"].each { v ->
+            def src = file("lib$v/src/lib/Lib.java")
+            src.text = "package lib; public class Lib { public static String v() { return \"$v\"; } }"
+            def out = file("lib$v/classes")
+            out.mkdirs()
+            assert javax.tools.ToolProvider.systemJavaCompiler.run(null, null, null, "-d", out.path, src.path) == 0
+            out.zipTo(file("lib${v}.jar"))
+        }
+        buildFile """
+            buildscript { dependencies { classpath(files('lib1.jar')) } }
+            tasks.register('show') { doLast { println 'OUT root ' + lib.Lib.v() } }
+        """
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('show') { doLast { println 'OUT a ' + lib.Lib.v() } }
+        """
+
+        when:
+        runIncremental("show")
+
+        then:
+        outputContains("OUT a 1")
+
+        when: "a comment in the parent changes"
+        buildFile "\n// a comment\n"
+        runIncremental("show")
+
+        then:
+        partiallyUpdated(":")
+        configured(":")
+        outputContains("OUT root 1")
+        outputContains("OUT a 1")
+
+        when: "the class path of the parent changes"
+        file("build.gradle").text = file("build.gradle").text.replace("lib1.jar", "lib2.jar")
+        runIncremental("show")
+
+        then:
+        notPossible("the classes project ':' exports to its child projects have changed")
+        outputContains("OUT root 2")
+        outputContains("OUT a 2")
+        assertSameTasksAsRecreated("show")
+    }
+
+    def "falls back when a task that another project must run after becomes scheduled"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('late') { doLast { println 'OUT late' } }
+            tasks.register('t') { doLast { println 'OUT a t' } }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('t') { mustRunAfter(':a:late'); doLast { println 'OUT b t' } }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        outputContains("OUT b t")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace(
+            "tasks.register('t') {",
+            "tasks.register('t') { dependsOn('late');"
+        )
+        runIncremental("t")
+
+        then:
+        notPossible("task ':a:late' would be scheduled, and a task of another project must or should run after it")
+        result.assertTaskOrder(":a:late", ":b:t")
+        assertSameTasksAsRecreated("t")
+    }
+
+    def "falls back when the publications of a project change: #change"() {
+        buildFile "a/build.gradle", """
+            plugins { id 'java-library'; id '$plugin' }
+            group = 'org'; version = '1'
+            publishing { publications { $publications } }
+            // Gives the project work in the stored graph, as a partial update needs
+            tasks.register('generatePomFileForMavenPublication')
+        """
+        buildFile "b/build.gradle", """
+            plugins { id 'java-library'; id 'maven-publish' }
+            group = 'org'; version = '1'
+            dependencies { api project(':a') }
+            publishing { publications { maven(MavenPublication) { from components.java } } }
+        """
+
+        when:
+        runIncremental("generatePomFileForMavenPublication")
+
+        then:
+        file("b/build/publications/maven/pom-default.xml").text.contains("<artifactId>first</artifactId>")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("first", "second")
+        runIncremental("generatePomFileForMavenPublication")
+
+        then:
+        notPossible("the publications of project ':a' have changed")
+        file("b/build/publications/maven/pom-default.xml").text.contains("<artifactId>second</artifactId>")
+        assertSameTasksAsRecreated("generatePomFileForMavenPublication")
+
+        where:
+        change              | plugin          | publications
+        "maven artifact id" | 'maven-publish' | "lib(MavenPublication) { from components.java; artifactId = 'first' }"
+        "ivy module"        | 'ivy-publish'   | "lib(IvyPublication) { from components.java; module = 'first' }"
+        "alias publication" | 'maven-publish' | "lib(MavenPublication) { from components.java; artifactId = 'first' }; other(MavenPublication) { artifactId = 'first-other' }"
+    }
+
+    def "falls back when a project gets a task with a name that tasks of other projects look up"() {
+        // getTaskDependencyFromProjectDependency is deprecated
+        executer.beforeExecute { noDeprecationChecks() }
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('t') { doLast { println 'OUT a t' } }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            def depsConfiguration = configurations.dependencyScope('deps')
+            dependencies { deps(project(':a')) }
+            tasks.register('t') {
+                dependsOn(depsConfiguration.get().getTaskDependencyFromProjectDependency(true, 'foo'))
+                doLast { println 'OUT b t' }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        outputContains("OUT b t")
+
+        when:
+        buildFile "a/build.gradle", """
+            tasks.register('foo') { doLast { println 'OUT a foo' } }
+        """
+        runIncremental("t")
+
+        then:
+        notPossible("task 'foo' was added to project ':a', and tasks of other projects look up tasks with this name")
+        result.assertTaskOrder(":a:foo", ":b:t")
+        assertSameTasksAsRecreated("t")
+    }
+
+    def "deletes node files that the entry no longer uses"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'a1'", "'a2'")
+        runIncremental("consume")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'a2'", "'a3'")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a")
+        file("c/build/consumed.txt").text == "a3,b1"
+        def names = stateFileNames()
+        names.findAll { it.startsWith("_a") && it.endsWith(".work.bin") }.size() == 1
+        names.findAll { it.startsWith("_@metadata") && it.endsWith("_a.work.bin") }.size() == 1
+        names.findAll { it.startsWith("index@") }.isEmpty()
+
+        when: "a full store replaces the graph of the same entry"
+        file("a/build.gradle") << "\nlayout.buildDirectory = file('out')\n"
+        runIncremental("consume")
+
+        then:
+        notPossible("the build directory or input normalization of project ':a' has changed")
+        stateFileNames().findAll { it.contains("@") }.sort() == ["_@metadata0_a.work.bin", "_@metadata0_b.work.bin"]
+    }
+
+    def "inputs read while the work of a project is stored are inputs of that project"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            def tree = fileTree(projectDir) { include '*.txt' }
+            tasks.register('t') {
+                def count = provider { tree.files.size() }
+                inputs.property('count', count)
+                doLast { println 'OUT a count ' + count.get() }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('t') { doLast { println 'OUT b' } }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        outputContains("OUT a count 0")
+
+        when:
+        file("a/one.txt").text = "one"
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        outputContains("OUT a count 1")
+
+        when:
+        buildFile "a/build.gradle", "\n// a comment\n"
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        outputContains("OUT a count 1")
+        assertSameTasksAsRecreated("t")
+    }
+
+    def "updates the middle project of a chain without changing what it publishes"() {
+        javaLibraries()
+
+        when:
+        runIncremental("assemble")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        def tasks = executedTasks()
+
+        when:
+        file("b/build.gradle") << "\n// a comment\n"
+        runIncremental("assemble")
+
+        then:
+        partiallyUpdated(":b")
+        configured(":", ":b")
+        outputContains("restored the metadata of 1 projects")
+        executedTasks() == tasks
+        isNormalCacheHitAndSameAsRecreated(tasks, "assemble")
+    }
+
+    def "falls back when a lifecycle task looks up tasks of project dependencies"() {
+        javaLibraries()
+
+        when:
+        executer.noDeprecationChecks()
+        runIncremental(":b:buildNeeded")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+
+        when:
+        file("b/build.gradle") << "\n// a comment\n"
+        executer.noDeprecationChecks()
+        runIncremental(":b:buildNeeded")
+
+        then:
+        notPossible("project ':a' was configured")
+        configured(":", ":a", ":b", ":c")
+        executedTasks().contains(":a:build")
+    }
+
+    def "falls back when two task arguments are requested"() {
+        producers()
+
+        when:
+        runIncremental("make", "consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'a1'", "'a2'")
+        runIncremental("make", "consume")
+
+        then:
+        notPossible("the work graph has more than one ordinal group")
+        configured(":", ":a", ":b", ":c")
+        file("c/build/consumed.txt").text == "a2,b1"
+    }
+
+    def "updates a project that declares a project dependency it does not resolve"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('t') { doLast { println('running :a:t') } }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            configurations.dependencyScope('extra')
+            dependencies { extra(project(':a')) }
+            tasks.register('t') { doLast { println('running :b:t 1') } }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        configured(":", ":a", ":b")
+
+        when:
+        file("b/build.gradle").text = file("b/build.gradle").text.replace(":b:t 1", ":b:t 2")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":b")
+        configured(":", ":b")
+        outputContains("running :b:t 2")
+        assertSameTasksAsRecreated("t")
+    }
+
+    def "retargets dependsOn and mustRunAfter references to tasks of the edited project"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('x') {
+                def out = layout.buildDirectory.file('x.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = 'x1' }
+            }
+            tasks.register('t') {
+                doLast { println('running :a:t') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('t') {
+                dependsOn(':a:x')
+                mustRunAfter(':a:t')
+                doLast { println('running :b:t') }
+            }
+        """
+        buildFile "c/build.gradle", """
+            println("configuring :c")
+            tasks.register('t') {
+                shouldRunAfter(':b:t')
+                doLast { println('running :c:t') }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        def tasks = executedTasks()
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'x1'", "'x2'")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        executedTasks() == tasks
+        result.assertTaskOrder(":a:x", ":b:t")
+        result.assertTaskOrder(":a:t", ":b:t")
+        file("a/build/x.txt").text == "x2"
+        isNormalCacheHitAndSameAsRecreated(tasks, "t")
+    }
+
+    def "updates a project when a task of another project has a finalizer"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('x') {
+                doLast { println('running :a:x 1') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('fin') {
+                doLast { println('running :b:fin') }
+            }
+            tasks.register('t') {
+                dependsOn(':a:x')
+                doLast { println('running :b:t') }
+            }
+        """
+        buildFile "c/build.gradle", """
+            println("configuring :c")
+            tasks.register('t') {
+                finalizedBy(':b:fin')
+                doLast { println('running :c:t') }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("x 1", "x 2")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        outputContains("running :a:x 2")
+        result.assertTaskOrder(":a:x", ":b:t")
+        result.assertTaskOrder(":c:t", ":b:fin")
+        assertSameTasksAsRecreated("t")
+    }
+
+    def "updates a project whose task has a finalizer in the same project"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('prep') {
+                doLast { println('running :a:prep') }
+            }
+            tasks.register('fin') {
+                dependsOn('prep')
+                doLast { println('running :a:fin 1') }
+            }
+            tasks.register('x') {
+                finalizedBy('fin')
+                doLast { println('running :a:x') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('x') {
+                dependsOn(':a:x')
+                doLast { println('running :b:x') }
+            }
+        """
+
+        when:
+        runIncremental("x")
+
+        then:
+        configured(":", ":a", ":b")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("fin 1", "fin 2")
+        runIncremental("x")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        outputContains("running :a:fin 2")
+        result.assertTaskOrder(":a:x", ":a:fin")
+        result.assertTaskOrder(":a:prep", ":a:fin")
+        result.assertTaskOrder(":a:x", ":b:x")
+        assertSameTasksAsRecreated("x")
+    }
+
+    def "updates a project when the edit adds or removes a finalizer"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('fin') {
+                doLast { println('running :a:fin') }
+            }
+            tasks.register('x') {
+                doLast { println('running :a:x') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('x') {
+                dependsOn(':a:x')
+                doLast { println('running :b:x') }
+            }
+        """
+
+        when:
+        runIncremental("x")
+
+        then:
+        executedTasks() == [":a:x", ":b:x"]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("tasks.register('x') {", "tasks.register('x') { finalizedBy('fin');")
+        runIncremental("x")
+
+        then:
+        partiallyUpdated(":a")
+        executedTasks() == [":a:fin", ":a:x", ":b:x"]
+        result.assertTaskOrder(":a:x", ":a:fin")
+        assertSameTasksAsRecreated("x")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("finalizedBy('fin');", "")
+        runIncremental("x")
+
+        then:
+        partiallyUpdated(":a")
+        executedTasks() == [":a:x", ":b:x"]
+        assertSameTasksAsRecreated("x")
+    }
+
+    def "updates a project whose task finalizes a task of another project"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('fin') {
+                doLast { println('running :a:fin 1') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('t') {
+                finalizedBy(':a:fin')
+                doLast { println('running :b:t') }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        executedTasks() == [":a:fin", ":b:t"]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("fin 1", "fin 2")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        outputContains("running :a:fin 2")
+        result.assertTaskOrder(":b:t", ":a:fin")
+        assertSameTasksAsRecreated("t")
+
+        when: "the finalizer is removed"
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("tasks.register('fin')", "tasks.register('other')")
+        failsIncremental("t")
+
+        then:
+        notPossible("task ':a:fin', which other projects depend on, no longer exists")
+        failure.assertHasDescription("Could not determine the dependencies of task ':b:t'.")
+    }
+
+    def "falls back when a task of the edited project is finalized by a task of another project"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('x') {
+                finalizedBy(':b:fin')
+                doLast { println('running :a:x 1') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('fin') {
+                doLast { println('running :b:fin') }
+            }
+        """
+
+        when:
+        runIncremental("x")
+
+        then:
+        executedTasks() == [":a:x", ":b:fin"]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("x 1", "x 2")
+        runIncremental("x")
+
+        then:
+        notPossible("node ':b:fin' of another project finalizes ':a:x'")
+        configured(":", ":a", ":b")
+        outputContains("running :a:x 2")
+        result.assertTaskOrder(":a:x", ":b:fin")
+        assertSameTasksAsRecreated("x")
+    }
+
+    def "updates a project whose tasks are dependencies of a finalizer of another project"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('x') {
+                doLast { println('running :a:x 1') }
+            }
+            tasks.register('y') {
+                doLast { println('running :a:y') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('fin') {
+                dependsOn(':a:y')
+                doLast { println('running :b:fin') }
+            }
+            tasks.register('t') {
+                dependsOn(':a:x')
+                finalizedBy('fin')
+                doLast { println('running :b:t') }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        executedTasks() == [":a:x", ":a:y", ":b:fin", ":b:t"]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("x 1", "x 2")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        outputContains("running :a:x 2")
+        result.assertTaskOrder(":a:x", ":b:t", ":b:fin")
+        result.assertTaskOrder(":a:y", ":b:fin")
+        assertSameTasksAsRecreated("t")
+    }
+
+    def "runs the finalizer when the finalized task fails after a partial update"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('fin') {
+                doLast { println('running :a:fin') }
+            }
+            tasks.register('x') {
+                finalizedBy('fin')
+                doLast { println('running :a:x') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('x') {
+                dependsOn(':a:x')
+                doLast { println('running :b:x') }
+            }
+        """
+
+        when:
+        runIncremental("x")
+
+        then:
+        executedTasks() == [":a:fin", ":a:x", ":b:x"]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("println('running :a:x')", "throw new RuntimeException('broken :a:x')")
+        failsIncremental("x")
+
+        then:
+        partiallyUpdated(":a")
+        failure.assertHasCause("broken :a:x")
+        outputContains("running :a:fin")
+        outputDoesNotContain("running :b:x")
+    }
+
+    def "fails with a cycle that the patched graph closes and runs a full configuration next time"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('fin') {
+                doLast { println('running :a:fin') }
+            }
+            tasks.register('x') {
+                doLast { println('running :a:x') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            tasks.register('t') {
+                dependsOn(':a:x')
+                finalizedBy(':a:fin')
+                doLast { println('running :b:t') }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        result.assertTaskOrder(":a:x", ":b:t", ":a:fin")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("tasks.register('x') {", "tasks.register('x') { dependsOn('fin');")
+        failsIncremental("t")
+
+        then:
+        failure.assertThatDescription(containsString("Circular dependency between the following tasks: "))
+        failure.assertThatDescription(containsString(":a:fin"))
+
+        when:
+        failsIncremental("t")
+
+        then:
+        outputDoesNotContain("Incremental configuration: reused")
+        configured(":", ":a", ":b")
+        failure.assertThatDescription(containsString("Circular dependency between the following tasks"))
+    }
+
+    def "notices a changed gradle.properties of another project after a partial update: #propertiesFile"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('t') { doLast { println('OUT a 1') } }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            def value = findProperty('greeting')
+            tasks.register('t') { doLast { println('OUT b ' + value) } }
+        """
+        file(propertiesFile).text = "greeting=one"
+
+        when:
+        runIncremental("t")
+
+        then:
+        outputContains("OUT b one")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("OUT a 1", "OUT a 2")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        outputContains("OUT a 2")
+        outputContains("OUT b one")
+
+        when:
+        file(propertiesFile).text = "greeting=two"
+        runIncremental("t")
+
+        then:
+        outputContains("OUT b two")
+        assertSameTasksAsRecreated("t")
+
+        where:
+        propertiesFile << ["b/gradle.properties", "gradle.properties"]
+    }
+
+    def "an input outside the project directory read once by a shared build service is an input of every project: #usedWhen"() {
+        def read = usedWhen == "configuration" ? "def value = svc.get().getValue(sharedFile)" : "def value = provider { svc.get().getValue(sharedFile) }"
+        sharedReader()
+        ["a", "b"].each { name ->
+            buildFile "${name}/build.gradle", """
+                println("configuring :${name}")
+                def svc = gradle.sharedServices.registerIfAbsent('reader', SharedReader) {}
+                def sharedFile = isolated.rootProject.projectDirectory.file('shared.txt').asFile
+                $read
+                tasks.register('t') {
+                    def v = value
+                    if (v instanceof Provider) { inputs.property('v', v) }
+                    doLast { println('OUT ${name} ' + (v instanceof Provider ? v.get() : v)) }
+                }
+            """
+        }
+        file("shared.txt").text = "one"
+
+        when:
+        runIncremental("t")
+
+        then:
+        outputContains("OUT a one")
+        outputContains("OUT b one")
+
+        when:
+        file("shared.txt").text = "two"
+        runIncremental("t")
+
+        then:
+        outputDoesNotContain("Incremental configuration: reused")
+        outputContains("OUT a two")
+        outputContains("OUT b two")
+
+        where:
+        usedWhen << ["configuration", "store"]
+    }
+
+    // Stale: a file inside the directory of ':a' is private to ':a', but a shared service gives its content to ':b'
+    @PendingFeature
+    def "a file of one project read once by a shared build service is an input of every project that uses the value"() {
+        sharedReader()
+        ["a", "b"].each { name ->
+            buildFile "${name}/build.gradle", """
+                println("configuring :${name}")
+                def svc = gradle.sharedServices.registerIfAbsent('reader', SharedReader) {}
+                def value = svc.get().getValue(new File(isolated.rootProject.projectDirectory.asFile, 'a/shared.txt'))
+                tasks.register('t') {
+                    doLast { println('OUT ${name} ' + value) }
+                }
+            """
+        }
+        file("a/shared.txt").text = "one"
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, "-Dorg.gradle.internal.isolated-projects.parallel=false", "t")
+
+        then:
+        outputContains("OUT b one")
+
+        when:
+        file("a/shared.txt").text = "two"
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, "-Dorg.gradle.internal.isolated-projects.parallel=false", "t")
+
+        then:
+        outputContains("OUT a two")
+        outputContains("OUT b two")
+    }
+
+    private void sharedReader() {
+        groovyFile "buildSrc/src/main/groovy/SharedReader.groovy", """
+            import org.gradle.api.services.BuildService
+            import org.gradle.api.services.BuildServiceParameters
+
+            abstract class SharedReader implements BuildService<BuildServiceParameters.None> {
+                private String cached
+                synchronized String getValue(File file) {
+                    if (cached == null) {
+                        cached = file.text
+                    }
+                    cached
+                }
+            }
+        """
+    }
+
+    def "a shared build service registered by two projects uses the parameters of one current script after a full store"() {
+        sharedServiceWithParametersFromEachScript()
+
+        when:
+        run(ENABLE_CLI, "t")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("a 1", "a 2")
+        run(ENABLE_CLI, "t")
+
+        then:
+        // The first registration wins, and the order of configuration varies
+        serviceLabels().size() == 1
+        serviceLabels().first() in ["a 2", "b 1"]
+    }
+
+    def "uses the registration of now for a shared build service, which can differ from a full run with sequential configuration"() {
+        sharedServiceWithParametersFromEachScript()
+        // Sequential configuration registers the parameters of ':a' first in a full run
+        def sequential = "-Dorg.gradle.internal.isolated-projects.parallel=false"
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, "t")
+
+        then:
+        serviceLabels() == ["a 1"] as Set
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("a 1", "a 2")
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, "t")
+
+        then:
+        partiallyUpdated(":a")
+        serviceLabels() == ["a 2"] as Set
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, "t")
+
+        then:
+        configured()
+        serviceLabels() == ["a 2"] as Set
+
+        when: "the project that did not win the registration in a full run is edited"
+        file("b/build.gradle").text = file("b/build.gradle").text.replace("b 1", "b 2")
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, "t")
+
+        then:
+        partiallyUpdated(":b")
+        serviceLabels() == ["b 2"] as Set
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, "t")
+
+        then:
+        configured()
+        serviceLabels() == ["b 2"] as Set
+        stateFileNames().findAll { it.startsWith("_@services") }.size() == 1
+
+        when: "a full run registers the parameters of ':a' first"
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, RECREATE, "t")
+
+        then:
+        serviceLabels() == ["a 2"] as Set
+    }
+
+    def "falls back when the edited project registers a shared build service with another implementation type"() {
+        sharedServiceWithParametersFromEachScript()
+        groovyFile "buildSrc/src/main/groovy/OtherLabelService.groovy", """
+            import org.gradle.api.services.BuildService
+
+            abstract class OtherLabelService implements BuildService<LabelParams> {
+            }
+        """
+        def sequential = "-Dorg.gradle.internal.isolated-projects.parallel=false"
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, "t")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("registerIfAbsent('label', LabelService)", "registerIfAbsent('label', OtherLabelService)")
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, "t")
+
+        then:
+        notPossible("build service 'label' is registered with another implementation type")
+        serviceLabels() == ["a 1"] as Set
+    }
+
+    def "uses a changed maxParallelUsages of a shared build service in the update and in later hits"() {
+        groovyFile "buildSrc/src/main/groovy/Limited.groovy", """
+            import org.gradle.api.services.BuildService
+            import org.gradle.api.services.BuildServiceParameters
+
+            abstract class Limited implements BuildService<BuildServiceParameters.None> {
+            }
+        """
+        buildFile """
+            gradle.sharedServices.registerIfAbsent('limited', Limited) { }
+        """
+        ["", "a", "b"].each { name ->
+            buildFile "${name ? name + '/' : ''}build.gradle", """
+                def limited = gradle.sharedServices.registerIfAbsent('limited', Limited) { }
+                tasks.register('t') {
+                    usesService(limited)
+                    def markers = new File(rootDir, 'markers')
+                    def taskPath = path
+                    doLast {
+                        markers.mkdirs()
+                        def own = new File(markers, taskPath.replace(':', '_'))
+                        own.createNewFile()
+                        def deadline = System.currentTimeMillis() + 2000
+                        def isOverlapping = false
+                        while (!isOverlapping && System.currentTimeMillis() < deadline) {
+                            isOverlapping = markers.listFiles().any { it != own }
+                            Thread.sleep(20)
+                        }
+                        own.delete()
+                        println("OVERLAP " + isOverlapping)
+                    }
+                }
+            """
+        }
+
+        when:
+        runIncremental("t")
+
+        then:
+        outputContains("OVERLAP true")
+
+        when:
+        file("build.gradle").text = file("build.gradle").text.replace("registerIfAbsent('limited', Limited) { }", "registerIfAbsent('limited', Limited) { maxParallelUsages = 1 }")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":")
+        outputDoesNotContain("OVERLAP true")
+
+        when:
+        runIncremental("t")
+
+        then:
+        configured()
+        outputDoesNotContain("OVERLAP true")
+    }
+
+    private void sharedServiceWithParametersFromEachScript() {
+        groovyFile "buildSrc/src/main/groovy/LabelService.groovy", """
+            import org.gradle.api.provider.Property
+            import org.gradle.api.services.BuildService
+            import org.gradle.api.services.BuildServiceParameters
+
+            interface LabelParams extends BuildServiceParameters {
+                Property<String> getLabel()
+            }
+
+            abstract class LabelService implements BuildService<LabelParams> {
+            }
+        """
+        ["a", "b"].each { name ->
+            buildFile "${name}/build.gradle", """
+                println("configuring :${name}")
+                def svc = gradle.sharedServices.registerIfAbsent('label', LabelService) { parameters.label = '${name} 1' }
+                tasks.register('t') {
+                    usesService(svc)
+                    doLast { println('OUT ${name} uses ' + svc.get().parameters.label.get()) }
+                }
+            """
+        }
+    }
+
+    private Set<String> serviceLabels() {
+        result.output.readLines().findAll { it.startsWith("OUT ") }.collect { it.substring(it.indexOf(" uses ") + " uses ".length()) }.toSet()
+    }
+
+    def "reports a configuration failure of the edited project and recovers after the fix"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+
+        when:
+        file("a/build.gradle") << "\nthrow new RuntimeException('broken a')\n"
+        fails(ENABLE_CLI, INCREMENTAL, "consume")
+
+        then:
+        failure.assertHasCause("broken a")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("throw new RuntimeException('broken a')", "")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'a1'", "'a2'")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        file("c/build/consumed.txt").text == "a2,b1"
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "configures all projects when the option is off"() {
+        producers()
+
+        when:
+        isolatedProjectsRun("consume")
+
+        then:
+        configured(":", ":a", ":b", ":c")
+        def tasks = executedTasks()
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'a1'", "'a2'")
+        isolatedProjectsRun("consume")
+
+        then:
+        outputDoesNotContain("Incremental configuration")
+        configured(":", ":a", ":b", ":c")
+        executedTasks() == tasks
+        file("c/build/consumed.txt").text == "a2,b1"
+    }
+
+    def "a hit sets the last value that the configuration set for a system property: incremental=#incremental"() {
+        buildFile "a/build.gradle", """
+            System.setProperty('incremental.p', '1')
+            System.setProperty('incremental.p', '2')
+            tasks.register('t') { doLast { println 'OUT p=' + System.getProperty('incremental.p') } }
+        """
+        def args = incremental ? [ENABLE_CLI, INCREMENTAL, "t"] : [ENABLE_CLI, "t"]
+
+        when:
+        run(*args)
+
+        then:
+        outputContains("OUT p=2")
+
+        when:
+        System.clearProperty("incremental.p")
+        run(*args)
+
+        then:
+        outputContains("Reusing configuration cache.")
+        outputContains("OUT p=2")
+
+        cleanup:
+        System.clearProperty("incremental.p")
+
+        where:
+        incremental << [false, true]
+    }
+
+    def "keeps the last system property value of the edited project and the order of its changes"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            System.setProperty('incremental.p', '1')
+            System.setProperty('incremental.p', '2')
+            tasks.register('t') { doLast { println 'OUT p=' + System.getProperty('incremental.p') } }
+        """
+
+        when:
+        runIncremental("t")
+        System.clearProperty("incremental.p")
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        outputContains("OUT p=2")
+
+        when:
+        System.clearProperty("incremental.p")
+        runIncremental("t")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        outputContains("OUT p=2")
+
+        cleanup:
+        System.clearProperty("incremental.p")
+    }
+
+    def "falls back when the edited project changes other system properties"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            System.setProperty('incremental.p', '1')
+            tasks.register('t') { doLast { println 'OUT p=' + System.getProperty('incremental.p') } }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        outputContains("OUT p=1")
+
+        when: "the edit no longer sets the property"
+        System.clearProperty("incremental.p")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("System.setProperty('incremental.p', '1')", "")
+        runIncremental("t")
+
+        then:
+        notPossible("the system properties that project ':a' changes have changed")
+        outputContains("OUT p=null")
+
+        when:
+        System.clearProperty("incremental.p")
+        runIncremental("t")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        outputContains("OUT p=null")
+
+        when: "the edit sets another value"
+        file("a/build.gradle") << "\nSystem.setProperty('incremental.p', '3')\n"
+        runIncremental("t")
+
+        then:
+        notPossible("the system properties that project ':a' changes have changed")
+        outputContains("OUT p=3")
+
+        cleanup:
+        System.clearProperty("incremental.p")
+    }
+
+    def "keeps the system property changes of a reused project"() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            tasks.register('t') { doLast { println 'OUT p=' + System.getProperty('incremental.p') } }
+        """
+        buildFile "b/build.gradle", """
+            System.setProperty('incremental.p', 'b')
+        """
+
+        when:
+        runIncremental("t")
+        System.clearProperty("incremental.p")
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+
+        when:
+        System.clearProperty("incremental.p")
+        runIncremental("t")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        outputContains("OUT p=b")
+
+        cleanup:
+        System.clearProperty("incremental.p")
+    }
+
+    def "a task listener service gets the parameters of the edited project"() {
+        groovyFile "buildSrc/src/main/groovy/Listening.groovy", """
+            import org.gradle.api.provider.*
+            import org.gradle.api.services.*
+            import org.gradle.tooling.events.*
+            interface LP extends BuildServiceParameters { Property<String> getLabel() }
+            abstract class Listening implements BuildService<LP>, OperationCompletionListener {
+                void onFinish(FinishEvent e) { println('HEARD ' + parameters.label.get()) }
+            }
+        """
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            interface Svc { @javax.inject.Inject org.gradle.build.event.BuildEventsListenerRegistry getRegistry() }
+            def svc = gradle.sharedServices.registerIfAbsent('listening', Listening) { parameters.label = 'one' }
+            objects.newInstance(Svc).registry.onTaskCompletion(svc)
+            tasks.register('t') { doLast { } }
+        """
+        buildFile "b/build.gradle", "tasks.register('t') { doLast { } }"
+
+        when:
+        runIncremental("t")
+
+        then:
+        heard() == ["HEARD one"] as Set
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'one'", "'two'")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        heard() == ["HEARD two"] as Set
+
+        when:
+        runIncremental("t")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        heard() == ["HEARD two"] as Set
+    }
+
+    def "a reused project uses the new parameters of a service that the edited project registers first"() {
+        groovyFile "buildSrc/src/main/groovy/Label.groovy", """
+            import org.gradle.api.provider.*
+            import org.gradle.api.services.*
+            interface LP extends BuildServiceParameters { Property<String> getLabel() }
+            abstract class Label implements BuildService<LP> { }
+        """
+        def sequential = "-Dorg.gradle.internal.isolated-projects.parallel=false"
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            gradle.sharedServices.registerIfAbsent('label', Label) { parameters.label = 'one' }
+            tasks.register('t') { doLast { } }
+        """
+        buildFile "b/build.gradle", """
+            def svc = gradle.sharedServices.registerIfAbsent('label', Label) { parameters.label = 'other' }
+            tasks.register('t') { usesService(svc); doLast { println('OUT ' + svc.get().parameters.label.get()) } }
+        """
+
+        when:
+        runIncremental(sequential, "t")
+
+        then:
+        outputContains("OUT one")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'one'", "'two'")
+        runIncremental(sequential, "t")
+
+        then:
+        partiallyUpdated(":a")
+        outputContains("OUT two")
+
+        when:
+        runIncremental(sequential, "t")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        outputContains("OUT two")
+    }
+
+    private Set<String> heard() {
+        result.output.readLines().findAll { it.startsWith("HEARD") }.toSet()
+    }
+
+    def "spreads an added #configuration dependency of a producer to its consumers and keeps an unrelated project"() {
+        settingsFile "include('d')"
+        javaLibraries()
+        buildFile "d/build.gradle", """
+            plugins { id('java-library') }
+            println("configuring :d")
+        """
+        mavenRepo.module("org", "lib", "1.0").publish()
+        ["a", "b", "c", "d"].each {
+            buildFile "$it/build.gradle", "\nrepositories { maven { url = '${mavenRepo.uri}' } }\n"
+        }
+
+        when:
+        runIncremental("assemble")
+
+        then:
+        configured(":", ":a", ":b", ":c", ":d")
+
+        when:
+        buildFile "a/build.gradle", "\ndependencies { $configuration('org:lib:1.0') }\n"
+        runIncremental("assemble")
+
+        then:
+        spread(2)
+        partiallyUpdated(":a", ":b", ":c")
+        configured(":", ":a", ":b", ":c")
+        assertSameTasksAsRecreated("assemble")
+
+        where:
+        configuration << ["implementation", "api"]
+    }
+
+    def "spreads facts that change in a middle project only because its producer changed"() {
+        flavorChain()
+
+        when:
+        runIncremental("consume")
+
+        then:
+        outputContains("c sees flavor x")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'x'", "'y'")
+        runIncremental("consume")
+
+        then:
+        outputContains("Incremental configuration: spreading added 2 projects in 3 rounds, 2 projects have changed facts")
+        partiallyUpdated(":a", ":b", ":c")
+        configured(":", ":a", ":b", ":c")
+        outputContains("b sees flavor y")
+        outputContains("c sees flavor y")
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "configures instead of restoring a producer that observes a project whose facts may change"() {
+        flavorChain()
+
+        when:
+        runIncremental("consume")
+
+        then:
+        outputContains("c sees flavor x")
+
+        when: "a changes what it publishes, and c resolves b while a is not settled"
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'x'", "'y'")
+        file("c/build.gradle") << "\n// a comment\n"
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a", ":b", ":c")
+        configured(":", ":a", ":b", ":c")
+        outputContains("c sees flavor y")
+        outputContains("restored the metadata of 0 projects")
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "updates two edited projects where one changes what it publishes and the other consumes it"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("outgoing.artifact(make)", "outgoing.artifact(makeOther)")
+        file("c/build.gradle") << "\n// a comment\n"
+        runIncremental("consume")
+
+        then:
+        spread(0)
+        partiallyUpdated(":a", ":c")
+        configured(":", ":a", ":c")
+        file("c/build/consumed.txt").text == "other,b1"
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "does not spread to a project that stopped observing the producer"() {
+        producers()
+        buildFile "b/build.gradle", """
+            def textDeps = configurations.dependencyScope('texts')
+            def resolvableTexts = configurations.resolvable('resolvableTexts') {
+                extendsFrom(textDeps.get())
+                attributes.attribute(Attribute.of('kind', String), 'text')
+            }
+            dependencies { texts(project(':a')) }
+            tasks.register('consume') {
+                def files = resolvableTexts.get().incoming.files
+                inputs.files(files)
+                doLast { println("b consumed " + files.files.collect { it.text }) }
+            }
+        """
+
+        when:
+        runIncremental("consume")
+
+        and: "c stops using a in the edit that changes what a publishes"
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("outgoing.artifact(make)", "outgoing.artifact(makeOther)")
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("texts(project(':a'))", "")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a", ":b", ":c")
+        file("c/build/consumed.txt").text == "b1"
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("outgoing.artifact(makeOther)", "outgoing.artifact(make)")
+        runIncremental("consume")
+
+        then:
+        spread(1)
+        partiallyUpdated(":a", ":b")
+        configured(":", ":a", ":b")
+        file("c/build/consumed.txt").text == "b1"
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "an edit and its exact revert give the first graph"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+        def first = lastWrittenGraph()
+        def original = file("a/build.gradle").text
+        file("a/build.gradle").text = original.replace("outgoing.artifact(make)", "outgoing.artifact(makeOther)")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a", ":c")
+        lastWrittenGraph() != first
+
+        when:
+        file("a/build.gradle").text = original
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a", ":c")
+        lastWrittenGraph() == first
+        file("c/build/consumed.txt").text == "a1,b1"
+    }
+
+    def "reports a configuration failure of a project that spreading adds and recovers after the fix"() {
+        flavorChain()
+        buildFile "b/build.gradle", """
+            if (flavor == 'bad') { throw new GradleException('b cannot use flavor bad') }
+        """
+
+        when:
+        runIncremental("consume")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'x'", "'bad'")
+        failsIncremental("consume")
+
+        then:
+        failure.assertHasCause("b cannot use flavor bad")
+
+        when:
+        file("b/build.gradle").text = file("b/build.gradle").text.replace("flavor == 'bad'", "flavor == 'worse'")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a", ":b", ":c")
+        outputContains("c sees flavor bad")
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "a consumer resolves the same graph as a full run after an edit of its producer: #name"() {
+        resolvingConsumer()
+
+        when:
+        runIncremental("see")
+        def before = seen()
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("//EDIT", edit)
+        runIncremental("see")
+        def update = seen()
+        runIncremental("see")
+        def hit = seen()
+        run(ENABLE_CLI, RECREATE, "see")
+        def full = seen()
+
+        then:
+        before != full
+        update == full
+        hit == full
+
+        where:
+        name               | edit
+        "extra capability" | "configurations.runtimeElements { outgoing.capability('org.one:a:1.0'); outgoing.capability('org.cap:a:1') }"
+        "java version"     | "configurations.api.dependencies.clear(); java { sourceCompatibility = 11; targetCompatibility = 11 }"
+    }
+
+    def "reports a resolution failure of a consumer after an edit of its producer like a full run"() {
+        resolvingConsumer()
+
+        when:
+        runIncremental("see")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("//EDIT", "configurations.runtimeElements { outgoing.capability('org.cap:a:1') }")
+        failsIncremental("see")
+        def update = failure.error.readLines().findAll { it.trim().startsWith(">") || it.contains("Could not") }
+        fails(ENABLE_CLI, RECREATE, "see")
+        def full = failure.error.readLines().findAll { it.trim().startsWith(">") || it.contains("Could not") }
+
+        then:
+        update.any { it.contains("Could not determine the dependencies of task ':b:see'") }
+        update == full
+    }
+
+    private List<String> seen() {
+        result.output.readLines().findAll { it.startsWith("SEE ") }.collect { it.replace(testDirectory.path, "") }.sort()
+    }
+
+    private void resolvingConsumer() {
+        ["l1.jar", "l2.jar"].each { file("a/$it").text = it }
+        groovyFile "buildSrc/src/main/groovy/Rules.groovy", """
+            import org.gradle.api.attributes.*
+            class AnyRule implements AttributeCompatibilityRule<String> { void execute(CompatibilityCheckDetails<String> d) { d.compatible() } }
+        """
+        buildFile "a/build.gradle", """
+            plugins { id 'java-library' }
+            println("configuring :a")
+            group = 'org.one'
+            version = '1.0'
+            dependencies { api project(':c') }
+            //EDIT
+        """
+        buildFile "c/build.gradle", """
+            plugins { id 'java-library' }
+            println("configuring :c")
+        """
+        buildFile "b/build.gradle", """
+            plugins { id 'java-library' }
+            println("configuring :b")
+            dependencies { implementation project(':a') }
+            def color = Attribute.of('color', String)
+            tasks.register('see') {
+                def rt = configurations.runtimeClasspath.incoming
+                def ct = configurations.compileClasspath.incoming
+                def parts = [rt: rt, ct: ct].collectEntries { k, v -> [k, [v.resolutionResult.rootComponent, v.artifacts.resolvedArtifacts]] }
+                inputs.files(rt.files, ct.files)
+                doLast {
+                    parts.each { k, v ->
+                        def done = [] as Set
+                        def visit
+                        visit = { c ->
+                            if (!done.add(c.id.displayName)) return
+                            println("SEE \$k component \${c.id.displayName} \${c.moduleVersion} reason=\${c.selectionReason.descriptions*.description}")
+                            c.variants.each { println("SEE \$k variant \${c.id.displayName} \${it.displayName} \${it.attributes.keySet().collect { a -> a.name + '=' + it.attributes.getAttribute(a) }.sort()} \${it.capabilities.collect { x -> x.group + ':' + x.name + ':' + x.version }.sort()}") }
+                            c.dependencies.each { d ->
+                                println("SEE \$k edge \${c.id.displayName} -> \${d.requested.displayName} constraint=\${d.constraint} \${d instanceof org.gradle.api.artifacts.result.ResolvedDependencyResult ? d.selected.id.displayName : d.failure?.message}")
+                                if (d instanceof org.gradle.api.artifacts.result.ResolvedDependencyResult) visit(d.selected)
+                            }
+                        }
+                        visit(v[0].get())
+                        v[1].get().each { println("SEE \$k file \${it.id.displayName} \${it.file} \${it.variant.attributes.keySet().collect { a -> a.name + '=' + it.variant.attributes.getAttribute(a) }.sort()}") }
+                    }
+                }
+            }
+        """
+    }
+
+    /**
+     * Project a publishes a variant with a flavor, b resolves a at configuration time and publishes the same flavor,
+     * c resolves b at configuration time and consumes its files.
+     */
+    private void flavorChain() {
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            def make = tasks.register('make') {
+                def out = layout.buildDirectory.file('made.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = 'a' }
+            }
+            configurations.consumable('text') {
+                attributes.attribute(Attribute.of('kind', String), 'text')
+                attributes.attribute(Attribute.of('flavor', String), 'x')
+                outgoing.artifact(make)
+            }
+        """
+        ["b": "a", "c": "b"].each { project, producer ->
+            buildFile "$project/build.gradle", """
+                println("configuring :$project")
+                def textDeps = configurations.dependencyScope('texts')
+                def resolvableTexts = configurations.resolvable('resolvableTexts') {
+                    extendsFrom(textDeps.get())
+                    attributes.attribute(Attribute.of('kind', String), 'text')
+                }
+                dependencies { texts(project(':$producer')) }
+                def flavor = resolvableTexts.get().incoming.resolutionResult.root.dependencies.first().resolvedVariant.attributes.getAttribute(Attribute.of('flavor', String))
+                println("$project sees flavor " + flavor)
+            """
+        }
+        buildFile "b/build.gradle", """
+            def make = tasks.register('make') {
+                def files = resolvableTexts.get().incoming.files
+                inputs.files(files)
+                def out = layout.buildDirectory.file('made.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = 'b' }
+            }
+            configurations.consumable('text') {
+                attributes.attribute(Attribute.of('kind', String), 'text')
+                attributes.attribute(Attribute.of('flavor', String), flavor)
+                outgoing.artifact(make)
+            }
+        """
+        buildFile "c/build.gradle", """
+            tasks.register('consume') {
+                def files = resolvableTexts.get().incoming.files
+                inputs.files(files)
+                doLast { println("c consumed " + files.files.collect { it.text }) }
+            }
+        """
+    }
+
+    private void javaLibraries() {
+        buildFile "a/build.gradle", """
+            plugins { id('java-library') }
+            println("configuring :a")
+        """
+        buildFile "b/build.gradle", """
+            plugins { id('java-library') }
+            println("configuring :b")
+            dependencies { api(project(':a')) }
+        """
+        buildFile "c/build.gradle", """
+            plugins { id('java-library') }
+            println("configuring :c")
+            dependencies { implementation(project(':b')) }
+        """
+        javaFile "a/src/main/java/a/A.java", """
+            package a;
+            public class A {}
+        """
+        javaFile "b/src/main/java/b/B.java", """
+            package b;
+            public class B extends a.A {}
+        """
+        javaFile "c/src/main/java/c/C.java", """
+            package c;
+            public class C extends b.B {}
+        """
+    }
+
+    /**
+     * Projects a and b publish a text file through a custom variant, project c consumes both by artifact.
+     */
+    private void producers() {
+        ["a", "b"].each { name ->
+            buildFile "$name/build.gradle", """
+                println("configuring :$name")
+                def make = tasks.register('make') {
+                    def out = layout.buildDirectory.file('made.txt')
+                    outputs.file(out)
+                    doLast { out.get().asFile.text = '${name}1' }
+                }
+                def makeOther = tasks.register('makeOther') {
+                    def out = layout.buildDirectory.file('other.txt')
+                    outputs.file(out)
+                    doLast { out.get().asFile.text = 'other' }
+                }
+                configurations.consumable('text') {
+                    attributes.attribute(Attribute.of('kind', String), 'text')
+                    outgoing.artifact(make)
+                }
+            """
+        }
+        buildFile "c/build.gradle", """
+            println("configuring :c")
+            def textDeps = configurations.dependencyScope('texts')
+            def resolvableTexts = configurations.resolvable('resolvableTexts') {
+                extendsFrom(textDeps.get())
+                attributes.attribute(Attribute.of('kind', String), 'text')
+            }
+            dependencies {
+                texts(project(':a'))
+                texts(project(':b'))
+            }
+            tasks.register('consume') {
+                def files = resolvableTexts.get().incoming.files
+                inputs.files(files)
+                def out = layout.buildDirectory.file('consumed.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = files.files.collect { it.text }.join(',') }
+            }
+        """
+    }
+
+    /**
+     * Adds to [project] a consumer of the text variant of [producer], with a task 'consume' that uses the files,
+     * or with a configuration-time resolution of the graph only.
+     */
+    private void withConsumerOf(String project, String producer, String mode = "consumesFiles") {
+        buildFile "$project/build.gradle", """
+            println("configuring :$project")
+            def textDeps = configurations.dependencyScope('texts')
+            def resolvableTexts = configurations.resolvable('resolvableTexts') {
+                extendsFrom(textDeps.get())
+                attributes.attribute(Attribute.of('kind', String), 'text')
+            }
+            dependencies { texts(project('$producer')) }
+        """
+        if (mode == "consumesFiles") {
+            buildFile "$project/build.gradle", """
+                tasks.register('consume') {
+                    def files = resolvableTexts.get().incoming.files
+                    inputs.files(files)
+                    doLast { println("$project consumed " + files.files.collect { it.text }) }
+                }
+            """
+        } else {
+            buildFile "$project/build.gradle", """
+                println("$project sees " + resolvableTexts.get().incoming.resolutionResult.root.dependencies.size())
+            """
+        }
+    }
+
+    private List<String> stateFileNames() {
+        def names = []
+        file(".gradle/configuration-cache").eachFileRecurse(groovy.io.FileType.FILES) { names << it.name }
+        names
+    }
+
+    private void runIncremental(String... tasks) {
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, dumpIndex(), *tasks)
+    }
+
+    private void failsIncremental(String... tasks) {
+        fails(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, dumpIndex(), *tasks)
+    }
+
+    private String dumpIndex() {
+        "-Dorg.gradle.internal.isolated-projects.incremental-configuration.dump-index=${file("index-dump.tsv").absolutePath}"
+    }
+
+    /**
+     * The graph of the last written index by task path: groups, edges between tasks (through other nodes for dependencies),
+     * entry tasks and finalizer groups.
+     */
+    private Map<String, Object> lastWrittenGraph() {
+        def kinds = [:]
+        def labels = [:]
+        def groups = [:]
+        def successors = [:].withDefault { [] }
+        def entries = []
+        def finalizers = [:]
+        file("index-dump.tsv").readLines().each { line ->
+            def p = line.split("\t", -1)
+            switch (p[0]) {
+                case "finalizer": finalizers[p[1]] = p[2]; break
+                case "node": kinds[p[1]] = p[2]; labels[p[1]] = p[3]; groups[p[1]] = p[4]; break
+                case "succ": successors[p[1]] << [p[2], p[3]]; break
+                case "entry": entries << p[1]; break
+            }
+        }
+        def tasksReachedThrough
+        tasksReachedThrough = { String id, Set<String> seen ->
+            successors[id].findAll { it[0] == "DEPENDENCY" && seen.add(it[1]) }.collectMany { kind, target ->
+                kinds[target] == "TASK" ? [labels[target]] : tasksReachedThrough(target, seen)
+            }
+        }
+        def edges = [] as Set
+        kinds.findAll { it.value == "TASK" }.keySet().each { id ->
+            successors[id].each { kind, target ->
+                if (kinds[target] == "TASK") {
+                    edges << "${labels[id]} $kind ${labels[target]}".toString()
+                } else if (kind == "DEPENDENCY") {
+                    tasksReachedThrough(target, [target] as Set).each { edges << "${labels[id]} $kind $it".toString() }
+                }
+            }
+        }
+        [
+            tasks: kinds.findAll { it.value == "TASK" }.collect { "${labels[it.key]}: ${groups[it.key]}".toString() }.sort(),
+            edges: edges.sort(),
+            entries: entries.collect { labels[it] },
+            finalizers: finalizers
+        ]
+    }
+
+    private void configured(String... projects) {
+        def actual = result.output.readLines().findAll { it.startsWith("configuring :") }.collect { it.substring("configuring ".length()) }
+        assert actual.sort() == projects.toList().sort()
+    }
+
+    private void partiallyUpdated(String... projects) {
+        outputContains("Incremental configuration: reused ")
+        outputContains(", updated ${projects.collect { "'$it'" }.join(", ")}, restored")
+    }
+
+    private void spread(int addedProjects) {
+        outputContains("Incremental configuration: spreading added $addedProjects projects in ")
+    }
+
+    private void notPossible(String reason) {
+        outputContains("Incremental configuration: not possible because $reason")
+    }
+
+    private List<String> executedTasks() {
+        result.output.readLines().findAll { it.startsWith("> Task :") }.collect { it.substring("> Task ".length()).split(" ")[0] }.sort()
+    }
+
+    private boolean isNormalCacheHitAndSameAsRecreated(List<String> expectedTasks, String... tasks) {
+        runIncremental(tasks)
+        outputContains("Reusing configuration cache.")
+        assert executedTasks() == expectedTasks
+        assertSameTasksAsRecreated(tasks)
+        return true
+    }
+
+    private void assertSameTasksAsRecreated(String... tasks) {
+        def incrementalTasks = executedTasks()
+        def incrementalGraph = lastWrittenGraph()
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, dumpIndex(), RECREATE, *tasks)
+        assert executedTasks() == incrementalTasks
+        def recreatedGraph = lastWrittenGraph()
+        ["tasks", "edges", "entries", "finalizers"].each {
+            assert incrementalGraph[it] == recreatedGraph[it]
+        }
+    }
+}

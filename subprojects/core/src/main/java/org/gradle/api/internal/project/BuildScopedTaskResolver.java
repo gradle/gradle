@@ -18,6 +18,7 @@ package org.gradle.api.internal.project;
 
 import org.gradle.api.Task;
 import org.gradle.api.internal.tasks.TaskResolver;
+import org.gradle.configuration.ProjectConfigurationDeferral;
 import org.gradle.internal.build.BuildState;
 import org.gradle.util.Path;
 
@@ -27,9 +28,17 @@ import org.gradle.util.Path;
 public class BuildScopedTaskResolver implements TaskResolver {
 
     private final BuildState build;
+    private final ProjectConfigurationDeferral projectConfigurationDeferral;
 
-    public BuildScopedTaskResolver(BuildState build) {
+    public BuildScopedTaskResolver(BuildState build, ProjectConfigurationDeferral projectConfigurationDeferral) {
         this.build = build;
+        this.projectConfigurationDeferral = projectConfigurationDeferral;
+    }
+
+    @Override
+    public Object resolveTaskOrPlaceholder(Path path) {
+        Object placeholder = path.isAbsolute() ? projectConfigurationDeferral.placeholderFor(path) : null;
+        return placeholder != null ? placeholder : resolveTask(path);
     }
 
     @Override

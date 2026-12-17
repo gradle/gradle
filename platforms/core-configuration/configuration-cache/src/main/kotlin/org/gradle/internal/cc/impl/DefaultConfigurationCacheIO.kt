@@ -17,10 +17,12 @@
 package org.gradle.internal.cc.impl
 
 import org.gradle.api.internal.initialization.transform.ClassLoadTimeInstrumentationComposer
+import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.internal.project.ProjectState
 import org.gradle.api.logging.LogLevel
 import org.gradle.cache.internal.streams.BlockAddress
 import org.gradle.cache.internal.streams.BlockAddressSerializer
+import org.gradle.execution.plan.Node
 import org.gradle.initialization.ClassLoaderScopeRegistry
 import org.gradle.internal.build.BuildState
 import org.gradle.internal.build.BuildStateRegistry
@@ -31,6 +33,12 @@ import org.gradle.internal.cc.base.serialize.withGradleIsolate
 import org.gradle.internal.cc.impl.cacheentry.EntryDetails
 import org.gradle.internal.cc.impl.cacheentry.ModelKey
 import org.gradle.internal.cc.impl.fingerprint.ClassLoaderScopesFingerprintController
+import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheFingerprintController
+import org.gradle.internal.cc.impl.incremental.BuildServiceTable
+import org.gradle.internal.cc.impl.incremental.EncodedBuildServices
+import org.gradle.internal.cc.impl.incremental.IndexedWorkGraph
+import org.gradle.internal.cc.impl.incremental.incrementalEntryFile
+import org.gradle.internal.cc.impl.incremental.readIndexOfIncrementalEntry
 import org.gradle.internal.cc.impl.initialization.ConfigurationCacheStartParameter
 import org.gradle.internal.cc.impl.io.safeWrap
 import org.gradle.internal.cc.impl.serialize.ConfigurationCacheCodecs
@@ -49,6 +57,8 @@ import org.gradle.internal.scopeids.id.BuildInvocationScopeId
 import org.gradle.internal.serialize.Decoder
 import org.gradle.internal.serialize.Encoder
 import org.gradle.internal.serialize.PositionAwareEncoder
+import org.gradle.internal.serialize.codecs.core.IdForNode
+import org.gradle.internal.serialize.codecs.core.IndexedNode
 import org.gradle.internal.serialize.codecs.core.IsolateContextSource
 import org.gradle.internal.serialize.graph.BeanStateReaderLookup
 import org.gradle.internal.serialize.graph.BeanStateWriterLookup
@@ -114,6 +124,7 @@ class DefaultConfigurationCacheIO internal constructor(
     private val encryptionService: EncryptionService,
     private val buildInvocationScopeId: BuildInvocationScopeId,
     private val instrumentationComposer: ClassLoadTimeInstrumentationComposer,
+    private val encodedBuildServices: EncodedBuildServices,
 ) : ConfigurationCacheBuildTreeIO, ConfigurationCacheIncludedBuildIO {
 
     override fun writeCacheEntryDetailsTo(
@@ -214,24 +225,87 @@ class DefaultConfigurationCacheIO internal constructor(
     /**
      * See [ConfigurationCacheState.writeRootBuildState].
      */
-    override fun writeRootBuildStateTo(rootBuild: BuildState, stateFile: ConfigurationCacheStateFile) =
-        writeConfigurationCacheState(stateFile) { cacheState ->
-            cacheState.run {
-                writeRootBuildState(rootBuild)
+    override fun writeRootBuildStateTo(rootBuild: BuildState, stateFile: ConfigurationCacheStateFile): IndexedWorkGraph? {
+        val indexedWorkGraph = if (startParameter.isIncrementalConfiguration) IndexedWorkGraph(null) else null
+        val write = {
+            writeConfigurationCacheState(stateFile, indexedWorkGraph) { cacheState ->
+                cacheState.run {
+                    writeRootBuildState(rootBuild)
+                }
             }
         }
+        if (indexedWorkGraph == null) {
+            write()
+        } else {
+            indexedWorkGraph.encodedBuildServices = encodedBuildServices.recording(write).second
+        }
+        return indexedWorkGraph
+    }
 
     override fun readRootBuildStateFrom(
         stateFile: ConfigurationCacheStateFile,
         loadAfterStore: Boolean,
         graph: BuildTreeWorkGraph,
         graphBuilder: BuildTreeWorkGraphBuilder?
-    ): Pair<String, BuildTreeWorkGraph.FinalizedGraph> =
-        readConfigurationCacheState(stateFile) { state ->
+    ): Pair<String, BuildTreeWorkGraph.FinalizedGraph> {
+        val indexedWorkGraph = if (startParameter.isIncrementalConfiguration) indexedWorkGraphToRead(stateFile) else null
+        return readConfigurationCacheState(stateFile, indexedWorkGraph) { state ->
             state.run {
                 readRootBuildState(graph, graphBuilder, loadAfterStore)
             }
         }
+    }
+
+    private
+    fun indexedWorkGraphToRead(stateFile: ConfigurationCacheStateFile): IndexedWorkGraph {
+        val indexFile = stateFile.incrementalEntryFile().takeIf { it.exists }
+            ?: return IndexedWorkGraph(null)
+        val (index, buildServiceFiles) = decoderFor(indexFile.stateType, indexFile::inputStream).let { decoder ->
+            (decoder as Closeable).use {
+                decoder.readIndexOfIncrementalEntry()
+            }
+        }
+        return IndexedWorkGraph(index) { gradle, owner ->
+            buildServiceFiles[gradle.owner.buildIdentifier.buildPath]?.let { fileName ->
+                BuildServiceTable.register(gradle, BuildServiceTable.read(this, stateFile.relatedStateFile(Path.path(fileName)), owner))
+            }
+        }
+    }
+
+    /**
+     * With incremental configuration, the inputs read while writing the nodes of a project are inputs of that project,
+     * so that a change to them invalidates only that project.
+     */
+    private
+    val projectNodesScope: (ProjectInternal, () -> Unit) -> Unit = { project, write ->
+        if (startParameter.isIncrementalConfiguration) {
+            project.services.get(ConfigurationCacheFingerprintController::class.java)
+                .runCollectingFingerprintForProject(project.projectIdentity, keepAlive = true, write)
+        } else {
+            write()
+        }
+    }
+
+    override fun writeNodesOfOwnersTo(stateFile: ConfigurationCacheStateFile, nodes: List<Node>, idForNode: IdForNode, generation: Int): List<IndexedNode> {
+        val fileOf = { ownerPath: Path -> Path.path("${ownerPath.asString()}@$generation") }
+        val nodeFileSource = object : IsolateContextSource {
+            val delegate = ChildContextSource(stateFile)
+            override fun readContextFor(baseContext: ReadContext, path: Path) = delegate.readContextFor(baseContext, fileOf(path))
+            override fun writeContextFor(baseContext: WriteContext, path: Path) = delegate.writeContextFor(baseContext, fileOf(path))
+        }
+        return withWriteContextFor(
+            stateFile.stateFile.name,
+            stateFile.stateType,
+            OutputStream::nullOutputStream,
+            { "partial work graph" },
+            SpecialEncoders(),
+            null
+        ) { codecs ->
+            ConfigurationCacheState(codecs, stateFile, nodeFileSource, eventEmitter, host, projectNodesScope = projectNodesScope).run {
+                writeNodesOfOwners(host.currentBuild.mutableModel, nodes, idForNode)
+            }
+        }.map { it.withOwnerFile(fileOf(Path.path(it.ownerFile)).asString()) }
+    }
 
     override fun WriteContext.writeIncludedBuildStateTo(stateFile: ConfigurationCacheStateFile, buildTreeState: StoredBuildTreeState, shouldStoreProject: (ProjectState) -> Boolean) =
         // we share the string encoder with the root build, but not the shared object encoder
@@ -255,21 +329,23 @@ class DefaultConfigurationCacheIO internal constructor(
     private
     fun <T> readConfigurationCacheState(
         stateFile: ConfigurationCacheStateFile,
+        indexedWorkGraph: IndexedWorkGraph? = null,
         action: suspend MutableReadContext.(ConfigurationCacheState) -> T
     ): T = withStringDecoderFor(stateFile) { stringDecoder ->
         withSharedObjectDecoderFor(stateFile, stringDecoder) { sharedObjectDecoder ->
-            readConfigurationCacheStateWithSpecialDecoders(SpecialDecoders(stringDecoder, sharedObjectDecoder), stateFile, action)
+            readConfigurationCacheStateWithSpecialDecoders(SpecialDecoders(stringDecoder, sharedObjectDecoder), stateFile, indexedWorkGraph, action)
         }
     }
 
     private
     fun <T> writeConfigurationCacheState(
         stateFile: ConfigurationCacheStateFile,
+        indexedWorkGraph: IndexedWorkGraph? = null,
         action: suspend WriteContext.(ConfigurationCacheState) -> T
     ): T =
         withStringEncoderFor(stateFile) { stringEncoder ->
             withSharedObjectEncoderFor(stateFile, stringEncoder) { sharedObjectEncoder ->
-                writeConfigurationCacheStateWithSpecialEncoders(SpecialEncoders(stringEncoder, sharedObjectEncoder), stateFile, action)
+                writeConfigurationCacheStateWithSpecialEncoders(SpecialEncoders(stringEncoder, sharedObjectEncoder), stateFile, indexedWorkGraph, action)
             }
         }
 
@@ -349,9 +425,10 @@ class DefaultConfigurationCacheIO internal constructor(
     fun <T> readConfigurationCacheStateWithSpecialDecoders(
         specialDecoders: SpecialDecoders,
         stateFile: ConfigurationCacheStateFile,
+        indexedWorkGraph: IndexedWorkGraph? = null,
         action: suspend MutableReadContext.(ConfigurationCacheState) -> T
     ) = withReadContextFor(stateFile, specialDecoders) { codecs ->
-        ConfigurationCacheState(codecs, stateFile, ChildContextSource(stateFile), eventEmitter, host).run {
+        ConfigurationCacheState(codecs, stateFile, ChildContextSource(stateFile), eventEmitter, host, indexedWorkGraph, projectNodesScope).run {
             action(this)
         }
     }
@@ -360,13 +437,14 @@ class DefaultConfigurationCacheIO internal constructor(
     fun <T> writeConfigurationCacheStateWithSpecialEncoders(
         specialEncoders: SpecialEncoders,
         stateFile: ConfigurationCacheStateFile,
+        indexedWorkGraph: IndexedWorkGraph? = null,
         action: suspend WriteContext.(ConfigurationCacheState) -> T
     ): T {
         val profile = {
             host.currentBuild.displayName.displayName + " state"
         }
         return withWriteContextFor(stateFile, profile, specialEncoders) { codecs ->
-            action(ConfigurationCacheState(codecs, stateFile, ChildContextSource(stateFile), eventEmitter, host))
+            action(ConfigurationCacheState(codecs, stateFile, ChildContextSource(stateFile), eventEmitter, host, indexedWorkGraph, projectNodesScope))
         }
     }
 
@@ -443,14 +521,15 @@ class DefaultConfigurationCacheIO internal constructor(
     /**
      * For the [work graph state][StateType.Work], we use the parallel string deduplication strategy since it spans multiple files,
      * for everything else we use the sequential, per encoder/decoder, deduplication strategy.
+     * With incremental configuration, every work graph file uses the sequential strategy, so that each file can be replaced on its own.
      */
     private
     fun isUsingParallelStringDeduplicationStrategy(stateFile: ConfigurationCacheStateFile) =
-        stateFile.stateType == StateType.Work && startParameter.isDeduplicatingStrings
+        stateFile.stateType == StateType.Work && startParameter.isDeduplicatingStrings && !startParameter.isIncrementalConfiguration
 
     private
     fun isUsingSequentialStringDeduplicationStrategy(stateType: StateType) =
-        stateType != StateType.Work && startParameter.isDeduplicatingStrings
+        startParameter.isDeduplicatingStrings && (stateType != StateType.Work || startParameter.isIncrementalConfiguration)
 
     /**
      * For the [work graph state][StateType.Work], we use the parallel global value deduplication strategy since it spans multiple files,

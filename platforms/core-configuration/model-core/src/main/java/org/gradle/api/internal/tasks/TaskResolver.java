@@ -39,4 +39,12 @@ public interface TaskResolver {
      */
     Task resolveTask(Path path);
 
+    /**
+     * Like {@link #resolveTask(Path)}, but may return a stand-in for a task of a project that is not configured.
+     * The stand-in is a {@link WorkNodeAction}.
+     */
+    default Object resolveTaskOrPlaceholder(Path path) {
+        return resolveTask(path);
+    }
+
 }

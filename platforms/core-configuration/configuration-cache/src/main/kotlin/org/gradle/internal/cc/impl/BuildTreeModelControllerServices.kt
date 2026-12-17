@@ -41,6 +41,9 @@ import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheFingerprintEven
 import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheInputFileChecker
 import org.gradle.internal.cc.impl.fingerprint.DefaultConfigurationCacheInputFileCheckerHost
 import org.gradle.internal.cc.impl.fingerprint.IsolatedProjectsClassLoaderScopesFingerprintController
+import org.gradle.internal.cc.impl.incremental.EncodedBuildServices
+import org.gradle.internal.cc.impl.incremental.SystemPropertyChanges
+import org.gradle.internal.cc.impl.incremental.IncrementalLocalComponentCache
 import org.gradle.internal.cc.impl.initialization.ConfigurationCacheInjectedClasspathInstrumentationStrategy
 import org.gradle.internal.cc.impl.initialization.ConfigurationCacheProblemsListener
 import org.gradle.internal.cc.impl.initialization.ConfigurationCacheStartParameter
@@ -157,6 +160,8 @@ object BuildTreeModelControllerServices : ServiceRegistrationProvider {
             add(ConfigurationCacheClassLoaderScopeRegistryListener::class.java)
             add(BuildTreeConfigurationCache::class.java, DefaultConfigurationCache::class.java)
             add(DefaultDeferredRootBuildGradle::class.java)
+            add(EncodedBuildServices::class.java)
+            add(SystemPropertyChanges::class.java)
             add(
                 ConfigurationCacheInputFileChecker.Host::class.java,
                 DefaultConfigurationCacheInputFileCheckerHost::class.java
@@ -173,6 +178,9 @@ object BuildTreeModelControllerServices : ServiceRegistrationProvider {
 
         if (modelParameters.isCachingModelBuilding) {
             add(LocalComponentCache::class.java, ConfigurationCacheAwareLocalComponentCache::class.java)
+        } else if (modelParameters.isIsolatedProjects) {
+            // Does not cache unless a partial update restores the metadata of projects it does not configure
+            add(LocalComponentCache::class.java, IncrementalLocalComponentCache::class.java)
         } else {
             add(LocalComponentCache::class.java, LocalComponentCache.NO_CACHE)
         }

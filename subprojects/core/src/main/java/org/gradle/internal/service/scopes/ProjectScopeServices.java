@@ -71,6 +71,7 @@ import org.gradle.api.internal.tasks.properties.TaskScheme;
 import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.api.tasks.util.internal.PatternSetFactory;
 import org.gradle.configuration.ConfigurationTargetIdentifier;
+import org.gradle.configuration.ProjectConfigurationDeferral;
 import org.gradle.configuration.project.DefaultProjectConfigurationActionContainer;
 import org.gradle.configuration.project.ProjectConfigurationActionContainer;
 import org.gradle.execution.taskgraph.TaskExecutionGraphInternal;
@@ -319,10 +320,10 @@ public class ProjectScopeServices implements ServiceRegistrationProvider {
     }
 
     @Provides
-    protected TaskDependencyFactory createTaskDependencyFactory(BuildState build, CrossProjectModelAccess crossProjectModelAccess) {
+    protected TaskDependencyFactory createTaskDependencyFactory(BuildState build, CrossProjectModelAccess crossProjectModelAccess, ProjectConfigurationDeferral projectConfigurationDeferral) {
         @Nullable TaskDependencyUsageTracker tracker = crossProjectModelAccess.taskDependencyUsageTracker(project.getProjectIdentity());
         TaskResolver taskResolver = new ProjectScopedTaskResolver(
-            new BuildScopedTaskResolver(build),
+            new BuildScopedTaskResolver(build, projectConfigurationDeferral),
             project.getProjectIdentity(),
             project.getTasks()
         );

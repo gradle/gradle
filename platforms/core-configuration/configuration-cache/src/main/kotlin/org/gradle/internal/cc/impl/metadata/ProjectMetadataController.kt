@@ -41,6 +41,7 @@ import org.gradle.internal.component.local.model.LocalVariantGraphResolveMetadat
 import org.gradle.internal.component.local.model.LocalVariantGraphResolveState
 import org.gradle.internal.component.local.model.LocalVariantMetadata
 import org.gradle.internal.component.local.model.PublishArtifactLocalArtifactMetadata
+import org.gradle.internal.component.model.ComponentArtifactMetadata
 import org.gradle.internal.component.model.ExcludeMetadata
 import org.gradle.internal.component.model.LocalOriginDependencyMetadata
 import org.gradle.internal.component.model.VariantIdentifier
@@ -66,16 +67,37 @@ import org.gradle.util.Path
  */
 internal
 class ProjectMetadataController(
-    private val isolateOwner: IsolateOwner,
-    private val cacheIO: ConfigurationCacheOperationIO,
-    private val resolveStateFactory: LocalComponentGraphResolveStateFactory,
+    isolateOwner: IsolateOwner,
+    cacheIO: ConfigurationCacheOperationIO,
+    resolveStateFactory: LocalComponentGraphResolveStateFactory,
     store: ConfigurationCacheStateStore,
     calculatedValueContainerFactory: CalculatedValueContainerFactory
 ) : ProjectStateStore<Path, LocalComponentGraphResolveState>(store, StateType.ProjectMetadata, "project metadata", calculatedValueContainerFactory) {
 
+    private
+    val codec = ProjectMetadataCodec(isolateOwner, cacheIO, resolveStateFactory)
+
     override fun projectPathForKey(key: Path) = key
 
-    override fun write(encoder: Encoder, value: LocalComponentGraphResolveState) {
+    override fun write(encoder: Encoder, value: LocalComponentGraphResolveState) =
+        codec.write(encoder, value)
+
+    override fun read(decoder: Decoder): LocalComponentGraphResolveState =
+        codec.read(decoder)
+}
+
+
+/**
+ * Writes and reads the dependency resolution metadata of a project component.
+ */
+internal
+open class ProjectMetadataCodec(
+    private val isolateOwner: IsolateOwner,
+    private val cacheIO: ConfigurationCacheOperationIO,
+    private val resolveStateFactory: LocalComponentGraphResolveStateFactory
+) {
+
+    fun write(encoder: Encoder, value: LocalComponentGraphResolveState) {
         cacheIO.runWriteOperation(encoder) { codecs ->
             withIsolate(isolateOwner, codecs.userTypesCodec()) {
                 writeComponent(value)
@@ -144,10 +166,15 @@ class ProjectMetadataController(
         write(variant.identifier)
         write(variant.attributes)
         write(variant.capabilities)
-        writeCollection(variant.artifacts)
+        writeArtifacts(variant.artifacts)
     }
 
-    override fun read(decoder: Decoder): LocalComponentGraphResolveState {
+    protected
+    open suspend fun WriteContext.writeArtifacts(artifacts: List<ComponentArtifactMetadata>) {
+        writeCollection(artifacts)
+    }
+
+    fun read(decoder: Decoder): LocalComponentGraphResolveState {
         return cacheIO.runReadOperation(decoder) { codecs ->
             withIsolate(isolateOwner, codecs.userTypesCodec()) {
                 readComponent()
@@ -255,12 +282,16 @@ class ProjectMetadataController(
         val displayName = Describables.of(variantName)
         val attributes = readNonNull<ImmutableAttributes>()
         val capabilities = readNonNull<ImmutableCapabilities>()
-        val artifacts = readNonNullList<PublishArtifactLocalArtifactMetadata>()
+        val artifacts = readArtifacts()
         val artifactMetadata = factory.create(Describables.of(displayName, "artifacts"), ValueCalculator {
             ImmutableList.copyOf<LocalComponentArtifactMetadata>(artifacts)
         })
         return LocalVariantMetadata(variantName, identifier, displayName, attributes, capabilities, artifactMetadata)
     }
+
+    protected
+    open suspend fun ReadContext.readArtifacts(): List<LocalComponentArtifactMetadata> =
+        readNonNullList<PublishArtifactLocalArtifactMetadata>()
 
     private
     suspend fun <T : Any> ReadContext.readNonNullList() = readList {

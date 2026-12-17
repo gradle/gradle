@@ -41,8 +41,17 @@ public class ProjectScopedTaskResolver implements TaskResolver {
     }
 
     @Override
-    @SuppressWarnings("ReferenceEquality") //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
     public Task resolveTask(Path path) {
+        return (Task) resolve(path, false);
+    }
+
+    @Override
+    public Object resolveTaskOrPlaceholder(Path path) {
+        return resolve(path, true);
+    }
+
+    @SuppressWarnings("ReferenceEquality") //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
+    private Object resolve(Path path, boolean isPlaceholderAllowed) {
         String targetTaskName = path.getName();
         if (targetTaskName == null) {
             assert path == Path.ROOT;
@@ -63,7 +72,7 @@ public class ProjectScopedTaskResolver implements TaskResolver {
 
         // The task is in another project.
         Path absoluteTaskPath = targetProjectPath.child(targetTaskName);
-        return buildTaskResolver.resolveTask(absoluteTaskPath);
+        return isPlaceholderAllowed ? buildTaskResolver.resolveTaskOrPlaceholder(absoluteTaskPath) : buildTaskResolver.resolveTask(absoluteTaskPath);
     }
 
 }

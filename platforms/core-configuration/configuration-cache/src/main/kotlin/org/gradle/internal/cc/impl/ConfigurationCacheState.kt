@@ -63,6 +63,7 @@ import org.gradle.internal.cc.base.serialize.IsolateOwners
 import org.gradle.internal.cc.base.serialize.service
 import org.gradle.internal.cc.base.serialize.withGradleIsolate
 import org.gradle.internal.cc.base.services.ProjectRefResolver
+import org.gradle.internal.cc.impl.incremental.IndexedWorkGraph
 import org.gradle.internal.cc.impl.serialize.ConfigurationCacheCodecs
 import org.gradle.internal.configuration.problems.DocumentationSection
 import org.gradle.internal.configuration.problems.PropertyProblem
@@ -78,6 +79,7 @@ import org.gradle.internal.flow.services.BuildFlowScope
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter
 import org.gradle.internal.scopeids.id.BuildInvocationScopeId
 import org.gradle.internal.serialize.codecs.core.IdForNode
+import org.gradle.internal.serialize.codecs.core.IndexedNode
 import org.gradle.internal.serialize.codecs.core.IsolateContextSource
 import org.gradle.internal.serialize.codecs.core.RestoredTaskReference
 import org.gradle.internal.serialize.codecs.core.RestoredWorkGraph
@@ -185,7 +187,9 @@ class ConfigurationCacheState(
     private val stateFile: ConfigurationCacheStateFile,
     private val contextSource: IsolateContextSource,
     private val eventEmitter: BuildOperationProgressEventEmitter,
-    private val host: ConfigurationCacheHost
+    private val host: ConfigurationCacheHost,
+    private val indexedWorkGraph: IndexedWorkGraph? = null,
+    private val projectNodesScope: (ProjectInternal, () -> Unit) -> Unit = { _, write -> write() }
 ) {
 
     suspend fun WriteContext.writeRootBuildState(rootBuild: BuildState) {
@@ -358,6 +362,9 @@ class ConfigurationCacheState(
                 // Also require the owner of a buildSrc build
                 builds[state.owner] = builds.getValue(state.owner).hasChildren()
             }
+        }
+        indexedWorkGraph?.isOnlyRootBuildWithWork = scheduledWorkPerBuild.filterValues { it.scheduledNodes.isNotEmpty() }.keys.let { buildsWithWork ->
+            buildsWithWork.size == 1 && host.service<BuildState>().buildIdentifier in buildsWithWork
         }
         val transformedProjectsPerBuild = collectTransformedProjectsPerBuild(scheduledWorkPerBuild)
         val buildsToStore = builds.values.toList()
@@ -576,7 +583,13 @@ class ConfigurationCacheState(
             if (scheduledWork.scheduledNodes.isNotEmpty()) {
                 writeBoolean(true)
                 withDebugFrame({ "Work Graph" }) {
-                    writeWorkGraphOf(gradle, scheduledWork, buildTreeState.idForNode)
+                    if (indexedWorkGraph != null && buildState is RootBuildState) {
+                        indexedWorkGraph.written = workNodeCodec(gradle).run {
+                            writeIndexedWork(scheduledWork, buildTreeState.idForNode)
+                        }
+                    } else {
+                        writeWorkGraphOf(gradle, scheduledWork, buildTreeState.idForNode)
+                    }
                 }
             } else {
                 writeBoolean(false)
@@ -603,9 +616,19 @@ class ConfigurationCacheState(
             gradle.serviceOf<ProjectRefResolver>().projectsReady()
 
             applyProjectStates(projects, gradle, build.state.projects)
+            indexedWorkGraph?.registerBuildServices(gradle, IsolateOwners.OwnerGradle(gradle))
             readRequiredBuildServicesOf(gradle)
 
-            val workGraph = if (readBoolean()) readWorkGraph(gradle) else null
+            val workGraph = if (readBoolean()) {
+                val index = indexedWorkGraph?.toRead
+                if (index != null && build.state is RootBuildState) {
+                    workNodeCodec(gradle).run { readIndexedWork(index) }
+                } else {
+                    readWorkGraph(gradle)
+                }
+            } else {
+                null
+            }
             readFlowScopeOf(gradle)
             readBuildOutputCleanupRegistrations(gradle)
 
@@ -625,6 +648,14 @@ class ConfigurationCacheState(
             writeWork(scheduledWork, idForNode)
         }
     }
+
+    /**
+     * Writes the given nodes to the state files of their owners, leaving all other state untouched.
+     */
+    fun WriteContext.writeNodesOfOwners(gradle: GradleInternal, nodes: List<Node>, idForNode: IdForNode): List<IndexedNode> =
+        workNodeCodec(gradle).run {
+            writeNodesOfOwners(nodes, idForNode)
+        }
 
     private
     fun ReadContext.readWorkGraph(gradle: GradleInternal): RestoredWorkGraph =
@@ -670,7 +701,7 @@ class ConfigurationCacheState(
 
     private
     fun workNodeCodec(gradle: GradleInternal) =
-        codecs.workNodeCodecFor(gradle, contextSource)
+        codecs.workNodeCodecFor(gradle, contextSource, projectNodesScope)
 
     private
     suspend fun WriteContext.writeRequiredBuildServicesOf(build: BuildState, buildTreeState: StoredBuildTreeState) {

@@ -29,9 +29,11 @@ import org.gradle.api.internal.provider.ValueSourceProviderFactory
 import org.gradle.initialization.buildsrc.BuildSrcDetector
 import org.gradle.internal.build.BuildStateRegistry
 import org.gradle.internal.buildtree.BuildModelParameters
+import org.gradle.internal.cc.base.logger
 import org.gradle.internal.cc.impl.ConfigurationCacheStateFile
 import org.gradle.internal.cc.impl.ConfigurationCacheStateStore.StateFile
 import org.gradle.internal.cc.impl.InputTrackingState
+import org.gradle.internal.cc.impl.incremental.SystemPropertyChanges
 import org.gradle.internal.cc.impl.initialization.ConfigurationCacheStartParameter
 import org.gradle.internal.cc.impl.services.RemoteScriptUpToDateChecker
 import org.gradle.internal.concurrent.Stoppable
@@ -53,7 +55,9 @@ import org.gradle.internal.extensions.core.directoryChildrenNamesHash
 import org.gradle.internal.fingerprint.DirectorySensitivity
 import org.gradle.internal.fingerprint.LineEndingSensitivity
 import org.gradle.internal.hash.HashCode
+import org.gradle.internal.hash.Hashing
 import org.gradle.internal.instrumentation.agent.AgentStatus
+import org.gradle.internal.isolation.IsolatableFactory
 import org.gradle.internal.scripts.ProjectScopedScriptResolution
 import org.gradle.internal.serialize.graph.ReadContext
 import org.gradle.internal.service.scopes.ParallelListener
@@ -95,6 +99,8 @@ class ConfigurationCacheFingerprintController internal constructor(
     private val buildStateRegistry: BuildStateRegistry,
     private val propertiesController: GradlePropertiesController,
     private val fingerprintEventHandler: ConfigurationCacheFingerprintEventHandler,
+    private val isolatableFactory: IsolatableFactory,
+    private val systemPropertyChanges: SystemPropertyChanges,
 ) : Stoppable, ProjectScopedScriptResolution {
 
     interface Host {
@@ -128,6 +134,9 @@ class ConfigurationCacheFingerprintController internal constructor(
 
         open fun append(fingerprint: ProjectSpecificFingerprint): Unit =
             illegalStateFor("append")
+
+        open fun appendBuildScoped(fingerprint: ConfigurationCacheFingerprint): Unit =
+            illegalStateFor("appendBuildScoped")
 
         open fun <T> resolveScriptsForProject(project: ProjectIdentity, action: () -> T): T =
             illegalStateFor("resolveScriptsForProject")
@@ -230,6 +239,10 @@ class ConfigurationCacheFingerprintController internal constructor(
 
         override fun append(fingerprint: ProjectSpecificFingerprint) {
             fingerprintWriter.append(fingerprint)
+        }
+
+        override fun appendBuildScoped(fingerprint: ConfigurationCacheFingerprint) {
+            fingerprintWriter.appendBuildScoped(fingerprint)
         }
 
         override fun commit(
@@ -362,6 +375,21 @@ class ConfigurationCacheFingerprintController internal constructor(
             }
         }
 
+    /**
+     * Copies the build-scoped inputs of the previous fingerprint, for a partial update that does not repeat the work which read them.
+     * Loading Gradle properties is skipped because the new fingerprint records it again, and loading project properties twice fails.
+     */
+    suspend fun ReadContext.collectBuildScopedFingerprintOfPreviousEntry() {
+        while (true) {
+            when (val input = read()) {
+                null -> break
+                is ConfigurationCacheFingerprint.GradlePropertiesLoaded -> {}
+                is ConfigurationCacheFingerprint -> writingState.appendBuildScoped(input)
+                else -> error("Unexpected configuration cache fingerprint: $input")
+            }
+        }
+    }
+
     private
     fun fingerprintChecker(host: Host): ConfigurationCacheFingerprintChecker =
         ConfigurationCacheFingerprintChecker(CacheFingerprintCheckerHost(host))
@@ -420,8 +448,22 @@ class ConfigurationCacheFingerprintController internal constructor(
         override val ignoredFileSystemCheckInputs: String?
             get() = startParameter.ignoredFileSystemCheckInputs
 
+        override val isIncrementalConfiguration: Boolean
+            get() = startParameter.isIncrementalConfiguration
+
         override fun hashCodeOf(file: File): HashCode =
             inputFileCheckerHost.hashCodeOf(file)
+
+        override val systemPropertyChanges: SystemPropertyChanges
+            get() = this@ConfigurationCacheFingerprintController.systemPropertyChanges
+
+        override fun hashCodeOfIsolated(value: Any): HashCode? =
+            try {
+                Hashing.newHasher().also { isolatableFactory.isolate(value).appendToHasher(it) }.hash()
+            } catch (e: Exception) {
+                logger.debug("Cannot hash the isolated value {}", value.javaClass.name, e)
+                null
+            }
 
         override fun hashCodeOfDirectoryChildrenNames(file: File): HashCode =
             directoryChildrenNamesHash(file)

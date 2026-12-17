@@ -17,14 +17,18 @@
 package org.gradle.internal.cc.impl
 
 import org.gradle.cache.internal.streams.BlockAddress
+import org.gradle.execution.plan.Node
 import org.gradle.internal.build.BuildState
 import org.gradle.internal.build.BuildStateRegistry
 import org.gradle.internal.buildtree.BuildTreeWorkGraph
 import org.gradle.internal.cc.impl.cacheentry.EntryDetails
 import org.gradle.internal.cc.impl.cacheentry.ModelKey
+import org.gradle.internal.cc.impl.incremental.IndexedWorkGraph
 import org.gradle.internal.cc.impl.serialize.ConfigurationCacheCodecs
 import org.gradle.internal.serialize.Decoder
 import org.gradle.internal.serialize.PositionAwareEncoder
+import org.gradle.internal.serialize.codecs.core.IdForNode
+import org.gradle.internal.serialize.codecs.core.IndexedNode
 import org.gradle.internal.serialize.graph.ClassDecoder
 import org.gradle.internal.serialize.graph.ClassEncoder
 import org.gradle.internal.serialize.graph.CloseableWriteContext
@@ -56,7 +60,13 @@ interface ConfigurationCacheBuildTreeIO : ConfigurationCacheOperationIO {
     /**
      * See [ConfigurationCacheState.writeRootBuildState].
      */
-    fun writeRootBuildStateTo(rootBuild: BuildState, stateFile: ConfigurationCacheStateFile)
+    fun writeRootBuildStateTo(rootBuild: BuildState, stateFile: ConfigurationCacheStateFile): IndexedWorkGraph?
+
+    /**
+     * Writes the given nodes to a node file of each owner for the given [generation], in parallel,
+     * without touching [stateFile] or the node files of the stored graph.
+     */
+    fun writeNodesOfOwnersTo(stateFile: ConfigurationCacheStateFile, nodes: List<Node>, idForNode: IdForNode, generation: Int): List<IndexedNode>
 
     fun readRootBuildStateFrom(
         stateFile: ConfigurationCacheStateFile,

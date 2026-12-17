@@ -38,6 +38,7 @@ import org.gradle.internal.build.BuildModelController
 import org.gradle.internal.buildtree.BuildModelParameters
 import org.gradle.internal.cc.base.services.ProjectRefResolver
 import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheFingerprintController
+import org.gradle.internal.cc.impl.initialization.ConfigurationCacheStartParameter
 import org.gradle.internal.cc.impl.serialize.ConfigurationCacheCodecs
 import org.gradle.internal.cc.impl.serialize.DefaultConfigurationCacheCodecs
 import org.gradle.internal.event.ListenerManager
@@ -87,9 +88,32 @@ internal object BuildModelControllerServices : ServiceRegistrationProvider {
 
         if (buildModelParameters.isCachingModelBuilding) {
             addProvider(ConfigurationCacheModelProvider())
+        } else if (buildModelParameters.isIsolatedProjects) {
+            addProvider(IncrementalConfigurationAwareModelProvider())
         } else {
             addProvider(VintageModelProvider())
         }
+    }
+
+    /**
+     * Incremental configuration needs the inputs of each project in its project-scoped fingerprint, also when no models are built.
+     */
+    private
+    class IncrementalConfigurationAwareModelProvider : ServiceRegistrationProvider {
+        @Provides
+        fun createProjectEvaluator(
+            buildOperationRunner: BuildOperationRunner,
+            cachingServiceLocator: CachingServiceLocator,
+            scriptPluginFactory: ScriptPluginFactory,
+            fingerprintController: ConfigurationCacheFingerprintController,
+            startParameter: ConfigurationCacheStartParameter,
+            cancellationToken: BuildCancellationToken
+        ): ProjectEvaluator =
+            if (startParameter.isIncrementalConfiguration) {
+                ConfigurationCacheModelProvider().createProjectEvaluator(buildOperationRunner, cachingServiceLocator, scriptPluginFactory, fingerprintController, cancellationToken)
+            } else {
+                VintageModelProvider().createProjectEvaluator(buildOperationRunner, cachingServiceLocator, scriptPluginFactory, cancellationToken)
+            }
     }
 
     private

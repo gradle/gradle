@@ -96,6 +96,9 @@ class ConfigurationCacheKey(
         putBoolean(encryptionConfiguration.isEncrypting)
         putHash(encryptionConfiguration.encryptionKeyHashCode)
         putBoolean(startParameter.isDeduplicatingStrings)
+        if (startParameter.isIncrementalConfiguration) {
+            putString("incremental-configuration")
+        }
         putBoolean(startParameter.isFineGrainedPropertyTracking)
         // Integrity check affects the way fingerprint is stored.
         putBoolean(startParameter.isIntegrityCheckEnabled)

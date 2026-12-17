@@ -106,6 +106,7 @@ import org.gradle.configuration.BuildTreePreparingProjectsPreparer;
 import org.gradle.configuration.ConfigurationTargetIdentifier;
 import org.gradle.configuration.DefaultInitScriptProcessor;
 import org.gradle.configuration.DefaultProjectsPreparer;
+import org.gradle.configuration.ProjectConfigurationDeferral;
 import org.gradle.configuration.ProjectsPreparer;
 import org.gradle.configuration.ScriptPluginFactory;
 import org.gradle.configuration.ScriptPluginFactorySelector;
@@ -470,8 +471,8 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
     }
 
     @Provides
-    protected TaskDependencyFactory createTaskDependencyFactory(BuildState currentBuild) {
-        TaskResolver taskResolver = new BuildScopedTaskResolver(currentBuild);
+    protected TaskDependencyFactory createTaskDependencyFactory(BuildState currentBuild, ProjectConfigurationDeferral projectConfigurationDeferral) {
+        TaskResolver taskResolver = new BuildScopedTaskResolver(currentBuild, projectConfigurationDeferral);
         return new DefaultTaskDependencyFactory(taskResolver, null);
     }
 
@@ -571,13 +572,15 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
         BuildInclusionCoordinator inclusionCoordinator,
         BuildLoader buildLoader,
         BuildOperationRunner buildOperationRunner,
-        BuildModelParameters buildModelParameters
+        BuildModelParameters buildModelParameters,
+        ProjectConfigurationDeferral projectConfigurationDeferral
     ) {
         return new BuildOperationFiringProjectsPreparer(
             new BuildTreePreparingProjectsPreparer(
                 new DefaultProjectsPreparer(
                     projectConfigurer,
                     buildModelParameters,
+                    projectConfigurationDeferral,
                     buildOperationRunner),
                 buildLoader,
                 inclusionCoordinator,

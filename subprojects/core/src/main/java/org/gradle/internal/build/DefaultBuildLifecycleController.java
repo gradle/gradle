@@ -422,6 +422,11 @@ public class DefaultBuildLifecycleController implements BuildLifecycleController
         }
 
         @Override
+        public void addEntryTasks(List<? extends Task> tasks) {
+            plan.addEntryTasks(tasks);
+        }
+
+        @Override
         public void setScheduledWork(ScheduledWork work) {
             plan.setScheduledWork(work);
         }

@@ -38,6 +38,9 @@ public class DefaultClassLoaderScope extends AbstractClassLoaderScope {
 
     private ClassPath export = ClassPath.EMPTY;
     private List<ClassLoader> exportLoaders; // if not null, is not empty
+    // What this scope exports, kept also after the loaders are built
+    private ClassPath exportedClassPath = ClassPath.EMPTY;
+    private boolean isExportingClassLoaders;
     private ClassPath local = ClassPath.EMPTY;
     private List<ClassLoader> ownLoaders;
 
@@ -191,6 +194,7 @@ public class DefaultClassLoaderScope extends AbstractClassLoaderScope {
         }
 
         assertNotLocked();
+        exportedClassPath = exportedClassPath.plus(classPath);
         if (exportingClassLoader != null) {
             exportingClassLoader.addParent(loader(id.exportId(), parent.getExportClassLoader(), classPath));
         } else {
@@ -203,6 +207,7 @@ public class DefaultClassLoaderScope extends AbstractClassLoaderScope {
     @Override
     public synchronized ClassLoaderScope export(ClassLoader classLoader) {
         assertNotLocked();
+        isExportingClassLoaders = true;
         if (exportingClassLoader != null) {
             exportingClassLoader.addParent(classLoader);
         } else {
@@ -213,6 +218,20 @@ public class DefaultClassLoaderScope extends AbstractClassLoaderScope {
         }
 
         return this;
+    }
+
+    /**
+     * The class path this scope exports to its children, in addition to what its parent exports.
+     */
+    public synchronized ClassPath getExportedClassPath() {
+        return exportedClassPath;
+    }
+
+    /**
+     * Whether this scope exports class loaders, whose content {@link #getExportedClassPath()} does not describe.
+     */
+    public synchronized boolean isExportingClassLoaders() {
+        return isExportingClassLoaders;
     }
 
     private void assertNotLocked() {

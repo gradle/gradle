@@ -18,22 +18,27 @@ package org.gradle.internal.serialize.codecs.core
 
 import com.google.common.collect.ImmutableList
 import com.google.common.collect.ImmutableSet
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap
 import org.apache.commons.lang3.StringUtils
 import org.gradle.api.internal.GradleInternal
+import org.gradle.api.internal.artifacts.DefaultResolvableArtifact
 import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.internal.tasks.NodeExecutionContext
 import org.gradle.execution.plan.ActionNode
 import org.gradle.execution.plan.CompositeNodeGroup
+import org.gradle.execution.plan.CreationOrderedNode
 import org.gradle.execution.plan.FinalizerGroup
 import org.gradle.execution.plan.LocalTaskNode
 import org.gradle.execution.plan.Node
 import org.gradle.execution.plan.NodeGroup
 import org.gradle.execution.plan.OrdinalGroup
 import org.gradle.execution.plan.OrdinalGroupFactory
+import org.gradle.execution.plan.OrdinalNode
 import org.gradle.execution.plan.PostExecutionNodeAwareActionNode
+import org.gradle.execution.plan.ResolveMutationsNode
 import org.gradle.execution.plan.ScheduledWork
 import org.gradle.execution.plan.TaskInAnotherBuild
 import org.gradle.execution.plan.TaskNode
@@ -141,6 +146,7 @@ fun buildNodeCountOf(nodes: List<Node>): Int =
     nodes.size + nodes.count { it is LocalTaskNode }
 
 
+@Suppress("LargeClass")
 class WorkNodeCodec(
     private val owner: GradleInternal,
     private val internalTypesCodec: Codec<Any?>,
@@ -148,7 +154,9 @@ class WorkNodeCodec(
     /** Should we store work nodes in parallel? */
     private val parallelStore: Boolean,
     /** Should we load work nodes in parallel? */
-    private val parallelLoad: Boolean
+    private val parallelLoad: Boolean,
+    /** Runs the write of the nodes of a project, for example to attribute the inputs read while writing them to the project. */
+    private val projectNodesScope: (ProjectInternal, () -> Unit) -> Unit = { _, write -> write() }
 ) {
 
     fun WriteContext.writeWork(work: ScheduledWork, idForNode: IdForNode) {
@@ -162,6 +170,207 @@ class WorkNodeCodec(
         withGradleIsolate(owner, internalTypesCodec) {
             doRead()
         }
+
+    /**
+     * Writes the nodes to their state files, like [writeWork], but returns the rest of the graph as a [WorkGraphIndex]
+     * instead of writing it to this context.
+     */
+    fun WriteContext.writeIndexedWork(work: ScheduledWork, idForNode: IdForNode): WorkGraphIndex =
+        withGradleIsolate(owner, internalTypesCodec) {
+            val nodes = work.scheduledNodes
+            val (ownerFiles, actionNodeSuccessors) = writeNodeFiles(nodes, idForNode)
+            val indexedNodes = indexedNodesOf(nodes, actionNodeSuccessors, idForNode)
+            WorkGraphIndex(
+                ownerFiles,
+                indexedNodes,
+                entryNodeIdsOf(nodes, work.entryNodes, idForNode),
+                nextNodeIdOf(indexedNodes)
+            )
+        }
+
+    /**
+     * Writes the given nodes to the state files of their owners, in parallel like [writeIndexedWork], and returns their index entries.
+     */
+    fun WriteContext.writeNodesOfOwners(nodes: List<Node>, idForNode: IdForNode): List<IndexedNode> =
+        withGradleIsolate(owner, internalTypesCodec) {
+            val (_, actionNodeSuccessors) = writeNodeFiles(nodes, idForNode)
+            indexedNodesOf(nodes, actionNodeSuccessors, idForNode)
+        }
+
+    fun ReadContext.readIndexedWork(index: WorkGraphIndex): RestoredWorkGraph =
+        withGradleIsolate(owner, internalTypesCodec) {
+            doReadIndexed(index)
+        }
+
+    private
+    fun WriteContext.writeNodeFiles(nodes: List<Node>, idForNode: IdForNode): Pair<List<String>, (ActionNode) -> List<Node>?> {
+        val ownerFiles = nodes.map(NodeOwner::of).distinct().map { it.path().asString() }
+        val postNodesByNode = flatten(
+            writeNodeBatchesInParallel(nodes, idForNode, writeOwnerPaths = false).iterator(),
+            Reference2ObjectOpenHashMap<ActionNode, List<Node>>()
+        ) { (node, successors) ->
+            this[node] = successors
+        }
+        return ownerFiles to postNodesByNode::get
+    }
+
+    private
+    fun indexedNodesOf(nodes: List<Node>, actionNodeSuccessors: (ActionNode) -> List<Node>?, idForNode: IdForNode): List<IndexedNode> {
+        val groups = Reference2ObjectOpenHashMap<NodeGroup, IndexedGroup>()
+        return nodes.map { node ->
+            val successors = mutableListOf(requiredIdsOf(dependencySuccessorsOf(node, actionNodeSuccessors), idForNode))
+            if (node is TaskNode) {
+                successors.add(requiredIdsOf(node.shouldSuccessors, idForNode))
+                successors.add(requiredIdsOf(node.mustSuccessors, idForNode))
+                successors.add(requiredIdsOf(node.finalizingSuccessors, idForNode))
+                successors.add(requiredIdsOf(node.lifecycleSuccessors, idForNode))
+            }
+            IndexedNode(
+                id = idForNode(node),
+                kind = indexedKindOf(node),
+                label = labelOf(node),
+                ownerFile = NodeOwner.of(node).path().asString(),
+                ownerProject = node.owningProject?.identityPath?.asString(),
+                prepareNodeId = if (node is LocalTaskNode) idForNode(node.prepareNode) else -1,
+                successors = successors,
+                group = indexedGroupOf(node.group, groups, idForNode),
+                targetNodeId = if (node is TaskInAnotherBuild) idForNode(node.targetNode) else -1,
+                unscheduledOrderingTargets = if (node is TaskNode) unscheduledOrderingTargetsOf(node) else emptyList(),
+                comparatorRank = comparatorRankOf(node),
+                comparatorOrder = comparatorOrderOf(node)
+            )
+        }
+    }
+
+    private
+    fun comparatorRankOf(node: Node): Int = when (node) {
+        is OrdinalNode -> NodeComparatorKey.ORDINAL
+        is ResolveMutationsNode -> NodeComparatorKey.RESOLVE_MUTATIONS
+        is CreationOrderedNode -> NodeComparatorKey.CREATION_ORDERED
+        is LocalTaskNode -> NodeComparatorKey.LOCAL_TASK
+        is ActionNode -> NodeComparatorKey.ACTION
+        is TaskInAnotherBuild -> NodeComparatorKey.TASK_IN_ANOTHER_BUILD
+        else -> NodeComparatorKey.OTHER
+    }
+
+    private
+    fun comparatorOrderOf(node: Node): Int = when (node) {
+        is OrdinalNode -> node.ordinalGroup.ordinal * 2 + node.type.ordinal
+        is CreationOrderedNode -> node.order
+        is ActionNode -> System.identityHashCode(node)
+        else -> 0
+    }
+
+    private
+    fun unscheduledOrderingTargetsOf(node: TaskNode): List<String> =
+        (node.shouldSuccessors + node.mustSuccessors)
+            .filter { !it.isRequired && it is TaskNode }
+            .map { labelOf(it) }
+            .distinct()
+
+    private
+    fun requiredIdsOf(successors: Iterable<Node>, idForNode: IdForNode): IntArray =
+        successors.filter { it.isRequired }.map(idForNode).toIntArray()
+
+    private
+    fun indexedKindOf(node: Node): IndexedNodeKind = when {
+        node is LocalTaskNode -> IndexedNodeKind.TASK
+        node is TaskInAnotherBuild -> IndexedNodeKind.TASK_IN_ANOTHER_BUILD
+        node is ActionNode && node.action is DefaultResolvableArtifact.ResolveAction -> IndexedNodeKind.RESOLVE_ARTIFACT
+        else -> IndexedNodeKind.OTHER
+    }
+
+    private
+    fun labelOf(node: Node): String = when (node) {
+        is TaskNode -> node.task.identityPath.asString()
+        else -> node.toString()
+    }
+
+    private
+    fun indexedGroupOf(group: NodeGroup, groups: MutableMap<NodeGroup, IndexedGroup>, idForNode: IdForNode): IndexedGroup =
+        groups[group] ?: when (group) {
+            is OrdinalGroup -> IndexedGroup.Ordinal(group.ordinal)
+            is FinalizerGroup -> IndexedGroup.Finalizer(
+                idForNode(group.node),
+                indexedGroupOf(group.delegate, groups, idForNode),
+                group.asOrdinal()?.ordinal
+            )
+
+            is CompositeNodeGroup -> IndexedGroup.Composite(
+                group.isReachableFromEntryPoint,
+                indexedGroupOf(group.ordinalGroup, groups, idForNode),
+                group.finalizerGroups.map { indexedGroupOf(it, groups, idForNode) }
+            )
+
+            NodeGroup.DEFAULT_GROUP -> IndexedGroup.Default
+            else -> error("Unexpected node group: ${group.javaClass.name}")
+        }.also { groups[group] = it }
+
+    private
+    fun nextNodeIdOf(nodes: List<IndexedNode>): Int =
+        nodes.maxOf { maxOf(it.id, it.prepareNodeId) } + 1
+
+    private
+    fun ReadContext.doReadIndexed(index: WorkGraphIndex): RestoredWorkGraph {
+        val nodesById = Int2ObjectOpenHashMap<Node>()
+        readNodeBatchesInParallel(index.ownerFiles.map(Path::path)).forEach { batch ->
+            batch.forEach { (node, id) ->
+                require(nodesById.put(id, node) == null) {
+                    "Node id $id is used more than once."
+                }
+            }
+        }
+        val nodeForId: NodeForId = { id ->
+            nodesById.get(id) ?: error("No node with id $id was restored.")
+        }
+        val entryNodes = ImmutableSet.builderWithExpectedSize<Node>(index.entryNodeIds.size).apply {
+            index.entryNodeIds.forEach { add(nodeForId(it)) }
+        }.build()
+        val groups = Reference2ObjectOpenHashMap<IndexedGroup, NodeGroup>()
+        val taskReferences = mutableListOf<RestoredTaskReference>()
+        val nodes = ImmutableList.builderWithExpectedSize<Node>(index.nodes.size)
+        for (indexedNode in index.nodes) {
+            val node = nodeForId(indexedNode.id)
+            restoreSuccessorsOf(node, indexedNode, nodeForId)
+            node.group = nodeGroupOf(indexedNode.group, groups, nodeForId)
+            if (node is TaskInAnotherBuild) {
+                taskReferences.add(RestoredTaskReference(node as TaskInAnotherBuild.Restored, indexedNode.targetNodeId))
+            }
+            nodes.add(node)
+        }
+        val baseNodeId = index.baseNodeId
+        return RestoredWorkGraph(ScheduledWork(nodes.build(), entryNodes), baseNodeId, index.nextNodeId - baseNodeId, nodeForId, taskReferences)
+    }
+
+    private
+    fun restoreSuccessorsOf(node: Node, indexedNode: IndexedNode, nodeForId: NodeForId) {
+        indexedNode.successorsOf(SuccessorKind.DEPENDENCY).forEach { node.addDependencySuccessor(nodeForId(it)) }
+        if (node is TaskNode) {
+            indexedNode.successorsOf(SuccessorKind.SHOULD).forEach { node.addShouldSuccessor(nodeForId(it)) }
+            indexedNode.successorsOf(SuccessorKind.MUST).forEach { node.addMustSuccessor(nodeForId(it) as TaskNode) }
+            indexedNode.successorsOf(SuccessorKind.FINALIZING).forEach { node.addFinalizingSuccessor(nodeForId(it)) }
+            node.lifecycleSuccessors = indexedNode.successorsOf(SuccessorKind.LIFECYCLE).mapTo(ObjectOpenHashSet()) { nodeForId(it) }
+        }
+    }
+
+    private
+    fun IsolateContext.nodeGroupOf(group: IndexedGroup, groups: MutableMap<IndexedGroup, NodeGroup>, nodeForId: NodeForId): NodeGroup =
+        groups[group] ?: when (group) {
+            is IndexedGroup.Ordinal -> isolate.owner.serviceOf<OrdinalGroupFactory>().group(group.ordinal)
+            is IndexedGroup.Finalizer -> FinalizerGroup(
+                nodeForId(group.finalizerNodeId) as TaskNode,
+                nodeGroupOf(group.delegate, groups, nodeForId),
+                group.ordinal?.let { isolate.owner.serviceOf<OrdinalGroupFactory>().group(it) }
+            )
+
+            is IndexedGroup.Composite -> CompositeNodeGroup(
+                group.isReachableFromEntryPoint,
+                nodeGroupOf(group.ordinalGroup, groups, nodeForId),
+                group.finalizerGroups.mapTo(ObjectOpenHashSet()) { nodeGroupOf(it, groups, nodeForId) as FinalizerGroup }
+            )
+
+            IndexedGroup.Default -> NodeGroup.DEFAULT_GROUP
+        }.also { groups[group] = it }
 
     private
     fun WriteContext.doWrite(work: ScheduledWork, idForNode: IdForNode) {
@@ -264,7 +473,7 @@ class WorkNodeCodec(
         idForNode: IdForNode
     ): (ActionNode) -> List<Node>? {
         val postNodesByNode = flatten(
-            writeNodeBatchesInParallel(nodes, idForNode).iterator(),
+            writeNodeBatchesInParallel(nodes, idForNode, writeOwnerPaths = true).iterator(),
             Reference2ObjectOpenHashMap<ActionNode, List<Node>>()
         ) { (node, successors) ->
             this[node] = successors
@@ -289,13 +498,16 @@ class WorkNodeCodec(
     private
     fun WriteContext.writeNodeBatchesInParallel(
         nodes: List<Node>,
-        idForNode: IdForNode
+        idForNode: IdForNode,
+        writeOwnerPaths: Boolean
     ): PersistentList<Iterable<PostExecutionNodes>> {
 
         val groupedNodes = nodes.groupBy(NodeOwner::of)
-        writeCollection(groupedNodes.keys) { nodeOwner ->
-            val groupPath = nodeOwner.path()
-            writeString(groupPath.asString())
+        if (writeOwnerPaths) {
+            writeCollection(groupedNodes.keys) { nodeOwner ->
+                val groupPath = nodeOwner.path()
+                writeString(groupPath.asString())
+            }
         }
 
         val batchedActionNodeSuccessors =
@@ -321,11 +533,16 @@ class WorkNodeCodec(
 
     private
     fun ReadContext.readNodeBatchesInParallel(): PersistentList<List<NodeWithId>> {
-        val baseContext = this
-        val batchedGroupNodes = AtomicReference<PersistentList<List<NodeWithId>>>(PersistentList.of())
         val groupPaths = readCollectionInto<Path, MutableList<Path>>(::ArrayList) {
             Path.path(readString())
         }
+        return readNodeBatchesInParallel(groupPaths)
+    }
+
+    private
+    fun ReadContext.readNodeBatchesInParallel(groupPaths: List<Path>): PersistentList<List<NodeWithId>> {
+        val baseContext = this
+        val batchedGroupNodes = AtomicReference<PersistentList<List<NodeWithId>>>(PersistentList.of())
         runBuildOperations(parallel = parallelLoad, message = "reading task graph") {
             groupPaths.map { groupPath ->
                 OperationInfo(displayName = "Loading configuration for $groupPath", context = groupPath) {
@@ -458,11 +675,13 @@ class WorkNodeCodec(
             is NodeOwner.None -> { f -> f() }
 
             is NodeOwner.Project -> {
-                val stateOwner = owner.project.owner
+                val project = owner.project
                 { f ->
-                    stateOwner.applyToMutableState {
-                        runWriteOperation {
-                            f()
+                    project.owner.applyToMutableState {
+                        projectNodesScope(project) {
+                            runWriteOperation {
+                                f()
+                            }
                         }
                     }
                 }

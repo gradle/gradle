@@ -28,14 +28,17 @@ public class DefaultProjectsPreparer implements ProjectsPreparer {
     private final BuildOperationRunner buildOperationRunner;
     private final ProjectConfigurer projectConfigurer;
     private final BuildModelParameters buildModelParameters;
+    private final ProjectConfigurationDeferral projectConfigurationDeferral;
 
     public DefaultProjectsPreparer(
         ProjectConfigurer projectConfigurer,
         BuildModelParameters buildModelParameters,
+        ProjectConfigurationDeferral projectConfigurationDeferral,
         BuildOperationRunner buildOperationRunner
     ) {
         this.projectConfigurer = projectConfigurer;
         this.buildModelParameters = buildModelParameters;
+        this.projectConfigurationDeferral = projectConfigurationDeferral;
         this.buildOperationRunner = buildOperationRunner;
     }
 
@@ -44,7 +47,14 @@ public class DefaultProjectsPreparer implements ProjectsPreparer {
         if (skipEvaluationDuringProjectPreparation(buildModelParameters, gradle)) {
             return;
         }
+        if (projectConfigurationDeferral.isDeferred() && gradle.isRootBuild()) {
+            projectConfigurationDeferral.defer(() -> configureProjects(gradle));
+            return;
+        }
+        configureProjects(gradle);
+    }
 
+    private void configureProjects(GradleInternal gradle) {
         ProjectState rootProject = gradle.getOwner().getRootProject();
         if (buildModelParameters.isParallelProjectConfiguration()) {
             projectConfigurer.configureHierarchyInParallel(rootProject);

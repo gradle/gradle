@@ -80,7 +80,7 @@ class ConfigurationCacheAwareBuildTreeWorkController(
         taskSelector: EntryTaskSelector?
     ): ExecutionResult<Void> {
         val executionResult: ExecutionResult<Void>? = workGraph.withNewWorkGraph { graph ->
-            val outcome = cache.scheduleRequestedTasks(graph) { workPreparer.scheduleRequestedTasks(graph, taskSelector) }
+            val outcome = cache.scheduleRequestedTasks(graph, taskSelector == null) { workPreparer.scheduleRequestedTasks(graph, taskSelector) }
             // The model builders can be executed after the tasks (if any) in a build action,
             // and these builders may access project state as well as the task state. Because of that we execute the prepared graph directly.
             if (outcome is BuildTreeConfigurationCache.ScheduleOutcome.Stored && !buildModelParameters.isModelBuilding) {

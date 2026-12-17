@@ -232,7 +232,8 @@ class ProviderCodec(
 
 
 class BuildServiceProviderCodec(
-    private val buildStateRegistry: BuildStateRegistry
+    private val buildStateRegistry: BuildStateRegistry,
+    private val onResolvedServiceEncoded: (BuildServiceDetails<*, *>) -> Unit = {}
 ) : Codec<BuildServiceProvider<*, *>> {
 
     override suspend fun WriteContext.encode(value: BuildServiceProvider<*, *>) =
@@ -245,6 +246,7 @@ class BuildServiceProviderCodec(
             if (serviceDetails.isResolved) {
                 write(serviceDetails.parameters)
                 writeInt(serviceDetails.maxUsages)
+                onResolvedServiceEncoded(serviceDetails)
             }
         }
 

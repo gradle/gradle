@@ -27,7 +27,9 @@ import org.gradle.api.internal.project.ProjectState;
 import org.gradle.api.internal.project.ProjectStateRegistry;
 import org.gradle.api.internal.tasks.NodeExecutionContext;
 import org.gradle.internal.Describables;
+import org.gradle.internal.component.local.model.KnownFilePublishArtifact;
 import org.gradle.internal.component.local.model.LocalComponentArtifactMetadata;
+import org.gradle.internal.component.local.model.PublishArtifactLocalArtifactMetadata;
 import org.gradle.internal.component.model.ComponentArtifactMetadata;
 import org.gradle.internal.component.model.ComponentArtifactResolveMetadata;
 import org.gradle.internal.model.CalculatedValue;
@@ -74,21 +76,30 @@ public class ProjectArtifactResolver implements ArtifactResolver, HoldsProjectSt
         if (resolvableArtifact == null) {
             LocalComponentArtifactMetadata projectArtifact = (LocalComponentArtifactMetadata) artifact;
             ProjectComponentIdentifier projectId = (ProjectComponentIdentifier) artifact.getComponentId();
-            File localArtifactFile = projectStateRegistry.stateFor(projectId).fromMutableState(p -> projectArtifact.getFile());
             CalculatedValue<@Nullable File> artifactSource;
-            if (localArtifactFile != null) {
-                artifactSource = calculatedValueContainerFactory.create(Describables.of(artifact.getId()), resolveArtifactLater(artifact));
-            } else if (artifact.isOptionalArtifact()) {
-                // An optional artifact that does not exist is represented by a null file.
-                artifactSource = calculatedValueContainerFactory.create(Describables.of(artifact.getId()), (File) null);
+            if (isFileKnown(projectArtifact)) {
+                artifactSource = calculatedValueContainerFactory.create(Describables.of(artifact.getId()), projectArtifact.getFile());
             } else {
-                result.failed(new ArtifactNotFoundException(artifact.getId(), Collections.emptyList()));
-                return;
+                File localArtifactFile = projectStateRegistry.stateFor(projectId).fromMutableState(p -> projectArtifact.getFile());
+                if (localArtifactFile != null) {
+                    artifactSource = calculatedValueContainerFactory.create(Describables.of(artifact.getId()), resolveArtifactLater(artifact));
+                } else if (artifact.isOptionalArtifact()) {
+                    // An optional artifact that does not exist is represented by a null file.
+                    artifactSource = calculatedValueContainerFactory.create(Describables.of(artifact.getId()), (File) null);
+                } else {
+                    result.failed(new ArtifactNotFoundException(artifact.getId(), Collections.emptyList()));
+                    return;
+                }
             }
             resolvableArtifact = new DefaultResolvableArtifact(component.getModuleVersionId(), artifact.getName(), artifact.getId(), artifact.getBuildDependencies(), artifactSource, calculatedValueContainerFactory);
             allResolvedArtifacts.put(artifact.getId(), resolvableArtifact);
         }
         result.resolved(resolvableArtifact);
+    }
+
+    private static boolean isFileKnown(LocalComponentArtifactMetadata artifact) {
+        return artifact instanceof PublishArtifactLocalArtifactMetadata
+            && ((PublishArtifactLocalArtifactMetadata) artifact).getPublishArtifact() instanceof KnownFilePublishArtifact;
     }
 
     public ValueCalculator<File> resolveArtifactLater(ComponentArtifactMetadata artifact) {
