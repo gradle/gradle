@@ -237,6 +237,9 @@ Resolution fails for such a value, for example with `Version '1.0/../lib' cannot
 This applies to all modules, including those that are already published.
 When a repository lists such a version, dynamic versions such as `1.+` ignore it, and Gradle logs it at the `info` level.
 
+The `maven-publish` and `ivy-publish` plugins apply the same rules, so that Gradle does not publish a module that it cannot resolve.
+They already refused `/`, `\` and ISO control characters.
+
 Loading a version catalog also fails if a library or a plugin uses such a value.
 A version declared in `[versions]` is only checked if a library or a plugin references it, because builds also use these entries for other purposes.
 

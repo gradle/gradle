@@ -24,7 +24,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>Such a value is one element of the path of a file, so it must not be able to designate another directory:
  * it cannot contain a path separator or a control character, and cannot consist only of dots, with or without path parameters.
- * Except for the dots, this is the rule that publishing applies to the same values.</p>
+ * Publishing applies the same rule, so that Gradle does not publish a module that it cannot resolve.</p>
  */
 public final class CoordinatePathSyntax {
     private CoordinatePathSyntax() {
@@ -58,10 +58,28 @@ public final class CoordinatePathSyntax {
      * @throws InvalidUserDataException if the group is not valid
      */
     public static void validateDotSeparatedGroup(String description, @Nullable String value) {
-        validate(description, value);
-        if (value != null && (value.startsWith(".") || value.endsWith(".") || value.contains(".."))) {
-            throw failure(description, value, "cannot start or end with '.', nor contain '..'");
+        if (value == null || value.isEmpty()) {
+            return;
         }
+        String problem = findDotSeparatedGroupProblem(value);
+        if (problem != null) {
+            throw failure(description, value, problem);
+        }
+    }
+
+    /**
+     * Same as {@link #findProblem(String)}, with the additional checks of {@link #validateDotSeparatedGroup(String, String)}.
+     */
+    @Nullable
+    public static String findDotSeparatedGroupProblem(String value) {
+        String problem = findProblem(value);
+        if (problem != null) {
+            return problem;
+        }
+        if (value.startsWith(".") || value.endsWith(".") || value.contains("..")) {
+            return "cannot start or end with '.', nor contain '..'";
+        }
+        return null;
     }
 
     /**

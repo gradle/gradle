@@ -21,6 +21,7 @@ import org.apache.maven.model.Model;
 import org.apache.maven.model.io.xpp3.MavenXpp3Reader;
 import org.codehaus.plexus.util.xml.pull.XmlPullParserException;
 import org.gradle.api.artifacts.repositories.MavenArtifactRepository;
+import org.gradle.api.internal.artifacts.repositories.resolver.CoordinatePathSyntax;
 import org.gradle.api.publish.PublicationArtifact;
 import org.gradle.api.publish.internal.PublicationFieldValidator;
 import org.gradle.api.publish.maven.InvalidMavenPublicationException;
@@ -55,11 +56,13 @@ public class ValidatingMavenPublisher implements MavenPublisher {
 
         field(publication, "artifactId", publication.getArtifactId())
                 .validMavenIdentifier()
+                .validInFileName()
                 .matches(model.getArtifactId());
 
         boolean hasParentPom = model.getParent() != null;
         MavenFieldValidator groupIdValidator = field(publication, "groupId", publication.getGroupId())
-                .validMavenIdentifier();
+                .validMavenIdentifier()
+                .validDotSeparatedGroup();
         MavenFieldValidator versionValidator = field(publication, "version", publication.getVersion())
                 .notEmpty()
                 .validInFileName();
@@ -149,6 +152,14 @@ public class ValidatingMavenPublisher implements MavenPublisher {
             notEmpty();
             if (!value.matches(ID_REGEX)) {
                 throw failure(String.format("%s (%s) is not a valid Maven identifier (%s).", name, value, ID_REGEX));
+            }
+            return this;
+        }
+
+        public MavenFieldValidator validDotSeparatedGroup() {
+            String problem = CoordinatePathSyntax.findDotSeparatedGroupProblem(value);
+            if (problem != null) {
+                throw failure(String.format("%s %s.", name, problem));
             }
             return this;
         }

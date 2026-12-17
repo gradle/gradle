@@ -81,6 +81,13 @@ class ValidatingMavenPublisherTest extends Specification {
         "group"             | "artifact"             | "vers/ion"  | "version cannot contain '/'"
         "group"             | "artifact"             | "vers\\ion"  | "version cannot contain '\\'"
         "group"             | "artifact"             | "version\t" | "version cannot contain ISO control character '\\u0009'"
+        ".."                | "artifact"             | "version"   | "groupId cannot consist only of '.' characters"
+        ".group"            | "artifact"             | "version"   | "groupId cannot start or end with '.', nor contain '..'"
+        "group."            | "artifact"             | "version"   | "groupId cannot start or end with '.', nor contain '..'"
+        "my..group"         | "artifact"             | "version"   | "groupId cannot start or end with '.', nor contain '..'"
+        "group"             | ".."                   | "version"   | "artifactId cannot consist only of '.' characters"
+        "group"             | "artifact"             | ".."        | "version cannot consist only of '.' characters"
+        "group"             | "artifact"             | "..;x"      | "version cannot consist only of '.' characters before ';'"
     }
 
     def "project coordinates must match POM file"() {
@@ -142,6 +149,8 @@ class ValidatingMavenPublisherTest extends Specification {
         "ext"     | ""             | "classifier cannot be an empty string. Use null instead"
         "ex\r"    | "classifier"   | "extension cannot contain ISO control character '\\u000d'"
         "ex/"     | "classifier"   | "extension cannot contain '/'"
+        ".."      | "classifier"   | "extension cannot consist only of '.' characters"
+        "ext"     | ".."           | "classifier cannot consist only of '.' characters"
         "ext"     | "classi\u0090fier" | "classifier cannot contain ISO control character '\\u0090'"
         "ext"     | "class\\ifier" | "classifier cannot contain '\\'"
     }
