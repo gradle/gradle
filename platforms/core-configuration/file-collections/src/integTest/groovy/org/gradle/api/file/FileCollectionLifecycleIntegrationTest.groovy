@@ -561,6 +561,7 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
         where:
         description                                            | derived
         "a file tree rooted at it"                             | "fileTree(thing.dir)"
+        "files resolved against it"                            | "thing.dir.files('x')"
         "a source directory set containing it"                 | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir)"
         "a source directory set whose source has it"           | "objects.sourceDirectorySet('all', 'all').source(objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir))"
         "source directories of a source directory set with it" | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir).sourceDirectories"
@@ -597,6 +598,7 @@ class FileCollectionLifecycleIntegrationTest extends AbstractIntegrationSpec imp
         where:
         description                                            | derived
         "a file tree rooted at it"                             | "fileTree(thing.dir)"
+        "files resolved against it"                            | "thing.dir.files('x')"
         "a source directory set containing it"                 | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir)"
         "a source directory set whose source has it"           | "objects.sourceDirectorySet('all', 'all').source(objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir))"
         "source directories of a source directory set with it" | "objects.sourceDirectorySet('sources', 'sources').srcDir(thing.dir).sourceDirectories"
