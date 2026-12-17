@@ -617,7 +617,7 @@ Declare the transformed files as a task input, for example through an `@InputFil
 
 [source,kotlin]
 ----
-val view = configurations["implementation"].incoming.artifactView {
+val view = configurations["runtimeClasspath"].incoming.artifactView {
     attributes.attribute(color, "green")
 }.files
 
@@ -629,5 +629,18 @@ tasks.register("consume") {
 }
 ----
 
-When the task consumes an `ArtifactCollection`, declare its `artifactFiles`.
-Declaring the configuration itself is not enough, because it only schedules the artifacts before they are transformed.
+When the task consumes an `ArtifactCollection`, declare its `artifactFiles`:
+
+[source,kotlin]
+----
+val artifacts = configurations["runtimeClasspath"].incoming.artifactView {
+    attributes.attribute(color, "green")
+}.artifacts
+
+tasks.register("show") {
+    inputs.files(artifacts.artifactFiles)
+    doLast {
+        println("files: ${artifacts.map { it.file.name }}")
+    }
+}
+----
