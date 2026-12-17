@@ -53,10 +53,11 @@ public class MavenVersionLister {
                     MavenMetadata mavenMetaData = mavenMetadataLoader.load(metadataLocation);
                     for (String version : mavenMetaData.versions) {
                         // The repository must not be able to have a dynamic version select a location outside of it
-                        if (CoordinatePathSyntax.isValid(version)) {
+                        String problem = CoordinatePathSyntax.findProblem(version);
+                        if (problem == null) {
                             versions.add(version);
                         } else {
-                            LOGGER.debug("Ignoring version '{}' listed in {} as it is not valid in a path.", version, metadataLocation);
+                            LOGGER.info("Ignoring version '{}' listed in {} as it {}.", CoordinatePathSyntax.escapeControlCharacters(version), metadataLocation, problem);
                         }
                     }
                     hasResult = true;

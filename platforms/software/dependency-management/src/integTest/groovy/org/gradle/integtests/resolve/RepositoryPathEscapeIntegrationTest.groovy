@@ -19,9 +19,6 @@ package org.gradle.integtests.resolve
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
 import org.gradle.test.fixtures.file.TestFile
 
-/**
- * The values substituted into the pattern of a repository must not take a lookup outside that repository.
- */
 class RepositoryPathEscapeIntegrationTest extends AbstractHttpDependencyResolutionTest {
 
     def setup() {
@@ -38,11 +35,14 @@ class RepositoryPathEscapeIntegrationTest extends AbstractHttpDependencyResoluti
         buildFile << resolving(mavenRepo.uri, "org:lib:+")
 
         when:
+        executer.withArgument("--info")
         succeeds("resolve")
 
         then:
         outputContains("resolved: lib-1.0.jar")
-        outputDoesNotContain("outside")
+        outputDoesNotContain("resolved: outside")
+        outputContains("Ignoring version '${escaping}' listed in ")
+        outputContains(" as it cannot contain '/'.")
     }
 
     def "snapshot timestamp of a file repository cannot designate a location outside the repository"() {

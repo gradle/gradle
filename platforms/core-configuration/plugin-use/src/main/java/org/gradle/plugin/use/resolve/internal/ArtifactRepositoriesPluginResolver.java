@@ -163,8 +163,10 @@ public class ArtifactRepositoriesPluginResolver implements PluginResolver {
     }
 
     /**
-     * A plugin that no repository has is reported with the repositories that were searched.
-     * Any other failure says why the plugin could not be looked up, which the user needs to see.
+     * Returns the first failure that is something else than the plugin missing from the repositories, or null if there is none.
+     *
+     * <p>When the plugin is missing, the list of searched repositories already says everything that the failure does.
+     * Any other failure, such as an invalid version or a repository that cannot be reached, has details that the list does not show.</p>
      */
     @Nullable
     private static Throwable findFailureOtherThanNotFound(Collection<Throwable> failures) {
@@ -179,7 +181,8 @@ public class ArtifactRepositoriesPluginResolver implements PluginResolver {
     private static boolean isNotFound(Throwable failure) {
         for (Throwable cause : Throwables.getCausalChain(failure)) {
             if (cause instanceof MetaDataParseException) {
-                // The plugin was found, and what is missing is something that its metadata references, such as a parent POM
+                // The plugin marker was found, but its metadata could not be used. Stop here, as a ModuleVersionNotFoundException
+                // further down the chain is about a module that the metadata references, such as a parent POM, and not about the plugin.
                 return false;
             }
             if (cause instanceof ModuleVersionNotFoundException) {
@@ -201,7 +204,7 @@ public class ArtifactRepositoriesPluginResolver implements PluginResolver {
     }
 
     /**
-     * Resolves the plugin marker artifact from the backing artifacts repositories, and returns the failures. There is none when the artifact exists.
+     * Resolves the plugin marker artifact from the backing artifacts repositories, and returns the failures. There are none if the artifact exists.
      *
      * TODO: Performing resolution here is likely quite inefficient. This performs resolution
      * for each plugin request that is not already found on the classpath. Doing this allows

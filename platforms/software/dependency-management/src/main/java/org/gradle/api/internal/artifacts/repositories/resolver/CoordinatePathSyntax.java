@@ -31,16 +31,12 @@ public final class CoordinatePathSyntax {
     }
 
     /**
-     * Returns true when the given value can be substituted into a pattern.
-     */
-    public static boolean isValid(String value) {
-        return findProblem(value) == null;
-    }
-
-    /**
-     * Fails when the given value cannot be substituted into a pattern. Does nothing for a null or empty value, which leaves its token out.
+     * Validates a value that becomes a single path element, or a part of one.
      *
-     * @param description what the value is, to start the message of the failure
+     * <p>A null or empty value is accepted: it adds nothing to the path, as for an artifact without a classifier.</p>
+     *
+     * @param description what the value is, for example "Version". The failure message starts with it.
+     * @throws InvalidUserDataException if {@link #findProblem(String)} finds a problem with the value
      */
     public static void validate(String description, @Nullable String value) {
         if (value == null || value.isEmpty()) {
@@ -53,7 +49,13 @@ public final class CoordinatePathSyntax {
     }
 
     /**
-     * Same as {@link #validate(String, String)} for a group whose dots are turned into path separators, which must not produce an empty path element.
+     * Validates a group that becomes several path elements, as in a Maven repository where {@code org.gradle} becomes {@code org/gradle}.
+     *
+     * <p>In addition to the checks of {@link #validate(String, String)}, the group cannot start or end with a dot, nor contain consecutive dots.
+     * Each of these would become an empty path element: {@code org..gradle} would become {@code org//gradle}.</p>
+     *
+     * @param description what the value is, for example "Group". The failure message starts with it.
+     * @throws InvalidUserDataException if the group is not valid
      */
     public static void validateDotSeparatedGroup(String description, @Nullable String value) {
         validate(description, value);
@@ -67,16 +69,14 @@ public final class CoordinatePathSyntax {
      */
     @Nullable
     public static String findProblem(String value) {
-        int offset = 0;
-        while (offset < value.length()) {
-            int codePoint = value.codePointAt(offset);
-            if (Character.isISOControl(codePoint)) {
-                return String.format("cannot contain ISO control character '\\u%04x'", codePoint);
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if (Character.isISOControl(ch)) {
+                return String.format("cannot contain ISO control character '%s'", escape(ch));
             }
-            if (codePoint == '/' || codePoint == '\\') {
-                return String.format("cannot contain '%c'", (char) codePoint);
+            if (ch == '/' || ch == '\\') {
+                return String.format("cannot contain '%c'", ch);
             }
-            offset += Character.charCount(codePoint);
         }
         if (isOnlyDots(value)) {
             return "cannot consist only of '.' characters";
@@ -106,18 +106,24 @@ public final class CoordinatePathSyntax {
     }
 
     /**
-     * Returns the given value in a form that can be part of a message.
+     * Replaces each ISO control character of the given value with its Unicode escape, for example a line feed with <code>&#92;u000a</code>.
+     *
+     * <p>Use this to show an invalid value in an error or log message, where a raw control character could break the line or be invisible.</p>
      */
     public static String escapeControlCharacters(String value) {
         StringBuilder builder = new StringBuilder(value.length());
         for (int i = 0; i < value.length(); i++) {
             char ch = value.charAt(i);
             if (Character.isISOControl(ch)) {
-                builder.append(String.format("\\u%04x", (int) ch));
+                builder.append(escape(ch));
             } else {
                 builder.append(ch);
             }
         }
         return builder.toString();
+    }
+
+    private static String escape(char ch) {
+        return String.format("\\u%04x", (int) ch);
     }
 }

@@ -99,10 +99,11 @@ public class ResourceVersionLister implements VersionLister {
         try {
             for (String version : listRevisionToken(versionListPattern, result, versionListPatterns)) {
                 // The repository must not be able to have a dynamic version select a location outside of it
-                if (CoordinatePathSyntax.isValid(version)) {
+                String problem = CoordinatePathSyntax.findProblem(version);
+                if (problem == null) {
                     collector.add(version);
                 } else {
-                    LOGGER.debug("Ignoring version '{}' listed for {} as it is not valid in a path.", version, versionListPattern);
+                    LOGGER.info("Ignoring version '{}' listed for {} as it {}.", CoordinatePathSyntax.escapeControlCharacters(version), versionListPattern, problem);
                 }
             }
         } catch (Exception e) {

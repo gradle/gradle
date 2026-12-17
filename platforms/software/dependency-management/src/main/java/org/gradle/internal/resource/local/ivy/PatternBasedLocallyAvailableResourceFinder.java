@@ -63,7 +63,7 @@ public class PatternBasedLocallyAvailableResourceFinder extends AbstractLocallyA
                 String patternString;
                 try {
                     patternString = pattern.getLocation(artifact).getPath();
-                } catch (InvalidUserDataException | IllegalArgumentException e) {
+                } catch (InvalidUserDataException e) {
                     // The pattern has no location for this artifact, for example a file that its module locates by a URL in another directory.
                     // Such an artifact has no local candidate, and is still located in its repository.
                     return null;
