@@ -16,7 +16,6 @@
 
 package org.gradle.kotlin.dsl.execution
 
-import checkAllMetadataInClasspath
 import org.gradle.api.Project
 import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.hash.HashCode
@@ -95,7 +94,6 @@ class ResidualProgramCompiler(
     private val implicitImports: List<String>,
     private val logger: Logger,
     private val kotlinCompiler: KotlinCompiler,
-    private val metadataCompatibilityChecker: KotlinMetadataCompatibilityChecker,
     private val fileSystemAccess: FileSystemAccess,
     private val classpathEntrySnapshotCache: KotlinDslClasspathEntrySnapshotCache,
     private val incrementalCompilationCache: KotlinDslIncrementalCompilationCache,
@@ -725,7 +723,6 @@ class ResidualProgramCompiler(
         return incrementalCompilationCache.withStableScriptFileFor(scriptIdentity, originalPath, scriptText) { scriptFile ->
             InternalName.from(
                 compileBuildOperationRunner(originalPath, stage) {
-                    checkAllMetadataInClasspath(compilerOptions, compileClassPath, metadataCompatibilityChecker)
                     kotlinCompiler.compileKotlinScriptToDirectory(
                         outputDir,
                         compilerOptions,

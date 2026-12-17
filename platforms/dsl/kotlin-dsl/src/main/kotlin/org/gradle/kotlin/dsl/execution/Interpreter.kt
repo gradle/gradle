@@ -299,7 +299,6 @@ class Interpreter(val host: Host, val buildOperationRunner: BuildOperationRunner
             host.compilationClassPathOf(targetScope.parent),
             host.corePluginIdsFor(targetScope.parent),
             stage1BlocksAccessorsClassPath,
-            scriptHost.metadataCompatibilityChecker
         )
 
         return loadClassInChildScopeOf(
@@ -324,7 +323,6 @@ class Interpreter(val host: Host, val buildOperationRunner: BuildOperationRunner
         compilationClassPath: ClassPath,
         corePluginIds: CorePluginIds,
         stage1BlocksAccessorsClassPath: ClassPath,
-        metadataCompatibilityChecker: KotlinMetadataCompatibilityChecker
     ): File = host.cachedDirFor(
         scriptHost,
         programId,
@@ -357,7 +355,6 @@ class Interpreter(val host: Host, val buildOperationRunner: BuildOperationRunner
                     programTarget = programTarget,
                     implicitImports = host.implicitImports,
                     kotlinCompiler = host.kotlinCompiler,
-                    metadataCompatibilityChecker = metadataCompatibilityChecker,
                     fileSystemAccess = host.fileSystemAccess,
                     classpathEntrySnapshotCache = host.classpathEntrySnapshotCache,
                     incrementalCompilationCache = host.incrementalCompilationCache,
@@ -518,7 +515,6 @@ class Interpreter(val host: Host, val buildOperationRunner: BuildOperationRunner
                                 programTarget = programTarget,
                                 implicitImports = host.implicitImports,
                                 kotlinCompiler = host.kotlinCompiler,
-                                metadataCompatibilityChecker = scriptHost.metadataCompatibilityChecker,
                                 fileSystemAccess = host.fileSystemAccess,
                                 classpathEntrySnapshotCache = host.classpathEntrySnapshotCache,
                                 incrementalCompilationCache = host.incrementalCompilationCache,
