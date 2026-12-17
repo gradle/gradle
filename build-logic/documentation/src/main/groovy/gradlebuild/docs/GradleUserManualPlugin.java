@@ -100,6 +100,9 @@ public class GradleUserManualPlugin implements Plugin<Project> {
         excludedPackages.add("org.gradle.plugins.ide.idea.model");
         excludedPackages.add("org.gradle.api.tasks.testing.logging");
 
+        // These types have the same simple names as the types in org.gradle.api.tasks.compile
+        excludedPackages.add("org.gradle.api.tasks.compile.v2");
+
         // TODO - rename some incubating types to remove collisions and then remove these exclusions
         excludedPackages.add("org.gradle.plugins.binaries.model");
 

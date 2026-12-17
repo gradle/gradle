@@ -17,32 +17,29 @@
 package org.gradle.api.tasks.compile;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.collect.ImmutableList;
+import groovy.lang.Closure;
 import org.gradle.api.JavaVersion;
+import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
+import org.gradle.api.file.FileTreeElement;
 import org.gradle.api.file.ProjectLayout;
-import org.gradle.api.internal.file.FileOperations;
-import org.gradle.api.internal.file.FileTreeInternal;
 import org.gradle.api.internal.file.temp.TemporaryFileProvider;
+import org.gradle.api.internal.provider.EagerViews;
 import org.gradle.api.internal.provider.PropertyFactory;
-import org.gradle.api.internal.tasks.compile.CleaningJavaCompiler;
-import org.gradle.api.internal.tasks.compile.CommandLineJavaCompileSpec;
-import org.gradle.api.internal.tasks.compile.CompilationSourceDirs;
-import org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationReportingCompiler;
-import org.gradle.api.internal.tasks.compile.CompilerForkUtils;
+import org.gradle.api.internal.tasks.LazyTaskType;
+import org.gradle.api.internal.tasks.TaskViews;
+import org.gradle.api.internal.tasks.compile.CompileOptionsAdapter;
 import org.gradle.api.internal.tasks.compile.DefaultJavaCompileSpec;
-import org.gradle.api.internal.tasks.compile.DefaultJavaCompileSpecFactory;
 import org.gradle.api.internal.tasks.compile.HasCompileOptions;
-import org.gradle.api.internal.tasks.compile.JavaCompileExecutableUtils;
-import org.gradle.api.internal.tasks.compile.JavaCompileSpec;
+import org.gradle.api.internal.tasks.compile.JavaCompileWork;
 import org.gradle.api.internal.tasks.compile.incremental.IncrementalCompilerFactory;
-import org.gradle.api.internal.tasks.compile.incremental.recomp.JavaRecompilationSpecProvider;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
-import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
+import org.gradle.api.specs.Spec;
+import org.gradle.api.specs.Specs;
 import org.gradle.api.tasks.CacheableTask;
 import org.gradle.api.tasks.CompileClasspath;
 import org.gradle.api.tasks.IgnoreEmptyDirectories;
@@ -54,28 +51,23 @@ import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.SkipWhenEmpty;
+import org.gradle.api.tasks.SourceTask;
 import org.gradle.api.tasks.TaskAction;
-import org.gradle.api.tasks.WorkResult;
+import org.gradle.api.tasks.util.PatternFilterable;
 import org.gradle.internal.file.Deleter;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
-import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.internal.jvm.JavaModuleDetector;
-import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.jvm.toolchain.JavaCompiler;
-import org.gradle.jvm.toolchain.JavaInstallationMetadata;
 import org.gradle.jvm.toolchain.JavaToolchainService;
 import org.gradle.jvm.toolchain.JavaToolchainSpec;
-import org.gradle.jvm.toolchain.internal.DefaultToolchainJavaCompiler;
-import org.gradle.jvm.toolchain.internal.JavaExecutableUtils;
-import org.gradle.language.base.internal.compile.CompileSpec;
-import org.gradle.language.base.internal.compile.Compiler;
 import org.gradle.work.Incremental;
 import org.gradle.work.InputChanges;
 import org.gradle.work.NormalizeLineEndings;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
-import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Callable;
 
 /**
@@ -94,11 +86,13 @@ import java.util.concurrent.Callable;
  * @since 1.2
  */
 @CacheableTask
+@LazyTaskType(org.gradle.api.tasks.compile.v2.JavaCompile.class)
 public abstract class JavaCompile extends AbstractCompile implements HasCompileOptions {
 
-    private final FileCollection stableSources;
-    private final ModularitySpec modularity;
-    private File previousCompilationDataFile;
+    // The state is always in the lazy task. This object can be created without calling the constructor.
+    private transient org.gradle.api.tasks.compile.v2.JavaCompile lazyTask;
+    private transient CompileOptions options;
+    private transient FileCollection stableSources;
 
     /**
      * Creates a new {@code JavaCompile}.
@@ -107,21 +101,14 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
      */
     @SuppressWarnings("this-escape")
     public JavaCompile() {
-        ObjectFactory objectFactory = getObjectFactory();
-        this.stableSources = objectFactory.fileCollection().from((Callable<FileTree>) this::getSource);
-        this.modularity = objectFactory.newInstance(DefaultModularitySpec.class);
+        lazyTask();
+    }
 
-        JavaToolchainService javaToolchainService = getJavaToolchainService();
-        Provider<JavaCompiler> javaCompilerConvention = getProviderFactory()
-            .provider(() -> JavaCompileExecutableUtils.getExecutableOverrideToolchainSpec(this, getPropertyFactory()))
-            .flatMap(javaToolchainService::compilerFor)
-            .orElse(javaToolchainService.compilerFor(it -> {}));
-
-        getJavaCompiler().convention(javaCompilerConvention);
-        getJavaCompiler().finalizeValueOnRead();
-
-        getOptions().getIncrementalAfterFailure().convention(true);
-        CompilerForkUtils.doNotCacheIfForkingViaExecutable(getOptions(), getOutputs());
+    private org.gradle.api.tasks.compile.v2.JavaCompile lazyTask() {
+        if (lazyTask == null) {
+            lazyTask = TaskViews.viewAs(this, org.gradle.api.tasks.compile.v2.JavaCompile.class);
+        }
+        return lazyTask;
     }
 
     /**
@@ -131,7 +118,138 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
     @Internal("tracked via stableSources")
     @ToBeReplacedByLazyProperty
     public FileTree getSource() {
-        return super.getSource();
+        FileCollection source = EagerViews.get(lazyTask().getSource(), getObjectFactory());
+        return (source == null ? getObjectFactory().fileCollection() : source).getAsFileTree().matching(lazyTask().getPatterns());
+    }
+
+    @Override
+    public void setSource(FileTree source) {
+        setSource((Object) source);
+    }
+
+    @Override
+    public void setSource(Object source) {
+        lazyTask().getSource().setFrom(source);
+    }
+
+    @Override
+    public SourceTask source(@Nullable Object... sources) {
+        lazyTask().getSource().from(sources);
+        return this;
+    }
+
+    /**
+     * Returns a copy of the patterns.
+     */
+    @Override
+    @Internal
+    protected PatternFilterable getPatternSet() {
+        return lazyTask().getPatterns();
+    }
+
+    @Override
+    public SourceTask include(String... includes) {
+        lazyTask().include(includes);
+        return this;
+    }
+
+    @Override
+    public SourceTask include(Iterable<String> includes) {
+        lazyTask().getIncludes().addAll(includes);
+        return this;
+    }
+
+    @Override
+    public SourceTask include(Spec<FileTreeElement> includeSpec) {
+        lazyTask().include(includeSpec);
+        return this;
+    }
+
+    @Override
+    @SuppressWarnings("rawtypes")
+    public SourceTask include(Closure includeSpec) {
+        lazyTask().include(Specs.<FileTreeElement>convertClosureToSpec(includeSpec));
+        return this;
+    }
+
+    @Override
+    public SourceTask exclude(String... excludes) {
+        lazyTask().exclude(excludes);
+        return this;
+    }
+
+    @Override
+    public SourceTask exclude(Iterable<String> excludes) {
+        lazyTask().getExcludes().addAll(excludes);
+        return this;
+    }
+
+    @Override
+    public SourceTask exclude(Spec<FileTreeElement> excludeSpec) {
+        lazyTask().exclude(excludeSpec);
+        return this;
+    }
+
+    @Override
+    @SuppressWarnings("rawtypes")
+    public SourceTask exclude(Closure excludeSpec) {
+        lazyTask().exclude(Specs.<FileTreeElement>convertClosureToSpec(excludeSpec));
+        return this;
+    }
+
+    @Override
+    @Internal
+    @ToBeReplacedByLazyProperty
+    public Set<String> getIncludes() {
+        return EagerViews.get(lazyTask().getIncludes());
+    }
+
+    @Override
+    public SourceTask setIncludes(Iterable<String> includes) {
+        lazyTask().getIncludes().set(includes);
+        return this;
+    }
+
+    @Override
+    @Internal
+    @ToBeReplacedByLazyProperty
+    public Set<String> getExcludes() {
+        return EagerViews.get(lazyTask().getExcludes());
+    }
+
+    @Override
+    public SourceTask setExcludes(Iterable<String> excludes) {
+        lazyTask().getExcludes().set(excludes);
+        return this;
+    }
+
+    @Override
+    public DirectoryProperty getDestinationDirectory() {
+        return lazyTask().getDestinationDirectory();
+    }
+
+    @Override
+    @Input
+    @ToBeReplacedByLazyProperty
+    public String getSourceCompatibility() {
+        return lazyTask().getSourceCompatibility().getOrNull();
+    }
+
+    @Override
+    public void setSourceCompatibility(String sourceCompatibility) {
+        EagerViews.set(lazyTask().getSourceCompatibility(), sourceCompatibility);
+    }
+
+    @Override
+    @Input
+    @ToBeReplacedByLazyProperty
+    public String getTargetCompatibility() {
+        return lazyTask().getTargetCompatibility().getOrNull();
+    }
+
+    @Override
+    public void setTargetCompatibility(String targetCompatibility) {
+        EagerViews.set(lazyTask().getTargetCompatibility(), targetCompatibility);
     }
 
     /**
@@ -141,7 +259,9 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
      * @since 6.7
      */
     @Nested
-    public abstract Property<JavaCompiler> getJavaCompiler();
+    public Property<JavaCompiler> getJavaCompiler() {
+        return lazyTask().getJavaCompiler();
+    }
 
     /**
      * Compile the sources, taking into account the changes reported by inputs.
@@ -150,68 +270,29 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
      */
     @TaskAction
     protected void compile(InputChanges inputs) {
-        DefaultJavaCompileSpec spec = createSpec();
-        if (!getOptions().isIncremental()) {
-            performFullCompilation(spec);
-        } else {
-            performIncrementalCompilation(inputs, spec);
-        }
+        createWork().compile(inputs);
     }
 
-    private void performIncrementalCompilation(InputChanges inputs, DefaultJavaCompileSpec spec) {
-        boolean isUsingCliCompiler = isUsingCliCompiler(spec);
-        if (isUsingCliCompiler) {
-            spec.getCompileOptions().setSupportsIncrementalCompilationAfterFailure(false);
-        }
-        spec.getCompileOptions().setSupportsCompilerApi(!isUsingCliCompiler);
-        spec.getCompileOptions().setSupportsConstantAnalysis(!isUsingCliCompiler);
-        spec.getCompileOptions().setPreviousCompilationDataFile(getPreviousCompilationData());
-
-        Compiler<JavaCompileSpec> compiler = createCompiler();
-        compiler = makeIncremental(inputs, (CleaningJavaCompiler<JavaCompileSpec>) compiler, getStableSources());
-        performCompilation(spec, compiler);
+    @VisibleForTesting
+    DefaultJavaCompileSpec createSpec() {
+        return createWork().createSpec();
     }
 
-    private Compiler<JavaCompileSpec> makeIncremental(InputChanges inputs, CleaningJavaCompiler<JavaCompileSpec> compiler, FileCollection stableSources) {
-        FileTree sources = stableSources.getAsFileTree();
-        return getIncrementalCompilerFactory().makeIncremental(
-            compiler,
-            sources,
-            createRecompilationSpec(inputs, sources)
+    // Uses the getters of this type, because subclasses can override them
+    private JavaCompileWork createWork() {
+        return new JavaCompileWork(
+            this,
+            getServices(),
+            getStableSources(),
+            getClasspath(),
+            getSourceCompatibility(),
+            getTargetCompatibility(),
+            getDestinationDirectory(),
+            getJavaCompiler(),
+            getModularity(),
+            getOptions(),
+            getPreviousCompilationData()
         );
-    }
-
-    private JavaRecompilationSpecProvider createRecompilationSpec(InputChanges inputs, FileTree sources) {
-        return new JavaRecompilationSpecProvider(
-            getDeleter(),
-            getServices().get(FileOperations.class),
-            sources,
-            inputs.isIncremental(),
-            () -> inputs.getFileChanges(getStableSources()).iterator()
-        );
-    }
-
-    private boolean isUsingCliCompiler(DefaultJavaCompileSpec spec) {
-        return CommandLineJavaCompileSpec.class.isAssignableFrom(spec.getClass());
-    }
-
-    private void performFullCompilation(DefaultJavaCompileSpec spec) {
-        Compiler<JavaCompileSpec> compiler;
-        spec.setSourceFiles(getStableSources());
-        compiler = createCompiler();
-        performCompilation(spec, compiler);
-    }
-
-    CleaningJavaCompiler<JavaCompileSpec> createCompiler() {
-        Compiler<JavaCompileSpec> javaCompiler = createToolchainCompiler();
-        return new CleaningJavaCompiler<>(javaCompiler, getOutputs(), getDeleter());
-    }
-
-    private <T extends CompileSpec> Compiler<T> createToolchainCompiler() {
-        return spec -> {
-            DefaultToolchainJavaCompiler compiler = (DefaultToolchainJavaCompiler) getJavaCompiler().get();
-            return compiler.execute(spec);
-        };
     }
 
     /**
@@ -221,114 +302,13 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
      */
     @OutputFile
     protected File getPreviousCompilationData() {
-        if (previousCompilationDataFile == null) {
-            previousCompilationDataFile = new File(getTemporaryDirWithoutCreating(), "previous-compilation-data.bin");
-        }
-        return previousCompilationDataFile;
-    }
-
-    private void performCompilation(JavaCompileSpec spec, Compiler<JavaCompileSpec> compiler) {
-        WorkResult result = new CompileJavaBuildOperationReportingCompiler(this, compiler, getServices().get(BuildOperationRunner.class)).execute(spec);
-        setDidWork(result.getDidWork());
-    }
-
-    @VisibleForTesting
-    DefaultJavaCompileSpec createSpec() {
-        validateForkOptionsMatchToolchain();
-        List<File> sourcesRoots = CompilationSourceDirs.inferSourceRoots((FileTreeInternal) getStableSources().getAsFileTree());
-        JavaModuleDetector javaModuleDetector = getJavaModuleDetector();
-        boolean isModule = JavaModuleDetector.isModuleSource(getModularity().getInferModulePath().get(), sourcesRoots);
-        boolean isSourcepathUserDefined = getOptions().getSourcepath() != null && !getOptions().getSourcepath().isEmpty();
-
-        DefaultJavaCompileSpec spec = new DefaultJavaCompileSpecFactory(getOptions(), getToolchain()).create();
-
-        spec.setDestinationDir(getDestinationDirectory().getAsFile().get());
-        spec.setWorkingDir(getProjectLayout().getProjectDirectory().getAsFile());
-        spec.setTempDir(getTemporaryDir());
-        spec.setCompileClasspath(ImmutableList.copyOf(javaModuleDetector.inferClasspath(isModule, getClasspath())));
-        spec.setModulePath(ImmutableList.copyOf(javaModuleDetector.inferModulePath(isModule, getClasspath())));
-
-        if (isModule && !isSourcepathUserDefined) {
-            getOptions().setSourcepath(getProjectLayout().files(sourcesRoots));
-        }
-        spec.setAnnotationProcessorPath(getOptions().getAnnotationProcessorPath() == null ? ImmutableList.of() : ImmutableList.copyOf(getOptions().getAnnotationProcessorPath()));
-        configureCompileOptions(spec);
-        spec.setSourcesRoots(sourcesRoots);
-
-        if (!isToolchainCompatibleWithJava8()) {
-            spec.getCompileOptions().setHeaderOutputDirectory(null);
-        }
-        return spec;
-    }
-
-    private void validateForkOptionsMatchToolchain() {
-        if (!getOptions().isFork()) {
-            return;
-        }
-
-        JavaCompiler javaCompilerTool = getJavaCompiler().get();
-        File toolchainJavaHome = javaCompilerTool.getMetadata().getInstallationPath().getAsFile();
-
-        ForkOptions forkOptions = getOptions().getForkOptions();
-        @SuppressWarnings("deprecation")
-        File customJavaHome = forkOptions.getJavaHome();
-        if (customJavaHome != null) {
-            JavaExecutableUtils.validateMatchingFiles(
-                customJavaHome, "Toolchain from `javaHome` property on `ForkOptions`",
-                toolchainJavaHome, "toolchain from `javaCompiler` property"
-            );
-        }
-
-        String customExecutablePath = forkOptions.getExecutable();
-        if (customExecutablePath != null) {
-            // We do not match the custom executable against the compiler executable from the toolchain (javac),
-            // because the custom executable can be set to the path of another tool in the toolchain such as a launcher (java).
-            File customExecutableJavaHome = JavaExecutableUtils.resolveJavaHomeOfExecutable(customExecutablePath);
-            JavaExecutableUtils.validateMatchingFiles(
-                customExecutableJavaHome, "Toolchain from `executable` property on `ForkOptions`",
-                toolchainJavaHome, "toolchain from `javaCompiler` property"
-            );
-        }
-    }
-
-    private boolean isToolchainCompatibleWithJava8() {
-        return getToolchain().getLanguageVersion().canCompileOrRun(8);
+        // Do not create the temporary folder, since that causes problems.
+        return new File(getServices().get(TemporaryFileProvider.class).newTemporaryFile(getName()), "previous-compilation-data.bin");
     }
 
     @Input
     JavaVersion getJavaVersion() {
-        return JavaVersion.toVersion(getToolchain().getLanguageVersion().asInt());
-    }
-
-    private void configureCompileOptions(DefaultJavaCompileSpec spec) {
-        if (getOptions().getRelease().isPresent()) {
-            spec.setRelease(getOptions().getRelease().get());
-        } else {
-            String toolchainVersion = JavaVersion.toVersion(getToolchain().getLanguageVersion().asInt()).toString();
-            String sourceCompatibility = getSourceCompatibility();
-            // Compatibility can be null if no convention was configured, e.g. when JavaBasePlugin is not applied
-            if (sourceCompatibility == null) {
-                sourceCompatibility = toolchainVersion;
-            }
-
-            String targetCompatibility = getTargetCompatibility();
-            if (targetCompatibility == null) {
-                targetCompatibility = sourceCompatibility;
-            }
-
-            spec.setSourceCompatibility(sourceCompatibility);
-            spec.setTargetCompatibility(targetCompatibility);
-        }
-        spec.setCompileOptions(getOptions());
-    }
-
-    private JavaInstallationMetadata getToolchain() {
-        return getJavaCompiler().get().getMetadata();
-    }
-
-    private File getTemporaryDirWithoutCreating() {
-        // Do not create the temporary folder, since that causes problems.
-        return getServices().get(TemporaryFileProvider.class).newTemporaryFile(getName());
+        return JavaVersion.toVersion(getJavaCompiler().get().getMetadata().getLanguageVersion().asInt());
     }
 
     /**
@@ -338,7 +318,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
      */
     @Nested
     public ModularitySpec getModularity() {
-        return modularity;
+        return lazyTask().getModularity();
     }
 
     /**
@@ -348,14 +328,24 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
      */
     @Nested
     @Override
-    public abstract CompileOptions getOptions();
+    public CompileOptions getOptions() {
+        if (options == null) {
+            options = getObjectFactory().newInstance(CompileOptionsAdapter.class, lazyTask().getOptions());
+        }
+        return options;
+    }
 
     @Override
     @CompileClasspath
     @Incremental
     @ToBeReplacedByLazyProperty
     public FileCollection getClasspath() {
-        return super.getClasspath();
+        return EagerViews.get(lazyTask().getClasspath(), getObjectFactory());
+    }
+
+    @Override
+    public void setClasspath(FileCollection configuration) {
+        EagerViews.set(lazyTask().getClasspath(), configuration);
     }
 
     /**
@@ -369,6 +359,9 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
     protected FileCollection getStableSources() {
+        if (stableSources == null) {
+            stableSources = getObjectFactory().fileCollection().from((Callable<FileTree>) this::getSource);
+        }
         return stableSources;
     }
 
