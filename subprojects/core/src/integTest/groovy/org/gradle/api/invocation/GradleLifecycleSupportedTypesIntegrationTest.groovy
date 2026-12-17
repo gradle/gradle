@@ -24,6 +24,7 @@ import org.gradle.internal.event.ListenerManager
 import org.gradle.process.ExecOperations
 import org.gradle.tooling.provider.model.ToolingModelBuilderRegistry
 import org.slf4j.Logger
+import spock.lang.Issue
 
 import javax.inject.Inject
 import java.nio.charset.Charset
@@ -256,6 +257,83 @@ class GradleLifecycleSupportedTypesIntegrationTest extends AbstractIntegrationSp
         "MapProperty<String, String>" | "objects.mapProperty(String, String)" | "['abc': 'def']"     | ['abc': 'def']
         "MapProperty<String, String>" | "objects.mapProperty(String, String)" | "(Map) null"         | "null"
         "Property<$Level.name>"       | "objects.property($Level.name)"       | "${Level.name}.INFO" | "INFO"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36229")
+    def "lifecycle action can carry property set from #description"() {
+        given:
+        createDirs("a", "b")
+        file("value.txt").text = "from-file"
+        executer.withEnvironmentVars(SOME_VARIABLE: "from-env")
+        settingsFile """
+            interface SomeExtension {
+                Property<String> getValue()
+            }
+
+            def configureGradleLifecycle() {
+                def extension = extensions.create("someExtension", SomeExtension)
+                extension.value.set(${reference})
+                gradle.lifecycle.beforeProject { project ->
+                    println "\${project.path} value = " + extension.value.getOrNull()
+                }
+            }
+
+            configureGradleLifecycle()
+
+            include("a", "b")
+        """
+
+        when:
+        succeeds "help", "-Dsome.property=from-system-property"
+
+        then:
+        outputContains(": value = ${output}")
+        outputContains(":a value = ${output}")
+        outputContains(":b value = ${output}")
+
+        where:
+        description                     | reference                                                                  | output
+        "environment variable"          | "providers.environmentVariable('SOME_VARIABLE')"                           | "from-env"
+        "unset environment variable"    | "providers.environmentVariable('UNSET_VARIABLE').orElse('fallback')"       | "fallback"
+        "system property"               | "providers.systemProperty('some.property')"                                | "from-system-property"
+        "mapped system property"        | "providers.systemProperty('some.property').map { it.toUpperCase() }"       | "FROM-SYSTEM-PROPERTY"
+        "file contents"                 | "providers.fileContents(layout.rootDirectory.file('value.txt')).asText"    | "from-file"
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/36229")
+    def "value source carried by lifecycle action is obtained once for all projects"() {
+        given:
+        createDirs("a", "b")
+        settingsFile """
+            import org.gradle.api.provider.ValueSourceParameters
+
+            abstract class SomeValueSource implements ValueSource<String, ValueSourceParameters.None> {
+                String obtain() {
+                    println "obtaining value"
+                    "value"
+                }
+            }
+
+            def configureGradleLifecycle() {
+                def value = providers.of(SomeValueSource) {}
+                gradle.lifecycle.beforeProject { project ->
+                    println "\${project.path} value = " + value.get()
+                }
+            }
+
+            configureGradleLifecycle()
+
+            include("a", "b")
+        """
+
+        when:
+        succeeds "help"
+
+        then:
+        outputContains(": value = value")
+        outputContains(":a value = value")
+        outputContains(":b value = value")
+        output.count("obtaining value") == 1
     }
 
     private String integerArray() {
