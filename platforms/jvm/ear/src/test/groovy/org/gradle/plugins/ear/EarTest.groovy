@@ -137,9 +137,9 @@ class EarTest extends AbstractArchiveTaskTest {
         assert d.moduleTypeMappings.get()["my.jar"] == "java"
         assert d.moduleTypeMappings.get()["my.war"] == "web"
         assert d.securityRoles.get().size() == 2
-        assert d.securityRoles.get()[0].roleName == "admin"
-        assert d.securityRoles.get()[1].roleName == "superadmin"
-        assert d.securityRoles.get()[1].description == "Super Admin Role"
+        assert d.securityRoles.get()[0].roleName.get() == "admin"
+        assert d.securityRoles.get()[1].roleName.get() == "superadmin"
+        assert d.securityRoles.get()[1].description.get() == "Super Admin Role"
         assert d.transformer.actions.size() == 1
     }
 }
