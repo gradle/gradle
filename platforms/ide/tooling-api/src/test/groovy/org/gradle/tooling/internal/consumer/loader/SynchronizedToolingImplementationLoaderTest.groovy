@@ -40,7 +40,7 @@ public class SynchronizedToolingImplementationLoaderTest extends ConcurrentSpec 
         start {
             loader.create(distro, factory, _ as InternalBuildProgressListener, params, cancellationToken)
         }
-        async {
+        this.async {
             thread.blockUntil.busy
             loader.create(distro, factory, _ as InternalBuildProgressListener, params, cancellationToken)
         }

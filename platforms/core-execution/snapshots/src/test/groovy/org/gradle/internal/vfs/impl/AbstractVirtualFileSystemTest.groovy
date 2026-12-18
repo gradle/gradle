@@ -41,7 +41,7 @@ class AbstractVirtualFileSystemTest extends ConcurrentSpec implements TestSnapsh
                 return directory(location, [])
             }
         }
-        async {
+        this.async {
             thread.blockUntil.snapshottingStarted
             vfs.invalidate(['/my/location/new/something'])
             instant.invalidated
@@ -68,7 +68,7 @@ class AbstractVirtualFileSystemTest extends ConcurrentSpec implements TestSnapsh
                 return directory(location, [])
             }
         }
-        async {
+        this.async {
             thread.blockUntil.partialSnapshotsStored
             vfs.invalidate(["${location}/some".toString()])
             instant.invalidated
@@ -95,7 +95,7 @@ class AbstractVirtualFileSystemTest extends ConcurrentSpec implements TestSnapsh
                 return directory(location, [])
             }
         }
-        async {
+        this.async {
             thread.blockUntil.snapshottingStarted
             vfs.invalidateAll()
             instant.invalidated

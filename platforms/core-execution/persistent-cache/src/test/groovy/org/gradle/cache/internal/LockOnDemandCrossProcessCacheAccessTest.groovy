@@ -188,7 +188,7 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         Consumer contendedAction
 
         when:
-        async {
+        this.async {
             start {
                 cacheAccess.withFileLock {
                     instant.action1
@@ -295,7 +295,7 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         Consumer contendedAction
 
         when:
-        async {
+        this.async {
             start {
                 def release1 = cacheAccess.acquireFileLock()
                 thread.blockUntil.action2
@@ -333,7 +333,7 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         Consumer contendedAction
 
         when:
-        async {
+        this.async {
             start {
                 releaseAction = cacheAccess.acquireFileLock()
                 instant.action1
@@ -729,7 +729,7 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         def lock = Mock(FileLock)
 
         when:
-        async {
+        this.async {
             start {
                 cacheAccess.withFileLock {
                     instant.acquired
@@ -766,7 +766,7 @@ class LockOnDemandCrossProcessCacheAccessTest extends ConcurrentSpec {
         def lock = Mock(FileLock)
 
         when:
-        async {
+        this.async {
             start {
                 def release = cacheAccess.acquireFileLock()
                 instant.acquired

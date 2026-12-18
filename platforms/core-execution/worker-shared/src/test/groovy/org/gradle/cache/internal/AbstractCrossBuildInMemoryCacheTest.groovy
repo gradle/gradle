@@ -85,7 +85,7 @@ abstract class AbstractCrossBuildInMemoryCacheTest<K> extends ConcurrentSpec {
 
         when:
         def values = new CopyOnWriteArrayList()
-        async {
+        this.async {
             start {
                 values << cache.get("a", function)
             }

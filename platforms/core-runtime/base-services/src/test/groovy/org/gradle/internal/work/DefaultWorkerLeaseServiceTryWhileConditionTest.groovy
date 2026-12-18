@@ -74,7 +74,7 @@ class DefaultWorkerLeaseServiceTryWhileConditionTest extends AbstractWorkerLease
         def runCount = new AtomicInteger()
 
         when:
-        async {
+        this.async {
             start {
                 registry.tryWhileConditionToRunAsWorkerThread(
                     { runCount.incrementAndGet() } as Runnable,

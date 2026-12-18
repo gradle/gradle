@@ -28,7 +28,7 @@ class ProducerGuardTest extends ConcurrentSpec {
         def calls = new AtomicInteger()
 
         when:
-        async {
+        this.async {
             100.times {
                 start {
                     guard.guardByKey("foo", new Supplier() {
@@ -52,7 +52,7 @@ class ProducerGuardTest extends ConcurrentSpec {
         def concurrentCalls = new AtomicInteger()
 
         when:
-        async {
+        this.async {
             100.times {
                 start {
                     guard.guardByKey("foo", new Supplier() {

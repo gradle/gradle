@@ -40,7 +40,7 @@ class ExceptionProblemRegistryTest extends ConcurrentSpec {
         def exception = new RuntimeException("Boom")
 
         when:
-        async {
+        this.async {
             10.times {
                 start {
                     def problem = Mock(ProblemInternal)
@@ -60,7 +60,7 @@ class ExceptionProblemRegistryTest extends ConcurrentSpec {
         List<Exception> exceptions = (0..10).toList().collect { new RuntimeException("Boom $it") }
 
         when:
-        async {
+        this.async {
             10.times {i ->
                 start {
                     def exception = exceptions[i]
@@ -83,7 +83,7 @@ class ExceptionProblemRegistryTest extends ConcurrentSpec {
         def exception = new RuntimeException("Boom")
 
         when:
-        async {
+        this.async {
             10.times {
                 start {
                     barrier.await()

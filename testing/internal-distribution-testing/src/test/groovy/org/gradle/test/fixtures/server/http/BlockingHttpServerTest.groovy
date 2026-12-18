@@ -250,7 +250,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 succeeds("a")
                 instant.aDone
@@ -322,7 +322,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start { succeeds("a") }
             start { succeeds("b") }
             start { succeeds("c") }
@@ -339,7 +339,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start { succeeds("a") }
             start { succeeds("a") }
             start { succeeds("a") }
@@ -357,7 +357,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start { succeeds("a") }
             start { succeeds("a") }
             start { succeeds("a") }
@@ -376,7 +376,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 succeeds("a")
                 instant.aDone
@@ -405,7 +405,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start { succeeds("a") }
             start { succeeds("b") }
             handle.waitForAllPendingCalls()
@@ -428,7 +428,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start { succeeds("a") }
             start { succeeds("a") }
             handle.waitForAllPendingCalls()
@@ -451,7 +451,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 succeeds("a")
                 succeeds("b")
@@ -476,7 +476,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 succeeds("a")
                 succeeds("b")
@@ -502,7 +502,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 succeeds("a")
                 succeeds("b")
@@ -536,7 +536,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 succeeds("a")
                 instant.aDone
@@ -570,7 +570,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 succeeds("a")
             }
@@ -792,7 +792,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 succeeds("a")
                 // TODO - probably should fail
@@ -839,7 +839,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 requestFailure = fails("c")
             }
@@ -873,7 +873,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 try {
                     def connection = server.uri("a").toURL().openConnection()
@@ -921,7 +921,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 try {
                     def connection = server.uri("a").toURL().openConnection()
@@ -970,7 +970,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start { succeeds("a") }
             start { succeeds("b") }
         }
@@ -997,7 +997,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 requestFailure = fails("a")
             }
@@ -1029,7 +1029,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 requestFailure = fails("a")
             }
@@ -1069,7 +1069,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 failure1 = fails("a")
             }
@@ -1101,7 +1101,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 failure1 = fails("a")
             }
@@ -1141,7 +1141,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 failure1 = fails("a")
             }
@@ -1254,7 +1254,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 failure1 = fails("a")
             }
@@ -1289,7 +1289,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 // On Java 24, the URL connection will properly throw an IOException when trying to read the response (because of the fix for https://bugs.openjdk.org/browse/JDK-8335135)
                 // Expect it here, which will prevent noExceptionThrown() from triggering
@@ -1364,7 +1364,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.expectConcurrent(2, "a", "b", "c")
 
         when:
-        async {
+        this.async {
             start {
                 succeeds("c")
                 succeeds("a")
@@ -1390,7 +1390,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.expectConcurrent(2, "a", "b", "c")
 
         when:
-        async {
+        this.async {
             start {
                 failure1 = fails("a")
             }
@@ -1430,7 +1430,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.expectConcurrent(2, "a", "b", "c")
 
         when:
-        async {
+        this.async {
             start {
                 failure1 = fails("c")
             }
@@ -1466,7 +1466,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start { succeeds("c") }
             start { succeeds("d") }
             server.waitForRequests(2)
@@ -1488,7 +1488,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start {
                 failure1 = fails("a")
             }
@@ -1517,7 +1517,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start { succeeds("a") }
             start { succeeds("b") }
         }
@@ -1539,7 +1539,7 @@ class BlockingHttpServerTest extends ConcurrentSpec {
         server.start()
 
         when:
-        async {
+        this.async {
             start { succeeds("a") }
             start { succeeds("b") }
             server.waitForRequests(2)

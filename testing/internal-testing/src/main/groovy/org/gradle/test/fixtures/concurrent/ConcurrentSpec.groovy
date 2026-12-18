@@ -81,6 +81,8 @@ class ConcurrentSpec extends Specification {
 
     /**
      * Executes the given action and then blocks until all test threads have completed. The action may define instants for later querying outside the block.
+     *
+     * <p>Invoke as {@code this.async { ... }} so Groovy 6+ parses it as a method call rather than an {@code async} closure expression.
      */
     void async(long timeoutInSeconds = ASYNC_TIMEOUT_SECONDS, Runnable action) {
         Date timeout = new Date(System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(timeoutInSeconds))

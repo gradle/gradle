@@ -135,7 +135,7 @@ class DefaultActorFactorySpec extends ConcurrentSpec {
         start {
             proxy.doStuff('param')
         }
-        async {
+        this.async {
             thread.blockUntil.param1Start
             proxy.doStuff('param2')
         }

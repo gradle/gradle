@@ -191,7 +191,7 @@ class DefaultMemoryManagerTest extends ConcurrentSpec {
         memoryManager.addMemoryHolder(holder)
 
         when:
-        async {
+        this.async {
             start {
                 memoryManager.requestFreeMemory(MemoryAmount.ofGigaBytes(3).bytes)
             }
@@ -230,7 +230,7 @@ class DefaultMemoryManagerTest extends ConcurrentSpec {
         def memoryManager = newMemoryManager()
         def holders = new LinkedBlockingQueue<MemoryHolder>()
         when:
-        async {
+        this.async {
             10.times {
                 start {
                     def holder

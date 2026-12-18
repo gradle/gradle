@@ -52,7 +52,7 @@ class DefaultVisualStudioLocatorConcurrencyTest extends ConcurrentSpec {
         windowsRegistryLocator.getVisualStudioInstalls() >> []
 
         when:
-        async {
+        this.async {
             start { results << visualStudioLocator.locateComponent(null) }
             start { results << visualStudioLocator.locateComponent(null) }
             gate.awaitContention()

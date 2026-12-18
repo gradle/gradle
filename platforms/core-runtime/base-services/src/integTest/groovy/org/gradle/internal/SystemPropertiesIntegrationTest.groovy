@@ -33,7 +33,7 @@ class SystemPropertiesIntegrationTest extends ConcurrentSpec {
         System.setProperty(presetPropertyName, "original")
 
         when:
-        async {
+        this.async {
             threadCount.times { i ->
                 def nextValue = i.toString()
                 start {
@@ -68,7 +68,7 @@ class SystemPropertiesIntegrationTest extends ConcurrentSpec {
         def id = UUID.randomUUID().toString()
 
         when:
-        async {
+        this.async {
             threadCount.times { i ->
                 start {
                     SystemProperties.instance.withSystemProperty(id, "bar", {"baz"})
@@ -92,7 +92,7 @@ class SystemPropertiesIntegrationTest extends ConcurrentSpec {
         def id = UUID.randomUUID().toString()
 
         when:
-        async {
+        this.async {
             threadCount.times { i ->
                 start {
                     SystemProperties.instance.withSystemProperties((id): "bar", {"baz"})
