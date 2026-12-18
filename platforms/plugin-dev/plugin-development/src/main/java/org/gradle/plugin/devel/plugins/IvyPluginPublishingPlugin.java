@@ -89,7 +89,7 @@ abstract class IvyPluginPublishingPlugin implements Plugin<Project> {
     }
 
     private void createIvyMarkerPublication(final PluginDeclaration declaration, final IvyPublication mainPublication, PublicationContainer publications) {
-        String pluginId = declaration.getId();
+        String pluginId = declaration.getId().get();
         IvyPublicationInternal publication = (IvyPublicationInternal) publications.create(declaration.getName() + "PluginMarkerIvy", IvyPublication.class);
         publication.setAlias(true);
         publication.setOrganisation(pluginId);

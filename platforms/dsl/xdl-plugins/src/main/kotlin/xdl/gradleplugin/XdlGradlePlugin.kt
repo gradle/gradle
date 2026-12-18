@@ -121,10 +121,10 @@ class XdlGradlePlugin : Plugin<Project> {
         val gradlePlugin = target.extensions.getByType(GradlePluginDevelopmentExtension::class.java)
         for (registration in registrations.get()) {
             gradlePlugin.plugins.register(registration.pluginId) { declaration ->
-                declaration.id = registration.pluginId
-                declaration.implementationClass = registration.implementationClass
-                registration.displayName?.let { declaration.displayName = it }
-                registration.description?.let { declaration.description = it }
+                declaration.id.set(registration.pluginId)
+                declaration.implementationClass.set(registration.implementationClass)
+                registration.displayName?.let { declaration.displayName.set(it) }
+                registration.description?.let { declaration.description.set(it) }
                 if (registration.tags.isNotEmpty()) declaration.tags.set(registration.tags)
             }
         }
