@@ -63,7 +63,7 @@ abstract class MavenPluginPublishPlugin implements Plugin<Project> {
             @Override
             public void execute(PublishingExtension publishing) {
                 final GradlePluginDevelopmentExtension pluginDevelopment = project.getExtensions().getByType(GradlePluginDevelopmentExtension.class);
-                if (!pluginDevelopment.isAutomatedPublishing()) {
+                if (!pluginDevelopment.getAutomatedPublishing().get()) {
                     return;
                 }
                 SoftwareComponent mainComponent = project.getComponents().getByName("java");
