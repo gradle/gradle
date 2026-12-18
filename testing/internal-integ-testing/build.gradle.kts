@@ -157,3 +157,12 @@ dependencies {
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
 }
+
+dependencyAnalysis {
+    issues {
+        onDuplicateClassWarnings {
+            // kotlin-build-tools-impl bundles these jsr305 annotations
+            exclude("javax/annotation/Nonnull", "javax/annotation/Nullable")
+        }
+    }
+}
