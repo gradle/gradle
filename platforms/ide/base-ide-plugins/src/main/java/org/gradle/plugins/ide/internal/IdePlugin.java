@@ -233,7 +233,7 @@ public abstract class IdePlugin implements Plugin<Project> {
 
     protected boolean shouldDeprecateLifecycleTask() {
         return false;
-    };
+    }
 
     public boolean isRoot() {
         return project.getParent() == null;

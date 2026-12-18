@@ -428,14 +428,20 @@ public interface ResolutionStrategy {
      */
     enum SortOrder {
         /**
+         * Gradle provides artifacts in the default order.
+         *
          * @since 3.5
          */
         DEFAULT,
         /**
+         * Artifacts for a consuming component appear before artifacts for its dependencies.
+         *
          * @since 3.5
          */
         CONSUMER_FIRST,
         /**
+         * Artifacts for a consuming component appear after artifacts for its dependencies.
+         *
          * @since 3.5
          */
         DEPENDENCY_FIRST

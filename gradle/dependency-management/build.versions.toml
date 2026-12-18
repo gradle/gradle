@@ -2,7 +2,7 @@
 [versions]
 asciidoctor = "3.0.1"
 bytebuddy = "1.18.17"
-checkstyle = "13.8.0"
+checkstyle = "14.5.0"
 develocity = "4.6.2"
 flexmark = "0.64.8"
 groovy = "4.0.33"
@@ -66,7 +66,6 @@ nettyBom = { module = "io.netty:netty-bom", version = "4.1.141.Final" } # The As
 nullaway = { module = "com.uber.nullaway:nullaway", version = "0.14.4" }
 nullawayPlugin = { module = "net.ltgt.gradle:gradle-nullaway-plugin", version = "3.3.0" }
 objenesis = { group = "org.objenesis", name = "objenesis", version.ref = "objenesis" }
-plexusUtils = { module = "org.codehaus.plexus:plexus-utils", version = "3.6.4" } # CVE-2025-67030 on lower versions
 proguard = { module = "com.guardsquare:proguard-base", version = "7.10.0" }
 pomPropertiesPlugin = { module = "org.gradle.pom-properties:org.gradle.pom-properties.gradle.plugin", version = "0.2.0" }
 publishPlugin = { module = "com.gradle.publish:plugin-publish-plugin", version = "2.2.1" }
