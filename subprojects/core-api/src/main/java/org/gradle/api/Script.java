@@ -23,6 +23,7 @@ import org.gradle.api.file.FileTree;
 import org.gradle.api.initialization.dsl.ScriptHandler;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.LoggingManager;
+import org.gradle.api.plugins.ObjectConfigurationAction;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.resources.ResourceHandler;
 import org.gradle.api.tasks.WorkResult;
@@ -55,6 +56,19 @@ public interface Script {
      * @since 0.9
      */
     void apply(Closure closure);
+
+    /**
+     * <p>Configures the delegate object for this script using plugins or scripts.
+     *
+     * <p>The given action is used to configure an {@link ObjectConfigurationAction} which is
+     * then used to configure the delegate object.</p>
+     *
+     * @param action The action to configure the {@code ObjectConfigurationAction}.
+     * @see #apply(Closure)
+     * @since 9.10.0
+     */
+    @Incubating
+    void apply(Action<? super ObjectConfigurationAction> action);
 
     /**
      * <p>Configures the delegate object for this script using plugins or scripts.
@@ -94,6 +108,22 @@ public interface Script {
      * @since 0.9
      */
     void buildscript(Closure configureClosure);
+
+    /**
+     * Configures the classpath for this script.
+     *
+     * <p>The given action is executed against this script's {@link ScriptHandler}.
+     *
+     * <p>Note that the Groovy DSL only extracts a {@code buildscript} block that takes a closure literal and evaluates
+     * it before the rest of the script. When this method is called with an action, the action is executed in the
+     * normal flow of the script.
+     *
+     * @param configureAction the action to use to configure the script classpath.
+     * @see #buildscript(Closure)
+     * @since 9.10.0
+     */
+    @Incubating
+    void buildscript(Action<? super ScriptHandler> configureAction);
 
     /**
      * <p>Resolves a file path relative to the directory containing this script. This works as described for {@link
@@ -149,6 +179,20 @@ public interface Script {
      * @since 0.9
      */
     ConfigurableFileCollection files(Object paths, Closure configureClosure);
+
+    /**
+     * <p>Creates a new {@code ConfigurableFileCollection} using the given paths. The file collection is configured
+     * using the given action. This method works as described for {@link Project#files(Object, Action)}.
+     * Relative paths are resolved relative to the directory containing this script.</p>
+     *
+     * @param paths The contents of the file collection. Evaluated as per {@link #files(Object...)}.
+     * @param configureAction The action to use to configure the file collection.
+     * @return the configured file collection. Never returns null.
+     * @see #files(Object, Closure)
+     * @since 9.10.0
+     */
+    @Incubating
+    ConfigurableFileCollection files(Object paths, Action<? super ConfigurableFileCollection> configureAction);
 
     /**
      * <p>Returns the relative path from the directory containing this script to the given path. The given path object
@@ -211,6 +255,23 @@ public interface Script {
      * @since 1.0
      */
     ConfigurableFileTree fileTree(Object baseDir, Closure configureClosure);
+
+    /**
+     * <p>Creates a new {@code ConfigurableFileTree} using the given base directory. The given baseDir path is evaluated
+     * as per {@link #file(Object)}. The action will be used to configure the new file tree.</p>
+     *
+     * <p>The returned file tree is lazy, so that it scans for files only when the contents of the file tree are
+     * queried. The file tree is also live, so that it scans for files each time the contents of the file tree are
+     * queried.</p>
+     *
+     * @param baseDir The base directory of the file tree. Evaluated as per {@link #file(Object)}.
+     * @param configureAction Action to configure the {@code ConfigurableFileTree} object.
+     * @return the configured file tree. Never returns null.
+     * @see #fileTree(Object, Closure)
+     * @since 9.10.0
+     */
+    @Incubating
+    ConfigurableFileTree fileTree(Object baseDir, Action<? super ConfigurableFileTree> configureAction);
 
     /**
      * <p>Creates a new {@code FileTree} which contains the contents of the given ZIP file. The given zipPath path is
@@ -296,6 +357,18 @@ public interface Script {
     WorkResult copy(Closure closure);
 
     /**
+     * Copies the specified files. The given action is used to configure a {@link CopySpec}, which is then used to
+     * copy the files.
+     *
+     * @param action Action to configure the CopySpec
+     * @return {@link WorkResult} that can be used to check if the copy did any work.
+     * @see #copy(Closure)
+     * @since 9.10.0
+     */
+    @Incubating
+    WorkResult copy(Action<? super CopySpec> action);
+
+    /**
      * Creates a {@link org.gradle.api.file.CopySpec} which can later be used to copy files or create an archive. The
      * given closure is used to configure the {@link org.gradle.api.file.CopySpec} before it is returned by this
      * method.
@@ -305,6 +378,18 @@ public interface Script {
      * @since 0.9
      */
     CopySpec copySpec(Closure closure);
+
+    /**
+     * Creates a {@link CopySpec} which can later be used to copy files or create an archive. The given action is used
+     * to configure the {@link CopySpec} before it is returned by this method.
+     *
+     * @param action Action to configure the CopySpec
+     * @return The CopySpec
+     * @see #copySpec(Closure)
+     * @since 9.10.0
+     */
+    @Incubating
+    CopySpec copySpec(Action<? super CopySpec> action);
 
     /**
      * Creates a directory and returns a file pointing to it.
