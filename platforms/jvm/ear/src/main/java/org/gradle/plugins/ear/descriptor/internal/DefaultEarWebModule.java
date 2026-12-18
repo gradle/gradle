@@ -44,10 +44,11 @@ public class DefaultEarWebModule extends DefaultEarModule implements EarWebModul
     @Override
     public Node toXmlNode(Node parentModule, Object name) {
         Node web = new Node(parentModule, name);
-        new Node(web, nodeNameFor("web-uri", name), getPath());
+        new Node(web, nodeNameFor("web-uri", name), getPath().getOrNull());
         new Node(web, nodeNameFor("context-root", name), contextRoot);
-        if (StringUtils.isNotEmpty(getAltDeployDescriptor())) {
-            return new Node(parentModule, nodeNameFor("alt-dd", name), getAltDeployDescriptor());
+        String altDeployDescriptor = getAltDeployDescriptor().getOrNull();
+        if (StringUtils.isNotEmpty(altDeployDescriptor)) {
+            return new Node(parentModule, nodeNameFor("alt-dd", name), altDeployDescriptor);
         }
         return null;
     }

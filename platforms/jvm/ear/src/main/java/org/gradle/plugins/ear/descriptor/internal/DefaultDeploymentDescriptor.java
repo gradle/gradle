@@ -203,7 +203,7 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
     @Override
     public DefaultDeploymentDescriptor module(EarModule module, String type) {
         modules.add(module);
-        putModuleType(module.getPath(), type);
+        putModuleType(module.getPath().getOrNull(), type);
         return this;
     }
 
@@ -336,14 +336,14 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
                                 String contextRoot = childNodeText(moduleNode, "context-root");
                                 module = new DefaultEarWebModule(webUri, contextRoot);
                                 modules.add(module);
-                                putModuleType(module.getPath(), "web");
+                                putModuleType(module.getPath().getOrNull(), "web");
                             } else if (moduleNodeLocalName.equals("alt-dd")) {
                                 assert module != null;
                                 module.setAltDeployDescriptor(moduleNode.text());
                             } else {
                                 module = new DefaultEarModule(moduleNode.text());
                                 modules.add(module);
-                                putModuleType(module.getPath(), moduleNodeLocalName);
+                                putModuleType(module.getPath().getOrNull(), moduleNodeLocalName);
                             }
                         }
 
@@ -457,7 +457,7 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
     }
 
     private Object moduleNameFor(EarModule module) {
-        String name = moduleTypeMappings.get().get(module.getPath());
+        String name = moduleTypeMappings.get().get(module.getPath().getOrNull());
         if (name == null) {
             if (module instanceof EarWebModule) {
                 name = "web";
