@@ -275,6 +275,14 @@ The entry is shown as a tab on the page of each test:
 
 See the [Writing custom entries for the HTML test report](userguide/test_reporting_api.html#sec:custom_test_report_entries) section in the Gradle User Manual for more details.
 
+#### Built-in test retry
+
+<!-- TODO: placeholder, replace with the final text for built-in test retry -->
+
+The `Test` task can now [retry failed tests](userguide/java_testing.html#sec:test_retry) without the `org.gradle.test-retry` plugin.
+
+See the [Retrying failed tests](userguide/java_testing.html#sec:test_retry) section in the Gradle User Manual for more details.
+
 ### CLI, logging, and problem reporting
 Gradle provides an intuitive [command-line interface](userguide/command_line_interface.html), detailed [logs](userguide/logging.html), and a structured [problems report](userguide/reporting_problems.html#sec:generated_html_report) that helps developers quickly identify and resolve build issues.
 

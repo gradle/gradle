@@ -19,6 +19,7 @@ package org.gradle.api.internal.tasks.testing.worker
 
 
 import org.gradle.api.internal.tasks.testing.TestDefinition
+import org.gradle.api.internal.tasks.testing.retry.TestRetryClassCriteria
 import org.gradle.api.internal.tasks.testing.TestDefinitionProcessor
 import org.gradle.api.internal.tasks.testing.TestResultProcessor
 import org.gradle.api.internal.tasks.testing.WorkerTestDefinitionProcessorFactory
@@ -39,7 +40,7 @@ class TestWorkerTest extends ConcurrentSpec {
     def processor = Mock(TestDefinitionProcessor)
     def test = Mock(TestDefinition)
     def resultProcessor = Mock(TestResultProcessor)
-    def worker = new TestWorker(factory)
+    def worker = new TestWorker(factory, TestRetryClassCriteria.none())
     def serviceRegistry = new DefaultServiceRegistry().add(Clock, Time.clock())
 
     def setup() {
@@ -60,7 +61,7 @@ class TestWorkerTest extends ConcurrentSpec {
         System.properties['org.gradle.test.worker'] == '<worker-id>'
 
         and:
-        1 * factory.create(_, _, _) >> processor
+        1 * factory.create(_, _, _, _) >> processor
         1 * connection.addOutgoing(TestResultProcessor) >> resultProcessor
         1 * connection.addIncoming(RemoteTestDefinitionProcessor, worker)
         1 * connection.useParameterSerializers(_)

@@ -124,6 +124,10 @@
                 <td>dryRun</td>
                 <td/>
             </tr>
+            <tr>
+                <td>retry</td>
+                <td>Failed tests are not retried</td>
+            </tr>
         </table>
     </section>
     <section>
@@ -175,6 +179,9 @@
             </tr>
             <tr>
                 <td>debugOptions</td>
+            </tr>
+            <tr>
+                <td>retry</td>
             </tr>
         </table>
     </section>
