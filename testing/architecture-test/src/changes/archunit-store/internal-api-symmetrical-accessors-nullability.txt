@@ -1,3 +1,4 @@
+Accessors for org.gradle.api.internal.artifacts.repositories.DefaultUrlArtifactRepository.url don't use symmetrical @Nullable
 Accessors for org.gradle.api.internal.provider.sources.process.DelegatingJavaExecSpec.defaultCharacterEncoding don't use symmetrical @Nullable
 Accessors for org.gradle.api.internal.provider.sources.process.DelegatingJavaExecSpec.maxHeapSize don't use symmetrical @Nullable
 Accessors for org.gradle.api.internal.provider.sources.process.DelegatingJavaExecSpec.minHeapSize don't use symmetrical @Nullable

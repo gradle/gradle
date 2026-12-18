@@ -212,7 +212,7 @@ public class DefaultBaseRepositoryFactory implements BaseRepositoryFactory {
 
         @Override
         public String transform(MavenArtifactRepository repository) {
-            URI url = repository.getUrl();
+            URI url = repository.getUrl().getOrNull();
             if (url == null || defaultUrl.equals(url.toString())) {
                 return repository.getName();
             }

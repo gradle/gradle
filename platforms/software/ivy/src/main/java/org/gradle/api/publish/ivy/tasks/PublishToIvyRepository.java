@@ -170,7 +170,7 @@ public abstract class PublishToIvyRepository extends DefaultTask {
         PublishSpec spec = this.spec.get();
         IvyNormalizedPublication publication = spec.publication;
         IvyArtifactRepository repository = spec.repository.get(getServices());
-        getDuplicatePublicationTracker().checkCanPublish(publication, repository.getUrl(), repository.getName());
+        getDuplicatePublicationTracker().checkCanPublish(publication, repository.getUrl().getOrNull(), repository.getName());
         doPublish(publication, repository);
     }
 
@@ -241,8 +241,8 @@ public abstract class PublishToIvyRepository extends DefaultTask {
             private Object writeReplace() {
                 return new DefaultRepositorySpec(
                     repository.getName(),
-                    repository.getUrl(),
-                    repository.isAllowInsecureProtocol(),
+                    repository.getUrl().getOrNull(),
+                    repository.getAllowInsecureProtocol().get(),
                     credentialsSpec(),
                     repository.getRepositoryLayout(),
                     repository.additionalArtifactPatterns(),

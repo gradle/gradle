@@ -101,7 +101,7 @@ public abstract class PublishToMavenRepository extends AbstractPublishToMaven {
         PublishSpec spec = this.spec.get();
         MavenNormalizedPublication publication = spec.publication;
         MavenArtifactRepository repository = spec.repository.get(getServices());
-        getDuplicatePublicationTracker().checkCanPublish(publication, repository.getUrl(), repository.getName());
+        getDuplicatePublicationTracker().checkCanPublish(publication, repository.getUrl().getOrNull(), repository.getName());
         doPublish(publication, repository);
     }
 
@@ -173,7 +173,7 @@ public abstract class PublishToMavenRepository extends AbstractPublishToMaven {
 
             private Object writeReplace() {
                 CredentialsSpec credentialsSpec = repository.getConfiguredCredentials().map(it -> CredentialsSpec.of(repository.getName(), it)).getOrNull();
-                return new DefaultRepositorySpec(repository.getName(), repository.getUrl(), repository.isAllowInsecureProtocol(), credentialsSpec, repository.getConfiguredAuthentication());
+                return new DefaultRepositorySpec(repository.getName(), repository.getUrl().getOrNull(), repository.getAllowInsecureProtocol().get(), credentialsSpec, repository.getConfiguredAuthentication());
             }
         }
 

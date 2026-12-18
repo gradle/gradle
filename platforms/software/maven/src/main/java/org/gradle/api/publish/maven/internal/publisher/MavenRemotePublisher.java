@@ -56,7 +56,7 @@ public class MavenRemotePublisher extends AbstractMavenPublisher {
     @Override
     public void publish(MavenNormalizedPublication publication, @Nullable MavenArtifactRepository artifactRepository) {
         assert artifactRepository != null;
-        URI repositoryUrl = artifactRepository.getUrl();
+        URI repositoryUrl = artifactRepository.getUrl().getOrNull();
         LOGGER.info("Publishing to repository '{}' ({})", artifactRepository.getName(), UriDisplay.maskUserInfo(repositoryUrl));
 
         String protocol = repositoryUrl.getScheme().toLowerCase(Locale.ROOT);
