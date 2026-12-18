@@ -16,40 +16,24 @@
 
 package org.gradle.kotlin.dsl.integration
 
-import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
+import org.gradle.util.GradleVersion
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.MatcherAssert.assertThat
+import org.junit.Before
 import org.junit.Test
 
 
 /**
- * Verifies that resolving a `val ... by project` delegated property from the parent project
- * adds the Kotlin delegation caller context to the parent-project lookup deprecation. The
- * deprecation action stays stable; the caller detail is surfaced in the context.
+ * Verifies that a `val ... by project` delegated property in a child project
+ * resolves from the child project only.
  *
  * @see org.gradle.kotlin.dsl.PropertyDelegate
  */
 class KotlinDslParentProjectPropertyLookupIntegrationTest : AbstractKotlinIntegrationTest() {
 
-    private
-    val commonUpgradePart =
-        "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#"
-
-    private
-    fun expectParentLookupDeprecation(propertyName: String) {
-        executer.expectDocumentedDeprecationWarning(
-            "Implicit lookup of properties in parent projects has been deprecated. " +
-                "This will fail with an error in Gradle 10. " +
-                "Property '$propertyName' was not declared in project ':a' and was resolved from root project 'root'. " +
-                "This lookup was initiated by 'val ... by project'. " +
-                "${commonUpgradePart}deprecated_implicit_lookup_in_parent_projects"
-        )
-    }
-
-    @Test
-    @UnsupportedWithIsolatedProjects(because = "Under Isolated Projects, parent-project lookup is disabled entirely; no deprecation fires")
-    fun `val by project resolved from parent is deprecated with the Kotlin delegation caller context`() {
+    @Before
+    fun setUpProjects() {
         withSettings(
             """
             rootProject.name = "root"
@@ -58,43 +42,57 @@ class KotlinDslParentProjectPropertyLookupIntegrationTest : AbstractKotlinIntegr
         )
         withBuildScript(
             """
-            extra["foo"] = "fromRoot"
-            extra["bar"] = "alsoFromRoot"
+            extra["foo"] = "from-root"
             """
         )
+    }
+
+    @Test
+    fun `nullable val by project yields null for a property declared only in the parent`() {
+        withFile(
+            "a/build.gradle.kts",
+            """
+            @file:Suppress("DEPRECATION")
+
+            val foo: String? by project
+
+            println("foo=" + foo)
+            """
+        )
+        expectDelegateSyntaxDeprecation("Type? by project", "project.findProperty(name)")
+
+        val result = build("help")
+
+        assertThat(result.output, containsString("foo=null"))
+    }
+
+    @Test
+    fun `non-null val by project fails for a property declared only in the parent`() {
         withFile(
             "a/build.gradle.kts",
             """
             @file:Suppress("DEPRECATION")
 
             val foo: String by project
-            val bar: String? by project
 
             println("foo=" + foo)
-            println("bar=" + bar)
             """
         )
+        expectDelegateSyntaxDeprecation("Type by project", "project.property(name)")
 
-        // The `by project` syntax itself is independently deprecated.
+        val failure = buildAndFail("help")
+
+        failure.assertHasErrorOutput("Cannot get non-null property 'foo' on project ':a' as it does not exist")
+    }
+
+    private
+    fun expectDelegateSyntaxDeprecation(syntax: String, replacement: String) {
         executer.expectDocumentedDeprecationWarning(
-            "The 'val name: Type by project' property delegate syntax has been deprecated. " +
+            "The 'val name: $syntax' property delegate syntax has been deprecated. " +
                 "This is scheduled to be removed in Gradle 10. " +
-                "Use 'val property = project.property(name)' instead. " +
-                "${commonUpgradePart}kotlin_dsl_delegated_properties"
+                "Use 'val property = $replacement' instead. " +
+                "Consult the upgrading guide for further information: " +
+                "https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#kotlin_dsl_delegated_properties"
         )
-        executer.expectDocumentedDeprecationWarning(
-            "The 'val name: Type? by project' property delegate syntax has been deprecated. " +
-                "This is scheduled to be removed in Gradle 10. " +
-                "Use 'val property = project.findProperty(name)' instead. " +
-                "${commonUpgradePart}kotlin_dsl_delegated_properties"
-        )
-        // The parent walk is annotated with the Kotlin-delegation caller context.
-        expectParentLookupDeprecation("foo")
-        expectParentLookupDeprecation("bar")
-
-        val result = build("help")
-
-        assertThat(result.output, containsString("foo=fromRoot"))
-        assertThat(result.output, containsString("bar=alsoFromRoot"))
     }
 }

@@ -35,7 +35,7 @@ import java.util.Map;
  * {@code Project} property. A value added explicitly with {@link #set(String, Object)} takes precedence over a Gradle
  * property with the same name. Accessing the extra properties extension only searches this map; unlike
  * {@link org.gradle.api.Project#findProperty(String)}, it does not search the project's own properties, extensions,
- * tasks, or ancestor projects.
+ * or tasks.
  * See the <a href="https://docs.gradle.org/current/userguide/build_environment.html#sec:project_properties">
  * project properties documentation</a> for the precedence of Gradle property sources.
  *
