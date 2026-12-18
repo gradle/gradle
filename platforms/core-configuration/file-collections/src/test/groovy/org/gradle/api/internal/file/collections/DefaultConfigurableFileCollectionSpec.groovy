@@ -27,6 +27,7 @@ import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.api.internal.file.UnsetAwareFileCollection
 import org.gradle.api.internal.provider.PropertyHost
+import org.gradle.api.internal.provider.views.ConfigurableFileCollectionListView
 import org.gradle.api.internal.tasks.DefaultTaskDependencyFactory
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext
 import org.gradle.api.internal.tasks.TaskResolver
@@ -510,6 +511,50 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
         collection.from("src")
         then:
         UnsetAwareFileCollection.orNullIfUnset(collection).is(collection)
+    }
+
+    def "list view of the collection reads the files and writes through"() {
+        given:
+        def resolver = Stub(FileResolver)
+        _ * resolver.resolve(_) >> { File f -> f }
+        def collection = new DefaultConfigurableFileCollection("<display>", resolver, taskDependencyFactory, patternSetFactory, host)
+        def a = new File("a")
+        def b = new File("b")
+        def c = new File("c")
+        List<File> view = new ConfigurableFileCollectionListView(collection)
+
+        expect:
+        view.empty
+
+        when:
+        view.add(a)
+        view.addAll([b, c])
+        then:
+        view == [a, b, c]
+        collection.files as List == [a, b, c]
+
+        when:
+        view.remove(b)
+        view.set(0, c)
+        view.add(0, b)
+        then:
+        collection.files as List == [b, c]
+
+        when:
+        collection.from(a)
+        then:
+        view == [b, c, a]
+
+        when:
+        collection.setFrom(view)
+        then:
+        collection.files as List == [b, c, a]
+
+        when:
+        view.clear()
+        then:
+        collection.files.empty
+        collection.explicit
     }
 
     def "elements provider tracks changes to content"() {

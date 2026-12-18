@@ -34,6 +34,7 @@ import org.gradle.api.internal.provider.HasConfigurableValueInternal;
 import org.gradle.api.internal.provider.PropertyHost;
 import org.gradle.api.internal.provider.ValueState;
 import org.gradle.api.internal.provider.ValueSupplier;
+import org.gradle.api.internal.provider.views.PropertyView;
 import org.gradle.api.internal.provider.support.LazyGroovySupport;
 import org.gradle.api.internal.tasks.DefaultTaskDependency;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
@@ -268,6 +269,11 @@ public class DefaultConfigurableFileCollection extends CompositeFileCollection i
     @Override
     public void setFrom(Iterable<?> path) {
         assertMutable();
+        if (path instanceof PropertyView && ((PropertyView) path).isViewOf(this)) {
+            // A plugin compiled against the eager API does `v = getX(); v.add(f); setX(v)`.
+            // The view already wrote through, and storing it would make the collection read itself.
+            return;
+        }
         setExplicitCollector(newExplicitValue(path));
     }
 
