@@ -99,7 +99,9 @@ class IncrementalConfiguration(
             entryFile.delete()
             return
         }
+        // Nodes of the root build's graph can belong to projects of included builds, such as the artifacts they produce
         val ownerProjects = index.nodes.mapNotNullTo(LinkedHashSet()) { it.ownerProject }
+            .filterTo(LinkedHashSet()) { rootBuild.projects.findProject(Path.path(it)) != null }
         val allProjects = rootBuild.projects.allProjects
         val facts = factsOf(observedProjects.targets())
         val metadataStart = System.nanoTime()

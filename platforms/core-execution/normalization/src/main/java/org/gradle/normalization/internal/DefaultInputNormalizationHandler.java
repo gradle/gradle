@@ -63,5 +63,10 @@ public class DefaultInputNormalizationHandler implements InputNormalizationHandl
         public RuntimeClasspathNormalizationInternal.CachedState getRuntimeClasspathState() {
             return runtimeClasspathState;
         }
+
+        @Override
+        public String toString() {
+            return "runtimeClasspath(" + runtimeClasspathState + ")";
+        }
     }
 }

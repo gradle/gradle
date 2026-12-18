@@ -859,6 +859,55 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         assertSameTasksAsRecreated(":c:consume")
     }
 
+    def "updates a project with custom input normalization and falls back when the normalization changes"() {
+        producers()
+        file("a/build.gradle") << """
+            normalization { runtimeClasspath { ignore('build-receipt.properties'); properties { ignoreProperty('time'); ignoreProperty('zone') } } }
+        """
+
+        when:
+        runIncremental(":c:consume")
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental(":c:consume")
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated(":c:consume")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("ignoreProperty('time'); ignoreProperty('zone')", "ignoreProperty('time, zone')")
+        runIncremental(":c:consume")
+
+        then:
+        notPossible("the build directory or input normalization of project ':a' has changed")
+        assertSameTasksAsRecreated(":c:consume")
+    }
+
+    def "falls back when an edited project uses a library of an included build which also builds its plugin"() {
+        settingsFile.text = "pluginManagement { includeBuild('logic') }\n" + settingsFile.text + "\nincludeBuild('logic')\n"
+        settingsFile "logic/settings.gradle", "rootProject.name = 'logic'"
+        buildFile "logic/build.gradle", """
+            plugins { id 'groovy-gradle-plugin' }
+            group = 'org.test'
+        """
+        groovyFile "logic/src/main/groovy/logic.plugin.gradle", "println('applying logic')"
+        groovyFile "logic/src/main/groovy/org/test/Lib.groovy", "package org.test; class Lib {}"
+        buildFile "a/build.gradle", """
+            plugins { id 'logic.plugin'; id 'java-library' }
+            dependencies { implementation 'org.test:logic' }
+        """
+
+        when:
+        runIncremental(":a:compileJava")
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental(":a:compileJava")
+
+        then:
+        // The walk order inside the included build is not fixed
+        result.output =~ /Incremental configuration: not possible because task ':logic:\w+' of another project would be scheduled/
+        assertSameTasksAsRecreated(":a:compileJava")
+    }
+
     def "falls back when the classes a parent project exports to its children change"() {
         ["1", "2"].each { v ->
             def src = file("lib$v/src/lib/Lib.java")

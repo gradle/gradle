@@ -31,7 +31,6 @@ import org.gradle.internal.classloader.ClasspathHasher
 import org.gradle.internal.extensions.core.serviceOf
 import org.gradle.internal.flow.services.BuildFlowScope
 import org.gradle.util.Path
-import java.util.UUID
 
 
 /**
@@ -118,10 +117,10 @@ class BuildRecords(private val rootBuild: BuildState) {
 
     fun checkBuildScopedRecord(stored: BuildScopedRecord): String? {
         val current = buildScopedRecord()
-        // AGP names its listener service with an id per daemon, so the first edit after a daemon restart falls back here.
+        // AGP and KGP (BuildFusService) name their listener services with an id per daemon, so the first edit after a daemon restart falls back here.
         // Matching names without the id would reuse a listener that the stored work does not know.
-        if (!stored.buildEventListeners.containsAll(current.buildEventListeners)) {
-            return "a build event listener was registered"
+        (current.buildEventListeners - stored.buildEventListeners.toSet()).firstOrNull()?.let {
+            return "a build event listener was registered: $it"
         }
         val storedFlowActions = stored.flowActions.groupingBy { it }.eachCount()
         val currentFlowActions = current.flowActions.groupingBy { it }.eachCount()
@@ -147,7 +146,7 @@ class BuildRecords(private val rootBuild: BuildState) {
      */
     fun recordOf(project: ProjectState): String =
         project.fromMutableState { model ->
-            val normalization = if (model.normalization.computeCachedState() == null) "default" else "custom ${UUID.randomUUID()}"
+            val normalization = model.normalization.computeCachedState()?.let { "custom $it" } ?: "default"
             "buildDir=${model.layout.buildDirectory.asFile.get().path} normalization=$normalization"
         }
 }

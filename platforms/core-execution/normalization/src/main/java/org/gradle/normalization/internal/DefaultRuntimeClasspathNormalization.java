@@ -35,8 +35,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 public class DefaultRuntimeClasspathNormalization implements RuntimeClasspathNormalizationInternal {
     private final MetaInfNormalization metaInfNormalization = new RuntimeMetaInfNormalization();
@@ -221,6 +223,25 @@ public class DefaultRuntimeClasspathNormalization implements RuntimeClasspathNor
 
         boolean isTrivial() {
             return resourceFilterState.isEmpty() && manifestAttributesFilterState.isEmpty() && propertiesFileFiltersState.values().stream().allMatch(Set::isEmpty);
+        }
+
+        /**
+         * Two states have the same description exactly when they are equal, whatever the order of the ignores.
+         */
+        @Override
+        public String toString() {
+            String properties = new TreeMap<>(propertiesFileFiltersState).entrySet().stream()
+                .map(entry -> quote(entry.getKey()) + "=" + describe(entry.getValue()))
+                .collect(Collectors.joining(", ", "{", "}"));
+            return "resources=" + describe(resourceFilterState) + " manifestAttributes=" + describe(manifestAttributesFilterState) + " properties=" + properties;
+        }
+
+        private static String describe(Set<String> ignores) {
+            return ignores.stream().sorted().map(DefaultCachedState::quote).collect(Collectors.joining(", ", "[", "]"));
+        }
+
+        private static String quote(String value) {
+            return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'";
         }
     }
 }
