@@ -20,6 +20,7 @@ Accessors for org.gradle.api.tasks.compile.DebugOptions.debugLevel don't use sym
 Accessors for org.gradle.api.tasks.compile.ForkOptions.executable don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.ForkOptions.javaHome don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.ForkOptions.tempDir don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.compile.GroovyCompileOptions.optimizationOptions don't use symmetrical @Nullable
 Accessors for org.gradle.caching.http.HttpBuildCache.url don't use symmetrical @Nullable
 Accessors for org.gradle.external.javadoc.MinimalJavadocOptions.destinationDirectory don't use symmetrical @Nullable
 Accessors for org.gradle.ide.visualstudio.tasks.GenerateFiltersFileTask.inputFile don't use symmetrical @Nullable
