@@ -102,7 +102,7 @@ class DefaultCommandLineActionFactoryTest extends Specification {
     }
 
     def "delegates to each action factory to configure the command-line parser and create the action"() {
-        def rawAction = Mock(Action<? super ExecutionListener>)
+        def rawAction = Mock(Action)
 
         when:
         def commandLineExecution = factory.convert(["--some-option"])

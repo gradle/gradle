@@ -344,7 +344,7 @@ Some thing.''')
     def "can append wildcard type name"() {
         when:
         formatter.node("thing ")
-        formatter.appendType(Thing.genericInterfaces[1])
+        formatter.appendType(Thing.getDeclaredMethod("map").genericReturnType)
 
         then:
         formatter.toString() == toPlatformLineSeparators("thing Map<TreeFormatterTest.Thing.Nested, ? extends java.util.function.Consumer<? super T>>")
@@ -489,7 +489,9 @@ Some thing.''')
         e.message == 'Cannot append text as there is no current node.'
     }
 
-    interface Thing<T> extends List<Nested>, Map<Nested, ? extends Consumer<? super T>> {
+    interface Thing<T> extends List<Nested> {
+        Map<Nested, ? extends Consumer<? super T>> map()
+
         interface Nested {
             class Inner {}
         }
