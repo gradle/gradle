@@ -253,11 +253,11 @@ abstract class ToolingApiSpecification extends Specification implements CommonTe
         }
     }
 
-    def <T> T loadToolingModel(Class<T> modelClass, @DelegatesTo(ModelBuilder<T>) Closure cl = {}) {
+    def <T> T loadToolingModel(Class<T> modelClass, @DelegatesTo(ModelBuilder) Closure cl = {}) {
         return loadToolingModel(modelClass, null, cl)
     }
 
-    def <T> T loadToolingModel(Class<T> modelClass, Jvm jvm, @DelegatesTo(ModelBuilder<T>) Closure cl = {}) {
+    def <T> T loadToolingModel(Class<T> modelClass, Jvm jvm, @DelegatesTo(ModelBuilder) Closure cl = {}) {
         runSuccessfully {
             withConnection {
                 def builder = it.model(modelClass)
