@@ -69,6 +69,22 @@ class ClasspathCompareStrategyTest extends Specification {
         ) == [removed("two-old": "two")]
     }
 
+    def "adding files in a classpath directory keeps subsequent entries aligned"() {
+        expect:
+        changes(
+            ["dir/a": fingerprint("a"), "dir/b": fingerprint("b"), "dir/c": fingerprint("c"), jar1: jar(1234)],
+            ["dir/a": fingerprint("a"), jar1: jar(1234)]
+        ) == [added("dir/b": "b"), added("dir/c": "c")]
+    }
+
+    def "removing a file in a classpath directory still detects a modification to the next file"() {
+        expect:
+        changes(
+            ["dir/b": fingerprint("b", 5678), "dir/c": fingerprint("c")],
+            ["dir/a": fingerprint("a"), "dir/b": fingerprint("b", 1234), "dir/c": fingerprint("c")]
+        ) == [removed("dir/a": "a"), modified("dir/b": "b")]
+    }
+
     def "non-trivial modification"() {
         expect:
         changes(
@@ -95,6 +111,10 @@ class ClasspathCompareStrategyTest extends Specification {
 
     def "reordering"() {
         expect:
+        changes(
+            ["dir2/b": fingerprint("b"), "dir1/a": fingerprint("a")],
+            ["dir1/a": fingerprint("a"), "dir2/b": fingerprint("b")]
+        ) == [removed("dir1/a": "a"), added("dir2/b": "b"), removed("dir2/b": "b"), added("dir1/a": "a")]
         changes(
             ["one-new": fingerprint("one"), "two-new": fingerprint("two"), "three-new": fingerprint("three")],
             ["one-old": fingerprint("one"), "three-old": fingerprint("three"), "two-old": fingerprint("two")]

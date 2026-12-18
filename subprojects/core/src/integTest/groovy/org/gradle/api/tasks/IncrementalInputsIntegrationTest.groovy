@@ -155,6 +155,25 @@ class IncrementalInputsIntegrationTest extends AbstractIntegrationSpec {
         executesIncrementally(removed: ['file2.txt'])
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/32244")
+    def "adding or removing the first file in a classpath directory leaves the other files unchanged"() {
+        given:
+        setupTaskSources("@Incremental @Classpath")
+        previousExecution()
+
+        when:
+        file('inputs/file0.txt').delete()
+
+        then:
+        executesIncrementally(removed: ['file0.txt'])
+
+        when:
+        file('inputs/file0.txt') << "new content"
+
+        then:
+        executesIncrementally(added: ['file0.txt'])
+    }
+
     def "incremental task is informed of 'out-of-date' files when all input files removed"() {
         given:
         previousExecution()
