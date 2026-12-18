@@ -34,8 +34,10 @@ public class SystemProperties {
     static {
         Set<String> standardProperties = new HashSet<String>();
         standardProperties.add("java.version");
+        standardProperties.add("java.version.date");
         standardProperties.add("java.vendor");
         standardProperties.add("java.vendor.url");
+        standardProperties.add("java.vendor.version");
         standardProperties.add("java.home");
         standardProperties.add("java.vm.specification.version");
         standardProperties.add("java.vm.specification.vendor");
