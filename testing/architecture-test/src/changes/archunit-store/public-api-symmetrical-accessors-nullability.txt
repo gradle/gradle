@@ -44,6 +44,7 @@ Accessors for org.gradle.jvm.application.tasks.CreateStartScripts.defaultJvmOpts
 Accessors for org.gradle.jvm.application.tasks.CreateStartScripts.optsEnvironmentVar don't use symmetrical @Nullable
 Accessors for org.gradle.language.scala.tasks.BaseScalaCompileOptions.debugLevel don't use symmetrical @Nullable
 Accessors for org.gradle.language.scala.tasks.BaseScalaCompileOptions.encoding don't use symmetrical @Nullable
+Accessors for org.gradle.plugins.ear.Ear.libDirName don't use symmetrical @Nullable
 Accessors for org.gradle.plugins.ide.api.GeneratorTask.inputFile don't use symmetrical @Nullable
 Accessors for org.gradle.plugins.ide.eclipse.model.ResourceFilterMatcher.arguments don't use symmetrical @Nullable
 Accessors for org.gradle.plugins.ide.eclipse.model.ResourceFilterMatcher.id don't use symmetrical @Nullable
