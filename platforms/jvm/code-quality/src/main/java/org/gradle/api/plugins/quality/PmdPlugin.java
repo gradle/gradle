@@ -86,7 +86,7 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
     @Override
     protected CodeQualityExtension createExtension() {
         extension = project.getExtensions().create("pmd", PmdExtension.class, project);
-        extension.setToolVersion(DEFAULT_PMD_VERSION);
+        extension.getToolVersion().convention(DEFAULT_PMD_VERSION);
         extension.getRulesMinimumPriority().convention(5);
         extension.getIncrementalAnalysis().convention(true);
         extension.getMaxFailures().convention(0);
@@ -129,7 +129,7 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
 
     private void configureDefaultDependencies(Configuration configuration) {
         configuration.defaultDependencies(dependencies ->
-            calculateDefaultDependencyNotation(extension.getToolVersion())
+            calculateDefaultDependencyNotation(extension.getToolVersion().get())
                 .stream()
                 .map(project.getDependencies()::create)
                 .forEach(dependencies::add)
@@ -148,7 +148,7 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
         task.getMaxFailures().convention(extension.getMaxFailures());
         task.getIncrementalAnalysis().convention(extension.getIncrementalAnalysis());
         task.getThreads().convention(extension.getThreads());
-        task.getIgnoreFailuresProperty().convention(project.provider(() -> extension.isIgnoreFailures()));
+        task.getIgnoreFailuresProperty().convention(extension.getIgnoreFailures());
     }
 
     private void configureReportsConventionMapping(Pmd task, final String baseName) {

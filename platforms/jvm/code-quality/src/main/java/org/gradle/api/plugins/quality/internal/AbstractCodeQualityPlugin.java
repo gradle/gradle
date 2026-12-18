@@ -18,7 +18,6 @@ package org.gradle.api.plugins.quality.internal;
 import com.google.common.base.Function;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Iterables;
-import com.google.common.util.concurrent.Callables;
 import org.gradle.api.Action;
 import org.gradle.api.NamedDomainObjectProvider;
 import org.gradle.api.Plugin;
@@ -40,7 +39,7 @@ import org.gradle.api.tasks.TaskProvider;
 import org.gradle.internal.Cast;
 
 import javax.inject.Inject;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Callable;
@@ -132,18 +131,12 @@ public abstract class AbstractCodeQualityPlugin<T> implements Plugin<ProjectInte
 
     @SuppressWarnings("rawtypes")
     private void configureExtensionRule() {
-        final ConventionMapping extensionMapping = conventionMappingOf(extension);
-        extensionMapping.map("sourceSets", Callables.returning(new ArrayList<>()));
+        extension.getSourceSets().convention(Collections.emptyList());
         extension.getReportsDirectory().convention(project.getExtensions().getByType(ReportingExtension.class).getBaseDirectory().dir(getReportName()));
         withBasePlugin(new Action<Plugin>() {
             @Override
             public void execute(Plugin plugin) {
-                extensionMapping.map("sourceSets", new Callable<SourceSetContainer>() {
-                    @Override
-                    public SourceSetContainer call() {
-                        return getJavaPluginExtension().getSourceSets();
-                    }
-                });
+                extension.getSourceSets().convention(project.provider(() -> getJavaPluginExtension().getSourceSets()));
             }
         });
     }
@@ -213,7 +206,7 @@ public abstract class AbstractCodeQualityPlugin<T> implements Plugin<ProjectInte
                 task.dependsOn(new Callable<Object>() {
                     @Override
                     public Object call() {
-                        return Iterables.transform(extension.getSourceSets(), new Function<SourceSet, String>() {
+                        return Iterables.transform(extension.getSourceSets().get(), new Function<SourceSet, String>() {
                             @Override
                             public String apply(SourceSet sourceSet) {
                                 return sourceSet.getTaskName(taskBaseName, null);
