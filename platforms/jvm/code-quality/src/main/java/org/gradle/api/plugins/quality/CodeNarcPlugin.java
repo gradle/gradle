@@ -77,10 +77,7 @@ public abstract class CodeNarcPlugin extends AbstractCodeQualityPlugin<CodeNarc>
         extension = project.getExtensions().create("codenarc", CodeNarcExtension.class, project);
         extension.getToolVersion().convention(DEFAULT_CODENARC_VERSION);
         extension.setConfig(project.getResources().getText().fromFile(getRootProjectDirectory().file(DEFAULT_CONFIG_FILE_PATH)));
-        extension.setMaxPriority1Violations(0);
-        extension.setMaxPriority2Violations(0);
-        extension.setMaxPriority3Violations(0);
-        extension.setReportFormat("html");
+        extension.getReportFormat().convention("html");
         return extension;
     }
 
@@ -113,15 +110,15 @@ public abstract class CodeNarcPlugin extends AbstractCodeQualityPlugin<CodeNarc>
         ConventionMapping taskMapping = task.getConventionMapping();
         taskMapping.map("codenarcClasspath", () -> configuration);
         taskMapping.map("config", () -> extension.getConfig());
-        taskMapping.map("maxPriority1Violations", () -> extension.getMaxPriority1Violations());
-        taskMapping.map("maxPriority2Violations", () -> extension.getMaxPriority2Violations());
-        taskMapping.map("maxPriority3Violations", () -> extension.getMaxPriority3Violations());
+        taskMapping.map("maxPriority1Violations", () -> extension.getMaxPriority1Violations().get());
+        taskMapping.map("maxPriority2Violations", () -> extension.getMaxPriority2Violations().get());
+        taskMapping.map("maxPriority3Violations", () -> extension.getMaxPriority3Violations().get());
         task.getIgnoreFailuresProperty().convention(extension.getIgnoreFailures());
     }
 
     private void configureReportsConventionMapping(CodeNarc task, final String baseName) {
         ProviderFactory providers = project.getProviders();
-        Provider<String> reportFormat = providers.provider(() -> extension.getReportFormat());
+        Provider<String> reportFormat = extension.getReportFormat().map(CodeNarcExtension::validateReportFormat);
         Provider<Directory> reportsDir = extension.getReportsDirectory();
         task.getReports().all(action(report -> {
             report.getRequired().convention(providers.provider(() -> report.getName().equals(reportFormat.get())));
