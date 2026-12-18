@@ -32,12 +32,17 @@ import java.util.Set;
  * Implementation of Map, that is used for Property upgrades
  */
 @NotThreadSafe
-public class MapPropertyMapView<K, V> extends AbstractMap<K, V> {
+public class MapPropertyMapView<K, V> extends AbstractMap<K, V> implements PropertyView {
 
     private final MapProperty<K, V> delegate;
 
     public MapPropertyMapView(MapProperty<K, V> delegate) {
         this.delegate = delegate;
+    }
+
+    @Override
+    public boolean isViewOf(Object property) {
+        return delegate == property;
     }
 
     @Override

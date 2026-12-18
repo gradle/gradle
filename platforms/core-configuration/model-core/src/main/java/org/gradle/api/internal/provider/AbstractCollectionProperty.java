@@ -23,6 +23,7 @@ import org.gradle.api.internal.provider.Collectors.ElementsFromArray;
 import org.gradle.api.internal.provider.Collectors.ElementsFromCollection;
 import org.gradle.api.internal.provider.Collectors.ElementsFromCollectionProvider;
 import org.gradle.api.internal.provider.Collectors.SingleElement;
+import org.gradle.api.internal.provider.views.PropertyView;
 import org.gradle.api.provider.HasMultipleValues;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.Cast;
@@ -275,6 +276,10 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
     public void set(@Nullable final Iterable<? extends T> elements) {
         if (elements == null) {
             unsetValueAndDefault();
+        } else if (elements instanceof PropertyView && ((PropertyView) elements).isViewOf(this)) {
+            // A plugin compiled against the eager API does `v = getX(); v.add(e); setX(v)`.
+            // The view already wrote through, and storing it would make the value read itself.
+            setToConventionIfUnset();
         } else {
             setSupplier(newSupplierOf(new ElementsFromCollection<>(elements)));
         }

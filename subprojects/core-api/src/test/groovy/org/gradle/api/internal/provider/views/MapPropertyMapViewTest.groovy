@@ -49,6 +49,19 @@ class MapPropertyMapViewTest extends Specification {
         "putAll" | "explicit value" | { MapProperty p -> p.set([a: "1"]) }               | { it.putAll([b: "2"]) }    | [a: "1", b: "2"]
     }
 
+    def "setting a view on its own property keeps the value"() {
+        given:
+        mapProperty.convention([a: "1"])
+        Map<String, String> map = new MapPropertyMapView<>(mapProperty)
+
+        when:
+        map.put("b", "2")
+        mapProperty.set(map)
+
+        then:
+        mapProperty.get() == [a: "1", b: "2"]
+    }
+
     def "map modification operations should be visible on backed provider"() {
         given:
         mapProperty.put("first", "value1")

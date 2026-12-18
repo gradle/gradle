@@ -29,12 +29,17 @@ import java.util.Set;
  * Implementation of Set, that is used for Property upgrades
  */
 @NotThreadSafe
-public class SetPropertySetView<E> extends AbstractSet<E> {
+public class SetPropertySetView<E> extends AbstractSet<E> implements PropertyView {
 
     private final SetProperty<E> delegate;
 
     public SetPropertySetView(SetProperty<E> delegate) {
         this.delegate = delegate;
+    }
+
+    @Override
+    public boolean isViewOf(Object property) {
+        return delegate == property;
     }
 
     @Override

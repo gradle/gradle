@@ -26,6 +26,20 @@ abstract class AbstractHasMultiValuesPropertyCollectionViewTest extends Specific
     protected abstract <T extends HasMultipleValues<String> & Provider<Collection<String>>> T multiValueProperty()
     protected abstract <T extends Collection<String>> T newCollection(HasMultipleValues<String> multipleValueProperty)
 
+    def "setting a view on its own property keeps the value"() {
+        given:
+        def property = multiValueProperty()
+        property.convention(["first"])
+        Collection<String> collection = newCollection(property)
+
+        when:
+        collection.add("second")
+        property.set(collection)
+
+        then:
+        property.get() == cast(["first", "second"])
+    }
+
     def "modification operations should be visible on a backed property"() {
         given:
         def property = multiValueProperty()

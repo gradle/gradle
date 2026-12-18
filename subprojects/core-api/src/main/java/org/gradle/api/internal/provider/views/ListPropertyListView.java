@@ -28,12 +28,17 @@ import java.util.List;
  * Implementation of List, that is used for Property upgrades
  */
 @NotThreadSafe
-public class ListPropertyListView<E> extends AbstractList<E> {
+public class ListPropertyListView<E> extends AbstractList<E> implements PropertyView {
 
     private final ListProperty<E> delegate;
 
     public ListPropertyListView(ListProperty<E> delegate) {
         this.delegate = delegate;
+    }
+
+    @Override
+    public boolean isViewOf(Object property) {
+        return delegate == property;
     }
 
     @Override
