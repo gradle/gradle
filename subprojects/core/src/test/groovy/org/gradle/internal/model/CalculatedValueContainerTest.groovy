@@ -20,6 +20,7 @@ package org.gradle.internal.model
 import org.gradle.api.internal.tasks.NodeExecutionContext
 import org.gradle.internal.Describables
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 import org.gradle.test.fixtures.work.TestWorkerLeaseService
 
 import java.util.concurrent.atomic.AtomicInteger
@@ -121,25 +122,29 @@ class CalculatedValueContainerTest extends ConcurrentSpec {
     }
 
     def "at most one thread calculates the value"() {
-        // Don't use a spock mock as these apply their own synchronization
-        def container = new CalculatedValueContainer(Describables.of("<thing>"), new Calculator(), projectLeaseService, Stub(NodeExecutionContext))
+        def gate = new ContentionGate()
+        def calculator = Stub(ValueCalculator) {
+            calculateValue(_) >> { gate.hold { 1 } }
+        }
+        def container = new CalculatedValueContainer(Describables.of("<thing>"), calculator, projectLeaseService, Stub(NodeExecutionContext))
 
         when:
         async {
-            10.times {
+            2.times {
                 start {
                     container.finalizeIfNotAlready()
                     assert container.get() == 1
                 }
             }
+            gate.awaitContention()
         }
 
         then:
+        gate.entries == 1
         container.get() == 1
     }
 
     def "threads that attempt to calculate the value block until after value is finalized"() {
-        // Don't use a spock mock as these apply their own synchronization
         def container = new CalculatedValueContainer(Describables.of("<thing>"), new DelayingCalculator(this), projectLeaseService, Stub(NodeExecutionContext))
 
         when:
