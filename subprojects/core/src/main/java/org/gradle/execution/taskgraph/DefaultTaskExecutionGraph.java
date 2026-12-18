@@ -39,6 +39,7 @@ import org.gradle.internal.operations.BuildOperationContext;
 import org.gradle.internal.operations.BuildOperationDescriptor;
 import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.operations.RunnableBuildOperation;
+import org.gradle.internal.work.ProjectConfinement;
 import org.gradle.listener.ClosureBackedMethodInvocationDispatch;
 import org.gradle.util.Path;
 import org.jspecify.annotations.NullMarked;
@@ -116,6 +117,7 @@ public class DefaultTaskExecutionGraph implements TaskExecutionGraphInternal {
     }
 
     private TaskExecutionGraphListener decorateListener(String registrationPoint, TaskExecutionGraphListener listener) {
+        checkListenerRegistration(registrationPoint);
         return listenerBuildOperationDecorator.decorate(
             registrationPoint,
             TaskExecutionGraphListener.class,
@@ -130,6 +132,7 @@ public class DefaultTaskExecutionGraph implements TaskExecutionGraphInternal {
 
     @Override
     public void whenReady(final Closure closure) {
+        checkListenerRegistration("TaskExecutionGraph.whenReady");
         graphListeners.add(
             new ClosureBackedMethodInvocationDispatch(
                 "graphPopulated",
@@ -212,11 +215,18 @@ public class DefaultTaskExecutionGraph implements TaskExecutionGraphInternal {
         if (listener instanceof InternalListener) {
             return;
         }
+        checkListenerRegistration(registrationPoint);
         buildScopeListenerRegistrationListener.onBuildScopeListenerRegistration(
             listener,
             registrationPoint,
             this
         );
+    }
+
+    private static void checkListenerRegistration(String registrationPoint) {
+        if (ProjectConfinement.isAnyPhaseActive()) {
+            ProjectConfinement.checkListenerRegistration(registrationPoint);
+        }
     }
 
     @Override

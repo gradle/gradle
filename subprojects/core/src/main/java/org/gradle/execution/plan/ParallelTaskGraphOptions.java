@@ -55,6 +55,11 @@ public final class ParallelTaskGraphOptions {
      */
     public static final InternalOption<Boolean> GRAPH_TIMING = InternalOptions.ofBoolean("org.gradle.internal.tasks.graph-timing", false);
 
+    /**
+     * Logs the rule violations of the build while the sequential planner computes the task graph. Ignored when the parallel planner is on.
+     */
+    public static final InternalOption<Boolean> GRAPH_RULES_REPORT = InternalOptions.ofBoolean("org.gradle.internal.tasks.graph-rules-report", false);
+
     private ParallelTaskGraphOptions() {
     }
 

@@ -18,11 +18,8 @@ package org.gradle.api.internal.tasks;
 
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.project.taskfactory.TaskIdentity;
-import org.gradle.api.logging.Logger;
-import org.gradle.api.logging.Logging;
 import org.gradle.internal.Factory;
 import org.gradle.internal.work.ProjectConfinement;
-import org.gradle.util.Path;
 import org.jspecify.annotations.NullMarked;
 
 /**
@@ -33,32 +30,11 @@ import org.jspecify.annotations.NullMarked;
  */
 @NullMarked
 public final class TaskCreationTracker {
-    private static final Logger LOGGER = Logging.getLogger(TaskCreationTracker.class);
-
     /**
-     * Checks a change to the relationships of a task while the phase is active. Such a change is allowed only while the task is being
-     * created on the current thread. Otherwise, the result depends on whether the task was resolved before or after the change.
+     * Checks a change to a task while a phase is active, see {@link ProjectConfinement#checkTaskChange}.
      */
-    public static void checkRelationshipChange(TaskIdentity<?> task, String change) {
-        if (!ProjectConfinement.isAnyPhaseActive()) {
-            return;
-        }
-        ProjectConfinement.Phase phase = ProjectConfinement.activePhase();
-        Path taskIdentityPath = task.getBuildTreePath();
-        if (phase == null || !phase.isProjectOfBuild(task.getProjectIdentity().getBuildTreePath()) || ProjectConfinement.isCreatingTask(taskIdentityPath)) {
-            return;
-        }
-        Path creating = ProjectConfinement.innermostTaskCreation();
-        String message = "Cannot change the relationships of task " + taskIdentityPath + " with " + change
-            + (creating == null ? "" : " while task " + creating + " is being created")
-            + " during the parallel task graph phase. "
-            + "The result depends on the order in which tasks are realized.";
-        if (phase.isStrict()) {
-            throw new IllegalStateException(message);
-        }
-        if (phase.isFirstReport("relationships of " + taskIdentityPath)) {
-            LOGGER.warn(message);
-        }
+    public static void checkChange(TaskIdentity<?> task, String change) {
+        ProjectConfinement.checkTaskChange(task.getProjectIdentity().getBuildTreePath(), task.getBuildTreePath(), change);
     }
 
     static <T> T create(TaskIdentity<?> task, ProjectInternal project, Factory<T> creation) {

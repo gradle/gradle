@@ -31,8 +31,8 @@ import org.gradle.internal.component.local.model.TransformedArtifactIdentifier;
 import org.gradle.internal.component.model.DefaultIvyArtifactName;
 import org.gradle.internal.component.model.IvyArtifactName;
 import org.gradle.internal.model.CalculatedValue;
+import org.gradle.internal.model.CalculatedValueContainer;
 import org.gradle.internal.model.CalculatedValueFactory;
-import org.gradle.internal.work.ProjectConfinement;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -67,9 +67,13 @@ public class DefaultResolvableArtifact implements ResolvableArtifact {
     @Override
     public void visitDependencies(TaskDependencyResolveContext context) {
         visitBuildDependencies(context);
-        if (resolvedArtifactDependency != null && (!fileSource.isFinalized() || ProjectConfinement.isFinalizedDuringActivePhase(fileSource))) {
+        if (resolvedArtifactDependency != null && (!fileSource.isFinalized() || isFinalizedDuringCurrentPhase(fileSource))) {
             context.add(resolvedArtifactDependency);
         }
+    }
+
+    private static boolean isFinalizedDuringCurrentPhase(CalculatedValue<?> value) {
+        return value instanceof CalculatedValueContainer && ((CalculatedValueContainer<?, ?>) value).isFinalizedDuringCurrentPhase();
     }
 
     private void visitBuildDependencies(TaskDependencyResolveContext context) {

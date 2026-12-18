@@ -35,7 +35,7 @@ abstract public class CreationOrderedNode extends Node {
     private volatile int order;
 
     protected CreationOrderedNode() {
-        if (!ProjectConfinement.isAnyPhaseActive()) {
+        if (!ProjectConfinement.isAnyParallelPhaseActive()) {
             order = ORDER_COUNTER.incrementAndGet();
         }
     }

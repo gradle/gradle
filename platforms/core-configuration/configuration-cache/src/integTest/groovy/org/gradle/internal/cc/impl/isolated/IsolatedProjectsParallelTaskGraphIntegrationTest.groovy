@@ -586,18 +586,20 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         fails(*arguments(true, prepareRun(true)), ":a:all", "--dry-run")
 
         then:
-        failure.assertHasCause("Cannot change the relationships of task :a:y with Task.dependsOn(Object...) while task :a:x is being created during the parallel task graph phase. The result depends on the order in which tasks are realized.")
+        failure.assertHasCause("Cannot change task :a:y with Task.dependsOn(Object...) while task :a:x is being created during parallel task graph building. " +
+            "A task configuration action must change only its own task. " +
+            "To build the task graph sequentially, disable 'org.gradle.internal.isolated-projects.parallel-task-graph'.")
     }
 
-    def "warns when a task changes the relationships of another task while it is created, with strict mode off"() {
+    def "fails when a task changes the relationships of another task while it is created, also with strict mode off"() {
         given:
         orderDependentRelationships()
 
         when:
-        run(*arguments(true, prepareRun(true)), NOT_STRICT, ":a:all", "--dry-run")
+        fails(*arguments(true, prepareRun(true)), NOT_STRICT, ":a:all", "--dry-run")
 
         then:
-        outputContains("Cannot change the relationships of task :a:y with Task.dependsOn(Object...) while task :a:x is being created during the parallel task graph phase. The result depends on the order in which tasks are realized.")
+        failure.assertThatCause(containsString("Cannot change task :a:y with Task.dependsOn(Object...) while task :a:x is being created"))
     }
 
     def "same work graph for tasks that configure their own relationships"() {

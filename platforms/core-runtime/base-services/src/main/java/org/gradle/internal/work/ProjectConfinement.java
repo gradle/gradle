@@ -24,8 +24,8 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Marks the threads that take part in the parallel task graph phase.
@@ -47,8 +47,6 @@ public final class ProjectConfinement {
     public static final String FAULT_NO_CREATION_RESOLVE_CHECK = "no-creation-resolve-check";
     public static final String FAULT_NO_CREATION_LOCK_CHECK = "no-creation-lock-check";
 
-    private static final String SEQUENTIAL_HINT = " To build the task graph sequentially, disable 'org.gradle.internal.isolated-projects.parallel-task-graph'.";
-
     /**
      * The parallel task graph phase.
      */
@@ -59,7 +57,7 @@ public final class ProjectConfinement {
         Thread getCoordinatingThread();
 
         /**
-         * Whether a violation fails the build. Otherwise, it is logged once.
+         * Whether a guard of the planner fails the build. Otherwise, it is logged once. Rule violations of the build ignore it, see {@link #violation}.
          */
         boolean isStrict();
 
@@ -91,9 +89,22 @@ public final class ProjectConfinement {
          */
         boolean isFirstReport(String key);
 
-        void recordFinalizedDuringPhase(Object value);
+        /**
+         * The stamp of the start of the phase, see {@link ProjectConfinement#startStamp()}.
+         */
+        long getStartStamp();
 
-        boolean isFinalizedDuringPhase(Object value);
+        /**
+         * Fails the build or records the violation of a rule by code of the build. The message must be the same in every run.
+         */
+        void violation(String rule, String message);
+
+        /**
+         * Whether the phase only reports rule violations around the sequential planner. Nothing of the parallel planner applies then.
+         */
+        default boolean isReportOnly() {
+            return false;
+        }
     }
 
     private static final class Marker {
@@ -120,11 +131,19 @@ public final class ProjectConfinement {
 
     private static final ThreadLocal<@Nullable Marker> CURRENT = new ThreadLocal<>();
 
+    // The object whose own configuration actions run on the current thread while a phase is active, innermost only
+    private static final ThreadLocal<@Nullable Object> SELF_CONFIGURATION = new ThreadLocal<>();
+    private static final Object NOT_TRACKED = new Object();
+
     // The tasks that the current thread creates while a phase is active, innermost last
     private static final ThreadLocal<@Nullable Deque<TaskCreation>> TASK_CREATIONS = new ThreadLocal<>();
 
-    // Values can be finalized on threads that take no part in the phase, so the phase must be visible to every thread
-    private static final List<Phase> ACTIVE_PHASES = new CopyOnWriteArrayList<>();
+    // Only a fast path: no check finds its phase through it
+    private static final AtomicInteger ACTIVE_PHASES = new AtomicInteger();
+    private static final AtomicInteger ACTIVE_PARALLEL_PHASES = new AtomicInteger();
+
+    // Values can be finalized on threads that take no part in the phase, so they are stamped, and the phase compares the stamp with its start
+    private static final AtomicLong STAMPS = new AtomicLong();
 
     private ProjectConfinement() {
     }
@@ -150,14 +169,17 @@ public final class ProjectConfinement {
     }
 
     /**
-     * Runs the whole phase on the coordinating thread. The phase is active for every thread while the action runs.
+     * Runs the whole phase on the coordinating thread.
      */
     public static void runAsCoordinator(Phase phase, Runnable action) {
-        ACTIVE_PHASES.add(phase);
+        AtomicInteger parallelPhases = phase.isReportOnly() ? new AtomicInteger() : ACTIVE_PARALLEL_PHASES;
+        ACTIVE_PHASES.incrementAndGet();
+        parallelPhases.incrementAndGet();
         try {
             run(new Marker(phase, false), action);
         } finally {
-            ACTIVE_PHASES.remove(phase);
+            parallelPhases.decrementAndGet();
+            ACTIVE_PHASES.decrementAndGet();
         }
     }
 
@@ -176,45 +198,34 @@ public final class ProjectConfinement {
     }
 
     /**
-     * Records that the given value was finalized, on any thread. Must be called before the value is visible as finalized.
+     * The stamp of a value that is finalized now, on any thread. 0 when no phase is active.
      */
-    public static void recordFinalized(Object value) {
-        if (ACTIVE_PHASES.isEmpty()) {
-            return;
-        }
-        for (Phase phase : ACTIVE_PHASES) {
-            phase.recordFinalizedDuringPhase(value);
-        }
+    public static long finalizationStamp() {
+        return isAnyPhaseActive() ? STAMPS.incrementAndGet() : 0;
     }
 
     /**
-     * Whether the given value was finalized during an active phase.
+     * Whether a value with the given finalization stamp was finalized after the phase of the current thread, or a phase that encloses it, started.
      */
-    public static boolean isFinalizedDuringActivePhase(Object value) {
-        for (Phase phase : ACTIVE_PHASES) {
-            if (phase.isFinalizedDuringPhase(value)) {
-                return true;
-            }
-        }
-        return false;
+    public static boolean isStampedDuringCurrentPhase(long finalizationStamp) {
+        Phase phase = current();
+        return phase != null && !phase.isReportOnly() && finalizationStamp > phase.getStartStamp();
     }
 
     /**
-     * The phase of the current thread, or else an active phase, or {@code null}.
+     * The start stamp for a phase that starts on the current thread. A phase nested in another one takes the stamp of the outer phase.
      */
-    public static @Nullable Phase activePhase() {
-        Phase current = current();
-        if (current != null) {
-            return current;
-        }
-        for (Phase phase : ACTIVE_PHASES) {
-            return phase;
-        }
-        return null;
+    public static long startStamp() {
+        Phase outer = current();
+        return outer == null ? STAMPS.incrementAndGet() : outer.getStartStamp();
     }
 
     public static boolean isAnyPhaseActive() {
-        return !ACTIVE_PHASES.isEmpty();
+        return ACTIVE_PHASES.get() > 0;
+    }
+
+    public static boolean isAnyParallelPhaseActive() {
+        return ACTIVE_PARALLEL_PHASES.get() > 0;
     }
 
     /**
@@ -238,7 +249,34 @@ public final class ProjectConfinement {
         }
     }
 
-    public static boolean isCreatingTask(Path taskIdentityPath) {
+    /**
+     * Marks the start of actions of an object that configure the object itself on the current thread,
+     * such as the configuration actions of a lazily created domain object.
+     *
+     * @return the value to pass to {@link #exitSelfConfiguration}
+     */
+    public static @Nullable Object enterSelfConfiguration(Object object) {
+        if (!isAnyPhaseActive()) {
+            return NOT_TRACKED;
+        }
+        Object previous = SELF_CONFIGURATION.get();
+        SELF_CONFIGURATION.set(object);
+        return previous;
+    }
+
+    public static void exitSelfConfiguration(@Nullable Object previous) {
+        if (previous == null) {
+            SELF_CONFIGURATION.remove();
+        } else if (previous != NOT_TRACKED) {
+            SELF_CONFIGURATION.set(previous);
+        }
+    }
+
+    public static boolean isConfiguringItself(Object object) {
+        return SELF_CONFIGURATION.get() == object;
+    }
+
+    private static boolean isCreatingTask(Path taskIdentityPath) {
         Deque<TaskCreation> creations = TASK_CREATIONS.get();
         if (creations != null) {
             for (TaskCreation creation : creations) {
@@ -250,48 +288,86 @@ public final class ProjectConfinement {
         return false;
     }
 
-    public static @Nullable Path innermostTaskCreation() {
+    private static @Nullable Path innermostTaskCreation() {
         Deque<TaskCreation> creations = TASK_CREATIONS.get();
         return creations == null ? null : creations.getLast().taskIdentityPath;
     }
 
     /**
-     * Fails when a thread of a phase resolves a configuration while it creates a task. Called where a configuration moves from unresolved to resolved.
+     * Reports a change to a task by a thread of a phase, unless the task is being created on that thread.
      */
-    public static void checkResolution(String configurationDisplayName) {
-        Deque<TaskCreation> creations = creationsCheckedBy(FAULT_NO_CREATION_RESOLVE_CHECK);
-        if (creations != null) {
-            throw new IllegalStateException("Cannot resolve " + configurationDisplayName + " while task '" + creations.getLast().taskIdentityPath
-                + "' is being created during parallel task graph building. A task configuration action must not resolve dependencies." + SEQUENTIAL_HINT);
+    public static void checkTaskChange(Path projectIdentityPath, Path taskIdentityPath, String change) {
+        Phase phase = phaseForRules();
+        if (phase == null || !phase.isProjectOfBuild(projectIdentityPath) || isCreatingTask(taskIdentityPath)) {
+            return;
+        }
+        Path creating = innermostTaskCreation();
+        phase.violation("task-change", "Cannot change task " + taskIdentityPath + " with " + change + (creating == null
+            ? " during parallel task graph building. Code that runs while the task graph is built must not change tasks."
+            : " while task " + creating + " is being created during parallel task graph building. A task configuration action must change only its own task."));
+    }
+
+    /**
+     * Reports a change to a configuration by a thread of a phase. The caller exempts the changes that a configuration makes to itself before it is resolved.
+     */
+    public static void checkConfigurationChange(String mutationType, String configurationDisplayName) {
+        Phase phase = phaseForRules();
+        if (phase == null) {
+            return;
+        }
+        Path creating = innermostTaskCreation();
+        phase.violation("configuration-change", "Cannot change the " + mutationType + " of " + configurationDisplayName + " while the task graph is built"
+            + (creating == null ? "" : " and task " + creating + " is being created") + ". Code that runs while the task graph is built must not change configurations.");
+    }
+
+    /**
+     * Reports the registration of a listener of the build by a thread of a phase. The order of such listeners depends on timing.
+     */
+    public static void checkListenerRegistration(String method) {
+        Phase phase = phaseForRules();
+        if (phase != null) {
+            phase.violation("listener-registration", "Cannot register a listener with " + method + " while the task graph is built. Register it when the project is configured.");
         }
     }
 
     /**
-     * Fails when a thread of a phase releases the lock of the project of a task that it creates. Called before any project lock is released.
+     * Reports when a thread of a phase resolves a configuration while it creates a task. Called where a configuration moves from unresolved to resolved.
+     */
+    public static void checkResolution(String configurationDisplayName) {
+        Phase phase = phaseCheckedBy(FAULT_NO_CREATION_RESOLVE_CHECK);
+        Deque<TaskCreation> creations = TASK_CREATIONS.get();
+        if (phase != null && creations != null) {
+            phase.violation("resolve-in-creation", "Cannot resolve " + configurationDisplayName + " while task '" + creations.getLast().taskIdentityPath
+                + "' is being created during parallel task graph building. A task configuration action must not resolve dependencies.");
+        }
+    }
+
+    /**
+     * Reports when a thread of a phase releases the lock of the project of a task that it creates. Called before any project lock is released.
      */
     public static void checkLockRelease(Iterable<? extends ResourceLock> locks) {
-        Deque<TaskCreation> creations = creationsCheckedBy(FAULT_NO_CREATION_LOCK_CHECK);
-        if (creations == null) {
+        Phase phase = phaseCheckedBy(FAULT_NO_CREATION_LOCK_CHECK);
+        Deque<TaskCreation> creations = TASK_CREATIONS.get();
+        if (phase == null || creations == null) {
             return;
         }
         for (ResourceLock lock : locks) {
             for (TaskCreation creation : creations) {
                 if (creation.projectLock.equals(lock)) {
-                    throw new IllegalStateException("Cannot release the lock of " + creation.projectDisplayName + " while task '" + creation.taskIdentityPath
-                        + "' is being created during parallel task graph building. A task configuration action must not wait for another project." + SEQUENTIAL_HINT);
+                    phase.violation("lock-release-in-creation", "Cannot release the lock of " + creation.projectDisplayName + " while task '" + creation.taskIdentityPath
+                        + "' is being created during parallel task graph building. A task configuration action must not wait for another project.");
+                    return;
                 }
             }
         }
     }
 
-    /**
-     * The task creations of the current thread when it takes part in a phase, unless the given fault switches the check off.
-     */
-    private static @Nullable Deque<TaskCreation> creationsCheckedBy(String fault) {
-        if (ACTIVE_PHASES.isEmpty()) {
-            return null;
-        }
-        Phase phase = current();
-        return phase == null || phase.hasFault(fault) ? null : TASK_CREATIONS.get();
+    private static @Nullable Phase phaseForRules() {
+        return isAnyPhaseActive() ? current() : null;
+    }
+
+    private static @Nullable Phase phaseCheckedBy(String fault) {
+        Phase phase = phaseForRules();
+        return phase == null || phase.hasFault(fault) ? null : phase;
     }
 }

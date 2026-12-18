@@ -507,8 +507,13 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
     @Override
     public void runDependencyActions() {
         runActionInHierarchy(conf -> {
-            conf.defaultDependencyActions.execute(conf.dependencies);
-            conf.withDependencyActions.execute(conf.dependencies);
+            Object previous = ProjectConfinement.enterSelfConfiguration(conf);
+            try {
+                conf.defaultDependencyActions.execute(conf.dependencies);
+                conf.withDependencyActions.execute(conf.dependencies);
+            } finally {
+                ProjectConfinement.exitSelfConfiguration(previous);
+            }
 
             // Discard actions after execution
             conf.defaultDependencyActions = ImmutableActionSet.empty();
@@ -679,7 +684,12 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
             @Override
             public ResolverResults call(BuildOperationContext context) {
                 runDependencyActions();
-                dependencyResolutionListeners.getSource().beforeResolve(getIncoming());
+                Object previous = ProjectConfinement.enterSelfConfiguration(DefaultConfiguration.this);
+                try {
+                    dependencyResolutionListeners.getSource().beforeResolve(getIncoming());
+                } finally {
+                    ProjectConfinement.exitSelfConfiguration(previous);
+                }
 
                 ResolverResults results;
                 try {
@@ -1233,6 +1243,10 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
                 String.format("Cannot mutate the %s of %s after %s. ", type, this.getDisplayName(), observationReason.get()) +
                     "After a configuration has been observed, it should not be modified."
             );
+        }
+        // The own actions of a configuration run once, whichever thread runs them: on lazy creation and before resolution
+        if (ProjectConfinement.isAnyPhaseActive() && !isDetached && !ProjectConfinement.isConfiguringItself(this)) {
+            ProjectConfinement.checkConfigurationChange(type.toString(), getDisplayName());
         }
 
         if (type == MutationType.USAGE) {

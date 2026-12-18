@@ -269,7 +269,7 @@ public class ParallelRelationshipResolver {
         private final Thread coordinatingThread = Thread.currentThread();
         private final Predicate<? super Node> filter;
         private final Set<String> reported = ConcurrentHashMap.newKeySet();
-        private final Set<Object> finalizedDuringPhase = Collections.newSetFromMap(new ConcurrentHashMap<>());
+        private final long startStamp = ProjectConfinement.startStamp();
         private final Predicate<Path> isProjectOfBuild = this::isProjectOfBuild;
         private final TaskDependencyResolver coordinatorResolver;
         private int rounds;
@@ -521,13 +521,13 @@ public class ParallelRelationshipResolver {
         }
 
         @Override
-        public void recordFinalizedDuringPhase(Object value) {
-            finalizedDuringPhase.add(value);
+        public long getStartStamp() {
+            return startStamp;
         }
 
         @Override
-        public boolean isFinalizedDuringPhase(Object value) {
-            return finalizedDuringPhase.contains(value);
+        public void violation(String rule, String message) {
+            throw new IllegalStateException(message + " To build the task graph sequentially, disable '" + ParallelTaskGraphOptions.PARALLEL_TASK_GRAPH.getPropertyName() + "'.");
         }
 
         @Override

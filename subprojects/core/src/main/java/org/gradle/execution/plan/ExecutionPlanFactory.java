@@ -33,6 +33,7 @@ public class ExecutionPlanFactory {
     private final @Nullable ParallelRelationshipResolver parallelRelationshipResolver;
     private final @Nullable ExecutionPlanDump planDump;
     private final boolean graphTiming;
+    private final boolean graphRulesReport;
 
     public ExecutionPlanFactory(
         String displayName,
@@ -44,7 +45,8 @@ public class ExecutionPlanFactory {
         ResourceLockCoordinationService lockCoordinationService,
         @Nullable ParallelRelationshipResolver parallelRelationshipResolver,
         @Nullable ExecutionPlanDump planDump,
-        boolean graphTiming
+        boolean graphTiming,
+        boolean graphRulesReport
     ) {
         this.displayName = displayName;
         this.taskNodeFactory = taskNodeFactory;
@@ -56,9 +58,10 @@ public class ExecutionPlanFactory {
         this.parallelRelationshipResolver = parallelRelationshipResolver;
         this.planDump = planDump;
         this.graphTiming = graphTiming;
+        this.graphRulesReport = graphRulesReport;
     }
 
     public ExecutionPlan createPlan() {
-        return new DefaultExecutionPlan(displayName, taskNodeFactory, ordinalGroupFactory, dependencyResolver, outputHierarchy, destroyableHierarchy, lockCoordinationService, parallelRelationshipResolver, planDump, graphTiming);
+        return new DefaultExecutionPlan(displayName, taskNodeFactory, ordinalGroupFactory, dependencyResolver, outputHierarchy, destroyableHierarchy, lockCoordinationService, parallelRelationshipResolver, planDump, graphTiming, graphRulesReport);
     }
 }

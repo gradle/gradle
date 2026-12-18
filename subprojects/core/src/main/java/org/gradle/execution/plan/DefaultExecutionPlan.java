@@ -24,6 +24,8 @@ import org.gradle.api.logging.Logging;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
 import org.gradle.internal.resources.ResourceLockCoordinationService;
+import org.gradle.internal.work.ProjectConfinement;
+import org.gradle.util.Path;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -68,6 +70,7 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
     private final @Nullable ParallelRelationshipResolver parallelRelationshipResolver;
     private final @Nullable ExecutionPlanDump planDump;
     private final boolean graphTiming;
+    private final boolean graphRulesReport;
     // The count of late creation orders when the parallel phase first ran for this plan, or -1
     private int lateOrdersAtFirstPhase = -1;
     // Only filled when the plan is dumped
@@ -88,13 +91,14 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         ExecutionNodeAccessHierarchy destroyableHierarchy,
         ResourceLockCoordinationService lockCoordinator
     ) {
-        this(displayName, taskNodeFactory, ordinalGroupFactory, dependencyResolver, outputHierarchy, destroyableHierarchy, lockCoordinator, null, null, false);
+        this(displayName, taskNodeFactory, ordinalGroupFactory, dependencyResolver, outputHierarchy, destroyableHierarchy, lockCoordinator, null, null, false, false);
     }
 
     /**
      * @param parallelRelationshipResolver computes the relationships of nodes in parallel, when the current thread holds the lock of every project
      * @param planDump writes the plan to a file when it is finalized
      * @param graphTiming whether to log how long each discovery of nodes took
+     * @param graphRulesReport whether to log the rule violations of the build when the relationships are computed sequentially
      */
     public DefaultExecutionPlan(
         String displayName,
@@ -106,7 +110,8 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         ResourceLockCoordinationService lockCoordinator,
         @Nullable ParallelRelationshipResolver parallelRelationshipResolver,
         @Nullable ExecutionPlanDump planDump,
-        boolean graphTiming
+        boolean graphTiming,
+        boolean graphRulesReport
     ) {
         this.displayName = displayName;
         this.taskNodeFactory = taskNodeFactory;
@@ -118,6 +123,7 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         this.parallelRelationshipResolver = parallelRelationshipResolver;
         this.planDump = planDump;
         this.graphTiming = graphTiming;
+        this.graphRulesReport = graphRulesReport;
     }
 
     @Override
@@ -221,11 +227,72 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
                     millis(end - start), millis(phaseEnd - start), computedRelationships.getRounds(), computedRelationships.getJobs(), millis(end - phaseEnd), nodeMapping.size() - nodesBefore
                 );
             }
+        } else if (graphRulesReport) {
+            ProjectConfinement.runAsCoordinator(new ReportOnlyPhase(), () -> discoverNodeRelationships(queue, null));
         } else {
             discoverNodeRelationships(queue, null);
             if (graphTiming) {
                 LOGGER.lifecycle("Task graph discovery: total {} ms, nodes {}", millis(System.nanoTime() - start), nodeMapping.size() - nodesBefore);
             }
+        }
+    }
+
+    private static final class ReportOnlyPhase implements ProjectConfinement.Phase {
+        private final Set<String> reported = new HashSet<>();
+
+        @Override
+        public void violation(String rule, String message) {
+            if (reported.add(message)) {
+                String line = "Task graph rule violated (" + rule + "): " + message;
+                LOGGER.warn(line);
+                LOGGER.info(line, new IllegalStateException(line));
+            }
+        }
+
+        // The parallel planner checks isReportOnly() and skips this phase, so it never calls the methods that throw
+        @Override
+        public boolean isReportOnly() {
+            return true;
+        }
+
+        @Override
+        public boolean isProjectOfBuild(Path projectIdentityPath) {
+            return true;
+        }
+
+        @Override
+        public boolean hasFault(String fault) {
+            return false;
+        }
+
+        @Override
+        public Thread getCoordinatingThread() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean isStrict() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean runWithLockOf(Path projectIdentityPath, Runnable action) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean holdsLockOf(Path projectIdentityPath) {
+            return true;
+        }
+
+        @Override
+        public boolean isFirstReport(String key) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public long getStartStamp() {
+            throw new UnsupportedOperationException();
         }
     }
 

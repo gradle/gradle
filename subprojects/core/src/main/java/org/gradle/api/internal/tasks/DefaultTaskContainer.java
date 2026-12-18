@@ -647,7 +647,8 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
     @Override
     @Nullable
     public Task findByName(String name) {
-        if (ProjectConfinement.current() == null) {
+        ProjectConfinement.Phase phase = ProjectConfinement.current();
+        if (phase == null || phase.isReportOnly()) {
             return super.findByName(name);
         }
         return withConfinementCheck("look up task '" + name + "'", () -> {
@@ -682,6 +683,15 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         }
 
         @Override
+        public void configure(Action<? super I> action) {
+            // The identity is null when the constructor of the superclass registers the configuration action of the task
+            if (ProjectConfinement.isAnyPhaseActive() && identity != null) {
+                TaskCreationTracker.checkChange(identity, "TaskProvider.configure(Action)");
+            }
+            super.configure(action);
+        }
+
+        @Override
         public ValueProducer getProducer() {
             return ValueProducer.taskState(get());
         }
@@ -692,7 +702,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
                 try {
                     tryCreateWithoutConfinementCheck();
                 } catch (RuntimeException | Error e) {
-                    failedInPhase = ProjectConfinement.activePhase();
+                    failedInPhase = ProjectConfinement.current();
                     throw e;
                 }
                 return null;
@@ -705,8 +715,8 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
          */
         @Nullable
         RuntimeException getCreationFailureOfCurrentPhase() {
-            ProjectConfinement.Phase phase = ProjectConfinement.activePhase();
-            if (phase == null || failedInPhase != phase || phase.hasFault(ProjectConfinement.FAULT_NO_FAILED_CREATION_LOOKUP)) {
+            ProjectConfinement.Phase phase = ProjectConfinement.current();
+            if (phase == null || phase.isReportOnly() || failedInPhase != phase || phase.hasFault(ProjectConfinement.FAULT_NO_FAILED_CREATION_LOOKUP)) {
                 return null;
             }
             return getCreationFailure();

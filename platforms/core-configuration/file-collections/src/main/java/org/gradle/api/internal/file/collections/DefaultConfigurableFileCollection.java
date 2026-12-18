@@ -48,6 +48,7 @@ import org.gradle.internal.logging.text.TreeFormatter;
 import org.gradle.internal.state.Managed;
 import org.gradle.internal.state.ModelObject;
 import org.gradle.internal.state.OwnerAware;
+import org.gradle.internal.work.ProjectConfinement;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -70,6 +71,7 @@ public class DefaultConfigurableFileCollection extends CompositeFileCollection i
     private static final EmptyCollector EMPTY_COLLECTOR = new EmptyCollector();
     private final PathSet filesWrapper;
     private DisplayName displayName;
+    private @Nullable ModelObject owner;
     private final PathToFileResolver resolver;
     private final TaskDependencyFactory dependencyFactory;
     private final PropertyHost host;
@@ -397,6 +399,9 @@ public class DefaultConfigurableFileCollection extends CompositeFileCollection i
 
     private void assertMutable() {
         valueState.beforeMutate(this::displayNameForThisCollection);
+        if (ProjectConfinement.isAnyPhaseActive() && owner != null) {
+            OwnerAware.checkTaskChange(owner, displayName);
+        }
     }
 
     private String displayNameForThisCollection() {
@@ -508,6 +513,7 @@ public class DefaultConfigurableFileCollection extends CompositeFileCollection i
 
     @Override
     public void attachOwner(@Nullable ModelObject owner, DisplayName displayName) {
+        this.owner = owner;
         this.displayName = displayName;
     }
 

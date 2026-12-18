@@ -52,6 +52,7 @@ import org.gradle.internal.metaobject.MethodMixIn;
 import org.gradle.internal.metaobject.PropertyAccess;
 import org.gradle.internal.metaobject.PropertyMixIn;
 import org.gradle.internal.reflect.Instantiator;
+import org.gradle.internal.work.ProjectConfinement;
 import org.gradle.util.internal.ConfigureUtil;
 import org.jspecify.annotations.Nullable;
 
@@ -1007,11 +1008,14 @@ public class DefaultNamedDomainObjectCollection<T> extends DefaultDomainObjectCo
                     // calculateOwnValue short-circuits it at a cost of exposing a partially constructed value.
                     // Because of that the circular evaluation that goes through this provider doesn't cause stack overflow.
                     // To avoid breaking existing code, we open a nested evaluation scope here to allow re-entering the chain.
+                    Object previousCreation = ProjectConfinement.enterSelfConfiguration(object);
                     try (EvaluationScopeContext ignored = scope.nested()) {
                         // Register the domain object
                         doAdd(object, onCreate);
                         realized(AbstractDomainObjectCreatingProvider.this);
                         onLazyDomainObjectRealized();
+                    } finally {
+                        ProjectConfinement.exitSelfConfiguration(previousCreation);
                     }
                 }
             } catch (Throwable ex) {

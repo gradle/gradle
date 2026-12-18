@@ -27,6 +27,7 @@ import org.gradle.api.UnknownTaskException;
 import org.gradle.api.internal.CollectionCallbackActionDecorator;
 import org.gradle.api.internal.DefaultNamedDomainObjectSet;
 import org.gradle.api.internal.MutationGuard;
+import org.gradle.api.internal.TaskInternal;
 import org.gradle.api.internal.collections.CollectionFilter;
 import org.gradle.api.internal.plugins.DslObject;
 import org.gradle.api.internal.project.ProjectInternal;
@@ -172,7 +173,7 @@ public class DefaultTaskCollection<T extends Task> extends DefaultNamedDomainObj
      */
     protected <R> R withConfinementCheck(String access, Factory<R> action) {
         ProjectConfinement.Phase phase = ProjectConfinement.current();
-        if (phase == null || project.getOwner().hasMutableState() || !phase.isProjectOfBuild(project.getIdentityPath())) {
+        if (phase == null || phase.isReportOnly() || project.getOwner().hasMutableState() || !phase.isProjectOfBuild(project.getIdentityPath())) {
             return action.create();
         }
         String message = String.format(
@@ -291,6 +292,14 @@ public class DefaultTaskCollection<T extends Task> extends DefaultNamedDomainObj
     public class ExistingTaskProvider<I extends T> extends ExistingNamedDomainObjectProvider<I> implements TaskProvider<I> {
         public ExistingTaskProvider(String name, Class<I> type) {
             super(name, type);
+        }
+
+        @Override
+        public void configure(Action<? super I> action) {
+            if (ProjectConfinement.isAnyPhaseActive()) {
+                TaskCreationTracker.checkChange(((TaskInternal) get()).getTaskIdentity(), "TaskProvider.configure(Action)");
+            }
+            super.configure(action);
         }
 
         @Override

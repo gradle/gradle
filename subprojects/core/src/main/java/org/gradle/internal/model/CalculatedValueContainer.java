@@ -56,6 +56,8 @@ public class CalculatedValueContainer<T extends @Nullable Object, S extends Valu
     // Not null when the value has been calculated. When not null the result has not been calculated or is currently being calculated
     @Nullable
     private volatile Try<T> result;
+    // Written before the result, so a thread that sees the result sees the stamp
+    private long finalizationStamp;
 
     /**
      * Creates a container for a value that is yet to be produced.
@@ -99,6 +101,14 @@ public class CalculatedValueContainer<T extends @Nullable Object, S extends Valu
     @Override
     public boolean isFinalized() {
         return result != null;
+    }
+
+    /**
+     * Whether the value was finalized during the parallel task graph phase of the current thread. Such a value is treated as not finalized,
+     * as whether it was finalized before it is read depends on timing.
+     */
+    public boolean isFinalizedDuringCurrentPhase() {
+        return ProjectConfinement.isStampedDuringCurrentPhase(finalizationStamp);
     }
 
     /**
@@ -223,7 +233,10 @@ public class CalculatedValueContainer<T extends @Nullable Object, S extends Valu
                     return supplier.calculateValue(effectiveContext);
                 });
                 // Before the value is visible, so that a reader in the phase knows that it was finalized during the phase
-                ProjectConfinement.recordFinalized(owner);
+                long stamp = ProjectConfinement.finalizationStamp();
+                if (stamp != 0) {
+                    owner.finalizationStamp = stamp;
+                }
                 owner.result = value;
                 owner.calculationState = null;
             } finally {

@@ -350,7 +350,8 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
             lockCoordinationService,
             parallelRelationshipResolver,
             planDump,
-            internalOptions.getValue(ParallelTaskGraphOptions.GRAPH_TIMING)
+            internalOptions.getValue(ParallelTaskGraphOptions.GRAPH_TIMING),
+            parallelRelationshipResolver == null && internalOptions.getValue(ParallelTaskGraphOptions.GRAPH_RULES_REPORT)
         );
     }
 

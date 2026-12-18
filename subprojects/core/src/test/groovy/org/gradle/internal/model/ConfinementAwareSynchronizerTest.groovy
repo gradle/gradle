@@ -54,9 +54,9 @@ class ConfinementAwareSynchronizerTest extends Specification {
 
         boolean isFirstReport(String key) { true }
 
-        void recordFinalizedDuringPhase(Object value) {}
+        long getStartStamp() { 0 }
 
-        boolean isFinalizedDuringPhase(Object value) { false }
+        void violation(String rule, String message) {}
     }
 
     def "fails when a job on the coordinating thread enters a synchronizer that the coordinating thread holds"() {

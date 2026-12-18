@@ -40,7 +40,6 @@ import org.gradle.api.internal.tasks.DefaultTaskOutputs;
 import org.gradle.api.internal.tasks.DefaultTaskRequiredServices;
 import org.gradle.api.internal.tasks.InputChangesAwareTaskAction;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
-import org.gradle.api.internal.tasks.TaskCreationTracker;
 import org.gradle.api.internal.tasks.TaskDependencyInternal;
 import org.gradle.api.internal.tasks.TaskExecutionAccessChecker;
 import org.gradle.api.internal.tasks.TaskLocalStateInternal;
@@ -328,7 +327,6 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public void setDependsOn(final Iterable<?> dependsOn) {
-        TaskCreationTracker.checkRelationshipChange(getTaskIdentity(), "Task.setDependsOn(Iterable)");
         taskMutator.mutate("Task.setDependsOn(Iterable)", new Runnable() {
             @Override
             public void run() {
@@ -520,7 +518,6 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public Task dependsOn(final Object... paths) {
-        TaskCreationTracker.checkRelationshipChange(getTaskIdentity(), "Task.dependsOn(Object...)");
         taskMutator.mutate("Task.dependsOn(Object...)", new Runnable() {
             @Override
             public void run() {
@@ -948,7 +945,6 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public void setMustRunAfter(final Iterable<?> mustRunAfterTasks) {
-        TaskCreationTracker.checkRelationshipChange(getTaskIdentity(), "Task.setMustRunAfter(Iterable)");
         taskMutator.mutate("Task.setMustRunAfter(Iterable)", new Runnable() {
             @Override
             public void run() {
@@ -959,7 +955,6 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public Task mustRunAfter(final Object... paths) {
-        TaskCreationTracker.checkRelationshipChange(getTaskIdentity(), "Task.mustRunAfter(Object...)");
         taskMutator.mutate("Task.mustRunAfter(Object...)", new Runnable() {
             @Override
             public void run() {
@@ -978,7 +973,6 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public void setFinalizedBy(final Iterable<?> finalizedByTasks) {
-        TaskCreationTracker.checkRelationshipChange(getTaskIdentity(), "Task.setFinalizedBy(Iterable)");
         taskMutator.mutate("Task.setFinalizedBy(Iterable)", new Runnable() {
             @Override
             public void run() {
@@ -989,7 +983,6 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public Task finalizedBy(final Object... paths) {
-        TaskCreationTracker.checkRelationshipChange(getTaskIdentity(), "Task.finalizedBy(Object...)");
         taskMutator.mutate("Task.finalizedBy(Object...)", new Runnable() {
             @Override
             public void run() {
@@ -1008,7 +1001,6 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public TaskDependency shouldRunAfter(final Object... paths) {
-        TaskCreationTracker.checkRelationshipChange(getTaskIdentity(), "Task.shouldRunAfter(Object...)");
         taskMutator.mutate("Task.shouldRunAfter(Object...)", new Runnable() {
             @Override
             public void run() {
@@ -1020,7 +1012,6 @@ public abstract class AbstractTask implements TaskInternal, DynamicObjectAware {
 
     @Override
     public void setShouldRunAfter(final Iterable<?> shouldRunAfterTasks) {
-        TaskCreationTracker.checkRelationshipChange(getTaskIdentity(), "Task.setShouldRunAfter(Iterable)");
         taskMutator.mutate("Task.setShouldRunAfter(Iterable)", new Runnable() {
             @Override
             public void run() {

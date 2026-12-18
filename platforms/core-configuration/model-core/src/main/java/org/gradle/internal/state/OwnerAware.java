@@ -16,7 +16,10 @@
 
 package org.gradle.internal.state;
 
+import org.gradle.api.Task;
 import org.gradle.internal.DisplayName;
+import org.gradle.internal.work.ProjectConfinement;
+import org.gradle.util.Path;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -31,4 +34,17 @@ public interface OwnerAware {
      * @param displayName The display name for this object.
      */
     void attachOwner(@Nullable ModelObject owner, DisplayName displayName);
+
+    /**
+     * Checks a change to a value whose owner belongs to a task, see {@link ProjectConfinement#checkTaskChange}. Call it only while a phase is active.
+     */
+    static void checkTaskChange(@Nullable ModelObject owner, DisplayName displayName) {
+        Task task = owner == null ? null : owner.getTaskThatOwnsThisObject();
+        if (task != null) {
+            Path projectIdentityPath = Path.path(task.getProject().getBuildTreePath());
+            String name = displayName.getDisplayName();
+            int start = name.lastIndexOf("property '");
+            ProjectConfinement.checkTaskChange(projectIdentityPath, projectIdentityPath.child(task.getName()), start < 0 ? "property '" + name + "'" : name.substring(start));
+        }
+    }
 }

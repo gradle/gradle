@@ -18,6 +18,7 @@ package org.gradle.api.internal.tasks;
 
 import groovy.util.ObservableList;
 import org.gradle.api.internal.TaskInternal;
+import org.gradle.internal.work.ProjectConfinement;
 
 import java.beans.PropertyChangeEvent;
 import java.util.concurrent.Callable;
@@ -42,6 +43,9 @@ public class TaskMutator {
     }
 
     private void assertMutable(String method) {
+        if (ProjectConfinement.isAnyPhaseActive()) {
+            TaskCreationTracker.checkChange(task.getTaskIdentity(), method);
+        }
         if (!task.getState().isConfigurable()) {
             throw new IllegalStateException(format(method));
         }
@@ -51,7 +55,8 @@ public class TaskMutator {
     }
 
     public void assertMutable(String listname, PropertyChangeEvent evt) {
-        if (task.getState().isConfigurable() && !task.getState().isNotifyingLifecycleListeners()) {
+        boolean isMutable = task.getState().isConfigurable() && !task.getState().isNotifyingLifecycleListeners();
+        if (isMutable && !ProjectConfinement.isAnyPhaseActive()) {
             return;
         }
 
@@ -82,6 +87,10 @@ public class TaskMutator {
             }
         }
         if (method == null) {
+            return;
+        }
+        TaskCreationTracker.checkChange(task.getTaskIdentity(), method);
+        if (isMutable) {
             return;
         }
 

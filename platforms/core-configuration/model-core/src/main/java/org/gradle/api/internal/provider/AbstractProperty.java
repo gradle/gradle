@@ -25,6 +25,8 @@ import org.gradle.internal.evaluation.EvaluationScopeContext;
 import org.gradle.internal.exceptions.Contextual;
 import org.gradle.internal.logging.text.TreeFormatter;
 import org.gradle.internal.state.ModelObject;
+import org.gradle.internal.state.OwnerAware;
+import org.gradle.internal.work.ProjectConfinement;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -49,6 +51,7 @@ public abstract class AbstractProperty<T, S extends ValueSupplier> extends Abstr
     private static final DisplayName DEFAULT_VALIDATION_DISPLAY_NAME = Describables.of("a property");
 
     private ModelObject producer;
+    private @Nullable ModelObject owner;
     private DisplayName displayName;
     private ValueState<S> state;
     private S value;
@@ -97,6 +100,7 @@ public abstract class AbstractProperty<T, S extends ValueSupplier> extends Abstr
 
     @Override
     public void attachOwner(@Nullable ModelObject owner, DisplayName displayName) {
+        this.owner = owner;
         this.displayName = displayName;
     }
 
@@ -400,6 +404,9 @@ public abstract class AbstractProperty<T, S extends ValueSupplier> extends Abstr
 
     protected void assertCanMutate() {
         state.beforeMutate(this.getDisplayName());
+        if (ProjectConfinement.isAnyPhaseActive()) {
+            OwnerAware.checkTaskChange(owner, getDisplayName());
+        }
     }
 
     @Nullable

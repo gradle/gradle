@@ -66,6 +66,7 @@ import org.gradle.internal.installation.CurrentGradleInstallation;
 import org.gradle.internal.installation.GradleInstallation;
 import org.gradle.internal.resource.TextUriResourceLoader;
 import org.gradle.internal.service.ServiceRegistry;
+import org.gradle.internal.work.ProjectConfinement;
 import org.gradle.listener.ClosureBackedMethodInvocationDispatch;
 import org.gradle.util.GradleVersion;
 import org.gradle.util.Path;
@@ -441,11 +442,13 @@ public abstract class DefaultGradle extends AbstractPluginAware implements Gradl
     }
 
     private void registerProjectEvaluationListener(String registrationPoint, String methodName, String signature, Action<? super Project> action) {
+        checkListenerRegistration(registrationPoint);
         assertProjectMutatingMethodAllowed(signature);
         projectEvaluationListenerBroadcast.add(methodName, decorate(registrationPoint, action));
     }
 
     private void registerProjectEvaluationListener(String registrationPoint, String methodName, String signature, Closure<?> closure) {
+        checkListenerRegistration(registrationPoint);
         assertProjectMutatingMethodAllowed(signature);
         projectEvaluationListenerBroadcast.add(new ClosureBackedMethodInvocationDispatch(methodName, decorate(registrationPoint, closure)));
     }
@@ -455,11 +458,13 @@ public abstract class DefaultGradle extends AbstractPluginAware implements Gradl
     }
 
     private void registerBuildListener(String registrationPoint, String methodName, String signature, Action<? super Gradle> action) {
+        checkListenerRegistration(registrationPoint);
         assertProjectMutatingMethodAllowed(signature);
         buildListenerBroadcast.add(methodName, decorate(registrationPoint, action));
     }
 
     private void registerBuildListener(String registrationPoint, String methodName, String signature, Closure<?> closure) {
+        checkListenerRegistration(registrationPoint);
         assertProjectMutatingMethodAllowed(signature);
         buildListenerBroadcast.add(new ClosureBackedMethodInvocationDispatch(methodName, decorate(registrationPoint, closure)));
     }
@@ -475,7 +480,14 @@ public abstract class DefaultGradle extends AbstractPluginAware implements Gradl
             // Dispatching the call has an extra performance cost, so we bail out early here.
             return;
         }
+        checkListenerRegistration(registrationPoint);
         getBuildScopeListenerRegistrationListener().onBuildScopeListenerRegistration(listener, registrationPoint, this);
+    }
+
+    private static void checkListenerRegistration(String registrationPoint) {
+        if (ProjectConfinement.isAnyPhaseActive()) {
+            ProjectConfinement.checkListenerRegistration(registrationPoint);
+        }
     }
 
     private BuildScopeListenerRegistrationListener getBuildScopeListenerRegistrationListener() {
