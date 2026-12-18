@@ -140,7 +140,7 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
 
         this.pom = objectFactory.newInstance(DefaultMavenPom.class);
         this.pom.getWriteGradleMetadataMarker().set(providerFactory.provider(this::writeGradleMetadataMarker));
-        this.pom.getPackagingProperty().convention(providerFactory.provider(this::determinePackagingFromArtifacts));
+        this.pom.getPackaging().convention(providerFactory.provider(this::determinePackagingFromArtifacts));
         this.pom.getDependencies().set(
             getComponent()
                 .flatMap(component -> mavenComponentParser.parseDependencies(component, versionMappingStrategy, getCoordinates()))
@@ -401,7 +401,7 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
         return new MavenNormalizedPublication(
             name,
             pom.getCoordinates(),
-            pom.getPackaging(),
+            pom.getPackaging().get(),
             normalizedArtifactFor(getPomArtifact(), normalizedArtifacts),
             normalizedArtifactFor(determineMainArtifact(), normalizedArtifacts),
             new LinkedHashSet<>(normalizedArtifacts.values())
@@ -482,7 +482,7 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
         }
         for (MavenArtifact unclassifiedArtifact : unclassifiedArtifacts) {
             // With multiple unclassified artifacts, choose the one with extension matching pom packaging
-            String packaging = pom.getPackaging();
+            String packaging = pom.getPackaging().get();
             if (unclassifiedArtifact.getExtension().equals(packaging)) {
                 return unclassifiedArtifact;
             }
