@@ -91,8 +91,8 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
         extension.getIncrementalAnalysis().convention(true);
         extension.getMaxFailures().convention(0);
         extension.getThreads().convention(1);
-        extension.setRuleSetFiles(project.getLayout().files());
-        extension.getRuleSetsProperty().convention(project.getProviders().provider(() -> ruleSetsConvention(extension)));
+        extension.getRuleSetFiles().convention();
+        extension.getRuleSets().convention(project.getProviders().provider(() -> ruleSetsConvention(extension)));
         return extension;
     }
 
@@ -139,10 +139,10 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
     private void configureTaskConventionMapping(Configuration configuration, final Pmd task) {
         ConventionMapping taskMapping = task.getConventionMapping();
         taskMapping.map("pmdClasspath", () -> configuration);
-        taskMapping.map("ruleSets", () -> extension.getRuleSets());
+        taskMapping.map("ruleSets", () -> extension.getRuleSets().get());
         taskMapping.map("ruleSetConfig", () -> extension.getRuleSetConfig());
         taskMapping.map("ruleSetFiles", () -> extension.getRuleSetFiles());
-        taskMapping.map("consoleOutput", () -> extension.isConsoleOutput());
+        taskMapping.map("consoleOutput", () -> extension.getConsoleOutput().get());
 
         task.getRulesMinimumPriority().convention(extension.getRulesMinimumPriority());
         task.getMaxFailures().convention(extension.getMaxFailures());

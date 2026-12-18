@@ -15,13 +15,17 @@
  */
 package org.gradle.api.plugins.quality;
 
+import org.gradle.api.Incubating;
 import org.gradle.api.Project;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.file.UnsetAwareFileCollection;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.resources.TextResource;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
@@ -35,22 +39,17 @@ import java.util.List;
  */
 public abstract class PmdExtension extends CodeQualityExtension {
 
-    private final Project project;
-
     private TextResource ruleSetConfig;
-    private ConfigurableFileCollection ruleSetFiles;
-    private boolean consoleOutput;
 
     /**
      * Creates a new {@code PmdExtension}.
      *
      * @since 1.0
      */
+    @SuppressWarnings("this-escape")
     public PmdExtension(Project project) {
-        this.project = project;
+        getConsoleOutput().convention(false);
     }
-
-    abstract ListProperty<String> getRuleSetsProperty();
 
     /**
      * The built-in rule sets to be used. See the <a href="https://docs.pmd-code.org/pmd-doc-7.29.0/pmd_rules_java.html">official list</a> of built-in rule sets.
@@ -63,9 +62,14 @@ public abstract class PmdExtension extends CodeQualityExtension {
      * </pre>
      * @since 1.0
      */
-    @ToBeReplacedByLazyProperty
-    public List<String> getRuleSets() {
-        return getRuleSetsProperty().get();
+    @ReplacesEagerProperty(adapter = RuleSetsAdapter.class)
+    public abstract ListProperty<String> getRuleSets();
+
+    static class RuleSetsAdapter {
+        @BytecodeUpgrade
+        static List<String> getRuleSets(PmdExtension self) {
+            return self.getRuleSets().get();
+        }
     }
 
     /**
@@ -77,7 +81,7 @@ public abstract class PmdExtension extends CodeQualityExtension {
      * @since 1.0
      */
     public void setRuleSets(List<String> ruleSets) {
-        this.getRuleSetsProperty().set(ruleSets);
+        this.getRuleSets().set(ruleSets);
     }
 
     /**
@@ -91,7 +95,7 @@ public abstract class PmdExtension extends CodeQualityExtension {
      * @since 1.0
      */
     public void ruleSets(String... ruleSets) {
-        this.getRuleSetsProperty().addAll(Arrays.asList(ruleSets));
+        this.getRuleSets().addAll(Arrays.asList(ruleSets));
     }
 
     /**
@@ -130,7 +134,7 @@ public abstract class PmdExtension extends CodeQualityExtension {
      * @since 2.2
      */
     @Nullable
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "TextResource has no lazy replacement")
     public TextResource getRuleSetConfig() {
         return ruleSetConfig;
     }
@@ -158,9 +162,15 @@ public abstract class PmdExtension extends CodeQualityExtension {
      * </pre>
      * @since 1.0
      */
-    @ToBeReplacedByLazyProperty
-    public FileCollection getRuleSetFiles() {
-        return ruleSetFiles;
+    @ReplacesEagerProperty(adapter = RuleSetFilesAdapter.class)
+    public abstract ConfigurableFileCollection getRuleSetFiles();
+
+    static class RuleSetFilesAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getRuleSetFiles(PmdExtension self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getRuleSetFiles());
+        }
     }
 
     /**
@@ -173,7 +183,11 @@ public abstract class PmdExtension extends CodeQualityExtension {
      * @since 1.0
      */
     public void setRuleSetFiles(FileCollection ruleSetFiles) {
-        this.ruleSetFiles = project.getObjects().fileCollection().from(ruleSetFiles);
+        if (ruleSetFiles == null) {
+            getRuleSetFiles().setFrom();
+        } else {
+            getRuleSetFiles().setFrom(ruleSetFiles);
+        }
     }
 
     /**
@@ -187,16 +201,24 @@ public abstract class PmdExtension extends CodeQualityExtension {
      * @since 1.0
      */
     public void ruleSetFiles(@Nullable Object... ruleSetFiles) {
-        this.ruleSetFiles.from(ruleSetFiles);
+        getRuleSetFiles().from(ruleSetFiles);
     }
 
     /**
      * Whether or not to write PMD results to {@code System.out}.
      * @since 2.1
      */
-    @ToBeReplacedByLazyProperty
-    public boolean isConsoleOutput() {
-        return consoleOutput;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getConsoleOutput();
+
+    /**
+     * Same as {@link #getConsoleOutput()}. Kept so that Kotlin {@code isConsoleOutput = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    public Property<Boolean> getIsConsoleOutput() {
+        return getConsoleOutput();
     }
 
     /**
@@ -204,7 +226,7 @@ public abstract class PmdExtension extends CodeQualityExtension {
      * @since 2.1
      */
     public void setConsoleOutput(boolean consoleOutput) {
-        this.consoleOutput = consoleOutput;
+        getConsoleOutput().set(consoleOutput);
     }
 
     /**
