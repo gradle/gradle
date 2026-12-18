@@ -171,15 +171,15 @@ public abstract class GroovyBasePlugin implements Plugin<Project> {
 
     private void configureGroovydoc(Project project, GroovyRuntime groovyRuntime) {
         project.getTasks().withType(Groovydoc.class).configureEach(groovydoc -> {
-            groovydoc.getConventionMapping().map("groovyClasspath", () -> {
+            groovydoc.getGroovyClasspath().convention((Callable<FileCollection>) () -> {
                 FileCollection groovyClasspath = groovyRuntime.inferGroovyClasspath(groovydoc.getClasspath());
                 // Jansi is required to log errors when generating Groovydoc
                 ConfigurableFileCollection jansi = project.getObjects().fileCollection().from(moduleRegistry.getModule("jansi").getImplementationClasspath().getAsFiles());
                 return groovyClasspath.plus(jansi);
             });
             groovydoc.getDestinationDirectory().convention(javaPluginExtension(project).getDocsDir().dir("groovydoc"));
-            groovydoc.getConventionMapping().map("docTitle", () -> ReportUtilities.getApiDocTitleFor(project));
-            groovydoc.getConventionMapping().map("windowTitle", () -> ReportUtilities.getApiDocTitleFor(project));
+            groovydoc.getDocTitle().convention(project.provider(() -> ReportUtilities.getApiDocTitleFor(project)));
+            groovydoc.getWindowTitle().convention(project.provider(() -> ReportUtilities.getApiDocTitleFor(project)));
             groovydoc.getJavaLauncher().convention(getJavaLauncher(project));
             groovydoc.getAccess().convention(GroovydocAccess.PROTECTED);
             groovydoc.getIncludeAuthor().convention(false);
