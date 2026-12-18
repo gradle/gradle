@@ -227,7 +227,7 @@ class TestTest extends AbstractConventionTaskTest {
         then:
         test.includes.empty
         test.excludes.empty
-        test.filter.includePatterns == [TEST_PATTERN_1] as Set
+        test.filter.includePatterns.get() == [TEST_PATTERN_1] as Set
         test.filter.commandLineIncludePatterns == [TEST_PATTERN_2] as Set
     }
 
@@ -241,7 +241,7 @@ class TestTest extends AbstractConventionTaskTest {
         then:
         test.includes.empty
         test.excludes.empty
-        test.filter.includePatterns == [TEST_PATTERN_1] as Set
+        test.filter.includePatterns.get() == [TEST_PATTERN_1] as Set
         test.filter.commandLineIncludePatterns == [TEST_PATTERN_2] as Set
     }
 
