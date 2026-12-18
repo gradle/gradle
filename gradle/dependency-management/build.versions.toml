@@ -20,7 +20,7 @@ asciidoctor = { module = "org.asciidoctor:asciidoctorj", version.ref = "asciidoc
 asciidoctorApi = { module = "org.asciidoctor:asciidoctorj-api", version.ref = "asciidoctor" }
 asciidoctorJvm = { module = "org.asciidoctor:asciidoctor5-jvm-core-plugin", version = "5.2.0" }
 bytebuddy = { group = "net.bytebuddy", name = "byte-buddy", version.ref = "bytebuddy" }
-codenarc = { module = "org.codenarc:CodeNarc", version = "3.7.0-groovy-4.0" }
+codenarc = { module = "org.codenarc:CodeNarc-Groovy4", version = "4.0.0" }
 commonsIo = { module = "commons-io:commons-io", version = "2.22.0" }
 commonsLang3 = { module = "org.apache.commons:commons-lang3", version = "3.22.0" }
 dependencyAnalysisPlugin = { module = "com.autonomousapps:dependency-analysis-gradle-plugin", version = "3.4.0" }
