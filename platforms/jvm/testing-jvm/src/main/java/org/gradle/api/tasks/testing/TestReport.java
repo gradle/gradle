@@ -99,7 +99,9 @@ public abstract class TestReport extends DefaultTask {
         },
         deprecation = @ReplacedDeprecation(removedIn = RemovedIn.GRADLE9)
     )
-    public abstract DirectoryProperty getDestinationDirectory();
+    public DirectoryProperty getDestinationDirectory() {
+        return getParameters().getDestinationDirectory();
+    }
 
     /**
      * Returns the set of binary test results to include in the report.
@@ -110,7 +112,9 @@ public abstract class TestReport extends DefaultTask {
     @SkipWhenEmpty
     @IgnoreEmptyDirectories
     @PathSensitive(PathSensitivity.NONE)
-    public abstract ConfigurableFileCollection getTestResults();
+    public ConfigurableFileCollection getTestResults() {
+        return getParameters().getTestResults();
+    }
 
     /**
      * The custom entries of the HTML report.
@@ -120,7 +124,18 @@ public abstract class TestReport extends DefaultTask {
      */
     @Incubating
     @Nested
-    public abstract CustomHtmlReportEntries getCustomHtmlReportEntries();
+    public CustomHtmlReportEntries getCustomHtmlReportEntries() {
+        return getParameters().getCustomHtmlReportEntries();
+    }
+
+    /**
+     * The configurable state of this task, in its lazy form.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public abstract TestReportParameters getParameters();
 
     @TaskAction
     void generateReport() {

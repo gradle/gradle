@@ -199,6 +199,11 @@ public class DefaultTaskInputs implements TaskInputsInternal {
             }
 
             @Override
+            public void visitIgnoredLazyBackedProperty(String propertyName, PropertyValue value) {
+                context.add(value.getLazyBackingDependencies());
+            }
+
+            @Override
             public void visitInputFileProperty(
                 final String propertyName,
                 boolean optional,
@@ -209,8 +214,14 @@ public class DefaultTaskInputs implements TaskInputsInternal {
                 PropertyValue value,
                 InputFilePropertyType filePropertyType
             ) {
-                FileCollection actualValue = FileParameterUtils.resolveInputFileValue(fileCollectionFactory, filePropertyType, value);
-                context.add(actualValue);
+                if (value.getLazyBackingDependencies() != TaskDependencyContainer.EMPTY) {
+                    // Resolving the eager getter would read the lazy property before its producer has run.
+                    // The value gives the dependencies of the lazy property, and of the getter when it returns a buildable type.
+                    context.add(value.getTaskDependencies());
+                } else {
+                    FileCollection actualValue = FileParameterUtils.resolveInputFileValue(fileCollectionFactory, filePropertyType, value);
+                    context.add(actualValue);
+                }
             }
         });
     }

@@ -15,8 +15,11 @@
  */
 package org.gradle.api.tasks.scala;
 
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Optional;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.jspecify.annotations.Nullable;
 
@@ -38,14 +41,37 @@ public abstract class ScalaDocOptions implements Serializable {
     private String bottom;
     private List<String> additionalParameters;
 
+    // An object that no task attached keeps its values in the fields above. ScalaDoc attaches its options in its
+    // constructor, before user code can reach them, so the fields of an attached object hold only the defaults.
+    @Nullable
+    private ScalaDocOptionsParameters optionsParameters;
+
+    // Called by ScalaDoc
+    static void attachToTask(ScalaDocOptions options, ScalaDocOptionsParameters parameters) {
+        parameters.getDeprecation().convention(true);
+        parameters.getUnchecked().convention(true);
+        // No value by default, while a convention can still apply
+        parameters.getAdditionalParameters().set((Iterable<String>) null);
+        options.optionsParameters = parameters;
+    }
+
+    // Read through @BackedByLazyProperty. Null when the options are not attached: then a getter has no lazy property.
+    @Nullable
+    @SuppressWarnings("unused")
+    private ScalaDocOptionsParameters getOptionsParameters() {
+        return optionsParameters;
+    }
+
     /**
      * Tells whether to generate deprecation information.
      * @since 0.8
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.deprecation")
     public boolean isDeprecation() {
-        return deprecation;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        return parameters != null ? parameters.getDeprecation().get() : deprecation;
     }
 
     /**
@@ -53,7 +79,12 @@ public abstract class ScalaDocOptions implements Serializable {
      * @since 0.8
      */
     public void setDeprecation(boolean deprecation) {
-        this.deprecation = deprecation;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        if (parameters != null) {
+            parameters.getDeprecation().set(deprecation);
+        } else {
+            this.deprecation = deprecation;
+        }
     }
 
     /**
@@ -62,8 +93,10 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.unchecked")
     public boolean isUnchecked() {
-        return unchecked;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        return parameters != null ? parameters.getUnchecked().get() : unchecked;
     }
 
     /**
@@ -71,7 +104,12 @@ public abstract class ScalaDocOptions implements Serializable {
      * @since 0.8
      */
     public void setUnchecked(boolean unchecked) {
-        this.unchecked = unchecked;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        if (parameters != null) {
+            parameters.getUnchecked().set(unchecked);
+        } else {
+            this.unchecked = unchecked;
+        }
     }
 
     /**
@@ -80,8 +118,10 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("optionsParameters.windowTitle")
     public String getWindowTitle() {
-        return windowTitle;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        return parameters != null ? parameters.getWindowTitle().getOrNull() : windowTitle;
     }
 
     /**
@@ -89,7 +129,12 @@ public abstract class ScalaDocOptions implements Serializable {
      * @since 0.8
      */
     public void setWindowTitle(@Nullable String windowTitle) {
-        this.windowTitle = windowTitle;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        if (parameters != null) {
+            EagerPropertySupport.setEager(parameters.getWindowTitle(), windowTitle);
+        } else {
+            this.windowTitle = windowTitle;
+        }
     }
 
     /**
@@ -98,8 +143,10 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("optionsParameters.docTitle")
     public String getDocTitle() {
-        return docTitle;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        return parameters != null ? parameters.getDocTitle().getOrNull() : docTitle;
     }
 
     /**
@@ -107,7 +154,12 @@ public abstract class ScalaDocOptions implements Serializable {
      * @since 0.8
      */
     public void setDocTitle(@Nullable String docTitle) {
-        this.docTitle = docTitle;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        if (parameters != null) {
+            EagerPropertySupport.setEager(parameters.getDocTitle(), docTitle);
+        } else {
+            this.docTitle = docTitle;
+        }
     }
 
     /**
@@ -116,8 +168,10 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("optionsParameters.header")
     public String getHeader() {
-        return header;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        return parameters != null ? parameters.getHeader().getOrNull() : header;
     }
 
     /**
@@ -125,7 +179,12 @@ public abstract class ScalaDocOptions implements Serializable {
      * @since 0.8
      */
     public void setHeader(@Nullable String header) {
-        this.header = header;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        if (parameters != null) {
+            EagerPropertySupport.setEager(parameters.getHeader(), header);
+        } else {
+            this.header = header;
+        }
     }
 
     /**
@@ -134,8 +193,10 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("optionsParameters.footer")
     public String getFooter() {
-        return footer;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        return parameters != null ? parameters.getFooter().getOrNull() : footer;
     }
 
     /**
@@ -143,7 +204,12 @@ public abstract class ScalaDocOptions implements Serializable {
      * @since 0.8
      */
     public void setFooter(@Nullable String footer) {
-        this.footer = footer;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        if (parameters != null) {
+            EagerPropertySupport.setEager(parameters.getFooter(), footer);
+        } else {
+            this.footer = footer;
+        }
     }
 
     /**
@@ -152,8 +218,10 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("optionsParameters.top")
     public String getTop() {
-        return top;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        return parameters != null ? parameters.getTop().getOrNull() : top;
     }
 
     /**
@@ -161,7 +229,12 @@ public abstract class ScalaDocOptions implements Serializable {
      * @since 0.8
      */
     public void setTop(@Nullable String top) {
-        this.top = top;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        if (parameters != null) {
+            EagerPropertySupport.setEager(parameters.getTop(), top);
+        } else {
+            this.top = top;
+        }
     }
 
     /**
@@ -170,8 +243,10 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("optionsParameters.bottom")
     public String getBottom() {
-        return bottom;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        return parameters != null ? parameters.getBottom().getOrNull() : bottom;
     }
 
     /**
@@ -179,7 +254,12 @@ public abstract class ScalaDocOptions implements Serializable {
      * @since 0.8
      */
     public void setBottom(@Nullable String bottom) {
-        this.bottom = bottom;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        if (parameters != null) {
+            EagerPropertySupport.setEager(parameters.getBottom(), bottom);
+        } else {
+            this.bottom = bottom;
+        }
     }
 
     /**
@@ -189,8 +269,14 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("optionsParameters.additionalParameters")
     public List<String> getAdditionalParameters() {
-        return additionalParameters;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        if (parameters == null) {
+            return additionalParameters;
+        }
+        ListProperty<String> additionalParameters = parameters.getAdditionalParameters();
+        return additionalParameters.isPresent() ? EagerPropertySupport.conventionKeepingView(additionalParameters) : null;
     }
 
     /**
@@ -199,6 +285,11 @@ public abstract class ScalaDocOptions implements Serializable {
      * @since 0.8
      */
     public void setAdditionalParameters(@Nullable List<String> additionalParameters) {
-        this.additionalParameters = additionalParameters;
+        ScalaDocOptionsParameters parameters = optionsParameters;
+        if (parameters != null) {
+            EagerPropertySupport.setEager(parameters.getAdditionalParameters(), additionalParameters);
+        } else {
+            this.additionalParameters = additionalParameters;
+        }
     }
 }

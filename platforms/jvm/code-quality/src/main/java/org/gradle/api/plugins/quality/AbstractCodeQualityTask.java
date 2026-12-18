@@ -26,6 +26,7 @@ import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.SourceTask;
 import org.gradle.api.tasks.VerificationTask;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
@@ -55,9 +56,20 @@ abstract public class AbstractCodeQualityTask extends SourceTask implements Veri
 
     /**
      * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract AbstractCodeQualityTaskParameters getParameters();
+
+    /**
+     * {@inheritDoc}
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.ignoreFailures")
     public boolean getIgnoreFailures() {
         return getIgnoreFailuresProperty().get();
     }
@@ -76,7 +88,9 @@ abstract public class AbstractCodeQualityTask extends SourceTask implements Veri
      * @since 8.4
      */
     @Internal
-    abstract protected Property<Boolean> getIgnoreFailuresProperty();
+    protected Property<Boolean> getIgnoreFailuresProperty() {
+        return getParameters().getIgnoreFailures();
+    }
 
     @Inject
     abstract protected ObjectFactory getObjectFactory();
@@ -110,7 +124,9 @@ abstract public class AbstractCodeQualityTask extends SourceTask implements Veri
      * @since 8.4
      */
     @Nested
-    public abstract Property<JavaLauncher> getJavaLauncher();
+    public Property<JavaLauncher> getJavaLauncher() {
+        return getParameters().getJavaLauncher();
+    }
 
     /**
      * The minimum heap size for the worker process.  When unspecified, no minimum heap size is set.
@@ -122,7 +138,9 @@ abstract public class AbstractCodeQualityTask extends SourceTask implements Veri
      */
     @Optional
     @Input
-    public abstract Property<String> getMinHeapSize();
+    public Property<String> getMinHeapSize() {
+        return getParameters().getMinHeapSize();
+    }
 
     /**
      * The maximum heap size for the worker process.  If unspecified, a maximum heap size will be provided by Gradle.
@@ -134,5 +152,7 @@ abstract public class AbstractCodeQualityTask extends SourceTask implements Veri
      */
     @Optional
     @Input
-    public abstract Property<String> getMaxHeapSize();
+    public Property<String> getMaxHeapSize() {
+        return getParameters().getMaxHeapSize();
+    }
 }

@@ -20,21 +20,24 @@ import com.google.common.collect.ImmutableList;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
 import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.file.CopySpec;
 import org.gradle.api.file.FileCopyDetails;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.file.FileTreeInternal;
 import org.gradle.api.internal.file.copy.CopySpecInternal;
+import org.gradle.api.internal.provider.OwnerProvidedSupport;
 import org.gradle.api.java.archives.Manifest;
+import org.gradle.api.java.archives.internal.CustomManifestInternalWrapper;
 import org.gradle.api.java.archives.internal.DefaultManifest;
 import org.gradle.api.java.archives.internal.ManifestInternal;
-import org.gradle.api.java.archives.internal.CustomManifestInternalWrapper;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.bundling.Zip;
 import org.gradle.internal.execution.OutputChangeListener;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.serialization.Cached;
 import org.gradle.util.internal.ConfigureUtil;
@@ -58,23 +61,33 @@ public abstract class Jar extends Zip {
      * @since 2.3
      */
     public static final String DEFAULT_EXTENSION = "jar";
-    private Manifest manifest;
-    private final CopySpecInternal metaInf;
-    private final Property<String> manifestContentCharset;
 
     @SuppressWarnings("this-escape")
     @Inject
     public Jar() {
+        JarParameters parameters = getParameters();
         getArchiveExtension().set(DEFAULT_EXTENSION);
-        setMetadataCharset("UTF-8");
+        parameters.getMetadataCharset().convention("UTF-8");
 
-        this.manifestContentCharset = getObjectFactory().property(String.class).convention(ManifestInternal.DEFAULT_CONTENT_CHARSET);
-        manifest = new DefaultManifest(getFileResolver(), manifestContentCharset);
+        parameters.getManifestContentCharset().convention(ManifestInternal.DEFAULT_CONTENT_CHARSET);
+        OwnerProvidedSupport.handOver(parameters, "manifest", new DefaultManifest(getFileResolver(), parameters.getManifestContentCharset()));
         // Add these as separate specs, so they are not affected by the changes to the main spec
-        metaInf = (CopySpecInternal) getRootSpec().addFirst().into("META-INF");
+        CopySpecInternal metaInf = (CopySpecInternal) getRootSpec().addFirst().into("META-INF");
         metaInf.addChild().from(manifestFileTree());
+        // getMetaInf() adds a new child on each call, as it did before parameters existed
+        OwnerProvidedSupport.handOverPerCall(parameters, "metaInf", metaInf::addChild);
         getMainSpec().appendCachingSafeCopyAction(new ExcludeManifestAction());
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract JarParameters getParameters();
 
     private FileTreeInternal manifestFileTree() {
         final Cached<ManifestInternal> manifest = Cached.of(this::computeManifest);
@@ -88,6 +101,7 @@ public abstract class Jar extends Zip {
     }
 
     private ManifestInternal computeManifest() {
+        Property<String> manifestContentCharset = getParameters().getManifestContentCharset();
         Manifest manifest = getManifest();
         if (manifest == null) {
             manifest = new DefaultManifest(getFileResolver(), manifestContentCharset);
@@ -148,8 +162,9 @@ public abstract class Jar extends Zip {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.manifestContentCharset")
     public String getManifestContentCharset() {
-        return manifestContentCharset.get();
+        return getParameters().getManifestContentCharset().get();
     }
 
     /**
@@ -166,7 +181,7 @@ public abstract class Jar extends Zip {
         if (!Charset.isSupported(manifestContentCharset)) {
             throw new InvalidUserDataException(String.format("Charset for manifestContentCharset '%s' is not supported by your JVM", manifestContentCharset));
         }
-        this.manifestContentCharset.set(manifestContentCharset);
+        getParameters().getManifestContentCharset().set(manifestContentCharset);
     }
 
     /**
@@ -178,7 +193,7 @@ public abstract class Jar extends Zip {
     @Internal
     @ToBeReplacedByLazyProperty
     public Manifest getManifest() {
-        return manifest;
+        return getParameters().getManifest();
     }
 
     /**
@@ -188,7 +203,7 @@ public abstract class Jar extends Zip {
      * @since 2.3
      */
     public void setManifest(Manifest manifest) {
-        this.manifest = manifest;
+        OwnerProvidedSupport.handOver(getParameters(), "manifest", manifest);
     }
 
     /**
@@ -235,8 +250,10 @@ public abstract class Jar extends Zip {
     }
 
     private Manifest forceManifest() {
+        Manifest manifest = getParameters().getManifest();
         if (manifest == null) {
-            manifest = new DefaultManifest(getFileResolver(), manifestContentCharset);
+            manifest = new DefaultManifest(getFileResolver(), getParameters().getManifestContentCharset());
+            setManifest(manifest);
         }
         return manifest;
     }
@@ -249,7 +266,7 @@ public abstract class Jar extends Zip {
     @Internal
     @ToBeReplacedByLazyProperty(comment = "This should probably stay eager")
     public CopySpec getMetaInf() {
-        return metaInf.addChild();
+        return getParameters().getMetaInf();
     }
 
     /**

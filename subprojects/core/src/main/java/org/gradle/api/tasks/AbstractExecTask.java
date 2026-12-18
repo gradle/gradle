@@ -15,11 +15,15 @@
  */
 package org.gradle.api.tasks;
 
+import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.internal.ConventionTask;
+import org.gradle.api.internal.provider.OwnerProvidedSupport;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
+import org.gradle.internal.Cast;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.process.CommandLineArgumentProvider;
@@ -49,7 +53,6 @@ import java.util.Map;
 public abstract class AbstractExecTask<T extends AbstractExecTask> extends ConventionTask implements ExecSpec {
 
     private final Class<T> taskType;
-    private final Property<ExecResult> execResult;
     private final DefaultExecSpec execSpec;
 
     /**
@@ -59,10 +62,21 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      */
     @SuppressWarnings("this-escape")
     public AbstractExecTask(Class<T> taskType) {
+        AbstractExecTaskParameters parameters = getParameters();
         execSpec = getObjectFactory().newInstance(DefaultExecSpec.class);
-        execResult = getObjectFactory().property(ExecResult.class);
+        execSpec.attach(parameters);
+        OwnerProvidedSupport.handOver(parameters, "executionResult", getObjectFactory().property(ExecResult.class));
         this.taskType = taskType;
     }
+
+    /**
+     * The configurable state of this task. The getters and setters of the task read and write it.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public abstract AbstractExecTaskParameters getParameters();
 
     @Inject
     protected abstract ObjectFactory getObjectFactory();
@@ -79,7 +93,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     protected void exec() {
         ExecAction execAction = getExecActionFactory().newExecAction();
         execSpec.copyTo(execAction);
-        execResult.set(execAction.execute());
+        Cast.<Property<ExecResult>>uncheckedNonnullCast(getParameters().getExecutionResult()).set(execAction.execute());
     }
 
     /**
@@ -143,6 +157,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Input
     @Override
     @ToBeReplacedByLazyProperty(unreported = true, comment = "Unreported since setter is using generics")
+    @BackedByLazyProperty("parameters.args")
     public List<String> getArgs() {
         return execSpec.getArgs();
     }
@@ -153,6 +168,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Nested
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.argumentProviders")
     public List<CommandLineArgumentProvider> getArgumentProviders() {
         return execSpec.getArgumentProviders();
     }
@@ -199,6 +215,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Input
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.executable")
     public String getExecutable() {
         return execSpec.getExecutable();
     }
@@ -234,7 +251,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Override
     @Internal
     public DirectoryProperty getWorkingDirectory() {
-        return execSpec.getWorkingDirectory();
+        return getParameters().getWorkingDirectory();
     }
 
     /**
@@ -279,6 +296,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Internal
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.environment")
     public Map<String, Object> getEnvironment() {
         return execSpec.getEnvironment();
     }
@@ -333,6 +351,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Internal
     @Override
     @ToBeReplacedByLazyProperty(unreported = true, comment = "Unreported since setter is using generics")
+    @BackedByLazyProperty("parameters.standardInput")
     public InputStream getStandardInput() {
         return execSpec.getStandardInput();
     }
@@ -352,6 +371,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Internal
     @Override
     @ToBeReplacedByLazyProperty(unreported = true)
+    @BackedByLazyProperty("parameters.standardOutput")
     public OutputStream getStandardOutput() {
         return execSpec.getStandardOutput();
     }
@@ -371,6 +391,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Internal
     @Override
     @ToBeReplacedByLazyProperty(comment = "Should this be lazy? Probably not because it's a stream", unreported = true)
+    @BackedByLazyProperty("parameters.errorOutput")
     public OutputStream getErrorOutput() {
         return execSpec.getErrorOutput();
     }
@@ -390,6 +411,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Input
     @Override
     @ToBeReplacedByLazyProperty(unreported = true, comment = "Unreported since setter is using generics")
+    @BackedByLazyProperty("parameters.ignoreExitValue")
     public boolean isIgnoreExitValue() {
         return execSpec.isIgnoreExitValue();
     }
@@ -402,6 +424,6 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      */
     @Internal
     public Provider<ExecResult> getExecutionResult() {
-        return execResult;
+        return getParameters().getExecutionResult();
     }
 }

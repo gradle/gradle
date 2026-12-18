@@ -21,7 +21,9 @@ import org.gradle.api.file.Directory;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.reporting.ReportingExtension;
 import org.gradle.api.reporting.dependencies.HtmlDependencyReportTask;
+import org.gradle.api.reporting.dependencies.HtmlDependencyReportTaskParameters;
 import org.gradle.api.tasks.diagnostics.ConventionReportTask;
+import org.gradle.api.tasks.diagnostics.ConventionReportTaskParameters;
 import org.gradle.api.tasks.diagnostics.DependencyReportTask;
 import org.gradle.api.tasks.diagnostics.PropertyReportTask;
 import org.gradle.api.tasks.diagnostics.TaskReportTask;
@@ -83,10 +85,11 @@ public abstract class ProjectReportsPlugin implements Plugin<Project> {
         });
 
         project.getTasks().register(HTML_DEPENDENCY_REPORT, HtmlDependencyReportTask.class, htmlDependencyReportTask -> {
-            htmlDependencyReportTask.getProjectReportDirectory().convention(getProjectFile(project));
+            HtmlDependencyReportTaskParameters parameters = htmlDependencyReportTask.getParameters();
+            parameters.getProjectReportDirectory().convention(getProjectFile(project));
             htmlDependencyReportTask.setDescription("Generates an HTML report about your library dependencies.");
-            htmlDependencyReportTask.getReports().getHtml().getOutputLocation().convention(htmlDependencyReportTask.getProjectReportDirectory().dir("dependencies"));
-            htmlDependencyReportTask.conventionMapping("projects", () -> WrapUtil.toSet(project));
+            parameters.getReports().getHtml().getOutputLocation().convention(parameters.getProjectReportDirectory().dir("dependencies"));
+            parameters.getProjects().convention(WrapUtil.toSet(project));
         });
 
         project.getTasks().register(PROJECT_REPORT, projectReportTask -> {
@@ -101,9 +104,10 @@ public abstract class ProjectReportsPlugin implements Plugin<Project> {
     }
 
     private static void configureReportTask(Project project, ConventionReportTask reportTask, String outputFileName, String description) {
-        reportTask.getProjectReportDirectory().convention(getProjectFile(project));
+        ConventionReportTaskParameters parameters = reportTask.getParameters();
+        parameters.getProjectReportDirectory().convention(getProjectFile(project));
         reportTask.setDescription("Generates a report about your " + description + " project.");
-        reportTask.conventionMapping("outputFile", () -> reportTask.getProjectReportDirectory().file(outputFileName).get().getAsFile());
-        reportTask.conventionMapping("projects", () -> WrapUtil.toSet(project));
+        parameters.getOutputFile().convention(parameters.getProjectReportDirectory().file(outputFileName));
+        parameters.getProjects().convention(WrapUtil.toSet(project));
     }
 }

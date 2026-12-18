@@ -26,6 +26,7 @@ dependencies {
 
     implementation(projects.dependencyManagement)
     implementation(projects.logging)
+    implementation(projects.modelCore)
     implementation(projects.platformBase)
     implementation(projects.testSuitesBase)
 

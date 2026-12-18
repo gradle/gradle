@@ -19,6 +19,7 @@ package org.gradle.api.tasks.compile;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.jspecify.annotations.Nullable;
 
@@ -31,11 +32,27 @@ import java.io.File;
 public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions {
     private static final long serialVersionUID = 0;
 
-    private String executable;
+    private CompileOptionStorage<String> executable = CompileOptionStorage.inField(null);
 
-    private String tempDir;
+    private CompileOptionStorage<String> tempDir = CompileOptionStorage.inField(null);
 
-    private File javaHome;
+    private CompileOptionStorage<File> javaHome = CompileOptionStorage.inField(null);
+
+    @Override
+    void attach(BaseForkOptionsParameters parameters) {
+        super.attach(parameters);
+        ForkOptionsParameters forkParameters = (ForkOptionsParameters) parameters;
+        executable = executable.movedTo(forkParameters.getExecutable());
+        tempDir = tempDir.movedTo(forkParameters.getTempDir());
+        javaHome = CompileOptionStorage.movedTo(javaHome, forkParameters.getJavaHome());
+    }
+
+    // Read through @BackedByLazyProperty, see BaseForkOptions
+    @Nullable
+    @SuppressWarnings("unused")
+    private ForkOptionsParameters getParameters() {
+        return (ForkOptionsParameters) parametersOrNull();
+    }
 
     /**
      * Returns the compiler executable to be used.
@@ -49,8 +66,9 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.executable")
     public String getExecutable() {
-        return executable;
+        return executable.get();
     }
 
     /**
@@ -62,7 +80,7 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
      * @since 0.7
      */
     public void setExecutable(@Nullable String executable) {
-        this.executable = executable;
+        this.executable.set(executable);
     }
 
     /**
@@ -75,8 +93,9 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
     @Internal
     @Nullable
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.javaHome")
     public File getJavaHome() {
-        return javaHome;
+        return javaHome.get();
     }
 
     /**
@@ -87,7 +106,7 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
      * @since 3.5
      */
     public void setJavaHome(@Nullable File javaHome) {
-        this.javaHome = javaHome;
+        this.javaHome.set(javaHome);
     }
 
     /**
@@ -99,8 +118,9 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
     @Internal
     @Nullable
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.tempDir")
     public String getTempDir() {
-        return tempDir;
+        return tempDir.get();
     }
 
     /**
@@ -110,6 +130,6 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
      * @since 0.7
      */
     public void setTempDir(@Nullable String tempDir) {
-        this.tempDir = tempDir;
+        this.tempDir.set(tempDir);
     }
 }

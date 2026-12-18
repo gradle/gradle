@@ -18,6 +18,7 @@ package org.gradle.process.internal;
 
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.internal.file.PathToFileResolver;
+import org.gradle.process.BaseExecParameters;
 import org.gradle.process.BaseExecSpec;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.ExecSpec;
@@ -30,14 +31,21 @@ import java.util.List;
 
 public class DefaultExecSpec extends DefaultProcessForkOptions implements ExecSpec, ProcessArgumentsSpec.HasExecutable {
 
-    private boolean ignoreExitValue;
-    private final ProcessStreamsSpec streamsSpec = new ProcessStreamsSpec();
+    private final BaseExecStorage baseExec = new BaseExecStorage();
     private final ProcessArgumentsSpec argumentsSpec = new ProcessArgumentsSpec(this);
 
     @Inject
     @SuppressWarnings("this-escape")
     public DefaultExecSpec(ObjectFactory objectFactory, PathToFileResolver resolver) {
         super(objectFactory, resolver);
+    }
+
+    /**
+     * Stores the spec in the given parameters object of a task from now on. The current values become its conventions.
+     */
+    public void attach(BaseExecParameters parameters) {
+        attach(parameters.getExecutable(), parameters.getEnvironment(), parameters.getWorkingDirectory());
+        baseExec.attach(parameters, argumentsSpec);
     }
 
     public void copyTo(ExecSpec targetSpec) {
@@ -131,45 +139,45 @@ public class DefaultExecSpec extends DefaultProcessForkOptions implements ExecSp
 
     @Override
     public ExecSpec setIgnoreExitValue(boolean ignoreExitValue) {
-        this.ignoreExitValue = ignoreExitValue;
+        baseExec.setIgnoreExitValue(ignoreExitValue);
         return this;
     }
 
     @Override
     public boolean isIgnoreExitValue() {
-        return ignoreExitValue;
+        return baseExec.isIgnoreExitValue();
     }
 
     @Override
     public BaseExecSpec setStandardInput(InputStream inputStream) {
-        streamsSpec.setStandardInput(inputStream);
+        baseExec.setStandardInput(inputStream);
         return this;
     }
 
     @Override
     public InputStream getStandardInput() {
-        return streamsSpec.getStandardInput();
+        return baseExec.getStandardInput();
     }
 
     @Override
     public BaseExecSpec setStandardOutput(OutputStream outputStream) {
-        streamsSpec.setStandardOutput(outputStream);
+        baseExec.setStandardOutput(outputStream);
         return this;
     }
 
     @Override
     public OutputStream getStandardOutput() {
-        return streamsSpec.getStandardOutput();
+        return baseExec.getStandardOutput();
     }
 
     @Override
     public BaseExecSpec setErrorOutput(OutputStream outputStream) {
-        streamsSpec.setErrorOutput(outputStream);
+        baseExec.setErrorOutput(outputStream);
         return this;
     }
 
     @Override
     public OutputStream getErrorOutput() {
-        return streamsSpec.getErrorOutput();
+        return baseExec.getErrorOutput();
     }
 }

@@ -39,6 +39,7 @@ dependencies {
     implementation(projects.fileTemp)
     implementation(projects.logging)
     implementation(projects.loggingApi)
+    implementation(projects.modelCore)
     implementation(projects.serviceLookup)
     implementation(projects.workerShared)
 

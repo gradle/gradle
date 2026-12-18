@@ -40,11 +40,13 @@ import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.compile.GroovyCompile;
 import org.gradle.api.tasks.javadoc.Groovydoc;
 import org.gradle.api.tasks.javadoc.GroovydocAccess;
+import org.gradle.api.tasks.javadoc.GroovydocParameters;
 import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
+import java.util.concurrent.Callable;
 import java.util.function.Supplier;
 
 import static org.gradle.api.internal.lambdas.SerializableLambdas.spec;
@@ -92,9 +94,8 @@ public abstract class GroovyBasePlugin implements Plugin<Project> {
 
     private void configureCompileDefaults(Project project, GroovyRuntime groovyRuntime) {
         project.getTasks().withType(GroovyCompile.class).configureEach(compile -> {
-            compile.getConventionMapping().map(
-                "groovyClasspath",
-                () -> groovyRuntime.inferGroovyClasspath(compile.getClasspath())
+            compile.getParameters().getGroovyClasspath().convention(
+                (Callable<FileCollection>) () -> groovyRuntime.inferGroovyClasspath(compile.getClasspath())
             );
 
             DefaultJavaPluginExtension javaExtension = (DefaultJavaPluginExtension) project.getExtensions().getByType(JavaPluginExtension.class);
@@ -173,15 +174,17 @@ public abstract class GroovyBasePlugin implements Plugin<Project> {
 
     private void configureGroovydoc(Project project, GroovyRuntime groovyRuntime) {
         project.getTasks().withType(Groovydoc.class).configureEach(groovydoc -> {
-            groovydoc.getConventionMapping().map("groovyClasspath", () -> {
+            GroovydocParameters parameters = groovydoc.getParameters();
+            parameters.getGroovyClasspath().convention((Callable<FileCollection>) () -> {
                 FileCollection groovyClasspath = groovyRuntime.inferGroovyClasspath(groovydoc.getClasspath());
                 // Jansi is required to log errors when generating Groovydoc
                 ConfigurableFileCollection jansi = project.getObjects().fileCollection().from(moduleRegistry.getModule("jansi").getImplementationClasspath().getAsFiles());
                 return groovyClasspath.plus(jansi);
             });
             groovydoc.getDestinationDirectory().convention(javaPluginExtension(project).getDocsDir().dir("groovydoc"));
-            groovydoc.getConventionMapping().map("docTitle", () -> ReportUtilities.getApiDocTitleFor(project));
-            groovydoc.getConventionMapping().map("windowTitle", () -> ReportUtilities.getApiDocTitleFor(project));
+            Provider<String> apiDocTitle = project.provider(() -> ReportUtilities.getApiDocTitleFor(project));
+            parameters.getDocTitle().convention(apiDocTitle);
+            parameters.getWindowTitle().convention(apiDocTitle);
             groovydoc.getJavaLauncher().convention(getJavaLauncher(project));
             groovydoc.getAccess().convention(GroovydocAccess.PROTECTED);
             groovydoc.getIncludeAuthor().convention(false);

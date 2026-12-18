@@ -18,6 +18,7 @@ package org.gradle.api.tasks.compile;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
+import org.gradle.api.Incubating;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.file.ConfigurableFileCollection;
@@ -27,6 +28,7 @@ import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.internal.file.FileOperations;
 import org.gradle.api.internal.file.FileTreeInternal;
 import org.gradle.api.internal.file.temp.TemporaryFileProvider;
+import org.gradle.api.internal.provider.EagerPropertySupport;
 import org.gradle.api.internal.tasks.compile.CleaningJavaCompiler;
 import org.gradle.api.internal.tasks.compile.CommandLineJavaCompileSpec;
 import org.gradle.api.internal.tasks.compile.CompilationSourceDirs;
@@ -58,6 +60,7 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.WorkResult;
 import org.gradle.internal.buildoption.FeatureFlags;
 import org.gradle.internal.file.Deleter;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.jvm.toolchain.JavaInstallationMetadata;
 import org.gradle.jvm.toolchain.JavaLauncher;
@@ -82,7 +85,6 @@ import static org.gradle.api.internal.FeaturePreviews.Feature.GROOVY_COMPILATION
 @CacheableTask
 public abstract class GroovyCompile extends AbstractCompile implements HasCompileOptions {
 
-    private FileCollection groovyClasspath;
     private final FileCollection stableSources;
     private File previousCompilationDataFile;
 
@@ -95,7 +97,9 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
     public GroovyCompile() {
         this.stableSources = getObjectFactory().fileCollection().from((Callable<FileTree>) this::getSource);
 
-        getOptions().setIncremental(false);
+        CompileOptions.attachToTask(getOptions(), getParameters().getOptions());
+        GroovyCompileOptions.attachToTask(getGroovyOptions(), getParameters().getGroovyOptions());
+        getParameters().getOptions().getIncremental().convention(false);
         getOptions().getIncrementalAfterFailure().convention(true);
 
         getJavaLauncher().convention(getJavaToolchainService().launcherFor(it -> {}));
@@ -106,6 +110,16 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
 
         CompilerForkUtils.doNotCacheIfForkingViaExecutable(getOptions(), getOutputs());
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract GroovyCompileParameters getParameters();
 
     @Override
     @CompileClasspath
@@ -123,7 +137,9 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
      * @since 5.6
      */
     @Classpath
-    public abstract ConfigurableFileCollection getAstTransformationClasspath();
+    public ConfigurableFileCollection getAstTransformationClasspath() {
+        return getParameters().getAstTransformationClasspath();
+    }
 
     private boolean experimentalCompilationAvoidanceEnabled() {
         return getFeatureFlags().isEnabled(GROOVY_COMPILATION_AVOIDANCE);
@@ -339,8 +355,9 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
      */
     @Classpath
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.groovyClasspath")
     public FileCollection getGroovyClasspath() {
-        return groovyClasspath;
+        return EagerPropertySupport.getEager(getParameters().getGroovyClasspath());
     }
 
     /**
@@ -350,7 +367,7 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
      * @since 0.7
      */
     public void setGroovyClasspath(FileCollection groovyClasspath) {
-        this.groovyClasspath = groovyClasspath;
+        getParameters().getGroovyClasspath().setFrom(groovyClasspath);
     }
 
     /**
@@ -360,7 +377,9 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
      * @since 6.8
      */
     @Nested
-    public abstract Property<JavaLauncher> getJavaLauncher();
+    public Property<JavaLauncher> getJavaLauncher() {
+        return getParameters().getJavaLauncher();
+    }
 
     @Inject
     protected abstract IncrementalCompilerFactory getIncrementalCompilerFactory();

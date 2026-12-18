@@ -21,10 +21,12 @@ import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
-import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.file.RegularFile;
+import org.gradle.api.internal.provider.EagerPropertySupport;
 import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.model.ReplacedBy;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.Classpath;
 import org.gradle.api.tasks.Input;
@@ -32,6 +34,7 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.LocalState;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputFile;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.jacoco.JacocoAgentJar;
@@ -41,7 +44,6 @@ import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -86,19 +88,7 @@ public abstract class JacocoTaskExtension {
     private final JacocoAgentJar agent;
     private final JavaForkOptions task;
     private final ObjectFactory objectFactory;
-
-    private boolean enabled = true;
-    private final RegularFileProperty destinationFile;
-    private List<String> includes = new ArrayList<>();
-    private List<String> excludes = new ArrayList<>();
-    private List<String> excludeClassLoaders = new ArrayList<>();
-    private boolean includeNoLocationClasses;
-    private String sessionId;
-    private boolean dumpOnExit = true;
-    private Output output = Output.FILE;
-    private String address;
-    private int port;
-    private boolean jmx;
+    private final JacocoTaskExtensionParameters parameters;
 
     /**
      * Creates a Jacoco task extension.
@@ -112,7 +102,22 @@ public abstract class JacocoTaskExtension {
         this.agent = agent;
         this.task = task;
         this.objectFactory = objects;
-        destinationFile = objects.fileProperty();
+        this.parameters = objects.newInstance(JacocoTaskExtensionParameters.class);
+        parameters.getEnabled().convention(true);
+        parameters.getIncludeNoLocationClasses().convention(false);
+        parameters.getDumpOnExit().convention(true);
+        parameters.getOutput().convention(Output.FILE);
+        parameters.getPort().convention(0);
+        parameters.getJmx().convention(false);
+    }
+
+    static JacocoTaskExtensionParameters parametersOf(JacocoTaskExtension extension) {
+        return extension.getParameters();
+    }
+
+    // The start of the paths of @BackedByLazyProperty. Private, so that it is no property of the extension
+    private JacocoTaskExtensionParameters getParameters() {
+        return parameters;
     }
 
     /**
@@ -121,8 +126,9 @@ public abstract class JacocoTaskExtension {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.enabled")
     public boolean isEnabled() {
-        return enabled;
+        return getParameters().getEnabled().get();
     }
 
     /**
@@ -131,7 +137,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
+        getParameters().getEnabled().set(enabled);
     }
 
     /**
@@ -142,8 +148,9 @@ public abstract class JacocoTaskExtension {
     @Optional
     @OutputFile
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.destinationFile")
     public File getDestinationFile() {
-        return destinationFile.getAsFile().getOrNull();
+        return getParameters().getDestinationFile().getAsFile().getOrNull();
     }
 
     /**
@@ -156,7 +163,7 @@ public abstract class JacocoTaskExtension {
         // TODO: This is a workaround for behavior in AGP.
         // see https://github.com/gradle/gradle/issues/33389
         // This can be removed once we've fixed RegularFileProperty.fileProvider(...) to work properly
-        this.destinationFile.fileProvider(destinationFile.flatMap(Providers::of));
+        getParameters().getDestinationFile().fileProvider(destinationFile.flatMap(Providers::of));
     }
 
     /**
@@ -165,7 +172,11 @@ public abstract class JacocoTaskExtension {
      * @since 1.7
      */
     public void setDestinationFile(@Nullable File destinationFile) {
-        this.destinationFile.set(destinationFile);
+        if (destinationFile == null) {
+            EagerPropertySupport.setEager(getParameters().getDestinationFile(), (RegularFile) null);
+        } else {
+            getParameters().getDestinationFile().set(destinationFile);
+        }
     }
 
     /**
@@ -176,8 +187,10 @@ public abstract class JacocoTaskExtension {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.includes")
     public List<String> getIncludes() {
-        return includes;
+        ListProperty<String> includes = getParameters().getIncludes();
+        return includes.isPresent() ? EagerPropertySupport.conventionKeepingView(includes) : null;
     }
 
     /**
@@ -186,7 +199,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setIncludes(@Nullable List<String> includes) {
-        this.includes = includes;
+        EagerPropertySupport.setEager(getParameters().getIncludes(), includes);
     }
 
     /**
@@ -197,8 +210,10 @@ public abstract class JacocoTaskExtension {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.excludes")
     public List<String> getExcludes() {
-        return excludes;
+        ListProperty<String> excludes = getParameters().getExcludes();
+        return excludes.isPresent() ? EagerPropertySupport.conventionKeepingView(excludes) : null;
     }
 
     /**
@@ -207,7 +222,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setExcludes(@Nullable List<String> excludes) {
-        this.excludes = excludes;
+        EagerPropertySupport.setEager(getParameters().getExcludes(), excludes);
     }
 
     /**
@@ -218,8 +233,10 @@ public abstract class JacocoTaskExtension {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.excludeClassLoaders")
     public List<String> getExcludeClassLoaders() {
-        return excludeClassLoaders;
+        ListProperty<String> excludeClassLoaders = getParameters().getExcludeClassLoaders();
+        return excludeClassLoaders.isPresent() ? EagerPropertySupport.conventionKeepingView(excludeClassLoaders) : null;
     }
 
     /**
@@ -228,7 +245,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setExcludeClassLoaders(@Nullable List<String> excludeClassLoaders) {
-        this.excludeClassLoaders = excludeClassLoaders;
+        EagerPropertySupport.setEager(getParameters().getExcludeClassLoaders(), excludeClassLoaders);
     }
 
     /**
@@ -239,8 +256,9 @@ public abstract class JacocoTaskExtension {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.includeNoLocationClasses")
     public boolean isIncludeNoLocationClasses() {
-        return includeNoLocationClasses;
+        return getParameters().getIncludeNoLocationClasses().get();
     }
 
     /**
@@ -249,7 +267,7 @@ public abstract class JacocoTaskExtension {
      * @since 2.13
      */
     public void setIncludeNoLocationClasses(boolean includeNoLocationClasses) {
-        this.includeNoLocationClasses = includeNoLocationClasses;
+        getParameters().getIncludeNoLocationClasses().set(includeNoLocationClasses);
     }
 
     /**
@@ -260,8 +278,9 @@ public abstract class JacocoTaskExtension {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.sessionId")
     public String getSessionId() {
-        return sessionId;
+        return getParameters().getSessionId().getOrNull();
     }
 
     /**
@@ -270,7 +289,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setSessionId(@Nullable String sessionId) {
-        this.sessionId = sessionId;
+        EagerPropertySupport.setEager(getParameters().getSessionId(), sessionId);
     }
 
     /**
@@ -279,8 +298,9 @@ public abstract class JacocoTaskExtension {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.dumpOnExit")
     public boolean isDumpOnExit() {
-        return dumpOnExit;
+        return getParameters().getDumpOnExit().get();
     }
 
     /**
@@ -289,7 +309,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setDumpOnExit(boolean dumpOnExit) {
-        this.dumpOnExit = dumpOnExit;
+        getParameters().getDumpOnExit().set(dumpOnExit);
     }
 
     /**
@@ -298,8 +318,9 @@ public abstract class JacocoTaskExtension {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.output")
     public Output getOutput() {
-        return output;
+        return getParameters().getOutput().getOrNull();
     }
 
     /**
@@ -308,7 +329,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setOutput(Output output) {
-        this.output = output;
+        EagerPropertySupport.setEager(getParameters().getOutput(), output);
     }
 
     /**
@@ -319,8 +340,9 @@ public abstract class JacocoTaskExtension {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.address")
     public String getAddress() {
-        return address;
+        return getParameters().getAddress().getOrNull();
     }
 
     /**
@@ -329,7 +351,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setAddress(@Nullable String address) {
-        this.address = address;
+        EagerPropertySupport.setEager(getParameters().getAddress(), address);
     }
 
     /**
@@ -338,8 +360,9 @@ public abstract class JacocoTaskExtension {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.port")
     public int getPort() {
-        return port;
+        return getParameters().getPort().get();
     }
 
     /**
@@ -348,7 +371,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setPort(int port) {
-        this.port = port;
+        getParameters().getPort().set(port);
     }
 
     /**
@@ -359,7 +382,9 @@ public abstract class JacocoTaskExtension {
     @Incubating
     @Optional
     @LocalState
-    public abstract DirectoryProperty getClassDumpDirectory();
+    public DirectoryProperty getClassDumpDirectory() {
+        return getParameters().getClassDumpDirectory();
+    }
 
     /**
      * Path to dump all class files the agent sees are dumped to. Defaults to no dumps.
@@ -391,8 +416,9 @@ public abstract class JacocoTaskExtension {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.jmx")
     public boolean isJmx() {
-        return jmx;
+        return getParameters().getJmx().get();
     }
 
     /**
@@ -401,7 +427,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setJmx(boolean jmx) {
-        this.jmx = jmx;
+        getParameters().getJmx().set(jmx);
     }
 
     /**

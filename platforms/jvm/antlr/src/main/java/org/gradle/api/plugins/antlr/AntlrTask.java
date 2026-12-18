@@ -22,6 +22,7 @@ import org.gradle.api.file.FileTree;
 import org.gradle.api.file.FileType;
 import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.file.SourceDirectorySet;
+import org.gradle.api.internal.provider.EagerPropertySupport;
 import org.gradle.api.plugins.antlr.internal.AntlrExecuter;
 import org.gradle.api.plugins.antlr.internal.AntlrResult;
 import org.gradle.api.plugins.antlr.internal.AntlrSourceGenerationException;
@@ -43,6 +44,7 @@ import org.gradle.api.tasks.SourceTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.file.Deleter;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.process.internal.JavaExecHandleBuilder;
 import org.gradle.process.internal.worker.MultiRequestClient;
@@ -56,7 +58,6 @@ import org.jspecify.annotations.NullMarked;
 import javax.inject.Inject;
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -70,18 +71,30 @@ import java.util.concurrent.Callable;
 @NullMarked
 @CacheableTask
 public abstract class AntlrTask extends SourceTask {
-    private boolean trace;
-    private boolean traceLexer;
-    private boolean traceParser;
-    private boolean traceTreeWalker;
-    private List<String> arguments = new ArrayList<>();
-
-    private FileCollection antlrClasspath;
-
-    private File outputDirectory;
-    private String maxHeapSize;
     private FileCollection sourceSetDirectories;
     private final FileCollection stableSources = getProject().files((Callable<Object>) this::getSource);
+
+    /**
+     * Creates a new {@code AntlrTask}.
+     *
+     * @since 1.0
+     */
+    public AntlrTask() {
+        getParameters().getTrace().convention(false);
+        getParameters().getTraceLexer().convention(false);
+        getParameters().getTraceParser().convention(false);
+        getParameters().getTraceTreeWalker().convention(false);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract AntlrTaskParameters getParameters();
 
     /**
      * Specifies that all rules call {@code traceIn}/{@code traceOut}.
@@ -89,8 +102,9 @@ public abstract class AntlrTask extends SourceTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.trace")
     public boolean isTrace() {
-        return trace;
+        return getParameters().getTrace().get();
     }
 
     /**
@@ -99,7 +113,7 @@ public abstract class AntlrTask extends SourceTask {
      * @since 0.9
      */
     public void setTrace(boolean trace) {
-        this.trace = trace;
+        getParameters().getTrace().set(trace);
     }
 
     /**
@@ -108,8 +122,9 @@ public abstract class AntlrTask extends SourceTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.traceLexer")
     public boolean isTraceLexer() {
-        return traceLexer;
+        return getParameters().getTraceLexer().get();
     }
 
     /**
@@ -118,7 +133,7 @@ public abstract class AntlrTask extends SourceTask {
      * @since 0.9
      */
     public void setTraceLexer(boolean traceLexer) {
-        this.traceLexer = traceLexer;
+        getParameters().getTraceLexer().set(traceLexer);
     }
 
     /**
@@ -127,8 +142,9 @@ public abstract class AntlrTask extends SourceTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.traceParser")
     public boolean isTraceParser() {
-        return traceParser;
+        return getParameters().getTraceParser().get();
     }
 
     /**
@@ -137,7 +153,7 @@ public abstract class AntlrTask extends SourceTask {
      * @since 0.9
      */
     public void setTraceParser(boolean traceParser) {
-        this.traceParser = traceParser;
+        getParameters().getTraceParser().set(traceParser);
     }
 
     /**
@@ -146,8 +162,9 @@ public abstract class AntlrTask extends SourceTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.traceTreeWalker")
     public boolean isTraceTreeWalker() {
-        return traceTreeWalker;
+        return getParameters().getTraceTreeWalker().get();
     }
 
     /**
@@ -156,7 +173,7 @@ public abstract class AntlrTask extends SourceTask {
      * @since 0.9
      */
     public void setTraceTreeWalker(boolean traceTreeWalker) {
-        this.traceTreeWalker = traceTreeWalker;
+        getParameters().getTraceTreeWalker().set(traceTreeWalker);
     }
 
     /**
@@ -165,8 +182,9 @@ public abstract class AntlrTask extends SourceTask {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.maxHeapSize")
     public String getMaxHeapSize() {
-        return maxHeapSize;
+        return getParameters().getMaxHeapSize().getOrNull();
     }
 
     /**
@@ -175,7 +193,7 @@ public abstract class AntlrTask extends SourceTask {
      * @since 2.3
      */
     public void setMaxHeapSize(String maxHeapSize) {
-        this.maxHeapSize = maxHeapSize;
+        EagerPropertySupport.setEager(getParameters().getMaxHeapSize(), maxHeapSize);
     }
 
     /**
@@ -185,7 +203,7 @@ public abstract class AntlrTask extends SourceTask {
      */
     public void setArguments(List<String> arguments) {
         if (arguments != null) {
-            this.arguments = arguments;
+            EagerPropertySupport.setEager(getParameters().getArguments(), arguments);
         }
     }
 
@@ -198,8 +216,9 @@ public abstract class AntlrTask extends SourceTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.arguments")
     public List<String> getArguments() {
-        return arguments;
+        return EagerPropertySupport.conventionKeepingView(getParameters().getArguments());
     }
 
     /**
@@ -210,8 +229,9 @@ public abstract class AntlrTask extends SourceTask {
      */
     @OutputDirectory
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.outputDirectory")
     public File getOutputDirectory() {
-        return outputDirectory;
+        return getParameters().getOutputDirectory().getAsFile().getOrNull();
     }
 
     /**
@@ -221,7 +241,7 @@ public abstract class AntlrTask extends SourceTask {
      * @since 0.9
      */
     public void setOutputDirectory(File outputDirectory) {
-        this.outputDirectory = outputDirectory;
+        getParameters().getOutputDirectory().set(outputDirectory);
     }
 
     /**
@@ -232,8 +252,9 @@ public abstract class AntlrTask extends SourceTask {
      */
     @Classpath
     @ToBeReplacedByLazyProperty(unreported = true, comment = "Setter has protected access")
+    @BackedByLazyProperty("parameters.antlrClasspath")
     public FileCollection getAntlrClasspath() {
-        return antlrClasspath;
+        return EagerPropertySupport.getEager(getParameters().getAntlrClasspath());
     }
 
     /**
@@ -243,7 +264,7 @@ public abstract class AntlrTask extends SourceTask {
      * @since 0.9
      */
     protected void setAntlrClasspath(FileCollection antlrClasspath) {
-        this.antlrClasspath = antlrClasspath;
+        getParameters().getAntlrClasspath().setFrom(antlrClasspath);
     }
 
     @Inject
@@ -404,5 +425,7 @@ public abstract class AntlrTask extends SourceTask {
     @Input
     @Optional
     @Incubating
-    abstract public Property<String> getPackageName();
+    public Property<String> getPackageName() {
+        return getParameters().getPackageName();
+    }
 }

@@ -143,6 +143,75 @@ class MixInLegacyTypesClassLoaderTest extends Specification {
         then:
         thrown java.lang.NoSuchMethodException
     }
+    def "add getters for booleans backed by lazy properties"() {
+        given:
+        def className = "org.gradle.api.plugins.JavaLibraryDistributionPlugin"
+        srcDir.createDir()
+        srcDir.file("BackedByLazyProperty.java").text = """
+            package org.gradle.internal.instrumentation.api.annotations;
+            import java.lang.annotation.*;
+            @Retention(RetentionPolicy.RUNTIME)
+            public @interface BackedByLazyProperty {
+                String value();
+            }
+        """
+        srcDir.file("Base.java").text = """
+            package org.gradle.api.plugins;
+            public class Base {
+                public boolean getInherited() { return true; }
+                public void setInherited(boolean value) { }
+            }
+        """
+
+        def original = compileJavaToDir(className, """
+            package org.gradle.api.plugins;
+            import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
+            class JavaLibraryDistributionPlugin extends Base {
+                private final boolean[] lazy = { true };
+                @BackedByLazyProperty("parameters.lazy")
+                public boolean isLazy() { return lazy[0]; }
+                public void setLazy(boolean value) { lazy[0] = value; }
+                @BackedByLazyProperty("parameters.inherited")
+                public boolean isInherited() { return getInherited(); }
+                public boolean isWithoutAnnotation() { return true; }
+                public void setWithoutAnnotation(boolean value) { }
+                @BackedByLazyProperty("parameters.withoutSetter")
+                public boolean isWithoutSetter() { return true; }
+            }
+        """, srcDir.file("BackedByLazyProperty.java"), srcDir.file("Base.java"))
+
+        when:
+        original.getMethod("getLazy")
+
+        then:
+        thrown java.lang.NoSuchMethodException
+
+        expect:
+        def loader = new MixInLegacyTypesClassLoader(groovyClassLoader, DefaultClassPath.of(classesDir), new DefaultLegacyTypesSupport())
+
+        def cl = loader.loadClass(className)
+        def obj = JavaReflectionUtil.newInstance(cl)
+        obj.getLazy() == true
+        obj.setLazy(false)
+        obj.getLazy() == false
+        obj.isLazy() == false
+
+        cl.getMethod("getInherited").declaringClass.name == "org.gradle.api.plugins.Base"
+        obj.isInherited() == true
+
+        when:
+        cl.getMethod("getWithoutAnnotation")
+
+        then:
+        thrown java.lang.NoSuchMethodException
+
+        when:
+        cl.getMethod("getWithoutSetter")
+
+        then:
+        thrown java.lang.NoSuchMethodException
+    }
+
     def "does not mix GroovyObject into other types"() {
         given:
         def className = "org.gradle.api.plugins.Thing"
@@ -191,7 +260,7 @@ class MixInLegacyTypesClassLoaderTest extends Specification {
         return new FilteringClassLoader(getClass().classLoader, spec)
     }
 
-    def compileJavaToDir(String className, String text) {
+    def compileJavaToDir(String className, String text, File... otherSources) {
         srcDir.createDir()
         def srcFile = srcDir.file(className + ".java")
         srcFile.text = text
@@ -200,8 +269,8 @@ class MixInLegacyTypesClassLoaderTest extends Specification {
         classesDir.createDir()
 
         def fileManager = compiler.getStandardFileManager(null, null, null)
-        def task = compiler.getTask(null, fileManager, null, ["-d", classesDir.path], null, fileManager.getJavaFileObjects(srcFile))
-        task.call()
+        def task = compiler.getTask(null, fileManager, null, ["-d", classesDir.path], null, fileManager.getJavaFileObjects(([srcFile] + otherSources.toList()) as File[]))
+        assert task.call()
         def cl = VisitableURLClassLoader.fromClassPath("groovy-loader", groovyClassLoader, DefaultClassPath.of(classesDir))
         cl.loadClass(className)
     }

@@ -21,7 +21,11 @@ import org.gradle.api.Action;
 import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.internal.provider.ParametersAttachSupport;
+import org.gradle.api.internal.provider.views.ListPropertyListView;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Classpath;
 import org.gradle.api.tasks.CompileClasspath;
@@ -35,6 +39,7 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation.RemovedIn;
@@ -46,7 +51,6 @@ import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.Serializable;
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
@@ -59,39 +63,53 @@ import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccess
 public abstract class CompileOptions implements Serializable {
     private static final long serialVersionUID = 0;
 
-    private boolean failOnError = true;
+    // Called by JavaCompile, which is in the same package and is loaded by the same class loader
+    static void attachToTask(CompileOptions options, CompileOptionsParameters parameters) {
+        applyDefaults(parameters);
+        options.attach(parameters);
+    }
 
-    private boolean verbose;
+    private final ObjectFactory objectFactory;
 
-    private boolean listFiles;
-
-    private boolean deprecation;
-
-    private boolean warnings = true;
-
-    private String encoding;
-
-    private boolean debug = true;
-
-    private boolean fork;
-
-    private FileCollection bootstrapClasspath;
-
-    private String extensionDirs;
-
-    private List<String> compilerArgs = new ArrayList<>();
-    private final List<CommandLineArgumentProvider> compilerArgumentProviders = new ArrayList<>();
-
-    private boolean incremental = true;
-
-    private FileCollection sourcepath;
-
-    private FileCollection annotationProcessorPath;
+    // The owner attaches the parameters object of its task. Options that nobody attached create their own on first use.
+    @Nullable
+    private CompileOptionsParameters parameters;
 
     @Inject
-    @SuppressWarnings("unused")
     public CompileOptions(ObjectFactory objectFactory) {
+        this.objectFactory = objectFactory;
+    }
 
+    // Read through @BackedByLazyProperty
+    private CompileOptionsParameters getParameters() {
+        CompileOptionsParameters current = parameters;
+        if (current == null) {
+            current = objectFactory.newInstance(CompileOptionsParameters.class);
+            applyDefaults(current);
+            attach(current);
+        }
+        return current;
+    }
+
+    static void applyDefaults(CompileOptionsParameters parameters) {
+        parameters.getFailOnError().convention(true);
+        parameters.getVerbose().convention(false);
+        parameters.getListFiles().convention(false);
+        parameters.getDeprecation().convention(false);
+        parameters.getWarnings().convention(true);
+        parameters.getDebug().convention(true);
+        parameters.getFork().convention(false);
+        parameters.getIncremental().convention(true);
+    }
+
+    void attach(CompileOptionsParameters target) {
+        CompileOptionsParameters previous = parameters;
+        if (previous != null) {
+            ParametersAttachSupport.transferExplicitValues(previous, target, CompileOptionsParameters.class);
+        }
+        parameters = target;
+        getForkOptions().attach(target.getForkOptions());
+        getDebugOptions().attach(target.getDebugOptions());
     }
 
     /**
@@ -100,8 +118,9 @@ public abstract class CompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.failOnError")
     public boolean isFailOnError() {
-        return failOnError;
+        return getParameters().getFailOnError().get();
     }
 
     /**
@@ -109,7 +128,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setFailOnError(boolean failOnError) {
-        this.failOnError = failOnError;
+        getParameters().getFailOnError().set(failOnError);
     }
 
     /**
@@ -118,8 +137,9 @@ public abstract class CompileOptions implements Serializable {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.verbose")
     public boolean isVerbose() {
-        return verbose;
+        return getParameters().getVerbose().get();
     }
 
     /**
@@ -127,7 +147,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setVerbose(boolean verbose) {
-        this.verbose = verbose;
+        getParameters().getVerbose().set(verbose);
     }
 
     /**
@@ -136,8 +156,9 @@ public abstract class CompileOptions implements Serializable {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.listFiles")
     public boolean isListFiles() {
-        return listFiles;
+        return getParameters().getListFiles().get();
     }
 
     /**
@@ -145,7 +166,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setListFiles(boolean listFiles) {
-        this.listFiles = listFiles;
+        getParameters().getListFiles().set(listFiles);
     }
 
     /**
@@ -154,8 +175,9 @@ public abstract class CompileOptions implements Serializable {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.deprecation")
     public boolean isDeprecation() {
-        return deprecation;
+        return getParameters().getDeprecation().get();
     }
 
     /**
@@ -163,7 +185,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setDeprecation(boolean deprecation) {
-        this.deprecation = deprecation;
+        getParameters().getDeprecation().set(deprecation);
     }
 
     /**
@@ -172,8 +194,9 @@ public abstract class CompileOptions implements Serializable {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.warnings")
     public boolean isWarnings() {
-        return warnings;
+        return getParameters().getWarnings().get();
     }
 
     /**
@@ -181,7 +204,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setWarnings(boolean warnings) {
-        this.warnings = warnings;
+        getParameters().getWarnings().set(warnings);
     }
 
     /**
@@ -193,8 +216,9 @@ public abstract class CompileOptions implements Serializable {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.encoding")
     public String getEncoding() {
-        return encoding;
+        return getParameters().getEncoding().getOrNull();
     }
 
     /**
@@ -203,7 +227,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setEncoding(@Nullable String encoding) {
-        this.encoding = encoding;
+        EagerPropertySupport.setEager(getParameters().getEncoding(), encoding);
     }
 
     /**
@@ -213,8 +237,9 @@ public abstract class CompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.debug")
     public boolean isDebug() {
-        return debug;
+        return getParameters().getDebug().get();
     }
 
     /**
@@ -223,7 +248,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setDebug(boolean debug) {
-        this.debug = debug;
+        getParameters().getDebug().set(debug);
     }
 
     /**
@@ -250,8 +275,9 @@ public abstract class CompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.fork")
     public boolean isFork() {
-        return fork;
+        return getParameters().getFork().get();
     }
 
     /**
@@ -261,7 +287,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setFork(boolean fork) {
-        this.fork = fork;
+        getParameters().getFork().set(fork);
     }
 
     /**
@@ -289,8 +315,9 @@ public abstract class CompileOptions implements Serializable {
     @Optional
     @CompileClasspath
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.bootstrapClasspath")
     public FileCollection getBootstrapClasspath() {
-        return bootstrapClasspath;
+        return EagerPropertySupport.getEager(getParameters().getBootstrapClasspath());
     }
 
     /**
@@ -299,7 +326,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 4.3
      */
     public void setBootstrapClasspath(@Nullable FileCollection bootstrapClasspath) {
-        this.bootstrapClasspath = bootstrapClasspath;
+        getParameters().getBootstrapClasspath().setFrom(bootstrapClasspath);
     }
 
     /**
@@ -310,8 +337,9 @@ public abstract class CompileOptions implements Serializable {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.extensionDirs")
     public String getExtensionDirs() {
-        return extensionDirs;
+        return getParameters().getExtensionDirs().getOrNull();
     }
 
     /**
@@ -319,7 +347,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setExtensionDirs(@Nullable String extensionDirs) {
-        this.extensionDirs = extensionDirs;
+        EagerPropertySupport.setEager(getParameters().getExtensionDirs(), extensionDirs);
     }
 
     /**
@@ -337,8 +365,10 @@ public abstract class CompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.compilerArgs")
     public List<String> getCompilerArgs() {
-        return compilerArgs;
+        ListProperty<String> compilerArgs = getParameters().getCompilerArgs();
+        return compilerArgs.isPresent() ? EagerPropertySupport.conventionKeepingView(compilerArgs) : null;
     }
 
     /**
@@ -364,8 +394,9 @@ public abstract class CompileOptions implements Serializable {
      */
     @Nested
     @ToBeReplacedByLazyProperty(comment = "Should this be lazy?")
+    @BackedByLazyProperty("parameters.compilerArgumentProviders")
     public List<CommandLineArgumentProvider> getCompilerArgumentProviders() {
-        return compilerArgumentProviders;
+        return new ListPropertyListView<>(getParameters().getCompilerArgumentProviders());
     }
 
     /**
@@ -374,7 +405,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setCompilerArgs(List<String> compilerArgs) {
-        this.compilerArgs = compilerArgs;
+        EagerPropertySupport.setEager(getParameters().getCompilerArgs(), compilerArgs);
     }
 
     /**
@@ -382,7 +413,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 1.12
      */
     public CompileOptions setIncremental(boolean incremental) {
-        this.incremental = incremental;
+        getParameters().getIncremental().set(incremental);
         return this;
     }
 
@@ -392,8 +423,9 @@ public abstract class CompileOptions implements Serializable {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.incremental")
     public boolean isIncremental() {
-        return incremental;
+        return getParameters().getIncremental().get();
     }
 
     /**
@@ -410,7 +442,9 @@ public abstract class CompileOptions implements Serializable {
     @Input
     @Optional
     @Incubating
-    public abstract Property<Boolean> getIncrementalAfterFailure();
+    public Property<Boolean> getIncrementalAfterFailure() {
+        return getParameters().getIncrementalAfterFailure();
+    }
 
     /**
      * The source path to use for the compilation.
@@ -435,8 +469,9 @@ public abstract class CompileOptions implements Serializable {
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.sourcepath")
     public FileCollection getSourcepath() {
-        return sourcepath;
+        return EagerPropertySupport.getEager(getParameters().getSourcepath());
     }
 
     /**
@@ -446,7 +481,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 2.4
      */
     public void setSourcepath(@Nullable FileCollection sourcepath) {
-        this.sourcepath = sourcepath;
+        getParameters().getSourcepath().setFrom(sourcepath);
     }
 
     /**
@@ -459,8 +494,9 @@ public abstract class CompileOptions implements Serializable {
     @Optional
     @Classpath
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.annotationProcessorPath")
     public FileCollection getAnnotationProcessorPath() {
-        return annotationProcessorPath;
+        return EagerPropertySupport.getEager(getParameters().getAnnotationProcessorPath());
     }
 
     /**
@@ -470,7 +506,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 3.4
      */
     public void setAnnotationProcessorPath(@Nullable FileCollection annotationProcessorPath) {
-        this.annotationProcessorPath = annotationProcessorPath;
+        getParameters().getAnnotationProcessorPath().setFrom(annotationProcessorPath);
     }
 
     /**
@@ -485,7 +521,9 @@ public abstract class CompileOptions implements Serializable {
     @SuppressWarnings("JavadocReference")
     @Input
     @Optional
-    public abstract Property<Integer> getRelease();
+    public Property<Integer> getRelease() {
+        return getParameters().getRelease();
+    }
 
 
     /**
@@ -495,7 +533,9 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @Input
-    public abstract Property<String> getJavaModuleVersion();
+    public Property<String> getJavaModuleVersion() {
+        return getParameters().getJavaModuleVersion();
+    }
 
     /**
      * Set the main class of the Java module, if the module is supposed to be executable.
@@ -504,7 +544,9 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @Input
-    public abstract Property<String> getJavaModuleMainClass();
+    public Property<String> getJavaModuleMainClass() {
+        return getParameters().getJavaModuleMainClass();
+    }
 
     /**
      * Returns the directory to place source files generated by annotation processors.
@@ -520,7 +562,9 @@ public abstract class CompileOptions implements Serializable {
         },
         deprecation = @ReplacedDeprecation(removedIn = RemovedIn.GRADLE9)
     )
-    public abstract DirectoryProperty getGeneratedSourceOutputDirectory();
+    public DirectoryProperty getGeneratedSourceOutputDirectory() {
+        return getParameters().getGeneratedSourceOutputDirectory();
+    }
 
     /**
      * If this option is set to a non-null directory, it will be passed to the Java compiler's `-h` option, prompting it to generate native headers to that directory.
@@ -529,6 +573,8 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @OutputDirectory
-    public abstract DirectoryProperty getHeaderOutputDirectory();
+    public DirectoryProperty getHeaderOutputDirectory() {
+        return getParameters().getHeaderOutputDirectory();
+    }
 
 }

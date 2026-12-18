@@ -26,6 +26,7 @@ dependencies {
     api(projects.core)
     api(projects.coreApi)
     api(projects.dependencyManagement)
+    api(projects.platformJvm)
     api(projects.stdlibJavaExtensions)
 
     api(libs.groovy)
@@ -37,7 +38,6 @@ dependencies {
     implementation(projects.languageJava)
     implementation(projects.modelCore)
     implementation(projects.platformBase)
-    implementation(projects.platformJvm)
     implementation(projects.pluginsJava)
     implementation(projects.pluginsJvmTestSuite)
 

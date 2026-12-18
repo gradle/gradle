@@ -24,6 +24,7 @@ import org.gradle.api.plugins.jvm.internal.JvmPluginServices;
 import org.gradle.api.provider.Provider;
 import org.gradle.buildinit.InsecureProtocolOption;
 import org.gradle.buildinit.tasks.InitBuild;
+import org.gradle.buildinit.tasks.InitBuildParameters;
 
 /**
  * The build init plugin.
@@ -48,11 +49,12 @@ public abstract class BuildInitPlugin implements Plugin<Project> {
                 initBuild.getProjectLayoutRegistry().getBuildConverter().configureClasspath(
                     detachedResolver, project.getObjects(), projectInternal.getServices().get(JvmPluginServices.class));
 
-                initBuild.getUseDefaults().convention(false);
-                initBuild.getInsecureProtocol().convention(InsecureProtocolOption.WARN);
-                initBuild.getAllowFileOverwrite().convention(false);
-                initBuild.getComments().convention(getCommentsProperty(project).orElse(true));
-                initBuild.getProjectDirectory().convention(project.getLayout().getProjectDirectory());
+                InitBuildParameters parameters = initBuild.getParameters();
+                parameters.getUseDefaults().convention(false);
+                parameters.getInsecureProtocol().convention(InsecureProtocolOption.WARN);
+                parameters.getAllowFileOverwrite().convention(false);
+                parameters.getComments().convention(getCommentsProperty(project).orElse(true));
+                parameters.getProjectDirectory().convention(project.getLayout().getProjectDirectory());
             });
         }
     }

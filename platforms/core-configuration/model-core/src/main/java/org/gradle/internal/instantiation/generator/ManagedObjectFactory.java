@@ -18,10 +18,13 @@ package org.gradle.internal.instantiation.generator;
 
 import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.Describable;
+import org.gradle.api.internal.provider.OwnerProvidedSupport;
 import org.gradle.internal.DisplayName;
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.instantiation.InstanceGenerator;
 import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler;
 import org.gradle.internal.instantiation.managed.ManagedObjectRegistry;
+import org.gradle.internal.properties.annotations.LazyPropertyPathResolver;
 import org.gradle.internal.serialization.Cached;
 import org.gradle.internal.service.ServiceLookup;
 import org.gradle.internal.state.ModelObject;
@@ -68,6 +71,42 @@ public class ManagedObjectFactory {
     @SuppressWarnings("unused")
     public void applyRole(Object value, ModelObject owner) {
         roleHandler.applyRoleTo(owner, value);
+    }
+
+    /**
+     * Applies the role of an eager getter, such as {@code @OutputFile File getX()}, to the lazy property behind it.
+     * An owner that belongs to no task gets no role: its output would name a producer that has no task.
+     * A path that cannot be resolved, or a property that already has another producer, is an error.
+     */
+    // Called from generated code
+    @SuppressWarnings("unused")
+    public void applyRoleToBackingProperty(ModelObject owner, String propertyName, String path) {
+        if (owner.getTaskThatOwnsThisObject() == null) {
+            return;
+        }
+        Object target = LazyPropertyPathResolver.resolve(owner, propertyName, path);
+        if (target != null) {
+            roleHandler.applyRoleTo(owner, target);
+        }
+    }
+
+    /**
+     * Attaches the outputs of a nested object whose lazy properties live in the tree of its owner.
+     * The owner links the object to its node in its constructor, so the outputs are only reachable after that.
+     */
+    // Called from generated code
+    @SuppressWarnings("unused")
+    public static void attachNestedTreeOutputs(@Nullable Object nested) {
+        if (nested instanceof ModelObject) {
+            DeprecationLogger.whileDisabled(((ModelObject) nested)::attachModelProperties);
+        }
+    }
+
+    // Called from generated code
+    @SuppressWarnings("unused")
+    @Nullable
+    public static Object ownerProvidedValue(@Nullable Object slot, Object parameters, String propertyName) {
+        return OwnerProvidedSupport.valueOf(slot, parameters, propertyName);
     }
 
     // Called from generated code

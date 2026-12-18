@@ -22,6 +22,7 @@ import org.gradle.api.artifacts.ConfigurationContainer;
 import org.gradle.api.artifacts.dsl.DependencyFactory;
 import org.gradle.api.internal.tasks.JvmConstants;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
+import org.gradle.api.internal.tasks.testing.TestFrameworkOptionsSupport;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.plugins.JvmTestSuitePlugin;
 import org.gradle.api.plugins.jvm.JvmComponentDependencies;
@@ -126,7 +127,7 @@ public abstract class DefaultJvmTestSuite implements JvmTestSuite {
 
     private void initializeTestFramework(Test task) {
         // The Test task's testing framework is derived from the test suite's toolchain
-        task.getTestFrameworkProperty().convention(getTestToolchain().map(toolchain -> toolchain.createTestFramework(task)));
+        task.getTestFrameworkProperty().convention(getTestToolchain().map(toolchain -> TestFrameworkOptionsSupport.attach(toolchain.createTestFramework(task), task.getParameters())));
     }
 
     private void addDefaultTestTarget() {

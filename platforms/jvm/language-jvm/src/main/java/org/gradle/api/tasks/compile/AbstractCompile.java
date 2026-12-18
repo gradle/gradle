@@ -15,12 +15,16 @@
  */
 package org.gradle.api.tasks.compile;
 
+import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.provider.EagerPropertySupport;
 import org.gradle.api.tasks.Classpath;
 import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.SourceTask;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation.RemovedIn;
@@ -37,20 +41,23 @@ import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccess
  */
 @DisableCachingByDefault(because = "Abstract super-class, not to be instantiated directly")
 public abstract class AbstractCompile extends SourceTask {
-    private final DirectoryProperty destinationDirectory;
-    private FileCollection classpath;
-    private String sourceCompatibility;
-    private String targetCompatibility;
-
     /**
      * Creates a new {@code AbstractCompile}.
      *
      * @since 0.9
      */
-    @SuppressWarnings("this-escape")
     public AbstractCompile() {
-        this.destinationDirectory = getProject().getObjects().directoryProperty();
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract AbstractCompileParameters getParameters();
 
     /**
      * Returns the classpath to use to compile the source files.
@@ -60,8 +67,9 @@ public abstract class AbstractCompile extends SourceTask {
      */
     @Classpath
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.classpath")
     public FileCollection getClasspath() {
-        return classpath;
+        return EagerPropertySupport.getEager(getParameters().getClasspath());
     }
 
     /**
@@ -71,7 +79,7 @@ public abstract class AbstractCompile extends SourceTask {
      * @since 0.9
      */
     public void setClasspath(FileCollection configuration) {
-        this.classpath = configuration;
+        getParameters().getClasspath().setFrom(configuration);
     }
 
     /**
@@ -89,7 +97,7 @@ public abstract class AbstractCompile extends SourceTask {
         deprecation = @ReplacedDeprecation(removedIn = RemovedIn.GRADLE9, withUpgradeGuideMajorVersion = 7, withUpgradeGuideSection = "compile_task_wiring")
     )
     public DirectoryProperty getDestinationDirectory() {
-        return destinationDirectory;
+        return getParameters().getDestinationDirectory();
     }
 
     /**
@@ -100,8 +108,9 @@ public abstract class AbstractCompile extends SourceTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.sourceCompatibility")
     public String getSourceCompatibility() {
-        return sourceCompatibility;
+        return getParameters().getSourceCompatibility().getOrNull();
     }
 
     /**
@@ -111,7 +120,7 @@ public abstract class AbstractCompile extends SourceTask {
      * @since 0.9
      */
     public void setSourceCompatibility(String sourceCompatibility) {
-        this.sourceCompatibility = sourceCompatibility;
+        EagerPropertySupport.setEager(getParameters().getSourceCompatibility(), sourceCompatibility);
     }
 
     /**
@@ -122,8 +131,9 @@ public abstract class AbstractCompile extends SourceTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.targetCompatibility")
     public String getTargetCompatibility() {
-        return targetCompatibility;
+        return getParameters().getTargetCompatibility().getOrNull();
     }
 
     /**
@@ -133,6 +143,6 @@ public abstract class AbstractCompile extends SourceTask {
      * @since 0.9
      */
     public void setTargetCompatibility(String targetCompatibility) {
-        this.targetCompatibility = targetCompatibility;
+        EagerPropertySupport.setEager(getParameters().getTargetCompatibility(), targetCompatibility);
     }
 }

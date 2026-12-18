@@ -27,6 +27,7 @@ import org.gradle.internal.classpath.ClassPath;
 import org.gradle.internal.reflect.PropertyAccessorType;
 import org.gradle.model.internal.asm.AsmConstants;
 import org.jspecify.annotations.Nullable;
+import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
@@ -72,6 +73,10 @@ public class MixInLegacyTypesClassLoader extends TransformingClassLoader {
     private static final String RETURN_META_CLASS_FROM_CLASS = Type.getMethodDescriptor(META_CLASS_TYPE, CLASS_TYPE);
     private static final String RETURN_META_CLASS = Type.getMethodDescriptor(META_CLASS_TYPE);
     private static final String RETURN_CLASS = Type.getMethodDescriptor(CLASS_TYPE);
+
+    private static final String BACKED_BY_LAZY_PROPERTY_DESCRIPTOR = "Lorg/gradle/internal/instrumentation/api/annotations/BackedByLazyProperty;";
+    private static final String RETURN_BOOLEAN = Type.getMethodDescriptor(Type.BOOLEAN_TYPE);
+    private static final String RETURN_VOID_FROM_BOOLEAN = Type.getMethodDescriptor(Type.VOID_TYPE, Type.BOOLEAN_TYPE);
 
     private static final String META_CLASS_FIELD = "__meta_class__";
     private static final String LEGACY_MIXIN_LOADER_NAME = "legacy-mixin-loader";
@@ -131,7 +136,9 @@ public class MixInLegacyTypesClassLoader extends TransformingClassLoader {
         private Map<String, String> missingStaticStringConstantGetters = new HashMap<String, String>();
         private Set<String> booleanGetGetters = new HashSet<String>();
         private Set<String> booleanFields = new HashSet<String>();
-        private Set<String> booleanIsGetters = new HashSet<String>();
+        private Map<String, String> booleanIsGetterNamesByProperty = new HashMap<String, String>();
+        private Set<String> lazyBackedBooleanIsGetters = new HashSet<String>();
+        private Set<String> booleanSetters = new HashSet<String>();
 
         TransformingAdapter(ClassVisitor cv) {
             super(AsmConstants.ASM_LEVEL, cv);
@@ -162,18 +169,36 @@ public class MixInLegacyTypesClassLoader extends TransformingClassLoader {
             if (missingStaticStringConstantGetters.containsKey(name)) {
                 missingStaticStringConstantGetters.remove(name);
             }
-            if (((access & Opcodes.ACC_PUBLIC) > 0) && !isStatic(access) && Type.getMethodDescriptor(Type.BOOLEAN_TYPE).equals(desc)) {
+            MethodVisitor methodVisitor = super.visitMethod(access, name, desc, signature, exceptions);
+            if (((access & Opcodes.ACC_PUBLIC) > 0) && !isStatic(access)) {
                 PropertyAccessorType accessorType = PropertyAccessorType.fromName(name);
                 if (accessorType != null) {
                     String propertyName = accessorType.propertyNameFor(name);
-                    if (accessorType == PropertyAccessorType.IS_GETTER) {
-                        booleanIsGetters.add(propertyName);
-                    } else if (accessorType == PropertyAccessorType.GET_GETTER) {
-                        booleanGetGetters.add(propertyName);
+                    if (RETURN_BOOLEAN.equals(desc)) {
+                        if (accessorType == PropertyAccessorType.IS_GETTER) {
+                            booleanIsGetterNamesByProperty.put(propertyName, name);
+                            return recordingLazyBacking(methodVisitor, propertyName);
+                        } else if (accessorType == PropertyAccessorType.GET_GETTER) {
+                            booleanGetGetters.add(propertyName);
+                        }
+                    } else if (accessorType == PropertyAccessorType.SETTER && RETURN_VOID_FROM_BOOLEAN.equals(desc)) {
+                        booleanSetters.add(propertyName);
                     }
                 }
             }
-            return super.visitMethod(access, name, desc, signature, exceptions);
+            return methodVisitor;
+        }
+
+        private MethodVisitor recordingLazyBacking(MethodVisitor methodVisitor, String propertyName) {
+            return new MethodVisitor(AsmConstants.ASM_LEVEL, methodVisitor) {
+                @Override
+                public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
+                    if (BACKED_BY_LAZY_PROPERTY_DESCRIPTOR.equals(descriptor)) {
+                        lazyBackedBooleanIsGetters.add(propertyName);
+                    }
+                    return super.visitAnnotation(descriptor, visible);
+                }
+            };
         }
 
         @Override
@@ -322,24 +347,31 @@ public class MixInLegacyTypesClassLoader extends TransformingClassLoader {
             }
         }
 
+        // A boolean field that moved into a lazy property leaves a lazy-backed "is" getter with a setter in the same class.
+        // Requiring the setter skips "is" getters that delegate to a "get" getter of a supertype.
         private void addBooleanGetGetters() {
-            Collection<String> accessibleBooleanFieldsWithoutGetGetters = new HashSet<String>();
-            accessibleBooleanFieldsWithoutGetGetters.addAll(booleanFields);
-            accessibleBooleanFieldsWithoutGetGetters.retainAll(booleanIsGetters);
-            accessibleBooleanFieldsWithoutGetGetters.removeAll(booleanGetGetters);
+            Set<String> legacyBooleanProperties = new HashSet<String>(booleanFields);
+            lazyBackedBooleanIsGetters.retainAll(booleanSetters);
+            legacyBooleanProperties.addAll(lazyBackedBooleanIsGetters);
+            legacyBooleanProperties.retainAll(booleanIsGetterNamesByProperty.keySet());
+            legacyBooleanProperties.removeAll(booleanGetGetters);
 
-            for (String booleanField : accessibleBooleanFieldsWithoutGetGetters) {
-                addBooleanGetGetter(booleanField);
+            for (String propertyName : legacyBooleanProperties) {
+                addBooleanGetGetter(propertyName, booleanIsGetterNamesByProperty.get(propertyName));
             }
         }
 
-        private void addBooleanGetGetter(String booleanField) {
-            MethodVisitor mv = cv.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, "get" + StringUtils.capitalize(booleanField), "()Z", null, null);
+        private void addBooleanGetGetter(String propertyName, String isGetterName) {
+            MethodVisitor mv = cv.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_SYNTHETIC, "get" + StringUtils.capitalize(propertyName), RETURN_BOOLEAN, null, null);
             mv.visitCode();
             Label l0 = new Label();
             mv.visitLabel(l0);
             mv.visitVarInsn(Opcodes.ALOAD, 0);
-            mv.visitFieldInsn(Opcodes.GETFIELD, className, booleanField, "Z");
+            if (booleanFields.contains(propertyName)) {
+                mv.visitFieldInsn(Opcodes.GETFIELD, className, propertyName, "Z");
+            } else {
+                mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, className, isGetterName, RETURN_BOOLEAN, false);
+            }
             mv.visitInsn(Opcodes.IRETURN);
             Label l1 = new Label();
             mv.visitLabel(l1);

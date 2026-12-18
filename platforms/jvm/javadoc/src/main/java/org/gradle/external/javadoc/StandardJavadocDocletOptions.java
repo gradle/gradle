@@ -27,6 +27,8 @@ import org.gradle.api.tasks.PathSensitive;
 import org.gradle.external.javadoc.internal.GroupsJavadocOptionFileOption;
 import org.gradle.external.javadoc.internal.JavadocOptionFile;
 import org.gradle.external.javadoc.internal.LinksOfflineJavadocOptionFileOption;
+import org.gradle.external.javadoc.internal.ParametersBackedJavadocOptionFile;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.jspecify.annotations.Nullable;
 
@@ -294,6 +296,14 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
         return Sets.union(knownCoreOptionNames, knownStandardOptionNames);
     }
 
+    // The task's options store their values in the task's parameters. Other options store them in fields, and have none.
+    // Only Gradle calls it, by reflection: the @BackedByLazyProperty paths of this class start here.
+    @SuppressWarnings("UnusedMethod")
+    @Nullable
+    private StandardJavadocDocletOptionsParameters getParameters() {
+        return optionFile instanceof ParametersBackedJavadocOptionFile ? ((ParametersBackedJavadocOptionFile) optionFile).getParameters() : null;
+    }
+
     /**
      * -d  directory
      * <p>
@@ -308,6 +318,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.destinationDirectory")
     public File getDestinationDirectory() {
         return destinationDirectory.getValue();
     }
@@ -344,6 +355,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.use")
     public boolean isUse() {
         return use.getValue();
     }
@@ -385,6 +397,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.version")
     public boolean isVersion() {
         return version.getValue();
     }
@@ -425,6 +438,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.author")
     public boolean isAuthor() {
         return author.getValue();
     }
@@ -466,6 +480,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.splitIndex")
     public boolean isSplitIndex() {
         return splitIndex.getValue();
     }
@@ -510,6 +525,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.windowTitle")
     public String getWindowTitle() {
         return windowTitle.getValue();
     }
@@ -535,6 +551,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Override
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.header")
     public String getHeader() {
         return header.getValue();
     }
@@ -562,6 +579,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.docTitle")
     public String getDocTitle() {
         return docTitle.getValue();
     }
@@ -595,6 +613,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.footer")
     public String getFooter() {
         return footer.getValue();
     }
@@ -629,6 +648,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.bottom")
     public String getBottom() {
         return bottom.getValue();
     }
@@ -674,6 +694,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.links")
     public List<String> getLinks() {
         return links.getValue();
     }
@@ -734,6 +755,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.linksOffline")
     public List<JavadocOfflineLink> getLinksOffline() {
         return linksOffline.getValue();
     }
@@ -783,6 +805,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.linkSource")
     public boolean isLinkSource() {
         return linkSource.getValue();
     }
@@ -860,6 +883,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.groups")
     public Map<String, List<String>> getGroups() {
         return groups.getValue();
     }
@@ -921,6 +945,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.noDeprecated")
     public boolean isNoDeprecated() {
         return noDeprecated.getValue();
     }
@@ -964,6 +989,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.noDeprecatedList")
     public boolean isNoDeprecatedList() {
         return noDeprecatedList.getValue();
     }
@@ -1005,6 +1031,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.noSince")
     public boolean isNoSince() {
         return noSince.getValue();
     }
@@ -1047,6 +1074,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.noTree")
     public boolean isNoTree() {
         return noTree.getValue();
     }
@@ -1087,6 +1115,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.noIndex")
     public boolean isNoIndex() {
         return noIndex.getValue();
     }
@@ -1127,6 +1156,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.noHelp")
     public boolean isNoHelp() {
         return noHelp.getValue();
     }
@@ -1170,6 +1200,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.noNavBar")
     public boolean isNoNavBar() {
         return noNavBar.getValue();
     }
@@ -1212,6 +1243,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @PathSensitive(NAME_ONLY) @InputFile
+    @BackedByLazyProperty("parameters.helpFile")
     public File getHelpFile() {
         return helpFile.getValue();
     }
@@ -1245,6 +1277,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @PathSensitive(NAME_ONLY) @InputFile
+    @BackedByLazyProperty("parameters.stylesheetFile")
     public File getStylesheetFile() {
         return stylesheetFile.getValue();
     }
@@ -1279,6 +1312,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.serialWarn")
     public boolean isSerialWarn() {
         return serialWarn.getValue();
     }
@@ -1328,6 +1362,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.charSet")
     public String getCharSet() {
         return charSet.getValue();
     }
@@ -1363,6 +1398,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.docEncoding")
     public String getDocEncoding() {
         return docEncoding.getValue();
     }
@@ -1392,6 +1428,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.keyWords")
     public boolean isKeyWords() {
         return keyWords.getValue();
     }
@@ -1430,6 +1467,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.tags")
     public List<String> getTags() {
         return tags.getValue();
     }
@@ -1477,6 +1515,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.taglets")
     public List<String> getTaglets() {
         return taglets.getValue();
     }
@@ -1515,6 +1554,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Classpath
+    @BackedByLazyProperty("parameters.tagletPath")
     public List<File> getTagletPath() {
         return tagletPath.getValue();
     }
@@ -1553,6 +1593,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.docFilesSubDirs")
     public boolean isDocFilesSubDirs() {
         return docFilesSubDirs.getValue();
     }
@@ -1591,6 +1632,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.excludeDocFilesSubDir")
     public List<String> getExcludeDocFilesSubDir() {
         return excludeDocFilesSubDir.getValue();
     }
@@ -1629,6 +1671,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @ToBeReplacedByLazyProperty
     @Nullable @Optional @Input
+    @BackedByLazyProperty("parameters.noQualifiers")
     public List<String> getNoQualifiers() {
         return noQualifiers.getValue();
     }
@@ -1668,6 +1711,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.noTimestamp")
     public boolean isNoTimestamp() {
         return noTimestamp.getValue();
     }
@@ -1706,6 +1750,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.noComment")
     public boolean isNoComment() {
         return noComment.getValue();
     }

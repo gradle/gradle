@@ -19,6 +19,7 @@ package org.gradle.jvm.application.tasks;
 import com.google.common.collect.Lists;
 import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.Incubating;
+import org.gradle.api.Transformer;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.RegularFileProperty;
@@ -29,9 +30,11 @@ import org.gradle.api.internal.plugins.MainModule;
 import org.gradle.api.internal.plugins.StartScriptGenerator;
 import org.gradle.api.internal.plugins.UnixStartScriptGenerator;
 import org.gradle.api.internal.plugins.WindowsStartScriptGenerator;
+import org.gradle.api.internal.provider.EagerPropertySupport;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.model.ReplacedBy;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.resources.TextResource;
@@ -42,21 +45,21 @@ import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.TaskAction;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
-import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.internal.jvm.JavaModuleDetector;
 import org.gradle.jvm.application.scripts.JavaAppStartScriptGenerationDetails;
 import org.gradle.jvm.application.scripts.ScriptGenerator;
 import org.gradle.jvm.application.scripts.TemplateBasedScriptGenerator;
 import org.gradle.util.internal.GUtil;
 import org.gradle.work.DisableCachingByDefault;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
 import java.util.Collections;
-import java.util.LinkedList;
 import java.util.stream.Collectors;
 
 /**
@@ -133,15 +136,6 @@ import java.util.stream.Collectors;
 @DisableCachingByDefault(because = "Not worth caching")
 public abstract class CreateStartScripts extends ConventionTask {
 
-    private String executableDir = "bin";
-    private Iterable<String> defaultJvmOpts = new LinkedList<>();
-    private String applicationName;
-    private String optsEnvironmentVar;
-    private FileCollection classpath;
-    private final ModularitySpec modularity;
-    private ScriptGenerator unixStartScriptGenerator = new UnixStartScriptGenerator();
-    private ScriptGenerator windowsStartScriptGenerator = new WindowsStartScriptGenerator();
-
     /**
      * Creates a new {@code CreateStartScripts}.
      *
@@ -149,11 +143,25 @@ public abstract class CreateStartScripts extends ConventionTask {
      */
     @SuppressWarnings("this-escape")
     public CreateStartScripts() {
-        getGitRef().convention("HEAD");
-        this.modularity = getObjectFactory().newInstance(DefaultModularitySpec.class);
-        getUnixScriptFile().convention(getOutputDirectory().file(getProviderFactory().provider(this::getApplicationName)));
-        getWindowsScriptFile().convention(getOutputDirectory().file(getProviderFactory().provider(() -> getApplicationName() + ".bat")));
+        CreateStartScriptsParameters parameters = getParameters();
+        parameters.getGitRef().convention("HEAD");
+        parameters.getExecutableDir().convention("bin");
+        parameters.getModularity().getInferModulePath().convention(true);
+        parameters.getUnixStartScriptGenerator().convention(new UnixStartScriptGenerator());
+        parameters.getWindowsStartScriptGenerator().convention(new WindowsStartScriptGenerator());
+        // Built from the lazy property: a provider of the eager getter would query a name bound to a task output when the configuration cache stores the task
+        parameters.getUnixScriptFile().convention(parameters.getOutputDirectory().file(parameters.getApplicationName()));
+        parameters.getWindowsScriptFile().convention(parameters.getOutputDirectory().file(parameters.getApplicationName().map(new WindowsScriptFileName())));
     }
+
+    /**
+     * The configurable state of this task, in its lazy form.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public abstract CreateStartScriptsParameters getParameters();
 
     @Inject
     protected abstract ObjectFactory getObjectFactory();
@@ -172,7 +180,9 @@ public abstract class CreateStartScripts extends ConventionTask {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.optsEnvironmentVar")
     public String getOptsEnvironmentVar() {
+        String optsEnvironmentVar = getParameters().getOptsEnvironmentVar().getOrNull();
         if (GUtil.isTrue(optsEnvironmentVar)) {
             return optsEnvironmentVar;
         }
@@ -191,7 +201,9 @@ public abstract class CreateStartScripts extends ConventionTask {
      */
     @Incubating
     @Internal
-    public abstract RegularFileProperty getUnixScriptFile();
+    public RegularFileProperty getUnixScriptFile() {
+        return getParameters().getUnixScriptFile();
+    }
 
     /**
      * Returns the full path to the Unix script. The target directory is represented by the output directory, the file name is the application name without a file extension.
@@ -210,7 +222,9 @@ public abstract class CreateStartScripts extends ConventionTask {
      */
     @Incubating
     @Internal
-    public abstract RegularFileProperty getWindowsScriptFile();
+    public RegularFileProperty getWindowsScriptFile() {
+        return getParameters().getWindowsScriptFile();
+    }
 
     /**
      * Returns the full path to the Windows script. The target directory is represented by the output directory, the file name is the application name plus the file extension .bat.
@@ -229,7 +243,9 @@ public abstract class CreateStartScripts extends ConventionTask {
      */
     @Incubating
     @OutputDirectory
-    public abstract DirectoryProperty getOutputDirectory();
+    public DirectoryProperty getOutputDirectory() {
+        return getParameters().getOutputDirectory();
+    }
 
     /**
      * The directory to write the scripts into.
@@ -259,8 +275,9 @@ public abstract class CreateStartScripts extends ConventionTask {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.executableDir")
     public String getExecutableDir() {
-        return executableDir;
+        return getParameters().getExecutableDir().getOrNull();
     }
 
     /**
@@ -269,7 +286,7 @@ public abstract class CreateStartScripts extends ConventionTask {
      * @since 4.5
      */
     public void setExecutableDir(String executableDir) {
-        this.executableDir = executableDir;
+        EagerPropertySupport.setEager(getParameters().getExecutableDir(), executableDir);
     }
 
     /**
@@ -279,7 +296,9 @@ public abstract class CreateStartScripts extends ConventionTask {
      */
     @Optional
     @Input
-    public abstract Property<String> getMainModule();
+    public Property<String> getMainModule() {
+        return getParameters().getMainModule();
+    }
 
     /**
      * The main class name used to start the Java application.
@@ -288,7 +307,9 @@ public abstract class CreateStartScripts extends ConventionTask {
      */
     @Optional
     @Input
-    public abstract Property<String> getMainClass();
+    public Property<String> getMainClass() {
+        return getParameters().getMainClass();
+    }
 
     /**
      * The application's default JVM options. Defaults to an empty list.
@@ -298,8 +319,10 @@ public abstract class CreateStartScripts extends ConventionTask {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.defaultJvmOpts")
     public Iterable<String> getDefaultJvmOpts() {
-        return defaultJvmOpts;
+        ListProperty<String> defaultJvmOpts = getParameters().getDefaultJvmOpts();
+        return defaultJvmOpts.isPresent() ? EagerPropertySupport.conventionKeepingView(defaultJvmOpts) : null;
     }
 
     /**
@@ -308,7 +331,7 @@ public abstract class CreateStartScripts extends ConventionTask {
      * @since 2.4
      */
     public void setDefaultJvmOpts(@Nullable Iterable<String> defaultJvmOpts) {
-        this.defaultJvmOpts = defaultJvmOpts;
+        EagerPropertySupport.setEager(getParameters().getDefaultJvmOpts(), defaultJvmOpts);
     }
 
     /**
@@ -318,8 +341,9 @@ public abstract class CreateStartScripts extends ConventionTask {
     @Nullable
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.applicationName")
     public String getApplicationName() {
-        return applicationName;
+        return getParameters().getApplicationName().getOrNull();
     }
 
     /**
@@ -328,7 +352,7 @@ public abstract class CreateStartScripts extends ConventionTask {
      * @since 2.4
      */
     public void setApplicationName(@Nullable String applicationName) {
-        this.applicationName = applicationName;
+        EagerPropertySupport.setEager(getParameters().getApplicationName(), applicationName);
     }
 
     /**
@@ -339,7 +363,9 @@ public abstract class CreateStartScripts extends ConventionTask {
     @Incubating
     @Optional
     @Input
-    public abstract Property<String> getGitRef();
+    public Property<String> getGitRef() {
+        return getParameters().getGitRef();
+    }
 
     /**
      * Sets the opts environment var.
@@ -347,7 +373,7 @@ public abstract class CreateStartScripts extends ConventionTask {
      * @since 2.4
      */
     public void setOptsEnvironmentVar(@Nullable String optsEnvironmentVar) {
-        this.optsEnvironmentVar = optsEnvironmentVar;
+        EagerPropertySupport.setEager(getParameters().getOptsEnvironmentVar(), optsEnvironmentVar);
     }
 
     /**
@@ -358,8 +384,9 @@ public abstract class CreateStartScripts extends ConventionTask {
     @Classpath
     @Optional
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.classpath")
     public FileCollection getClasspath() {
-        return classpath;
+        return EagerPropertySupport.getEager(getParameters().getClasspath());
     }
 
     /**
@@ -369,7 +396,7 @@ public abstract class CreateStartScripts extends ConventionTask {
      */
     @Nested
     public ModularitySpec getModularity() {
-        return modularity;
+        return getParameters().getModularity();
     }
 
     /**
@@ -378,7 +405,11 @@ public abstract class CreateStartScripts extends ConventionTask {
      * @since 2.4
      */
     public void setClasspath(@Nullable FileCollection classpath) {
-        this.classpath = classpath;
+        if (classpath == null) {
+            getParameters().getClasspath().setFrom();
+        } else {
+            getParameters().getClasspath().setFrom(classpath);
+        }
     }
 
     /**
@@ -388,8 +419,9 @@ public abstract class CreateStartScripts extends ConventionTask {
      * @since 2.4
      */
     @Nested
+    @BackedByLazyProperty("parameters.unixStartScriptGenerator")
     public ScriptGenerator getUnixStartScriptGenerator() {
-        return unixStartScriptGenerator;
+        return getParameters().getUnixStartScriptGenerator().getOrNull();
     }
 
     /**
@@ -398,7 +430,7 @@ public abstract class CreateStartScripts extends ConventionTask {
      * @since 2.4
      */
     public void setUnixStartScriptGenerator(ScriptGenerator unixStartScriptGenerator) {
-        this.unixStartScriptGenerator = unixStartScriptGenerator;
+        EagerPropertySupport.setEager(getParameters().getUnixStartScriptGenerator(), unixStartScriptGenerator);
     }
 
     /**
@@ -408,8 +440,9 @@ public abstract class CreateStartScripts extends ConventionTask {
      * @since 2.4
      */
     @Nested
+    @BackedByLazyProperty("parameters.windowsStartScriptGenerator")
     public ScriptGenerator getWindowsStartScriptGenerator() {
-        return windowsStartScriptGenerator;
+        return getParameters().getWindowsStartScriptGenerator().getOrNull();
     }
 
     /**
@@ -418,7 +451,7 @@ public abstract class CreateStartScripts extends ConventionTask {
      * @since 2.4
      */
     public void setWindowsStartScriptGenerator(ScriptGenerator windowsStartScriptGenerator) {
-        this.windowsStartScriptGenerator = windowsStartScriptGenerator;
+        EagerPropertySupport.setEager(getParameters().getWindowsStartScriptGenerator(), windowsStartScriptGenerator);
     }
 
     /**
@@ -428,7 +461,7 @@ public abstract class CreateStartScripts extends ConventionTask {
      */
     @TaskAction
     public void generate() {
-        StartScriptGenerator generator = new StartScriptGenerator(unixStartScriptGenerator, windowsStartScriptGenerator);
+        StartScriptGenerator generator = new StartScriptGenerator(getParameters().getUnixStartScriptGenerator().get(), getParameters().getWindowsStartScriptGenerator().get());
         JavaModuleDetector javaModuleDetector = getJavaModuleDetector();
         generator.setApplicationName(getApplicationName());
         generator.setGitRef(getGitRef().get());
@@ -485,4 +518,13 @@ public abstract class CreateStartScripts extends ConventionTask {
         return path.getFiles().stream().map(input -> "lib/" + input.getName()).collect(Collectors.toCollection(Lists::newArrayList));
     }
 
+
+    // Not a lambda: the configuration cache must encode the class when the name is bound to a task output
+    @NullMarked
+    private static class WindowsScriptFileName implements Transformer<String, String> {
+        @Override
+        public String transform(String applicationName) {
+            return applicationName + ".bat";
+        }
+    }
 }
