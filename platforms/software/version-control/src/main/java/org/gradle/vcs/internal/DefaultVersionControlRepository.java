@@ -20,6 +20,7 @@ import org.gradle.api.Action;
 import org.gradle.api.artifacts.ModuleIdentifier;
 import org.gradle.api.artifacts.component.ModuleComponentSelector;
 import org.gradle.api.initialization.definition.InjectedPluginDependencies;
+import org.gradle.api.provider.Property;
 import org.gradle.internal.typeconversion.NotationParser;
 import org.gradle.vcs.VcsMapping;
 import org.gradle.vcs.VersionControlRepository;
@@ -49,7 +50,7 @@ public class DefaultVersionControlRepository implements VersionControlRepository
     }
 
     @Override
-    public String getRootDir() {
+    public Property<String> getRootDir() {
         return spec.getRootDir();
     }
 

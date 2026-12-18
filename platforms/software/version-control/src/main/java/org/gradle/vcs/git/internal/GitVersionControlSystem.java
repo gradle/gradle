@@ -115,9 +115,9 @@ public class GitVersionControlSystem implements VersionControlSystem {
 
     private Collection<Ref> getRemoteRefs(GitVersionControlSpec gitSpec, boolean tags, boolean heads) {
         try {
-            return configureTransport(Git.lsRemoteRepository()).setRemote(normalizeUri(gitSpec.getUrl())).setTags(tags).setHeads(heads).call();
+            return configureTransport(Git.lsRemoteRepository()).setRemote(normalizeUri(gitSpec.getUrl().get())).setTags(tags).setHeads(heads).call();
         } catch (URISyntaxException | GitAPIException e) {
-            throw wrapGitCommandException("ls-remote", gitSpec.getUrl(), null, e);
+            throw wrapGitCommandException("ls-remote", gitSpec.getUrl().get(), null, e);
         }
     }
 
@@ -125,13 +125,13 @@ public class GitVersionControlSystem implements VersionControlSystem {
         Git git = null;
         try {
             CloneCommand clone = configureTransport(Git.cloneRepository()).
-                    setURI(normalizeUri(gitSpec.getUrl())).
+                    setURI(normalizeUri(gitSpec.getUrl().get())).
                     setDirectory(workingDir).
                     setCloneSubmodules(true);
             git = clone.call();
             git.reset().setMode(ResetCommand.ResetType.HARD).setRef(ref.getCanonicalId()).call();
         } catch (GitAPIException | URISyntaxException | JGitInternalException e) {
-            throw wrapGitCommandException("clone", gitSpec.getUrl(), workingDir, e);
+            throw wrapGitCommandException("clone", gitSpec.getUrl().get(), workingDir, e);
         } finally {
             closeGit(git);
         }
@@ -144,7 +144,7 @@ public class GitVersionControlSystem implements VersionControlSystem {
             git.reset().setMode(ResetCommand.ResetType.HARD).setRef(ref.getCanonicalId()).call();
             updateSubModules(git);
         } catch (IOException | JGitInternalException | GitAPIException e) {
-            throw wrapGitCommandException("reset", gitSpec.getUrl(), workingDir, e);
+            throw wrapGitCommandException("reset", gitSpec.getUrl().get(), workingDir, e);
         } finally {
             closeGit(git);
         }
