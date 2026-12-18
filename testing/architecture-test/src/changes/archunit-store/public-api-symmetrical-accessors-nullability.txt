@@ -8,6 +8,11 @@ Accessors for org.gradle.api.tasks.JavaExec.executable don't use symmetrical @Nu
 Accessors for org.gradle.api.tasks.SourceSetOutput.resourcesDir don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.bundling.War.classpath don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.bundling.Zip.metadataCharset don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.compile.CompileOptions.annotationProcessorPath don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.compile.CompileOptions.bootstrapClasspath don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.compile.CompileOptions.encoding don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.compile.CompileOptions.extensionDirs don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.compile.CompileOptions.sourcepath don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.ForkOptions.executable don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.ForkOptions.javaHome don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.ForkOptions.tempDir don't use symmetrical @Nullable

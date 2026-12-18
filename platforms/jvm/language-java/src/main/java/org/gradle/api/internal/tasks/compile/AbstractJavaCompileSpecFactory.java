@@ -45,7 +45,7 @@ public abstract class AbstractJavaCompileSpecFactory<T extends JavaCompileSpec> 
             return getCommandLineSpec(Jvm.forHome(toolchainJavaHome).getJavacExecutable());
         }
 
-        if (compileOptions.isFork()) {
+        if (compileOptions.getFork().get()) {
             @SuppressWarnings("deprecation")
             File forkJavaHome = compileOptions.getForkOptions().getJavaHome().getAsFile().getOrNull();
             if (forkJavaHome != null) {

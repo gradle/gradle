@@ -102,7 +102,7 @@ class XdlGradlePlugin : Plugin<Project> {
             // This default and that of `javadoc` apply only when the build has set no encoding by then. A build that
             // sets one later replaces them.
             target.tasks.named(main.compileJavaTaskName, JavaCompile::class.java) { compile ->
-                if (compile.options.encoding == null) compile.options.encoding = GENERATED_CHARSET.name()
+                if (!compile.options.encoding.isPresent) compile.options.encoding.set(GENERATED_CHARSET.name())
             }
         }
         // `javadoc` reads the generated Java with the rest of `main`. Gradle's compile task reports an unmappable

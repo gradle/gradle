@@ -50,20 +50,19 @@ public class MinimalJavaCompileOptions implements Serializable {
     private File previousCompilationDataFile;
 
     public MinimalJavaCompileOptions(final CompileOptions compileOptions) {
-        FileCollection sourcepath = compileOptions.getSourcepath();
-        this.sourcepath = sourcepath == null ? null : ImmutableList.copyOf(sourcepath.getFiles());
-        this.compilerArgs = Lists.newArrayList(compileOptions.getAllCompilerArgs());
-        this.encoding = compileOptions.getEncoding();
-        this.bootClasspath = getAsPath(compileOptions.getBootstrapClasspath());
-        this.extensionDirs = compileOptions.getExtensionDirs();
+        this.sourcepath = ImmutableList.copyOf(compileOptions.getSourcepath().getFiles());
+        this.compilerArgs = Lists.newArrayList(compileOptions.getAllCompilerArgs().get());
+        this.encoding = compileOptions.getEncoding().getOrNull();
+        this.bootClasspath = getAsPathOrNullIfEmpty(compileOptions.getBootstrapClasspath());
+        this.extensionDirs = compileOptions.getExtensionDirs().getOrNull();
         this.forkOptions = new MinimalJavaCompilerDaemonForkOptions(compileOptions.getForkOptions());
         this.debugLevel = compileOptions.getDebugOptions().getDebugLevel();
-        this.debug = compileOptions.isDebug();
-        this.deprecation = compileOptions.isDeprecation();
-        this.failOnError = compileOptions.isFailOnError();
-        this.listFiles = compileOptions.isListFiles();
-        this.verbose = compileOptions.isVerbose();
-        this.warnings = compileOptions.isWarnings();
+        this.debug = compileOptions.getDebug().get();
+        this.deprecation = compileOptions.getDeprecation().get();
+        this.failOnError = compileOptions.getFailOnError().get();
+        this.listFiles = compileOptions.getListFiles().get();
+        this.verbose = compileOptions.getVerbose().get();
+        this.warnings = compileOptions.getWarnings().get();
         this.annotationProcessorGeneratedSourcesDirectory = compileOptions.getGeneratedSourceOutputDirectory().getAsFile().getOrNull();
         this.headerOutputDirectory = compileOptions.getHeaderOutputDirectory().getAsFile().getOrNull();
         this.javaModuleVersion = compileOptions.getJavaModuleVersion().getOrNull();
@@ -72,8 +71,8 @@ public class MinimalJavaCompileOptions implements Serializable {
     }
 
     @Nullable
-    private static String getAsPath(@Nullable FileCollection files) {
-        return files == null ? null : files.getAsPath();
+    private static String getAsPathOrNullIfEmpty(FileCollection files) {
+        return files.isEmpty() ? null : files.getAsPath();
     }
 
     public List<File> getSourcepath() {

@@ -95,7 +95,7 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
     public GroovyCompile() {
         this.stableSources = getObjectFactory().fileCollection().from((Callable<FileTree>) this::getSource);
 
-        getOptions().setIncremental(false);
+        getOptions().getIncremental().convention(false);
         getOptions().getIncrementalAfterFailure().convention(true);
 
         getJavaLauncher().convention(getJavaToolchainService().launcherFor(it -> {}));
@@ -242,12 +242,12 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
         spec.setTempDir(getTemporaryDir());
         spec.setCompileClasspath(ImmutableList.copyOf(determineGroovyCompileClasspath()));
         configureCompatibilityOptions(spec);
-        spec.setAnnotationProcessorPath(Lists.newArrayList(getOptions().getAnnotationProcessorPath() == null ? getProjectLayout().files() : getOptions().getAnnotationProcessorPath()));
+        spec.setAnnotationProcessorPath(Lists.newArrayList(getOptions().getAnnotationProcessorPath()));
         spec.setGroovyClasspath(Lists.newArrayList(getGroovyClasspath()));
         spec.setCompileOptions(getOptions());
         spec.setGroovyCompileOptions(new MinimalGroovyCompileOptions(getGroovyOptions()));
         spec.getCompileOptions().setSupportsCompilerApi(true);
-        if (getOptions().isIncremental()) {
+        if (getOptions().getIncremental().get()) {
             validateIncrementalCompilationOptions(sourceRoots, spec.annotationProcessingConfigured());
             spec.getCompileOptions().setPreviousCompilationDataFile(getPreviousCompilationData());
         }

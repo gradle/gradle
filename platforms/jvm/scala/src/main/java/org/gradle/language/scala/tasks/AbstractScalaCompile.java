@@ -187,9 +187,7 @@ public abstract class AbstractScalaCompile extends AbstractCompile implements Ha
         configureCompatibilityOptions(spec);
         spec.setCompileOptions(getOptions());
         spec.setScalaCompileOptions(new MinimalScalaCompileOptions(scalaCompileOptions));
-        spec.setAnnotationProcessorPath(getOptions().getAnnotationProcessorPath() == null
-            ? ImmutableList.of()
-            : ImmutableList.copyOf(getOptions().getAnnotationProcessorPath()));
+        spec.setAnnotationProcessorPath(ImmutableList.copyOf(getOptions().getAnnotationProcessorPath()));
         spec.setBuildStartTimestamp(getServices().get(BuildStartedTime.class).getStartTime());
         return spec;
     }

@@ -151,7 +151,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
     @TaskAction
     protected void compile(InputChanges inputs) {
         DefaultJavaCompileSpec spec = createSpec();
-        if (!getOptions().isIncremental()) {
+        if (!getOptions().getIncremental().get()) {
             performFullCompilation(spec);
         } else {
             performIncrementalCompilation(inputs, spec);
@@ -238,7 +238,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
         List<File> sourcesRoots = CompilationSourceDirs.inferSourceRoots((FileTreeInternal) getStableSources().getAsFileTree());
         JavaModuleDetector javaModuleDetector = getJavaModuleDetector();
         boolean isModule = JavaModuleDetector.isModuleSource(getModularity().getInferModulePath().get(), sourcesRoots);
-        boolean isSourcepathUserDefined = getOptions().getSourcepath() != null && !getOptions().getSourcepath().isEmpty();
+        boolean isSourcepathUserDefined = !getOptions().getSourcepath().isEmpty();
 
         DefaultJavaCompileSpec spec = new DefaultJavaCompileSpecFactory(getOptions(), getToolchain()).create();
 
@@ -248,11 +248,11 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
         spec.setCompileClasspath(ImmutableList.copyOf(javaModuleDetector.inferClasspath(isModule, getClasspath())));
         spec.setModulePath(ImmutableList.copyOf(javaModuleDetector.inferModulePath(isModule, getClasspath())));
 
-        if (isModule && !isSourcepathUserDefined) {
-            getOptions().setSourcepath(getProjectLayout().files(sourcesRoots));
-        }
-        spec.setAnnotationProcessorPath(getOptions().getAnnotationProcessorPath() == null ? ImmutableList.of() : ImmutableList.copyOf(getOptions().getAnnotationProcessorPath()));
+        spec.setAnnotationProcessorPath(ImmutableList.copyOf(getOptions().getAnnotationProcessorPath()));
         configureCompileOptions(spec);
+        if (isModule && !isSourcepathUserDefined) {
+            spec.getCompileOptions().setSourcepath(ImmutableList.copyOf(getProjectLayout().files(sourcesRoots).getFiles()));
+        }
         spec.setSourcesRoots(sourcesRoots);
 
         if (!isToolchainCompatibleWithJava8()) {
@@ -262,7 +262,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
     }
 
     private void validateForkOptionsMatchToolchain() {
-        if (!getOptions().isFork()) {
+        if (!getOptions().getFork().get()) {
             return;
         }
 
