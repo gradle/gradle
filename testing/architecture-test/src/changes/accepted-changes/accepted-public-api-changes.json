@@ -177,6 +177,30 @@
             ]
         },
         {
+            "type": "org.gradle.api.DomainObjectCollection",
+            "member": "Method org.gradle.api.DomainObjectCollection.findAll(groovy.lang.Closure)",
+            "acceptation": "Removed deprecated method (deprecated in 9.4, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.DomainObjectSet",
+            "member": "Method org.gradle.api.DomainObjectSet.findAll(groovy.lang.Closure)",
+            "acceptation": "Removed deprecated method (deprecated in 9.4, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
+            "type": "org.gradle.api.NamedDomainObjectList",
+            "member": "Method org.gradle.api.NamedDomainObjectList.findAll(groovy.lang.Closure)",
+            "acceptation": "Removed deprecated method (deprecated in 9.4, removed in 10.0)",
+            "changes": [
+                "Method has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.api.Project",
             "member": "Method org.gradle.api.Project.ant(groovy.lang.Closure)",
             "acceptation": "Removed deprecated method (deprecated in 9.9, removed in 10.0)",
@@ -1108,6 +1132,22 @@
             "acceptation": "Returns String (#12172). The version parameter still accepts null. The hidden overload that returns Object is synthetic and has no nullability annotations",
             "changes": [
                 "Parameter 2 from null accepting to non-null accepting breaking change"
+            ]
+        },
+        {
+            "type": "org.gradle.kotlin.dsl.NamedDomainObjectContainerScope",
+            "member": "Class org.gradle.kotlin.dsl.NamedDomainObjectContainerScope",
+            "acceptation": "Removed deprecated method (deprecated in 9.4, removed in 10.0)",
+            "changes": [
+                "org.gradle.kotlin.dsl.support.delegates.NamedDomainObjectContainerDelegate.findAll(groovy.lang.Closure)"
+            ]
+        },
+        {
+            "type": "org.gradle.kotlin.dsl.TaskContainerScope",
+            "member": "Class org.gradle.kotlin.dsl.TaskContainerScope",
+            "acceptation": "Removed deprecated method (deprecated in 9.4, removed in 10.0)",
+            "changes": [
+                "org.gradle.kotlin.dsl.support.delegates.TaskContainerDelegate.findAll(groovy.lang.Closure)"
             ]
         },
         {
