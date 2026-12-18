@@ -67,8 +67,10 @@ class PropertyUpgradeCustomInterceptorCodeGenTest extends InstrumentationCodeGen
         def expectedGeneratedClass = source """
              package org.gradle.test;
              import org.gradle.api.Generated;
+             import org.jspecify.annotations.NullMarked;
 
              @Generated
+             @NullMarked
              @SuppressWarnings("deprecation")
              public final class \$\$BridgeFor\$\$Task\$\$MaxErrorsAdapter {
                  public static int access_get_getMaxErrors(Task task) {
@@ -125,9 +127,11 @@ class PropertyUpgradeCustomInterceptorCodeGenTest extends InstrumentationCodeGen
         def expectedGeneratedClass = source """
              package org.gradle.test;
              import org.gradle.api.Generated;
+             import org.jspecify.annotations.NullMarked;
              import org.jspecify.annotations.Nullable;
 
              @Generated
+             @NullMarked
              @SuppressWarnings("deprecation")
              public final class \$\$BridgeFor\$\$Task\$\$DestinationAdapter {
                  public static @Nullable String access_get_getDestination(Task task) {
@@ -181,9 +185,11 @@ class PropertyUpgradeCustomInterceptorCodeGenTest extends InstrumentationCodeGen
         def expectedGeneratedClass = source """
              package org.gradle.test;
              import org.gradle.api.Generated;
+             import org.jspecify.annotations.NullMarked;
              import org.jspecify.annotations.Nullable;
 
              @Generated
+             @NullMarked
              @SuppressWarnings("deprecation")
              public final class \$\$BridgeFor\$\$Task\$\$OptionsAdapter {
                  public static Task.@Nullable Options access_get_getOptions(Task task) {
