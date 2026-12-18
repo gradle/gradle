@@ -16,6 +16,7 @@
 
 package gradlebuild.basics.testing
 
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.testing.Test
 
 
@@ -26,14 +27,22 @@ enum class TestType(val prefix: String, val executers: List<String>) {
 
 
 fun Test.includeSpockAnnotation(fqcn: String) {
-    systemProperties.compute("include.spock.annotation") { _, oldValue ->
-        if (oldValue == null) fqcn else "$oldValue,$fqcn"
-    }
+    val oldValue = systemPropertyValue("include.spock.annotation")
+    systemProperty("include.spock.annotation", if (oldValue == null) fqcn else "$oldValue,$fqcn")
 }
 
 
 fun Test.excludeSpockAnnotation(fqcn: String) {
-    systemProperties.compute("exclude.spock.annotation") { _, oldValue ->
-        if (oldValue == null) fqcn else "$oldValue,$fqcn"
-    }
+    val oldValue = systemPropertyValue("exclude.spock.annotation")
+    systemProperty("exclude.spock.annotation", if (oldValue == null) fqcn else "$oldValue,$fqcn")
+}
+
+
+/**
+ * Reads a system property with the eager API of the Gradle that runs this build and the lazy API of the Gradle it builds.
+ */
+fun Test.systemPropertyValue(name: String): Any? {
+    val properties: Any = systemProperties
+    val map = if (properties is Provider<*>) properties.get() else properties
+    return (map as Map<*, *>)[name]
 }

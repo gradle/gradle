@@ -50,8 +50,7 @@ class Helper(private val providers: ProviderFactory) {
         handler.all {
             if (this is UrlArtifactRepository) {
                 // see https://github.com/gradle/gradle/issues/37612
-                @Suppress("USELESS_ELVIS", "UNNECESSARY_SAFE_CALL")
-                val currentUrl = this.url?.toString() ?: return@all
+                val currentUrl = urlOf(this)?.toString() ?: return@all
                 originalUrls.forEach { name, originalUrl ->
                     if (normalizeUrl(originalUrl) == normalizeUrl(currentUrl) && mirrorUrls.containsKey(name)) {
                         mirrorUrls.get(name)?.let { this.setUrl(it) }
@@ -60,6 +59,11 @@ class Helper(private val providers: ProviderFactory) {
             }
         }
     }
+
+    // The URL is a Property<URI> on the Gradle under development and a URI on the Gradle of the wrapper.
+    @Suppress("USELESS_CAST")
+    fun urlOf(repository: UrlArtifactRepository): Any? =
+        (repository.url as Any?).let { if (it is Provider<*>) it.orNull else it }
 
     fun normalizeUrl(url: String): String {
         val result = url.replace("https://", "http://")

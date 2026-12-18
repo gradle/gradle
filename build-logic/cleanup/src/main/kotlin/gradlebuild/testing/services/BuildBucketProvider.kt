@@ -98,7 +98,7 @@ abstract class BuildBucketProvider : BuildService<BuildBucketProvider.Params> {
 
     class IncludeTestClassProvider(private val includeTestClasses: Map<String, List<String>>) : BuildBucketProvider {
         override fun configureTest(testTask: Test, sourceSetName: String) {
-            testTask.filter.isFailOnNoMatchingTests = false
+            testTask.filter.setFailOnNoMatchingTests(false)
             val classesForSourceSet = includeTestClasses[sourceSetName]
             if (classesForSourceSet == null) {
                 // No classes included, disable
@@ -111,7 +111,7 @@ abstract class BuildBucketProvider : BuildService<BuildBucketProvider.Params> {
 
     class ExcludeTestClassProvider(private val excludeTestClasses: Map<String, List<String>>) : BuildBucketProvider {
         override fun configureTest(testTask: Test, sourceSetName: String) {
-            testTask.filter.isFailOnNoMatchingTests = false
+            testTask.filter.setFailOnNoMatchingTests(false)
             excludeTestClasses[sourceSetName]?.apply { testTask.filter.excludePatterns.addAll(this) }
         }
     }

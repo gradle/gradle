@@ -74,11 +74,18 @@ class MirrorPlugin implements Plugin<Gradle> {
     }
 
     void mirror(MavenArtifactRepository repo) {
-        repo.url = mirrors.get(normalizeUrl(repo.url), repo.url.toString())
+        repo.url = mirrors.get(normalizeUrl(urlOf(repo)), urlOf(repo).toString())
     }
 
     void mirror(IvyArtifactRepository repo) {
-        repo.url = mirrors.get(normalizeUrl(repo.url), repo.url.toString())
+        repo.url = mirrors.get(normalizeUrl(urlOf(repo)), urlOf(repo).toString())
+    }
+
+    // The URL is a Property<URI> since Gradle 10 and a URI before, and this script runs with both.
+    @CompileDynamic
+    static Object urlOf(Object repo) {
+        def url = repo.url
+        return url.respondsTo('getOrNull') ? url.getOrNull() : url
     }
 
     // We see them as equal:

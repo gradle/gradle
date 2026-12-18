@@ -26,10 +26,10 @@ abstract class PluginPublishExtension(
     fun bundledGradlePlugin(name: String, displayName: String, description: String, pluginId: String, pluginClass: String) {
         gradlePlugin.plugins {
             register(name) {
-                this.id = pluginId
-                this.displayName = displayName
-                this.description = description
-                this.implementationClass = pluginClass
+                setId(pluginId)
+                setDisplayName(displayName)
+                setDescription(description)
+                setImplementationClass(pluginClass)
             }
         }
     }

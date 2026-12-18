@@ -259,9 +259,9 @@ class PerformanceTestPlugin : Plugin<Project> {
     private
     fun Project.createGeneratePerformanceDefinitionJsonTask(name: String, performanceSourceSet: SourceSet, outputJson: File) =
         tasks.register<Test>(name) {
-            testClassesDirs = performanceSourceSet.output.classesDirs
-            classpath = performanceSourceSet.runtimeClasspath
-            maxParallelForks = 1
+            setTestClassesDirs(performanceSourceSet.output.classesDirs)
+            setClasspath(performanceSourceSet.runtimeClasspath)
+            setMaxParallelForks(1)
             systemProperty("org.gradle.performance.scenario.json", outputJson.absolutePath)
             systemProperty("org.gradle.performance.develocity.plugin.infoDir", projectDir.absolutePath)
 
@@ -455,7 +455,7 @@ class PerformanceTestExtension(
                         setTestNameIncludePatterns(scenariosFromFile)
                     }
                     doFirst {
-                        assert((filter as DefaultTestFilter).includePatterns.isNotEmpty()) { "Running $name requires to add a test filter" }
+                        assert((filter as DefaultTestFilter).toSpec().includedTests.isNotEmpty()) { "Running $name requires to add a test filter" }
                     }
                 }
                 mustRunAfter(currentlyRegisteredTestProjects)
@@ -476,8 +476,8 @@ class PerformanceTestExtension(
             addDatabaseParameters(project.propertiesForPerformanceDb)
             channel = project.performanceChannel
             buildOperationTrace = project.performanceTestBuildOperationTrace
-            testClassesDirs = performanceSourceSet.output.classesDirs
-            classpath = performanceSourceSet.runtimeClasspath
+            setTestClassesDirs(performanceSourceSet.output.classesDirs)
+            setClasspath(performanceSourceSet.runtimeClasspath)
 
             usesService(buildService)
             performanceTestService = buildService
@@ -491,7 +491,7 @@ class PerformanceTestExtension(
 
             reportGeneratorClass = "org.gradle.performance.results.report.DefaultReportGenerator"
 
-            maxParallelForks = 1
+            setMaxParallelForks(1)
             useJUnitPlatform()
             // We need 5G of heap to parse large JFR recordings when generating flamegraphs.
             // If we drop JFR as profiler and switch to something else, we can reduce the memory.

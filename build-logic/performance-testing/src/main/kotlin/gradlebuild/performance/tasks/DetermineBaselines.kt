@@ -101,7 +101,7 @@ abstract class DetermineBaselines @Inject constructor(@get:Internal val distribu
         val masterForkPointCommit = commandExecutor.execAndGetStdout("git", "merge-base", "$source/master", "HEAD")
         val releaseForkPointCommit = commandExecutor.execAndGetStdout("git", "merge-base", "$source/release", "HEAD")
         val forkPointCommit =
-            if (execOperations.exec { isIgnoreExitValue = true; commandLine("git", "merge-base", "--is-ancestor", masterForkPointCommit, releaseForkPointCommit) }.exitValue == 0)
+            if (execOperations.exec { setIgnoreExitValue(true); commandLine("git", "merge-base", "--is-ancestor", masterForkPointCommit, releaseForkPointCommit) }.exitValue == 0)
                 releaseForkPointCommit
             else
                 masterForkPointCommit

@@ -19,6 +19,7 @@ package gradlebuild.jvm.argumentproviders
 import gradlebuild.basics.BuildEnvironment
 import gradlebuild.basics.toolchainInstallationPaths
 import org.gradle.api.Named
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.testing.Test
 import org.gradle.jvm.toolchain.internal.LocationListInstallationSupplier.JAVA_INSTALLATIONS_PATHS_PROPERTY
@@ -36,7 +37,7 @@ class CiEnvironmentProvider(private val test: Test) : CommandLineArgumentProvide
             getRepoMirrorSystemProperties() +
                 getToolchainInstallationPathsProperty() +
                 mapOf(
-                    "org.gradle.test.maxParallelForks" to test.maxParallelForks,
+                    "org.gradle.test.maxParallelForks" to maxParallelForks(),
                     "org.gradle.ci.agentCount" to 2,
                     "org.gradle.ci.agentNum" to BuildEnvironment.agentNum
                 ).map {
@@ -45,6 +46,15 @@ class CiEnvironmentProvider(private val test: Test) : CommandLineArgumentProvide
         } else {
             listOf()
         }
+    }
+
+    /**
+     * Reads the value with the eager API of the Gradle that runs this build and the lazy API of the Gradle it builds.
+     */
+    private
+    fun maxParallelForks(): Any {
+        val value: Any = test.maxParallelForks
+        return if (value is Provider<*>) value.get() else value
     }
 
     private

@@ -126,8 +126,8 @@ abstract class BuildCommitDistribution @Inject internal constructor(
         execOps.exec {
             commandLine(*cmdArgs)
             workingDir = checkoutDir
-            standardOutput = os
-            errorOutput = os
+            setStandardOutput(os)
+            setErrorOutput(os)
         }
     }
 

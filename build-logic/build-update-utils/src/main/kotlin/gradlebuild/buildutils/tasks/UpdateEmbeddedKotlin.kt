@@ -122,9 +122,9 @@ abstract class UpdateEmbeddedKotlin : DefaultTask() {
         execOperations.exec {
             workingDir = rootDirectory.get().asFile
             commandLine(listOf("git", "grep", mode, "-I", "-F", "-e", text, "--") + paths)
-            standardOutput = output
+            setStandardOutput(output)
             // git grep exits with 1 when it finds nothing
-            isIgnoreExitValue = true
+            setIgnoreExitValue(true)
         }
         return output.toString(Charsets.UTF_8).lines().filter { it.isNotBlank() }
     }
