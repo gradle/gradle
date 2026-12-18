@@ -17,6 +17,10 @@
 package org.gradle.internal.cc.impl.isolated
 
 import org.gradle.initialization.StartParameterBuildOptions
+import org.gradle.integtests.fixtures.daemon.DaemonLogsAnalyzer
+import org.gradle.integtests.fixtures.daemon.DaemonsFixture
+import org.gradle.test.precondition.Requires
+import org.gradle.test.preconditions.TestExecutionPreconditions
 import spock.lang.PendingFeature
 
 import static org.hamcrest.CoreMatchers.containsString
@@ -26,6 +30,7 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
     static final String INCREMENTAL = "-Dorg.gradle.internal.isolated-projects.incremental-configuration=true"
     static final String RECREATE = "-D${StartParameterBuildOptions.ConfigurationCacheRecreateOption.PROPERTY_NAME}=true"
     static final String MAX_INVALID_SHARE = "org.gradle.internal.isolated-projects.incremental-configuration.max-invalid-share"
+    static final String FAIL_BEFORE_COMMIT = "org.gradle.internal.isolated-projects.incremental-configuration.fail-before-commit"
     static final String CHECK_RELINK = "-Dorg.gradle.internal.isolated-projects.incremental-configuration.check-relink=true"
 
     def setup() {
@@ -1473,6 +1478,412 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         assertSameTasksAsRecreated("t")
     }
 
+    def "a partial update that fails before its commit starts a new chain in the next build"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+        file("a/build.gradle") << extraTask("first")
+        runIncremental("consume")
+        file("a/build.gradle") << extraTask("second")
+        fails(ENABLE_CLI, INCREMENTAL, "-D$FAIL_BEFORE_COMMIT=true", "consume")
+
+        then:
+        failure.assertHasDescription("Incremental configuration failed before the commit, as requested.")
+
+        when:
+        file("a/build").deleteDir()
+        file("c/build").deleteDir()
+        runIncremental("consume")
+
+        then:
+        notPossible("the configuration cache entry is stored from scratch")
+        stringTables() == [".strings.work.bin", "_@strings1.work.bin"]
+        ["first", "second"].each { outputContains("extra $it ran") }
+        file("c/build/consumed.txt").text == "a1,b1"
+    }
+
+    def "an abandoned partial update leaves the stored entry usable and its string table is replaced"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+        file("a/build.gradle") << extraTask("first")
+        runIncremental("consume")
+        def afterFirst = file("a/build.gradle").text
+        def stored = copyOfEntry()
+        file("a/build.gradle") << extraTask("abandoned")
+        runIncremental("consume")
+        // As if the process stopped after the update wrote its files and before it committed them
+        abandonLastUpdate(stored)
+
+        then:
+        stringTables() == [".strings.work.bin", "_@strings1.work.bin", "_@strings2.work.bin", "_@strings3.work.bin"]
+
+        when: "the stored entry does not list the table of the abandoned update"
+        file("a/build.gradle").text = afterFirst
+        file("a/build").deleteDir()
+        file("c/build").deleteDir()
+        runIncremental("consume")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        outputContains("extra first ran")
+        outputDoesNotContain("extra abandoned ran")
+        file("c/build/consumed.txt").text == "a1,b1"
+
+        when: "the next update writes a table at the position of the abandoned one"
+        file("a/build.gradle") << extraTask("next")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated("consume")
+
+        when:
+        file("a/build").deleteDir()
+        file("c/build").deleteDir()
+        runIncremental("consume")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        ["first", "next"].each { outputContains("extra $it ran") }
+        outputDoesNotContain("extra abandoned ran")
+        executedTasks().containsAll([":a:extraTaskFirst", ":a:extraTaskNext"])
+    }
+
+    def "a full store after partial updates starts a new chain of string tables"() {
+        producers()
+
+        when:
+        runIncremental("consume")
+        file("a/build.gradle") << extraTask("one")
+        runIncremental("consume")
+        file("a/build.gradle") << extraTask("two")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a")
+        stringTables() == [".strings.work.bin", "_@strings1.work.bin", "_@strings2.work.bin", "_@strings3.work.bin"]
+
+        when: "a change that needs a full store"
+        file("a/build.gradle") << "\nlayout.buildDirectory = file('out')\n"
+        runIncremental("consume")
+
+        then:
+        notPossible("the build directory or input normalization of project ':a' has changed")
+        stringTables() == [".strings.work.bin", "_@strings1.work.bin"]
+
+        when: "the next update continues the new chain"
+        file("a/build.gradle") << extraTask("three")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a")
+        stringTables() == [".strings.work.bin", "_@strings1.work.bin", "_@strings2.work.bin"]
+        assertSameTasksAsRecreated("consume")
+
+        when:
+        file("a/out").deleteDir()
+        file("c/build").deleteDir()
+        runIncremental("consume")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        ["one", "two", "three"].each { outputContains("extra $it ran") }
+        file("c/build/consumed.txt").text == "a1,b1"
+    }
+
+    def "strings of old and new tables stay right over many updates and hits"() {
+        def messages = [a: "a0", b: "b0", c: "c0"]
+        messages.each { project, message -> messageTask(project, message) }
+
+        when:
+        runIncremental("show")
+
+        then:
+        says(messages)
+
+        when:
+        ["a", "b", "c", "a", "a", "c", "b", "b", "a", "c"].eachWithIndex { project, i ->
+            // Every third message is one that an earlier update of another project already stored
+            messages[project] = (i % 3 == 2) ? "message-${i - 1}-new" : "message-$i-new"
+            messageTask(project, messages[project])
+            runIncremental("show")
+            partiallyUpdated(":$project")
+            says(messages)
+            runIncremental("show")
+            outputContains("Reusing configuration cache.")
+            says(messages)
+        }
+
+        then:
+        noExceptionThrown()
+    }
+
+    def "a fallback after updates keeps all strings right, also in later updates"() {
+        def messages = [a: "a0", b: "b0", c: "c0"]
+        messages.each { project, message -> messageTask(project, message) }
+        buildFile "tasks.register('other') { doLast { println 'root other ran' } }"
+
+        when:
+        runIncremental("show")
+        2.times {
+            messages.b = "b-update-$it"
+            messageTask("b", messages.b)
+            runIncremental("show")
+            partiallyUpdated(":b")
+        }
+        messages.a = "a-with-other"
+        messageTask("a", messages.a)
+        file("a/build.gradle") << "\ntasks.named('show') { dependsOn(':other') }\n"
+        runIncremental("show")
+
+        then:
+        notPossible("task ':other' of a reused project would be scheduled, but it is not in the stored work graph")
+        outputContains("root other ran")
+        says(messages)
+
+        when:
+        messages.c = "c-after-fallback"
+        messageTask("c", messages.c)
+        runIncremental("show")
+
+        then:
+        partiallyUpdated(":c")
+        says(messages)
+
+        when:
+        runIncremental("show")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        outputContains("root other ran")
+        says(messages)
+    }
+
+    def "switching incremental configuration #first after updates gives the right strings"() {
+        def messages = [a: "a0", b: "b0", c: "c0"]
+        messages.each { project, message -> messageTask(project, message) }
+        def before = { first == "off" ? runIncremental("show") : run(ENABLE_CLI, "show") }
+        def after = { first == "off" ? run(ENABLE_CLI, "show") : runIncremental("show") }
+
+        when:
+        before()
+        2.times {
+            messages.b = "b-update-$it"
+            messageTask("b", messages.b)
+            before()
+        }
+        after()
+
+        then:
+        says(messages)
+
+        when:
+        messages.c = "c-after-switch"
+        messageTask("c", messages.c)
+        after()
+
+        then:
+        says(messages)
+
+        when:
+        before()
+
+        then:
+        says(messages)
+
+        where:
+        first << ["off", "on"]
+    }
+
+    private void messageTask(String project, String message) {
+        file("$project/build.gradle").text = """
+            def messages = ['$message', 'shared-by-all', 'only-$project']
+            tasks.register('show') {
+                def text = messages.join(' ')
+                def path = project.path
+                doLast { println("\$path says \$text") }
+            }
+        """
+    }
+
+    private void says(Map<String, String> messages) {
+        messages.each { project, message ->
+            outputContains(":$project says $message shared-by-all only-$project")
+        }
+    }
+
+    def "updates without string deduplication and writes no string tables"() {
+        producers()
+        def noDedup = "-Dorg.gradle.internal.configuration-cache.deduplicate-strings=false"
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, noDedup, "consume")
+        file("a/build.gradle") << extraTask("one")
+        run(ENABLE_CLI, INCREMENTAL, noDedup, "consume")
+
+        then:
+        partiallyUpdated(":a")
+        stringTables().isEmpty()
+
+        when:
+        file("a/build").deleteDir()
+        file("c/build").deleteDir()
+        run(ENABLE_CLI, INCREMENTAL, noDedup, "consume")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        outputContains("extra one ran")
+        file("c/build/consumed.txt").text == "a1,b1"
+    }
+
+    def "writes the nodes of many projects in parallel through one string table"() {
+        def projects = (1..20).collect { "p$it" }
+        settingsFile "include(${projects.collect { "'$it'" }.join(", ")})"
+        projects.each { labeledTask(it, "v1") }
+
+        when:
+        runIncremental("labeled")
+
+        then: "the projects have no component metadata, so only the first table is written"
+        stringTables() == [".strings.work.bin"]
+
+        when:
+        projects.each { labeledTask(it, "v2") }
+        runIncremental("labeled")
+
+        then:
+        partiallyUpdated(*projects.collect { ":$it" }.sort())
+        stringTables() == [".strings.work.bin", "_@strings1.work.bin"]
+        assertSameTasksAsRecreated("labeled")
+
+        when:
+        runIncremental("labeled")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        executedTasks().containsAll(projects.collect { ":$it:step_${it}_v2".toString() })
+        projects.each { outputContains("label of $it is label-$it-v2") }
+    }
+
+    def "the entry is at most a few times the size of the entry without incremental configuration"() {
+        def projects = (1..20).collect { "lib$it" }
+        settingsFile "include(${projects.collect { "'$it'" }.join(", ")})"
+        projects.eachWithIndex { name, i ->
+            buildFile "$name/build.gradle", """
+                plugins { id('java-library') }
+                ${i > 0 ? "dependencies { api(project(':lib$i')) }" : ""}
+            """
+            javaFile "$name/src/main/java/$name/C.java", "package $name; public class C {}"
+        }
+
+        when:
+        run(ENABLE_CLI, "assemble", "--dry-run")
+        def withoutOption = entrySize()
+        file(".gradle/configuration-cache").deleteDir()
+        runIncremental("assemble", "--dry-run")
+        def withOption = entrySize()
+        println("entry size without the option $withoutOption, with the option $withOption")
+
+        then:
+        withOption <= 2 * withoutOption
+    }
+
+    @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "a hit in a new daemon process")
+    def "a hit in a new daemon after several partial updates runs the right tasks"() {
+        executer.requireDaemon().requireIsolatedDaemons()
+        producers()
+
+        when:
+        runIncremental("consume")
+        ["one", "two", "three"].each {
+            file("a/build.gradle") << extraTask(it)
+            runIncremental("consume")
+        }
+
+        then:
+        partiallyUpdated(":a")
+        stringTables().size() == 5
+
+        when:
+        daemons.killAll()
+        file("a/build").deleteDir()
+        file("c/build").deleteDir()
+        runIncremental("consume")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        ["one", "two", "three"].each { outputContains("extra $it ran") }
+        file("c/build/consumed.txt").text == "a1,b1"
+    }
+
+    private static String extraTask(String name) {
+        def taskName = "extraTask${name.capitalize()}"
+        """
+            def $taskName = tasks.register('$taskName') {
+                def message = 'extra $name ran'
+                inputs.property('message', message)
+                doLast { println(message) }
+            }
+            tasks.named('make') { dependsOn($taskName) }
+        """
+    }
+
+    private void labeledTask(String project, String version) {
+        file("$project/build.gradle").text = """
+            def step = tasks.register('step_${project}_$version')
+            tasks.register('labeled') {
+                dependsOn(step)
+                def label = 'label-$project-$version'
+                inputs.property('label', label)
+                doLast { println("label of $project is " + label) }
+            }
+        """
+    }
+
+    private File entryDir() {
+        def dirs = file(".gradle/configuration-cache").listFiles().findAll { new File(it, "work.bin").file }
+        assert dirs.size() == 1
+        dirs[0]
+    }
+
+    private File copyOfEntry() {
+        def copy = file("entry-copy")
+        copy.deleteDir()
+        entryDir().eachFile { java.nio.file.Files.copy(it.toPath(), new File(copy.tap { mkdirs() }, it.name).toPath()) }
+        copy
+    }
+
+    /**
+     * Puts the stored entry back as it was before the last update, and keeps the files that only the last update wrote.
+     */
+    private void abandonLastUpdate(File stored) {
+        def dir = entryDir()
+        def storedNames = stored.list() as Set
+        dir.eachFile { if (it.name in storedNames) { it.delete() } }
+        stored.eachFile { java.nio.file.Files.copy(it.toPath(), new File(dir, it.name).toPath()) }
+    }
+
+    private DaemonsFixture getDaemons() {
+        new DaemonLogsAnalyzer(executer.daemonBaseDir)
+    }
+
+    private List<String> stringTables() {
+        stateFileNames().findAll { it.contains("strings") }.sort()
+    }
+
+    private long entrySize() {
+        long size = 0
+        file(".gradle/configuration-cache").eachFileRecurse(groovy.io.FileType.FILES) {
+            if (!it.name.endsWith(".lock") && it.name != "gc.properties") {
+                size += it.length()
+            }
+        }
+        size
+    }
+
     def "deletes node files that the entry no longer uses"() {
         producers()
 
@@ -1490,6 +1901,8 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         names.findAll { it.startsWith("_a") && it.endsWith(".work.bin") }.size() == 1
         names.findAll { it.startsWith("_@metadata") && it.endsWith("_a.work.bin") }.size() == 1
         names.findAll { it.startsWith("index@") }.isEmpty()
+        // The first table, the table of the stored metadata, and one table for each update that added strings
+        names.findAll { it.contains("strings") }.sort() == [".strings.work.bin", "_@strings1.work.bin", "_@strings2.work.bin", "_@strings3.work.bin"]
 
         when: "a full store replaces the graph of the same entry"
         file("a/build.gradle") << "\nlayout.buildDirectory = file('out')\n"
@@ -1497,7 +1910,7 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
 
         then:
         notPossible("the build directory or input normalization of project ':a' has changed")
-        stateFileNames().findAll { it.contains("@") }.sort() == ["_@metadata0_a.work.bin", "_@metadata0_b.work.bin"]
+        stateFileNames().findAll { it.contains("@") }.sort() == ["_@metadata0_a.work.bin", "_@metadata0_b.work.bin", "_@strings1.work.bin"]
     }
 
     def "inputs read while the work of a project is stored are inputs of that project"() {

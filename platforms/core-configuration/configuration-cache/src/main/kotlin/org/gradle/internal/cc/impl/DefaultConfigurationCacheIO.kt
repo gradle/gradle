@@ -36,11 +36,14 @@ import org.gradle.internal.cc.impl.fingerprint.ClassLoaderScopesFingerprintContr
 import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheFingerprintController
 import org.gradle.internal.cc.impl.incremental.BuildServiceTable
 import org.gradle.internal.cc.impl.incremental.EncodedBuildServices
+import org.gradle.internal.cc.impl.incremental.FIRST_STRING_TABLE
 import org.gradle.internal.cc.impl.incremental.IndexedWorkGraph
 import org.gradle.internal.cc.impl.incremental.incrementalEntryFile
 import org.gradle.internal.cc.impl.incremental.readIndexOfIncrementalEntry
 import org.gradle.internal.cc.impl.initialization.ConfigurationCacheStartParameter
 import org.gradle.internal.cc.impl.io.safeWrap
+import org.gradle.internal.cc.impl.serialize.ChainedStringDecoder
+import org.gradle.internal.cc.impl.serialize.ChainedStringEncoder
 import org.gradle.internal.cc.impl.serialize.ConfigurationCacheCodecs
 import org.gradle.internal.cc.impl.serialize.DefaultClassDecoder
 import org.gradle.internal.cc.impl.serialize.DefaultClassEncoder
@@ -48,6 +51,7 @@ import org.gradle.internal.cc.impl.serialize.DefaultSharedObjectDecoder
 import org.gradle.internal.cc.impl.serialize.DefaultSharedObjectEncoder
 import org.gradle.internal.cc.impl.serialize.ParallelStringDecoder
 import org.gradle.internal.cc.impl.serialize.ParallelStringEncoder
+import org.gradle.internal.cc.impl.serialize.openAll
 import org.gradle.internal.configuration.problems.ProblemsListener
 import org.gradle.internal.encryption.EncryptionService
 import org.gradle.internal.hash.HashCode
@@ -260,7 +264,7 @@ class DefaultConfigurationCacheIO internal constructor(
     fun indexedWorkGraphToRead(stateFile: ConfigurationCacheStateFile): IndexedWorkGraph {
         val indexFile = stateFile.incrementalEntryFile().takeIf { it.exists }
             ?: return IndexedWorkGraph(null)
-        val (index, buildServiceFiles) = decoderFor(indexFile.stateType, indexFile::inputStream).let { decoder ->
+        val (index, buildServiceFiles, stringTables) = decoderFor(indexFile.stateType, indexFile::inputStream).let { decoder ->
             (decoder as Closeable).use {
                 decoder.readIndexOfIncrementalEntry()
             }
@@ -269,7 +273,7 @@ class DefaultConfigurationCacheIO internal constructor(
             buildServiceFiles[gradle.owner.buildIdentifier.buildPath]?.let { fileName ->
                 BuildServiceTable.register(gradle, BuildServiceTable.read(this, stateFile.relatedStateFile(Path.path(fileName)), owner))
             }
-        }
+        }.also { it.stringTablesToRead = stringTables }
     }
 
     /**
@@ -286,7 +290,13 @@ class DefaultConfigurationCacheIO internal constructor(
         }
     }
 
-    override fun writeNodesOfOwnersTo(stateFile: ConfigurationCacheStateFile, nodes: List<Node>, idForNode: IdForNode, generation: Int): List<IndexedNode> {
+    override fun writeNodesOfOwnersTo(
+        stateFile: ConfigurationCacheStateFile,
+        nodes: List<Node>,
+        idForNode: IdForNode,
+        generation: Int,
+        stringEncoder: StringEncoder
+    ): List<IndexedNode> {
         val fileOf = { ownerPath: Path -> Path.path("${ownerPath.asString()}@$generation") }
         val nodeFileSource = object : IsolateContextSource {
             val delegate = ChildContextSource(stateFile)
@@ -298,7 +308,7 @@ class DefaultConfigurationCacheIO internal constructor(
             stateFile.stateType,
             OutputStream::nullOutputStream,
             { "partial work graph" },
-            SpecialEncoders(),
+            SpecialEncoders(stringEncoder),
             null
         ) { codecs ->
             ConfigurationCacheState(codecs, stateFile, nodeFileSource, eventEmitter, host, projectNodesScope = projectNodesScope).run {
@@ -331,7 +341,7 @@ class DefaultConfigurationCacheIO internal constructor(
         stateFile: ConfigurationCacheStateFile,
         indexedWorkGraph: IndexedWorkGraph? = null,
         action: suspend MutableReadContext.(ConfigurationCacheState) -> T
-    ): T = withStringDecoderFor(stateFile) { stringDecoder ->
+    ): T = withStringDecoderFor(stateFile, indexedWorkGraph) { stringDecoder ->
         withSharedObjectDecoderFor(stateFile, stringDecoder) { sharedObjectDecoder ->
             readConfigurationCacheStateWithSpecialDecoders(SpecialDecoders(stringDecoder, sharedObjectDecoder), stateFile, indexedWorkGraph, action)
         }
@@ -344,6 +354,9 @@ class DefaultConfigurationCacheIO internal constructor(
         action: suspend WriteContext.(ConfigurationCacheState) -> T
     ): T =
         withStringEncoderFor(stateFile) { stringEncoder ->
+            if (stringEncoder is ChainedStringEncoder) {
+                indexedWorkGraph?.writtenStrings = stringEncoder
+            }
             withSharedObjectEncoderFor(stateFile, stringEncoder) { sharedObjectEncoder ->
                 writeConfigurationCacheStateWithSpecialEncoders(SpecialEncoders(stringEncoder, sharedObjectEncoder), stateFile, indexedWorkGraph, action)
             }
@@ -353,15 +366,31 @@ class DefaultConfigurationCacheIO internal constructor(
     fun stringEncoderFor(stringsFile: ConfigurationCacheStateFile): StringEncoder =
         if (isUsingParallelStringDeduplicationStrategy(stringsFile))
             outputStreamFor(stringsFile.stateType, stringsFile::outputStream).let(::ParallelStringEncoder)
+        else if (isUsingStringTables(stringsFile.stateType))
+            ChainedStringEncoder.first { outputStreamFor(stringsFile.stateType, stringsFile::outputStream) }
         else
             InlineStringEncoder
 
     private
-    fun stringDecoderFor(stringsFile: ConfigurationCacheStateFile): StringDecoder =
+    fun stringDecoderFor(stateFile: ConfigurationCacheStateFile, stringsFile: ConfigurationCacheStateFile, indexedWorkGraph: IndexedWorkGraph?): StringDecoder =
         if (isUsingParallelStringDeduplicationStrategy(stringsFile))
             inputStreamFor(stringsFile.stateType, stringsFile::inputStream).let(::ParallelStringDecoder)
+        else if (isUsingStringTables(stringsFile.stateType))
+            // Without an index, no partial update wrote a table
+            (indexedWorkGraph?.stringTablesToRead?.takeIf { it.isNotEmpty() } ?: listOf(FIRST_STRING_TABLE))
+                .openAll { openStringTable(stateFile.relatedStateFile(Path.path(it))) }
+                .let(::ChainedStringDecoder)
         else
             InlineStringDecoder
+
+    override fun openStringTable(table: ConfigurationCacheStateFile): InputStream =
+        inputStreamFor(table.stateType, table::inputStream)
+
+    override fun stringTableAfter(strings: List<String>, table: ConfigurationCacheStateFile): ChainedStringEncoder =
+        ChainedStringEncoder.after(strings) { outputStreamFor(table.stateType, table::outputStream) }
+
+    override fun nextStringTable(previous: ChainedStringEncoder, table: ConfigurationCacheStateFile): ChainedStringEncoder =
+        previous.next { outputStreamFor(table.stateType, table::outputStream) }
 
     private
     fun sharedObjectEncoderFor(baseFile: ConfigurationCacheStateFile, globalsFile: ConfigurationCacheStateFile, stringEncoder: StringEncoder): SharedObjectEncoder =
@@ -396,9 +425,9 @@ class DefaultConfigurationCacheIO internal constructor(
         }
 
     private
-    fun <T> withStringDecoderFor(stateFile: ConfigurationCacheStateFile, action: (StringDecoder) -> T): T =
+    fun <T> withStringDecoderFor(stateFile: ConfigurationCacheStateFile, indexedWorkGraph: IndexedWorkGraph?, action: (StringDecoder) -> T): T =
         stringsFileFor(stateFile).let { stringsFile ->
-            stringDecoderFor(stringsFile).use(action)
+            stringDecoderFor(stateFile, stringsFile, indexedWorkGraph).use(action)
         }
 
     private
@@ -415,7 +444,7 @@ class DefaultConfigurationCacheIO internal constructor(
 
     private
     fun stringsFileFor(stateFile: ConfigurationCacheStateFile) =
-        stateFile.relatedStateFile(Path.path(".strings"))
+        stateFile.relatedStateFile(Path.path(FIRST_STRING_TABLE))
 
     private
     fun sharedObjectFileFor(stateFile: ConfigurationCacheStateFile) =
@@ -527,6 +556,14 @@ class DefaultConfigurationCacheIO internal constructor(
     fun isUsingParallelStringDeduplicationStrategy(stateFile: ConfigurationCacheStateFile) =
         stateFile.stateType == StateType.Work && startParameter.isDeduplicatingStrings && !startParameter.isIncrementalConfiguration
 
+    /**
+     * With incremental configuration, the work graph state, its node files and the stored metadata share one logical string table,
+     * which is split into files: each partial update writes the strings that are new to a table file of its own, see [IncrementalEntry.stringTables].
+     */
+    private
+    fun isUsingStringTables(stateType: StateType) =
+        stateType == StateType.Work && startParameter.isDeduplicatingStrings && startParameter.isIncrementalConfiguration
+
     private
     fun isUsingSequentialStringDeduplicationStrategy(stateType: StateType) =
         startParameter.isDeduplicatingStrings && (stateType != StateType.Work || startParameter.isIncrementalConfiguration)
@@ -550,6 +587,16 @@ class DefaultConfigurationCacheIO internal constructor(
         startParameter.isDebug -> LogLevel.LIFECYCLE
         logger.isDebugEnabled -> LogLevel.DEBUG
         else -> null
+    }
+
+    override fun <T> runWriteOperation(encoder: Encoder, stringEncoder: StringEncoder, writeOperation: suspend WriteContext.(codecs: ConfigurationCacheCodecs) -> T): T {
+        val context = writeContextFor("unnamed", encoder, null, codecs, SpecialEncoders(stringEncoder))
+        return context.runWriteOperation { writeOperation(codecs) }
+    }
+
+    override fun <T> runReadOperation(decoder: Decoder, stringDecoder: StringDecoder, readOperation: suspend ReadContext.(codecs: ConfigurationCacheCodecs) -> T): T {
+        val (context, codecs) = readContextFor("unnamed", decoder, SpecialDecoders(stringDecoder))
+        return context.runReadOperation { readOperation(codecs) }
     }
 
     override fun <T> runWriteOperation(encoder: Encoder, writeOperation: suspend WriteContext.(codecs: ConfigurationCacheCodecs) -> T): T {

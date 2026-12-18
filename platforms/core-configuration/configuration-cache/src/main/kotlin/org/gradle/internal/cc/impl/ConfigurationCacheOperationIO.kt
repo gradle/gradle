@@ -20,6 +20,8 @@ import org.gradle.internal.cc.impl.serialize.ConfigurationCacheCodecs
 import org.gradle.internal.serialize.Decoder
 import org.gradle.internal.serialize.Encoder
 import org.gradle.internal.serialize.graph.ReadContext
+import org.gradle.internal.serialize.graph.StringDecoder
+import org.gradle.internal.serialize.graph.StringEncoder
 import org.gradle.internal.serialize.graph.WriteContext
 
 internal
@@ -28,5 +30,11 @@ interface ConfigurationCacheOperationIO {
     fun <T> runWriteOperation(encoder: Encoder, writeOperation: suspend WriteContext.(codecs: ConfigurationCacheCodecs) -> T): T
 
     fun <T> runReadOperation(decoder: Decoder, readOperation: suspend ReadContext.(codecs: ConfigurationCacheCodecs) -> T): T
+
+    /** Like [runWriteOperation], with strings written through [stringEncoder]. */
+    fun <T> runWriteOperation(encoder: Encoder, stringEncoder: StringEncoder, writeOperation: suspend WriteContext.(codecs: ConfigurationCacheCodecs) -> T): T
+
+    /** Like [runReadOperation], with strings read through [stringDecoder]. */
+    fun <T> runReadOperation(decoder: Decoder, stringDecoder: StringDecoder, readOperation: suspend ReadContext.(codecs: ConfigurationCacheCodecs) -> T): T
 
 }

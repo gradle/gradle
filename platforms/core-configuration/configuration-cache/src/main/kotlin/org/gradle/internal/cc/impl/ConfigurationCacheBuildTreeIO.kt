@@ -24,6 +24,7 @@ import org.gradle.internal.buildtree.BuildTreeWorkGraph
 import org.gradle.internal.cc.impl.cacheentry.EntryDetails
 import org.gradle.internal.cc.impl.cacheentry.ModelKey
 import org.gradle.internal.cc.impl.incremental.IndexedWorkGraph
+import org.gradle.internal.cc.impl.serialize.ChainedStringEncoder
 import org.gradle.internal.cc.impl.serialize.ConfigurationCacheCodecs
 import org.gradle.internal.serialize.Decoder
 import org.gradle.internal.serialize.PositionAwareEncoder
@@ -36,6 +37,7 @@ import org.gradle.internal.serialize.graph.MutableReadContext
 import org.gradle.internal.serialize.graph.ReadContext
 import org.gradle.internal.serialize.graph.SpecialDecoders
 import org.gradle.internal.serialize.graph.SpecialEncoders
+import org.gradle.internal.serialize.graph.StringEncoder
 import org.gradle.internal.serialize.graph.WriteContext
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.service.scopes.ServiceScope
@@ -66,7 +68,15 @@ interface ConfigurationCacheBuildTreeIO : ConfigurationCacheOperationIO {
      * Writes the given nodes to a node file of each owner for the given [generation], in parallel,
      * without touching [stateFile] or the node files of the stored graph.
      */
-    fun writeNodesOfOwnersTo(stateFile: ConfigurationCacheStateFile, nodes: List<Node>, idForNode: IdForNode, generation: Int): List<IndexedNode>
+    fun writeNodesOfOwnersTo(stateFile: ConfigurationCacheStateFile, nodes: List<Node>, idForNode: IdForNode, generation: Int, stringEncoder: StringEncoder): List<IndexedNode>
+
+    fun openStringTable(table: ConfigurationCacheStateFile): InputStream
+
+    /** An encoder for a string table that continues the ids of [strings], which are all strings of the tables before it in the order of their ids. */
+    fun stringTableAfter(strings: List<String>, table: ConfigurationCacheStateFile): ChainedStringEncoder
+
+    /** An encoder for the string table after [previous], which must be closed. */
+    fun nextStringTable(previous: ChainedStringEncoder, table: ConfigurationCacheStateFile): ChainedStringEncoder
 
     fun readRootBuildStateFrom(
         stateFile: ConfigurationCacheStateFile,

@@ -51,8 +51,12 @@ import org.gradle.internal.model.CalculatedValueContainerFactory
 import org.gradle.internal.model.ValueCalculator
 import org.gradle.internal.serialize.Decoder
 import org.gradle.internal.serialize.Encoder
+import org.gradle.internal.serialize.graph.InlineStringDecoder
+import org.gradle.internal.serialize.graph.InlineStringEncoder
 import org.gradle.internal.serialize.graph.IsolateOwner
 import org.gradle.internal.serialize.graph.ReadContext
+import org.gradle.internal.serialize.graph.StringDecoder
+import org.gradle.internal.serialize.graph.StringEncoder
 import org.gradle.internal.serialize.graph.WriteContext
 import org.gradle.internal.serialize.graph.ownerService
 import org.gradle.internal.serialize.graph.readList
@@ -97,8 +101,8 @@ open class ProjectMetadataCodec(
     private val resolveStateFactory: LocalComponentGraphResolveStateFactory
 ) {
 
-    fun write(encoder: Encoder, value: LocalComponentGraphResolveState) {
-        cacheIO.runWriteOperation(encoder) { codecs ->
+    fun write(encoder: Encoder, value: LocalComponentGraphResolveState, stringEncoder: StringEncoder = InlineStringEncoder) {
+        cacheIO.runWriteOperation(encoder, stringEncoder) { codecs ->
             withIsolate(isolateOwner, codecs.userTypesCodec()) {
                 writeComponent(value)
             }
@@ -174,8 +178,8 @@ open class ProjectMetadataCodec(
         writeCollection(artifacts)
     }
 
-    fun read(decoder: Decoder): LocalComponentGraphResolveState {
-        return cacheIO.runReadOperation(decoder) { codecs ->
+    fun read(decoder: Decoder, stringDecoder: StringDecoder = InlineStringDecoder): LocalComponentGraphResolveState {
+        return cacheIO.runReadOperation(decoder, stringDecoder) { codecs ->
             withIsolate(isolateOwner, codecs.userTypesCodec()) {
                 readComponent()
             }

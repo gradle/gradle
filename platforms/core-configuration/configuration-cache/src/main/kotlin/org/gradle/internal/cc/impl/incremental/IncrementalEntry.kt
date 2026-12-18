@@ -19,6 +19,7 @@ package org.gradle.internal.cc.impl.incremental
 import org.gradle.api.internal.GradleInternal
 import org.gradle.api.services.internal.BuildServiceDetails
 import org.gradle.internal.cc.impl.ConfigurationCacheStateFile
+import org.gradle.internal.cc.impl.serialize.ChainedStringEncoder
 import org.gradle.internal.serialize.Decoder
 import org.gradle.internal.serialize.Encoder
 import org.gradle.internal.serialize.codecs.core.WorkGraphIndex
@@ -37,7 +38,13 @@ class IndexedWorkGraph(
     /** Registers the stored table of shared build services of a build, see [BuildServiceTable]. */
     val registerBuildServices: (GradleInternal, IsolateOwner) -> Unit = { _, _ -> }
 ) {
+    /** The string tables to read the work graph with, in order, see [IncrementalEntry.stringTables]. */
+    var stringTablesToRead: List<String> = emptyList()
+
     var written: WorkGraphIndex? = null
+
+    /** The closed encoder of the first string table of the store, which later tables of the same chain continue. */
+    var writtenStrings: ChainedStringEncoder? = null
     var isOnlyRootBuildWithWork: Boolean = false
 
     /** The shared build services that the store encoded as resolved. */
@@ -54,6 +61,11 @@ data class IncrementalEntry(
     val index: WorkGraphIndex,
     /** The state file of the [BuildServiceTable] of each build, by build path. */
     val buildServiceFiles: Map<String, String>,
+    /**
+     * The state files of the string tables of the work graph and the metadata, in order: the ids of a table continue those of the tables before it.
+     * Empty when strings are not deduplicated.
+     */
+    val stringTables: List<String>,
     val isOnlyRootBuildWithWork: Boolean,
     /** Fingerprints of what each project that other projects observed publishes, by project identity path. */
     val facts: Map<String, String>,
@@ -93,6 +105,11 @@ class BuildScopedRecord(
 )
 
 
+/** The string table that a full store writes first, which is also the only one without incremental configuration. */
+internal
+const val FIRST_STRING_TABLE = ".strings"
+
+
 internal
 fun ConfigurationCacheStateFile.incrementalEntryFile(): ConfigurationCacheStateFile =
     relatedStateFile(Path.path("index"))
@@ -102,6 +119,7 @@ internal
 fun Encoder.writeIncrementalEntry(entry: IncrementalEntry) {
     writeWorkGraphIndex(entry.index)
     writeStringMap(entry.buildServiceFiles)
+    writeStringList(entry.stringTables)
     writeBoolean(entry.isOnlyRootBuildWithWork)
     writeStringMap(entry.facts)
     writeStringMap(entry.projectRecords)
@@ -127,6 +145,7 @@ fun Decoder.readIncrementalEntry(): IncrementalEntry {
     return IncrementalEntry(
         index,
         readStringMap(),
+        readStringList(),
         readBoolean(),
         readStringMap(),
         readStringMap(),
@@ -150,8 +169,8 @@ fun Decoder.readIncrementalEntry(): IncrementalEntry {
  * Reads what loading needs: the index and the files of the build service tables.
  */
 internal
-fun Decoder.readIndexOfIncrementalEntry(): Pair<WorkGraphIndex, Map<String, String>> =
-    readWorkGraphIndex() to readStringMap()
+fun Decoder.readIndexOfIncrementalEntry(): Triple<WorkGraphIndex, Map<String, String>, List<String>> =
+    Triple(readWorkGraphIndex(), readStringMap(), readStringList())
 
 
 private

@@ -44,8 +44,8 @@ import org.gradle.internal.cc.impl.ConfigurationCacheBuildTreeIO
 import org.gradle.internal.cc.impl.ConfigurationCacheRepository
 import org.gradle.internal.cc.impl.ConfigurationCacheStateFile
 import org.gradle.internal.cc.impl.StateType
-import org.gradle.internal.component.local.model.LocalComponentGraphResolveState
-import org.gradle.internal.component.local.model.LocalComponentGraphResolveStateFactory
+import org.gradle.internal.cc.impl.serialize.ChainedStringDecoder
+import org.gradle.internal.cc.impl.serialize.openAll
 import org.gradle.internal.extensions.core.serviceOf
 import org.gradle.internal.operations.BuildOperationRunner
 import org.gradle.internal.serialize.codecs.core.IdForNode
@@ -53,6 +53,8 @@ import org.gradle.internal.serialize.codecs.core.IndexedNode
 import org.gradle.internal.serialize.codecs.core.IndexedNodeKind
 import org.gradle.internal.serialize.codecs.core.SuccessorKind
 import org.gradle.internal.serialize.codecs.core.WorkGraphIndex
+import org.gradle.internal.serialize.graph.InlineStringDecoder
+import org.gradle.internal.serialize.graph.InlineStringEncoder
 import org.gradle.internal.serialize.graph.IsolateOwner
 import org.gradle.internal.service.scopes.ParallelListener
 import org.gradle.util.Path
@@ -107,7 +109,17 @@ class IncrementalConfiguration(
         val allProjects = rootBuild.projects.allProjects
         val facts = factsOf(observedProjects.targets())
         val metadataStart = System.nanoTime()
-        val metadata = writeMetadata(facts.keys, 0, workFile)
+        // The metadata is written after the work graph closed its string table, so it continues the ids in a table of its own
+        val firstStrings = indexedWorkGraph.writtenStrings
+        val metadataStrings = firstStrings?.let { cacheIO.nextStringTable(it, workFile.relatedStateFile(Path.path(stringTableName(1)))) }
+        val metadata = (metadataStrings ?: InlineStringEncoder).use {
+            storedMetadata.write(facts.keys, 0, workFile, it)
+        }
+        val stringTables = when {
+            firstStrings == null -> emptyList()
+            metadataStrings!!.isWritten -> listOf(FIRST_STRING_TABLE, stringTableName(1))
+            else -> listOf(FIRST_STRING_TABLE)
+        }
         logger.info(
             "Incremental configuration: stored the metadata of {} projects in {} ms, {} bytes, {} projects cannot be restored: {}",
             metadata.files.size, (System.nanoTime() - metadataStart) / 1_000_000,
@@ -118,6 +130,7 @@ class IncrementalConfiguration(
         val entry = IncrementalEntry(
             index,
             buildServiceFiles,
+            stringTables,
             indexedWorkGraph.isOnlyRootBuildWithWork,
             facts,
             ownerProjects.associateWith { records.recordOf(projectStateOf(it)) },
@@ -147,6 +160,9 @@ class IncrementalConfiguration(
         if (previousEntry != null) {
             deleteUnusedNodeFiles(workFile, previousEntry.index, index)
             deleteUnusedMetadataFiles(workFile, previousEntry, entry)
+            (previousEntry.stringTables - stringTables.toSet()).forEach {
+                workFile.relatedStateFile(Path.path(it)).delete()
+            }
         }
     }
 
@@ -214,7 +230,13 @@ class IncrementalConfiguration(
         } finally {
             deferral.isDeferred = false
         }
-        val unconfigured = UnconfiguredProjects(rootBuild, editedProjects, storedEntry) { readStateFile.read(it, ::readMetadata) }
+        // Read in the background; the stored metadata of reused projects and the new string table need them
+        val strings = storedEntry.stringTables.takeIf { it.isNotEmpty() }?.let { tables ->
+            tables.openAll { table -> readStateFile.read(table, cacheIO::openStringTable) }.let(::ChainedStringDecoder)
+        }
+        val unconfigured = UnconfiguredProjects(rootBuild, editedProjects, storedEntry) { file ->
+            readStateFile.read(file) { storedMetadata.read(it, strings ?: InlineStringDecoder) }
+        }
         componentCache.restorer = unconfigured::restoreMetadata
         deferral.setTaskPlaceholders(unconfigured::placeholderFor)
         deferral.setStoredModuleIds { path ->
@@ -223,7 +245,7 @@ class IncrementalConfiguration(
             }
         }
         val outcome = try {
-            configureProjectsAndUpdate(graph, requestedTasks, storedEntry, unconfigured, readStateFile, invalidShareLimit, store)
+            configureProjectsAndUpdate(graph, requestedTasks, storedEntry, unconfigured, readStateFile, invalidShareLimit, strings, store)
         } catch (e: Throwable) {
             if (unconfigured.restoredProjects.isNotEmpty()) {
                 // The failure may come from restored metadata, and retrying on the live resolution state is not safe, so the next build runs in full
@@ -231,6 +253,7 @@ class IncrementalConfiguration(
             }
             throw e
         } finally {
+            strings?.close()
             componentCache.restorer = null
             deferral.setTaskPlaceholders(null)
             deferral.setStoredModuleIds(null)
@@ -297,6 +320,7 @@ class IncrementalConfiguration(
         unconfigured: UnconfiguredProjects,
         readStateFile: StateFileReader,
         invalidShareLimit: (Collection<Path>) -> String?,
+        strings: ChainedStringDecoder?,
         store: (write: (ConfigurationCacheRepository.Layout) -> Pair<() -> Unit, () -> Unit>) -> Unit
     ): Outcome {
         val factSpreading = FactSpreading(rootBuild)
@@ -407,15 +431,23 @@ class IncrementalConfiguration(
             val generation = storedEntry.index.nextNodeId
             val ids = assignNodeIds(nodes, generation, placeholderNodes, storedTaskIds)
             val workFile = layout.fileFor(StateType.Work)
-            val (writtenNodes, encodedServices) = rootGradle.serviceOf<EncodedBuildServices>().recording {
-                cacheIO.writeNodesOfOwnersTo(workFile, nodes, ids.first, generation)
+            // A table that a failed update wrote is not in the entry, and the next update at this position replaces it
+            val stringTable = stringTableName(storedEntry.stringTables.size)
+            val stringEncoder = strings?.let { cacheIO.stringTableAfter(it.allStrings(), workFile.relatedStateFile(Path.path(stringTable))) }
+            timings.mark("string tables preload")
+            strings?.let { timings.addNanos("string tables read in the background", it.readNanos) }
+            val (writtenNodes, encodedServices, metadata) = (stringEncoder ?: InlineStringEncoder).use { encoder ->
+                val (writtenNodes, encodedServices) = rootGradle.serviceOf<EncodedBuildServices>().recording {
+                    cacheIO.writeNodesOfOwnersTo(workFile, nodes, ids.first, generation, encoder)
+                }
+                timings.mark("write nodes")
+                Triple(writtenNodes, encodedServices, storedMetadata.write(observedInvalidProjects, generation, workFile, encoder))
             }
+            val stringTables = storedEntry.stringTables + listOfNotNull(stringTable.takeIf { stringEncoder?.isWritten == true })
             val rootBuildServiceFile = BuildServiceTable.writeTables(
                 cacheIO, workFile, IsolateOwners.OwnerGradle(rootGradle), buildServiceRecords.updatedRootTable(storedRootBuildServices, encodedServices), generation
             )
             val newNodes = withOrderingToPlaceholders(writtenNodes, nodes, ids.first, storedTaskIds)
-            timings.mark("write nodes")
-            val metadata = writeMetadata(observedInvalidProjects, generation, workFile)
             timings.mark("write metadata")
             val newEntryNodeIds = nodes.filter { it in entryNodes }.map(ids.first)
             val patched = try {
@@ -430,6 +462,7 @@ class IncrementalConfiguration(
             val entry = storedEntry.copy(
                 index = patched,
                 buildServiceFiles = (storedEntry.buildServiceFiles + rootBuildServiceFile).toSortedMap(),
+                stringTables = stringTables,
                 facts = (storedEntry.facts + facts).toSortedMap(),
                 taskNames = storedEntry.taskNames + projectStates.associate { it.identityPath.asString() to records.taskNamesOf(it) },
                 buildServices = storedEntry.buildServices + buildServices,
@@ -441,6 +474,7 @@ class IncrementalConfiguration(
             )
             write(entry, nextEntryFile)
             timings.mark("patch and write index")
+            check(!isDebugOptionEnabled(FAIL_BEFORE_COMMIT_OPTION)) { "Incremental configuration failed before the commit, as requested." }
             val commit = {
                 // A build that stops before the fingerprint is committed must not leave the new graph with the old fingerprint
                 layout.fileFor(StateType.Entry).delete()
@@ -479,46 +513,9 @@ class IncrementalConfiguration(
     }
 
     private
-    class WrittenMetadata(val files: Map<String, String>, val unrestorable: Map<String, String>)
-
-    /**
-     * Writes the metadata of [projectPaths] to state files of [generation].
-     */
-    private
-    fun writeMetadata(projectPaths: Collection<String>, generation: Int, workFile: ConfigurationCacheStateFile): WrittenMetadata {
-        val componentProvider = rootGradle.serviceOf<BuildTreeLocalComponentProvider>()
-        val files = sortedMapOf<String, String>()
-        val unrestorable = sortedMapOf<String, String>()
-        for (projectPath in projectPaths) {
-            val project = projectStateOf(projectPath)
-            val component = componentProvider.getComponent(project.identity, project.owner.identityPath)
-            val reason = project.fromMutableState { ProducerMetadataCodec.unsupportedReasonOf(component) }
-            if (reason != null) {
-                unrestorable[projectPath] = reason
-                continue
-            }
-            val fileName = metadataFileName(projectPath, generation)
-            val file = workFile.relatedStateFile(Path.path(fileName))
-            val encoder = cacheIO.encoderFor(file.stateType, file::outputStream)
-            (encoder as Closeable).use {
-                project.applyToMutableState { metadataCodec.write(encoder, component) }
-            }
-            files[projectPath] = fileName
-        }
-        return WrittenMetadata(files, unrestorable)
-    }
-
-    private
-    fun metadataFileName(projectPath: String, generation: Int): String =
-        // Node files are named after projects, and a project name rarely starts with '@'
-        ":@metadata$generation" + if (projectPath == ":") "" else projectPath
-
-    fun readMetadata(file: ConfigurationCacheStateFile): LocalComponentGraphResolveState {
-        val decoder = cacheIO.decoderFor(file.stateType, file::inputStream)
-        return (decoder as Closeable).use {
-            metadataCodec.read(decoder)
-        }
-    }
+    fun stringTableName(position: Int): String =
+        // Named by position in the chain, so a table of an update that was not committed is replaced, never continued
+        ":@strings$position"
 
     private
     fun deleteUnusedMetadataFiles(workFile: ConfigurationCacheStateFile, previous: IncrementalEntry, current: IncrementalEntry) {
@@ -526,22 +523,6 @@ class IncrementalConfiguration(
         (previous.metadataFiles.values + previous.buildServiceFiles.values).filter { it !in currentFiles }.forEach {
             workFile.relatedStateFile(Path.path(it)).delete()
         }
-    }
-
-    private
-    val metadataCodec by lazy {
-        ProducerMetadataCodec(isolateOwner(), cacheIO, rootGradle.serviceOf<LocalComponentGraphResolveStateFactory>(), ::taskOrPlaceholderFor)
-    }
-
-    private
-    fun taskOrPlaceholderFor(taskPath: String): Any {
-        val path = Path.path(taskPath)
-        rootGradle.serviceOf<ProjectConfigurationDeferral>().placeholderFor(path)?.let {
-            return it
-        }
-        val project = rootBuild.projects.getProject(path.parent!!)
-        project.ensureConfigured()
-        return project.mutableModel.tasks.getByName(path.name!!)
     }
 
 
@@ -552,6 +533,9 @@ class IncrementalConfiguration(
     private
     fun isDebugOptionEnabled(name: String): Boolean =
         debugOption(name)?.let { it.isEmpty() || it.toBoolean() } ?: false
+
+    private
+    val storedMetadata by lazy { StoredMetadata(rootBuild, cacheIO, isolateOwner) }
 
     private
     val buildServiceRecords by lazy { BuildServiceRecords(rootGradle) }
@@ -738,6 +722,9 @@ class IncrementalConfiguration(
 
         /** Prototype aid: writes each stored index as text to the given file. */
         const val DUMP_INDEX_OPTION = "org.gradle.internal.isolated-projects.incremental-configuration.dump-index"
+
+        /** Prototype aid for tests: fails a partial update after it wrote all its files, before it commits them. */
+        const val FAIL_BEFORE_COMMIT_OPTION = "org.gradle.internal.isolated-projects.incremental-configuration.fail-before-commit"
 
         /** Above this share of the projects with stored work, a partial update falls back. 1.0 switches the limit off. */
         const val MAX_INVALID_SHARE_OPTION = "org.gradle.internal.isolated-projects.incremental-configuration.max-invalid-share"
