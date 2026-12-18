@@ -474,7 +474,10 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
                 // Read *.properties files
                 AllProperties properties = layoutToPropertiesConverter.convert(initialProperties, buildLayout);
 
-                agentMode = agentModeResolver.resolve(parsedCommandLine, properties.getProperties(), environmentVariables);
+                if (!parsedCommandLine.hasOption(PRINT_TOOLS_PATH)) {
+                    // Agent mode would replace the tools path on standard output with the path of the output file
+                    agentMode = agentModeResolver.resolve(parsedCommandLine, properties.getProperties(), environmentVariables);
+                }
                 if (agentMode.isEnabled()) {
                     // Resolved ahead of the remaining options, whose conversion can fail, so that such a failure lands in the output file like all other output
                     agentOutputFile = agentOutputLocation.resolve(parsedCommandLine, properties.getProperties(), buildLayout);

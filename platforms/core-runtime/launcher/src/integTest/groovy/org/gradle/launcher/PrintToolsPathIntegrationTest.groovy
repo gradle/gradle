@@ -58,6 +58,28 @@ class PrintToolsPathIntegrationTest extends AbstractIntegrationSpec {
         assertPrintsToolsDirectory()
     }
 
+    def "prints only the tools directory when agent mode is requested via #description"() {
+        given:
+        if (property) {
+            propertiesFile << "org.gradle.agent=true"
+        }
+        executer.withEnvironmentVars(environment)
+
+        when:
+        succeeds("--print-tools-path", *arguments)
+
+        then:
+        assertPrintsToolsDirectory()
+        errorOutput.empty
+        file(".gradle/agent").assertDoesNotExist()
+
+        where:
+        description            | arguments   | environment                | property
+        "command-line option"  | ["--agent"] | [:]                        | false
+        "environment variable" | []          | [ORG_GRADLE_AGENT: "true"] | false
+        "Gradle property"      | []          | [:]                        | true
+    }
+
     private void assertPrintsToolsDirectory() {
         def toolsDir = distribution.gradleHomeDir.file("tools")
         toolsDir.assertIsDir()

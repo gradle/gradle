@@ -959,6 +959,8 @@ You can also enable it by setting the `org.gradle.agent` <<build_environment.ado
 
 Agent mode controls the console output, so the `--console` command-line option has no effect while it is enabled.
 
+The `--print-tools-path` option ignores agent mode and always prints the path of the `tools` directory to standard output.
+
 Agent mode only applies to builds run from the command line.
 A build run through the <<tooling_api.adoc#tooling_api,Tooling API>> ignores it, however it was requested.
 
