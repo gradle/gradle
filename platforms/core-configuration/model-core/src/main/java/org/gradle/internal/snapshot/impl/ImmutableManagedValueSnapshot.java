@@ -71,6 +71,7 @@ public class ImmutableManagedValueSnapshot implements ValueSnapshot {
 
     @Override
     public void appendToHasher(Hasher hasher) {
+        ValueSnapshotType.IMMUTABLE_MANAGED.appendTo(hasher);
         hasher.putString(className);
         if (value != null) {
             hasher.putString(value);

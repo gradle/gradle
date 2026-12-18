@@ -173,8 +173,8 @@ public class DefaultValueSnapshotter extends AbstractValueProcessor implements V
         }
 
         @Override
-        public ValueSnapshot set(ImmutableSet<ValueSnapshot> elements) {
-            return new SetValueSnapshot(elements);
+        public ValueSnapshot set(ImmutableSet<ValueSnapshot> elements, boolean ordered) {
+            return new SetValueSnapshot(elements, ordered);
         }
 
         @Override

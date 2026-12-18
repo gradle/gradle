@@ -60,6 +60,7 @@ public class JavaSerializedValueSnapshot implements ValueSnapshot {
 
     @Override
     public void appendToHasher(Hasher hasher) {
+        ValueSnapshotType.JAVA_SERIALIZED.appendTo(hasher);
         if (implementationHash == null) {
             hasher.putNull();
         } else {

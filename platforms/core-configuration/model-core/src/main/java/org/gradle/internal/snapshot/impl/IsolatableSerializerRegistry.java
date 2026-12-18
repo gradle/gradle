@@ -700,14 +700,16 @@ public class IsolatableSerializerRegistry extends DefaultSerializerRegistry impl
     private class IsolatedSetSerializer extends IsolatableSerializer<IsolatedSet> {
         @Override
         protected void serialize(Encoder encoder, IsolatedSet value) throws Exception {
+            encoder.writeBoolean(value.isOrdered());
             writeIsolatableSequence(encoder, value.getElements());
         }
 
         @Override
         protected IsolatedSet deserialize(Decoder decoder) throws Exception {
+            boolean ordered = decoder.readBoolean();
             ImmutableSet.Builder<Isolatable<?>> builder = ImmutableSet.builder();
             readIsolatableSequence(decoder, builder);
-            return new IsolatedSet(builder.build());
+            return new IsolatedSet(builder.build(), ordered);
         }
 
         @Override

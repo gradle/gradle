@@ -176,8 +176,8 @@ public class DefaultIsolatableFactory extends AbstractValueProcessor implements 
         }
 
         @Override
-        public Isolatable<?> set(ImmutableSet<Isolatable<?>> elements) {
-            return new IsolatedSet(elements);
+        public Isolatable<?> set(ImmutableSet<Isolatable<?>> elements, boolean ordered) {
+            return new IsolatedSet(elements, ordered);
         }
 
         @Override

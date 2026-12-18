@@ -65,12 +65,14 @@ object IsolatedEnumValueSnapshotCodec : Codec<IsolatedEnumValueSnapshot> {
 
 object IsolatedSetCodec : Codec<IsolatedSet> {
     override suspend fun WriteContext.encode(value: IsolatedSet) {
+        writeBoolean(value.isOrdered)
         write(value.elements)
     }
 
     override suspend fun ReadContext.decode(): IsolatedSet {
+        val ordered = readBoolean()
         val elements = readNonNull<ImmutableSet<Isolatable<*>>>()
-        return IsolatedSet(elements)
+        return IsolatedSet(elements, ordered)
     }
 }
 

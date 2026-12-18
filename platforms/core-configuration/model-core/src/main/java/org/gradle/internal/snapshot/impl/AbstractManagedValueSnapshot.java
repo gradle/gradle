@@ -17,10 +17,9 @@
 package org.gradle.internal.snapshot.impl;
 
 import org.gradle.internal.hash.Hashable;
-import org.gradle.internal.hash.Hasher;
 import org.jspecify.annotations.Nullable;
 
-class AbstractManagedValueSnapshot<T extends Hashable> implements Hashable {
+abstract class AbstractManagedValueSnapshot<T extends Hashable> implements Hashable {
     protected final T state;
 
     public AbstractManagedValueSnapshot(T state) {
@@ -46,10 +45,5 @@ class AbstractManagedValueSnapshot<T extends Hashable> implements Hashable {
     @Override
     public int hashCode() {
         return state.hashCode();
-    }
-
-    @Override
-    public void appendToHasher(Hasher hasher) {
-        state.appendToHasher(hasher);
     }
 }

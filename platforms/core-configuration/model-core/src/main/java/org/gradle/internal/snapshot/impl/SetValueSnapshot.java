@@ -21,26 +21,16 @@ import org.gradle.internal.snapshot.ValueSnapshot;
 import org.gradle.internal.snapshot.ValueSnapshotter;
 
 public class SetValueSnapshot extends AbstractSetSnapshot<ValueSnapshot> implements ValueSnapshot {
-    public SetValueSnapshot(ImmutableSet<ValueSnapshot> elements) {
-        super(elements);
+    public SetValueSnapshot(ImmutableSet<ValueSnapshot> elements, boolean ordered) {
+        super(elements, ordered);
     }
 
     @Override
     public ValueSnapshot snapshot(Object value, ValueSnapshotter snapshotter) {
         ValueSnapshot newSnapshot = snapshotter.snapshot(value);
-        if (isEqualSetValueSnapshot(newSnapshot)) {
+        if (equals(newSnapshot)) {
             return this;
         }
         return newSnapshot;
-    }
-
-    private boolean isEqualSetValueSnapshot(ValueSnapshot newSnapshot) {
-        if (newSnapshot instanceof SetValueSnapshot) {
-            SetValueSnapshot other = (SetValueSnapshot) newSnapshot;
-            if (elements.equals(other.elements)) {
-                return true;
-            }
-        }
-        return false;
     }
 }
