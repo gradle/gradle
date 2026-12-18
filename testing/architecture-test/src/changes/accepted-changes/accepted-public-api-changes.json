@@ -849,6 +849,14 @@
             ]
         },
         {
+            "type": "org.gradle.api.tasks.compile.BaseForkOptions",
+            "member": "Class org.gradle.api.tasks.compile.BaseForkOptions",
+            "acceptation": "The fork and debug options are managed objects created by ObjectFactory, so their lazy properties can back the eager API",
+            "changes": [
+                "Class is now abstract"
+            ]
+        },
+        {
             "type": "org.gradle.jvm.application.tasks.CreateStartScripts",
             "member": "Method org.gradle.jvm.application.tasks.CreateStartScripts.getExitEnvironmentVar()",
             "acceptation": "Removed deprecated method (deprecated in 9.5, removed in 10.0)",
