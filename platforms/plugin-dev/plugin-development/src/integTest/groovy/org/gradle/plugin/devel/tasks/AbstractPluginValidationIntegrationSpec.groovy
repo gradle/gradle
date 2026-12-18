@@ -981,6 +981,7 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
             public class MyTask extends DefaultTask {
                 @Optional
                 @InputFile
+                @PathSensitive(PathSensitivity.NONE)
                 @OutputFile
                 public File getFile() {
                     return null;

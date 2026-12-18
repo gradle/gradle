@@ -17,6 +17,5 @@ package org.gradle.internal.component.external.model;
 
 public abstract class TestFixturesSupport {
     public final static String TEST_FIXTURE_SOURCESET_NAME = "testFixtures";
-    public final static String TEST_FIXTURES_FEATURE_NAME = "testFixtures";
-    public final static String TEST_FIXTURES_CAPABILITY_FEATURE_NAME = "test-fixtures";
+    public final static String TEST_FIXTURES_FEATURE_NAME = "test-fixtures";
 }

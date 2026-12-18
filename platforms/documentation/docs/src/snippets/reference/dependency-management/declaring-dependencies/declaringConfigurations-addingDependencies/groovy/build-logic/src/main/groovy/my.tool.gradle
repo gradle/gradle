@@ -1,0 +1,18 @@
+// tag::dependency-scope[]
+def implementation = configurations.dependencyScope("implementation")
+configurations.resolvable("compileClasspath") {
+    extendsFrom(implementation)
+}
+// end::dependency-scope[]
+
+// tag::wiring[]
+def tool = extensions.create("tool", ToolExtension).tap {
+    version.convention("1.0")
+}
+
+configurations.resolvable("toolClasspath") {
+    dependencies.addLater(tool.version.map { version ->
+        dependencyFactory.create("org.example:tool:$version")
+    })
+}
+// end::wiring[]
