@@ -167,7 +167,7 @@ class DefaultModelBuilderTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             builder.get(handler)
             instant.dispatched
             thread.blockUntil.resultReceived

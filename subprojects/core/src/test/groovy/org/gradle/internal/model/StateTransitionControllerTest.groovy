@@ -147,7 +147,7 @@ class StateTransitionControllerTest extends ConcurrentSpec {
         def controller = controller(TestState.A)
 
         when:
-        async {
+        this.async {
             start {
                 asWorker {
                     controller.transition(TestState.A, TestState.B) {
@@ -402,7 +402,7 @@ class StateTransitionControllerTest extends ConcurrentSpec {
         def controller = controller(TestState.A)
 
         when:
-        async {
+        this.async {
             start {
                 asWorker {
                     controller.transition(TestState.A, TestState.B) {
@@ -678,7 +678,7 @@ class StateTransitionControllerTest extends ConcurrentSpec {
         def controller = controller(TestState.A)
 
         when:
-        async {
+        this.async {
             start {
                 asWorker {
                     controller.transitionIfNotPreviously(TestState.A, TestState.B) {

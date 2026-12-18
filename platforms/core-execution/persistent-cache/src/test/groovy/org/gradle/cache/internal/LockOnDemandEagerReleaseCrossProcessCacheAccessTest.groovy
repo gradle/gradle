@@ -125,7 +125,7 @@ class LockOnDemandEagerReleaseCrossProcessCacheAccessTest extends ConcurrentSpec
         def gate = new ContentionGate()
 
         when:
-        async {
+        this.async {
             start {
                 cacheAccess.withFileLock {
                     instant.action1
@@ -200,7 +200,7 @@ class LockOnDemandEagerReleaseCrossProcessCacheAccessTest extends ConcurrentSpec
         def lock = Mock(FileLock)
 
         when:
-        async {
+        this.async {
             start {
                 def release1 = cacheAccess.acquireFileLock()
                 thread.blockUntil.action2
@@ -227,7 +227,7 @@ class LockOnDemandEagerReleaseCrossProcessCacheAccessTest extends ConcurrentSpec
         Runnable releaseAction
 
         when:
-        async {
+        this.async {
             start {
                 releaseAction = cacheAccess.acquireFileLock()
                 instant.action1
@@ -554,7 +554,7 @@ class LockOnDemandEagerReleaseCrossProcessCacheAccessTest extends ConcurrentSpec
         def lock = Mock(FileLock)
 
         when:
-        async {
+        this.async {
             start {
                 cacheAccess.withFileLock {
                     instant.acquired
@@ -593,7 +593,7 @@ class LockOnDemandEagerReleaseCrossProcessCacheAccessTest extends ConcurrentSpec
         def lock = Mock(FileLock)
 
         when:
-        async {
+        this.async {
             start {
                 def release = cacheAccess.acquireFileLock()
                 instant.acquired

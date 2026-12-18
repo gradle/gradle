@@ -34,7 +34,7 @@ class SystemPropertiesIntegrationTest extends ConcurrentSpec {
         System.setProperty(presetPropertyName, "original")
 
         when:
-        async {
+        this.async {
             threadCount.times { i ->
                 def nextValue = i.toString()
                 start {
@@ -69,7 +69,7 @@ class SystemPropertiesIntegrationTest extends ConcurrentSpec {
         def gate = new ContentionGate()
 
         when:
-        async {
+        this.async {
             start {
                 SystemProperties.instance.withSystemProperty(id, "bar", {
                     instant.propertySet
@@ -96,7 +96,7 @@ class SystemPropertiesIntegrationTest extends ConcurrentSpec {
         def gate = new ContentionGate()
 
         when:
-        async {
+        this.async {
             start {
                 SystemProperties.instance.withSystemProperties((id): "bar", {
                     instant.propertySet

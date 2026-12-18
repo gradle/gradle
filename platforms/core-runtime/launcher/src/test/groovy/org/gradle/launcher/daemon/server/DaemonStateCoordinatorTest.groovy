@@ -397,7 +397,7 @@ class DaemonStateCoordinatorTest extends ConcurrentSpec {
         start {
             coordinator.runCommand(command, "command")
         }
-        async {
+        this.async {
             thread.blockUntil.actionStarted
             coordinator.requestStop("REASON")
             def result = coordinator.awaitStop()
@@ -469,7 +469,7 @@ class DaemonStateCoordinatorTest extends ConcurrentSpec {
         start {
             coordinator.runCommand(command, "command")
         }
-        async {
+        this.async {
             thread.blockUntil.startAction
             coordinator.requestForcefulStop("stop")
             def result = coordinator.awaitStop()
@@ -566,7 +566,7 @@ class DaemonStateCoordinatorTest extends ConcurrentSpec {
             def result = coordinator.awaitStop()
             assert result == DaemonStopState.Forced
         }
-        async {
+        this.async {
             thread.blockUntil.commandRunning
             thread.blockUntil.awaitRunning
             thread.block()

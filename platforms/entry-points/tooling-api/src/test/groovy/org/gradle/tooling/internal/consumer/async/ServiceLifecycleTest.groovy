@@ -45,7 +45,7 @@ class ServiceLifecycleTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             start {
                 lifecycle.use(action1)
             }
@@ -92,7 +92,7 @@ class ServiceLifecycleTest extends ConcurrentSpec {
 
     def "throws exception when attempting to use service while it is stopping due to request stop"() {
         when:
-        async {
+        this.async {
             start {
                 lifecycle.use {
                     lifecycle.requestStop()
@@ -111,7 +111,7 @@ class ServiceLifecycleTest extends ConcurrentSpec {
 
     def "throws exception when attempting to use service while it is stopping"() {
         when:
-        async {
+        this.async {
             start {
                 thread.blockUntil.running
                 lifecycle.stop()
@@ -136,7 +136,7 @@ class ServiceLifecycleTest extends ConcurrentSpec {
 
     def "stop() blocks while service is in use"() {
         when:
-        async {
+        this.async {
             start {
                 lifecycle.use {
                     instant.running
@@ -155,7 +155,7 @@ class ServiceLifecycleTest extends ConcurrentSpec {
 
     def "multiple threads can call stop() concurrently"() {
         expect:
-        async {
+        this.async {
             start {
                 lifecycle.use {
                     instant.running
@@ -173,7 +173,7 @@ class ServiceLifecycleTest extends ConcurrentSpec {
 
     def "requestStop() does not block while service is in use"() {
         when:
-        async {
+        this.async {
             start {
                 lifecycle.use {
                     instant.running
@@ -203,7 +203,7 @@ class ServiceLifecycleTest extends ConcurrentSpec {
 
     def "usage is re-entrant"() {
         when:
-        async {
+        this.async {
             start {
                 lifecycle.use {
                     lifecycle.use {
@@ -225,7 +225,7 @@ class ServiceLifecycleTest extends ConcurrentSpec {
 
     def "can call requestStop() from thread that is using service"() {
         when:
-        async {
+        this.async {
             start {
                 lifecycle.use {
                     lifecycle.requestStop()

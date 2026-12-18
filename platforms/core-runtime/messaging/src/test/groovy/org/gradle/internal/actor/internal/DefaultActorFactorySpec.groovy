@@ -135,7 +135,7 @@ class DefaultActorFactorySpec extends ConcurrentSpec {
         def proxy = actor.getProxy(TargetObject)
 
         when:
-        async {
+        this.async {
             start {
                 proxy.doStuff('param')
             }

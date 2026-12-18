@@ -176,7 +176,7 @@ class TcpConnectorTest extends ConcurrentSpec {
 
         when:
         def acceptor = incomingConnector.accept(action, false, connectionToken)
-        async {
+        this.async {
             def connection = outgoingConnector.connect(acceptor.address, connectionToken).create(serializer)
             connection.stop()
         }

@@ -61,7 +61,7 @@ class SharedResourceLeaseRegistryTest extends ConcurrentSpec {
         def started = new CountDownLatch(threadCount)
 
         when:
-        async {
+        this.async {
             threadCount.times {
                 start {
                     started.countDown()
@@ -113,7 +113,7 @@ class SharedResourceLeaseRegistryTest extends ConcurrentSpec {
         def acquired = new CountDownLatch(numberOfThreads)
 
         when:
-        async {
+        this.async {
             numberOfThreads.times {
                 start {
                     def sharedResourceLock = sharedResourceLeaseRegistry.getResourceLock('resource')
