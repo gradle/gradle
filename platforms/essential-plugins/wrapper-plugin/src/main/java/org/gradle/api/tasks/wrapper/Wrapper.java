@@ -28,7 +28,6 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.tasks.Input;
-import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.TaskAction;
@@ -38,7 +37,6 @@ import org.gradle.api.tasks.wrapper.internal.GradleVersionResolver;
 import org.gradle.api.tasks.wrapper.internal.WrapperDefaults;
 import org.gradle.api.tasks.wrapper.internal.WrapperGenerator;
 import org.gradle.internal.UncheckedException;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.util.GradleVersion;
 import org.gradle.util.internal.WrapperDistributionUrlConverter;
@@ -55,8 +53,6 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
@@ -461,22 +457,6 @@ public abstract class Wrapper extends DefaultTask {
     public void setDistributionType(DistributionType distributionType) {
         this.distributionTypeConfigured = true;
         this.distributionType = distributionType;
-    }
-
-    /**
-     * The list of available gradle distribution types. Always returns the contents of {@link DistributionType#values()}.
-     * @deprecated Since 9.3.0. Use {@link DistributionType#values()} directly instead.
-     * @since 3.1
-     */
-    @Internal
-    @Deprecated
-    public List<DistributionType> getAvailableDistributionTypes() {
-        DeprecationLogger.deprecateMethod(Wrapper.class, "getAvailableDistributionTypes")
-            .replaceWith("Wrapper.DistributionType.values()")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "deprecated_wrapper_get_available_distribution_types")
-            .nagUser();
-        return Arrays.asList(DistributionType.values());
     }
 
     /**

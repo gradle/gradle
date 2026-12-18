@@ -19,7 +19,6 @@ dependencies {
     implementation(libs.guava)
 
     implementation(projects.fileOperations)
-    implementation(projects.logging)
     implementation(projects.pluginsApplication) {
         because("Needs access to StartScriptGenerator.")
     }
@@ -28,6 +27,7 @@ dependencies {
     implementation(projects.startParameter)
     implementation(projects.wrapperShared)
 
+    runtimeOnly(projects.logging)
     runtimeOnly(projects.wrapperMain) {
         because("WrapperGenerator uses the /gradle-wrapper.jar resource")
     }
