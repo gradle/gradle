@@ -16,9 +16,11 @@
 
 package gradlebuild.xdl
 
+import gradlebuild.basics.PublicApi
 import gradlebuild.basics.util.ReproduciblePropertiesWriter
 import gradlebuild.packaging.NO_KOTLIN_DSL_EXTENSIONS_MARKER
 import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
@@ -95,6 +97,19 @@ abstract class GenerateXdlCarrierManifests : DefaultTask() {
         carriers.forEach { (carrier, text) ->
             val pluginId = carrier.name.removeSuffix(".xdl")
 
+            // The carrier is always generated at its derived package, whatever the descriptor's
+            // implementationClass. A built-in plugin ships in the distribution, so a carrier in a public Gradle API
+            // package would surface in the public-API javadoc and be checked as public API — which it is not. Fail
+            // the build of the ecosystem so its author picks an id whose carrier package is not public API.
+            val carrierPackage = carrierFqn(pluginId).substringBeforeLast('.')
+            if (PublicApi.isPublicApiPackage(carrierPackage)) {
+                throw GradleException(
+                    "The built-in plugin id '$pluginId' derives a carrier in package '$carrierPackage', which is a " +
+                        "public Gradle API package. Pick an id whose carrier package is not public API — e.g. not " +
+                        "under org.gradle.api.*, org.gradle.jvm.*, org.gradle.plugins.*, etc."
+                )
+            }
+
             val implementationClass = IMPLEMENTATION_CLASS.find(text)?.groupValues?.get(1) ?: carrierFqn(pluginId)
             val descriptor = Properties().apply {
                 setProperty("implementation-class", implementationClass)
@@ -111,7 +126,7 @@ abstract class GenerateXdlCarrierManifests : DefaultTask() {
         }
     }
 
-    private companion object {
+    internal companion object {
         val PLUGIN_BLOCK = Regex("""(?m)^\s*plugin\s*\{""")
 
         /** A `plugin { implementationClass :some.Fqn }` override; the value is an XDL symbol (`:Fqn`). */

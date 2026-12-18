@@ -372,6 +372,15 @@ Note: `CarrierNaming` and `CodegenFiles` are in package `xdl.gradleplugin[.inter
   carriers from that check (`org/gradle/**/xdl/*Plugin` in `gradlebuild.binary-compatibility.gradle`) —
   they are generated, non-authored classes. Third-party carriers are outside `org.gradle` and so not
   scanned. If more such tooling surfaces, the same exclusion approach applies.
+- **A built-in id must not derive a carrier in a public Gradle API package.** Because the package is
+  derived from the id, a built-in whose id fell under a `PublicApi.includes` prefix (e.g.
+  `org.gradle.api.*`, `org.gradle.jvm.*`, `org.gradle.plugins.*`) would put its carrier in a public-API
+  package, where it would surface in the public-API javadoc and be checked as public API — which a
+  generated carrier is not. `GenerateXdlCarrierManifests` guards against this: it fails the ecosystem's
+  build when a carrier's derived package matches `PublicApi.isPublicApiPackage`, telling the author to
+  pick another id. Today's `org.gradle.declarative-plugins` is clear (`declarative$h$plugins` is not an
+  included second segment). Third-party carriers are never in the distribution, so this does not apply
+  to them.
 - Whether the escaped packages (`foo$h$bar`, `$k$int`, and the built-in's own `declarative$h$plugins`)
   are acceptable in author-visible generated sources, shipped distribution packages and `gradlePlugin`
   registrations, or whether common ids deserve a cleaner rendering while keeping injectivity, given the
