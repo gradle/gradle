@@ -26,6 +26,8 @@ import org.gradle.api.internal.properties.GradlePropertyScope
 import org.gradle.api.internal.provider.ConfigurationTimeBarrier
 import org.gradle.api.internal.provider.DefaultValueSourceProviderFactory
 import org.gradle.api.internal.provider.ValueSourceProviderFactory
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
 import org.gradle.initialization.buildsrc.BuildSrcDetector
 import org.gradle.internal.build.BuildStateRegistry
 import org.gradle.internal.buildtree.BuildModelParameters
@@ -101,6 +103,7 @@ class ConfigurationCacheFingerprintController internal constructor(
     private val fingerprintEventHandler: ConfigurationCacheFingerprintEventHandler,
     private val isolatableFactory: IsolatableFactory,
     private val systemPropertyChanges: SystemPropertyChanges,
+    private val sharedValues: ValueSourceProviderFactory.SharedValues,
 ) : Stoppable, ProjectScopedScriptResolution {
 
     interface Host {
@@ -560,6 +563,9 @@ class ConfigurationCacheFingerprintController internal constructor(
                 obtainedValue.valueSourceParametersType,
                 obtainedValue.valueSourceParameters
             )
+
+        override fun obtainValueOf(obtainedValue: ObtainedValue, valueSource: ValueSource<Any, ValueSourceParameters>) =
+            sharedValues.obtain(valueSource, obtainedValue.valueSourceType) { isolatableFactory.isolate(obtainedValue.valueSourceParameters) }
 
         override fun isRemoteScriptUpToDate(uri: URI): Boolean =
             remoteScriptUpToDateChecker.isUpToDate(uri)

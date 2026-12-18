@@ -37,6 +37,7 @@ import org.gradle.internal.instantiation.InstanceGenerator;
 import org.gradle.internal.instantiation.InstantiationScheme;
 import org.gradle.internal.instantiation.InstantiatorFactory;
 import org.gradle.internal.isolated.IsolationScheme;
+import org.gradle.internal.isolation.Isolatable;
 import org.gradle.internal.isolation.IsolatableFactory;
 import org.gradle.internal.logging.text.TreeFormatter;
 import org.gradle.internal.model.CalculatedValue;
@@ -62,6 +63,7 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
     private final ExecOperations execOperations;
     private final ValueListener valueListener;
     private final ComputationListener computationListener;
+    private final SharedValues sharedValues;
     private final IsolationScheme<ValueSource, ValueSourceParameters> isolationScheme = new IsolationScheme<>(ValueSource.class, ValueSourceParameters.class, ValueSourceParameters.None.class);
     private final InstantiationScheme paramsInstantiationScheme;
     private final InstanceGenerator specInstantiator;
@@ -69,6 +71,7 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
     public DefaultValueSourceProviderFactory(
         ValueListener valueListener,
         ComputationListener computationListener,
+        SharedValues sharedValues,
         InstantiatorFactory instantiatorFactory,
         IsolatableFactory isolatableFactory,
         CalculatedValueFactory calculatedValueFactory,
@@ -77,6 +80,7 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
     ) {
         this.valueListener = valueListener;
         this.computationListener = computationListener;
+        this.sharedValues = sharedValues;
         this.instantiatorFactory = instantiatorFactory;
         this.isolatableFactory = isolatableFactory;
         this.calculatedValueFactory = calculatedValueFactory;
@@ -184,11 +188,6 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
             parameters
         ));
         configureAction.execute(valueSourceSpec);
-    }
-
-    private <P extends ValueSourceParameters> P isolateParameters(P parameters) {
-        // TODO - consider if should hold the project lock to do the isolation
-        return isolatableFactory.isolate(parameters).isolate();
     }
 
     private String couldNotCreateProviderOf(Class<?> valueSourceType) {
@@ -309,9 +308,11 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
             this.value = calculatedValueFactory.create(Describables.of("ValueSource of type", sourceType), () -> {
                     computationListener.beforeValueObtained();
                     try {
-                        ValueSource<T, P> source = source();
+                        // TODO - consider if should hold the project lock to do the isolation
+                        Isolatable<P> isolatedParameters = isolatableFactory.isolate(parameters);
+                        ValueSource<T, P> source = instantiateValueSource(sourceType, parametersType, isolatedParameters.isolate());
                         sourceRef.set(source);
-                        return source.obtain();
+                        return sharedValues.obtain(source, sourceType, () -> isolatedParameters);
                     } finally {
                         computationListener.afterValueObtained();
                     }
@@ -343,15 +344,6 @@ public class DefaultValueSourceProviderFactory implements ValueSourceProviderFac
                 return new ObtainedValueHolder<>(obtained, displayName);
             }
             return new ObtainedValueHolder<>(obtained);
-        }
-
-        @NonNull
-        private ValueSource<T, P> source() {
-            return instantiateValueSource(
-                sourceType,
-                parametersType,
-                isolateParameters(parameters)
-            );
         }
 
         @NonNull

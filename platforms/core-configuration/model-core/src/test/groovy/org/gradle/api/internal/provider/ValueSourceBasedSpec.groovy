@@ -43,6 +43,7 @@ abstract class ValueSourceBasedSpec extends Specification {
     def valueSourceProviderFactory = new DefaultValueSourceProviderFactory(
         valueListener,
         computationListener,
+        ValueSourceProviderFactory.SharedValues.NONE,
         TestUtil.instantiatorFactory(),
         isolatableFactory,
         TestUtil.calculatedValueContainerFactory(),

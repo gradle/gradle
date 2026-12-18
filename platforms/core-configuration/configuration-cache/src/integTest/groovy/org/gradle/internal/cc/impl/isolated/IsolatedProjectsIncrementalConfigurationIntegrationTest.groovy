@@ -4780,6 +4780,139 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         assertSameTasksAsRecreated(":a:gA")
     }
 
+    def "projects that read an equal value source get one value that is obtained once per build"() {
+        valueSources()
+        readsValueSource("a", "FileValue", "input.txt")
+        readsValueSource("b", "FileValue", "input.txt")
+        file("input.txt").text = "one"
+
+        when:
+        runIncremental("show")
+
+        then:
+        configured(":", ":a", ":b")
+        outLines() == ["OUT a one", "OUT b one"]
+        obtainedCount() == 1
+
+        when:
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental("show")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        outLines() == ["OUT a one", "OUT b one"]
+        obtainedCount() == 1
+        assertSameTasksAsRecreated("show")
+        outLines() == ["OUT a one", "OUT b one"]
+    }
+
+    def "an edited project that starts to read a value source gets the value that the check obtained for a reused project"() {
+        valueSources()
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            def value = 'none'
+            tasks.register('show') { doLast { println('OUT a ' + value) } }
+        """
+        readsValueSource("b", "CountingValue", "counter.txt")
+
+        when:
+        runIncremental("show")
+
+        then:
+        outLines() == ["OUT a none", "OUT b 1"]
+        obtainedCount() == 1
+
+        when: "the counter is put back, so the check obtains the stored value again"
+        file("counter.txt").text = "0"
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'none'", """providers.of(CountingValue) {
+            parameters {
+                input = isolated.rootProject.projectDirectory.file('counter.txt')
+                log = '${obtainedLog().absolutePath}'
+            }
+        }.get()""")
+        runIncremental("show")
+
+        then:
+        partiallyUpdated(":a")
+        outLines() == ["OUT a 1", "OUT b 1"]
+        obtainedCount() == 1
+    }
+
+    def "a changed shared value invalidates every project that read it"() {
+        valueSources()
+        readsValueSource("a", "FileValue", "input.txt")
+        readsValueSource("b", "FileValue", "input.txt")
+        file("input.txt").text = "one"
+
+        when:
+        runIncremental("show")
+
+        then:
+        obtainedCount() == 1
+
+        when:
+        file("input.txt").text = "two"
+        runIncremental("show")
+
+        then:
+        configured(":", ":a", ":b")
+        outLines() == ["OUT a two", "OUT b two"]
+        obtainedCount() == 1
+        assertSameTasksAsRecreated("show")
+        outLines() == ["OUT a two", "OUT b two"]
+    }
+
+    def "projects agree on a value that changes on every obtain, also after the check obtained a new one"() {
+        valueSources()
+        readsValueSource("a", "CountingValue", "counter.txt")
+        readsValueSource("b", "CountingValue", "counter.txt")
+
+        when:
+        runIncremental("show")
+
+        then:
+        outLines() == ["OUT a 1", "OUT b 1"]
+        obtainedCount() == 1
+
+        when:
+        runIncremental("show")
+
+        then:
+        configured(":", ":a", ":b")
+        outLines() == ["OUT a 2", "OUT b 2"]
+        obtainedCount() == 1
+    }
+
+    def "obtains value sources of the same type with different parameters separately"() {
+        valueSources()
+        readsValueSource("a", "FileValue", "input-a.txt")
+        readsValueSource("b", "FileValue", "input-b.txt")
+        file("input-a.txt").text = "one"
+        file("input-b.txt").text = "two"
+
+        when:
+        runIncremental("show")
+
+        then:
+        outLines() == ["OUT a one", "OUT b two"]
+        obtainedCount() == 2
+    }
+
+    def "obtains an equal value source for each provider when the option is off"() {
+        valueSources()
+        readsValueSource("a", "FileValue", "input.txt")
+        readsValueSource("b", "FileValue", "input.txt")
+        file("input.txt").text = "one"
+
+        when:
+        isolatedProjectsRun("show")
+
+        then:
+        outLines() == ["OUT a one", "OUT b one"]
+        obtainedCount() == 2
+    }
+
     private void greetings() {
         ["a", "b"].each { name ->
             buildFile "$name/build.gradle", """
@@ -5044,6 +5177,67 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
                 }
             """
         }
+    }
+
+    private void valueSources() {
+        groovyFile "buildSrc/src/main/groovy/FileValue.groovy", """
+            import org.gradle.api.file.RegularFileProperty
+            import org.gradle.api.provider.Property
+            import org.gradle.api.provider.ValueSource
+            import org.gradle.api.provider.ValueSourceParameters
+
+            abstract class FileValue implements ValueSource<String, Params> {
+                interface Params extends ValueSourceParameters {
+                    RegularFileProperty getInput()
+                    Property<String> getLog()
+                }
+
+                String obtain() {
+                    new File(parameters.log.get()) << "obtained\\n"
+                    parameters.input.get().asFile.text.trim()
+                }
+            }
+        """
+        groovyFile "buildSrc/src/main/groovy/CountingValue.groovy", """
+            import org.gradle.api.provider.ValueSource
+
+            abstract class CountingValue implements ValueSource<String, FileValue.Params> {
+                String obtain() {
+                    new File(parameters.log.get()) << "obtained\\n"
+                    def counter = parameters.input.get().asFile
+                    def next = (counter.exists() ? counter.text.toInteger() : 0) + 1
+                    counter.text = next.toString()
+                    next.toString()
+                }
+            }
+        """
+    }
+
+    private void readsValueSource(String project, String type, String input) {
+        buildFile "$project/build.gradle", """
+            println("configuring :$project")
+            def value = providers.of($type) {
+                parameters {
+                    input = isolated.rootProject.projectDirectory.file('$input')
+                    log = '${obtainedLog().absolutePath}'
+                }
+            }.get()
+            tasks.register('show') { doLast { println('OUT $project ' + value) } }
+        """
+    }
+
+    private File obtainedLog() {
+        testDirectory.parentFile.file("${testDirectory.name}-obtained.log")
+    }
+
+    /**
+     * The number of times the value sources were obtained since the last call.
+     */
+    private int obtainedCount() {
+        def log = obtainedLog()
+        def count = log.exists() ? log.readLines().size() : 0
+        log.delete()
+        count
     }
 
     private void holderService() {

@@ -67,6 +67,7 @@ class ConfigurationCacheFingerprintChecker(private val host: Host) {
         fun fingerprintOf(fileCollection: FileCollectionInternal): HashCode
         fun hashCodeOfDirectoryContent(file: File): HashCode?
         fun instantiateValueSourceOf(obtainedValue: ObtainedValue): ValueSource<Any, ValueSourceParameters>
+        fun obtainValueOf(obtainedValue: ObtainedValue, valueSource: ValueSource<Any, ValueSourceParameters>): Any?
         fun isRemoteScriptUpToDate(uri: URI): Boolean
         fun hasValidBuildSrc(candidateBuildSrc: File): Boolean
         fun loadProperties(propertyScope: GradlePropertyScope, propertiesDir: File)
@@ -422,7 +423,7 @@ class ConfigurationCacheFingerprintChecker(private val host: Host) {
     fun checkFingerprintValueIsUpToDate(obtainedValue: ObtainedValue): InvalidationReason? {
         return obtainedValue.value.map { fingerprintedValue ->
             val valueSource = host.instantiateValueSourceOf(obtainedValue)
-            if (fingerprintedValue != valueSource.obtain()) {
+            if (fingerprintedValue != host.obtainValueOf(obtainedValue, valueSource)) {
                 buildLogicInputHasChanged(valueSource)
             } else {
                 null

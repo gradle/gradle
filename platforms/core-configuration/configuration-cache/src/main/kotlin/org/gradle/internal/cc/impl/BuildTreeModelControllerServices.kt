@@ -20,6 +20,7 @@ import org.gradle.api.internal.artifacts.ivyservice.ArtifactCachesProvider
 import org.gradle.api.internal.artifacts.ivyservice.modulecache.FileStoreAndIndexProvider
 import org.gradle.api.internal.artifacts.ivyservice.projectmodule.LocalComponentCache
 import org.gradle.api.internal.file.temp.TemporaryFileProvider
+import org.gradle.api.internal.provider.ValueSourceProviderFactory
 import org.gradle.execution.ExecutionAccessChecker
 import org.gradle.initialization.Environment
 import org.gradle.internal.build.BuildToolingModelControllerFactory
@@ -43,6 +44,7 @@ import org.gradle.internal.cc.impl.fingerprint.DefaultConfigurationCacheInputFil
 import org.gradle.internal.cc.impl.fingerprint.IsolatedProjectsClassLoaderScopesFingerprintController
 import org.gradle.internal.cc.impl.incremental.EncodedBuildServices
 import org.gradle.internal.cc.impl.incremental.SharedStateRecords
+import org.gradle.internal.cc.impl.incremental.SharedValueSources
 import org.gradle.internal.cc.impl.incremental.SystemPropertyChanges
 import org.gradle.internal.cc.impl.incremental.IncrementalLocalComponentCache
 import org.gradle.internal.cc.impl.initialization.ConfigurationCacheInjectedClasspathInstrumentationStrategy
@@ -133,6 +135,7 @@ object BuildTreeModelControllerServices : ServiceRegistrationProvider {
             add(BuildTreeLifecycleControllerFactory::class.java, BarrierAwareBuildTreeLifecycleControllerFactory::class.java)
             add(InjectedClasspathInstrumentationStrategy::class.java, VintageInjectedClasspathInstrumentationStrategy::class.java)
             add(ProjectScopedScriptResolution::class.java, ProjectScopedScriptResolution.NO_OP)
+            add(ValueSourceProviderFactory.SharedValues::class.java, ValueSourceProviderFactory.SharedValues.NONE)
             add(ConfigurationCacheInputsListener::class.java, PromoInputsListener::class.java)
             add(BuildTreeModelSideEffectExecutor::class.java, DefaultBuildTreeModelSideEffectExecutor::class.java)
             // endregion
@@ -164,6 +167,7 @@ object BuildTreeModelControllerServices : ServiceRegistrationProvider {
             add(EncodedBuildServices::class.java)
             add(SystemPropertyChanges::class.java)
             add(SharedStateRecords::class.java)
+            add(ValueSourceProviderFactory.SharedValues::class.java, SharedValueSources::class.java)
             add(
                 ConfigurationCacheInputFileChecker.Host::class.java,
                 DefaultConfigurationCacheInputFileCheckerHost::class.java

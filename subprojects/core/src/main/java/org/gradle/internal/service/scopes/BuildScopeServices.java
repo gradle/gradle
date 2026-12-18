@@ -401,6 +401,7 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
     protected ValueSourceProviderFactory createValueSourceProviderFactory(
         ValueSourceProviderFactory.ValueListener valueListener,
         ValueSourceProviderFactory.ComputationListener computationListener,
+        ValueSourceProviderFactory.SharedValues sharedValues,
         InstantiatorFactory instantiatorFactory,
         IsolatableFactory isolatableFactory,
         ServiceRegistry services,
@@ -410,6 +411,7 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
         return new DefaultValueSourceProviderFactory(
             valueListener,
             computationListener,
+            sharedValues,
             instantiatorFactory,
             isolatableFactory,
             calculatedValueFactory,

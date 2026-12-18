@@ -22,11 +22,13 @@ import org.gradle.api.provider.ValueSource;
 import org.gradle.api.provider.ValueSourceParameters;
 import org.gradle.api.provider.ValueSourceSpec;
 import org.gradle.internal.Try;
+import org.gradle.internal.isolation.Isolatable;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Service to create providers from {@link ValueSource}s.
@@ -65,6 +67,22 @@ public interface ValueSourceProviderFactory {
         void beforeValueObtained();
 
         void afterValueObtained();
+    }
+
+    /**
+     * Obtains the value of a {@link ValueSource}. An implementation may obtain sources of the same type with equal parameters
+     * only once and give that value to all of them.
+     */
+    @ServiceScope(Scope.BuildTree.class)
+    interface SharedValues {
+        SharedValues NONE = new SharedValues() {
+            @Override
+            public <T> @Nullable T obtain(ValueSource<T, ?> source, Class<?> sourceType, Supplier<? extends Isolatable<?>> isolatedParameters) {
+                return source.obtain();
+            }
+        };
+
+        <T> @Nullable T obtain(ValueSource<T, ?> source, Class<?> sourceType, Supplier<? extends Isolatable<?>> isolatedParameters);
     }
 
     /**

@@ -59,6 +59,7 @@ class LibrariesSourceGeneratorTest extends AbstractVersionCatalogTest {
         new DefaultValueSourceProviderFactory(
             Stub(ValueSourceProviderFactory.ValueListener),
             Stub(ValueSourceProviderFactory.ComputationListener),
+            ValueSourceProviderFactory.SharedValues.NONE,
             TestUtil.instantiatorFactory(),
             new TestIsolatableFactory(),
             TestUtil.calculatedValueContainerFactory(),
