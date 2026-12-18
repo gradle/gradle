@@ -34,18 +34,18 @@ class TestNGOptionsTest extends Specification {
     def verifyDefaults() {
         expect:
         with(testngOptions) {
-            includeGroups.empty
-            excludeGroups.empty
-            listeners.empty
-            parallel == null
-            threadCount == -1
+            includeGroups.get().empty
+            excludeGroups.get().empty
+            listeners.get().empty
+            parallel.getOrNull() == null
+            threadCount.get() == -1
             suiteThreadPoolSize.get() == 1
-            suiteName == 'Gradle suite'
-            testName == 'Gradle test'
-            configFailurePolicy == DEFAULT_CONFIG_FAILURE_POLICY
-            !preserveOrder
-            !groupByInstances
-            !threadPoolFactoryClass
+            suiteName.get() == 'Gradle suite'
+            testName.get() == 'Gradle test'
+            configFailurePolicy.get() == DEFAULT_CONFIG_FAILURE_POLICY
+            !preserveOrder.get()
+            !groupByInstances.get()
+            !threadPoolFactoryClass.present
         }
     }
 
@@ -54,8 +54,8 @@ class TestNGOptionsTest extends Specification {
         testngOptions.includeGroups(groups)
 
         then:
-        testngOptions.includeGroups == groups as Set
-        testngOptions.excludeGroups.empty
+        testngOptions.includeGroups.get() == groups as Set
+        testngOptions.excludeGroups.get().empty
     }
 
     def testExcludeGroups() {
@@ -63,8 +63,8 @@ class TestNGOptionsTest extends Specification {
         testngOptions.excludeGroups(groups)
 
         then:
-        testngOptions.excludeGroups == groups as Set
-        testngOptions.includeGroups.empty
+        testngOptions.excludeGroups.get() == groups as Set
+        testngOptions.includeGroups.get().empty
     }
 
     def copyFromOverridesOldOptions() {
@@ -77,21 +77,21 @@ class TestNGOptionsTest extends Specification {
 
         then:
         with(target) {
-            outputDirectory == source.outputDirectory
-            includeGroups == source.includeGroups
-            excludeGroups == source.excludeGroups
-            configFailurePolicy == source.configFailurePolicy
-            listeners == source.listeners
-            parallel == source.parallel
-            threadCount == source.threadCount
+            outputDirectory.get() == source.outputDirectory.get()
+            includeGroups.get() == source.includeGroups.get()
+            excludeGroups.get() == source.excludeGroups.get()
+            configFailurePolicy.get() == source.configFailurePolicy.get()
+            listeners.get() == source.listeners.get()
+            parallel.get() == source.parallel.get()
+            threadCount.get() == source.threadCount.get()
             suiteThreadPoolSize.get() == source.suiteThreadPoolSize.get()
-            useDefaultListeners == source.useDefaultListeners
-            threadPoolFactoryClass == source.threadPoolFactoryClass
-            suiteName == source.suiteName
-            testName == source.testName
-            suiteXmlFiles == source.suiteXmlFiles
-            preserveOrder == source.preserveOrder
-            groupByInstances == source.groupByInstances
+            useDefaultListeners.get() == source.useDefaultListeners.get()
+            threadPoolFactoryClass.get() == source.threadPoolFactoryClass.get()
+            suiteName.get() == source.suiteName.get()
+            testName.get() == source.testName.get()
+            suiteXmlFiles.from.flatten() == source.suiteXmlFiles.from.flatten()
+            preserveOrder.get() == source.preserveOrder.get()
+            groupByInstances.get() == source.groupByInstances.get()
         }
     }
 

@@ -349,7 +349,7 @@ abstract class AbstractTestTaskIntegrationTest extends AbstractTestingMultiVersi
 
             tasks.register('verifyTestOptions') {
                 def categoryOrTagExcludes = provider {
-                    tasks.getByName("test").getOptions().${buildScriptConfiguration.excludeCategoryOrTagConfigurationElement}
+                    tasks.getByName("test").getOptions().${buildScriptConfiguration.excludeCategoryOrTagConfigurationElement}.get()
                 }
                 doLast {
                     assert categoryOrTagExcludes.get().contains("MyTest\\\$Slow")
