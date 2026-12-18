@@ -968,7 +968,7 @@ Gradle prints a warning to the build output file when it ignores an explicit `--
 The `--print-tools-path` option ignores agent mode and always prints the path of the `tools` directory to standard output.
 
 Agent mode only applies to builds run from the command line.
-A build run through the <<tooling_api.adoc#tooling_api,Tooling API>> ignores it, however it was requested.
+A build run through the <<tooling_api.adoc#tooling_api,Tooling API>> ignores it, however it was requested, and reports a problem instead.
 
 `--agent`, `--no-agent` incubating-label:[]::
 Toggles agent mode. Default is off.
