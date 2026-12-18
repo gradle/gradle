@@ -257,7 +257,8 @@ class DependencyManagementBuildTreeScopeServices implements ServiceRegistrationP
             ivyMetadataFactory,
             stringInterner,
             moduleSourcesSerializer,
-            checksumService);
+            checksumService,
+            artifactIdentifierFileStore.getFileAccessTracker());
         DefaultModuleArtifactsCache moduleArtifactsCache = new DefaultModuleArtifactsCache(
             timeProvider,
             cacheAccessCoordinator
@@ -293,7 +294,8 @@ class DependencyManagementBuildTreeScopeServices implements ServiceRegistrationP
             ivyMetadataFactory,
             stringInterner,
             moduleSourcesSerializer,
-            checksumService);
+            checksumService,
+            artifactIdentifierFileStore.getFileAccessTracker());
         ReadOnlyModuleArtifactsCache moduleArtifactsCache = new ReadOnlyModuleArtifactsCache(
             timeProvider,
             cacheAccessCoordinator
