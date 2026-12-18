@@ -32,6 +32,8 @@ import org.gradle.api.internal.tasks.testing.failure.mappers.AssertjMultipleAsse
 import org.gradle.api.internal.tasks.testing.failure.mappers.JUnitComparisonTestFailureMapper;
 import org.gradle.api.internal.tasks.testing.failure.mappers.OpenTestAssertionFailedMapper;
 import org.gradle.api.internal.tasks.testing.failure.mappers.OpenTestMultipleFailuresErrorMapper;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelector;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.api.internal.tasks.testing.source.DefaultClassSource;
 import org.gradle.api.internal.tasks.testing.source.DefaultMethodSource;
 import org.gradle.api.internal.tasks.testing.source.DefaultOtherSource;
@@ -50,6 +52,7 @@ import org.junit.runner.notification.RunListener;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
@@ -88,6 +91,13 @@ public class JUnitTestEventAdapter extends RunListener {
         private final TestNode parent;
         private final Description description;
         private final TestDescriptorInternal descriptor;
+        // Whether the test cannot be selected on its own when it is retried, so that all tests of its class run again. This is the case for:
+        // - A test that started without being part of the description of the test class.
+        //   A runner describes the tests of a class before it runs them, and can be asked to run only some of the tests that it described.
+        //   Some runners start tests that they did not describe. For example, Spock 1 describes a feature with @Unroll as one test
+        //   named after the feature method, and then starts one test for each iteration, named after the name template of the feature.
+        // - A test that stands for a failure of the class, such as a class that cannot be initialized or a failed @BeforeClass method.
+        private boolean retriedByClass;
 
         private TestNode(@Nullable TestNode parent, Description description, TestDescriptorInternal descriptor) {
             this.parent = parent;
@@ -116,6 +126,8 @@ public class JUnitTestEventAdapter extends RunListener {
     @Nullable
     private String rootName;
     @Nullable
+    private Class<?> rootClass;
+    @Nullable
     private TestNode rootNode;
     private final DescriptionMap<TestNode, TestNode> descriptionsToDescriptors = new DescriptionMap<>(
         (desc, v) -> v,
@@ -133,7 +145,12 @@ public class JUnitTestEventAdapter extends RunListener {
     );
     private final Map<Description, Integer> descriptionToStartedCount = new LinkedHashMap<>();
 
-    public JUnitTestEventAdapter(TestResultProcessor resultProcessor, Clock clock, IdGenerator<?> idGenerator) {
+    private static final String INITIALIZATION_ERROR = "initializationError";
+
+    private final TestRetrySelectorResolver retrySelectorResolver;
+
+    public JUnitTestEventAdapter(TestResultProcessor resultProcessor, Clock clock, IdGenerator<?> idGenerator, TestRetrySelectorResolver retrySelectorResolver) {
+        this.retrySelectorResolver = retrySelectorResolver;
         this.resultProcessor = resultProcessor;
         this.clock = clock;
         this.idGenerator = idGenerator;
@@ -147,6 +164,13 @@ public class JUnitTestEventAdapter extends RunListener {
      */
     public void setRootName(String rootName) {
         this.rootName = rootName;
+    }
+
+    /**
+     * Sets the class that is being run, which is the class to run again to retry a failed test.
+     */
+    public void setRootClass(Class<?> rootClass) {
+        this.rootClass = rootClass;
     }
 
     @Nullable
@@ -325,7 +349,15 @@ public class JUnitTestEventAdapter extends RunListener {
 
     @Override
     public void testStarted(Description description) {
-        TestNode node = getOrRegisterNextNode(description, RegistrationMode.TEST);
+        TestNode node = getNodeOrNext(description);
+        if (node == null) {
+            // The runner did not describe this test before it started it
+            node = registerNode(description, RegistrationMode.TEST);
+            node.retriedByClass = true;
+        } else if (INITIALIZATION_ERROR.equals(methodName(description))) {
+            // JUnit reports a class that it cannot initialize as a test with this name
+            node.retriedByClass = true;
+        }
         Object parentId = startRequiredParentIfNeeded(node);
 
         startNode(node, startEvent(parentId));
@@ -336,9 +368,8 @@ public class JUnitTestEventAdapter extends RunListener {
         addFailure(failure, null, this::reportFailure);
     }
 
-    private void reportFailure(Object descriptorId, Throwable throwable) {
-        TestFailure failure = FAILURE_MAPPER.createFailure(throwable, testsStarted);
-        resultProcessor.failure(descriptorId, failure);
+    private void reportFailure(TestNode node, Throwable throwable) {
+        resultProcessor.failure(node.descriptor.getId(), FAILURE_MAPPER.createFailure(throwable, testsStarted, retrySelectorFor(node)));
     }
 
     @Override
@@ -348,24 +379,25 @@ public class JUnitTestEventAdapter extends RunListener {
         addFailure(failure, TestResult.ResultType.SKIPPED, this::reportAssumptionFailure);
     }
 
-    private void reportAssumptionFailure(Object descriptorId, Throwable throwable) {
+    private void reportAssumptionFailure(TestNode node, Throwable throwable) {
         TestFailure assumptionFailure = DefaultTestFailure.fromTestAssumptionFailure(throwable);
-        resultProcessor.failure(descriptorId, assumptionFailure);
+        resultProcessor.failure(node.descriptor.getId(), assumptionFailure);
     }
 
-    private void addFailure(Failure failure, TestResult.@Nullable ResultType resultType, BiConsumer<Object, Throwable> reportFailureMethod) {
+    private void addFailure(Failure failure, TestResult.@Nullable ResultType resultType, BiConsumer<TestNode, Throwable> reportFailureMethod) {
         TestNode node = getNodeOrCurrent(failure.getDescription());
         if (node != null && !node.descriptor.isComposite() && executing.contains(node)) {
             // This is the normal path, we've just seen a test failure
             // for a test that we saw start
-            reportFailureMethod.accept(node.descriptor.getId(), failure.getException());
+            reportFailureMethod.accept(node, failure.getException());
         } else {
             // This can happen when, for example, a @BeforeClass or @AfterClass method fails
             // We generate an artificial start/failure/completed sequence of events
             withPotentiallyMissingParent(className(failure.getDescription()), clock.getCurrentTime(), parentNode -> {
                 TestNode newNode = registerNode(failure.getDescription(), RegistrationMode.TEST);
+                newNode.retriedByClass = true;
                 startNode(newNode, startEvent(parentNode.descriptor.getId()));
-                reportFailureMethod.accept(newNode.descriptor.getId(), failure.getException());
+                reportFailureMethod.accept(newNode, failure.getException());
                 completeNode(newNode, new TestCompleteEvent(clock.getCurrentTime(), resultType));
             });
         }
@@ -404,9 +436,9 @@ public class JUnitTestEventAdapter extends RunListener {
      * thrown from JUnit itself.
      *
      * @param testClassDefinition information about the test class being executed when the failure occurred
-     * @param failure the failure
+     * @param failure the exception that JUnit threw
      */
-    public void testExecutionFailure(ClassTestDefinition testClassDefinition, TestFailure failure) {
+    public void testExecutionFailure(ClassTestDefinition testClassDefinition, Throwable failure) {
         try {
             List<TestNode> executingTests = executing.stream()
                 .filter(t -> !t.descriptor.isComposite())
@@ -416,7 +448,7 @@ public class JUnitTestEventAdapter extends RunListener {
             // We should attach it to any currently running container,
             // or create a fake test if there is no currently running container.
             if (executingTests.isEmpty()) {
-                String testName = testsStarted ? "executionError" : "initializationError";
+                String testName = testsStarted ? "executionError" : INITIALIZATION_ERROR;
                 Description failureDescription;
                 TestNode likelyCulprit = executingStack.peekLast();
                 if (likelyCulprit == null) {
@@ -436,16 +468,41 @@ public class JUnitTestEventAdapter extends RunListener {
                 }
                 TestNode newNode = registerNode(failureDescription, RegistrationMode.TEST);
                 startNode(newNode, startEvent(likelyCulprit.descriptor.getId()));
-                resultProcessor.failure(newNode.descriptor.getId(), failure);
+                newNode.retriedByClass = true;
+                resultProcessor.failure(newNode.descriptor.getId(), frameworkFailure(newNode, failure));
                 completeNode(newNode, new TestCompleteEvent(clock.getCurrentTime()));
             } else {
                 // Mark all currently executing tests as failed
-                executingTests.forEach(node -> resultProcessor.failure(node.descriptor.getId(), failure));
+                executingTests.forEach(node -> resultProcessor.failure(node.descriptor.getId(), frameworkFailure(node, failure)));
                 // Completion will be handled in handleRunFinished
             }
         } finally {
             handleRunFinished();
         }
+    }
+
+    private TestRetrySelector retrySelectorFor(TestNode node) {
+        // The classes that JUnit has loaded for the test and for the suites that the test is part of, starting with the outermost
+        List<Class<?>> testClasses = new ArrayList<>();
+        for (TestNode current = node; current != null; current = current.parent) {
+            Class<?> testClass = getTestClassIfPossible(current.description);
+            if (testClass != null && !testClasses.contains(testClass)) {
+                testClasses.add(0, testClass);
+            }
+        }
+        // The class that is being run is what a test worker processes to run the test again. A runner may describe its tests without that class.
+        if (rootClass != null && (testClasses.isEmpty() || testClasses.get(0) != rootClass)) {
+            testClasses.remove(rootClass);
+            testClasses.add(0, rootClass);
+        }
+        String className = node.descriptor.getClassName();
+        return node.retriedByClass
+            ? retrySelectorResolver.selectClass(className, testClasses)
+            : retrySelectorResolver.selectTest(className, node.descriptor.getName(), testClasses);
+    }
+
+    private TestFailure frameworkFailure(TestNode node, Throwable failure) {
+        return DefaultTestFailure.fromTestFrameworkFailure(failure, null, retrySelectorFor(node));
     }
 
     @Override

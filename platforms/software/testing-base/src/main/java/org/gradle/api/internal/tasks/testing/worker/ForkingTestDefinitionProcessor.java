@@ -21,6 +21,7 @@ import org.gradle.api.internal.tasks.testing.TestDefinitionProcessor;
 import org.gradle.api.internal.tasks.testing.TestDefinition;
 import org.gradle.api.internal.tasks.testing.TestResultProcessor;
 import org.gradle.api.internal.tasks.testing.WorkerTestDefinitionProcessorFactory;
+import org.gradle.api.internal.tasks.testing.retry.TestRetryClassCriteria;
 import org.gradle.internal.Cast;
 import org.gradle.internal.exceptions.DefaultMultiCauseException;
 import org.gradle.internal.nativeintegration.services.NativeServices.NativeServicesMode;
@@ -43,6 +44,7 @@ public class ForkingTestDefinitionProcessor<D extends TestDefinition> implements
 
     private final WorkerProcessFactory workerFactory;
     private final WorkerTestDefinitionProcessorFactory<D> processorFactory;
+    private final TestRetryClassCriteria retryClassCriteria;
     private final JavaForkOptions options;
     private final ForkedTestClasspath classpath;
     private final Action<WorkerProcessBuilder> buildConfigAction;
@@ -60,6 +62,7 @@ public class ForkingTestDefinitionProcessor<D extends TestDefinition> implements
         WorkerThreadRegistry workerThreadRegistry,
         WorkerProcessFactory workerFactory,
         WorkerTestDefinitionProcessorFactory<D> processorFactory,
+        TestRetryClassCriteria retryClassCriteria,
         JavaForkOptions options,
         ForkedTestClasspath classpath,
         Action<WorkerProcessBuilder> buildConfigAction
@@ -67,6 +70,7 @@ public class ForkingTestDefinitionProcessor<D extends TestDefinition> implements
         this.workerThreadRegistry = workerThreadRegistry;
         this.workerFactory = workerFactory;
         this.processorFactory = processorFactory;
+        this.retryClassCriteria = retryClassCriteria;
         this.options = options;
         this.classpath = classpath;
         this.buildConfigAction = buildConfigAction;
@@ -103,7 +107,7 @@ public class ForkingTestDefinitionProcessor<D extends TestDefinition> implements
     }
 
     RemoteTestDefinitionProcessor<D> forkProcess() {
-        WorkerProcessBuilder builder = workerFactory.create(new TestWorker<>(processorFactory));
+        WorkerProcessBuilder builder = workerFactory.create(new TestWorker<>(processorFactory, retryClassCriteria));
         builder.setBaseName(GRADLE_TEST_WORKER_NAME);
         builder.setImplementationClasspath(classpath.getImplementationClasspath());
         builder.applicationClasspath(classpath.getApplicationClasspath());
