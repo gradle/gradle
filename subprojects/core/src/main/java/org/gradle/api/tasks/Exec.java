@@ -15,6 +15,7 @@
  */
 package org.gradle.api.tasks;
 
+import org.gradle.api.provider.Property;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.work.DisableCachingByDefault;
 
@@ -39,7 +40,7 @@ import java.util.List;
  *
  *   //extension method stopTomcat.output() can be used to obtain the output:
  *   ext.output = {
- *     return standardOutput.toString()
+ *     return standardOutput.get().toString()
  *   }
  * }
  * </pre>
@@ -86,9 +87,8 @@ public abstract class Exec extends AbstractExecTask<Exec> {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public boolean isIgnoreExitValue() {
-        return super.isIgnoreExitValue();
+    public Property<Boolean> getIgnoreExitValue() {
+        return super.getIgnoreExitValue();
     }
 
     /**
@@ -103,8 +103,7 @@ public abstract class Exec extends AbstractExecTask<Exec> {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public InputStream getStandardInput() {
+    public Property<InputStream> getStandardInput() {
         return super.getStandardInput();
     }
 
@@ -121,8 +120,7 @@ public abstract class Exec extends AbstractExecTask<Exec> {
      */
     @Internal
     @Override
-    @ToBeReplacedByLazyProperty
-    public OutputStream getStandardOutput() {
+    public Property<OutputStream> getStandardOutput() {
         return super.getStandardOutput();
     }
 
@@ -138,8 +136,7 @@ public abstract class Exec extends AbstractExecTask<Exec> {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public OutputStream getErrorOutput() {
+    public Property<OutputStream> getErrorOutput() {
         return super.getErrorOutput();
     }
 

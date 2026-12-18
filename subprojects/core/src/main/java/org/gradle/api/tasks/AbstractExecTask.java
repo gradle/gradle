@@ -163,8 +163,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      */
     @Internal
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<String> getCommandLine() {
+    public Provider<List<String>> getCommandLine() {
         return execSpec.getCommandLine();
     }
 
@@ -330,8 +329,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      */
     @Internal
     @Override
-    @ToBeReplacedByLazyProperty(unreported = true, comment = "Unreported since setter is using generics")
-    public InputStream getStandardInput() {
+    public Property<InputStream> getStandardInput() {
         return execSpec.getStandardInput();
     }
 
@@ -349,8 +347,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      */
     @Internal
     @Override
-    @ToBeReplacedByLazyProperty(unreported = true)
-    public OutputStream getStandardOutput() {
+    public Property<OutputStream> getStandardOutput() {
         return execSpec.getStandardOutput();
     }
 
@@ -368,8 +365,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      */
     @Internal
     @Override
-    @ToBeReplacedByLazyProperty(comment = "Should this be lazy? Probably not because it's a stream", unreported = true)
-    public OutputStream getErrorOutput() {
+    public Property<OutputStream> getErrorOutput() {
         return execSpec.getErrorOutput();
     }
 
@@ -387,9 +383,8 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      */
     @Input
     @Override
-    @ToBeReplacedByLazyProperty(unreported = true, comment = "Unreported since setter is using generics")
-    public boolean isIgnoreExitValue() {
-        return execSpec.isIgnoreExitValue();
+    public Property<Boolean> getIgnoreExitValue() {
+        return execSpec.getIgnoreExitValue();
     }
 
     /**

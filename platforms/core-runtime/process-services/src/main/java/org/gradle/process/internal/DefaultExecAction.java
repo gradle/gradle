@@ -19,6 +19,7 @@ package org.gradle.process.internal;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.process.BaseExecSpec;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.ExecResult;
@@ -49,13 +50,17 @@ public class DefaultExecAction implements ExecAction {
     ) {
         this.execSpec = execSpec;
         this.execHandleBuilder = execHandleBuilder;
+        // The defaults live on the handle builder
+        execSpec.getStandardInput().convention(execHandleBuilder.getStandardInput());
+        execSpec.getStandardOutput().convention(execHandleBuilder.getStandardOutput());
+        execSpec.getErrorOutput().convention(execHandleBuilder.getErrorOutput());
     }
 
     @Override
     public ExecResult execute() {
         ExecHandle execHandle = buildHandle();
         ExecResult execResult = execHandle.start().waitForFinish();
-        if (!isIgnoreExitValue()) {
+        if (!getIgnoreExitValue().get()) {
             execResult.assertNormalExitValue();
         }
         return execResult;
@@ -64,14 +69,18 @@ public class DefaultExecAction implements ExecAction {
 
     @Override
     public ExecHandle buildHandle() {
-        if (execSpec.getStandardInput() != null) {
-            execHandleBuilder.setStandardInput(execSpec.getStandardInput());
+        // Pass only the streams that were set: setting the default standard input on the builder changes how it is handled
+        InputStream standardInput = execSpec.getStandardInput().get();
+        if (standardInput != execHandleBuilder.getStandardInput()) {
+            execHandleBuilder.setStandardInput(standardInput);
         }
-        if (execSpec.getStandardOutput() != null) {
-            execHandleBuilder.setStandardOutput(execSpec.getStandardOutput());
+        OutputStream standardOutput = execSpec.getStandardOutput().get();
+        if (standardOutput != execHandleBuilder.getStandardOutput()) {
+            execHandleBuilder.setStandardOutput(standardOutput);
         }
-        if (execSpec.getErrorOutput() != null) {
-            execHandleBuilder.setErrorOutput(execSpec.getErrorOutput());
+        OutputStream errorOutput = execSpec.getErrorOutput().get();
+        if (errorOutput != execHandleBuilder.getErrorOutput()) {
+            execHandleBuilder.setErrorOutput(errorOutput);
         }
         if (execSpec.getExecutable().isPresent()) {
             execHandleBuilder.setExecutable(execSpec.getExecutable().get());
@@ -194,8 +203,8 @@ public class DefaultExecAction implements ExecAction {
     }
 
     @Override
-    public boolean isIgnoreExitValue() {
-        return execSpec.isIgnoreExitValue();
+    public Property<Boolean> getIgnoreExitValue() {
+        return execSpec.getIgnoreExitValue();
     }
 
     @Override
@@ -233,10 +242,8 @@ public class DefaultExecAction implements ExecAction {
     }
 
     @Override
-    public OutputStream getStandardOutput() {
-        OutputStream standardOutput = execSpec.getStandardOutput();
-        // The spec is empty until someone sets a stream. The defaults live on the handle builder.
-        return standardOutput != null ? standardOutput : execHandleBuilder.getStandardOutput();
+    public Property<OutputStream> getStandardOutput() {
+        return execSpec.getStandardOutput();
     }
 
     @Override
@@ -246,20 +253,18 @@ public class DefaultExecAction implements ExecAction {
     }
 
     @Override
-    public OutputStream getErrorOutput() {
-        OutputStream errorOutput = execSpec.getErrorOutput();
-        return errorOutput != null ? errorOutput : execHandleBuilder.getErrorOutput();
+    public Property<OutputStream> getErrorOutput() {
+        return execSpec.getErrorOutput();
     }
 
     @Override
-    public List<String> getCommandLine() {
+    public Provider<List<String>> getCommandLine() {
         return execSpec.getCommandLine();
     }
 
     @Override
-    public InputStream getStandardInput() {
-        InputStream standardInput = execSpec.getStandardInput();
-        return standardInput != null ? standardInput : execHandleBuilder.getStandardInput();
+    public Property<InputStream> getStandardInput() {
+        return execSpec.getStandardInput();
     }
 
     @Override

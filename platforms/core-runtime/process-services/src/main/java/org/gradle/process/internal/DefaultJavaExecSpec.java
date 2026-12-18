@@ -19,6 +19,7 @@ package org.gradle.process.internal;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.file.FileCollectionFactory;
+import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ListProperty;
@@ -36,13 +37,17 @@ import java.util.Collections;
 import java.util.List;
 import javax.inject.Inject;
 
+import static org.gradle.process.internal.DefaultExecSpec.checkOutputStream;
+import static org.gradle.process.internal.DefaultExecSpec.checkStandardInput;
 import static org.gradle.process.internal.DefaultExecSpec.copyBaseExecSpecTo;
 
 
 public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaExecSpec {
 
-    private boolean ignoreExitValue;
-    private final ProcessStreamsSpec streamsSpec = new ProcessStreamsSpec();
+    private final Property<Boolean> ignoreExitValue;
+    private final Property<InputStream> standardInput;
+    private final Property<OutputStream> standardOutput;
+    private final Property<OutputStream> errorOutput;
     private final ProcessArgumentsSpec argumentsSpec = new ProcessArgumentsSpec(new ForkOptionsExecutable(this));
 
     private final Property<String> mainClass;
@@ -61,6 +66,10 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
         FileCollectionFactory fileCollectionFactory
     ) {
         super(objectFactory, resolver, fileCollectionFactory);
+        this.ignoreExitValue = objectFactory.property(Boolean.class).convention(false);
+        this.standardInput = objectFactory.property(InputStream.class);
+        this.standardOutput = objectFactory.property(OutputStream.class);
+        this.errorOutput = objectFactory.property(OutputStream.class);
         this.jvmArguments = objectFactory.listProperty(String.class);
         this.mainClass = objectFactory.property(String.class);
         this.mainModule = objectFactory.property(String.class);
@@ -91,8 +100,8 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
     }
 
     @Override
-    public List<String> getCommandLine() {
-        return argumentsSpec.getCommandLine();
+    public Provider<List<String>> getCommandLine() {
+        return Providers.changing(argumentsSpec::getCommandLine);
     }
 
     @Override
@@ -148,46 +157,46 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
     }
 
     @Override
-    public boolean isIgnoreExitValue() {
+    public Property<Boolean> getIgnoreExitValue() {
         return ignoreExitValue;
     }
 
     @Override
     public JavaExecSpec setIgnoreExitValue(boolean ignoreExitValue) {
-        this.ignoreExitValue = ignoreExitValue;
+        getIgnoreExitValue().set(ignoreExitValue);
         return this;
     }
 
     @Override
-    public InputStream getStandardInput() {
-        return streamsSpec.getStandardInput();
+    public Property<InputStream> getStandardInput() {
+        return standardInput;
     }
 
     @Override
     public JavaExecSpec setStandardInput(InputStream standardInput) {
-        streamsSpec.setStandardInput(standardInput);
+        getStandardInput().set(checkStandardInput(standardInput));
         return this;
     }
 
     @Override
-    public OutputStream getStandardOutput() {
-        return streamsSpec.getStandardOutput();
+    public Property<OutputStream> getStandardOutput() {
+        return standardOutput;
     }
 
     @Override
     public JavaExecSpec setStandardOutput(OutputStream standardOutput) {
-        streamsSpec.setStandardOutput(standardOutput);
+        getStandardOutput().set(checkOutputStream(standardOutput));
         return this;
     }
 
     @Override
-    public OutputStream getErrorOutput() {
-        return streamsSpec.getErrorOutput();
+    public Property<OutputStream> getErrorOutput() {
+        return errorOutput;
     }
 
     @Override
     public JavaExecSpec setErrorOutput(OutputStream errorOutput) {
-        streamsSpec.setErrorOutput(errorOutput);
+        getErrorOutput().set(checkOutputStream(errorOutput));
         return this;
     }
 

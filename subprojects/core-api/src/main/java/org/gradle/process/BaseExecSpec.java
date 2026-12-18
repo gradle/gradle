@@ -15,7 +15,11 @@
  */
 package org.gradle.process;
 
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.api.Incubating;
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.Internal;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -41,8 +45,19 @@ public interface BaseExecSpec extends ProcessForkOptions {
      * @return whether a non-zero exit value is ignored, or an exception thrown
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty
-    boolean isIgnoreExitValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    Property<Boolean> getIgnoreExitValue();
+
+    /**
+     * Same as {@link #getIgnoreExitValue()}. Kept so that Kotlin {@code isIgnoreExitValue = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    default Property<Boolean> getIsIgnoreExitValue() {
+        return getIgnoreExitValue();
+    }
 
     /**
      * Sets the standard input stream for the process executing the command. The stream is closed after the process
@@ -61,8 +76,8 @@ public interface BaseExecSpec extends ProcessForkOptions {
      * @return The standard input stream.
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty(comment = "Should this be lazy? Probably not, since it's a stream")
-    InputStream getStandardInput();
+    @ReplacesEagerProperty
+    Property<InputStream> getStandardInput();
 
     /**
      * Sets the output stream to consume standard output from the process executing the command. The stream is closed
@@ -81,8 +96,8 @@ public interface BaseExecSpec extends ProcessForkOptions {
      * @return The output stream
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty(comment = "Should this be lazy? Probably not, since it's a stream")
-    OutputStream getStandardOutput();
+    @ReplacesEagerProperty
+    Property<OutputStream> getStandardOutput();
 
     /**
      * Sets the output stream to consume standard error from the process executing the command. The stream is closed
@@ -101,8 +116,8 @@ public interface BaseExecSpec extends ProcessForkOptions {
      * @return The error output stream.
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty(comment = "Should this be lazy? Probably not, since it's a stream")
-    OutputStream getErrorOutput();
+    @ReplacesEagerProperty
+    Property<OutputStream> getErrorOutput();
 
     /**
      * Returns the full command line, including the executable plus its arguments.
@@ -110,6 +125,6 @@ public interface BaseExecSpec extends ProcessForkOptions {
      * @return The full command line, including the executable plus its arguments
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty
-    List<String> getCommandLine();
+    @ReplacesEagerProperty
+    Provider<List<String>> getCommandLine();
 }

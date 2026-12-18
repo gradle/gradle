@@ -19,6 +19,7 @@ package org.gradle.api.internal.provider.sources.process;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.process.BaseExecSpec;
 import org.gradle.process.ProcessForkOptions;
 
@@ -39,8 +40,8 @@ interface DelegatingBaseExecSpec extends BaseExecSpec {
     }
 
     @Override
-    default boolean isIgnoreExitValue() {
-        return getDelegate().isIgnoreExitValue();
+    default Property<Boolean> getIgnoreExitValue() {
+        return getDelegate().getIgnoreExitValue();
     }
 
     @Override
@@ -50,7 +51,7 @@ interface DelegatingBaseExecSpec extends BaseExecSpec {
     }
 
     @Override
-    default InputStream getStandardInput() {
+    default Property<InputStream> getStandardInput() {
         return getDelegate().getStandardInput();
     }
 
@@ -61,7 +62,7 @@ interface DelegatingBaseExecSpec extends BaseExecSpec {
     }
 
     @Override
-    default OutputStream getStandardOutput() {
+    default Property<OutputStream> getStandardOutput() {
         return getDelegate().getStandardOutput();
     }
 
@@ -72,12 +73,12 @@ interface DelegatingBaseExecSpec extends BaseExecSpec {
     }
 
     @Override
-    default OutputStream getErrorOutput() {
+    default Property<OutputStream> getErrorOutput() {
         return getDelegate().getErrorOutput();
     }
 
     @Override
-    default List<String> getCommandLine() {
+    default Provider<List<String>> getCommandLine() {
         return getDelegate().getCommandLine();
     }
 

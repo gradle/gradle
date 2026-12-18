@@ -704,8 +704,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @Internal
-    @ToBeReplacedByLazyProperty
-    public InputStream getStandardInput() {
+    public Property<InputStream> getStandardInput() {
         return javaExecSpec.getStandardInput();
     }
 
@@ -723,8 +722,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @Internal
-    @ToBeReplacedByLazyProperty
-    public OutputStream getStandardOutput() {
+    public Property<OutputStream> getStandardOutput() {
         return javaExecSpec.getStandardOutput();
     }
 
@@ -742,8 +740,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @Internal
-    @ToBeReplacedByLazyProperty
-    public OutputStream getErrorOutput() {
+    public Property<OutputStream> getErrorOutput() {
         return javaExecSpec.getErrorOutput();
     }
 
@@ -761,9 +758,8 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isIgnoreExitValue() {
-        return javaExecSpec.isIgnoreExitValue();
+    public Property<Boolean> getIgnoreExitValue() {
+        return javaExecSpec.getIgnoreExitValue();
     }
 
     /**
@@ -771,8 +767,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @Internal
-    @ToBeReplacedByLazyProperty
-    public List<String> getCommandLine() {
+    public Provider<List<String>> getCommandLine() {
         return javaExecSpec.getCommandLine();
     }
 

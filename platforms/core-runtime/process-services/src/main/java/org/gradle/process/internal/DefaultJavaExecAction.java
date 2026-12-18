@@ -20,7 +20,9 @@ import org.gradle.api.Action;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.provider.DefaultProperty;
 import org.gradle.api.internal.provider.DefaultProvider;
+import org.gradle.api.internal.provider.PropertyHost;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.MapProperty;
@@ -49,20 +51,46 @@ import java.util.Map;
 public class DefaultJavaExecAction implements JavaExecAction {
 
     private final JavaExecHandleBuilder javaExecHandleBuilder;
-    private boolean ignoreExitValue;
+    private final Property<Boolean> ignoreExitValue = new DefaultProperty<>(PropertyHost.NO_OP, Boolean.class).convention(false);
+    private final Property<InputStream> standardInput = new DefaultProperty<>(PropertyHost.NO_OP, InputStream.class);
+    private final Property<OutputStream> standardOutput = new DefaultProperty<>(PropertyHost.NO_OP, OutputStream.class);
+    private final Property<OutputStream> errorOutput = new DefaultProperty<>(PropertyHost.NO_OP, OutputStream.class);
 
     public DefaultJavaExecAction(JavaExecHandleBuilder javaExecHandleBuilder) {
         this.javaExecHandleBuilder = javaExecHandleBuilder;
+        // The defaults live on the handle builder
+        standardInput.convention(javaExecHandleBuilder.getStandardInput());
+        standardOutput.convention(javaExecHandleBuilder.getStandardOutput());
+        errorOutput.convention(javaExecHandleBuilder.getErrorOutput());
     }
 
     @Override
     public ExecResult execute() {
+        applyStreams();
         ExecHandle execHandle = javaExecHandleBuilder.build();
         ExecResult execResult = execHandle.start().waitForFinish();
-        if (!ignoreExitValue) {
+        if (!ignoreExitValue.get()) {
             execResult.assertNormalExitValue();
         }
         return execResult;
+    }
+
+    /**
+     * Passes only the streams that were set: setting the default standard input on the builder changes how it is handled.
+     */
+    private void applyStreams() {
+        InputStream standardInput = this.standardInput.get();
+        if (standardInput != javaExecHandleBuilder.getStandardInput()) {
+            javaExecHandleBuilder.setStandardInput(standardInput);
+        }
+        OutputStream standardOutput = this.standardOutput.get();
+        if (standardOutput != javaExecHandleBuilder.getStandardOutput()) {
+            javaExecHandleBuilder.setStandardOutput(standardOutput);
+        }
+        OutputStream errorOutput = this.errorOutput.get();
+        if (errorOutput != javaExecHandleBuilder.getErrorOutput()) {
+            javaExecHandleBuilder.setErrorOutput(errorOutput);
+        }
     }
 
     @Override
@@ -138,51 +166,51 @@ public class DefaultJavaExecAction implements JavaExecAction {
 
     @Override
     public BaseExecSpec setIgnoreExitValue(boolean ignoreExitValue) {
-        this.ignoreExitValue = ignoreExitValue;
+        this.ignoreExitValue.set(ignoreExitValue);
         return this;
     }
 
     @Override
-    public boolean isIgnoreExitValue() {
+    public Property<Boolean> getIgnoreExitValue() {
         return ignoreExitValue;
     }
 
     @Override
     public BaseExecSpec setStandardInput(InputStream inputStream) {
-        javaExecHandleBuilder.setStandardInput(inputStream);
+        standardInput.set(DefaultExecSpec.checkStandardInput(inputStream));
         return this;
     }
 
     @Override
-    public InputStream getStandardInput() {
-        return javaExecHandleBuilder.getStandardInput();
+    public Property<InputStream> getStandardInput() {
+        return standardInput;
     }
 
     @Override
     public BaseExecSpec setStandardOutput(OutputStream outputStream) {
-        javaExecHandleBuilder.setStandardOutput(outputStream);
+        standardOutput.set(DefaultExecSpec.checkOutputStream(outputStream));
         return this;
     }
 
     @Override
-    public OutputStream getStandardOutput() {
-        return javaExecHandleBuilder.getStandardOutput();
+    public Property<OutputStream> getStandardOutput() {
+        return standardOutput;
     }
 
     @Override
     public BaseExecSpec setErrorOutput(OutputStream outputStream) {
-        javaExecHandleBuilder.setErrorOutput(outputStream);
+        errorOutput.set(DefaultExecSpec.checkOutputStream(outputStream));
         return this;
     }
 
     @Override
-    public OutputStream getErrorOutput() {
-        return javaExecHandleBuilder.getErrorOutput();
+    public Property<OutputStream> getErrorOutput() {
+        return errorOutput;
     }
 
     @Override
-    public List<String> getCommandLine() {
-        return javaExecHandleBuilder.getCommandLine();
+    public Provider<List<String>> getCommandLine() {
+        return new DefaultProvider<>(javaExecHandleBuilder::getCommandLine);
     }
 
     @Override

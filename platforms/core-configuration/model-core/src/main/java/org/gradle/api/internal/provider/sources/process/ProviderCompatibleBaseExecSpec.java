@@ -17,6 +17,7 @@
 package org.gradle.api.internal.provider.sources.process;
 
 import org.gradle.api.InvalidUserCodeException;
+import org.gradle.api.provider.Property;
 import org.gradle.process.BaseExecSpec;
 import org.gradle.process.ProcessForkOptions;
 import org.jspecify.annotations.Nullable;
@@ -41,7 +42,7 @@ abstract class ProviderCompatibleBaseExecSpec implements DelegatingBaseExecSpec 
     }
 
     @Override
-    public InputStream getStandardInput() {
+    public Property<InputStream> getStandardInput() {
         throw new InvalidUserCodeException("Standard streams cannot be configured for exec output provider");
     }
 
@@ -51,7 +52,7 @@ abstract class ProviderCompatibleBaseExecSpec implements DelegatingBaseExecSpec 
     }
 
     @Override
-    public OutputStream getStandardOutput() {
+    public Property<OutputStream> getStandardOutput() {
         throw new InvalidUserCodeException("Standard streams cannot be configured for exec output provider");
     }
 
@@ -61,7 +62,7 @@ abstract class ProviderCompatibleBaseExecSpec implements DelegatingBaseExecSpec 
     }
 
     @Override
-    public OutputStream getErrorOutput() {
+    public Property<OutputStream> getErrorOutput() {
         throw new InvalidUserCodeException("Standard streams cannot be configured for exec output provider");
     }
 
@@ -124,10 +125,10 @@ abstract class ProviderCompatibleBaseExecSpec implements DelegatingBaseExecSpec 
     }
 
     public void copyToParameters(ProcessOutputValueSource.Parameters parameters) {
-        parameters.getCommandLine().set(getCommandLine());
+        parameters.getCommandLine().set(getCommandLine().get());
         parameters.getFullEnvironment().set(fullEnvironment);
         parameters.getAdditionalEnvironmentVariables().set(additionalEnvVars.isEmpty() ? null : additionalEnvVars);
         parameters.getWorkingDirectory().set(workingDirectory);
-        parameters.getIgnoreExitValue().set(isIgnoreExitValue());
+        parameters.getIgnoreExitValue().set(getIgnoreExitValue().get());
     }
 }
