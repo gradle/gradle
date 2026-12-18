@@ -42,6 +42,7 @@ import java.lang.annotation.ElementType
 import java.lang.annotation.Retention
 import java.lang.annotation.RetentionPolicy
 import java.lang.annotation.Target
+import java.lang.reflect.InvocationTargetException
 import java.util.function.BiFunction
 
 import static AsmBackedClassGeneratorTest.Bean
@@ -577,6 +578,75 @@ class AsmBackedClassGeneratorDecoratedTest extends AbstractClassGeneratorSpec {
         doubleTester.value == 3.14d
         doubleTester.reference.is(reference)
     }
+
+    def "generated Object setter passes null to the validating typed setter of #type.simpleName"() {
+        given:
+        def bean = create(type)
+
+        when:
+        invokeObjectSetter(bean, null)
+
+        then:
+        def e = thrown(IllegalArgumentException)
+        e.message == "prop must not be null"
+
+        when:
+        bean.prop = null
+
+        then:
+        e = thrown(IllegalArgumentException)
+        e.message == "prop must not be null"
+
+        where:
+        type << [LazyPropertyWithValidatingSetterBean, LazyPropertyWithFinalValidatingSetterBean, LazyPropertyWithValidatingFluentSetterBean, LazyPropertyWithValidatingFluentSetterOverrideBean]
+    }
+
+    def "generated Object setter passes null to the typed setter that maps null"() {
+        given:
+        def bean = create(LazyPropertyWithNullMappingSetterBean)
+
+        when:
+        invokeObjectSetter(bean, null)
+
+        then:
+        bean.prop.get() == "<none>"
+    }
+
+    def "generated Object setter passes a non-null value to the property"() {
+        given:
+        def bean = create(LazyPropertyWithValidatingSetterBean)
+
+        when:
+        invokeObjectSetter(bean, TestUtil.providerFactory().provider { "value" })
+
+        then:
+        bean.prop.get() == "value"
+    }
+
+    def "generated Object setter clears the property on null when #description"() {
+        given:
+        def bean = create(type)
+        bean.prop.set(value)
+
+        when:
+        invokeObjectSetter(bean, null)
+
+        then:
+        !bean.prop.present
+
+        where:
+        description              | type                                | value
+        "the setter is primitive" | LazyPropertyWithPrimitiveSetterBean | 1
+        "there is no setter"      | LazyPropertyWithoutSetterBean       | "value"
+    }
+
+    private static void invokeObjectSetter(Object bean, Object value) {
+        try {
+            bean.getClass().getMethod("setProp", Object).invoke(bean, [value] as Object[])
+        } catch (InvocationTargetException e) {
+            throw e.cause
+        }
+    }
 }
 
 enum TestEnum {
@@ -937,4 +1007,66 @@ class HasDoubleConstructor {
         this.value = value
         this.reference = reference
     }
+}
+
+abstract class LazyPropertyWithValidatingSetterBean {
+    abstract Property<String> getProp()
+
+    void setProp(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("prop must not be null")
+        }
+        prop.set(value)
+    }
+}
+
+abstract class LazyPropertyWithFinalValidatingSetterBean {
+    abstract Property<String> getProp()
+
+    final void setProp(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("prop must not be null")
+        }
+        prop.set(value)
+    }
+}
+
+abstract class LazyPropertyWithValidatingFluentSetterBean {
+    abstract Property<String> getProp()
+
+    LazyPropertyWithValidatingFluentSetterBean setProp(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("prop must not be null")
+        }
+        prop.set(value)
+        return this
+    }
+}
+
+abstract class LazyPropertyWithValidatingFluentSetterOverrideBean extends LazyPropertyWithValidatingFluentSetterBean {
+    @Override
+    LazyPropertyWithValidatingFluentSetterOverrideBean setProp(String value) {
+        super.setProp(value)
+        return this
+    }
+}
+
+abstract class LazyPropertyWithNullMappingSetterBean {
+    abstract Property<String> getProp()
+
+    void setProp(String value) {
+        prop.set(value == null ? "<none>" : value)
+    }
+}
+
+abstract class LazyPropertyWithPrimitiveSetterBean {
+    abstract Property<Integer> getProp()
+
+    void setProp(int value) {
+        prop.set(value)
+    }
+}
+
+abstract class LazyPropertyWithoutSetterBean {
+    abstract Property<String> getProp()
 }

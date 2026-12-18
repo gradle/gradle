@@ -90,6 +90,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 import static groovy.lang.MetaProperty.getSetterName;
 import static org.gradle.model.internal.asm.AsmClassGeneratorUtils.getterSignature;
@@ -945,16 +946,50 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 return;
             }
 
+            Method typedSetter = findTypedSetterForNull(property);
+
             // GENERATE public void set<Name>(Object p) {
+            //    if (p == null) { this.set<Name>((<T>) null); return; } // only when the type declares one setter set<Name>(T)
             //    ((LazyGroovySupport)<getter>()).setFromAnyValue(p);
             // }
             addSetter(getSetterName(property.getName()), RETURN_VOID_FROM_OBJECT, methodVisitor -> new MethodVisitorScope(methodVisitor) {{
+                if (typedSetter != null) {
+                    // Groovy picks set<Name>(Object) for `x = null`, so null must still reach the setter's own null handling
+                    Label notNull = new Label();
+                    _ALOAD(1);
+                    _IFNONNULL(notNull);
+                    _ALOAD(0);
+                    _ACONST_NULL();
+                    _INVOKEVIRTUAL(generatedType, typedSetter.getName(), getMethodDescriptor(typedSetter));
+                    if (!typedSetter.getReturnType().equals(Void.TYPE)) {
+                        _POP();
+                    }
+                    _RETURN();
+                    visitLabel(notNull);
+                }
                 _ALOAD(0);
                 _INVOKEVIRTUAL(generatedType, getter.getName(), getMethodDescriptor(getType(getter.getReturnType())));
                 _CHECKCAST(LAZY_GROOVY_SUPPORT_TYPE);
                 _ALOAD(1);
                 _INVOKEINTERFACE(LAZY_GROOVY_SUPPORT_TYPE, "setFromAnyValue", ClassBuilderImpl.RETURN_VOID_FROM_OBJECT);
             }});
+        }
+
+        @Nullable
+        private Method findTypedSetterForNull(PropertyMetadata property) {
+            List<Method> candidates = property.getSetters().stream()
+                .filter(setter -> !Modifier.isAbstract(setter.getModifiers())
+                    && setter.getParameterCount() == 1
+                    && !setter.getParameterTypes()[0].isPrimitive()
+                    && !setter.getParameterTypes()[0].equals(Object.class))
+                .collect(Collectors.toList());
+            if (candidates.stream().map(setter -> setter.getParameterTypes()[0]).distinct().count() != 1) {
+                return null;
+            }
+            // A covariant override of a fluent setter is listed next to the overridden one
+            return candidates.stream()
+                .reduce((a, b) -> a.getDeclaringClass().isAssignableFrom(b.getDeclaringClass()) ? b : a)
+                .get();
         }
 
         /**
