@@ -61,6 +61,7 @@ abstract class CrossTaskIncrementalJavaCompilationIntegrationTest extends Abstra
                 classpath = layout.files()
             }
         """
+        expectChangingPropertyAtExecutionTimeDeprecation("property 'options' property 'compilerArgs'")
         succeeds "impl:${language.compileTaskName}"
 
         when:
@@ -70,6 +71,7 @@ abstract class CrossTaskIncrementalJavaCompilationIntegrationTest extends Abstra
         """
 
         then:
+        expectChangingPropertyAtExecutionTimeDeprecation("property 'options' property 'compilerArgs'")
         fails "impl:${language.compileTaskName}"
         result.hasErrorOutput("package a is not visible")
     }
@@ -249,6 +251,14 @@ abstract class CrossTaskIncrementalJavaCompilationIntegrationTest extends Abstra
         module | pkg
         "api"  | "a"
         "otherApi" | "a2"
+    }
+
+    protected void expectChangingPropertyAtExecutionTimeDeprecation(String property) {
+        def task = "task ':impl:${language.compileTaskName}'"
+        executer.expectDocumentedDeprecationWarning(
+            "Changing property value of $task $property at execution time. This behavior has been deprecated. " +
+                "Starting with Gradle 11, changing property value of $task $property at execution time will become an error."
+        )
     }
 }
 

@@ -54,12 +54,12 @@ class XdlGradlePluginSpec : FunSpec({
     context("encoding defaults") {
         // See `wireJavaProject` in `XdlGradlePlugin.kt` for the reason of the defaults.
         fun encodings(project: Project): Map<String, String?> = mapOf(
-            "compileJava" to (project.tasks.getByName("compileJava") as JavaCompile).options.encoding,
+            "compileJava" to (project.tasks.getByName("compileJava") as JavaCompile).options.encoding.orNull,
             "javadoc" to (project.tasks.getByName("javadoc") as Javadoc).options.encoding,
         )
 
         fun setEncodings(project: Project, encoding: String) {
-            project.tasks.withType(JavaCompile::class.java).configureEach { it.options.encoding = encoding }
+            project.tasks.withType(JavaCompile::class.java).configureEach { it.options.encoding.set(encoding) }
             project.tasks.withType(Javadoc::class.java).configureEach { it.options.encoding = encoding }
         }
 
