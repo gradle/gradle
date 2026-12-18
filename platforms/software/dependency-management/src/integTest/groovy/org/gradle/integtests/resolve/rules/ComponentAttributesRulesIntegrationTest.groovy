@@ -85,9 +85,9 @@ class ComponentAttributesRulesIntegrationTest extends AbstractModuleDependencyRe
             if (useIvy() && !isGradleMetadataPublished()) {
                 failure.assertHasCause("Configuration 'default' in org.test:module:1.0 does not match the consumer attributes")
             } else {
-                failure.assertHasCause("No matching variant of org.test:module:1.0 was found. The consumer was configured to find attribute 'quality' with value 'qa' but:")
+                failure.assertHasCause("No matching variant of org.test:module:1.0 was found. The consumer was configured to find quality=qa but:")
             }
-            failure.assertThatCause(containsNormalizedString("Incompatible because this component declares attribute 'quality' with value 'canary' and the consumer needed attribute 'quality' with value 'qa'"))
+            failure.assertThatCause(containsNormalizedString("Incompatible because this component declares quality=canary and the consumer needed quality=qa"))
         }
 
         where:
@@ -299,8 +299,8 @@ class ComponentAttributesRulesIntegrationTest extends AbstractModuleDependencyRe
             }
         } else {
             fails ':checkDeps'
-            failure.assertHasCause("No matching variant of org.test:module:1.0 was found. The consumer was configured to find attribute 'quality' with value 'qa' but:")
-            failure.assertThatCause(containsNormalizedString("Incompatible because this component declares attribute 'quality' with value 'canary' and the consumer needed attribute 'quality' with value 'qa'"))
+            failure.assertHasCause("No matching variant of org.test:module:1.0 was found. The consumer was configured to find quality=qa but:")
+            failure.assertThatCause(containsNormalizedString("Incompatible because this component declares quality=canary and the consumer needed quality=qa"))
         }
 
         where:

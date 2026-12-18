@@ -16,17 +16,16 @@
 
 package org.gradle.internal.component.resolution.failure.describer;
 
-import org.gradle.api.internal.attributes.AttributeDescriber;
-import org.gradle.api.internal.attributes.AttributeDescriberRegistry;
-import org.gradle.internal.component.model.AttributeDescriberSelector;
 import org.gradle.internal.component.resolution.failure.ResolutionCandidateAssessor.AssessedCandidate;
 import org.gradle.internal.component.resolution.failure.exception.ArtifactSelectionException;
 import org.gradle.internal.component.resolution.failure.type.AmbiguousArtifactsFailure;
 import org.gradle.internal.component.resolution.failure.type.AmbiguousVariantsFailure;
+import org.gradle.internal.logging.text.StyledTextOutput;
 import org.gradle.internal.logging.text.TreeFormatter;
 
-import javax.inject.Inject;
 import java.util.List;
+
+import static org.gradle.internal.exceptions.StyledException.style;
 
 /**
  * A {@link ResolutionFailureDescriber} that describes an {@link AmbiguousVariantsFailure}.
@@ -36,35 +35,25 @@ public abstract class AmbiguousArtifactsFailureDescriber extends AbstractResolut
     private static final String AMBIGUOUS_VARIANTS_PAGE = "artifact_resolution";
     private static final String AMBIGUOUS_VARIANTS_SECTION = "sec:artifact-selection";
 
-    private final AttributeDescriberRegistry attributeDescribers;
-
-    @Inject
-    public AmbiguousArtifactsFailureDescriber(
-        AttributeDescriberRegistry attributeDescribers
-    ) {
-        this.attributeDescribers = attributeDescribers;
-    }
-
     @Override
     public ArtifactSelectionException describeFailure(AmbiguousArtifactsFailure failure) {
-        AttributeDescriber describer = AttributeDescriberSelector.selectDescriber(failure.getRequestedAttributes(), attributeDescribers.getDescribers());
-        String message = buildFailureMsg(failure, describer);
+        String message = buildFailureMsg(failure);
         List<String> resolutions = buildResolutions(suggestSpecificDocumentation(AMBIGUOUS_VARIANTS_PREFIX, AMBIGUOUS_VARIANTS_PAGE, AMBIGUOUS_VARIANTS_SECTION), suggestReviewAlgorithm());
         return new ArtifactSelectionException(message, failure, resolutions);
     }
 
-    private String buildFailureMsg(AmbiguousArtifactsFailure failure, AttributeDescriber describer) {
+    private String buildFailureMsg(AmbiguousArtifactsFailure failure) {
         TreeFormatter formatter = new TreeFormatter();
         if (failure.getRequestedAttributes().isEmpty()) {
             formatter.node("More than one variant of " + failure.describeRequestTarget() + " matches the consumer attributes");
         } else {
-            formatter.node("The consumer was configured to find " + describer.describeAttributeSet(failure.getRequestedAttributes().asMap()) + ". However we cannot choose between the following variants of " + failure.describeRequestTarget());
+            formatter.node("The consumer was configured to find " + style(StyledTextOutput.Style.Header, formatAttributes(failure.getRequestedAttributes().asMap())) + ". However we cannot choose between the following variants of " + failure.describeRequestTarget());
         }
         formatter.startChildren();
         for (AssessedCandidate assessedCandidate : failure.getCandidates()) {
             String candidateName = assessedCandidate.getDisplayName();
             formatter.node(candidateName);
-            formatAttributeMatchesForAmbiguity(assessedCandidate, formatter, describer);
+            formatAttributeMatchesForAmbiguity(assessedCandidate, formatter);
         }
         formatter.endChildren();
         return formatter.toString();

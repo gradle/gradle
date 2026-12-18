@@ -547,17 +547,17 @@ class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResoluti
         fails 'show'
 
         then:
-        failure.assertHasCause("""The consumer was configured to find attribute 'usage' with value 'compile'. However we cannot choose between the following variants of project ':a':
-  - Configuration ':a:compile' variant 'var1' declares attribute 'usage' with value 'compile':
+        failure.assertHasCause("""The consumer was configured to find usage=compile. However we cannot choose between the following variants of project ':a':
+  - Configuration ':a:compile' variant 'var1' declares usage=compile:
       - Unmatched attributes:
-          - Provides artifactType 'jar' but the consumer didn't ask for it
-          - Provides buildType 'debug' but the consumer didn't ask for it
-          - Provides flavor 'one' but the consumer didn't ask for it
-  - Configuration ':a:compile' variant 'var2' declares attribute 'usage' with value 'compile':
+          - Provides artifactType=jar but the consumer didn't ask for it
+          - Provides buildType=debug but the consumer didn't ask for it
+          - Provides flavor=one but the consumer didn't ask for it
+  - Configuration ':a:compile' variant 'var2' declares usage=compile:
       - Unmatched attributes:
-          - Provides artifactType 'jar' but the consumer didn't ask for it
-          - Provides buildType 'debug' but the consumer didn't ask for it
-          - Provides flavor 'two' but the consumer didn't ask for it""")
+          - Provides artifactType=jar but the consumer didn't ask for it
+          - Provides buildType=debug but the consumer didn't ask for it
+          - Provides flavor=two but the consumer didn't ask for it""")
 
         where:
         expression                                                    | _
@@ -866,12 +866,12 @@ class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResoluti
 
         then:
         failure.assertHasCause("Could not resolve all artifacts for configuration ':compile'.")
-        failure.assertHasCause("""No matching variant of project ':a' was found. The consumer was configured to find attribute 'volume' with value '11' but:
+        failure.assertHasCause("""No matching variant of project ':a' was found. The consumer was configured to find volume=11 but:
   - Variant 'compile':
-      - Incompatible because this component declares attribute 'volume' with value '8' and the consumer needed attribute 'volume' with value '11'""")
-        failure.assertHasCause("""No matching variant of project ':b' was found. The consumer was configured to find attribute 'volume' with value '11' but:
+      - Incompatible because this component declares volume=8 and the consumer needed volume=11""")
+        failure.assertHasCause("""No matching variant of project ':b' was found. The consumer was configured to find volume=11 but:
   - Variant 'compile':
-      - Incompatible because this component declares attribute 'volume' with value '9' and the consumer needed attribute 'volume' with value '11'""")
+      - Incompatible because this component declares volume=9 and the consumer needed volume=11""")
 
         where:
         expression                                                    | _
@@ -1097,7 +1097,7 @@ class ResolvedArtifactsApiIntegrationTest extends AbstractHttpDependencyResoluti
 Searched in the following locations:
     ${m1.artifact.uri}""")
         outputContains("failure 5: Could not download broken-artifact-1.0.jar (org:broken-artifact:1.0)")
-        outputContains("""failure 6: The consumer was configured to find attribute 'usage' with value 'compile'. However we cannot choose between the following variants of project ':a':
+        outputContains("""failure 6: The consumer was configured to find usage=compile. However we cannot choose between the following variants of project ':a':
   - Configuration ':a:default' variant 'v1':
       - Unmatched attribute:
           - Doesn't say anything about usage (required 'compile')

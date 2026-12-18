@@ -252,8 +252,8 @@ class MavenDynamicVersionStatusAttributeIntegrationTest extends AbstractDependen
         fails 'checkDeps'
 
         then:
-        failure.assertHasCause("No matching variant of com.example:releaseHead:$version was found. The consumer was configured to find a component, with a $status status but:")
-        failure.assertThatCause(containsNormalizedString("Incompatible because this component declares a component, with a ${statusOf(version)} status and the consumer needed a component, with a $status status"))
+        failure.assertHasCause("No matching variant of com.example:releaseHead:$version was found. The consumer was configured to find org.gradle.status=$status but:")
+        failure.assertThatCause(containsNormalizedString("Incompatible because this component declares org.gradle.status=${statusOf(version)} and the consumer needed org.gradle.status=$status"))
 
         where:
         status        | version

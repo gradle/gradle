@@ -85,6 +85,34 @@ Gradle provides [rich APIs](userguide/getting_started_dev.html) for build engine
 ### Dependency management enhancements
 Gradle provides a flexible [dependency management](userguide/getting_started_dep_man.html) engine for declaring, resolving, and verifying the dependencies your build needs.
 
+#### Variant selection errors show attribute names and values
+
+When Gradle cannot select a [variant](userguide/variant_aware_resolution.html) or an artifact, the error message lists the attributes involved.
+Previously, Gradle paraphrased JVM attributes, which hid the attribute names needed to fix the build:
+
+```text
+> Configuration 'apiElements' in project ':lib' does not match the consumer attributes
+  Configuration 'apiElements' declares a library, compatible with Java 21, packaged as a jar, and its dependencies declared externally:
+    - Incompatible because this component declares a component for use during compile-time and the consumer needed a component for use during runtime
+    - Other compatible attribute:
+        - Doesn't say anything about its target Java environment (preferred optimized for standard JVMs)
+```
+
+Gradle now names each attribute and shows its value, listing them as `name=value` pairs sorted by name:
+
+```text
+> Configuration 'apiElements' in project ':lib' does not match the consumer attributes
+  Configuration 'apiElements' declares org.gradle.category=library, org.gradle.dependency.bundling=external, org.gradle.jvm.version=21, org.gradle.libraryelements=jar:
+    - Incompatible because this component declares org.gradle.usage=java-api and the consumer needed org.gradle.usage=java-runtime
+    - Other compatible attribute:
+        - Doesn't say anything about org.gradle.jvm.environment (required 'standard-jvm')
+```
+
+These are the names and values to use when you declare attributes on a configuration, and the same ones shown by the [`outgoingVariants`](userguide/variant_aware_resolution.html#outgoing_variants_report) and [`resolvableConfigurations`](userguide/variant_aware_resolution.html#sec:resolvable_configurations_report) reports.
+The structure of the messages does not change.
+
+See the [Failure condition](userguide/variant_aware_resolution.html#sec:step_6_failure_condition) section in the Gradle User Manual for more details.
+
 ### Platform and toolchain management
 Gradle provides comprehensive support for [JVM languages](userguide/building_java_projects.html), featuring automated [Toolchains](userguide/toolchains.html) for seamless JDK management.
 

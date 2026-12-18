@@ -114,7 +114,7 @@ class GraphVariantSelectorTest extends Specification {
         def e = thrown(VariantSelectionByNameException)
         e.message == toPlatformLineSeparators("""Configuration 'default' in [target] does not match the consumer attributes
 Configuration 'default':
-  - Incompatible because this component declares attribute 'key' with value 'nothing' and the consumer needed attribute 'key' with value 'other'""")
+  - Incompatible because this component declares key=nothing and the consumer needed key=other""")
     }
 
     def "revalidates variant selected by configuration name if it has attributes"() {
@@ -137,7 +137,7 @@ Configuration 'default':
         def e = thrown(VariantSelectionByNameException)
         e.message == toPlatformLineSeparators("""Configuration 'bar' in [target] does not match the consumer attributes
 Configuration 'bar':
-  - Incompatible because this component declares attribute 'key' with value 'something else' and the consumer needed attribute 'key' with value 'something'""")
+  - Incompatible because this component declares key=something else and the consumer needed key=something""")
     }
 
     @Unroll("selects variant '#expected' from target component with Java proximity matching strategy (#scenario)")
@@ -166,7 +166,7 @@ Configuration 'bar':
             if (expected == null) {
                 def distinguisher = queryAttributes.containsKey('flavor') ? 'extra' : 'flavor'
                 def distinguishingValues = distinguisher == 'flavor' ? "\n  - Value: 'paid' selects variant: 'bar'\n  - Value: 'free' selects variant: 'foo'" : "\n  - Value: 'bar' selects variant: 'bar'\n  - Value: 'foo' selects variant: 'foo'"
-                def expectedMsg = "The consumer was configured to find ${queryAttributes.flavor?"attribute 'flavor' with value '$queryAttributes.flavor', ":""}attribute 'platform' with value '${queryAttributes.platform}'. There are several available matching variants of [target]\nThe only attribute distinguishing these variants is '$distinguisher'. Add this attribute to the consumer's configuration to resolve the ambiguity:${distinguishingValues}"
+                def expectedMsg = "The consumer was configured to find ${queryAttributes.flavor?"flavor=$queryAttributes.flavor, ":""}platform=${queryAttributes.platform}. There are several available matching variants of [target]\nThe only attribute distinguishing these variants is '$distinguisher'. Add this attribute to the consumer's configuration to resolve the ambiguity:${distinguishingValues}"
                 assert e.message.startsWith(toPlatformLineSeparators(expectedMsg))
             } else {
                 throw e
@@ -219,7 +219,7 @@ Configuration 'bar':
             if (expected == null) {
                 def distinguisher = queryAttributes.containsKey('flavor') ? 'extra' : 'flavor'
                 def distinguishingValues = distinguisher == 'flavor' ? "\n  - Value: 'paid' selects variant: 'bar'\n  - Value: 'free' selects variant: 'foo'" : "\n  - Value: 'bar' selects variant: 'bar'\n  - Value: 'foo' selects variant: 'foo'"
-                def expectedMsg = "The consumer was configured to find ${queryAttributes.flavor?"attribute 'flavor' with value '${queryAttributes.flavor}', ":""}attribute 'platform' with value '${queryAttributes.platform}'. There are several available matching variants of [target]\nThe only attribute distinguishing these variants is '$distinguisher'. Add this attribute to the consumer's configuration to resolve the ambiguity:${distinguishingValues}"
+                def expectedMsg = "The consumer was configured to find ${queryAttributes.flavor?"flavor=${queryAttributes.flavor}, ":""}platform=${queryAttributes.platform}. There are several available matching variants of [target]\nThe only attribute distinguishing these variants is '$distinguisher'. Add this attribute to the consumer's configuration to resolve the ambiguity:${distinguishingValues}"
                 assert e.message.startsWith(toPlatformLineSeparators(expectedMsg))
             } else {
                 throw e

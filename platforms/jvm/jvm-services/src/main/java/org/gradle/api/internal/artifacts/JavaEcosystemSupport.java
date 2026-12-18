@@ -32,7 +32,6 @@ import org.gradle.api.attributes.MultipleCandidatesDetails;
 import org.gradle.api.attributes.Usage;
 import org.gradle.api.attributes.java.TargetJvmEnvironment;
 import org.gradle.api.attributes.java.TargetJvmVersion;
-import org.gradle.api.internal.attributes.AttributeDescriberRegistry;
 import org.gradle.api.model.ObjectFactory;
 
 import javax.inject.Inject;
@@ -91,7 +90,6 @@ public abstract class JavaEcosystemSupport {
      */
     public static void configureServices(
         AttributesSchema attributesSchema,
-        AttributeDescriberRegistry attributeDescribers,
         ObjectFactory objectFactory
     ) {
         configureUsage(attributesSchema, objectFactory);
@@ -99,7 +97,6 @@ public abstract class JavaEcosystemSupport {
         configureBundling(attributesSchema);
         configureTargetPlatform(attributesSchema);
         configureTargetEnvironment(attributesSchema);
-        configureConsumerDescriptors(attributeDescribers);
         attributesSchema.attributeDisambiguationPrecedence(
                 Category.CATEGORY_ATTRIBUTE,
                 Usage.USAGE_ATTRIBUTE,
@@ -108,10 +105,6 @@ public abstract class JavaEcosystemSupport {
                 Bundling.BUNDLING_ATTRIBUTE,
                 TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE
         );
-    }
-
-    private static void configureConsumerDescriptors(AttributeDescriberRegistry describers) {
-        describers.addDescriber(new JavaEcosystemAttributesDescriber());
     }
 
     private static void configureTargetPlatform(AttributesSchema attributesSchema) {

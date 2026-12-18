@@ -281,7 +281,7 @@ class MultipleVariantSelectionIntegrationTest extends AbstractModuleDependencyRe
         if (incompatibleVariants) {
             failure.assertHasCause("""No variants of org:test:1.0 match the consumer attributes:
   - org:test:1.0 variant runtime:
-      - Incompatible because this component declares attribute 'custom' with value 'c2' and the consumer needed attribute 'custom' with value 'c1'""")
+      - Incompatible because this component declares custom=c2 and the consumer needed custom=c1""")
         } else {
             String status = defaultStatus()
             resolve.expectGraph {
