@@ -154,6 +154,7 @@ import org.gradle.initialization.SettingsProcessor;
 import org.gradle.initialization.TaskExecutionPreparer;
 import org.gradle.initialization.buildsrc.BuildSourceBuilder;
 import org.gradle.initialization.buildsrc.BuildSrcBuildListenerFactory;
+import org.gradle.initialization.buildsrc.BuildSrcConfiguringBuildLoader;
 import org.gradle.initialization.buildsrc.BuildSrcProjectConfigurationAction;
 import org.gradle.initialization.internal.settings.StartParameterMutationReportingSettingsProcessor;
 import org.gradle.initialization.layout.BuildLayout;
@@ -448,12 +449,20 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
     protected BuildLoader createBuildLoader(
         GradlePropertiesController gradlePropertiesController,
         BuildOperationRunner buildOperationRunner,
-        BuildOperationProgressEventEmitter emitter
+        BuildOperationProgressEventEmitter emitter,
+        BuildState currentBuild,
+        BuildStateRegistry buildRegistry,
+        CachingServiceLocator cachingServiceLocator
     ) {
         return new NotifyingBuildLoader(
-            new ProjectPropertySettingBuildLoader(
-                gradlePropertiesController,
-                new InstantiatingBuildLoader()
+            new BuildSrcConfiguringBuildLoader(
+                new ProjectPropertySettingBuildLoader(
+                    gradlePropertiesController,
+                    new InstantiatingBuildLoader()
+                ),
+                currentBuild,
+                buildRegistry,
+                PluginsProjectConfigureActions.of(BuildSrcProjectConfigurationAction.class, cachingServiceLocator)
             ),
             buildOperationRunner,
             emitter
@@ -496,7 +505,6 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
     protected BuildSourceBuilder createBuildSourceBuilder(
         BuildState currentBuild,
         BuildOperationRunner buildOperationRunner,
-        CachingServiceLocator cachingServiceLocator,
         BuildStateRegistry buildRegistry,
         PublicBuildPath publicBuildPath,
         ScriptClassPathResolver scriptClassPathResolver,
@@ -505,11 +513,7 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
         return new BuildSourceBuilder(
             currentBuild,
             buildOperationRunner,
-            new BuildSrcBuildListenerFactory(
-                PluginsProjectConfigureActions.of(
-                    BuildSrcProjectConfigurationAction.class,
-                    cachingServiceLocator),
-                scriptClassPathResolver),
+            new BuildSrcBuildListenerFactory(scriptClassPathResolver),
             buildRegistry,
             publicBuildPath,
             buildQueue);

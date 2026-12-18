@@ -16,12 +16,10 @@
 
 package org.gradle.initialization.buildsrc;
 
-import org.gradle.api.Action;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.internal.GradleInternal;
 import org.gradle.api.internal.initialization.ScriptClassPathResolutionContext;
 import org.gradle.api.internal.initialization.ScriptClassPathResolver;
-import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.project.ProjectState;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.api.invocation.Gradle;
@@ -36,16 +34,14 @@ import java.util.Collections;
 
 @ServiceScope(Scope.Build.class)
 public class BuildSrcBuildListenerFactory {
-    private final Action<ProjectInternal> buildSrcRootProjectConfiguration;
-    private ScriptClassPathResolver resolver;
+    private final ScriptClassPathResolver resolver;
 
-    public BuildSrcBuildListenerFactory(Action<ProjectInternal> buildSrcRootProjectConfiguration, ScriptClassPathResolver resolver) {
-        this.buildSrcRootProjectConfiguration = buildSrcRootProjectConfiguration;
+    public BuildSrcBuildListenerFactory(ScriptClassPathResolver resolver) {
         this.resolver = resolver;
     }
 
     Listener create() {
-        return new Listener(buildSrcRootProjectConfiguration, resolver);
+        return new Listener(resolver);
     }
 
     /**
@@ -57,26 +53,25 @@ public class BuildSrcBuildListenerFactory {
         private Configuration classpathConfiguration;
         private ProjectState rootProjectState;
         private ScriptClassPathResolutionContext resolutionContext;
-        private final Action<ProjectInternal> rootProjectConfiguration;
         private final ScriptClassPathResolver resolver;
 
-        private Listener(Action<ProjectInternal> rootProjectConfiguration, ScriptClassPathResolver resolver) {
-            this.rootProjectConfiguration = rootProjectConfiguration;
+        private Listener(ScriptClassPathResolver resolver) {
             this.resolver = resolver;
         }
 
         @Override
         public void projectsLoaded(Gradle gradle) {
-            GradleInternal gradleInternal = (GradleInternal) gradle;
-            // Run only those tasks scheduled by this selector and not the default tasks
-            gradleInternal.getStartParameter().setTaskRequests(Collections.emptyList());
-            rootProjectState = gradleInternal.getOwner().getRootProject();
-            rootProjectState.applyToMutableState(rootProjectConfiguration::execute);
+            setUp((GradleInternal) gradle);
         }
 
         @SuppressWarnings("deprecation")
         @Override
         public void applyTasksTo(Context context, ExecutionPlan plan) {
+            if (rootProjectState == null) {
+                // The projects of buildSrc were loaded before this listener was added, for example because
+                // a Tooling API client requested a model for a buildSrc project before anything from the root build.
+                setUp(context.getGradle());
+            }
             rootProjectState.applyToMutableState(rootProject -> {
                 resolutionContext = resolver.prepareDependencyHandler(rootProject.getDependencies());
                 classpathConfiguration = rootProject.getConfigurations().resolvableDependencyScopeLocked("buildScriptClasspath");
@@ -85,6 +80,12 @@ public class BuildSrcBuildListenerFactory {
                 TaskDependencyContainer configurationTaskDependencies = (TaskDependencyContainer) classpathConfiguration;
                 plan.addEntryWork(configurationTaskDependencies);
             });
+        }
+
+        private void setUp(GradleInternal gradle) {
+            // Run only those tasks scheduled by this selector and not the default tasks
+            gradle.getStartParameter().setTaskRequests(Collections.emptyList());
+            rootProjectState = gradle.getOwner().getRootProject();
         }
 
         public ClassPath getRuntimeClasspath() {
