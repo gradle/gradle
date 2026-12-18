@@ -30,10 +30,10 @@ dependencies {
 
     // `JavaNames`, the Java names that the generator computes.
     implementation(libs.xdlConventions)
-    implementation(libs.xdlData)
+    api(libs.xdlData)
     // The composition of defaults, with which the task checks the defaults and the presets of each plugin descriptor.
     implementation(libs.xdlDefaults)
-    implementation(libs.xdlEval)
+    api(libs.xdlEval)
     implementation(libs.xdlSchema)
     implementation(libs.xdlText)
 

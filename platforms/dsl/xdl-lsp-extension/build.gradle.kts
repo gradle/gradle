@@ -40,7 +40,7 @@ dependencies {
     // The `ClassRef` of the model, which `ClassRefSlotsAdapter` answers with.
     implementation(libs.xdlEditorModel)
     // `SchemaRegistry` with its scopes, and the resolved property and type that a completion position holds.
-    implementation(libs.xdlEval)
+    api(libs.xdlEval)
     // The syntax tree of a schema, in which `ClassRefs` reads the type that a property is declared with.
     implementation(libs.xdlSchema)
 

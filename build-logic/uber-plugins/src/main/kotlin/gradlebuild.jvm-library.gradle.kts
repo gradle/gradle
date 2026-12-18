@@ -57,6 +57,8 @@ configure<DependencyAnalysisSubExtension> {
 
         onDuplicateClassWarnings {
             severity("fail")
+            // Split packages across modules are intended
+            excludeRegex(".*/package-info")
         }
 
         ignoreSourceSet("crossVersionTest", "integTest", "jmh", "testFixtures")
