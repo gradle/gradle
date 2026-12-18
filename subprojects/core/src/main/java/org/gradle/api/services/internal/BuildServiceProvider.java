@@ -30,9 +30,12 @@ import org.gradle.internal.DisplayName;
 import org.gradle.internal.service.ServiceLookup;
 import org.gradle.internal.service.scopes.EventScope;
 import org.gradle.internal.service.scopes.Scope;
+import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.internal.service.scopes.StatefulListener;
 import org.gradle.internal.state.Managed;
+import org.gradle.util.Path;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import static org.gradle.internal.Cast.uncheckedCast;
 
@@ -60,6 +63,20 @@ public abstract class BuildServiceProvider<T extends BuildService<P>, P extends 
         };
 
         void beforeGet(BuildServiceProvider<?, ?> provider);
+    }
+
+    /**
+     * Decides whether a {@code get()} of a service returns the instance of a project instead of the shared instance.
+     */
+    @ServiceScope(Scope.BuildTree.class)
+    public interface ProjectInstances {
+        ProjectInstances NONE = provider -> null;
+
+        /**
+         * The project whose own instance this {@code get()} returns, or null for the shared instance.
+         */
+        @Nullable
+        Path ownerOf(BuildServiceProvider<?, ?> provider);
     }
 
     @Override

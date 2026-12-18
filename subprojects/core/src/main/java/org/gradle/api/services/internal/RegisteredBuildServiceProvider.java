@@ -29,10 +29,15 @@ import org.gradle.internal.isolated.IsolationScheme;
 import org.gradle.internal.isolation.IsolatableFactory;
 import org.gradle.internal.service.ServiceLookup;
 import org.gradle.internal.service.ServiceRegistry;
+import org.gradle.util.Path;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 // TODO:configuration-cache - complain when used at configuration time, except when opted in to this
@@ -45,11 +50,14 @@ public class RegisteredBuildServiceProvider<T extends BuildService<P>, P extends
     private final InstantiationScheme instantiationScheme;
     private final IsolatableFactory isolatableFactory;
     private final Listener listener;
+    private final ProjectInstances projectInstances;
 
     private final Object instanceLock = new Object();
     @GuardedBy("instanceLock")
     @Nullable
     private Try<T> instance;
+    @GuardedBy("instanceLock")
+    private final Map<Path, Try<T>> instanceByProject = new HashMap<>();
     /**
      * Use {@link #getStopActions()} to get the list instead of reading the field directly.
      */
@@ -67,6 +75,7 @@ public class RegisteredBuildServiceProvider<T extends BuildService<P>, P extends
         IsolatableFactory isolatableFactory,
         ServiceRegistry internalServices,
         Listener listener,
+        ProjectInstances projectInstances,
         @Nullable Integer maxUsages
     ) {
         this.serviceDetails = new BuildServiceDetails<>(buildIdentity, name, implementationType, parameters, maxUsages);
@@ -75,6 +84,7 @@ public class RegisteredBuildServiceProvider<T extends BuildService<P>, P extends
         this.instantiationScheme = instantiationScheme;
         this.isolatableFactory = isolatableFactory;
         this.listener = listener;
+        this.projectInstances = projectInstances;
     }
 
     @Override
@@ -139,7 +149,11 @@ public class RegisteredBuildServiceProvider<T extends BuildService<P>, P extends
 
     private T getInstance() {
         listener.beforeGet(this);
+        Path project = projectInstances.ownerOf(this);
         synchronized (instanceLock) {
+            if (project != null) {
+                return instanceByProject.computeIfAbsent(project, p -> instantiate()).get();
+            }
             if (instance == null) {
                 instance = instantiate();
             }
@@ -196,24 +210,38 @@ public class RegisteredBuildServiceProvider<T extends BuildService<P>, P extends
         synchronized (instanceLock) {
             try {
                 if (instance != null) {
-                    instance.ifSuccessful(t -> {
-                        if (t instanceof AutoCloseable) {
-                            closeRunner.accept(() -> {
-                                try {
-                                    ((AutoCloseable) t).close();
-                                } catch (Exception e) {
-                                    ServiceLifecycleException failure = new ServiceLifecycleException("Failed to stop service '" + getName() + "'.", e);
-                                    stopResult.getFailures().forEach(failure::addSuppressed);
-                                    throw failure;
-                                }
-                            });
-                        }
-                    });
+                    instance.ifSuccessful(t -> close(t, closeRunner, stopResult.getFailures()));
                 }
                 stopResult.rethrow();
             } finally {
                 instance = null;
             }
+        }
+    }
+
+    /**
+     * Stops the instances of projects. The shared instance stays.
+     */
+    void stopProjectInstances(Consumer<Runnable> closeRunner) {
+        List<Try<T>> instances;
+        synchronized (instanceLock) {
+            instances = new ArrayList<>(instanceByProject.values());
+            instanceByProject.clear();
+        }
+        ExecutionResult.forEach(instances, i -> i.ifSuccessful(t -> close(t, closeRunner, Collections.emptyList()))).rethrow();
+    }
+
+    private void close(T service, Consumer<Runnable> closeRunner, List<Throwable> suppressed) {
+        if (service instanceof AutoCloseable) {
+            closeRunner.accept(() -> {
+                try {
+                    ((AutoCloseable) service).close();
+                } catch (Exception e) {
+                    ServiceLifecycleException failure = new ServiceLifecycleException("Failed to stop service '" + getName() + "'.", e);
+                    suppressed.forEach(failure::addSuppressed);
+                    throw failure;
+                }
+            });
         }
     }
 

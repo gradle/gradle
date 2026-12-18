@@ -64,6 +64,7 @@ class DefaultBuildServicesRegistryTest extends Specification {
         Stub(IsolatedProjectsProblemsListener)
     )
     def buildModelParameters = Stub(BuildModelParameters)
+    Path projectOwner = null
     def services = TestUtil.createTestServices { registrations ->
         registrations.addProvider(new ServiceRegistrationProvider() {
             @Provides
@@ -77,6 +78,7 @@ class DefaultBuildServicesRegistryTest extends Specification {
                     isolatableFactory,
                     leaseRegistry,
                     BuildServiceProvider.Listener.EMPTY,
+                    { projectOwner } as BuildServiceProvider.ProjectInstances,
                     ipProblemsReporter,
                     buildModelParameters,
                     new TestBuildOperationRunner()
@@ -318,6 +320,38 @@ class DefaultBuildServicesRegistryTest extends Specification {
 
         then:
         ServiceImpl.instances == [notStoppable]
+    }
+
+    def "gives a project its own instance and stops it when services are discarded, also for a kept service"() {
+        given:
+        def provider = registerService("service", StoppableServiceImpl)
+        provider.keepAlive()
+
+        when:
+        projectOwner = Path.path(":a")
+        def a = provider.get()
+        def a2 = provider.get()
+        projectOwner = Path.path(":b")
+        def b = provider.get()
+        projectOwner = null
+        def shared = provider.get()
+
+        then:
+        a.is(a2)
+        ServiceImpl.instances == [a, b, shared]
+
+        when:
+        (registry as DefaultBuildServicesRegistry).discardAll()
+
+        then:
+        ServiceImpl.instances == [shared]
+        provider.get().is(shared)
+
+        when:
+        buildFinished()
+
+        then:
+        ServiceImpl.instances.empty
     }
 
     def "does not attempt to stop an unused service at the end of build"() {

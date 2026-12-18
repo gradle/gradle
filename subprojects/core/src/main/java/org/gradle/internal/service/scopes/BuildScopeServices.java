@@ -699,6 +699,7 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
         IsolatableFactory isolatableFactory,
         SharedResourceLeaseRegistry sharedResourceLeaseRegistry,
         FeatureFlags featureFlags,
+        BuildServiceProvider.ProjectInstances projectInstances,
         IsolatedProjectsProblemsReporter ipProblems,
         BuildModelParameters buildModelParameters,
         BuildOperationRunner buildOperationRunner
@@ -718,6 +719,7 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
             isolatableFactory,
             sharedResourceLeaseRegistry,
             buildServiceProviderListener(featureFlags, services, listenerManager),
+            projectInstances,
             ipProblems,
             buildModelParameters,
             buildOperationRunner

@@ -69,6 +69,14 @@ class ConfigurationCacheStartParameter internal constructor(
             !modelParameters.isModelBuilding
 
     /**
+     * Prototype aid for measurements with incremental configuration: every build service that is not Gradle's own gives each project
+     * its own instance while the project is configured, as if it were marked with
+     * [org.gradle.api.services.internal.ProjectScopedWhileConfiguring].
+     */
+    val isEveryBuildServiceProjectScoped: Boolean =
+        internalOptions.getStringOrNull("org.gradle.internal.isolated-projects.incremental-configuration.project-scoped-services") == "all"
+
+    /**
      * Prototype aid for incremental configuration: a file to write one line per written fingerprint entry to.
      */
     val fingerprintDumpFile: File? =

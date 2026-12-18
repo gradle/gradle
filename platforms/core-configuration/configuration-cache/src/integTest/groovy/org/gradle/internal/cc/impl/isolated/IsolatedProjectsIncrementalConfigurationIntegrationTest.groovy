@@ -32,6 +32,8 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
     static final String FAIL_BEFORE_COMMIT = "org.gradle.internal.isolated-projects.incremental-configuration.fail-before-commit"
     static final List<String> COMPARED_GRAPH_PARTS = ["tasks", "edges", "entries", "entryOrdinals", "finalizers", "ordinalNodes", "order"]
     static final String CHECK_RELINK = "-Dorg.gradle.internal.isolated-projects.incremental-configuration.check-relink=true"
+    static final String SEQUENTIAL = "-Dorg.gradle.internal.isolated-projects.parallel=false"
+    static final String ALL_PROJECT_SCOPED = "-Dorg.gradle.internal.isolated-projects.incremental-configuration.project-scoped-services=all"
 
     def setup() {
         // The tests use small builds, where most changes make more than half of the projects invalid
@@ -4911,6 +4913,405 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         then:
         outLines() == ["OUT a one", "OUT b one"]
         obtainedCount() == 2
+    }
+
+    def "a project-scoped build service gives each project its own instance while it configures"() {
+        projectScopedServices()
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            def exchange = gradle.sharedServices.registerIfAbsent('exchange', Exchange) {}
+            exchange.get().values['v'] = 'a 1'
+            tasks.register('t') { doLast { println('OUT a') } }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            def exchange = gradle.sharedServices.registerIfAbsent('exchange', Exchange) {}
+            def seen = exchange.get().values['v'] ?: 'none'
+            tasks.register('t') { doLast { println('OUT b ' + seen) } }
+        """
+
+        when:
+        runIncremental(SEQUENTIAL, "t")
+
+        then:
+        configured(":", ":a", ":b")
+        outLines() == ["OUT a", "OUT b none"]
+        sharedStateDump() == []
+        sharedStateUses() == [
+            "sharedStateUse\t:a\tbuild service 'exchange' (project instance)",
+            "sharedStateUse\t:b\tbuild service 'exchange' (project instance)",
+        ]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("a 1", "a 2")
+        runIncremental(SEQUENTIAL, "t")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        outLines() == ["OUT a", "OUT b none"]
+        sharedStateDump() == []
+        assertSameTasksAsRecreated(SEQUENTIAL, "t")
+        outLines() == ["OUT a", "OUT b none"]
+    }
+
+    def "a task configuration action gets the instance of its project of a project-scoped build service"() {
+        projectScopedServices()
+        buildFile "a/build.gradle", """
+            def exchange = gradle.sharedServices.registerIfAbsent('exchange', Exchange) {}
+            exchange.get().values['v'] = 'one'
+            tasks.register('t') { doLast { println('OUT a') } }
+        """
+        buildFile "b/build.gradle", """
+            def exchange = gradle.sharedServices.registerIfAbsent('exchange', Exchange) {}
+            exchange.get().values['own'] = 'b'
+            tasks.register('t') {
+                def values = exchange.get().values
+                def seen = values['own'] + ' ' + values['v']
+                doLast { println('OUT b ' + seen) }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        outLines() == ["OUT a", "OUT b b null"]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'one'", "'two'")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        outLines() == ["OUT a", "OUT b b null"]
+        assertSameTasksAsRecreated("t")
+        outLines() == ["OUT a", "OUT b b null"]
+    }
+
+    def "a project-scoped build service used in task dependency providers is shared, and an update falls back"() {
+        projectScopedServices()
+        buildFile "a/build.gradle", """
+            def exchange = gradle.sharedServices.registerIfAbsent('exchange', Exchange) {}
+            def dependencies = provider { exchange.get().values['v'] = 'one'; [] }
+            tasks.register('t') {
+                dependsOn(dependencies)
+                doLast { println('OUT a') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            def exchange = gradle.sharedServices.registerIfAbsent('exchange', Exchange) {}
+            def seen = [v: null]
+            def dependencies = provider { seen.v = exchange.get().values['v']; [] }
+            tasks.register('t') {
+                dependsOn(dependencies)
+                doLast { println('OUT b ' + seen.v) }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        outLines() == ["OUT a", "OUT b one"]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'one'", "'two'")
+        runIncremental("t")
+        def updated = outLines()
+
+        then:
+        notPossible("build service 'exchange' is used by code that does not belong to a project")
+        updated == ["OUT a", "OUT b two"]
+        assertSameTasksAsRecreated("t")
+        outLines() == updated
+    }
+
+    def "a project-scoped build service that reads a file outside the projects configures all projects when the file changes"() {
+        projectScopedServices()
+        ["a", "b"].each { name ->
+            buildFile "${name}/build.gradle", """
+                println("configuring :${name}")
+                def lookup = gradle.sharedServices.registerIfAbsent('lookup', Lookup) {
+                    parameters.input = isolated.rootProject.projectDirectory.file('lookup.txt')
+                }
+                def value = lookup.get().content
+                tasks.register('t') { doLast { println('OUT ${name} ' + value) } }
+            """
+        }
+        file("lookup.txt").text = "one"
+
+        when:
+        runIncremental("t")
+
+        then:
+        outLines() == ["OUT a one", "OUT b one"]
+
+        when:
+        file("a/build.gradle") << "\n// edited\n"
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        outLines() == ["OUT a one", "OUT b one"]
+
+        when:
+        file("lookup.txt").text = "two"
+        runIncremental("t")
+
+        then: "a file outside the directory of a project is an input of the build, so all projects run"
+        outputDoesNotContain("Incremental configuration: reused")
+        configured(":", ":a", ":b")
+        outLines() == ["OUT a two", "OUT b two"]
+        assertSameTasksAsRecreated("t")
+    }
+
+    def "tasks share one instance of a project-scoped build service at execution time"() {
+        projectScopedServices()
+        ["a", "b"].each { name ->
+            buildFile "${name}/build.gradle", """
+                println("configuring :${name}")
+                def ident = gradle.sharedServices.registerIfAbsent('ident', Ident) {}
+                def configured = System.identityHashCode(ident.get())
+                tasks.register('t') {
+                    usesService(ident)
+                    doLast { println('ID ${name} ' + configured + ' ' + System.identityHashCode(ident.get())) }
+                }
+            """
+        }
+
+        when:
+        runIncremental("t")
+
+        then:
+        isSharedAtExecutionOnly()
+
+        when:
+        file("a/build.gradle") << "\n// edited\n"
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        isSharedAtExecutionOnly()
+
+        when:
+        runIncremental("t")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        isSharedAtExecutionOnly()
+    }
+
+    def "closes each instance of a project-scoped build service once before the first task runs"() {
+        projectScopedServices()
+        def log = testDirectory.parentFile.file("${testDirectory.name}-closing.log")
+        ["a", "b"].each { name ->
+            buildFile "${name}/build.gradle", """
+                println("configuring :${name}")
+                def closing = gradle.sharedServices.registerIfAbsent('closing', Closing) {
+                    parameters.log = '${log.absolutePath}'
+                }
+                closing.get()
+                def logFile = new File('${log.absolutePath}')
+                tasks.register('t') { doLast { logFile << 'task ${name}\\n' } }
+            """
+        }
+
+        when:
+        runIncremental("t")
+
+        then:
+        closedOnceBeforeTasks(log, 2)
+
+        when:
+        log.delete()
+        file("a/build.gradle") << "\n// edited\n"
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        closedOnceBeforeTasks(log, 1)
+    }
+
+    def "every build service gives each project its own instance with the debug option"() {
+        holderService()
+        buildFile "a/build.gradle", """
+            println("configuring :a")
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            holder.get().values['v'] = 'a 1'
+            tasks.register('t') { doLast { println('OUT a') } }
+        """
+        buildFile "b/build.gradle", """
+            println("configuring :b")
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            def seen = holder.get().values['v'] ?: 'none'
+            tasks.register('t') { doLast { println('OUT b ' + seen) } }
+        """
+
+        when:
+        runIncremental(SEQUENTIAL, ALL_PROJECT_SCOPED, "t")
+
+        then:
+        outLines() == ["OUT a", "OUT b none"]
+        sharedStateDump() == []
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("a 1", "a 2")
+        runIncremental(SEQUENTIAL, ALL_PROJECT_SCOPED, "t")
+
+        then:
+        partiallyUpdated(":a")
+        outLines() == ["OUT a", "OUT b none"]
+    }
+
+    def "the settings script gets the shared instance of a project-scoped build service"() {
+        settingsGetsIdent()
+        ["a", "b"].each { name ->
+            buildFile "${name}/build.gradle", """
+                def ident = gradle.sharedServices.registerIfAbsent('ident', Ident) {}
+                println('ID ${name} ' + System.identityHashCode(ident.get()))
+                tasks.register('t') {}
+            """
+        }
+
+        when:
+        runIncremental("t")
+
+        then:
+        def ids = idLines()
+        ids.keySet() == ["settings", "a", "b"] as Set
+        ids.values().toSet().size() == 3
+    }
+
+    def "a build service marked as project-scoped has one instance when the option is off"() {
+        settingsGetsIdent()
+        ["a", "b"].each { name ->
+            buildFile "${name}/build.gradle", """
+                def ident = gradle.sharedServices.registerIfAbsent('ident', Ident) {}
+                println('ID ${name} ' + System.identityHashCode(ident.get()))
+                tasks.register('t') {}
+            """
+        }
+
+        when:
+        isolatedProjectsRun("t")
+
+        then:
+        def ids = idLines()
+        ids.keySet() == ["settings", "a", "b"] as Set
+        ids.values().toSet().size() == 1
+    }
+
+    // The settings script sees the classes of a settings plugin, but not those of buildSrc
+    private void settingsGetsIdent() {
+        projectScopedServices("services/src/main/groovy")
+        buildFile "services/build.gradle", """
+            plugins { id('groovy-gradle-plugin') }
+        """
+        settingsFile "services/settings.gradle", ""
+        file("services/src/main/groovy/services.settings.gradle").text = ""
+        settingsFile.text = """
+            pluginManagement { includeBuild('services') }
+            plugins { id('services') }
+        """ + settingsFile.text
+        settingsFile """
+            def ident = gradle.sharedServices.registerIfAbsent('ident', Ident) {}
+            println('ID settings ' + System.identityHashCode(ident.get()))
+        """
+    }
+
+    private void projectScopedServices(String dir = "buildSrc/src/main/groovy") {
+        groovyFile "$dir/Exchange.groovy", """
+            import org.gradle.api.services.BuildService
+            import org.gradle.api.services.BuildServiceParameters
+            import org.gradle.api.services.internal.ProjectScopedWhileConfiguring
+
+            @ProjectScopedWhileConfiguring
+            abstract class Exchange implements BuildService<BuildServiceParameters.None> {
+                final Map<String, String> values = Collections.synchronizedMap([:])
+            }
+        """
+        groovyFile "$dir/Ident.groovy", """
+            import org.gradle.api.services.BuildService
+            import org.gradle.api.services.BuildServiceParameters
+            import org.gradle.api.services.internal.ProjectScopedWhileConfiguring
+
+            @ProjectScopedWhileConfiguring
+            abstract class Ident implements BuildService<BuildServiceParameters.None> {
+            }
+        """
+        groovyFile "$dir/Lookup.groovy", """
+            import org.gradle.api.file.RegularFileProperty
+            import org.gradle.api.services.BuildService
+            import org.gradle.api.services.BuildServiceParameters
+            import org.gradle.api.services.internal.ProjectScopedWhileConfiguring
+
+            @ProjectScopedWhileConfiguring
+            abstract class Lookup implements BuildService<Params> {
+                interface Params extends BuildServiceParameters {
+                    RegularFileProperty getInput()
+                }
+
+                final String content
+
+                Lookup() {
+                    content = parameters.input.get().asFile.text.trim()
+                }
+            }
+        """
+        groovyFile "$dir/Closing.groovy", """
+            import org.gradle.api.provider.Property
+            import org.gradle.api.services.BuildService
+            import org.gradle.api.services.BuildServiceParameters
+            import org.gradle.api.services.internal.ProjectScopedWhileConfiguring
+
+            @ProjectScopedWhileConfiguring
+            abstract class Closing implements BuildService<Params>, AutoCloseable {
+                interface Params extends BuildServiceParameters {
+                    Property<String> getLog()
+                }
+
+                Closing() {
+                    new File(parameters.log.get()) << "created \${System.identityHashCode(this)}\\n"
+                }
+
+                void close() {
+                    new File(parameters.log.get()) << "closed \${System.identityHashCode(this)}\\n"
+                }
+            }
+        """
+    }
+
+    private List<String> sharedStateUses() {
+        file("index-dump.tsv").readLines().findAll { it.startsWith("sharedStateUse\t") }.collect { it.split("\t").take(3).join("\t") }.sort()
+    }
+
+    private Map<String, Integer> idLines() {
+        result.output.readLines().findAll { it.startsWith("ID ") }.collectEntries { def p = it.split(" "); [p[1], p[2].toInteger()] }
+    }
+
+    private boolean isSharedAtExecutionOnly() {
+        def lines = result.output.readLines().findAll { it.startsWith("ID ") }.collect { it.split(" ") }
+        assert lines.size() == 2
+        def configured = lines.collect { it[2] }
+        def executed = lines.collect { it[3] }
+        assert configured.toSet().size() == 2
+        assert executed.toSet().size() == 1
+        assert !configured.contains(executed[0])
+        return true
+    }
+
+    private boolean closedOnceBeforeTasks(File log, int instances) {
+        def lines = log.readLines()
+        def created = lines.findAll { it.startsWith("created ") }.collect { it.substring("created ".length()) }
+        def closed = lines.findAll { it.startsWith("closed ") }.collect { it.substring("closed ".length()) }
+        assert created.size() == instances
+        assert closed.sort() == created.sort()
+        def firstTask = lines.findIndexOf { it.startsWith("task ") }
+        assert firstTask >= 0
+        assert lines.findLastIndexOf { it.startsWith("closed ") } < firstTask
+        return true
     }
 
     private void greetings() {

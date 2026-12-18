@@ -21,6 +21,7 @@ import org.gradle.api.internal.artifacts.ivyservice.modulecache.FileStoreAndInde
 import org.gradle.api.internal.artifacts.ivyservice.projectmodule.LocalComponentCache
 import org.gradle.api.internal.file.temp.TemporaryFileProvider
 import org.gradle.api.internal.provider.ValueSourceProviderFactory
+import org.gradle.api.services.internal.BuildServiceProvider
 import org.gradle.execution.ExecutionAccessChecker
 import org.gradle.initialization.Environment
 import org.gradle.internal.build.BuildToolingModelControllerFactory
@@ -136,6 +137,7 @@ object BuildTreeModelControllerServices : ServiceRegistrationProvider {
             add(InjectedClasspathInstrumentationStrategy::class.java, VintageInjectedClasspathInstrumentationStrategy::class.java)
             add(ProjectScopedScriptResolution::class.java, ProjectScopedScriptResolution.NO_OP)
             add(ValueSourceProviderFactory.SharedValues::class.java, ValueSourceProviderFactory.SharedValues.NONE)
+            add(BuildServiceProvider.ProjectInstances::class.java, BuildServiceProvider.ProjectInstances.NONE)
             add(ConfigurationCacheInputsListener::class.java, PromoInputsListener::class.java)
             add(BuildTreeModelSideEffectExecutor::class.java, DefaultBuildTreeModelSideEffectExecutor::class.java)
             // endregion
@@ -166,7 +168,7 @@ object BuildTreeModelControllerServices : ServiceRegistrationProvider {
             add(DefaultDeferredRootBuildGradle::class.java)
             add(EncodedBuildServices::class.java)
             add(SystemPropertyChanges::class.java)
-            add(SharedStateRecords::class.java)
+            add(SharedStateRecords::class.java, BuildServiceProvider.ProjectInstances::class.java, SharedStateRecords::class.java)
             add(ValueSourceProviderFactory.SharedValues::class.java, SharedValueSources::class.java)
             add(
                 ConfigurationCacheInputFileChecker.Host::class.java,

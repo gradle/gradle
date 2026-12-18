@@ -18,6 +18,7 @@ package org.gradle.internal.cc.impl.incremental
 
 import org.gradle.api.internal.provider.ConfigurationTimeBarrier
 import org.gradle.api.services.internal.BuildServiceProvider
+import org.gradle.api.services.internal.ProjectScopedWhileConfiguring
 import org.gradle.initialization.ClassLoaderRegistry
 import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheFingerprintController
 import org.gradle.internal.cc.impl.initialization.ConfigurationCacheStartParameter
@@ -40,6 +41,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Records the state that projects share with other projects while they are configured, and the projects that observe the task graph.
  * A partial update does not run the reused projects, so it cannot give them what such state would carry in a full run.
  * Records nothing without incremental configuration.
+ *
+ * With incremental configuration, a project-scoped build service gives each project that configures its own instance, which is not shared state.
  */
 @ServiceScope(Scope.BuildTree::class)
 @ParallelListener
@@ -51,9 +54,12 @@ class SharedStateRecords(
     private val fingerprintController: ConfigurationCacheFingerprintController,
     private val workerLeaseService: WorkerLeaseService,
     classLoaderRegistry: ClassLoaderRegistry
-) : BuildServiceProvider.Listener, GradleCallbackRegistrationListener {
+) : BuildServiceProvider.Listener, BuildServiceProvider.ProjectInstances, GradleCallbackRegistrationListener {
 
     val isEnabled = startParameter.isIncrementalConfiguration
+
+    private
+    val isEveryServiceProjectScoped = startParameter.isEveryBuildServiceProjectScoped
 
     private
     val gradleClassLoaders = setOf(classLoaderRegistry.runtimeClassLoader, classLoaderRegistry.pluginsClassLoader)
@@ -71,13 +77,16 @@ class SharedStateRecords(
     val uses = ConcurrentHashMap.newKeySet<String>()
 
     override fun beforeGet(provider: BuildServiceProvider<*, *>) {
-        // Gradle uses its own services, such as the one of the script classpath instrumentation, while it configures a project
-        if (!configurationTimeBarrier.isAtConfigurationTime || provider.type.classLoader in gradleClassLoaders) {
+        if (!isUserServiceAtConfigurationTime(provider)) {
             return
         }
         val reason = "build service '${provider.name}'"
         val application = userCodeContext.current()
-        val project = fingerprintController.currentProject() ?: (application?.target as? UserCodeApplicationContext.Target.Project)?.projectIdentityPath
+        val project = projectOf(application)
+        if (project != null && isProjectScoped(provider)) {
+            uses.add("$project\t$reason (project instance)\t${sourceOf(application)}")
+            return
+        }
         uses.add("${project ?: "-"}\t$reason\t${sourceOf(application)}")
         when {
             project != null -> projectUses(project, reason)
@@ -86,6 +95,22 @@ class SharedStateRecords(
             application != null || workerLeaseService.isWorkerThread -> buildReasons.add("$reason is used by code that does not belong to a project")
         }
     }
+
+    override fun ownerOf(provider: BuildServiceProvider<*, *>): Path? =
+        if (isProjectScoped(provider) && isUserServiceAtConfigurationTime(provider)) projectOf(userCodeContext.current()) else null
+
+    // Gradle uses its own services, such as the one of the script classpath instrumentation, while it configures a project
+    private
+    fun isUserServiceAtConfigurationTime(provider: BuildServiceProvider<*, *>) =
+        configurationTimeBarrier.isAtConfigurationTime && provider.type.classLoader !in gradleClassLoaders
+
+    private
+    fun isProjectScoped(provider: BuildServiceProvider<*, *>) =
+        isEnabled && (isEveryServiceProjectScoped || provider.type.isAnnotationPresent(ProjectScopedWhileConfiguring::class.java))
+
+    private
+    fun projectOf(application: UserCodeApplicationContext.Application?): Path? =
+        fingerprintController.currentProject() ?: (application?.target as? UserCodeApplicationContext.Target.Project)?.projectIdentityPath
 
     override fun onCallbackRegistration(registrationPoint: String) {
         val application = userCodeContext.current() ?: return

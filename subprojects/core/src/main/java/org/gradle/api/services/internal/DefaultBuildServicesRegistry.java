@@ -60,6 +60,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -83,6 +84,7 @@ public class DefaultBuildServicesRegistry implements BuildServiceRegistryInterna
     private final Instantiator paramsInstantiator;
     private final Instantiator specInstantiator;
     private final BuildServiceProvider.Listener listener;
+    private final BuildServiceProvider.ProjectInstances projectInstances;
     private final IsolatedProjectsProblemsReporter problems;
     private final BuildModelParameters buildModelParameters;
     private final BuildOperationRunner buildOperationRunner;
@@ -96,6 +98,7 @@ public class DefaultBuildServicesRegistry implements BuildServiceRegistryInterna
         IsolatableFactory isolatableFactory,
         SharedResourceLeaseRegistry leaseRegistry,
         BuildServiceProvider.Listener listener,
+        BuildServiceProvider.ProjectInstances projectInstances,
         IsolatedProjectsProblemsReporter problems,
         BuildModelParameters buildModelParameters,
         BuildOperationRunner buildOperationRunner
@@ -113,6 +116,7 @@ public class DefaultBuildServicesRegistry implements BuildServiceRegistryInterna
         this.paramsInstantiator = instantiatorFactory.decorateScheme().withServices(services).instantiator();
         this.specInstantiator = instantiatorFactory.decorateLenient(services);
         this.listener = listener;
+        this.projectInstances = projectInstances;
         this.buildOperationRunner = buildOperationRunner;
         listenerManager.addListener(new ServiceCleanupListener());
     }
@@ -298,6 +302,7 @@ public class DefaultBuildServicesRegistry implements BuildServiceRegistryInterna
             isolatableFactory,
             services,
             listener,
+            projectInstances,
             maxParallelUsages
         );
 
@@ -326,6 +331,7 @@ public class DefaultBuildServicesRegistry implements BuildServiceRegistryInterna
                         stop(serviceRegistration.provider);
                     } else {
                         preserved.add(serviceRegistration);
+                        serviceRegistration.provider.stopProjectInstances(closeRunnerFor(serviceRegistration.provider));
                     }
                 }).rethrow();
             } finally {
@@ -340,8 +346,16 @@ public class DefaultBuildServicesRegistry implements BuildServiceRegistryInterna
     }
 
     private void stop(RegisteredBuildServiceProvider<?, ?> provider) {
+        try {
+            provider.stopProjectInstances(closeRunnerFor(provider));
+        } finally {
+            provider.maybeStop(closeRunnerFor(provider));
+        }
+    }
+
+    private Consumer<Runnable> closeRunnerFor(RegisteredBuildServiceProvider<?, ?> provider) {
         String typeName = provider.getImplementationType().getName();
-        provider.maybeStop(close -> buildOperationRunner.run(new RunnableBuildOperation() {
+        return close -> buildOperationRunner.run(new RunnableBuildOperation() {
             @Override
             public void run(BuildOperationContext context) {
                 close.run();
@@ -353,7 +367,7 @@ public class DefaultBuildServicesRegistry implements BuildServiceRegistryInterna
                     .progressDisplayName("Close build service '" + provider.getName() + "' (" + JavaClassNameFormatter.abbreviateJavaPackage(typeName) + ")")
                     .owner(buildIdentity);
             }
-        }));
+        });
     }
 
     private static class ServiceBackedSharedResource implements SharedResource {
