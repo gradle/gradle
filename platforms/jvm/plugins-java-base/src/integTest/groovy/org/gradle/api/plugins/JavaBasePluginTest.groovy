@@ -291,7 +291,7 @@ class JavaBasePluginTest extends AbstractProjectBuilderSpec {
 
         def javadoc = project.task('customJavadoc', type: Javadoc)
         javadoc.destinationDir == project.java.docsDir.file("javadoc").get().asFile
-        javadoc.title == "test-project 1.0 API"
+        javadoc.title.get() == "test-project 1.0 API"
     }
 
     def "applies mappings to custom jar tasks"() {
