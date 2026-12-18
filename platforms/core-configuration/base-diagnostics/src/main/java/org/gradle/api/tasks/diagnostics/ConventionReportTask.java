@@ -18,14 +18,17 @@ package org.gradle.api.tasks.diagnostics;
 
 import org.gradle.api.Project;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.internal.ConventionTask;
+import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.diagnostics.internal.ReportGenerator;
 import org.gradle.api.tasks.diagnostics.internal.ReportRenderer;
 import org.gradle.initialization.BuildClientMetaData;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.logging.ConsoleRenderer;
 import org.gradle.internal.logging.text.StyledTextOutputFactory;
 import org.gradle.internal.serialization.Transient;
@@ -51,7 +54,6 @@ import static org.gradle.internal.serialization.Transient.varOf;
 public abstract class ConventionReportTask extends ConventionTask {
     // todo annotate as required
     private final Transient.Var<Set<Project>> projects = varOf(new HashSet<>(singleton(getProject())));
-    private File outputFile;
 
     /**
      * Returns the project report directory.
@@ -91,13 +93,10 @@ public abstract class ConventionReportTask extends ConventionTask {
      * @return The output file. May be null.
      * @since 6.9
      */
-    @Nullable
     @Optional
     @OutputFile
-    @ToBeReplacedByLazyProperty
-    public File getOutputFile() {
-        return outputFile;
-    }
+    @ReplacesEagerProperty
+    public abstract RegularFileProperty getOutputFile();
 
     /**
      * Sets the file which the report will be written to. Set this to {@code null} to write the report to {@code System.out}.
@@ -106,7 +105,12 @@ public abstract class ConventionReportTask extends ConventionTask {
      * @since 6.9
      */
     public void setOutputFile(@Nullable File outputFile) {
-        this.outputFile = outputFile;
+        if (outputFile == null) {
+            // null selects System.out, so it must not fall back to the convention
+            getOutputFile().set(Providers.notDefined());
+        } else {
+            getOutputFile().fileValue(outputFile);
+        }
     }
 
     /**
@@ -118,7 +122,7 @@ public abstract class ConventionReportTask extends ConventionTask {
      */
     @Internal
     // TODO:LPTR Have the paths of the projects serve as @Input maybe?
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Project instances are not compatible with lazy properties")
     public Set<Project> getProjects() {
         return requireNonNull(projects.get());
     }
@@ -136,7 +140,7 @@ public abstract class ConventionReportTask extends ConventionTask {
     ReportGenerator reportGenerator() {
         return new ReportGenerator(
             getRenderer(),
-            getOutputFile(),
+            getOutputFile().getAsFile().getOrNull(),
             getTextOutputFactory()
         );
     }
@@ -148,11 +152,11 @@ public abstract class ConventionReportTask extends ConventionTask {
     }
 
     String clickableOutputFileUrl() {
-        return new ConsoleRenderer().asClickableFileUrl(getOutputFile());
+        return new ConsoleRenderer().asClickableFileUrl(getOutputFile().getAsFile().get());
     }
 
     boolean shouldCreateReportFile() {
-        return getOutputFile() != null;
+        return getOutputFile().isPresent();
     }
 
     @Inject

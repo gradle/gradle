@@ -103,7 +103,7 @@ public abstract class ProjectReportsPlugin implements Plugin<Project> {
     private static void configureReportTask(Project project, ConventionReportTask reportTask, String outputFileName, String description) {
         reportTask.getProjectReportDirectory().convention(getProjectFile(project));
         reportTask.setDescription("Generates a report about your " + description + " project.");
-        reportTask.conventionMapping("outputFile", () -> reportTask.getProjectReportDirectory().file(outputFileName).get().getAsFile());
+        reportTask.getOutputFile().convention(reportTask.getProjectReportDirectory().file(outputFileName));
         reportTask.conventionMapping("projects", () -> WrapUtil.toSet(project));
     }
 }
