@@ -322,9 +322,9 @@ class DefaultIvyPublicationTest extends Specification {
         coordinates.revision.get() == "revision2"
 
         and:
-        publication.organisation== "organisation2"
-        publication.module == "module2"
-        publication.revision == "revision2"
+        publication.organisation.get() == "organisation2"
+        publication.module.get() == "module2"
+        publication.revision.get() == "revision2"
 
         and:
         publication.coordinates.group == "organisation2"
