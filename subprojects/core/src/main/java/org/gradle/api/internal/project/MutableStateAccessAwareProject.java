@@ -755,6 +755,12 @@ public abstract class MutableStateAccessAwareProject implements ProjectInternal,
     }
 
     @Override
+    public void dependencies(Action<? super DependencyHandler> configureAction) {
+        onMutableStateAccess("dependencies");
+        delegate.dependencies(configureAction);
+    }
+
+    @Override
     public DependencyFactory getDependencyFactory() {
         return delegate.getDependencyFactory();
     }

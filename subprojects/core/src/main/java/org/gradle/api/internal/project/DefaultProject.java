@@ -1079,6 +1079,11 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     }
 
     @Override
+    public void dependencies(Action<? super DependencyHandler> configureAction) {
+        configureAction.execute(getDependencies());
+    }
+
+    @Override
     public void artifacts(Closure configureClosure) {
         ConfigureUtil.configure(configureClosure, getArtifacts());
     }

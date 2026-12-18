@@ -1677,6 +1677,21 @@ public interface Project extends Comparable<Project>, ExtensionAware, PluginAwar
     void dependencies(Closure configureClosure);
 
     /**
+     * <p>Configures the dependencies for this project.
+     *
+     * <p>This method executes the given action against the {@link DependencyHandler} for this project.
+     * <p>
+     * Examples: See docs for {@link DependencyHandler}
+     *
+     * @param configureAction the action to use to configure the dependencies.
+     * @since 10.0.0
+     */
+    @Incubating
+    @HiddenInDefinition
+    @kotlin.internal.LowPriorityInOverloadResolution // Kotlin callers keep resolving `dependencies {}` to the `DependencyHandlerScope` extension
+    void dependencies(Action<? super DependencyHandler> configureAction);
+
+    /**
      * Provides access to methods to create various kinds of {@link org.gradle.api.artifacts.Dependency Dependency} instances.
      *
      * @return the dependency factory. Never returns null.

@@ -183,4 +183,231 @@ class DependencyManagementIntegrationTest : AbstractKotlinIntegrationTest() {
             )
         }
     }
+
+    @Test
+    fun `dependencies block in build scripts configures a DependencyHandlerScope`() {
+
+        withSettings(
+            """
+            rootProject.name = "root"
+            include("lib")
+            """
+        )
+        withBuildScriptIn("lib", """plugins { `java-library` }""")
+        withBuildScript(
+            """
+            plugins {
+                `java-library`
+            }
+
+            val myConf = configurations.create("myConf")
+
+            dependencies {
+                println("top-level receiver is DependencyHandlerScope: ${'$'}{this is DependencyHandlerScope}")
+                "implementation"("org:string-invoke:1")
+                "implementation"("org:string-invoke-with-action:1") { isTransitive = false }
+                implementation("org:accessor:1")
+                implementation("org:accessor-with-action:1") { exclude(group = "x") }
+                implementation(platform("org:platform:1"))
+                implementation(project(":lib"))
+                implementation(kotlin("stdlib"))
+                myConf("org:configuration-invoke:1")
+                configurations.implementation("org:configuration-provider-invoke:1")
+                constraints {
+                    println("constraints receiver is DependencyConstraintHandlerScope: ${'$'}{this is DependencyConstraintHandlerScope}")
+                    "implementation"("org:constraint-string-invoke:1")
+                    implementation("org:constraint-accessor:1")
+                }
+            }
+
+            project.dependencies {
+                println("explicit receiver is DependencyHandlerScope: ${'$'}{this is DependencyHandlerScope}")
+                "implementation"("org:explicit-receiver:1")
+            }
+
+            subprojects {
+                plugins.withId("java-library") {
+                    dependencies {
+                        println("nested receiver is DependencyHandlerScope: ${'$'}{this is DependencyHandlerScope}")
+                        "implementation"("org:nested-string-invoke:1")
+                    }
+                }
+            }
+
+            allprojects {
+                $printDeclaredDependenciesTask
+            }
+            """
+        )
+
+        build("printDeclared").apply {
+            assertThat(output, containsString("top-level receiver is DependencyHandlerScope: true"))
+            assertThat(output, containsString("constraints receiver is DependencyConstraintHandlerScope: true"))
+            assertThat(output, containsString("explicit receiver is DependencyHandlerScope: true"))
+            assertThat(output, containsString("nested receiver is DependencyHandlerScope: true"))
+            listOf(
+                ":implementation org:string-invoke:1",
+                ":implementation org:string-invoke-with-action:1",
+                ":implementation org:accessor:1",
+                ":implementation org:accessor-with-action:1",
+                ":implementation org:platform:1",
+                ":implementation root:lib:unspecified",
+                ":implementation org.jetbrains.kotlin:kotlin-stdlib:",
+                ":implementation org:configuration-provider-invoke:1",
+                ":implementation org:explicit-receiver:1",
+                ":implementation constraint org:constraint-string-invoke:1",
+                ":implementation constraint org:constraint-accessor:1",
+                ":myConf org:configuration-invoke:1",
+                ":lib:implementation org:nested-string-invoke:1",
+            ).forEach {
+                assertThat(output, containsString(it))
+            }
+        }
+    }
+
+    @Test
+    fun `dependencies block in precompiled script plugins and compiled Kotlin plugins configures a DependencyHandlerScope`() {
+
+        withKotlinBuildSrc()
+        withFile(
+            "buildSrc/src/main/kotlin/my-conventions.gradle.kts",
+            """
+            plugins { `java-library` }
+
+            dependencies {
+                println("precompiled script receiver is DependencyHandlerScope: ${'$'}{this is DependencyHandlerScope}")
+                "implementation"("org:precompiled-string-invoke:1")
+                implementation("org:precompiled-accessor:1")
+                constraints {
+                    "implementation"("org:precompiled-constraint-string-invoke:1")
+                }
+            }
+            """
+        )
+        withFile(
+            "buildSrc/src/main/kotlin/my/KotlinDslPlugin.kt",
+            """
+            package my
+
+            import org.gradle.api.Plugin
+            import org.gradle.api.Project
+            import org.gradle.kotlin.dsl.*
+
+            class KotlinDslPlugin : Plugin<Project> {
+                override fun apply(project: Project) {
+                    project.dependencies {
+                        println("kotlin-dsl plugin receiver is DependencyHandlerScope: ${'$'}{this is DependencyHandlerScope}")
+                        "implementation"("org:kotlin-dsl-plugin-string-invoke:1")
+                        add("implementation", "org:kotlin-dsl-plugin-add:1")
+                    }
+                }
+            }
+            """
+        )
+
+        withSettingsIn(
+            "plain-kotlin-plugin",
+            """
+            pluginManagement {
+                $repositoriesBlock
+            }
+            $defaultSettingsScript
+            """
+        )
+        withBuildScriptIn(
+            "plain-kotlin-plugin",
+            """
+            plugins {
+                `java-gradle-plugin`
+                kotlin("jvm") version embeddedKotlinVersion
+            }
+
+            $repositoriesBlock
+
+            dependencies {
+                compileOnly(gradleKotlinDsl())
+            }
+
+            gradlePlugin {
+                plugins {
+                    create("plainKotlinPlugin") {
+                        id = "plain-kotlin-plugin"
+                        implementationClass = "plain.PlainKotlinPlugin"
+                    }
+                }
+            }
+            """
+        )
+        withFile(
+            "plain-kotlin-plugin/src/main/kotlin/plain/PlainKotlinPlugin.kt",
+            """
+            package plain
+
+            import org.gradle.api.Plugin
+            import org.gradle.api.Project
+            import org.gradle.kotlin.dsl.*
+
+            class PlainKotlinPlugin : Plugin<Project> {
+                override fun apply(project: Project) {
+                    project.dependencies {
+                        println("plain Kotlin plugin receiver is DependencyHandlerScope: ${'$'}{this is DependencyHandlerScope}")
+                        "implementation"("org:plain-kotlin-plugin-string-invoke:1")
+                        add("implementation", "org:plain-kotlin-plugin-add:1")
+                    }
+                }
+            }
+            """
+        )
+
+        withSettings(
+            """
+            pluginManagement {
+                includeBuild("plain-kotlin-plugin")
+            }
+            rootProject.name = "root"
+            """
+        )
+        withBuildScript(
+            """
+            plugins {
+                id("my-conventions")
+                id("plain-kotlin-plugin")
+            }
+
+            apply<my.KotlinDslPlugin>()
+
+            $printDeclaredDependenciesTask
+            """
+        )
+
+        build("printDeclared").apply {
+            assertThat(output, containsString("precompiled script receiver is DependencyHandlerScope: true"))
+            assertThat(output, containsString("kotlin-dsl plugin receiver is DependencyHandlerScope: true"))
+            assertThat(output, containsString("plain Kotlin plugin receiver is DependencyHandlerScope: true"))
+            listOf(
+                ":implementation org:precompiled-string-invoke:1",
+                ":implementation org:precompiled-accessor:1",
+                ":implementation constraint org:precompiled-constraint-string-invoke:1",
+                ":implementation org:kotlin-dsl-plugin-string-invoke:1",
+                ":implementation org:kotlin-dsl-plugin-add:1",
+                ":implementation org:plain-kotlin-plugin-string-invoke:1",
+                ":implementation org:plain-kotlin-plugin-add:1",
+            ).forEach {
+                assertThat(output, containsString(it))
+            }
+        }
+    }
+
+    private
+    val printDeclaredDependenciesTask =
+        """
+        tasks.register("printDeclared") {
+            val declared = configurations.filter { it.name == "implementation" || it.name == "myConf" }.flatMap { conf ->
+                val prefix = project.path.removeSuffix(":") + ":" + conf.name
+                conf.dependencies.map { "${'$'}prefix ${'$'}{it.group}:${'$'}{it.name}:${'$'}{it.version}" } +
+                    conf.dependencyConstraints.map { "${'$'}prefix constraint ${'$'}{it.group}:${'$'}{it.name}:${'$'}{it.version}" }
+            }
+            doLast { declared.forEach { println(it) } }
+        }
+        """
 }
