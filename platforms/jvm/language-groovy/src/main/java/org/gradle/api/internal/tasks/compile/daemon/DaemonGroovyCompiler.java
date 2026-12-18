@@ -25,7 +25,10 @@ import org.gradle.api.internal.tasks.compile.GroovyJavaJointCompileSpec;
 import org.gradle.api.internal.tasks.compile.MinimalGroovyCompilerDaemonForkOptions;
 import org.gradle.api.internal.tasks.compile.MinimalJavaCompilerDaemonForkOptions;
 import org.gradle.api.internal.tasks.compile.incremental.compilerapi.constants.ConstantsAnalysisResult;
+import org.gradle.api.internal.tasks.compile.incremental.compilerapi.deps.GeneratedResource;
 import org.gradle.api.internal.tasks.compile.incremental.processing.AnnotationProcessingResult;
+import org.gradle.api.internal.tasks.compile.incremental.processing.AnnotationProcessorResult;
+import org.gradle.api.internal.tasks.compile.incremental.processing.IncrementalAnnotationProcessorType;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.initialization.ClassLoaderRegistry;
@@ -174,6 +177,10 @@ public class DaemonGroovyCompiler extends AbstractDaemonCompiler<GroovyJavaJoint
          */
         gradleFilterSpec.allowClass(ApiCompilerResult.class);
         gradleFilterSpec.allowClass(AnnotationProcessingResult.class);
+        gradleFilterSpec.allowClass(AnnotationProcessorResult.class);
+        gradleFilterSpec.allowClass(IncrementalAnnotationProcessorType.class);
+        gradleFilterSpec.allowClass(GeneratedResource.class);
+        gradleFilterSpec.allowClass(GeneratedResource.Location.class);
         gradleFilterSpec.allowClass(ConstantsAnalysisResult.class);
 
         return gradleFilterSpec;

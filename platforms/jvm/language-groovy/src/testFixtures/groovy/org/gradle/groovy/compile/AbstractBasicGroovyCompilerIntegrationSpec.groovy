@@ -125,10 +125,10 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
         groovyClassFile('Groovy$$Gen.class').exists()
     }
 
-    def "disableIncrementalCompilationWithAnnotationProcessor"() {
+    def "incrementalCompilationWithNonIncrementalAnnotationProcessorFallsBackToFullRebuild"() {
         Assume.assumeFalse(versionLowerThan("1.7"))
 
-        when:
+        given:
         writeAnnotationProcessingBuild(
             "", // no Java
             "$annotationText class Groovy {}"
@@ -137,11 +137,23 @@ abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIn
         enableAnnotationProcessingOfJavaStubs()
         enableIncrementalCompilation()
 
+        when:
+        succeeds("compileGroovy")
+
         then:
-        fails("compileGroovy")
-        failure.assertHasCause(
-            'Enabling incremental compilation and configuring Java annotation processors for Groovy compilation is not allowed. ' +
-                'Disable incremental Groovy compilation or remove the Java annotation processor configuration.')
+        groovyClassFile('Groovy.class').exists()
+        groovyGeneratedSourceFile('Groovy$$Generated.java').exists()
+        groovyClassFile('Groovy$$Generated.class').exists()
+
+        when:
+        file("src/main/groovy/Groovy.groovy").text = "$annotationText class Groovy { int x }"
+        succeeds("compileGroovy", "--info")
+
+        then:
+        outputContains("Full recompilation is required because com.test.SimpleAnnotationProcessor is not incremental.")
+        groovyClassFile('Groovy.class').exists()
+        groovyGeneratedSourceFile('Groovy$$Generated.java').exists()
+        groovyClassFile('Groovy$$Generated.class').exists()
     }
 
     def "compileBadCodeWithAnnotationProcessor"() {

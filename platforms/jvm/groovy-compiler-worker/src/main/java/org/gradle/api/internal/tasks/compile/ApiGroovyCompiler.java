@@ -39,7 +39,6 @@ import org.codehaus.groovy.tools.javac.JavaAwareCompilationUnit;
 import org.codehaus.groovy.tools.javac.JavaCompiler;
 import org.codehaus.groovy.tools.javac.JavaCompilerFactory;
 import org.gradle.api.GradleException;
-import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.tasks.WorkResult;
 import org.gradle.internal.classloader.ClassLoaderUtils;
 import org.gradle.internal.classloader.DefaultClassLoaderFactory;
@@ -55,12 +54,15 @@ import java.io.File;
 import java.io.Serializable;
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static java.lang.Boolean.FALSE;
 import static java.lang.Boolean.TRUE;
@@ -68,17 +70,25 @@ import static org.gradle.internal.FileUtils.hasExtension;
 
 public class ApiGroovyCompiler implements org.gradle.language.base.internal.compile.Compiler<GroovyJavaJointCompileSpec>, Serializable {
     private final Compiler<JavaCompileSpec> javaCompiler;
-    private final ObjectFactory objectFactory;
 
-    public ApiGroovyCompiler(Compiler<JavaCompileSpec> javaCompiler, ObjectFactory objectFactory) {
+    public ApiGroovyCompiler(Compiler<JavaCompileSpec> javaCompiler) {
         this.javaCompiler = javaCompiler;
-        this.objectFactory = objectFactory;
     }
 
     private static abstract class IncrementalCompilationCustomizer extends CompilationCustomizer {
-        static IncrementalCompilationCustomizer fromSpec(GroovyJavaJointCompileSpec spec, ApiCompilerResult result) {
+        static IncrementalCompilationCustomizer fromSpec(
+            GroovyJavaJointCompileSpec spec,
+            ApiCompilerResult result,
+            CompilationSourceDirs compilationSourceDirs,
+            Map<String, String> newStubClasses
+        ) {
             if (spec.incrementalCompilationEnabled()) {
-                return new TrackingClassGenerationCompilationCustomizer(new CompilationSourceDirs(spec), result, new CompilationClassBackupService(spec, result));
+                return new TrackingClassGenerationCompilationCustomizer(
+                    compilationSourceDirs,
+                    result,
+                    new CompilationClassBackupService(spec, result),
+                    newStubClasses
+                );
             } else {
                 return new NoOpCompilationCustomizer();
             }
@@ -107,11 +117,18 @@ public class ApiGroovyCompiler implements org.gradle.language.base.internal.comp
         private final CompilationSourceDirs compilationSourceDirs;
         private final ApiCompilerResult result;
         private final CompilationClassBackupService compilationClassBackupService;
+        private final Map<String, String> newStubClasses;
 
-        private TrackingClassGenerationCompilationCustomizer(CompilationSourceDirs compilationSourceDirs, ApiCompilerResult result, CompilationClassBackupService compilationClassBackupService) {
+        private TrackingClassGenerationCompilationCustomizer(
+            CompilationSourceDirs compilationSourceDirs,
+            ApiCompilerResult result,
+            CompilationClassBackupService compilationClassBackupService,
+            Map<String, String> newStubClasses
+        ) {
             this.compilationSourceDirs = compilationSourceDirs;
             this.result = result;
             this.compilationClassBackupService = compilationClassBackupService;
+            this.newStubClasses = newStubClasses;
         }
 
         @Override
@@ -123,7 +140,9 @@ public class ApiGroovyCompiler implements org.gradle.language.base.internal.comp
             String classFqName = classNode.getName();
             String relativePath = compilationSourceDirs.relativize(new File(sourceUnit.getSource().getURI().getPath())).orElseThrow(IllegalStateException::new);
             result.getSourceClassesMapping().computeIfAbsent(relativePath, key -> new HashSet<>()).add(classFqName);
-            compilationClassBackupService.maybeBackupClassFile(classFqName);
+            if (!newStubClasses.containsKey(classFqName)) {
+                compilationClassBackupService.maybeBackupClassFile(classFqName);
+            }
             Iterator<InnerClassNode> iterator = classNode.getInnerClasses();
             while (iterator.hasNext()) {
                 inspectClassNode(sourceUnit, iterator.next());
@@ -146,7 +165,6 @@ public class ApiGroovyCompiler implements org.gradle.language.base.internal.comp
     @Override
     public WorkResult execute(final GroovyJavaJointCompileSpec spec) {
         ApiCompilerResult result = new ApiCompilerResult();
-        result.getAnnotationProcessingResult().setFullRebuildCause("Incremental annotation processing is not supported by Groovy.");
         GroovySystemLoaderFactory groovySystemLoaderFactory = new GroovySystemLoaderFactory();
         ClassLoader compilerClassLoader = this.getClass().getClassLoader();
         GroovySystemLoader compilerGroovyLoader = groovySystemLoaderFactory.forClassLoader(compilerClassLoader);
@@ -165,7 +183,9 @@ public class ApiGroovyCompiler implements org.gradle.language.base.internal.comp
             throw new GradleException("Using Groovy compiler flag '--parameters' requires Groovy 2.5+ but found Groovy " + version);
         }
 
-        IncrementalCompilationCustomizer customizer = IncrementalCompilationCustomizer.fromSpec(spec, result);
+        final CompilationSourceDirs compilationSourceDirs = spec.incrementalCompilationEnabled() ? new CompilationSourceDirs(spec) : null;
+        final Map<String, String> newStubClasses = spec.incrementalCompilationEnabled() ? new HashMap<>() : Collections.emptyMap();
+        IncrementalCompilationCustomizer customizer = IncrementalCompilationCustomizer.fromSpec(spec, result, compilationSourceDirs, newStubClasses);
         customizer.addToConfiguration(configuration);
 
         if (spec.getGroovyCompileOptions().getConfigurationScript() != null) {
@@ -225,11 +245,12 @@ public class ApiGroovyCompiler implements org.gradle.language.base.internal.comp
         };
 
         final boolean shouldProcessAnnotations = shouldProcessAnnotations(spec);
-        if (shouldProcessAnnotations) {
-            // If an annotation processor is detected, we need to force Java stub generation, so the we can process annotations on Groovy classes
-            // We are forcing stub generation by tricking the groovy compiler into thinking there are java files to compile.
-            // All java files are just passed to the compile method of the JavaCompiler and aren't processed internally by the Groovy Compiler.
-            // Since we're maintaining our own list of Java files independent of what's passed by the Groovy compiler, adding a non-existent java file
+        final boolean hasClassesToProcess = hasClassesToProcess(spec);
+        if (shouldProcessAnnotations || hasClassesToProcess) {
+            // If an annotation processor needs to process Groovy stubs or reprocess existing classes from bytecode,
+            // we need to force Java compilation by tricking the Groovy compiler into thinking there are Java files to compile.
+            // All Java files are just passed to the compile method of the JavaCompiler and aren't processed internally by the Groovy compiler.
+            // Since we're maintaining our own list of Java files independent of what's passed by the Groovy compiler, adding a non-existent Java file
             // to the sources won't cause any issues.
             unit.addSources(new File[]{new File("ForceStubGeneration.java")});
         }
@@ -243,8 +264,9 @@ public class ApiGroovyCompiler implements org.gradle.language.base.internal.comp
                     public void compile(List<String> files, CompilationUnit cu) {
                         if (shouldProcessAnnotations) {
                             // In order for the Groovy stubs to have annotation processors invoked against them, they must be compiled as source.
-                            // Classes compiled as a result of being on the -sourcepath do not have the annotation processor run against them
-                            spec.setSourceFiles(Iterables.concat(spec.getSourceFiles(), objectFactory.fileTree().from(stubDir)));
+                            // Classes compiled as a result of being on the -sourcepath do not have the annotation processor run against them.
+                            // Pass only the stubs generated for the current compilation unit so stale or unrelated files in stubDir are never compiled.
+                            spec.setSourceFiles(Iterables.concat(spec.getSourceFiles(), collectStubFiles(cu, stubDir)));
                         } else {
                             // When annotation processing isn't required, it's better to add the Groovy stubs as part of the source path.
                             // This allows compilations to complete faster, because only the Groovy stubs that are needed by the java source are compiled.
@@ -263,6 +285,14 @@ public class ApiGroovyCompiler implements org.gradle.language.base.internal.comp
                             }
                         }));
 
+                        if (Iterables.isEmpty(spec.getSourceFiles()) && !hasClassesToProcess) {
+                            return;
+                        }
+
+                        if (spec.incrementalCompilationEnabled()) {
+                            recordNewStubClasses(cu, compilationSourceDirs, spec.getDestinationDir(), newStubClasses);
+                        }
+
                         try {
                             WorkResult javaCompilerResult = javaCompiler.execute(spec);
                             if (javaCompilerResult instanceof ApiCompilerResult) {
@@ -280,6 +310,7 @@ public class ApiGroovyCompiler implements org.gradle.language.base.internal.comp
             private void copyJavaCompilerResult(ApiCompilerResult javaCompilerResult) {
                 result.getSourceClassesMapping().putAll(javaCompilerResult.getSourceClassesMapping());
                 result.getBackupClassFiles().putAll(javaCompilerResult.getBackupClassFiles());
+                result.getAnnotationProcessingResult().mergeFrom(javaCompilerResult.getAnnotationProcessingResult());
             }
         });
 
@@ -291,6 +322,10 @@ public class ApiGroovyCompiler implements org.gradle.language.base.internal.comp
                 // This indicates a compiler bug and not a user error,
                 // so we cannot recover from such error: we need to force full recompilation.
                 throw new CompilationFatalException(e);
+            }
+
+            if (spec.incrementalCompilationEnabled()) {
+                recordOrphanedStubClasses(spec.getDestinationDir(), newStubClasses, result);
             }
 
             System.err.println(e.getMessage());
@@ -330,6 +365,80 @@ public class ApiGroovyCompiler implements org.gradle.language.base.internal.comp
 
     private static boolean shouldProcessAnnotations(GroovyJavaJointCompileSpec spec) {
         return spec.getGroovyCompileOptions().isJavaAnnotationProcessing() && spec.annotationProcessingConfigured();
+    }
+
+    private static boolean hasClassesToProcess(GroovyJavaJointCompileSpec spec) {
+        Set<String> classesToProcess = spec.getClassesToProcess();
+        return classesToProcess != null && !classesToProcess.isEmpty() && spec.annotationProcessingConfigured();
+    }
+
+    private static Set<File> collectStubFiles(CompilationUnit cu, File stubDir) {
+        Set<File> stubFiles = new LinkedHashSet<File>();
+        Iterator<SourceUnit> sourceUnits = cu.iterator();
+        while (sourceUnits.hasNext()) {
+            SourceUnit sourceUnit = sourceUnits.next();
+            if (sourceUnit.getAST() == null) {
+                continue;
+            }
+            for (ClassNode classNode : sourceUnit.getAST().getClasses()) {
+                if (classNode instanceof InnerClassNode) {
+                    continue;
+                }
+                File stubFile = new File(stubDir, classNode.getName().replace('.', '/') + ".java");
+                if (stubFile.isFile()) {
+                    stubFiles.add(stubFile);
+                }
+            }
+        }
+        return stubFiles;
+    }
+
+    private static void recordNewStubClasses(
+        CompilationUnit cu,
+        CompilationSourceDirs compilationSourceDirs,
+        File destinationDir,
+        Map<String, String> newStubClasses
+    ) {
+        Iterator<SourceUnit> sourceUnits = cu.iterator();
+        while (sourceUnits.hasNext()) {
+            SourceUnit sourceUnit = sourceUnits.next();
+            if (sourceUnit.getAST() == null || sourceUnit.getSource() == null || sourceUnit.getSource().getURI() == null) {
+                continue;
+            }
+            Optional<String> relativePath = compilationSourceDirs.relativize(new File(sourceUnit.getSource().getURI().getPath()));
+            if (relativePath.isPresent()) {
+                for (ClassNode classNode : sourceUnit.getAST().getClasses()) {
+                    recordNewStubClassNode(classNode, relativePath.get(), destinationDir, newStubClasses);
+                }
+            }
+        }
+    }
+
+    private static void recordNewStubClassNode(
+        ClassNode classNode,
+        String relativePath,
+        File destinationDir,
+        Map<String, String> newStubClasses
+    ) {
+        String classFqName = classNode.getName();
+        File classFile = new File(destinationDir, classFqName.replace('.', '/') + ".class");
+        if (!classFile.exists()) {
+            newStubClasses.put(classFqName, relativePath);
+        }
+        Iterator<InnerClassNode> innerClasses = classNode.getInnerClasses();
+        while (innerClasses.hasNext()) {
+            recordNewStubClassNode(innerClasses.next(), relativePath, destinationDir, newStubClasses);
+        }
+    }
+
+    private static void recordOrphanedStubClasses(File destinationDir, Map<String, String> newStubClasses, ApiCompilerResult result) {
+        for (Map.Entry<String, String> entry : newStubClasses.entrySet()) {
+            String classFqName = entry.getKey();
+            File classFile = new File(destinationDir, classFqName.replace('.', '/') + ".class");
+            if (classFile.exists()) {
+                result.getSourceClassesMapping().computeIfAbsent(entry.getValue(), key -> new HashSet<>()).add(classFqName);
+            }
+        }
     }
 
     private void applyConfigurationScript(File configScript, CompilerConfiguration configuration) {
