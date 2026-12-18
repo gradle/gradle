@@ -171,23 +171,23 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
                 maven { url = "${mavenRepo.uri}" }
             }
         """
-        file("a/build.gradle") << javaEclipseProject + """
+        buildFile("a/build.gradle", javaEclipseProject + """
             dependencies {
                 implementation 'someGroup:someOtherArtifact:1.0'
 
                 implementation project(':b')
             }
-        """
-        file("b/build.gradle") << javaEclipseProject + """
+        """)
+        buildFile("b/build.gradle", javaEclipseProject + """
             dependencies {
                 implementation project(':c')
             }
-        """
-        file("c/build.gradle") << javaEclipseProject + """
+        """)
+        buildFile("c/build.gradle", javaEclipseProject + """
             dependencies {
                 implementation 'someGroup:someArtifact:1.0'
             }
-        """
+        """)
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask """
             include 'a', 'b', 'c'""", ""
@@ -214,25 +214,25 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
                 maven { url = "${mavenRepo.uri}" }
             }
         """
-        file("a/build.gradle") << javaEclipseProject + """
+        buildFile("a/build.gradle", javaEclipseProject + """
             dependencies {
                 implementation 'someGroup:someOtherArtifact:1.0'
 
                 implementation project(':b')
             }
-        """
-        file("b/build.gradle") << javaEclipseProject + """
+        """)
+        buildFile("b/build.gradle", javaEclipseProject + """
             apply plugin: 'java-library'
             dependencies {
                 api project(':c')
             }
-        """
-        file("c/build.gradle") << javaEclipseProject + """
+        """)
+        buildFile("c/build.gradle", javaEclipseProject + """
             apply plugin: 'java-library'
             dependencies {
                 implementation 'someGroup:someArtifact:1.0'
             }
-        """
+        """)
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask """
             include 'a', 'b', 'c'""", ""
@@ -255,17 +255,17 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
                 maven { url = "${mavenRepo.uri}" }
             }
         """
-        file("a/build.gradle") << javaEclipseProject + """
+        buildFile("a/build.gradle", javaEclipseProject + """
             dependencies {
                 implementation project(':b')
             }
-        """
-        file("b/build.gradle") << javaEclipseProject + """
+        """)
+        buildFile("b/build.gradle", javaEclipseProject + """
             dependencies {
                 implementation project(':c')
             }
-        """
-        file("c/build.gradle") << javaEclipseProject
+        """)
+        buildFile("c/build.gradle", javaEclipseProject)
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask """
             include 'a', 'b', 'c'""", ""
@@ -285,24 +285,24 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
                 maven { url = "${mavenRepo.uri}" }
             }
         """
-        file("a/build.gradle") << javaEclipseProject + """
+        buildFile("a/build.gradle", javaEclipseProject + """
             dependencies {
                 implementation files("bar.jar")
                 implementation project(':b')
             }
-        """
-        file("b/build.gradle") << javaEclipseProject + """
+        """)
+        buildFile("b/build.gradle", javaEclipseProject + """
             dependencies {
                 implementation project(':c')
                 implementation files("baz.jar")
 
             }
-        """
-        file("c/build.gradle") << javaEclipseProject + """
+        """)
+        buildFile("c/build.gradle", javaEclipseProject + """
             dependencies {
                 implementation files("foo.jar")
             }
-        """
+        """)
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask """
             include 'a', 'b', 'c'""", ""
@@ -329,7 +329,7 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
                 maven { url = "${mavenRepo.uri}" }
             }
         """
-        file("a/build.gradle") << javaLibraryEclipseProject + """
+        buildFile("a/build.gradle", javaLibraryEclipseProject + """
             dependencies {
                 implementation ('someGroup:someLib') {
                     if (project.hasProperty("strictDeps")) {
@@ -341,12 +341,12 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
 
                 implementation project(':b')
             }
-        """
-        file("b/build.gradle") << javaLibraryEclipseProject + """
+        """)
+        buildFile("b/build.gradle", javaLibraryEclipseProject + """
             dependencies {
                 api 'someGroup:someLib:2.0'
             }
-        """
+        """)
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         executer.withTasks("eclipse").run()
 
@@ -926,23 +926,22 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
     void createsLinkedResourcesForSourceDirectoriesWhichAreNotUnderTheProjectDirectory() {
         file('someGroovySrc').mkdirs()
 
-        def settingsFile = file('settings.gradle')
-        settingsFile << """
+        settingsFile("""
             include 'api'
             gradle.lifecycle.beforeProject { project ->
                 project.apply plugin: 'java'
                 project.apply plugin: 'eclipse'
                 project.apply plugin: 'groovy'
             }
-        """
+        """)
 
-        file('api/build.gradle') << """
+        buildFile("api/build.gradle", """
             sourceSets {
                 main {
                     groovy.srcDirs = ['../someGroovySrc']
                 }
             }
-        """
+        """)
         //when
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         executer.withTasks('eclipse').run()
@@ -1005,13 +1004,13 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         def localJar = file('someDependency.jar').createFile()
 
         createDirs("someApiProject")
-        file("settings.gradle") << """
+        settingsFile("""
             include 'someApiProject'
             gradle.lifecycle.beforeProject { project ->
                 project.apply plugin: 'java'
                 project.apply plugin: 'eclipse'
             }
-        """
+        """)
 
         //when
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
@@ -1124,17 +1123,17 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         mavenRepo.module('org.gradle.test', 'compile', '1.0').publish()
 
         // when
-        file("a/build.gradle") << """
+        buildFile("a/build.gradle", """
             dependencies {
                 compileOnly 'org.gradle.test:compileOnly:1.0'
             }
-        """
-        file("b/build.gradle") << """
+        """)
+        buildFile("b/build.gradle", """
             dependencies {
                 implementation project(':a')
                 implementation 'org.gradle.test:compile:1.0'
             }
-        """
+        """)
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask """
             include 'a', 'b'
@@ -1165,17 +1164,17 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         mavenRepo.module('org.gradle.test', 'compile', '1.0').publish()
 
         // when
-        file("a/build.gradle") << """
+        buildFile("a/build.gradle", """
             dependencies {
                 testCompileOnly 'org.gradle.test:compileOnly:1.0'
             }
-        """
-        file("b/build.gradle") << """
+        """)
+        buildFile("b/build.gradle", """
             dependencies {
                 implementation project(':a')
                 implementation 'org.gradle.test:compile:1.0'
             }
-        """
+        """)
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask """
             include 'a', 'b'
@@ -1211,17 +1210,17 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         mavenRepo.module('org.gradle.test', 'conflictingDependency', '2.0').publish()
 
         // when
-        file("a/build.gradle") << """
+        buildFile("a/build.gradle", """
             dependencies {
                 implementation 'org.gradle.test:conflictingDependency:1.0'
                 compileOnly 'org.gradle.test:conflictingDependency:2.0'
             }
-        """
-        file("b/build.gradle") << """
+        """)
+        buildFile("b/build.gradle", """
             dependencies {
                 implementation project(':a')
             }
-        """
+        """)
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask """
             include 'a', 'b'
@@ -1257,17 +1256,17 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         mavenRepo.module('org.gradle.test', 'conflictingDependency', '2.0').publish()
 
         // when
-        file("a/build.gradle") << """
+        buildFile("a/build.gradle", """
             dependencies {
                 runtimeOnly 'org.gradle.test:conflictingDependency:1.0'
                 compileOnly 'org.gradle.test:conflictingDependency:2.0'
             }
-        """
-        file("b/build.gradle") << """
+        """)
+        buildFile("b/build.gradle", """
             dependencies {
                 implementation project(':a')
             }
-        """
+        """)
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask """
             include 'a', 'b'
@@ -1303,17 +1302,17 @@ Could not resolve: myGroup:missing-extra-artifact:1.0
         mavenRepo.module('org.gradle.test', 'conflictingDependency', '2.0').publish()
 
         // when
-        file("a/build.gradle") << """
+        buildFile("a/build.gradle", """
             dependencies {
                 testImplementation 'org.gradle.test:conflictingDependency:1.0'
                 testCompileOnly 'org.gradle.test:conflictingDependency:2.0'
             }
-        """
-        file("b/build.gradle") << """
+        """)
+        buildFile("b/build.gradle", """
             dependencies {
                 implementation project(':a')
             }
-        """
+        """)
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask """
             include 'a', 'b'

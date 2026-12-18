@@ -299,7 +299,7 @@ class EclipseWtpModelIntegrationTest extends AbstractEclipseIntegrationTest {
         def settings = file('settings.gradle')
         settings << "include 'impl', 'contrib'"
 
-        file('impl/build.gradle') << """
+        buildFile("impl/build.gradle", """
             apply plugin: 'java'
             apply plugin: 'war'
             apply plugin: 'eclipse-wtp'
@@ -307,15 +307,15 @@ class EclipseWtpModelIntegrationTest extends AbstractEclipseIntegrationTest {
             dependencies { implementation project(':contrib') }
 
             eclipse.project.name = 'cool-impl'
-        """
+        """)
 
-        file('contrib/build.gradle') << """
+        buildFile("contrib/build.gradle", """
             apply plugin: 'java'
             apply plugin: 'eclipse-wtp'
             //should not have war nor ear applied
 
             eclipse.project.name = 'cool-contrib'
-        """
+        """)
         //when
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject", "eclipseWtp", "eclipseWtpComponent", "eclipseWtpFacet")
         executer.withTasks('eclipse').run()
@@ -336,7 +336,7 @@ class EclipseWtpModelIntegrationTest extends AbstractEclipseIntegrationTest {
         def settings = file('settings.gradle')
         settings << "include 'impl', 'contrib'"
 
-        file('impl/build.gradle') << """
+        buildFile("impl/build.gradle", """
             apply plugin: 'java'
             apply plugin: 'war'
             apply plugin: 'eclipse-wtp'
@@ -344,11 +344,11 @@ class EclipseWtpModelIntegrationTest extends AbstractEclipseIntegrationTest {
             dependencies { implementation project(':contrib') }
 
             eclipse.project.name = 'cool-impl'
-        """
+        """)
 
-        file('contrib/build.gradle') << """
+        buildFile("contrib/build.gradle", """
             apply plugin: 'java'
-        """
+        """)
         //when
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject", "eclipseWtp", "eclipseWtpComponent", "eclipseWtpFacet")
         executer.withTasks('eclipse').run()
@@ -450,10 +450,10 @@ class EclipseWtpModelIntegrationTest extends AbstractEclipseIntegrationTest {
         file("src/main/webapp/index.jsp") << "<html>Hey!</html>"
         file("settings.gradle") << "include 'someCoolLib'"
 
-        file("someCoolLib/build.gradle") << """
+        buildFile("someCoolLib/build.gradle", """
             apply plugin: 'java'
             apply plugin: 'eclipse-wtp'
-        """
+        """)
 
         file("build.gradle") << """
             apply plugin: 'war'
