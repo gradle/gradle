@@ -133,7 +133,7 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
             contextualLabel == 'Type \'MyTask\' property \'badTime\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -148,7 +148,7 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
             contextualLabel == 'Type \'MyTask\' property \'oldThing\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -163,7 +163,7 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
             contextualLabel == 'Type \'MyTask\' property \'options.badNested\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -179,7 +179,7 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
             contextualLabel == 'Type \'MyTask\' property \'ter\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -399,7 +399,7 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
             contextualLabel == 'Type \'MyTask\' property \'badTime\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -414,7 +414,7 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
             contextualLabel == 'Type \'MyTask\' property \'options.badNested\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -826,7 +826,7 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
             contextualLabel == 'Type \'MyTask\' property \'readWrite\' is missing an input or output annotation'
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Mark it as @Internal',
             ]
             additionalData.asMap == [
@@ -917,7 +917,7 @@ abstract class AbstractPluginValidationIntegrationSpec extends AbstractIntegrati
             contextualLabel == "Type 'MyTask' property 'badProperty' is missing an input or output annotation"
             details == "@Optional is a modifier annotation and has no effect without an input or output annotation"
             solutions == [
-                'Add an input or output annotation',
+                'Annotate it with @Input',
                 'Replace @Optional with @Internal for ignoring this property',
             ]
             additionalData.asMap == [

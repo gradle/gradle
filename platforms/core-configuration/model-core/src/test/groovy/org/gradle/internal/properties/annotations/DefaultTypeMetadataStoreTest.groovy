@@ -16,6 +16,7 @@
 
 package org.gradle.internal.properties.annotations
 
+import org.codehaus.groovy.control.CompilerConfiguration
 import org.gradle.api.DefaultTask
 import org.gradle.api.Task
 import org.gradle.api.file.ConfigurableFileCollection
@@ -29,6 +30,7 @@ import org.gradle.api.model.ReplacedBy
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.problems.ProblemGroup
 import org.gradle.api.provider.Property
+import org.gradle.api.services.ServiceReference
 import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.CompileClasspath
 import org.gradle.api.tasks.Console
@@ -62,6 +64,7 @@ import spock.lang.Specification
 
 import javax.inject.Inject
 import java.lang.annotation.Annotation
+import java.lang.annotation.RetentionPolicy
 import java.util.stream.Collectors
 
 import static org.gradle.internal.deprecation.Documentation.userManual
@@ -472,9 +475,182 @@ class DefaultTypeMetadataStoreTest extends Specification implements ValidationMe
         then:
         metadata.propertiesMetadata.propertyName == ["useful"]
         collectProblems(metadata) == [
-            missingAnnotationMessage { property('bad1').missingInputOrOutput().includeLink() },
-            missingAnnotationMessage { property('bad2').missingInputOrOutput().includeLink() },
+            missingAnnotationMessage { property('bad1').missingInputOrOutput().solutions('Annotate it with @Input', 'Mark it as @Internal').includeLink() },
+            missingAnnotationMessage { property('bad2').missingInputOrOutput().solutions('Annotate it with @InputFile, @InputDirectory, @OutputFile or @OutputDirectory', 'Mark it as @Internal').includeLink() },
         ]
+    }
+
+    @Issue(["https://github.com/gradle/gradle/issues/32218", "https://github.com/gradle/gradle/issues/30927"])
+    def "suggests annotations matching the type of unannotated property '#property'"() {
+        given:
+        def metadataStore = new DefaultTypeMetadataStore([], services.getAll(PropertyAnnotationHandler), [Classpath, CompileClasspath], [], [], typeAnnotationMetadataStore, propertyTypeResolver, cacheFactory, MissingPropertyAnnotationHandler.MISSING_INPUT_OUTPUT_HANDLER)
+
+        expect:
+        missingAnnotationSolutions(metadataStore, property) == solutions
+
+        where:
+        property                                      | solutions
+        'int getValue()'                              | ['Annotate it with @Input', 'Mark it as @Internal']
+        'String getValue()'                           | ['Annotate it with @Input', 'Mark it as @Internal']
+        'RetentionPolicy getValue()'                  | ['Annotate it with @Input', 'Mark it as @Internal']
+        'Property<String> getValue()'                 | ['Annotate it with @Input', 'Mark it as @Internal']
+        'ListProperty<String> getValue()'             | ['Annotate it with @Input', 'Mark it as @Internal']
+        'MapProperty<String, Integer> getValue()'     | ['Annotate it with @Input', 'Mark it as @Internal']
+        'Map<String, String> getValue()'              | ['Annotate it with @Input', 'Mark it as @Internal']
+        'List<List<String>> getValue()'               | ['Annotate it with @Input', 'Mark it as @Internal']
+        'Map<String, Map<String, String>> getValue()' | ['Annotate it with @Input', 'Mark it as @Internal']
+        'File getValue()'                             | ['Annotate it with @InputFile, @InputDirectory, @OutputFile or @OutputDirectory', 'Mark it as @Internal']
+        'RegularFileProperty getValue()'              | ['Annotate it with @InputFile or @OutputFile', 'Mark it as @Internal']
+        'Provider<RegularFile> getValue()'            | ['Annotate it with @InputFile or @OutputFile', 'Mark it as @Internal']
+        'DirectoryProperty getValue()'                | ['Annotate it with @InputDirectory or @OutputDirectory', 'Mark it as @Internal']
+        'ConfigurableFileCollection getValue()'       | ['Annotate it with @InputFiles or @OutputFiles', 'Mark it as @Internal']
+        'List<File> getValue()'                       | ['Annotate it with @InputFiles, @OutputFiles or @OutputDirectories', 'Mark it as @Internal']
+        'List<RegularFile> getValue()'                | ['Annotate it with @InputFiles or @OutputFiles', 'Mark it as @Internal']
+        'ListProperty<Directory> getValue()'          | ['Annotate it with @InputFiles or @OutputDirectories', 'Mark it as @Internal']
+        'Map<String, File> getValue()'                | ['Annotate it with @OutputFiles or @OutputDirectories', 'Mark it as @Internal']
+        'MapProperty<String, RegularFile> getValue()' | ['Annotate it with @OutputFiles', 'Mark it as @Internal']
+        'Map<String, Directory> getValue()'           | ['Annotate it with @OutputDirectories', 'Mark it as @Internal']
+        'Map<String, FileCollection> getValue()'      | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        '@Optional RegularFileProperty getValue()'    | ['Annotate it with @InputFile or @OutputFile', 'Replace @Optional with @Internal for ignoring this property']
+        'Property<Service> getValue()'                | ['Annotate it with @ServiceReference', 'Mark it as @Internal']
+        'Property<BuildService<?>> getValue()'        | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Provider<? extends Service> getValue()'      | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'BuildService<?> getValue()'                  | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Service getValue()'                          | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Bean getValue()'                             | ['Annotate it with @Nested', 'Mark it as @Internal']
+        'Property<Bean> getValue()'                   | ['Annotate it with @Nested', 'Mark it as @Internal']
+        'List<Bean> getValue()'                       | ['Annotate it with @Nested', 'Mark it as @Internal']
+        'Map<String, Bean> getValue()'                | ['Annotate it with @Nested', 'Mark it as @Internal']
+        'Map<Integer, Bean> getValue()'               | ['Annotate it with @Nested', 'Mark it as @Internal']
+        'Map<RetentionPolicy, Bean> getValue()'       | ['Annotate it with @Nested', 'Mark it as @Internal']
+        'Map<Long, Bean> getValue()'                  | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Map<PlainBean, Bean> getValue()'             | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Map<Long, SerializableBean> getValue()'      | ['Annotate it with @Input', 'Mark it as @Internal']
+        'IterableBean getValue()'                     | ['Annotate it with @Nested', 'Mark it as @Internal']
+        'MapBean getValue()'                          | ['Annotate it with @Nested', 'Mark it as @Internal']
+        'PlainBean getValue()'                        | ['Annotate it with @Nested and annotate the properties of the nested type', 'Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Property<PlainBean> getValue()'              | ['Annotate it with @Nested and annotate the properties of the nested type', 'Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Property<Coordinates> getValue()'            | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Strings getValue()'                          | ['Annotate it with @Nested and annotate the properties of the nested type', 'Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'SerializablePlainBean getValue()'            | ['Annotate it with @Input', 'Mark it as @Internal']
+        'SerializableStrings getValue()'              | ['Annotate it with @Input', 'Mark it as @Internal']
+        'Map<PlainBean, String> getValue()'           | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'URL getValue()'                              | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Property<URL> getValue()'                    | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'List<URL> getValue()'                        | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'URI getValue()'                              | ['Annotate it with @Input', 'Mark it as @Internal']
+        'ResolvedArtifactResult getValue()'           | ['Add an input or output annotation', 'Mark it as @Internal']
+        'Property<ResolvedArtifactResult> getValue()' | ['Add an input or output annotation', 'Mark it as @Internal']
+        'ResolvedComponentResult getValue()'          | ['Add an input or output annotation', 'Mark it as @Internal']
+        'Property<Usage> getValue()'                  | ['Add an input or output annotation', 'Mark it as @Internal']
+        'Attribute<String> getValue()'                | ['Add an input or output annotation', 'Mark it as @Internal']
+        'ExecOperations getValue()'                   | ['Add an input or output annotation', 'Mark it as @Internal']
+        'TaskWithInput getValue()'                    | ['Add an input or output annotation', 'Mark it as @Internal']
+        'TaskProvider<TaskWithInput> getValue()'      | ['Add an input or output annotation', 'Mark it as @Internal']
+        'Bean[] getValue()'                           | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'String[] getValue()'                         | ['Annotate it with @Input', 'Mark it as @Internal']
+        'TreeNode getValue()'                         | ['Annotate it with @Nested and annotate the properties of the nested type', 'Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'ExpandingNode<String> getValue()'            | ['Annotate it with @Nested and annotate the properties of the nested type', 'Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Object getValue()'                           | ['Add an input or output annotation', 'Mark it as @Internal']
+        '@Optional Object getValue()'                 | ['Add an input or output annotation', 'Replace @Optional with @Internal for ignoring this property']
+        'Property<Object> getValue()'                 | ['Add an input or output annotation', 'Mark it as @Internal']
+        'List<?> getValue()'                          | ['Add an input or output annotation', 'Mark it as @Internal']
+        'Map<String, Object> getValue()'              | ['Add an input or output annotation', 'Mark it as @Internal']
+        'Map<Object, String> getValue()'              | ['Add an input or output annotation', 'Mark it as @Internal']
+        'Arguments getValue()'                        | ['Add an input or output annotation', 'Mark it as @Internal']
+        'List getValue()'                             | ['Add an input or output annotation', 'Mark it as @Internal']
+        'Map getValue()'                              | ['Add an input or output annotation', 'Mark it as @Internal']
+        'Property getValue()'                         | ['Add an input or output annotation', 'Mark it as @Internal']
+        'java.util.Optional<String> getValue()'       | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'InputStream getValue()'                      | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Closure getValue()'                          | ['Add an input or output annotation', 'Mark it as @Internal']
+        'Closure<String> getValue()'                  | ['Annotate it with @Input', 'Mark it as @Internal']
+        'Callable<String> getValue()'                 | ['Annotate it with @Input', 'Mark it as @Internal']
+        'Callable<Bean> getValue()'                   | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'Property<Runnable> getValue()'               | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+        'List<Runnable> getValue()'                   | ['Add an input or output annotation and change its type to one that annotation supports', 'Mark it as @Internal']
+    }
+
+    def "suggests only annotations supported in the context for unannotated property '#property'"() {
+        given:
+        def handlers = services.getAll(PropertyAnnotationHandler).findAll { it.annotationType in [Input, Nested] }
+        def metadataStore = new DefaultTypeMetadataStore([], handlers, [], [], [], typeAnnotationMetadataStore, propertyTypeResolver, cacheFactory, MissingPropertyAnnotationHandler.MISSING_INPUT_OUTPUT_HANDLER)
+
+        expect:
+        missingAnnotationSolutions(metadataStore, property) == solutions
+
+        where:
+        property                               | solutions
+        'String getValue()'                    | ['Annotate it with @Input']
+        'File getValue()'                      | ['Add an input annotation and change its type to one that annotation supports']
+        'Property<BuildService<?>> getValue()' | ['Add an input annotation and change its type to one that annotation supports']
+        'Bean getValue()'                      | ['Annotate it with @Nested']
+        'PlainBean getValue()'                 | ['Annotate it with @Nested and annotate the properties of the nested type', 'Add an input annotation and change its type to one that annotation supports']
+        'Object getValue()'                    | ['Add an input annotation']
+    }
+
+    def "does not suggest @Nested for unannotated property of a type without annotated properties where @Nested is not supported"() {
+        given:
+        def handlers = services.getAll(PropertyAnnotationHandler).findAll { it.annotationType in [Input, ServiceReference] }
+        def metadataStore = new DefaultTypeMetadataStore([], handlers, [], [], [], typeAnnotationMetadataStore, propertyTypeResolver, cacheFactory, MissingPropertyAnnotationHandler.MISSING_INPUT_OUTPUT_HANDLER)
+
+        expect:
+        missingAnnotationSolutions(metadataStore, 'Property<PlainBean> getValue()') == ['Add an input annotation and change its type to one that annotation supports']
+    }
+
+    def "suggests adding an annotation regardless of the type of unannotated property '#property' when type suggestions are disabled"() {
+        given:
+        def metadataStore = new DefaultTypeMetadataStore([], services.getAll(PropertyAnnotationHandler), [], [], [], typeAnnotationMetadataStore, propertyTypeResolver, cacheFactory, MissingPropertyAnnotationHandler.MISSING_INPUT_OUTPUT_HANDLER_WITHOUT_TYPE_SUGGESTIONS)
+
+        expect:
+        missingAnnotationSolutions(metadataStore, property) == ['Add an input or output annotation', 'Mark it as @Internal']
+
+        where:
+        property << ['String getValue()', 'RegularFileProperty getValue()', 'Object getValue()']
+    }
+
+    private static List<String> missingAnnotationSolutions(DefaultTypeMetadataStore metadataStore, String propertyDeclaration) {
+        def type = new GroovyClassLoader(DefaultTypeMetadataStoreTest.classLoader, new CompilerConfiguration(targetBytecode: CompilerConfiguration.JDK17)).parseClass("""
+            import ${org.gradle.api.tasks.Optional.name}
+            import org.gradle.api.artifacts.result.ResolvedArtifactResult
+            import org.gradle.api.artifacts.result.ResolvedComponentResult
+            import org.gradle.api.attributes.Attribute
+            import org.gradle.api.attributes.Usage
+            import org.gradle.api.services.BuildService
+            import org.gradle.api.services.BuildServiceParameters
+            import org.gradle.api.tasks.Input
+            import org.gradle.process.ExecOperations
+            import java.util.concurrent.Callable
+            import ${RetentionPolicy.name}
+            import org.gradle.api.file.*
+            import org.gradle.api.provider.*
+            import org.gradle.api.tasks.TaskProvider
+
+            interface TypeUnderTest {
+                $propertyDeclaration
+            }
+
+            // Outside of org.gradle packages, which are treated as Gradle's own types
+            class Bean { @Input String value }
+            class PlainBean { String value }
+            class SerializableBean implements Serializable { @Input String value }
+            class SerializablePlainBean implements Serializable { String value }
+            abstract class TreeNode implements Iterable<TreeNode> {}
+            abstract class ExpandingNode<T> implements Iterable<ExpandingNode<List<T>>> {}
+            abstract class IterableBean implements Iterable<String> { @Input String value }
+            abstract class MapBean implements Map<String, String> { @Input String value }
+            abstract class Strings implements Iterable<String> {}
+            abstract class SerializableStrings implements Iterable<String>, Serializable {}
+            abstract class Service implements BuildService<BuildServiceParameters.None> {}
+            abstract class TaskWithInput extends org.gradle.api.DefaultTask { @Input String value }
+            class Arguments extends ArrayList<Object> {}
+            record Coordinates(String group, String name) {}
+        """)
+        def validationContext = DefaultTypeValidationContext.withoutRootType(false, TestUtil.problemsService())
+        metadataStore.getTypeMetadata(type).visitValidationFailures(null, validationContext)
+        def problems = validationContext.errors.findAll { it.definition.id.name == 'Missing annotation' }
+        assert problems.size() == 1
+        problems[0].solutions
     }
 
     static abstract class TypeWithUnannotatedMethods extends DefaultTask {
