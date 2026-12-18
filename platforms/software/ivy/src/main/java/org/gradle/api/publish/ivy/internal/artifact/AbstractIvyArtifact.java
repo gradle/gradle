@@ -17,8 +17,12 @@
 package org.gradle.api.publish.ivy.internal.artifact;
 
 import com.google.common.base.Strings;
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.DefaultProvider;
+import org.gradle.api.internal.provider.PropertyHost;
 import org.gradle.api.internal.tasks.DefaultTaskDependency;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.TaskDependency;
 import org.jspecify.annotations.Nullable;
 
@@ -26,11 +30,11 @@ public abstract class AbstractIvyArtifact implements IvyArtifactInternal {
     private final TaskDependency allBuildDependencies;
     private final DefaultTaskDependency additionalBuildDependencies;
 
-    private String name;
-    private String type;
-    private String extension;
-    private String classifier;
-    private String conf;
+    private final Property<String> name = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
+    private final Property<String> type = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
+    private final Property<String> extension = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
+    private final Property<String> classifier = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
+    private final Property<String> conf = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
 
     @SuppressWarnings("this-escape")
     protected AbstractIvyArtifact(TaskDependencyFactory taskDependencyFactory) {
@@ -39,48 +43,56 @@ public abstract class AbstractIvyArtifact implements IvyArtifactInternal {
             context.add(getDefaultBuildDependencies());
             additionalBuildDependencies.visitDependencies(context);
         });
+        name.convention(new DefaultProvider<>(this::getDefaultName));
+        type.convention(new DefaultProvider<>(this::getDefaultType));
+        extension.convention(new DefaultProvider<>(this::getDefaultExtension));
+        classifier.convention(new DefaultProvider<>(() -> Strings.emptyToNull(getDefaultClassifier())));
+        conf.convention(new DefaultProvider<>(() -> Strings.emptyToNull(getDefaultConf())));
     }
 
     @Override
-    public String getName() {
-        return name != null ? name : getDefaultName();
+    public Property<String> getName() {
+        return name;
     }
 
     protected abstract String getDefaultName();
 
     @Override
     public void setName(String name) {
-        this.name = Strings.nullToEmpty(name);
+        this.name.set(Strings.nullToEmpty(name));
     }
 
     @Override
-    public String getType() {
-        return type != null ? type : getDefaultType();
+    public Property<String> getType() {
+        return type;
     }
 
     protected abstract String getDefaultType();
 
     @Override
     public void setType(String type) {
-        this.type = Strings.nullToEmpty(type);
+        this.type.set(Strings.nullToEmpty(type));
     }
 
     @Override
-    public String getExtension() {
-        return extension != null ? extension : getDefaultExtension();
+    public Property<String> getExtension() {
+        return extension;
     }
 
     protected abstract String getDefaultExtension();
 
     @Override
     public void setExtension(String extension) {
-        this.extension = Strings.nullToEmpty(extension);
+        this.extension.set(Strings.nullToEmpty(extension));
     }
 
-    @Nullable
+    /**
+     * An empty value means that the artifact has no classifier. The setter stores {@code null} as an empty value,
+     * so that it does not fall back to the default classifier.
+     */
     @Override
-    public String getClassifier() {
-        return Strings.emptyToNull(classifier != null ? classifier : getDefaultClassifier());
+    public Property<String> getClassifier() {
+        return classifier;
     }
 
     @Nullable
@@ -88,13 +100,16 @@ public abstract class AbstractIvyArtifact implements IvyArtifactInternal {
 
     @Override
     public void setClassifier(@Nullable String classifier) {
-        this.classifier = Strings.nullToEmpty(classifier);
+        this.classifier.set(Strings.nullToEmpty(classifier));
     }
 
-    @Nullable
+    /**
+     * An empty value means that the artifact has no conf. The setter stores {@code null} as an empty value,
+     * so that it does not fall back to the default conf.
+     */
     @Override
-    public String getConf() {
-        return Strings.emptyToNull(conf != null ? conf : getDefaultConf());
+    public Property<String> getConf() {
+        return conf;
     }
 
     @Nullable
@@ -102,7 +117,7 @@ public abstract class AbstractIvyArtifact implements IvyArtifactInternal {
 
     @Override
     public void setConf(@Nullable String conf) {
-        this.conf = Strings.nullToEmpty(conf);
+        this.conf.set(Strings.nullToEmpty(conf));
     }
 
     @Override
@@ -119,6 +134,6 @@ public abstract class AbstractIvyArtifact implements IvyArtifactInternal {
 
     @Override
     public String toString() {
-        return String.format("%s %s:%s:%s:%s", getClass().getSimpleName(), getName(), getType(), getExtension(), getClassifier());
+        return String.format("%s %s:%s:%s:%s", getClass().getSimpleName(), name.getOrNull(), type.getOrNull(), extension.getOrNull(), Strings.emptyToNull(classifier.getOrNull()));
     }
 }

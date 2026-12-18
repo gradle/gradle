@@ -197,11 +197,11 @@ public final class IvyDescriptorFileGenerator {
             xmlWriter.startElement("publications");
             for (IvyArtifact artifact : model.artifacts) {
                 xmlWriter.startElement("artifact")
-                    .attribute("name", artifact.getName())
-                    .attribute("type", artifact.getType())
-                    .attribute("ext", artifact.getExtension())
-                    .attribute("conf", artifact.getConf())
-                    .attribute("m:classifier", artifact.getClassifier())
+                    .attribute("name", artifact.getName().getOrNull())
+                    .attribute("type", artifact.getType().getOrNull())
+                    .attribute("ext", artifact.getExtension().getOrNull())
+                    .attribute("conf", artifact.getConf().getOrNull())
+                    .attribute("m:classifier", artifact.getClassifier().getOrNull())
                     .endElement();
             }
             xmlWriter.endElement();
@@ -265,7 +265,7 @@ public final class IvyDescriptorFileGenerator {
 
         private static boolean usesClassifier(Model model) {
             for (IvyArtifact artifact : model.artifacts) {
-                if (artifact.getClassifier() != null) {
+                if (artifact.getClassifier().getOrNull() != null) {
                     return true;
                 }
             }

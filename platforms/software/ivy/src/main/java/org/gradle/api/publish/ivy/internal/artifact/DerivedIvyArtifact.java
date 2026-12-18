@@ -20,6 +20,7 @@ import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.publish.internal.PublicationInternal;
 import org.gradle.api.publish.ivy.IvyArtifact;
 import org.gradle.api.tasks.TaskDependency;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 
@@ -37,7 +38,7 @@ public class DerivedIvyArtifact extends AbstractIvyArtifact {
 
     @Override
     protected String getDefaultName() {
-        return original.getName();
+        return original.getName().get();
     }
 
     @Override
@@ -47,17 +48,17 @@ public class DerivedIvyArtifact extends AbstractIvyArtifact {
 
     @Override
     protected String getDefaultExtension() {
-        return original.getExtension() + "." + getType();
+        return original.getExtension().getOrNull() + "." + getType().getOrNull();
     }
 
     @Override
-    protected String getDefaultClassifier() {
-        return original.getClassifier();
+    protected @Nullable String getDefaultClassifier() {
+        return original.getClassifier().getOrNull();
     }
 
     @Override
-    protected String getDefaultConf() {
-        return original.getConf();
+    protected @Nullable String getDefaultConf() {
+        return original.getConf().getOrNull();
     }
 
     @Override

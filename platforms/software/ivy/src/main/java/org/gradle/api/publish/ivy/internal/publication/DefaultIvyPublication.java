@@ -16,6 +16,7 @@
 
 package org.gradle.api.publish.ivy.internal.publication;
 
+import com.google.common.base.Strings;
 import com.google.common.collect.Streams;
 import org.gradle.api.Action;
 import org.gradle.api.InvalidUserDataException;
@@ -423,7 +424,7 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
         }
         if (!((IvyArtifactInternal) artifact).shouldBePublished()) {
             // Fail if it's the main artifact, otherwise simply disable publication
-            if (artifact.getClassifier() == null) {
+            if (Strings.isNullOrEmpty(artifact.getClassifier().getOrNull())) {
                 throw new IllegalStateException("Artifact " + artifact.getFile().getName() + " wasn't produced by this build.");
             }
             return false;

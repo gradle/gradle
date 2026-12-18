@@ -95,13 +95,13 @@ public class ValidatingIvyPublisher implements IvyPublisher {
 
     private void validateArtifacts(IvyNormalizedPublication publication) {
         for (final IvyArtifact artifact : publication.getAllArtifacts()) {
-            field(publication, "artifact name", artifact.getName())
+            field(publication, "artifact name", artifact.getName().getOrNull())
                     .notEmpty().validInFileName();
-            field(publication, "artifact type", artifact.getType())
+            field(publication, "artifact type", artifact.getType().getOrNull())
                     .notEmpty().validInFileName();
-            field(publication, "artifact extension", artifact.getExtension())
+            field(publication, "artifact extension", artifact.getExtension().getOrNull())
                     .notNull().validInFileName();
-            field(publication, "artifact classifier", artifact.getClassifier())
+            field(publication, "artifact classifier", artifact.getClassifier().getOrNull())
                     .optionalNotEmpty().validInFileName();
 
             checkCanPublish(publication.getName(), artifact);
@@ -112,7 +112,7 @@ public class ValidatingIvyPublisher implements IvyPublisher {
         Set<IvyArtifact> verified = new HashSet<IvyArtifact>();
 
         for (final IvyArtifact artifact : publication.getAllArtifacts()) {
-            checkNotDuplicate(publication, verified, artifact.getName(), artifact.getExtension(), artifact.getType(), artifact.getClassifier());
+            checkNotDuplicate(publication, verified, artifact.getName().getOrNull(), artifact.getExtension().getOrNull(), artifact.getType().getOrNull(), artifact.getClassifier().getOrNull());
             verified.add(artifact);
         }
 
@@ -133,10 +133,10 @@ public class ValidatingIvyPublisher implements IvyPublisher {
     }
 
     private boolean hasCoordinates(IvyArtifact one, String name, String extension, String type, String classifier) {
-        return Objects.equals(one.getName(), name)
-                && Objects.equals(one.getType(), type)
-                && Objects.equals(one.getExtension(), extension)
-                && Objects.equals(one.getClassifier(), classifier);
+        return Objects.equals(one.getName().getOrNull(), name)
+                && Objects.equals(one.getType().getOrNull(), type)
+                && Objects.equals(one.getExtension().getOrNull(), extension)
+                && Objects.equals(one.getClassifier().getOrNull(), classifier);
     }
 
     private void checkCanPublish(String name, IvyArtifact artifact) {
