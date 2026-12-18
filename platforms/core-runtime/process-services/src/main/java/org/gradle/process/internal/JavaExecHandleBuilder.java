@@ -102,7 +102,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         return getAllJvmArgs(this.classpath);
     }
 
-    private List<String> getAllJvmArgs(FileCollection realClasspath) {
+    List<String> getAllJvmArgs(FileCollection realClasspath) {
         List<String> allArgs = new ArrayList<>(javaOptions.getAllJvmArgs().get());
         boolean runAsModule = modularity.getInferModulePath().get() && mainModule.isPresent();
 

@@ -19,7 +19,6 @@ package org.gradle.process.internal;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.file.FileCollectionFactory;
-import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ListProperty;
@@ -48,15 +47,14 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
     private final Property<InputStream> standardInput;
     private final Property<OutputStream> standardOutput;
     private final Property<OutputStream> errorOutput;
-    private final ProcessArgumentsSpec argumentsSpec = new ProcessArgumentsSpec(new ForkOptionsExecutable(this));
+    private final ListProperty<String> args;
+    private final ListProperty<CommandLineArgumentProvider> argumentProviders;
 
     private final Property<String> mainClass;
     private final Property<String> mainModule;
     private final ModularitySpec modularity;
     private final ListProperty<String> jvmArguments;
-
-    private final FileCollectionFactory fileCollectionFactory;
-    private ConfigurableFileCollection classpath;
+    private final ConfigurableFileCollection classpath;
 
     @Inject
     @SuppressWarnings("this-escape")
@@ -70,11 +68,12 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
         this.standardInput = objectFactory.property(InputStream.class);
         this.standardOutput = objectFactory.property(OutputStream.class);
         this.errorOutput = objectFactory.property(OutputStream.class);
+        this.args = objectFactory.listProperty(String.class).convention(Collections.emptyList());
+        this.argumentProviders = objectFactory.listProperty(CommandLineArgumentProvider.class).convention(Collections.emptyList());
         this.jvmArguments = objectFactory.listProperty(String.class);
         this.mainClass = objectFactory.property(String.class);
         this.mainModule = objectFactory.property(String.class);
         this.modularity = objectFactory.newInstance(DefaultModularitySpec.class);
-        this.fileCollectionFactory = fileCollectionFactory;
         this.classpath = fileCollectionFactory.configurableFiles("classpath");
     }
 
@@ -87,8 +86,8 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
      */
     public void copyTo(JavaExecSpec targetSpec, Iterable<?> jvmArguments) {
         // JavaExecSpec
-        targetSpec.setArgs(getArgs());
-        targetSpec.getArgumentProviders().addAll(getArgumentProviders());
+        targetSpec.setArgs(getArgs().get());
+        targetSpec.getArgumentProviders().addAll(getArgumentProviders().get());
         targetSpec.getMainClass().set(getMainClass());
         targetSpec.getMainModule().set(getMainModule());
         targetSpec.getModularity().getInferModulePath().set(getModularity().getInferModulePath());
@@ -101,41 +100,41 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
 
     @Override
     public Provider<List<String>> getCommandLine() {
-        return Providers.changing(argumentsSpec::getCommandLine);
+        return ExecArguments.commandLine(getExecutable(), getArgs(), getArgumentProviders());
     }
 
     @Override
     public JavaExecSpec args(Object... args) {
-        argumentsSpec.args(args);
+        ExecArguments.add(getArgs(), args);
         return this;
     }
 
     @Override
     public JavaExecSpec args(Iterable<?> args) {
-        argumentsSpec.args(args);
+        ExecArguments.add(getArgs(), args);
         return this;
     }
 
     @Override
     public JavaExecSpec setArgs(List<String> arguments) {
-        argumentsSpec.setArgs(arguments);
+        ExecArguments.set(getArgs(), arguments);
         return this;
     }
 
     @Override
     public JavaExecSpec setArgs(Iterable<?> arguments) {
-        argumentsSpec.setArgs(arguments);
+        ExecArguments.set(getArgs(), arguments);
         return this;
     }
 
     @Override
-    public List<String> getArgs() {
-        return argumentsSpec.getArgs();
+    public ListProperty<String> getArgs() {
+        return args;
     }
 
     @Override
-    public List<CommandLineArgumentProvider> getArgumentProviders() {
-        return argumentsSpec.getArgumentProviders();
+    public ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
+        return argumentProviders;
     }
 
     @Override
@@ -145,13 +144,12 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
     }
 
     @Override
-    public FileCollection getClasspath() {
+    public ConfigurableFileCollection getClasspath() {
         return classpath;
     }
 
     @Override
     public JavaExecSpec setClasspath(FileCollection classpath) {
-        this.classpath = fileCollectionFactory.configurableFiles("classpath");
         this.classpath.setFrom(classpath);
         return this;
     }

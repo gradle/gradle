@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Bridges of {@link ExecSpec}. They live here because classes nested in an interface are public.
+ * Bridges of {@link ExecSpec} and {@link JavaExecSpec}. They live here because classes nested in an interface are public.
  */
 @NullMarked
 class ExecSpecAdapters {
@@ -37,6 +37,16 @@ class ExecSpecAdapters {
     static class ArgsAdapter {
         @BytecodeUpgrade
         static List<String> getArgs(ExecSpec self) {
+            return new ArrayList<>(self.getArgs().get());
+        }
+    }
+
+    /**
+     * Gradle 9 returned a copy.
+     */
+    static class JavaArgsAdapter {
+        @BytecodeUpgrade
+        static List<String> getArgs(JavaExecSpec self) {
             return new ArrayList<>(self.getArgs().get());
         }
     }

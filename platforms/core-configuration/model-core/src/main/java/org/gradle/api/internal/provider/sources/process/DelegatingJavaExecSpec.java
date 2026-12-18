@@ -45,7 +45,7 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default List<String> getArgs() {
+    default ListProperty<String> getArgs() {
         return getDelegate().getArgs();
     }
 
@@ -74,7 +74,7 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default List<CommandLineArgumentProvider> getArgumentProviders() {
+    default ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
         return getDelegate().getArgumentProviders();
     }
 
@@ -85,7 +85,7 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default FileCollection getClasspath() {
+    default ConfigurableFileCollection getClasspath() {
         return getDelegate().getClasspath();
     }
 
