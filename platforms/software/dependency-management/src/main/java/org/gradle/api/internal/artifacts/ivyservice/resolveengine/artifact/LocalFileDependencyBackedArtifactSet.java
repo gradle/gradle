@@ -20,6 +20,7 @@ import com.google.common.collect.ImmutableList;
 import org.gradle.api.artifacts.component.ComponentArtifactIdentifier;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.internal.artifacts.DefaultResolvableArtifact;
+import org.gradle.api.internal.artifacts.ProjectComponentIdentifierInternal;
 import org.gradle.api.internal.artifacts.transform.AbstractTransformedArtifactSet;
 import org.gradle.api.internal.artifacts.transform.ArtifactVariantSelector;
 import org.gradle.api.internal.artifacts.transform.TransformChain;
@@ -178,7 +179,17 @@ public abstract class LocalFileDependencyBackedArtifactSet implements Transforme
 
     @Override
     public void visitDependencies(TaskDependencyResolveContext context) {
-        context.add(dependencyMetadata.getFiles().getBuildDependencies());
+        visitBuildDependencies(dependencyMetadata, sourceVariantId, context);
+    }
+
+    private static void visitBuildDependencies(LocalFileDependencyMetadata dependencyMetadata, VariantIdentifier sourceVariantId, TaskDependencyResolveContext context) {
+        Object buildDependencies = dependencyMetadata.getFiles().getBuildDependencies();
+        ComponentIdentifier declaredBy = sourceVariantId.getComponentId();
+        if (declaredBy instanceof ProjectComponentIdentifierInternal) {
+            context.addOwnedByProject(((ProjectComponentIdentifierInternal) declaredBy).getIdentityPath(), buildDependencies);
+        } else {
+            context.add(buildDependencies);
+        }
     }
 
     private static class SingletonFileResolvedVariant implements ResolvedVariant, ResolvedArtifactSet, Artifacts, ResolvedVariantSet {
@@ -270,7 +281,7 @@ public abstract class LocalFileDependencyBackedArtifactSet implements Transforme
 
         @Override
         public void visitDependencies(TaskDependencyResolveContext context) {
-            context.add(dependencyMetadata.getFiles().getBuildDependencies());
+            visitBuildDependencies(dependencyMetadata, sourceVariantId, context);
         }
 
         @Override

@@ -1023,6 +1023,15 @@ public class DefaultNamedDomainObjectCollection<T> extends DefaultDomainObjectCo
             }
         }
 
+        /**
+         * The failure of the creation of the domain object, or {@code null} if it did not fail.
+         * After a failure, the collection may contain the partially configured domain object.
+         */
+        @Nullable
+        public RuntimeException getCreationFailure() {
+            return failure;
+        }
+
         protected abstract I createDomainObject();
 
         protected void onLazyDomainObjectRealized() {

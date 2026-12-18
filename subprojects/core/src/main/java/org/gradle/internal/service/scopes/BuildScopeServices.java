@@ -62,6 +62,7 @@ import org.gradle.api.internal.project.DefaultProjectTaskLister;
 import org.gradle.api.internal.project.HoldsProjectState;
 import org.gradle.api.internal.project.IProjectFactory;
 import org.gradle.api.internal.project.ProjectFactory;
+import org.gradle.api.internal.project.ProjectStateRegistry;
 import org.gradle.api.internal.project.ProjectTaskLister;
 import org.gradle.api.internal.project.taskfactory.AnnotationProcessingTaskFactory;
 import org.gradle.api.internal.project.taskfactory.ITaskFactory;
@@ -121,8 +122,11 @@ import org.gradle.execution.TaskNameResolvingBuildTaskScheduler;
 import org.gradle.execution.commandline.CommandLineTaskConfigurer;
 import org.gradle.execution.commandline.CommandLineTaskParser;
 import org.gradle.execution.plan.ExecutionNodeAccessHierarchies;
+import org.gradle.execution.plan.ExecutionPlanDump;
 import org.gradle.execution.plan.ExecutionPlanFactory;
 import org.gradle.execution.plan.OrdinalGroupFactory;
+import org.gradle.execution.plan.ParallelRelationshipResolver;
+import org.gradle.execution.plan.ParallelTaskGraphOptions;
 import org.gradle.execution.plan.TaskDependencyResolver;
 import org.gradle.execution.plan.TaskNodeDependencyResolver;
 import org.gradle.execution.plan.TaskNodeFactory;
@@ -177,6 +181,7 @@ import org.gradle.internal.build.DefaultPublicBuildPath;
 import org.gradle.internal.build.PublicBuildPath;
 import org.gradle.internal.buildevents.BuildStartedTime;
 import org.gradle.internal.buildoption.FeatureFlags;
+import org.gradle.internal.buildoption.InternalOptions;
 import org.gradle.internal.buildtree.BuildInclusionCoordinator;
 import org.gradle.internal.buildtree.BuildModelParameters;
 import org.gradle.internal.buildtree.IntermediateBuildActionRunner;
@@ -217,6 +222,7 @@ import org.gradle.internal.service.ServiceRegistration;
 import org.gradle.internal.service.ServiceRegistrationProvider;
 import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.vfs.FileSystemAccess;
+import org.gradle.internal.work.WorkerLeaseService;
 import org.gradle.invocation.DefaultGradle;
 import org.gradle.process.internal.DefaultExecOperations;
 import org.gradle.process.internal.ExecFactory;
@@ -227,6 +233,8 @@ import org.gradle.tooling.provider.model.internal.IntermediateToolingModelProvid
 import org.gradle.tooling.provider.model.internal.ToolingModelParameterCarrier;
 import org.gradle.tooling.provider.model.internal.ToolingModelProjectDependencyListener;
 
+import java.io.File;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -308,8 +316,30 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
         OrdinalGroupFactory ordinalGroupFactory,
         TaskDependencyResolver dependencyResolver,
         ExecutionNodeAccessHierarchies executionNodeAccessHierarchies,
-        ResourceLockCoordinationService lockCoordinationService
+        ResourceLockCoordinationService lockCoordinationService,
+        BuildModelParameters buildModelParameters,
+        InternalOptions internalOptions,
+        WorkerLeaseService workerLeaseService,
+        BuildOperationExecutor buildOperationExecutor,
+        ProjectStateRegistry projectStateRegistry
     ) {
+        ParallelRelationshipResolver parallelRelationshipResolver = null;
+        if (ParallelTaskGraphOptions.isParallelTaskGraph(internalOptions, buildModelParameters)) {
+            parallelRelationshipResolver = new ParallelRelationshipResolver(
+                dependencyResolver,
+                build.getBuildPath(),
+                projectStateRegistry::findProject,
+                () -> {
+                    BuildProjectRegistry projects = projectStateRegistry.findProjectsFor(build);
+                    return projects == null ? Collections.emptySet() : projects.getAllProjects();
+                },
+                ParallelRelationshipResolver.buildOperationJobExecutor(workerLeaseService, buildOperationExecutor),
+                internalOptions.getValue(ParallelTaskGraphOptions.STRICT),
+                ParallelTaskGraphOptions.getFaults(internalOptions)
+            );
+        }
+        String dumpDirectory = internalOptions.getValueOrNull(ParallelTaskGraphOptions.GRAPH_DUMP);
+        ExecutionPlanDump planDump = dumpDirectory == null ? null : new ExecutionPlanDump(new File(dumpDirectory), build.getBuildPath());
         return new ExecutionPlanFactory(
             build.getDisplayName(),
             taskNodeFactory,
@@ -317,7 +347,10 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
             dependencyResolver,
             executionNodeAccessHierarchies.getOutputHierarchy(),
             executionNodeAccessHierarchies.getDestroyableHierarchy(),
-            lockCoordinationService
+            lockCoordinationService,
+            parallelRelationshipResolver,
+            planDump,
+            internalOptions.getValue(ParallelTaskGraphOptions.GRAPH_TIMING)
         );
     }
 

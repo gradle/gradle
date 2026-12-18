@@ -16,18 +16,51 @@
 
 package org.gradle.execution.plan;
 
+import org.gradle.internal.work.ProjectConfinement;
+
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Base class for nodes that are ordered based on their order of creation.
+ * <p>
+ * A node created while the parallel task graph phase is active gets its order later, from the link step,
+ * because jobs create nodes concurrently.
  */
 abstract public class CreationOrderedNode extends Node {
 
     private static final AtomicInteger ORDER_COUNTER = new AtomicInteger();
+    private static final AtomicInteger LATE_ORDERS = new AtomicInteger();
 
-    private final int order = ORDER_COUNTER.incrementAndGet();
+    // 0 when not assigned yet
+    private volatile int order;
+
+    protected CreationOrderedNode() {
+        if (!ProjectConfinement.isAnyPhaseActive()) {
+            order = ORDER_COUNTER.incrementAndGet();
+        }
+    }
 
     public final int getOrder() {
+        if (order == 0) {
+            LATE_ORDERS.incrementAndGet();
+            assignCreationOrder();
+        }
         return order;
+    }
+
+    /**
+     * Assigns the next order to this node, if it has none.
+     */
+    public synchronized void assignCreationOrder() {
+        if (order == 0) {
+            order = ORDER_COUNTER.incrementAndGet();
+        }
+    }
+
+    /**
+     * The number of orders that were assigned when they were read, instead of by the link step.
+     */
+    static int getLateOrderCount() {
+        return LATE_ORDERS.get();
     }
 }

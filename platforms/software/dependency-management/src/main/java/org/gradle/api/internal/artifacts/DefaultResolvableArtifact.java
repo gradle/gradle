@@ -19,6 +19,7 @@ import org.gradle.api.Project;
 import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.ResolvedArtifact;
 import org.gradle.api.artifacts.component.ComponentArtifactIdentifier;
+import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.artifact.ResolvableArtifact;
 import org.gradle.api.internal.project.ProjectState;
@@ -31,6 +32,7 @@ import org.gradle.internal.component.model.DefaultIvyArtifactName;
 import org.gradle.internal.component.model.IvyArtifactName;
 import org.gradle.internal.model.CalculatedValue;
 import org.gradle.internal.model.CalculatedValueFactory;
+import org.gradle.internal.work.ProjectConfinement;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -64,9 +66,18 @@ public class DefaultResolvableArtifact implements ResolvableArtifact {
 
     @Override
     public void visitDependencies(TaskDependencyResolveContext context) {
-        context.add(buildDependencies);
-        if (resolvedArtifactDependency != null && !fileSource.isFinalized()) {
+        visitBuildDependencies(context);
+        if (resolvedArtifactDependency != null && (!fileSource.isFinalized() || ProjectConfinement.isFinalizedDuringActivePhase(fileSource))) {
             context.add(resolvedArtifactDependency);
+        }
+    }
+
+    private void visitBuildDependencies(TaskDependencyResolveContext context) {
+        ComponentIdentifier producer = artifactId.getComponentIdentifier();
+        if (producer instanceof ProjectComponentIdentifierInternal) {
+            context.addOwnedByProject(((ProjectComponentIdentifierInternal) producer).getIdentityPath(), buildDependencies);
+        } else {
+            context.add(buildDependencies);
         }
     }
 
@@ -170,7 +181,7 @@ public class DefaultResolvableArtifact implements ResolvableArtifact {
 
         @Override
         public void visitDependencies(TaskDependencyResolveContext context) {
-            context.add(artifact.buildDependencies);
+            artifact.visitBuildDependencies(context);
         }
 
         @Override

@@ -77,6 +77,15 @@ public class ResolveMutationsNode extends Node {
         return node.getResourceToLock();
     }
 
+    @Override
+    public NodeRelationships computeRelationships(TaskDependencyResolver dependencyResolver) {
+        return NodeRelationships.NONE;
+    }
+
+    @Override
+    public void applyRelationships(NodeRelationships relationships) {
+    }
+
     @Nullable
     @Override
     public ProjectInternal getOwningProject() {

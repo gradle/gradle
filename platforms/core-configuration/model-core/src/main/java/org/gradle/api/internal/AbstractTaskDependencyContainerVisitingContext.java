@@ -19,7 +19,9 @@ package org.gradle.api.internal;
 import org.gradle.api.Task;
 import org.gradle.api.internal.tasks.AbstractTaskDependencyResolveContext;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
+import org.gradle.api.internal.tasks.TaskDependencyLeafCollector;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
+import org.gradle.util.Path;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashSet;
@@ -53,5 +55,28 @@ public abstract class AbstractTaskDependencyContainerVisitingContext extends Abs
     @Override
     public Task getTask() {
         return delegate.getTask();
+    }
+
+    @Override
+    public void addOwnedByProject(Path projectIdentityPath, Object dependency) {
+        if (delegate.isDeferring()) {
+            delegate.addOwnedByProject(projectIdentityPath, dependency);
+        } else {
+            TaskDependencyLeafCollector.addWithLockOfOwner(this, projectIdentityPath, dependency);
+        }
+    }
+
+    @Override
+    public void addFromCoordinator(TaskDependencyContainer dependencies) {
+        if (delegate.isDeferring()) {
+            delegate.addFromCoordinator(dependencies);
+        } else {
+            dependencies.visitDependencies(this);
+        }
+    }
+
+    @Override
+    public boolean isDeferring() {
+        return delegate.isDeferring();
     }
 }

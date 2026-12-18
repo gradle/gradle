@@ -29,6 +29,7 @@ import java.util.function.Consumer;
 
 public class ActionNode extends Node {
     private WorkNodeAction action;
+    private volatile @Nullable String stableLabel;
     private List<Node> postExecutionNodes;
     private final ProjectInternal owningProject;
     private final ProjectInternal projectToLock;
@@ -56,6 +57,52 @@ public class ActionNode extends Node {
         for (Node node : dependencyResolver.resolveDependenciesFor(null, dependencies)) {
             addDependencySuccessor(node);
         }
+    }
+
+    @Override
+    public NodeRelationships computeRelationships(TaskDependencyResolver dependencyResolver) {
+        TaskDependencyContainer dependencies = action::visitDependencies;
+        return NodeRelationships.dependencies(dependencyResolver.resolveDependenciesFor(null, dependencies));
+    }
+
+    @Override
+    public void applyRelationships(NodeRelationships relationships) {
+        for (Node node : relationships.getDependencies()) {
+            addDependencySuccessor(node);
+        }
+    }
+
+    @Nullable
+    @Override
+    public ProjectInternal getRelationshipsOwner() {
+        return projectToLock;
+    }
+
+    @Override
+    public String getStableLabel() {
+        String label = stableLabel;
+        if (label == null) {
+            WorkNodeAction action = this.action;
+            // The action is discarded after it has run
+            label = "work action " + (action == null ? "that has run" : stableDescription(action)) + (owningProject == null ? "" : " of " + owningProject.getIdentityPath());
+            stableLabel = label;
+        }
+        return label;
+    }
+
+    private static String stableDescription(WorkNodeAction action) {
+        Class<?> type = action.getClass();
+        try {
+            if (type.getMethod("toString").getDeclaringClass() != Object.class) {
+                return action.toString();
+            }
+        } catch (NoSuchMethodException e) {
+            // Cannot happen, every object has toString()
+        }
+        // The names of lambda classes end in a number that can differ between builds
+        String name = type.getName();
+        int lambda = name.indexOf("$$Lambda");
+        return lambda < 0 ? name : name.substring(0, lambda) + "$$Lambda";
     }
 
     @Nullable

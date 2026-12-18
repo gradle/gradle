@@ -18,6 +18,7 @@ package org.gradle.execution.plan;
 
 import com.google.common.annotations.VisibleForTesting;
 import org.gradle.api.Action;
+import org.gradle.api.Task;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.tasks.NodeExecutionContext;
 import org.gradle.api.tasks.VerificationException;
@@ -536,6 +537,44 @@ public abstract class Node {
     }
 
     public abstract void resolveDependencies(TaskDependencyResolver dependencyResolver);
+
+    /**
+     * Computes what {@link #resolveDependencies} adds to the graph, without changing this node or any other node.
+     */
+    public NodeRelationships computeRelationships(TaskDependencyResolver dependencyResolver) {
+        throw new UnsupportedOperationException(getClass().getName() + " does not support computing its relationships ahead of time.");
+    }
+
+    /**
+     * Adds relationships computed by {@link #computeRelationships} to the graph, in the same way as {@link #resolveDependencies}.
+     */
+    public void applyRelationships(NodeRelationships relationships) {
+        throw new UnsupportedOperationException(getClass().getName() + " does not support computing its relationships ahead of time.");
+    }
+
+    /**
+     * The project whose state {@link #computeRelationships} uses, or {@code null} when only the thread that coordinates the task graph may compute them.
+     * {@link #prepareForScheduling} must do nothing for a node that returns a project.
+     */
+    @Nullable
+    public ProjectInternal getRelationshipsOwner() {
+        return null;
+    }
+
+    /**
+     * The task that the walks of {@link #computeRelationships} resolve dependencies for, or {@code null} when they resolve without a task.
+     */
+    @Nullable
+    public Task getRelationshipsTask() {
+        return null;
+    }
+
+    /**
+     * A label that names this node in the same way in every build, for comparing work graphs.
+     */
+    public String getStableLabel() {
+        return getDisplayName();
+    }
 
     public boolean getDependenciesProcessed() {
         return dependenciesProcessed;

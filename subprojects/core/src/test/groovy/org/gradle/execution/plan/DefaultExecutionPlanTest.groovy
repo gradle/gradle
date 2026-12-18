@@ -55,8 +55,12 @@ class DefaultExecutionPlanTest extends AbstractExecutionPlanSpec {
         executionPlan = newExecutionPlan()
     }
 
-    private DefaultExecutionPlan newExecutionPlan() {
+    protected DefaultExecutionPlan newExecutionPlan() {
         executionPlan?.close()
+        createExecutionPlan()
+    }
+
+    protected DefaultExecutionPlan createExecutionPlan() {
         new DefaultExecutionPlan(Path.ROOT.toString(), taskNodeFactory, new OrdinalGroupFactory(), dependencyResolver, accessHierarchies.outputHierarchy, accessHierarchies.destroyableHierarchy, coordinator)
     }
 
@@ -1209,14 +1213,14 @@ class DefaultExecutionPlanTest extends AbstractExecutionPlanSpec {
         }
     }
 
-    private Node requiredNode(Node... dependencies) {
+    protected Node requiredNode(Node... dependencies) {
         node(dependencies).tap {
             require()
             dependenciesProcessed()
         }
     }
 
-    private Node node(Node... dependencies) {
+    protected Node node(Node... dependencies) {
         def action = Stub(WorkNodeAction)
         _ * action.owningProject >> null
         _ * action.preExecutionNode >> null
@@ -1228,16 +1232,16 @@ class DefaultExecutionPlanTest extends AbstractExecutionPlanSpec {
         return node
     }
 
-    private void addToGraph(List tasks) {
+    protected void addToGraph(List tasks) {
         executionPlan.addEntryTasks(tasks)
     }
 
-    private void addToGraphAndPopulate(List tasks) {
+    protected void addToGraphAndPopulate(List tasks) {
         addToGraph(tasks)
         populateGraph()
     }
 
-    private void populateGraph(boolean continueOnFailure = false) {
+    protected void populateGraph(boolean continueOnFailure = false) {
         executionPlan.determineExecutionPlan()
         finalizedPlan = executionPlan.finalizePlan(continueOnFailure, true)
     }
@@ -1293,17 +1297,17 @@ class DefaultExecutionPlanTest extends AbstractExecutionPlanSpec {
         return nodes
     }
 
-    private TaskDependency brokenDependencies() {
+    protected TaskDependency brokenDependencies() {
         Mock(TaskDependency) {
             0 * getDependencies(_)
         }
     }
 
-    private TaskInternal task(final String name) {
+    protected TaskInternal task(final String name) {
         task([:], name)
     }
 
-    private TaskInternal task(Map options, final String name) {
+    protected TaskInternal task(Map options, final String name) {
         def task = createTask(name)
         relationships(options, task)
         if (options.failure) {
@@ -1313,7 +1317,7 @@ class DefaultExecutionPlanTest extends AbstractExecutionPlanSpec {
         return task
     }
 
-    private TaskInternal filteredTask(final String name) {
+    protected TaskInternal filteredTask(final String name) {
         def task = createTask(name)
         task.getTaskDependencies() >> brokenDependencies()
         task.getMustRunAfter() >> brokenDependencies()
@@ -1322,7 +1326,7 @@ class DefaultExecutionPlanTest extends AbstractExecutionPlanSpec {
         return task
     }
 
-    private ScheduledWork scheduledWork(Node... nodes) {
+    protected ScheduledWork scheduledWork(Node... nodes) {
         return new ScheduledWork(ImmutableList.copyOf(nodes), ImmutableSet.copyOf(nodes))
     }
 }

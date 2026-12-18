@@ -44,16 +44,26 @@ import org.gradle.util.TestUtil
 import org.junit.Rule
 import spock.lang.Specification
 
+import java.util.function.Supplier
+
 abstract class AbstractExecutionPlanSpec extends Specification {
     @Rule
     final TestNameTestDirectoryProvider temporaryFolder = TestNameTestDirectoryProvider.newInstance(getClass())
     private def backing = TestUtil.createRootProject(temporaryFolder.testDirectory)
     private def locks = new ArrayList<MockLock>()
+    private def projectStates = new LinkedHashMap<Path, ProjectState>()
     private def acquired = new HashSet<MockLock>()
     def thisBuild = backing.gradle
     def project = project()
     def nodeValidator = Mock(NodeValidator)
     def coordinator = new DefaultResourceLockCoordinationService()
+
+    /**
+     * The states of the projects that this spec created, by identity path.
+     */
+    protected Map<Path, ProjectState> getProjectStates() {
+        return projectStates
+    }
 
     protected Set<ProjectInternal> getLockedProjects() {
         return locks.findAll { it.locked }.collect { it.project } as Set
@@ -89,6 +99,13 @@ abstract class AbstractExecutionPlanSpec extends Specification {
         def lock = new MockLock(project, acquired)
         locks.add(lock)
         _ * projectState.taskExecutionLock >> lock
+        _ * projectState.identity >> identity
+        _ * projectState.identityPath >> identity.buildTreePath
+        _ * projectState.displayName >> Describables.of("project " + identity.buildTreePath)
+        _ * projectState.hasMutableState() >> true
+        _ * projectState.runWithModelLock(_) >> { Supplier action -> action.get() }
+        _ * projectState.mutableModel >> project
+        projectStates.put(identity.buildTreePath, projectState)
 
         return project
     }

@@ -178,6 +178,16 @@ public abstract class TaskInAnotherBuild extends TaskNode {
         queueTargetForExecution();
     }
 
+    @Override
+    public NodeRelationships computeRelationships(TaskDependencyResolver dependencyResolver) {
+        return NodeRelationships.NONE;
+    }
+
+    @Override
+    public void applyRelationships(NodeRelationships relationships) {
+        queueTargetForExecution();
+    }
+
     /**
      * Queues the target task for execution in its build's work graph.
      */

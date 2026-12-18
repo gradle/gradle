@@ -26,6 +26,7 @@ import org.gradle.api.internal.tasks.NodeExecutionContext;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
 import org.gradle.execution.plan.CreationOrderedNode;
 import org.gradle.execution.plan.Node;
+import org.gradle.execution.plan.NodeRelationships;
 import org.gradle.execution.plan.TaskDeclarationAware;
 import org.gradle.execution.plan.TaskDependencyResolver;
 import org.gradle.internal.Describables;
@@ -296,6 +297,33 @@ public abstract class TransformStepNode extends CreationOrderedNode implements T
         processDependencies(dependencyResolver.resolveDependenciesFor(null, getTransformedArtifacts()::visitDependencies));
     }
 
+    @Override
+    public NodeRelationships computeRelationships(TaskDependencyResolver dependencyResolver) {
+        return NodeRelationships.dependencies(dependencyResolver.resolveDependenciesFor(null, getTransformedArtifacts()::visitDependencies));
+    }
+
+    @Override
+    public void applyRelationships(NodeRelationships relationships) {
+        processDependencies(relationships.getDependencies());
+    }
+
+    @Nullable
+    @Override
+    public ProjectInternal getRelationshipsOwner() {
+        return transformStep.getOwningProject();
+    }
+
+    @Override
+    public String getStableLabel() {
+        ProjectInternal consumer = transformStep.getOwningProject();
+        return "transform of " + artifact.getId().getDisplayName()
+            + " from " + targetComponentVariant.getComponentId().getDisplayName()
+            + " for " + (consumer == null ? "no project" : consumer.getIdentityPath().asString())
+            + " with " + transformStep.getDisplayName()
+            + " from " + sourceAttributes
+            + " to " + targetComponentVariant.getAttributes();
+    }
+
     protected void processDependencies(Set<Node> dependencies) {
         for (Node dependency : dependencies) {
             addDependencySuccessor(dependency);
@@ -379,6 +407,13 @@ public abstract class TransformStepNode extends CreationOrderedNode implements T
 
         public TransformStepNode getPreviousTransformStepNode() {
             return previousTransformStepNode;
+        }
+
+        @Override
+        public synchronized void assignCreationOrder() {
+            // Sequentially, the previous step is created first
+            previousTransformStepNode.assignCreationOrder();
+            super.assignCreationOrder();
         }
 
         @Override

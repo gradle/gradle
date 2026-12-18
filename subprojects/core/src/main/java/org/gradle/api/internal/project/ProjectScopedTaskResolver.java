@@ -17,14 +17,15 @@
 package org.gradle.api.internal.project;
 
 import org.gradle.api.Task;
-import org.gradle.api.internal.tasks.TaskResolver;
+import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
+import org.gradle.api.internal.tasks.TaskPathDependencyResolver;
 import org.gradle.api.tasks.TaskContainer;
 import org.gradle.util.Path;
 
 /**
  * Resolves tasks from this project or other projects in a build, given some task path.
  */
-public class ProjectScopedTaskResolver implements TaskResolver {
+public class ProjectScopedTaskResolver implements TaskPathDependencyResolver {
 
     private final BuildScopedTaskResolver buildTaskResolver;
     private final ProjectIdentity currentProject;
@@ -41,22 +42,9 @@ public class ProjectScopedTaskResolver implements TaskResolver {
     }
 
     @Override
-    @SuppressWarnings("ReferenceEquality") //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
     public Task resolveTask(Path path) {
-        String targetTaskName = path.getName();
-        if (targetTaskName == null) {
-            assert path == Path.ROOT;
-            throw new IllegalArgumentException("The root path is not a valid task path");
-        }
-
-        if (!path.isAbsolute() && path.segmentCount() == 1) {
-            return taskContainer.getByName(targetTaskName);
-        }
-
-        Path targetProjectPath = path.getParent() != null
-            ? currentProject.getProjectPath().absolutePath(path.getParent())
-            : Path.ROOT;
-
+        String targetTaskName = taskName(path);
+        Path targetProjectPath = targetProjectPath(path);
         if (targetProjectPath.equals(currentProject.getProjectPath())) {
             return taskContainer.getByName(targetTaskName);
         }
@@ -64,6 +52,36 @@ public class ProjectScopedTaskResolver implements TaskResolver {
         // The task is in another project.
         Path absoluteTaskPath = targetProjectPath.child(targetTaskName);
         return buildTaskResolver.resolveTask(absoluteTaskPath);
+    }
+
+    @Override
+    public void addTask(Path path, TaskDependencyResolveContext context) {
+        String targetTaskName = taskName(path);
+        Path targetProjectPath = targetProjectPath(path);
+        if (targetProjectPath.equals(currentProject.getProjectPath())) {
+            context.add(taskContainer.getByName(targetTaskName));
+        } else {
+            buildTaskResolver.addTask(targetProjectPath.child(targetTaskName), context);
+        }
+    }
+
+    @SuppressWarnings("ReferenceEquality") //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
+    private static String taskName(Path path) {
+        String targetTaskName = path.getName();
+        if (targetTaskName == null) {
+            assert path == Path.ROOT;
+            throw new IllegalArgumentException("The root path is not a valid task path");
+        }
+        return targetTaskName;
+    }
+
+    private Path targetProjectPath(Path path) {
+        if (!path.isAbsolute() && path.segmentCount() == 1) {
+            return currentProject.getProjectPath();
+        }
+        return path.getParent() != null
+            ? currentProject.getProjectPath().absolutePath(path.getParent())
+            : Path.ROOT;
     }
 
 }

@@ -23,11 +23,13 @@ import org.gradle.api.internal.tasks.WorkNodeAction;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 
+import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.Map;
 
 @ServiceScope(Scope.Build.class)
 public class WorkNodeDependencyResolver implements DependencyResolver, HoldsProjectState {
-    private final IdentityHashMap<WorkNodeAction, ActionNode> nodesForAction = new IdentityHashMap<>();
+    private final Map<WorkNodeAction, ActionNode> nodesForAction = Collections.synchronizedMap(new IdentityHashMap<>());
 
     @Override
     public boolean resolve(Task task, final Object node, Action<? super Node> resolveAction) {
@@ -49,8 +51,12 @@ public class WorkNodeDependencyResolver implements DependencyResolver, HoldsProj
     private ActionNode actionNodeFor(WorkNodeAction action) {
         ActionNode actionNode = nodesForAction.get(action);
         if (actionNode == null) {
-            actionNode = new ActionNode(action);
-            nodesForAction.put(action, actionNode);
+            // Created outside the lock of the map. Threads that race for the same action all use the node that was stored first
+            ActionNode candidate = new ActionNode(action);
+            actionNode = nodesForAction.putIfAbsent(action, candidate);
+            if (actionNode == null) {
+                actionNode = candidate;
+            }
         }
         return actionNode;
     }

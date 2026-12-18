@@ -34,6 +34,7 @@ import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.project.taskfactory.ITaskFactory;
 import org.gradle.api.internal.project.taskfactory.TaskIdentity;
 import org.gradle.api.internal.project.taskfactory.TaskIdentityFactory;
+import org.gradle.api.internal.provider.ProviderInternal;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.TaskCollection;
 import org.gradle.api.tasks.TaskProvider;
@@ -51,6 +52,7 @@ import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.operations.CallableBuildOperation;
 import org.gradle.internal.operations.RunnableBuildOperation;
 import org.gradle.internal.reflect.Instantiator;
+import org.gradle.internal.work.ProjectConfinement;
 import org.gradle.util.Path;
 import org.gradle.util.internal.ConfigureUtil;
 import org.gradle.util.internal.GUtil;
@@ -83,6 +85,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
     private final UserCodeApplicationContext userCodeApplicationContext;
     private final BuildOperationRunner buildOperationRunner;
     private final CrossProjectModelAccess crossProjectModelAccess;
+    private final TaskCreationTracker creations = new TaskCreationTracker();
 
     private final TaskStatistics statistics;
     private final boolean eagerlyCreateLazyTasks;
@@ -319,6 +322,12 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
      * @param constructorArgs null == do not invoke constructor, empty == invoke constructor with no args, non-empty = invoke constructor with args
      */
     private <T extends Task> T doCreate(TaskIdentity<T> identity, @Nullable final Object[] constructorArgs, final Action<? super T> configureAction, final AddTaskBehavior behavior) throws InvalidUserDataException {
+        return withConfinementCheck("create task '" + identity.getName() + "'", () ->
+            creations.create(identity.getName(), identity.getBuildTreePath(), () -> doCreateWithoutConfinementCheck(identity, constructorArgs, configureAction, behavior))
+        );
+    }
+
+    private <T extends Task> T doCreateWithoutConfinementCheck(TaskIdentity<T> identity, @Nullable final Object[] constructorArgs, final Action<? super T> configureAction, final AddTaskBehavior behavior) throws InvalidUserDataException {
         return buildOperationRunner.call(new CallableBuildOperation<T>() {
             @Override
             public T call(BuildOperationContext context) {
@@ -428,6 +437,10 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
     }
 
     private <T extends Task> TaskProvider<T> registerTask(final String name, final Class<T> type, @Nullable final Action<? super T> configurationAction, final Object... constructorArgs) {
+        return withConfinementCheck("register task '" + name + "'", () -> registerTaskWithoutConfinementCheck(name, type, configurationAction, constructorArgs));
+    }
+
+    private <T extends Task> TaskProvider<T> registerTaskWithoutConfinementCheck(final String name, final Class<T> type, @Nullable final Action<? super T> configurationAction, final Object... constructorArgs) {
         if (hasWithName(name)) {
             failOnDuplicateTask(name);
         }
@@ -597,8 +610,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         throw unsupportedTaskRemovalException();
     }
 
-    @Override
-    public Iterator<Task> iterator() {
+    private Iterator<Task> iteratorWithoutCreationWait() {
         final Iterator<Task> delegate = super.iterator();
         return new Iterator<Task>() {
             @Override
@@ -632,10 +644,42 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         throw new UnsupportedOperationException("Registering actions on task removal is not supported.");
     }
 
+    @Override
+    @Nullable
+    public Task findByName(String name) {
+        if (ProjectConfinement.current() == null) {
+            return super.findByName(name);
+        }
+        return withConfinementCheck("look up task '" + name + "'", () -> {
+            creations.awaitCreationByOtherThread(name);
+            ProviderInternal<? extends Task> pending = findByNameLaterWithoutRules(name);
+            if (pending instanceof TaskCreatingProvider) {
+                RuntimeException creationFailure = ((TaskCreatingProvider<?>) pending).getCreationFailureOfCurrentPhase();
+                if (creationFailure != null) {
+                    // The container holds the partially configured task. Fail as the provider does, instead of returning it
+                    throw creationFailure;
+                }
+            }
+            return super.findByName(name);
+        });
+    }
+
+    @Override
+    public Iterator<Task> iterator() {
+        if (ProjectConfinement.current() != null) {
+            withConfinementCheck("iterate over the tasks", () -> {
+                creations.awaitAllCreationsByOtherThreads();
+                return null;
+            });
+        }
+        return iteratorWithoutCreationWait();
+    }
+
     // Cannot be private due to reflective instantiation
     public class TaskCreatingProvider<I extends Task> extends AbstractDomainObjectCreatingProvider<I> implements TaskProvider<I> {
         private final TaskIdentity<I> identity;
         private Object[] constructorArgs;
+        private volatile ProjectConfinement.@Nullable Phase failedInPhase;
 
         public TaskCreatingProvider(TaskIdentity<I> identity, @Nullable Action<? super I> configureAction, Object... constructorArgs) {
             super(identity.getName(), identity.getTaskType(), configureAction);
@@ -655,6 +699,39 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
 
         @Override
         protected void tryCreate() {
+            withConfinementCheck("realize task '" + identity.getName() + "'", () -> creations.create(identity.getName(), identity.getBuildTreePath(), () -> {
+                try {
+                    tryCreateWithoutConfinementCheck();
+                } catch (RuntimeException | Error e) {
+                    failedInPhase = ProjectConfinement.activePhase();
+                    throw e;
+                }
+                return null;
+            }));
+        }
+
+        @Override
+        protected Value<? extends I> calculateOwnValue(ValueConsumer consumer) {
+            if (ProjectConfinement.isAnyPhaseActive()) {
+                creations.awaitCreationByOtherThread(getName());
+            }
+            return super.calculateOwnValue(consumer);
+        }
+
+        /**
+         * The failure of the creation of the task, when it failed during the active parallel task graph phase.
+         * A creation that failed earlier keeps today's behavior: a lookup by name returns the partially configured task.
+         */
+        @Nullable
+        RuntimeException getCreationFailureOfCurrentPhase() {
+            ProjectConfinement.Phase phase = ProjectConfinement.activePhase();
+            if (phase == null || failedInPhase != phase || phase.hasFault(ProjectConfinement.FAULT_NO_STICKY_FAILURE)) {
+                return null;
+            }
+            return getCreationFailure();
+        }
+
+        private void tryCreateWithoutConfinementCheck() {
             buildOperationRunner.run(new RunnableBuildOperation() {
                 @Override
                 public void run(BuildOperationContext context) {

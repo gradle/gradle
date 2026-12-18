@@ -59,6 +59,15 @@ public class OrdinalNode extends Node {
     }
 
     @Override
+    public NodeRelationships computeRelationships(TaskDependencyResolver dependencyResolver) {
+        return NodeRelationships.NONE;
+    }
+
+    @Override
+    public void applyRelationships(NodeRelationships relationships) {
+    }
+
+    @Override
     public void execute(NodeExecutionContext context) {
     }
 

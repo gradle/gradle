@@ -37,14 +37,21 @@ import org.gradle.api.specs.Specs;
 import org.gradle.api.tasks.TaskCollection;
 import org.gradle.api.tasks.TaskLifecycleListener;
 import org.gradle.api.tasks.TaskProvider;
+import org.gradle.api.logging.Logger;
+import org.gradle.api.logging.Logging;
 import org.gradle.internal.Cast;
+import org.gradle.internal.Factory;
 import org.gradle.internal.reflect.Instantiator;
+import org.gradle.internal.work.ProjectConfinement;
 
+import java.util.Iterator;
 import java.util.Map;
+import java.util.SortedSet;
 
 import static org.gradle.api.reflect.TypeOf.typeOf;
 
 public class DefaultTaskCollection<T extends Task> extends DefaultNamedDomainObjectSet<T> implements TaskCollection<T> {
+    private static final Logger LOGGER = Logging.getLogger(DefaultTaskCollection.class);
 
     protected final ProjectInternal project;
 
@@ -115,6 +122,73 @@ public class DefaultTaskCollection<T extends Task> extends DefaultNamedDomainObj
     }
 
     @Override
+    public T findByName(String name) {
+        return withConfinementCheck("look up task '" + name + "'", () -> super.findByName(name));
+    }
+
+    @Override
+    public Iterator<T> iterator() {
+        return withConfinementCheck("iterate over the tasks", super::iterator);
+    }
+
+    @Override
+    public int size() {
+        return withConfinementCheck("count the tasks", super::size);
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return withConfinementCheck("count the tasks", super::isEmpty);
+    }
+
+    @Override
+    public SortedSet<String> getNames() {
+        return withConfinementCheck("list the names of the tasks", super::getNames);
+    }
+
+    @Override
+    public void configureEach(Action<? super T> action) {
+        withConfinementCheck("register an action for the tasks", () -> {
+            super.configureEach(action);
+            return null;
+        });
+    }
+
+    @Override
+    public void all(Action<? super T> action) {
+        withConfinementCheck("register an action for the tasks", () -> {
+            super.all(action);
+            return null;
+        });
+    }
+
+    @Override
+    public Action<? super T> whenObjectAdded(Action<? super T> action) {
+        return withConfinementCheck("register an action for the tasks", () -> super.whenObjectAdded(action));
+    }
+
+    /**
+     * Checks that a thread of the parallel task graph phase holds the lock of the project before it accesses its tasks.
+     */
+    protected <R> R withConfinementCheck(String access, Factory<R> action) {
+        ProjectConfinement.Phase phase = ProjectConfinement.current();
+        if (phase == null || project.getOwner().hasMutableState() || !phase.isProjectOfBuild(project.getIdentityPath())) {
+            return action.create();
+        }
+        String message = String.format(
+            "Cannot %s of %s on thread '%s' while resolving the task graph relationships of another project, as the thread does not hold the lock of %s.",
+            access, project.getDisplayName(), Thread.currentThread().getName(), project.getDisplayName()
+        );
+        if (phase.isStrict()) {
+            throw new IllegalStateException(message);
+        }
+        if (phase.isFirstReport("unlocked access to " + project.getIdentityPath())) {
+            LOGGER.warn(message + " Taking the lock of the project.");
+        }
+        return project.getOwner().runWithModelLock(action::create);
+    }
+
+    @Override
     public String getTypeDisplayName() {
         return "task";
     }
@@ -131,22 +205,22 @@ public class DefaultTaskCollection<T extends Task> extends DefaultNamedDomainObj
 
     @Override
     public TaskProvider<T> named(String name) throws UnknownTaskException {
-        return (TaskProvider<T>) super.named(name);
+        return withConfinementCheck("look up task '" + name + "'", () -> (TaskProvider<T>) super.named(name));
     }
 
     @Override
     public TaskProvider<T> named(String name, Action<? super T> configurationAction) throws UnknownTaskException {
-        return (TaskProvider<T>) super.named(name, configurationAction);
+        return withConfinementCheck("look up task '" + name + "'", () -> (TaskProvider<T>) super.named(name, configurationAction));
     }
 
     @Override
     public <S extends T> TaskProvider<S> named(String name, Class<S> type) throws UnknownTaskException {
-        return (TaskProvider<S>) super.named(name, type);
+        return withConfinementCheck("look up task '" + name + "'", () -> (TaskProvider<S>) super.named(name, type));
     }
 
     @Override
     public <S extends T> TaskProvider<S> named(String name, Class<S> type, Action<? super S> configurationAction) throws UnknownTaskException {
-        return (TaskProvider<S>) super.named(name, type, configurationAction);
+        return withConfinementCheck("look up task '" + name + "'", () -> (TaskProvider<S>) super.named(name, type, configurationAction));
     }
 
     @Override

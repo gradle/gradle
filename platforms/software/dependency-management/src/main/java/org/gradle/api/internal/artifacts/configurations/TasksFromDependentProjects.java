@@ -44,18 +44,19 @@ public class TasksFromDependentProjects implements TaskDependencyInternal {
     public TasksFromDependentProjects(String taskName, String configurationName, TaskDependencyChecker checker, TaskDependencyFactory taskDependencyFactory) {
         this.taskName = taskName;
         this.configurationName = configurationName;
-        this.taskDependencyDelegate = taskDependencyFactory.visitingDependencies(context -> {
-            Project thisProject = context.getTask().getProject();
+        // Looks at the tasks and the configurations of every project
+        this.taskDependencyDelegate = taskDependencyFactory.visitingDependencies(context -> context.addFromCoordinator(searchContext -> {
+            Project thisProject = searchContext.getTask().getProject();
             Set<Task> tasksWithName = thisProject.getRootProject().getTasksByName(taskName, true);
             for (Task nextTask : tasksWithName) {
-                if (context.getTask() != nextTask) {
+                if (searchContext.getTask() != nextTask) {
                     boolean isDependency = checker.isDependent(thisProject, configurationName, nextTask.getProject());
                     if (isDependency) {
-                        context.add(nextTask);
+                        searchContext.add(nextTask);
                     }
                 }
             }
-        });
+        }));
     }
 
     @Override

@@ -170,7 +170,11 @@ public class DefaultTaskDependency implements TaskDependencyInternal {
                 }
             } else if (resolver != null && dependency instanceof CharSequence) {
                 org.gradle.util.Path taskPath = org.gradle.util.Path.path(dependency.toString());
-                context.add(resolver.resolveTask(taskPath));
+                if (resolver instanceof TaskPathDependencyResolver) {
+                    ((TaskPathDependencyResolver) resolver).addTask(taskPath, context);
+                } else {
+                    context.add(resolver.resolveTask(taskPath));
+                }
             } else if (dependency instanceof VisitBehavior) {
                 ((VisitBehavior) dependency).onVisit.accept(context);
             } else {

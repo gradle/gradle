@@ -17,14 +17,17 @@
 package org.gradle.api.internal.project;
 
 import org.gradle.api.Task;
-import org.gradle.api.internal.tasks.TaskResolver;
+import org.gradle.api.internal.tasks.TaskDependencyContainer;
+import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
+import org.gradle.api.internal.tasks.TaskPathDependencyResolver;
 import org.gradle.internal.build.BuildState;
 import org.gradle.util.Path;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Resolves tasks within a single build, given some absolute task path.
  */
-public class BuildScopedTaskResolver implements TaskResolver {
+public class BuildScopedTaskResolver implements TaskPathDependencyResolver {
 
     private final BuildState build;
 
@@ -53,4 +56,45 @@ public class BuildScopedTaskResolver implements TaskResolver {
         return projectState.getMutableModel().getTasks().getByName(targetTaskName);
     }
 
+    /**
+     * Leaves the lookup to the coordinating thread, because it goes through the lifecycle of the build and the state of the target project.
+     */
+    @Override
+    public void addTask(Path path, TaskDependencyResolveContext context) {
+        context.addFromCoordinator(new TaskLookup(this, path));
+    }
+
+    private static final class TaskLookup implements TaskDependencyContainer {
+        private final BuildScopedTaskResolver resolver;
+        private final Path path;
+
+        TaskLookup(BuildScopedTaskResolver resolver, Path path) {
+            this.resolver = resolver;
+            this.path = path;
+        }
+
+        @Override
+        public void visitDependencies(TaskDependencyResolveContext context) {
+            context.add(resolver.resolveTask(path));
+        }
+
+        @Override
+        public boolean equals(@Nullable Object o) {
+            if (!(o instanceof TaskLookup)) {
+                return false;
+            }
+            TaskLookup other = (TaskLookup) o;
+            return resolver == other.resolver && path.equals(other.path);
+        }
+
+        @Override
+        public int hashCode() {
+            return path.hashCode();
+        }
+
+        @Override
+        public String toString() {
+            return "task " + path;
+        }
+    }
 }

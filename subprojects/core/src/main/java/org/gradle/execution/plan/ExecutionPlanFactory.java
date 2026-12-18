@@ -19,6 +19,7 @@ package org.gradle.execution.plan;
 import org.gradle.internal.resources.ResourceLockCoordinationService;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
+import org.jspecify.annotations.Nullable;
 
 @ServiceScope(Scope.Build.class)
 public class ExecutionPlanFactory {
@@ -29,6 +30,9 @@ public class ExecutionPlanFactory {
     private final ExecutionNodeAccessHierarchy outputHierarchy;
     private final ExecutionNodeAccessHierarchy destroyableHierarchy;
     private final ResourceLockCoordinationService lockCoordinationService;
+    private final @Nullable ParallelRelationshipResolver parallelRelationshipResolver;
+    private final @Nullable ExecutionPlanDump planDump;
+    private final boolean graphTiming;
 
     public ExecutionPlanFactory(
         String displayName,
@@ -37,7 +41,10 @@ public class ExecutionPlanFactory {
         TaskDependencyResolver dependencyResolver,
         ExecutionNodeAccessHierarchy outputHierarchy,
         ExecutionNodeAccessHierarchy destroyableHierarchy,
-        ResourceLockCoordinationService lockCoordinationService
+        ResourceLockCoordinationService lockCoordinationService,
+        @Nullable ParallelRelationshipResolver parallelRelationshipResolver,
+        @Nullable ExecutionPlanDump planDump,
+        boolean graphTiming
     ) {
         this.displayName = displayName;
         this.taskNodeFactory = taskNodeFactory;
@@ -46,9 +53,12 @@ public class ExecutionPlanFactory {
         this.outputHierarchy = outputHierarchy;
         this.destroyableHierarchy = destroyableHierarchy;
         this.lockCoordinationService = lockCoordinationService;
+        this.parallelRelationshipResolver = parallelRelationshipResolver;
+        this.planDump = planDump;
+        this.graphTiming = graphTiming;
     }
 
     public ExecutionPlan createPlan() {
-        return new DefaultExecutionPlan(displayName, taskNodeFactory, ordinalGroupFactory, dependencyResolver, outputHierarchy, destroyableHierarchy, lockCoordinationService);
+        return new DefaultExecutionPlan(displayName, taskNodeFactory, ordinalGroupFactory, dependencyResolver, outputHierarchy, destroyableHierarchy, lockCoordinationService, parallelRelationshipResolver, planDump, graphTiming);
     }
 }

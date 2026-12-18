@@ -33,6 +33,12 @@ public class NodeComparator implements Comparator<Node> {
 
     public static final NodeComparator INSTANCE = new NodeComparator();
 
+    /**
+     * Internal option, read as a system property: orders action nodes by their stable label before their identity hash code, so that
+     * plans can be compared between builds.
+     */
+    public static final String STABLE_NODE_ORDER = "org.gradle.internal.tasks.stable-node-order";
+
     private NodeComparator() {
     }
 
@@ -99,6 +105,12 @@ public class NodeComparator implements Comparator<Node> {
 
         if (n1 instanceof ActionNode) {
             if (n2 instanceof ActionNode) {
+                if (Boolean.getBoolean(STABLE_NODE_ORDER)) {
+                    int labelDiff = n1.getStableLabel().compareTo(n2.getStableLabel());
+                    if (labelDiff != 0) {
+                        return labelDiff;
+                    }
+                }
                 return Integer.compare(
                     System.identityHashCode(n1),
                     System.identityHashCode(n2)

@@ -52,28 +52,49 @@ import static java.lang.String.format;
 @NullMarked
 public class CachingTaskDependencyResolveContext<T> extends AbstractTaskDependencyResolveContext {
     private final Deque<Object> queue = new ArrayDeque<Object>();
+    private final TaskGraphImpl graph;
     private final CachingDirectedGraphWalker<Object, T> walker;
     private Task task;
 
     public CachingTaskDependencyResolveContext(Collection<? extends WorkDependencyResolver<T>> workResolvers) {
-        this.walker = new CachingDirectedGraphWalker<>(new TaskGraphImpl(workResolvers));
+        this.graph = new TaskGraphImpl(workResolvers);
+        this.walker = new CachingDirectedGraphWalker<>(graph);
     }
 
     public Set<T> getDependencies(@Nullable Task task, TaskDependencyContainer dependencies) {
+        try {
+            return getDependenciesWithoutWrappingFailure(task, dependencies);
+        } catch (Exception e) {
+            throw wrapFailure(task, e);
+        }
+    }
+
+    /**
+     * Same as {@link #getDependencies}, but rethrows a failure as it was thrown.
+     */
+    public Set<T> getDependenciesWithoutWrappingFailure(@Nullable Task task, TaskDependencyContainer dependencies) {
         Preconditions.checkState(this.task == null);
         this.task = task;
         try {
             walker.add(dependencies);
             return walker.findValues();
-        } catch (Exception e) {
-            if (task != null) {
-                throw new TaskDependencyResolveException(format("Could not determine the dependencies of %s.", task), e);
-            } else {
-                throw UncheckedException.throwAsUncheckedException(e);
-            }
         } finally {
             queue.clear();
             this.task = null;
+        }
+    }
+
+    /**
+     * Returns the exception that {@link #getDependencies} throws for the given failure.
+     */
+    public static RuntimeException wrapFailure(@Nullable Task task, Exception failure) {
+        if (task != null) {
+            return new TaskDependencyResolveException(format("Could not determine the dependencies of %s.", task), failure);
+        }
+        try {
+            throw UncheckedException.throwAsUncheckedException(failure);
+        } catch (RuntimeException e) {
+            return e;
         }
     }
 
@@ -102,6 +123,10 @@ public class CachingTaskDependencyResolveContext<T> extends AbstractTaskDependen
 
         @Override
         public void getNodeValues(Object node, final Collection<? super T> values, Collection<? super Object> connectedNodes) {
+            CachingTaskDependencyResolveContext.this.getNodeValues(node, values, connectedNodes);
+        }
+
+        private void visitNode(Object node, final Collection<? super T> values, Collection<? super Object> connectedNodes) {
             if (node instanceof TaskDependencyContainer) {
                 TaskDependencyContainer taskDependency = (TaskDependencyContainer) node;
                 queue.clear();
@@ -126,5 +151,12 @@ public class CachingTaskDependencyResolveContext<T> extends AbstractTaskDependen
                 )
             );
         }
+    }
+
+    /**
+     * Visits one node of the walk: adds the values of the node and the nodes it is connected to.
+     */
+    protected void getNodeValues(Object node, Collection<? super T> values, Collection<? super Object> connectedNodes) {
+        graph.visitNode(node, values, connectedNodes);
     }
 }

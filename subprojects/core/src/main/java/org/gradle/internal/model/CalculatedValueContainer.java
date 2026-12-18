@@ -23,6 +23,7 @@ import org.gradle.api.internal.tasks.WorkNodeAction;
 import org.gradle.internal.DisplayName;
 import org.gradle.internal.Try;
 import org.gradle.internal.resources.ProjectLeaseRegistry;
+import org.gradle.internal.work.ProjectConfinement;
 import org.jspecify.annotations.Nullable;
 
 import javax.annotation.concurrent.ThreadSafe;
@@ -214,13 +215,16 @@ public class CalculatedValueContainer<T extends @Nullable Object, S extends Valu
                 done = true;
 
                 // Attach result and discard calculation state
-                owner.result = Try.ofFailable(() -> {
+                Try<T> value = Try.ofFailable(() -> {
                     NodeExecutionContext effectiveContext = context;
                     if (effectiveContext == null) {
                         effectiveContext = defaultContext;
                     }
                     return supplier.calculateValue(effectiveContext);
                 });
+                // Before the value is visible, so that a reader in the phase knows that it was finalized during the phase
+                ProjectConfinement.recordFinalized(owner);
+                owner.result = value;
                 owner.calculationState = null;
             } finally {
                 releaseLock();

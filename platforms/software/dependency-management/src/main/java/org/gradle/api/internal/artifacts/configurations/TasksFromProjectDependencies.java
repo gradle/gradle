@@ -41,8 +41,9 @@ public class TasksFromProjectDependencies implements TaskDependencyInternal {
         TaskDependencyFactory taskDependencyFactory,
         ProjectStateRegistry projectStateRegistry
     ) {
+        // Looks up tasks in other projects
         this.taskDependencyDelegate = taskDependencyFactory.visitingDependencies(
-            context -> resolveProjectDependencies(context, projectDependencies.get(), projectStateRegistry, taskName)
+            context -> context.addFromCoordinator(lookupContext -> resolveProjectDependencies(lookupContext, projectDependencies.get(), projectStateRegistry, taskName))
         );
     }
 

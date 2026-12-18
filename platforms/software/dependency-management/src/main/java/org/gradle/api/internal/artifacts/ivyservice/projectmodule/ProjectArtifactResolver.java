@@ -64,12 +64,9 @@ public class ProjectArtifactResolver implements ArtifactResolver, HoldsProjectSt
 
     @Override
     public void resolveArtifact(ComponentArtifactResolveMetadata component, ComponentArtifactMetadata artifact, BuildableArtifactResolveResult result) {
-        // NOTE: This isn't thread-safe because we're not locking around allResolvedArtifacts to ensure we're not inserting multiple resolvableArtifacts for
-        // the same artifact id.
-        //
-        // This should be replaced by a computeIfAbsent(...) to be thread-safe and ensure there's only ever one DefaultResolvableArtifact created for a single id.
-        // This is not thread-safe because of lock juggling that happens for project state. When calculating the dependencies for an IDEA model, we can easily
-        // deadlock when there are multiple projects that need to be locked at the same time.
+        // Not computeIfAbsent(), because creating the artifact takes the lock of the producing project, and waiting for a project lock
+        // inside computeIfAbsent() can deadlock when several projects are locked at the same time.
+        // Several threads can create a candidate for the same id, but all of them use the one that was stored first.
         ResolvableArtifact resolvableArtifact = allResolvedArtifacts.get(artifact.getId());
         if (resolvableArtifact == null) {
             LocalComponentArtifactMetadata projectArtifact = (LocalComponentArtifactMetadata) artifact;
@@ -85,8 +82,9 @@ public class ProjectArtifactResolver implements ArtifactResolver, HoldsProjectSt
                 result.failed(new ArtifactNotFoundException(artifact.getId(), Collections.emptyList()));
                 return;
             }
-            resolvableArtifact = new DefaultResolvableArtifact(component.getModuleVersionId(), artifact.getName(), artifact.getId(), artifact.getBuildDependencies(), artifactSource, calculatedValueContainerFactory);
-            allResolvedArtifacts.put(artifact.getId(), resolvableArtifact);
+            ResolvableArtifact candidate = new DefaultResolvableArtifact(component.getModuleVersionId(), artifact.getName(), artifact.getId(), artifact.getBuildDependencies(), artifactSource, calculatedValueContainerFactory);
+            ResolvableArtifact existing = allResolvedArtifacts.putIfAbsent(artifact.getId(), candidate);
+            resolvableArtifact = existing != null ? existing : candidate;
         }
         result.resolved(resolvableArtifact);
     }

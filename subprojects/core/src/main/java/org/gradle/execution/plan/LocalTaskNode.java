@@ -15,6 +15,7 @@
  */
 package org.gradle.execution.plan;
 
+import com.google.common.collect.ImmutableSet;
 import org.gradle.api.internal.TaskInternal;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.project.ProjectInternal;
@@ -139,6 +140,58 @@ public class LocalTaskNode extends TaskNode {
         for (Node targetNode : getShouldRunAfter(dependencyResolver)) {
             addShouldSuccessor(targetNode);
         }
+    }
+
+    @Override
+    public NodeRelationships computeRelationships(TaskDependencyResolver dependencyResolver) {
+        Set<Node> dependencies = getDependencies(dependencyResolver);
+        Set<Node> lifecycleDependencies = dependencyResolver.resolveDependenciesFor(task, TaskInternalUtil.getLifecycleDependencies(task));
+        Set<Node> finalizedBy = getFinalizedBy(dependencyResolver);
+        for (Node targetNode : finalizedBy) {
+            if (!(targetNode instanceof TaskNode) && !(targetNode instanceof PlaceholderNode)) {
+                // Stop here, as resolveDependencies() does. applyRelationships() reports the problem
+                return NodeRelationships.ofTask(dependencies, lifecycleDependencies, finalizedBy, ImmutableSet.of(), ImmutableSet.of());
+            }
+        }
+        return NodeRelationships.ofTask(
+            dependencies,
+            lifecycleDependencies,
+            finalizedBy,
+            getMustRunAfter(dependencyResolver),
+            getShouldRunAfter(dependencyResolver)
+        );
+    }
+
+    @Override
+    public void applyRelationships(NodeRelationships relationships) {
+        for (Node targetNode : relationships.getDependencies()) {
+            addDependencySuccessor(targetNode);
+        }
+
+        lifecycleSuccessors = relationships.getLifecycleDependencies();
+
+        for (Node targetNode : relationships.getFinalizedBy()) {
+            if (!(targetNode instanceof TaskNode)) {
+                throw new IllegalStateException("Only tasks can be finalizers: " + targetNode);
+            }
+            addFinalizerNode((TaskNode) targetNode);
+        }
+        for (Node targetNode : relationships.getMustRunAfter()) {
+            addMustSuccessor(targetNode);
+        }
+        for (Node targetNode : relationships.getShouldRunAfter()) {
+            addShouldSuccessor(targetNode);
+        }
+    }
+
+    @Override
+    public ProjectInternal getRelationshipsOwner() {
+        return taskProject;
+    }
+
+    @Override
+    public TaskInternal getRelationshipsTask() {
+        return task;
     }
 
     private void addFinalizerNode(TaskNode finalizerNode) {

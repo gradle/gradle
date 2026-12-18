@@ -19,10 +19,13 @@ import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import org.gradle.api.Task;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
+import org.gradle.api.logging.Logger;
+import org.gradle.api.logging.Logging;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
 import org.gradle.internal.resources.ResourceLockCoordinationService;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.AbstractCollection;
 import java.util.ArrayDeque;
@@ -37,6 +40,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import static com.google.common.collect.Sets.newIdentityHashSet;
@@ -46,6 +50,7 @@ import static com.google.common.collect.Sets.newIdentityHashSet;
  */
 @NullMarked
 public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPlan {
+    private static final Logger LOGGER = Logging.getLogger(DefaultExecutionPlan.class);
     private final Set<Node> entryNodes = new LinkedHashSet<>();
     private final NodeMapping nodeMapping = new NodeMapping();
     private final String displayName;
@@ -60,6 +65,13 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
     private final Set<Node> filteredNodes = newIdentityHashSet();
     private final Set<Node> finalizers = new LinkedHashSet<>();
     private final OrdinalNodeAccess ordinalNodeAccess;
+    private final @Nullable ParallelRelationshipResolver parallelRelationshipResolver;
+    private final @Nullable ExecutionPlanDump planDump;
+    private final boolean graphTiming;
+    // The count of late creation orders when the parallel phase first ran for this plan, or -1
+    private int lateOrdersAtFirstPhase = -1;
+    // Only filled when the plan is dumped
+    private final Map<Node, Integer> entryOrdinals = new LinkedHashMap<>();
     private Consumer<LocalTaskNode> completionHandler = localTaskNode -> {
     };
 
@@ -76,6 +88,26 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         ExecutionNodeAccessHierarchy destroyableHierarchy,
         ResourceLockCoordinationService lockCoordinator
     ) {
+        this(displayName, taskNodeFactory, ordinalGroupFactory, dependencyResolver, outputHierarchy, destroyableHierarchy, lockCoordinator, null, null, false);
+    }
+
+    /**
+     * @param parallelRelationshipResolver computes the relationships of nodes in parallel, when the current thread holds the lock of every project
+     * @param planDump writes the plan to a file when it is finalized
+     * @param graphTiming whether to log how long each discovery of nodes took
+     */
+    public DefaultExecutionPlan(
+        String displayName,
+        TaskNodeFactory taskNodeFactory,
+        OrdinalGroupFactory ordinalGroupFactory,
+        TaskDependencyResolver dependencyResolver,
+        ExecutionNodeAccessHierarchy outputHierarchy,
+        ExecutionNodeAccessHierarchy destroyableHierarchy,
+        ResourceLockCoordinationService lockCoordinator,
+        @Nullable ParallelRelationshipResolver parallelRelationshipResolver,
+        @Nullable ExecutionPlanDump planDump,
+        boolean graphTiming
+    ) {
         this.displayName = displayName;
         this.taskNodeFactory = taskNodeFactory;
         this.dependencyResolver = dependencyResolver;
@@ -83,6 +115,9 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         this.destroyableHierarchy = destroyableHierarchy;
         this.lockCoordinator = lockCoordinator;
         this.ordinalNodeAccess = new OrdinalNodeAccess(ordinalGroupFactory);
+        this.parallelRelationshipResolver = parallelRelationshipResolver;
+        this.planDump = planDump;
+        this.graphTiming = graphTiming;
     }
 
     @Override
@@ -164,12 +199,44 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
             group.addEntryNode(node);
             entryNodes.add(node);
             queue.add(node);
+            if (planDump != null) {
+                entryOrdinals.putIfAbsent(node, ordinal);
+            }
         }
 
-        discoverNodeRelationships(queue);
+        long start = graphTiming ? System.nanoTime() : 0;
+        int nodesBefore = graphTiming ? nodeMapping.size() : 0;
+        ParallelRelationshipResolver.ComputedRelationships computedRelationships = null;
+        if (parallelRelationshipResolver != null && parallelRelationshipResolver.canRun()) {
+            if (lateOrdersAtFirstPhase < 0) {
+                lateOrdersAtFirstPhase = CreationOrderedNode.getLateOrderCount();
+            }
+            computedRelationships = parallelRelationshipResolver.computeRelationships(queue, this::nodeSatisfiesTaskFilter);
+            long phaseEnd = graphTiming ? System.nanoTime() : 0;
+            discoverNodeRelationships(queue, computedRelationships);
+            if (graphTiming) {
+                long end = System.nanoTime();
+                LOGGER.lifecycle(
+                    "Task graph discovery: total {} ms, parallel phase {} ms, rounds {}, jobs {}, link {} ms, nodes {}",
+                    millis(end - start), millis(phaseEnd - start), computedRelationships.getRounds(), computedRelationships.getJobs(), millis(end - phaseEnd), nodeMapping.size() - nodesBefore
+                );
+            }
+        } else {
+            discoverNodeRelationships(queue, null);
+            if (graphTiming) {
+                LOGGER.lifecycle("Task graph discovery: total {} ms, nodes {}", millis(System.nanoTime() - start), nodeMapping.size() - nodesBefore);
+            }
+        }
     }
 
-    private void discoverNodeRelationships(Deque<Node> queue) {
+    private static long millis(long nanos) {
+        return TimeUnit.NANOSECONDS.toMillis(nanos);
+    }
+
+    /**
+     * @param computedRelationships the relationships of the nodes that the walk resolves, computed ahead of time, or {@code null} to resolve each node during the walk
+     */
+    private void discoverNodeRelationships(Deque<Node> queue, ParallelRelationshipResolver.@Nullable ComputedRelationships computedRelationships) {
         Set<Node> visiting = new HashSet<>();
         HeadInsertBuffer<Node> successorBuffer = new HeadInsertBuffer<>();
         while (!queue.isEmpty()) {
@@ -195,7 +262,11 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
             if (visiting.add(node)) {
                 // Have not seen this node before - add its dependencies to the head of the queue and leave this
                 // node in the queue
-                node.resolveDependencies(dependencyResolver);
+                if (computedRelationships != null) {
+                    computedRelationships.applyTo(node);
+                } else {
+                    node.resolveDependencies(dependencyResolver);
+                }
                 for (Node successor : node.getHardSuccessors()) {
                     successor.maybeInheritOrdinalAsDependency(node.getGroup().asOrdinal());
                 }
@@ -301,6 +372,12 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
             throw new IllegalStateException("Nodes have not been scheduled yet.");
         }
         if (finalizedPlan == null) {
+            if (planDump != null) {
+                planDump.write(entryNodes, entryOrdinals, scheduledNodes, filteredNodes);
+            }
+            if (lateOrdersAtFirstPhase >= 0) {
+                LOGGER.info("Nodes of {} numbered when their order was read, instead of when they were linked: {}.", displayName, CreationOrderedNode.getLateOrderCount() - lateOrdersAtFirstPhase);
+            }
             dependencyResolver.clear();
             // Should make an immutable copy of the contents to pass to the finalized plan and also to use in this instance
             finalizedPlan = new DefaultFinalizedExecutionPlan(displayName, ordinalNodeAccess, outputHierarchy, destroyableHierarchy, lockCoordinator, scheduledNodes, continueOnFailure, continueOnVerificationFailure, this, completionHandler);
@@ -322,6 +399,7 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         completionHandler = localTaskNode -> {
         };
         entryNodes.clear();
+        entryOrdinals.clear();
         nodeMapping.clear();
         filteredNodes.clear();
         finalizers.clear();

@@ -16,7 +16,9 @@
 
 package org.gradle.internal.model;
 
+import org.gradle.execution.plan.ParallelTaskGraphOptions;
 import org.gradle.internal.DisplayName;
+import org.gradle.internal.buildoption.InternalOptions;
 import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.operations.BuildOperationsParameters;
 import org.gradle.internal.service.scopes.Scope;
@@ -31,21 +33,28 @@ public class StateTransitionControllerFactory {
     private final WorkerLeaseService workerLeaseService;
     private final BuildOperationsParameters buildOperationsParameters;
     private final BuildOperationRunner buildOperationRunner;
+    private final boolean guardAgainstConfinedJobs;
 
     public StateTransitionControllerFactory(
         WorkerLeaseService workerLeaseService,
         BuildOperationsParameters buildOperationsParameters,
-        BuildOperationRunner buildOperationRunner
+        BuildOperationRunner buildOperationRunner,
+        InternalOptions internalOptions
     ) {
         this.workerLeaseService = workerLeaseService;
         this.buildOperationsParameters = buildOperationsParameters;
         this.buildOperationRunner = buildOperationRunner;
+        // The build model parameters are not known yet in this scope, so this also guards when the phase cannot run
+        this.guardAgainstConfinedJobs = ParallelTaskGraphOptions.isRequested(internalOptions);
     }
 
     public <T extends StateTransitionController.State> StateTransitionController<T> newController(DisplayName displayName, T initialState) {
         Synchronizer synchronizer = workerLeaseService.newResource();
         if (buildOperationsParameters.emitLockingOperations()) {
             synchronizer = new WaitBuildOperationFiringSynchronizer(displayName, synchronizer, buildOperationRunner);
+        }
+        if (guardAgainstConfinedJobs) {
+            synchronizer = new ConfinementAwareSynchronizer(displayName, synchronizer);
         }
         return new StateTransitionController<>(displayName, initialState, synchronizer);
     }
