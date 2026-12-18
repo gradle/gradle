@@ -17,11 +17,14 @@ package org.gradle.api.plugins.quality;
 
 import groovy.lang.Closure;
 import org.gradle.api.Action;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
+import org.gradle.api.internal.file.UnsetAwareFileCollection;
 import org.gradle.api.plugins.quality.internal.CodeNarcActionParameters;
 import org.gradle.api.plugins.quality.internal.CodeNarcInvoker;
 import org.gradle.api.plugins.quality.internal.CodeNarcReportsImpl;
+import org.gradle.api.provider.Property;
 import org.gradle.api.reporting.Reporting;
 import org.gradle.api.resources.TextResource;
 import org.gradle.api.tasks.CacheableTask;
@@ -33,9 +36,12 @@ import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.Describables;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.util.internal.ClosureBackedAction;
 import org.gradle.workers.WorkQueue;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.stream.Collectors;
@@ -47,17 +53,7 @@ import java.util.stream.Collectors;
 @CacheableTask
 public abstract class CodeNarc extends AbstractCodeQualityTask implements Reporting<CodeNarcReports> {
 
-    private FileCollection codenarcClasspath;
-
-    private FileCollection compilationClasspath;
-
     private TextResource config;
-
-    private int maxPriority1Violations;
-
-    private int maxPriority2Violations;
-
-    private int maxPriority3Violations;
 
     private final CodeNarcReports reports;
 
@@ -70,7 +66,9 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
     public CodeNarc() {
         super();
         reports = getObjectFactory().newInstance(CodeNarcReportsImpl.class, Describables.quoted("Task", getIdentityPath()));
-        compilationClasspath = getProject().files();
+        getMaxPriority1Violations().convention(0);
+        getMaxPriority2Violations().convention(0);
+        getMaxPriority3Violations().convention(0);
         // Set default JavaLauncher to current JVM in case
         // CodeNarcPlugin that sets Java launcher convention is not applied
     }
@@ -80,7 +78,7 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * @since 0.8
      */
     @Internal
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "View of the config TextResource")
     public File getConfigFile() {
         return getConfig() == null ? null : getConfig().asFile();
     }
@@ -90,7 +88,7 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      */
     @Override
     @PathSensitive(PathSensitivity.RELATIVE)
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only FileTree view of the source")
     public FileTree getSource() {
         return super.getSource();
     }
@@ -153,9 +151,15 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * @since 1.0
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getCodenarcClasspath() {
-        return codenarcClasspath;
+    @ReplacesEagerProperty(adapter = CodenarcClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getCodenarcClasspath();
+
+    static class CodenarcClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getCodenarcClasspath(CodeNarc self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getCodenarcClasspath());
+        }
     }
 
     /**
@@ -163,7 +167,11 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * @since 1.0
      */
     public void setCodenarcClasspath(FileCollection codenarcClasspath) {
-        this.codenarcClasspath = codenarcClasspath;
+        if (codenarcClasspath == null) {
+            getCodenarcClasspath().setFrom();
+        } else {
+            getCodenarcClasspath().setFrom(codenarcClasspath);
+        }
     }
 
     /**
@@ -172,10 +180,8 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * @since 4.2
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getCompilationClasspath() {
-        return compilationClasspath;
-    }
+    @ReplacesEagerProperty
+    public abstract ConfigurableFileCollection getCompilationClasspath();
 
     /**
      * The class path to be used by CodeNarc when compiling classes during analysis.
@@ -183,7 +189,11 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * @since 4.2
      */
     public void setCompilationClasspath(FileCollection compilationClasspath) {
-        this.compilationClasspath = compilationClasspath;
+        if (compilationClasspath == null) {
+            getCompilationClasspath().setFrom();
+        } else {
+            getCompilationClasspath().setFrom(compilationClasspath);
+        }
     }
 
     /**
@@ -210,17 +220,15 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * @since 1.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public int getMaxPriority1Violations() {
-        return maxPriority1Violations;
-    }
+    @ReplacesEagerProperty(originalType = int.class)
+    public abstract Property<Integer> getMaxPriority1Violations();
 
     /**
      * The maximum number of priority 1 violations allowed before failing the build.
      * @since 1.7
      */
     public void setMaxPriority1Violations(int maxPriority1Violations) {
-        this.maxPriority1Violations = maxPriority1Violations;
+        getMaxPriority1Violations().set(maxPriority1Violations);
     }
 
     /**
@@ -228,17 +236,15 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * @since 1.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public int getMaxPriority2Violations() {
-        return maxPriority2Violations;
-    }
+    @ReplacesEagerProperty(originalType = int.class)
+    public abstract Property<Integer> getMaxPriority2Violations();
 
     /**
      * The maximum number of priority 2 violations allowed before failing the build.
      * @since 1.7
      */
     public void setMaxPriority2Violations(int maxPriority2Violations) {
-        this.maxPriority2Violations = maxPriority2Violations;
+        getMaxPriority2Violations().set(maxPriority2Violations);
     }
 
     /**
@@ -246,17 +252,15 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * @since 1.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public int getMaxPriority3Violations() {
-        return maxPriority3Violations;
-    }
+    @ReplacesEagerProperty(originalType = int.class)
+    public abstract Property<Integer> getMaxPriority3Violations();
 
     /**
      * The maximum number of priority 3 violations allowed before failing the build.
      * @since 1.7
      */
     public void setMaxPriority3Violations(int maxPriority3Violations) {
-        this.maxPriority3Violations = maxPriority3Violations;
+        getMaxPriority3Violations().set(maxPriority3Violations);
     }
 
     /**
