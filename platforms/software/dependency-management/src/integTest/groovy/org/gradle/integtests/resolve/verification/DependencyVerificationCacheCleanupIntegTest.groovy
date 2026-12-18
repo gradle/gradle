@@ -17,7 +17,8 @@
 package org.gradle.integtests.resolve.verification
 
 import org.gradle.api.internal.artifacts.ivyservice.CacheLayout
-import org.gradle.integtests.fixtures.cache.CachingIntegrationFixture
+import org.gradle.cache.internal.GradleUserHomeCleanupFixture
+import org.gradle.integtests.fixtures.cache.FileAccessTimeJournalFixture
 import org.gradle.test.fixtures.file.TestFile
 import spock.lang.Issue
 
@@ -27,9 +28,11 @@ import spock.lang.Issue
  * when the build gets the metadata itself from the binary metadata cache.
  */
 @Issue("https://github.com/gradle/gradle/issues/40278")
-class DependencyVerificationCacheCleanupIntegTest extends AbstractDependencyVerificationIntegTest implements CachingIntegrationFixture {
+class DependencyVerificationCacheCleanupIntegTest extends AbstractDependencyVerificationIntegTest implements FileAccessTimeJournalFixture, GradleUserHomeCleanupFixture {
 
     def setup() {
+        requireOwnGradleUserHomeDir("test cleans up the caches and changes the journal")
+        executer.requireIsolatedDaemons() // needs to stop the daemon
         buildFile << """
             repositories {
                 maven { url = "${mavenHttpRepo.uri}" }
@@ -73,7 +76,7 @@ class DependencyVerificationCacheCleanupIntegTest extends AbstractDependencyVeri
         def metadata = fileInFileStore(metadataFile)
 
         when:
-        resolveOfflineAndCleanupEntriesUsedOnlyBefore()
+        resolveOfflineAndCleanupEntriesUnusedForTwoDays()
 
         then:
         jar.assertExists()
@@ -111,7 +114,7 @@ class DependencyVerificationCacheCleanupIntegTest extends AbstractDependencyVeri
         def parentPom = fileInFileStore("parent-1.0.pom")
 
         when:
-        resolveOfflineAndCleanupEntriesUsedOnlyBefore()
+        resolveOfflineAndCleanupEntriesUnusedForTwoDays()
 
         then:
         pom.assertExists()
@@ -143,7 +146,7 @@ class DependencyVerificationCacheCleanupIntegTest extends AbstractDependencyVeri
         fileInFileStore("foo-1.0.pom")
 
         when:
-        resolveOfflineAndCleanupEntriesUsedOnlyBefore()
+        resolveOfflineAndCleanupEntriesUnusedForTwoDays()
 
         and:
         resolveOffline()
@@ -156,34 +159,43 @@ class DependencyVerificationCacheCleanupIntegTest extends AbstractDependencyVeri
     }
 
     /**
-     * Runs an offline build that gets the metadata from the binary metadata cache, and that, at its end,
-     * cleans up the entries of the artifact cache that no build used since just before it started.
+     * Records in the journal that all entries of the file store were last used two days ago, then runs an offline build
+     * that gets the metadata from the binary metadata cache and, at its end, cleans up the entries not used for a day.
      *
      * The cleanup at the end of a build only visits the caches that the build used,
      * so the build that cleans up has to be one that resolves dependencies.
      */
-    private void resolveOfflineAndCleanupEntriesUsedOnlyBefore() {
-        Thread.sleep(10) // so that the entries used by earlier builds are strictly older than the cutoff
-        long cutoff = System.currentTimeMillis()
-        Thread.sleep(10) // so that the entries used by the next build are strictly newer than the cutoff
-        def initDir = executer.gradleUserHomeDir.file("init.d")
-        initDir.file("cache-cleanup.gradle").text = """
-            beforeSettings { settings ->
-                settings.caches {
-                    cleanup = Cleanup.ALWAYS
-                    downloadedResources.setRemoveUnusedEntriesOlderThan(${cutoff}L)
-                }
+    private void resolveOfflineAndCleanupEntriesUnusedForTwoDays() {
+        alwaysCleanupCaches()
+        withDownloadedResourcesRetentionInDays(1)
+
+        run "--stop" // so that no daemon keeps the journal in memory
+        fileStoreDir.eachFileRecurse { File file ->
+            if (file.isFile()) {
+                writeLastFileAccessTimeToJournal(file.parentFile, daysAgo(2))
             }
-        """
-        resolveOffline()
+        }
+
+        // Start a new process, so that the journal is not read from the in-memory cache of the test process
+        result = withNewBuildFileContent()
+            .withArgument("--offline")
+            .withTasks("resolve")
+            .start()
+            .waitForFinish()
         outputContains("resolved: foo-1.0.jar")
     }
 
     private void resolveOffline() {
-        // Make sure the build resolves the dependencies and does not reuse a configuration cache entry
-        buildFile << "\n// ${UUID.randomUUID()}\n"
-        executer.withArgument("--offline")
+        withNewBuildFileContent().withArgument("--offline")
         succeeds "resolve"
+    }
+
+    /**
+     * Makes sure that the next build resolves the dependencies and does not reuse a configuration cache entry.
+     */
+    private def withNewBuildFileContent() {
+        buildFile << "\n// ${UUID.randomUUID()}\n"
+        return executer
     }
 
     private TestFile fileInFileStore(String name) {
@@ -199,5 +211,10 @@ class DependencyVerificationCacheCleanupIntegTest extends AbstractDependencyVeri
 
     private TestFile getFileStoreDir() {
         return new TestFile(CacheLayout.FILE_STORE.getPath(metadataCacheDir))
+    }
+
+    @Override
+    TestFile getGradleUserHomeDir() {
+        return executer.gradleUserHomeDir
     }
 }
