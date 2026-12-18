@@ -25,6 +25,9 @@ Accessors for org.gradle.api.tasks.javadoc.Groovydoc.docTitle don't use symmetri
 Accessors for org.gradle.api.tasks.javadoc.Groovydoc.footer don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.javadoc.Groovydoc.header don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.javadoc.Groovydoc.windowTitle don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.javadoc.Javadoc.executable don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.javadoc.Javadoc.maxMemory don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.javadoc.Javadoc.title don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.scala.ScalaDoc.title don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.scala.ScalaDocOptions.additionalParameters don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.scala.ScalaDocOptions.bottom don't use symmetrical @Nullable

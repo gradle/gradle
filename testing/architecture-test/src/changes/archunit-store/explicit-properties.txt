@@ -45,7 +45,8 @@ Method <org.gradle.api.tasks.javadoc.Groovydoc.getIsNoTimestamp()> is not abstra
 Method <org.gradle.api.tasks.javadoc.Groovydoc.getIsNoVersionStamp()> is not abstract
 Method <org.gradle.api.tasks.javadoc.Groovydoc.getIsUse()> is not abstract
 Method <org.gradle.api.tasks.javadoc.Groovydoc.getSource()> is not abstract
-Method <org.gradle.api.tasks.javadoc.Javadoc.getClasspath()> is not abstract
+Method <org.gradle.api.tasks.javadoc.Javadoc.getIsFailOnError()> is not abstract
+Method <org.gradle.api.tasks.javadoc.Javadoc.getOptionsFile()> is not abstract
 Method <org.gradle.api.tasks.javadoc.Javadoc.getSource()> is not abstract
 Method <org.gradle.api.tasks.scala.ScalaDoc.getFilteredCompilationOutputs()> is not abstract
 Method <org.gradle.api.tasks.scala.ScalaDoc.getSource()> is not abstract

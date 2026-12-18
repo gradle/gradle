@@ -358,7 +358,7 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
     private void configureJavaDoc(final Project project, final JavaPluginExtension javaPluginExtension) {
         project.getTasks().withType(Javadoc.class).configureEach(javadoc -> {
             javadoc.getDestinationDirectory().convention(javaPluginExtension.getDocsDir().dir("javadoc"));
-            javadoc.getConventionMapping().map("title", () -> ReportUtilities.getApiDocTitleFor(project));
+            javadoc.getTitle().convention(project.provider(() -> ReportUtilities.getApiDocTitleFor(project)));
 
             Provider<JavaToolchainSpec> toolchainOverrideSpec = project.provider(() ->
                 JavadocExecutableUtils.getExecutableOverrideToolchainSpec(javadoc, propertyFactory));
