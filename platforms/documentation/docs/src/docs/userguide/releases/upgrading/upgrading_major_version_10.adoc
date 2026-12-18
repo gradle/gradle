@@ -603,3 +603,17 @@ If a catalog you import has a plugin that references a version with other constr
 If the plugin declares its version inline, the catalog's publisher has to fix it.
 
 See <<how_to_fix_version_catalog_problems.adoc#unsupported_plugin_version_notation,Fixing Unsupported Plugin Version Notations>> for more details.
+
+[[removal_of_moduleversionselector_to_modulecomponentselector]]
+=== Removal of `ModuleVersionSelector` to `ModuleComponentSelector` conversion
+
+Gradle 10.0.0 no longer converts `ModuleVersionSelector` instances to `ModuleComponentSelector`, which was <<upgrading_version_9.adoc#deprecate_moduleversionselector_to_modulecomponentselector,deprecated in Gradle 9.3.0>>.
+Passing a `ModuleVersionSelector`, such as a `DependencyConstraint`, to
+link:{javadocPath}/org/gradle/api/artifacts/ResolutionStrategy.html#force(java.lang.Object++...++)[`ResolutionStrategy.force(...)`],
+link:{javadocPath}/org/gradle/api/artifacts/DependencyResolveDetails.html#useTarget(java.lang.Object)[`DependencyResolveDetails.useTarget(Object)`], or
+link:{javadocPath}/org/gradle/plugin/management/PluginResolveDetails.html#useModule(java.lang.Object)[`PluginResolveDetails.useModule(Object)`]
+now fails the build.
+
+`ExternalDependency` objects are still accepted, even though they implement `ModuleVersionSelector`.
+
+Pass one of the supported notations instead, for example a String in the `group:name:version` format.

@@ -193,7 +193,6 @@ public interface ResolutionStrategy {
      *   <li>{@link Provider} and {@link ProviderConvertible} of {@link MinimalExternalModuleDependency}</li>
      *   <li>instance of {@link ExternalDependency}</li>
      *   <li>instance of {@link ModuleComponentSelector}</li>
-     *   <li>instance of {@link ModuleVersionSelector} (deprecated)</li>
      *   <li>any collection or array of above will be automatically flattened</li>
      * </ul>
      * Example:

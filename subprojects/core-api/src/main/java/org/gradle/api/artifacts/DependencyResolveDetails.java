@@ -68,7 +68,6 @@ public interface DependencyResolveDetails {
      *   <li>{@link Provider} and {@link ProviderConvertible} of {@link MinimalExternalModuleDependency}</li>
      *   <li>instance of {@link ExternalDependency}</li>
      *   <li>instance of {@link ModuleComponentSelector}</li>
-     *   <li>instance of {@link ModuleVersionSelector} (deprecated)</li>
      * </ul>
      *
      * @param notation the notation that gets parsed into an instance of {@link ModuleComponentSelector}
