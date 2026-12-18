@@ -15,18 +15,23 @@
  */
 package org.gradle.api.tasks.compile;
 
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.file.UnsetAwareFileCollection;
 import org.gradle.api.tasks.Classpath;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.SourceTask;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation.RemovedIn;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.work.DisableCachingByDefault;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.SETTER;
@@ -38,7 +43,6 @@ import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccess
 @DisableCachingByDefault(because = "Abstract super-class, not to be instantiated directly")
 public abstract class AbstractCompile extends SourceTask {
     private final DirectoryProperty destinationDirectory;
-    private FileCollection classpath;
     private String sourceCompatibility;
     private String targetCompatibility;
 
@@ -59,9 +63,16 @@ public abstract class AbstractCompile extends SourceTask {
      * @since 0.9
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getClasspath() {
-        return classpath;
+    @ReplacesEagerProperty(adapter = ClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getClasspath();
+
+    @NullMarked
+    static class ClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getClasspath(AbstractCompile self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getClasspath());
+        }
     }
 
     /**
@@ -71,7 +82,11 @@ public abstract class AbstractCompile extends SourceTask {
      * @since 0.9
      */
     public void setClasspath(FileCollection configuration) {
-        this.classpath = configuration;
+        if (configuration == null) {
+            getClasspath().setFrom();
+        } else {
+            getClasspath().setFrom(configuration);
+        }
     }
 
     /**
@@ -99,7 +114,7 @@ public abstract class AbstractCompile extends SourceTask {
      * @since 0.9
      */
     @Input
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Tied to JavaPluginExtension compatibility, which stays eager")
     public String getSourceCompatibility() {
         return sourceCompatibility;
     }
@@ -121,7 +136,7 @@ public abstract class AbstractCompile extends SourceTask {
      * @since 0.9
      */
     @Input
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Tied to JavaPluginExtension compatibility, which stays eager")
     public String getTargetCompatibility() {
         return targetCompatibility;
     }

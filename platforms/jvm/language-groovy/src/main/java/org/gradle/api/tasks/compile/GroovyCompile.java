@@ -58,6 +58,7 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.WorkResult;
 import org.gradle.internal.buildoption.FeatureFlags;
 import org.gradle.internal.file.Deleter;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.jvm.toolchain.JavaInstallationMetadata;
 import org.gradle.jvm.toolchain.JavaLauncher;
@@ -110,12 +111,9 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
     @Override
     @CompileClasspath
     @Incremental
-    @ToBeReplacedByLazyProperty
-    public FileCollection getClasspath() {
-        // Note that @CompileClasspath here is an approximation and must be fixed before de-incubating getAstTransformationClasspath()
-        // See https://github.com/gradle/gradle/pull/9513
-        return super.getClasspath();
-    }
+    // Note that @CompileClasspath here is an approximation and must be fixed before de-incubating getAstTransformationClasspath()
+    // See https://github.com/gradle/gradle/pull/9513
+    public abstract ConfigurableFileCollection getClasspath();
 
     /**
      * The classpath containing AST transformations and their dependencies.
@@ -307,7 +305,7 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
      */
     @Override
     @Internal("tracked via stableSources")
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only FileTree view of the source")
     public FileTree getSource() {
         return super.getSource();
     }
