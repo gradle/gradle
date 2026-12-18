@@ -24,14 +24,20 @@ public class CollectionFilter<T> implements Spec<Object> {
 
     private final Class<? extends T> type;
     private final Spec<? super T> spec;
+    private final ElementTypeAdapter typeAdapter;
 
     public CollectionFilter(Class<T> type) {
         this(type, Specs.satisfyAll());
     }
 
     public CollectionFilter(Class<? extends T> type, Spec<? super T> spec) {
+        this(type, spec, ElementTypeAdapter.IDENTITY);
+    }
+
+    public CollectionFilter(Class<? extends T> type, Spec<? super T> spec, ElementTypeAdapter typeAdapter) {
         this.type = type;
         this.spec = spec;
+        this.typeAdapter = typeAdapter;
     }
 
     public Class<? extends T> getType() {
@@ -40,16 +46,19 @@ public class CollectionFilter<T> implements Spec<Object> {
 
     @Nullable
     public T filter(@Nullable Object object) {
-        if (!type.isInstance(object)) {
-            return null;
-        }
-
-        T t = type.cast(object);
-        if (spec.isSatisfiedBy(t)) {
+        T t = typeAdapter.adapt(type, object);
+        if (t != null && spec.isSatisfiedBy(t)) {
             return t;
         } else {
             return null;
         }
+    }
+
+    /**
+     * Whether an element of the given type can pass this filter, without creating the element.
+     */
+    public boolean isCompatible(Class<?> elementType) {
+        return typeAdapter.isCompatible(type, elementType);
     }
 
     public Action<Object> filtered(final Action<? super T> action) {
@@ -70,6 +79,6 @@ public class CollectionFilter<T> implements Spec<Object> {
     }
 
     public <S extends T> CollectionFilter<S> and(CollectionFilter<S> other) {
-        return new CollectionFilter<>(other.type, Specs.intersect(spec, other.spec));
+        return new CollectionFilter<>(other.type, Specs.intersect(spec, other.spec), other.typeAdapter);
     }
 }

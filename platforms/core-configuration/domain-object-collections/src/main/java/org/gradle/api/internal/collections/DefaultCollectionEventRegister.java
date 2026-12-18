@@ -28,6 +28,7 @@ public class DefaultCollectionEventRegister<T> implements CollectionEventRegiste
 
     private final Class<? extends T> baseType;
     private final CollectionCallbackActionDecorator decorator;
+    private final ElementTypeAdapter typeAdapter;
 
     private ImmutableActionSet<T> addActions = ImmutableActionSet.empty();
     private ImmutableActionSet<T> removeActions = ImmutableActionSet.empty();
@@ -36,8 +37,13 @@ public class DefaultCollectionEventRegister<T> implements CollectionEventRegiste
     private Set<Class<?>> subscribedTypes;
 
     public DefaultCollectionEventRegister(Class<? extends T> baseType, CollectionCallbackActionDecorator decorator) {
+        this(baseType, decorator, ElementTypeAdapter.IDENTITY);
+    }
+
+    public DefaultCollectionEventRegister(Class<? extends T> baseType, CollectionCallbackActionDecorator decorator, ElementTypeAdapter typeAdapter) {
         this.baseType = baseType;
         this.decorator = decorator;
+        this.typeAdapter = typeAdapter;
     }
 
     @Override
@@ -50,7 +56,7 @@ public class DefaultCollectionEventRegister<T> implements CollectionEventRegiste
                 return true;
             }
             for (Class<?> subscribedType : subscribedTypes) {
-                if (subscribedType.isAssignableFrom(type)) {
+                if (typeAdapter.isCompatible(subscribedType, type)) {
                     return true;
                 }
             }

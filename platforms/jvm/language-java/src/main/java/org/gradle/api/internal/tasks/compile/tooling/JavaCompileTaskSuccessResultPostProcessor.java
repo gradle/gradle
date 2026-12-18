@@ -17,6 +17,7 @@
 package org.gradle.api.internal.tasks.compile.tooling;
 
 import org.gradle.api.internal.TaskInternal;
+import org.gradle.api.internal.tasks.TaskViews;
 import org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationType;
 import org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationType.Result.AnnotationProcessorDetails;
 import org.gradle.api.logging.Logger;
@@ -65,7 +66,7 @@ public class JavaCompileTaskSuccessResultPostProcessor implements OperationResul
         if (taskResult instanceof DefaultTaskSuccessResult) {
             if (compileResult != null) {
                 return new DefaultJavaCompileTaskSuccessResult((DefaultTaskSuccessResult) taskResult, toAnnotationProcessorResults(compileResult.getAnnotationProcessorDetails()));
-            } else if (taskInternal instanceof JavaCompile) {
+            } else if (TaskViews.INSTANCE.isCompatible(JavaCompile.class, taskInternal.getClass())) {
                 LOGGER.info("No compile result for " + taskInternal.getIdentityPath());
             }
         }

@@ -17,6 +17,7 @@ package org.gradle.api.internal.tasks.execution;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
+import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.Task;
 import org.gradle.api.internal.TaskInternal;
@@ -63,6 +64,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
@@ -210,12 +212,15 @@ public class DefaultTaskNodeExecutor implements TaskNodeExecutor {
 
         TaskStateInternal state = task.getState();
         List<TaskLifecycleListener<Task>> notifiedListeners = new ArrayList<>(listenerTypes.size());
+        IdentityHashMap<TaskLifecycleListener<Task>, Task> acceptedTasks = new IdentityHashMap<>();
         boolean beforeExecutionFailed = false;
         state.setNotifyingLifecycleListeners(true);
         try {
             for (Class<? extends TaskLifecycleListener<?>> listenerType : listenerTypes) {
                 TaskLifecycleListener<Task> listener = lifecycleListenerInstantiator.newInstance(listenerType);
-                notifyBeforeExecution(listener, task);
+                Task acceptedTask = task instanceof DefaultTask ? ((DefaultTask) task).taskForLifecycleListener(listenerType) : task;
+                acceptedTasks.put(listener, acceptedTask);
+                notifyBeforeExecution(listener, acceptedTask);
                 notifiedListeners.add(listener);
             }
         } catch (Throwable t) {
@@ -232,7 +237,7 @@ public class DefaultTaskNodeExecutor implements TaskNodeExecutor {
         try {
             for (TaskLifecycleListener<Task> listener : Lists.reverse(notifiedListeners)) {
                 try {
-                    listener.afterExecution(task, state);
+                    listener.afterExecution(acceptedTasks.get(listener), state);
                 } catch (Throwable t) {
                     state.addFailure(new TaskExecutionException(task, new TaskLifecycleListenerException(listener, "afterExecution", t)));
                 }

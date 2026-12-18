@@ -17,8 +17,7 @@
 package org.gradle.api.internal.tasks.compile;
 
 import org.gradle.api.internal.provider.PropertyFactory;
-import org.gradle.api.tasks.compile.ForkOptions;
-import org.gradle.api.tasks.compile.JavaCompile;
+import org.gradle.api.tasks.compile.v2.CompileOptions;
 import org.gradle.jvm.toolchain.JavaToolchainSpec;
 import org.gradle.jvm.toolchain.internal.SpecificInstallationToolchainSpec;
 import org.jspecify.annotations.Nullable;
@@ -27,20 +26,17 @@ import java.io.File;
 
 public class JavaCompileExecutableUtils {
 
-    @Nullable
-    public static JavaToolchainSpec getExecutableOverrideToolchainSpec(JavaCompile task, PropertyFactory propertyFactory) {
-        if (!task.getOptions().isFork()) {
-            return null;
-        }
+    public static @Nullable JavaToolchainSpec getExecutableOverrideToolchainSpec(CompileOptions options, PropertyFactory propertyFactory) {
+        return options.getFork().get()
+            ? getExecutableOverrideToolchainSpec(options.getForkOptions().getJavaHome().getAsFile().getOrNull(), options.getForkOptions().getExecutable().getOrNull(), propertyFactory)
+            : null;
+    }
 
-        ForkOptions forkOptions = task.getOptions().getForkOptions();
-        @SuppressWarnings("deprecation")
-        File customJavaHome = forkOptions.getJavaHome();
+    private static @Nullable JavaToolchainSpec getExecutableOverrideToolchainSpec(@Nullable File customJavaHome, @Nullable String customExecutable, PropertyFactory propertyFactory) {
         if (customJavaHome != null) {
             return SpecificInstallationToolchainSpec.fromJavaHome(propertyFactory, customJavaHome);
         }
 
-        String customExecutable = forkOptions.getExecutable();
         if (customExecutable != null) {
             return SpecificInstallationToolchainSpec.fromJavaExecutable(propertyFactory, customExecutable);
         }

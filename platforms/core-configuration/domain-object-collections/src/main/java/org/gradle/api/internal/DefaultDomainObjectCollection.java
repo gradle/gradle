@@ -23,6 +23,7 @@ import org.gradle.api.internal.collections.CollectionEventRegister;
 import org.gradle.api.internal.collections.CollectionFilter;
 import org.gradle.api.internal.collections.DefaultCollectionEventRegister;
 import org.gradle.api.internal.collections.ElementSource;
+import org.gradle.api.internal.collections.ElementTypeAdapter;
 import org.gradle.api.internal.collections.FilteredElementSource;
 import org.gradle.api.internal.lambdas.SerializableLambdas;
 import org.gradle.api.internal.provider.CollectionProviderInternal;
@@ -64,6 +65,10 @@ public class DefaultDomainObjectCollection<T> extends AbstractCollection<T> impl
 
     protected DefaultDomainObjectCollection(Class<? extends T> type, ElementSource<T> store, CollectionCallbackActionDecorator callbackActionDecorator) {
         this(type, store, new DefaultCollectionEventRegister<T>(type, callbackActionDecorator));
+    }
+
+    protected DefaultDomainObjectCollection(Class<? extends T> type, ElementSource<T> store, CollectionCallbackActionDecorator callbackActionDecorator, ElementTypeAdapter typeAdapter) {
+        this(type, store, new DefaultCollectionEventRegister<T>(type, callbackActionDecorator, typeAdapter));
     }
 
     @SuppressWarnings("this-escape")

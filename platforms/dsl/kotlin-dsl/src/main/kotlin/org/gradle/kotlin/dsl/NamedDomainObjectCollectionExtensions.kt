@@ -22,6 +22,7 @@ import org.gradle.api.UnknownDomainObjectException
 
 import org.gradle.internal.Factory
 import org.gradle.internal.deprecation.DeprecationLogger
+import org.gradle.kotlin.dsl.support.findElementOfType
 import org.gradle.kotlin.dsl.support.illegalElementType
 
 import kotlin.reflect.KClass
@@ -454,6 +455,7 @@ fun <T : Any> NamedDomainObjectCollection<out Any>.named(name: String, type: KCl
 inline fun <reified T : Any> NamedDomainObjectCollection<out Any>.getByName(name: String) =
     getByName(name).let {
         it as? T
+            ?: findElementOfType(this, name, T::class.java)
             ?: throw illegalElementType(this, name, T::class, it::class)
     }
 
@@ -475,6 +477,7 @@ inline fun <reified T : Any> NamedDomainObjectCollection<out Any>.getByName(name
 fun <T : Any> NamedDomainObjectCollection<out Any>.getByName(name: String, type: KClass<T>): T =
     getByName(name).let {
         type.safeCast(it)
+            ?: findElementOfType(this, name, type.java)
             ?: throw illegalElementType(this, name, type, it::class)
     }
 

@@ -42,6 +42,12 @@ public interface PropertyValue extends Callable<Object> {
      */
     void maybeFinalizeValue();
 
+    /**
+     * Makes a later {@link #maybeFinalizeValue()} keep the value changeable, with a deprecation warning for each change.
+     */
+    default void allowChangesAfterFinalization() {
+    }
+
     PropertyValue ABSENT = new PropertyValue() {
         @Nullable
         @Override

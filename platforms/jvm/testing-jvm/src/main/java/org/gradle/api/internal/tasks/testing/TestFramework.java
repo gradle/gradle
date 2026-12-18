@@ -54,6 +54,12 @@ public interface TestFramework extends Closeable, Describable {
     TestFrameworkOptions getOptions();
 
     /**
+     * The options with lazy properties. {@link #getOptions()} is an eager view of them.
+     */
+    @Internal
+    TestFrameworkOptions getLazyOptions();
+
+    /**
      * Returns a factory which is used to create a {@link TestDefinitionProcessor} in
      * each worker process. This factory is serialized across to the worker process, and then its {@link
      * WorkerTestDefinitionProcessorFactory#create(IdGenerator, ActorFactory, Clock)}

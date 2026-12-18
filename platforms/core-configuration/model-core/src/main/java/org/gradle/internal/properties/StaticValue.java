@@ -63,6 +63,13 @@ public class StaticValue implements PropertyValue {
         }
     }
 
+    @Override
+    public void allowChangesAfterFinalization() {
+        if (value instanceof HasConfigurableValueInternal) {
+            ((HasConfigurableValueInternal) value).markAsUpgradedProperty();
+        }
+    }
+
     @Nullable
     @Override
     public Object call() {

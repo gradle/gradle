@@ -31,6 +31,7 @@ import org.gradle.api.internal.collections.CollectionFilter;
 import org.gradle.api.internal.plugins.DslObject;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.provider.ProviderInternal;
+import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.reflect.TypeOf;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
@@ -51,7 +52,7 @@ public class DefaultTaskCollection<T extends Task> extends DefaultNamedDomainObj
     private final MutationGuard parentMutationGuard;
 
     public DefaultTaskCollection(Class<T> type, Instantiator instantiator, ProjectInternal project, MutationGuard parentMutationGuard, CollectionCallbackActionDecorator decorator) {
-        super(type, instantiator, Named.Namer.INSTANCE, decorator);
+        super(type, instantiator, Named.Namer.INSTANCE, decorator, TaskViews.INSTANCE);
         this.project = project;
         this.parentMutationGuard = parentMutationGuard;
     }
@@ -76,6 +77,11 @@ public class DefaultTaskCollection<T extends Task> extends DefaultNamedDomainObj
     @Override
     protected <S extends T> DefaultTaskCollection<S> filtered(Spec<String> nameFilter, CollectionFilter<S> elementFilter) {
         return Cast.uncheckedNonnullCast(getInstantiator().newInstance(DefaultTaskCollection.class, this, nameFilter, elementFilter, getInstantiator(), project, parentMutationGuard));
+    }
+
+    @Override
+    protected <S extends T> CollectionFilter<S> createFilter(Class<S> type) {
+        return new CollectionFilter<>(type, Specs.satisfyAll(), TaskViews.INSTANCE);
     }
 
     @Override
@@ -131,7 +137,7 @@ public class DefaultTaskCollection<T extends Task> extends DefaultNamedDomainObj
 
     @Override
     public TaskProvider<T> named(String name) throws UnknownTaskException {
-        return (TaskProvider<T>) super.named(name);
+        return TaskViewProvider.of((TaskProvider<?>) super.named(name), Cast.<Class<T>>uncheckedNonnullCast(getType()));
     }
 
     @Override
@@ -141,7 +147,12 @@ public class DefaultTaskCollection<T extends Task> extends DefaultNamedDomainObj
 
     @Override
     public <S extends T> TaskProvider<S> named(String name, Class<S> type) throws UnknownTaskException {
-        return (TaskProvider<S>) super.named(name, type);
+        TaskProvider<T> provider = named(name);
+        Class<?> actualType = Providers.internal(provider).getType();
+        if (!TaskViews.INSTANCE.isCompatible(type, actualType)) {
+            throw createWrongTypeException(name, type, actualType);
+        }
+        return TaskViewProvider.of(provider, type);
     }
 
     @Override

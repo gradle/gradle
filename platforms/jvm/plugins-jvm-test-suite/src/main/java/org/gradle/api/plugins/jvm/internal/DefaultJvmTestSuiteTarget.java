@@ -38,10 +38,18 @@ public abstract class DefaultJvmTestSuiteTarget implements JvmTestSuiteTarget, B
         this.name = name;
 
         // Might not always want Test type here?
-        this.testTask = tasks.register(name, Test.class, t -> {
-            t.setDescription("Runs the " + GUtil.toWords(name) + " suite.");
-            t.setGroup(JavaBasePlugin.VERIFICATION_GROUP);
-        });
+        if (Boolean.getBoolean("org.gradle.internal.test.register-v2-type")) {
+            tasks.register(name, org.gradle.api.tasks.testing.v2.Test.class, t -> {
+                t.setDescription("Runs the " + GUtil.toWords(name) + " suite.");
+                t.setGroup(JavaBasePlugin.VERIFICATION_GROUP);
+            });
+            this.testTask = tasks.named(name, Test.class);
+        } else {
+            this.testTask = tasks.register(name, Test.class, t -> {
+                t.setDescription("Runs the " + GUtil.toWords(name) + " suite.");
+                t.setGroup(JavaBasePlugin.VERIFICATION_GROUP);
+            });
+        }
         this.taskDependencyFactory = taskDependencyFactory;
     }
 

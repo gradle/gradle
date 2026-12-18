@@ -15,6 +15,7 @@
  */
 package org.gradle.api.internal.project.taskfactory;
 
+import org.gradle.api.DefaultTask;
 import org.gradle.api.Task;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.internal.instantiation.InstantiationScheme;
@@ -30,4 +31,9 @@ public interface ITaskFactory {
      * @param constructorArgs null == do not invoke constructor, empty == invoke constructor with no args, non-empty = invoke constructor with args
      */
     <S extends Task> S create(TaskIdentity<S> taskIdentity, @Nullable Object[] constructorArgs);
+
+    /**
+     * Creates an object of the given type that shares the state of an existing task.
+     */
+    <V extends Task> V createView(DefaultTask viewedTask, Class<V> viewType, boolean invokeConstructor);
 }

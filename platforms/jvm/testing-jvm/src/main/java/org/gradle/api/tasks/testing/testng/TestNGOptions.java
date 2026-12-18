@@ -21,6 +21,7 @@ import groovy.lang.MissingPropertyException;
 import groovy.xml.MarkupBuilder;
 import org.gradle.api.Incubating;
 import org.gradle.api.file.ProjectLayout;
+import org.gradle.api.internal.tasks.testing.testng.TestNGTestFramework;
 import org.gradle.api.internal.tasks.testing.testng.TestNGTestRunner;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
@@ -31,14 +32,11 @@ import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.testing.TestFrameworkOptions;
-import org.gradle.internal.ErroringAction;
-import org.gradle.internal.IoActions;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.serialization.Cached;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
-import java.io.BufferedWriter;
 import java.io.File;
 import java.io.StringWriter;
 import java.util.ArrayList;
@@ -117,21 +115,21 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 8.0
      */
     public void copyFrom(TestNGOptions other) {
-        this.outputDirectory = other.outputDirectory;
-        replace(this.includeGroups, other.includeGroups);
-        replace(this.excludeGroups, other.excludeGroups);
-        this.configFailurePolicy = other.configFailurePolicy;
-        replace(this.listeners, other.listeners);
-        this.parallel = other.parallel;
-        this.threadCount = other.threadCount;
+        setOutputDirectory(other.getOutputDirectory());
+        replace(getIncludeGroups(), other.getIncludeGroups());
+        replace(getExcludeGroups(), other.getExcludeGroups());
+        setConfigFailurePolicy(other.getConfigFailurePolicy());
+        replace(getListeners(), other.getListeners());
+        setParallel(other.getParallel());
+        setThreadCount(other.getThreadCount());
         this.getSuiteThreadPoolSize().set(other.getSuiteThreadPoolSize());
-        this.useDefaultListeners = other.useDefaultListeners;
-        this.threadPoolFactoryClass = other.threadPoolFactoryClass;
-        this.suiteName = other.suiteName;
-        this.testName = other.testName;
-        replace(this.suiteXmlFiles, other.suiteXmlFiles);
-        this.preserveOrder = other.preserveOrder;
-        this.groupByInstances = other.groupByInstances;
+        setUseDefaultListeners(other.getUseDefaultListeners());
+        setThreadPoolFactoryClass(other.getThreadPoolFactoryClass());
+        setSuiteName(other.getSuiteName());
+        setTestName(other.getTestName());
+        replace(getSuiteXmlFiles(), other.getSuiteXmlFiles());
+        setPreserveOrder(other.getPreserveOrder());
+        setGroupByInstances(other.getGroupByInstances());
         // not copying suiteXmlWriter as it is transient
         // not copying suiteXmlBuilder as it is transient
     }
@@ -147,9 +145,10 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public MarkupBuilder suiteXmlBuilder() {
-        suiteXmlWriter = new StringWriter();
-        suiteXmlBuilder = new MarkupBuilder(suiteXmlWriter);
-        return suiteXmlBuilder;
+        StringWriter writer = new StringWriter();
+        setSuiteXmlWriter(writer);
+        setSuiteXmlBuilder(new MarkupBuilder(writer));
+        return getSuiteXmlBuilder();
     }
 
     /**
@@ -158,7 +157,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     public void suites(String... suiteFiles) {
         for (String suiteFile : suiteFiles) {
-            suiteXmlFiles.add(new File(TestNGOptions.this.getProjectDir(), suiteFile));
+            getSuiteXmlFiles().add(new File(TestNGOptions.this.getProjectDir(), suiteFile));
         }
     }
 
@@ -177,7 +176,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public void suites(File... suiteFiles) {
-        suiteXmlFiles.addAll(Arrays.asList(suiteFiles));
+        getSuiteXmlFiles().addAll(Arrays.asList(suiteFiles));
     }
 
     /**
@@ -187,33 +186,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      */
     @ToBeReplacedByLazyProperty
     public List<File> getSuites(File testSuitesDir) {
-        List<File> suites = new ArrayList<File>();
-
-        suites.addAll(suiteXmlFiles);
-
-        String suiteXmlMarkup = getSuiteXml();
-        if (suiteXmlMarkup != null) {
-            File buildSuiteXml = new File(testSuitesDir.getAbsolutePath(), "build-suite.xml");
-
-            if (buildSuiteXml.exists()) {
-                if (!buildSuiteXml.delete()) {
-                    throw new RuntimeException("failed to remove already existing build-suite.xml file");
-                }
-            }
-
-            IoActions.writeTextFile(buildSuiteXml, new ErroringAction<BufferedWriter>() {
-                @Override
-                protected void doExecute(BufferedWriter writer) throws Exception {
-                    writer.write("<!DOCTYPE suite SYSTEM \"http://testng.org/testng-1.0.dtd\">");
-                    writer.newLine();
-                    writer.write(suiteXmlMarkup);
-                }
-            });
-
-            suites.add(buildSuiteXml);
-        }
-
-        return suites;
+        return TestNGTestFramework.suites(getSuiteXmlFiles(), getSuiteXml(), testSuitesDir);
     }
 
     /**
@@ -222,7 +195,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public TestNGOptions includeGroups(String... includeGroups) {
-        this.includeGroups.addAll(Arrays.asList(includeGroups));
+        getIncludeGroups().addAll(Arrays.asList(includeGroups));
         return this;
     }
 
@@ -232,7 +205,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public TestNGOptions excludeGroups(String... excludeGroups) {
-        this.excludeGroups.addAll(Arrays.asList(excludeGroups));
+        getExcludeGroups().addAll(Arrays.asList(excludeGroups));
         return this;
     }
 
@@ -242,7 +215,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.8
      */
     public TestNGOptions useDefaultListeners() {
-        useDefaultListeners = true;
+        setUseDefaultListeners(true);
         return this;
     }
 
@@ -252,7 +225,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.8
      */
     public TestNGOptions useDefaultListeners(boolean useDefaultListeners) {
-        this.useDefaultListeners = useDefaultListeners;
+        setUseDefaultListeners(useDefaultListeners);
         return this;
     }
 
@@ -262,6 +235,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public Object propertyMissing(final String name) {
+        MarkupBuilder suiteXmlBuilder = getSuiteXmlBuilder();
         if (suiteXmlBuilder != null) {
             return suiteXmlBuilder.getMetaClass().getProperty(suiteXmlBuilder, name);
         }
@@ -275,6 +249,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 0.7
      */
     public Object methodMissing(String name, Object args) {
+        MarkupBuilder suiteXmlBuilder = getSuiteXmlBuilder();
         if (suiteXmlBuilder != null) {
             return suiteXmlBuilder.getMetaClass().invokeMethod(suiteXmlBuilder, name, args);
         }

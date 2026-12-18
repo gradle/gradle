@@ -16,6 +16,7 @@
 
 package org.gradle.kotlin.dsl.support
 
+import org.gradle.api.NamedDomainObjectCollection
 import kotlin.reflect.KClass
 
 
@@ -28,3 +29,10 @@ fun illegalElementType(container: Any, name: String, expectedType: KClass<*>, ac
 internal
 fun internalError(): Nothing =
     throw InternalError("This should not happen, please report at https://github.com/gradle/kotlin-dsl/issues/new")
+
+
+/**
+ * Finds elements that the container can only return as the given type in a typed lookup.
+ */
+fun <T : Any> findElementOfType(container: NamedDomainObjectCollection<out Any>, name: String, type: Class<T>): T? =
+    uncheckedCast<NamedDomainObjectCollection<Any>>(container).withType(type).findByName(name)

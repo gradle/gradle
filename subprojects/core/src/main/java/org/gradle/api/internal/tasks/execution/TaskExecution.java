@@ -17,6 +17,7 @@
 package org.gradle.api.internal.tasks.execution;
 
 import com.google.common.collect.ImmutableSortedMap;
+import org.gradle.api.Task;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.GeneratedSubclasses;
 import org.gradle.api.internal.TaskInternal;
@@ -33,6 +34,7 @@ import org.gradle.api.internal.tasks.InputChangesAwareTaskAction;
 import org.gradle.api.internal.tasks.SnapshotTaskInputsBuildOperationResult;
 import org.gradle.api.internal.tasks.SnapshotTaskInputsBuildOperationType;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
+import org.gradle.api.internal.tasks.TaskViews;
 import org.gradle.api.internal.tasks.properties.DefaultPropertyValidationContext;
 import org.gradle.api.internal.tasks.properties.InputFilePropertySpec;
 import org.gradle.api.internal.tasks.properties.InputParameterUtils;
@@ -221,13 +223,20 @@ public class TaskExecution implements MutableUnitOfWork {
         task.getState().setExecuting(true);
         try {
             LOGGER.debug("Executing actions for {}.", task);
-            actionListener.beforeActions(task);
+            actionListener.beforeActions(asRegisteredForActionListeners());
             executeActions(task, inputChanges);
             return task.getState().getDidWork() ? WorkOutput.WorkResult.DID_WORK : WorkOutput.WorkResult.DID_NO_WORK;
         } finally {
             task.getState().setExecuting(false);
-            actionListener.afterActions(task);
+            actionListener.afterActions(asRegisteredForActionListeners());
         }
+    }
+
+    /**
+     * Creates no view of the task when there is no listener to give it to.
+     */
+    private Task asRegisteredForActionListeners() {
+        return listenerManager.hasListeners(org.gradle.api.execution.TaskActionListener.class) ? TaskViews.asRegistered(task) : task;
     }
 
     private void executeActions(TaskInternal task, @Nullable InputChangesInternal inputChanges) {

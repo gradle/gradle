@@ -16,6 +16,7 @@
 
 package org.gradle.api.plugins;
 
+import org.gradle.api.Action;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
@@ -23,6 +24,7 @@ import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.ConfigurationContainer;
 import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.api.attributes.LibraryElements;
+import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.SourceDirectorySet;
 import org.gradle.api.internal.ConventionMapping;
 import org.gradle.api.internal.IConventionAware;
@@ -32,9 +34,10 @@ import org.gradle.api.internal.lambdas.SerializableLambdas;
 import org.gradle.api.internal.provider.PropertyFactory;
 import org.gradle.api.internal.tasks.DefaultSourceSetOutput;
 import org.gradle.api.internal.tasks.JvmConstants;
+import org.gradle.api.internal.tasks.TaskViews;
 import org.gradle.api.internal.tasks.compile.CompilationSourceDirs;
 import org.gradle.api.internal.tasks.compile.JavaCompileExecutableUtils;
-import org.gradle.api.internal.tasks.testing.TestExecutableUtils;
+import org.gradle.api.internal.tasks.testing.TestForkOptionsAdapter;
 import org.gradle.api.plugins.internal.DefaultJavaPluginExtension;
 import org.gradle.api.plugins.internal.JavaConfigurationVariantMapping;
 import org.gradle.api.plugins.internal.JvmPluginsHelper;
@@ -47,14 +50,15 @@ import org.gradle.api.tasks.Copy;
 import org.gradle.api.tasks.JavaExec;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
+import org.gradle.api.tasks.TaskContainer;
 import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.compile.AbstractCompile;
 import org.gradle.api.tasks.compile.JavaCompile;
+import org.gradle.api.tasks.compile.v2.CompileOptions;
 import org.gradle.api.tasks.internal.JavaExecExecutableUtils;
 import org.gradle.api.tasks.javadoc.Javadoc;
 import org.gradle.api.tasks.javadoc.internal.JavadocExecutableUtils;
-import org.gradle.api.tasks.testing.JUnitXmlReport;
-import org.gradle.api.tasks.testing.Test;
+import org.gradle.api.tasks.testing.reports.v2.JUnitXmlReport;
 import org.gradle.internal.Cast;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.jvm.JavaModuleDetector;
@@ -70,8 +74,8 @@ import javax.inject.Inject;
 import java.io.File;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Callable;
 import java.util.function.BiFunction;
-import java.util.function.Supplier;
 
 /**
  * <p>A {@link org.gradle.api.Plugin} which compiles and tests Java source, and assembles it into a JAR file.</p>
@@ -195,7 +199,8 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
             definePathsForSourceSet(sourceSet, project);
 
             createProcessResourcesTask(sourceSet, sourceSet.getResources(), project);
-            TaskProvider<JavaCompile> compileTask = createCompileJavaTask(sourceSet, sourceSet.getJava(), project);
+            createCompileJavaTask(sourceSet, sourceSet.getJava(), project);
+            TaskProvider<JavaCompile> compileTask = project.getTasks().named(sourceSet.getCompileJavaTaskName(), JavaCompile.class);
             createClassesTask(sourceSet, project);
 
             configureLibraryElements(compileTask, sourceSet, configurations);
@@ -233,28 +238,42 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
         getJvmLanguageUtils().useDefaultTargetPlatformInference(configurations.getByName(sourceSet.getRuntimeClasspathConfigurationName()), compileTask);
     }
 
-    private TaskProvider<JavaCompile> createCompileJavaTask(final SourceSet sourceSet, final SourceDirectorySet javaSource, final Project project) {
-        final TaskProvider<JavaCompile> compileTask = project.getTasks().register(sourceSet.getCompileJavaTaskName(), JavaCompile.class, javaCompile -> {
-            ConventionMapping conventionMapping = javaCompile.getConventionMapping();
-            conventionMapping.map("classpath", sourceSet::getCompileClasspath);
-
-            JvmPluginsHelper.configureAnnotationProcessorPath(sourceSet, javaSource, javaCompile.getOptions(), project);
+    private void createCompileJavaTask(final SourceSet sourceSet, final SourceDirectorySet javaSource, final Project project) {
+        TaskProvider<org.gradle.api.tasks.compile.v2.JavaCompile> compileTask = registerCompileJava(project.getTasks(), sourceSet.getCompileJavaTaskName(), javaCompile -> {
             javaCompile.setDescription("Compiles " + javaSource + ".");
-            javaCompile.setSource(javaSource);
+            javaCompile.getSource().convention(javaSource);
+            javaCompile.getClasspath().convention((Callable<FileCollection>) sourceSet::getCompileClasspath);
+
+            CompileOptions options = javaCompile.getOptions();
+            options.getAnnotationProcessorPath().convention((Callable<FileCollection>) sourceSet::getAnnotationProcessorPath);
+            options.getGeneratedSourceOutputDirectory().convention(JvmPluginsHelper.annotationProcessorOutputDirectory(sourceSet, javaSource, project));
+            String generatedHeadersDir = "generated/sources/headers/" + javaSource.getName() + "/" + sourceSet.getName();
+            options.getHeaderOutputDirectory().convention(project.getLayout().getBuildDirectory().dir(generatedHeadersDir));
 
             Provider<JavaToolchainSpec> toolchainOverrideSpec = project.provider(() ->
-                JavaCompileExecutableUtils.getExecutableOverrideToolchainSpec(javaCompile, propertyFactory));
+                JavaCompileExecutableUtils.getExecutableOverrideToolchainSpec(options, propertyFactory));
             javaCompile.getJavaCompiler().convention(getToolchainTool(project, JavaToolchainService::compilerFor, toolchainOverrideSpec));
-
-            String generatedHeadersDir = "generated/sources/headers/" + javaSource.getName() + "/" + sourceSet.getName();
-            javaCompile.getOptions().getHeaderOutputDirectory().convention(project.getLayout().getBuildDirectory().dir(generatedHeadersDir));
 
             JavaPluginExtension javaPluginExtension = project.getExtensions().getByType(JavaPluginExtension.class);
             javaCompile.getModularity().getInferModulePath().convention(javaPluginExtension.getModularity().getInferModulePath());
         });
-        JvmPluginsHelper.configureOutputDirectoryForSourceSet(sourceSet, javaSource, project, compileTask, compileTask.map(JavaCompile::getOptions));
+        JvmPluginsHelper.configureOutputDirectoryForSourceSet(
+            sourceSet,
+            javaSource,
+            project,
+            compileTask,
+            org.gradle.api.tasks.compile.v2.JavaCompile::getDestinationDirectory,
+            compileTask.flatMap(task -> task.getOptions().getGeneratedSourceOutputDirectory())
+        );
+    }
 
-        return compileTask;
+    private static TaskProvider<org.gradle.api.tasks.compile.v2.JavaCompile> registerCompileJava(TaskContainer tasks, String name, Action<org.gradle.api.tasks.compile.v2.JavaCompile> action) {
+        // Lookups without a type, and Kotlin accessors, return the registered type. The task that runs is always v2.
+        if (Boolean.getBoolean("org.gradle.internal.java.compile.register-v2-type")) {
+            return tasks.register(name, org.gradle.api.tasks.compile.v2.JavaCompile.class, action);
+        }
+        tasks.register(name, JavaCompile.class, task -> action.execute(TaskViews.viewAs(task, org.gradle.api.tasks.compile.v2.JavaCompile.class)));
+        return tasks.named(name, org.gradle.api.tasks.compile.v2.JavaCompile.class);
     }
 
     private void createProcessResourcesTask(final SourceSet sourceSet, final SourceDirectorySet resourceSet, final Project target) {
@@ -335,23 +354,31 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
     }
 
     private void configureCompileDefaults(final Project project, final DefaultJavaPluginExtension javaExtension) {
-        project.getTasks().withType(AbstractCompile.class).configureEach(compile -> {
-            JvmPluginsHelper.configureCompileDefaults(compile, javaExtension, (@Nullable JavaVersion rawConvention, Supplier<JavaVersion> javaVersionSupplier) -> {
-                if (compile instanceof JavaCompile) {
-                    JavaCompile javaCompile = (JavaCompile) compile;
-                    if (javaCompile.getOptions().getRelease().isPresent()) {
-                        return JavaVersion.toVersion(javaCompile.getOptions().getRelease().get());
-                    }
-                    if (rawConvention != null) {
-                        return rawConvention;
-                    }
-                    return JavaVersion.toVersion(javaCompile.getJavaCompiler().get().getMetadata().getLanguageVersion().toString());
-                }
-
-                return javaVersionSupplier.get();
-            });
-
+        project.getTasks().withType(org.gradle.api.tasks.compile.v2.JavaCompile.class).configureEach(compile -> {
+            compile.getSourceCompatibility().convention(project.provider(() ->
+                computeCompatibility(compile, javaExtension.getRawSourceCompatibility()).toString()));
+            compile.getTargetCompatibility().convention(project.provider(() -> {
+                JavaVersion rawTargetCompatibility = javaExtension.getRawTargetCompatibility();
+                return computeCompatibility(compile, rawTargetCompatibility == null
+                    ? JavaVersion.toVersion(compile.getSourceCompatibility().get())
+                    : rawTargetCompatibility).toString();
+            }));
         });
+        project.getTasks().withType(AbstractCompile.class).configureEach(compile -> {
+            if (!(compile instanceof JavaCompile)) {
+                JvmPluginsHelper.configureCompileDefaults(compile, javaExtension, (rawConvention, javaVersionSupplier) -> javaVersionSupplier.get());
+            }
+        });
+    }
+
+    private static JavaVersion computeCompatibility(org.gradle.api.tasks.compile.v2.JavaCompile compile, @Nullable JavaVersion rawConvention) {
+        if (compile.getOptions().getRelease().isPresent()) {
+            return JavaVersion.toVersion(compile.getOptions().getRelease().get());
+        }
+        if (rawConvention != null) {
+            return rawConvention;
+        }
+        return JavaVersion.toVersion(compile.getJavaCompiler().get().getMetadata().getLanguageVersion().toString());
     }
 
     private void configureJavaDoc(final Project project, final JavaPluginExtension javaPluginExtension) {
@@ -401,20 +428,20 @@ public abstract class JavaBasePlugin implements Plugin<Project> {
     }
 
     private void configureTest(final Project project, final JavaPluginExtension javaPluginExtension) {
-        project.getTasks().withType(Test.class).configureEach(test -> configureTestDefaults(test, project, javaPluginExtension));
+        project.getTasks().withType(org.gradle.api.tasks.testing.v2.Test.class).configureEach(test -> configureTestDefaults(test, project, javaPluginExtension));
     }
 
-    private void configureTestDefaults(final Test test, Project project, final JavaPluginExtension javaPluginExtension) {
+    private void configureTestDefaults(final org.gradle.api.tasks.testing.v2.Test test, Project project, final JavaPluginExtension javaPluginExtension) {
         DirectoryReport htmlReport = test.getReports().getHtml();
         JUnitXmlReport xmlReport = test.getReports().getJunitXml();
 
         xmlReport.getOutputLocation().convention(javaPluginExtension.getTestResultsDir().dir(test.getName()));
         htmlReport.getOutputLocation().convention(javaPluginExtension.getTestReportDir().dir(test.getName()));
         test.getBinaryResultsDirectory().convention(javaPluginExtension.getTestResultsDir().dir(test.getName() + "/binary"));
-        test.workingDir(project.getProjectDir());
+        test.getWorkingDirectory().convention(project.getLayout().getProjectDirectory());
 
-        Provider<JavaToolchainSpec> toolchainOverrideSpec = project.provider(() ->
-            TestExecutableUtils.getExecutableToolchainSpec(test, propertyFactory));
+        Provider<JavaToolchainSpec> toolchainOverrideSpec = test.getExecutable().map(executable ->
+            TestForkOptionsAdapter.toolchainSpecOf(executable, propertyFactory));
         test.getJavaLauncher().convention(getToolchainTool(project, JavaToolchainService::launcherFor, toolchainOverrideSpec));
     }
 

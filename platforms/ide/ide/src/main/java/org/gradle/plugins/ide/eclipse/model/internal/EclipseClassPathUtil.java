@@ -21,6 +21,7 @@ import org.gradle.api.Task;
 import org.gradle.api.internal.file.FileTreeInternal;
 import org.gradle.api.internal.tasks.JvmConstants;
 import org.gradle.api.internal.tasks.compile.CompilationSourceDirs;
+import org.gradle.api.internal.tasks.TaskViews;
 import org.gradle.api.tasks.compile.JavaCompile;
 import org.gradle.internal.jvm.JavaModuleDetector;
 import org.jspecify.annotations.NullMarked;
@@ -33,8 +34,8 @@ public class EclipseClassPathUtil {
 
     public static boolean isInferModulePath(Project project) {
         Task javaCompileTask = project.getTasks().findByName(JvmConstants.COMPILE_JAVA_TASK_NAME);
-        if (javaCompileTask instanceof JavaCompile) {
-            JavaCompile javaCompile = (JavaCompile) javaCompileTask;
+        JavaCompile javaCompile = TaskViews.INSTANCE.adapt(JavaCompile.class, javaCompileTask);
+        if (javaCompile != null) {
             if (javaCompile.getModularity().getInferModulePath().get()) {
                 List<File> sourceRoots = CompilationSourceDirs.inferSourceRoots((FileTreeInternal) javaCompile.getSource());
                 return JavaModuleDetector.isModuleSource(true, sourceRoots);

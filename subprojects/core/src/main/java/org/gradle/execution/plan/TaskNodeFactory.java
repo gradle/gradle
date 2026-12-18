@@ -21,6 +21,7 @@ import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.internal.TaskInternal;
+import org.gradle.api.internal.tasks.TaskViews;
 import org.gradle.api.internal.plugins.PluginManagerInternal;
 import org.gradle.api.plugins.PluginContainer;
 import org.gradle.api.problems.internal.ProblemsInternal;
@@ -82,11 +83,11 @@ public class TaskNodeFactory {
 
     @Nullable
     public TaskNode getNode(Task task) {
-        return nodes.get(task);
+        return nodes.get(TaskViews.unwrap(task));
     }
 
     public TaskNode getOrCreateNode(Task task) {
-        return nodes.computeIfAbsent(task, it -> createTaskNode(Cast.uncheckedNonnullCast(it)));
+        return nodes.computeIfAbsent(TaskViews.unwrap(task), it -> createTaskNode(Cast.uncheckedNonnullCast(it)));
     }
 
     private TaskNode createTaskNode(TaskInternal task) {

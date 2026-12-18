@@ -16,16 +16,30 @@
 
 package org.gradle.api.tasks.testing;
 
+import org.gradle.api.internal.tasks.LazyTaskType;
+import org.gradle.api.internal.tasks.TaskViews;
+import org.gradle.api.internal.provider.EagerViews;
+import org.gradle.api.internal.file.FileResolver;
+import org.gradle.api.internal.tasks.testing.JvmTestTaskWork;
+import org.gradle.api.internal.tasks.testing.TestForkOptionsAdapter;
+import org.gradle.api.internal.tasks.testing.TestTaskReportsAdapter;
+import org.gradle.api.internal.tasks.testing.TestTaskSharedState;
+import org.gradle.api.internal.tasks.testing.logging.TestLoggingContainerAdapter;
+import org.gradle.api.internal.tasks.testing.filter.DefaultLazyTestFilter;
+import org.gradle.api.internal.tasks.testing.filter.TestFilterAdapter;
+import org.gradle.api.specs.Specs;
+import org.gradle.api.tasks.testing.logging.TestLoggingContainer;
+import org.gradle.process.internal.DefaultJavaForkOptions;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Lists;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
-import org.gradle.StartParameter;
 import org.gradle.api.Action;
-import org.gradle.api.GradleException;
 import org.gradle.api.Incubating;
 import org.gradle.api.JavaVersion;
-import org.gradle.api.Transformer;
 import org.gradle.api.file.ConfigurableFileCollection;
-import org.gradle.api.file.ConfigurableFileTree;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
@@ -33,21 +47,11 @@ import org.gradle.api.file.FileTreeElement;
 import org.gradle.api.internal.classpath.ModuleRegistry;
 import org.gradle.api.internal.provider.PropertyFactory;
 import org.gradle.api.internal.tasks.testing.JvmTestExecutionSpec;
-import org.gradle.api.internal.tasks.testing.TestExecutableUtils;
 import org.gradle.api.internal.tasks.testing.TestExecuter;
 import org.gradle.api.internal.tasks.testing.TestFramework;
-import org.gradle.api.internal.tasks.testing.detection.DefaultTestExecuter;
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter;
-import org.gradle.api.internal.tasks.testing.junit.JUnitTestFramework;
-import org.gradle.api.internal.tasks.testing.junitplatform.JUnitPlatformTestFramework;
-import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResult;
-import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore;
-import org.gradle.api.internal.tasks.testing.testng.TestNGTestFramework;
-import org.gradle.api.internal.tasks.testing.worker.TestWorker;
 import org.gradle.api.jvm.ModularitySpec;
-import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
-import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.tasks.CacheableTask;
@@ -74,17 +78,10 @@ import org.gradle.internal.concurrent.CompositeStoppable;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
-import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.internal.jvm.JavaModuleDetector;
-import org.gradle.internal.jvm.SupportedJavaVersions;
-import org.gradle.internal.jvm.UnsupportedJavaRuntimeException;
 import org.gradle.internal.scan.UsedByScanPlugin;
-import org.gradle.internal.time.Clock;
-import org.gradle.internal.work.WorkerLeaseService;
 import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
-import org.gradle.jvm.toolchain.JavaToolchainSpec;
-import org.gradle.jvm.toolchain.internal.JavaExecutableUtils;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.JavaDebugOptions;
 import org.gradle.process.JavaForkOptions;
@@ -94,19 +91,14 @@ import org.gradle.process.internal.worker.WorkerProcessFactory;
 import org.gradle.util.internal.ConfigureUtil;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import javax.inject.Inject;
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
-import java.util.stream.Collectors;
 
 import static org.gradle.util.internal.ConfigureUtil.configureUsing;
 
@@ -176,23 +168,13 @@ import static org.gradle.util.internal.ConfigureUtil.configureUsing;
  */
 @NullMarked
 @CacheableTask
+@LazyTaskType(org.gradle.api.tasks.testing.v2.Test.class)
 public abstract class Test extends AbstractTestTask implements JavaForkOptions, PatternFilterable {
-    private static final Logger LOGGER = LoggerFactory.getLogger(Test.class);
-
-    private final JavaForkOptions forkOptions;
-    private final ModularitySpec modularity;
-
-    private FileCollection testClassesDirs;
-    private final PatternFilterable patternSet;
-    private FileCollection classpath;
-    private final ConfigurableFileCollection stableClasspath;
-    private final Property<TestFramework> testFramework;
-    private boolean scanForTestClasses = true;
-    private long forkEvery;
-    private int maxParallelForks = 1;
-
-    @Nullable
-    private TestExecuter<JvmTestExecutionSpec> testExecuter;
+    private transient org.gradle.api.tasks.testing.v2.@Nullable Test lazyTask;
+    private transient @Nullable TestFilterAdapter filterAdapter;
+    private transient @Nullable FileCollection stableClasspath;
+    private transient @Nullable TestTaskReports reportsAdapter;
+    private transient @Nullable TestLoggingContainer testLoggingAdapter;
 
     /**
      * Creates a new {@code Test}.
@@ -201,31 +183,14 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @SuppressWarnings("this-escape")
     public Test() {
-        ObjectFactory objectFactory = getObjectFactory();
-        patternSet = getPatternSetFactory().createPatternSet();
-        testClassesDirs = objectFactory.fileCollection();
-        classpath = objectFactory.fileCollection();
-        // Create a stable instance to represent the classpath, that takes care of conventions and mutations applied to the property
-        stableClasspath = objectFactory.fileCollection();
-        stableClasspath.from((Callable<Object>) this::getClasspath);
-        forkOptions = getForkOptionsFactory().newDecoratedJavaForkOptions();
-        forkOptions.setEnableAssertions(true);
-        forkOptions.setExecutable(null);
-        modularity = objectFactory.newInstance(DefaultModularitySpec.class);
-        getJavaLauncher().convention(createJavaLauncherConvention());
-        getJavaLauncher().finalizeValueOnRead();
-        getDryRun().convention(false);
-        testFramework = objectFactory.property(TestFramework.class).convention(objectFactory.newInstance(JUnitTestFramework.class, this.getFilter(), this.getTemporaryDirFactory(), this.getDryRun()));
+        lazyTask();
     }
 
-    private Provider<JavaLauncher> createJavaLauncherConvention() {
-        final JavaToolchainService javaToolchainService = getJavaToolchainService();
-        PropertyFactory propertyFactory = getPropertyFactory();
-        Provider<JavaToolchainSpec> executableOverrideToolchainSpec = getProviderFactory().provider(() -> TestExecutableUtils.getExecutableToolchainSpec(Test.this, propertyFactory));
-
-        return executableOverrideToolchainSpec
-            .flatMap((Transformer<Provider<JavaLauncher>, JavaToolchainSpec>) javaToolchainService::launcherFor)
-            .orElse(javaToolchainService.launcherFor(javaToolchainSpec -> {}));
+    private org.gradle.api.tasks.testing.v2.Test lazyTask() {
+        if (lazyTask == null) {
+            lazyTask = TaskViews.viewAs(this, org.gradle.api.tasks.testing.v2.Test.class);
+        }
+        return lazyTask;
     }
 
     /**
@@ -234,7 +199,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Override
     @Internal
     public DirectoryProperty getWorkingDirectory() {
-        return forkOptions.getWorkingDirectory();
+        return lazyTask().getWorkingDirectory();
     }
 
     /**
@@ -244,7 +209,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Internal
     @NotToBeReplacedByLazyProperty(because = "Bridge for backward compatibility, use getWorkingDirectory() instead", willBeDeprecated = true)
     public File getWorkingDir() {
-        return forkOptions.getWorkingDir();
+        return lazyTask().getWorkingDirectory().getAsFile().get();
     }
 
     /**
@@ -252,7 +217,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setWorkingDir(File dir) {
-        forkOptions.setWorkingDir(dir);
+        TestForkOptionsAdapter.workingDir(lazyTask(), dir, getFileResolver());
     }
 
     /**
@@ -260,7 +225,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setWorkingDir(Object dir) {
-        forkOptions.setWorkingDir(dir);
+        TestForkOptionsAdapter.workingDir(lazyTask(), dir, getFileResolver());
     }
 
     /**
@@ -268,7 +233,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test workingDir(Object dir) {
-        forkOptions.workingDir(dir);
+        TestForkOptionsAdapter.workingDir(lazyTask(), dir, getFileResolver());
         return this;
     }
 
@@ -291,7 +256,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Internal
     @ToBeReplacedByLazyProperty
     public String getExecutable() {
-        return forkOptions.getExecutable();
+        return lazyTask().getExecutable().getOrNull();
     }
 
     /**
@@ -299,7 +264,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test executable(Object executable) {
-        forkOptions.executable(executable);
+        TestForkOptionsAdapter.executable(lazyTask(), executable);
         return this;
     }
 
@@ -308,7 +273,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setExecutable(String executable) {
-        forkOptions.setExecutable(executable);
+        TestForkOptionsAdapter.executable(lazyTask(), executable);
     }
 
     /**
@@ -316,7 +281,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setExecutable(Object executable) {
-        forkOptions.setExecutable(executable);
+        TestForkOptionsAdapter.executable(lazyTask(), executable);
     }
 
     /**
@@ -325,7 +290,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Override
     @ToBeReplacedByLazyProperty
     public Map<String, @Nullable Object> getSystemProperties() {
-        return forkOptions.getSystemProperties();
+        return EagerViews.get(lazyTask().getSystemProperties());
     }
 
     /**
@@ -333,7 +298,9 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setSystemProperties(Map<String, ? extends @Nullable Object> properties) {
-        forkOptions.setSystemProperties(properties);
+        Map<String, ?> copy = new LinkedHashMap<>(properties);
+        lazyTask().getSystemProperties().empty();
+        TestForkOptionsAdapter.systemProperties(lazyTask(), copy);
     }
 
     /**
@@ -341,7 +308,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test systemProperties(Map<String, ? extends @Nullable Object> properties) {
-        forkOptions.systemProperties(properties);
+        TestForkOptionsAdapter.systemProperties(lazyTask(), properties);
         return this;
     }
 
@@ -350,7 +317,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test systemProperty(String name, @Nullable Object value) {
-        forkOptions.systemProperty(name, value);
+        TestForkOptionsAdapter.systemProperty(lazyTask(), name, value);
         return this;
     }
 
@@ -360,7 +327,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Override
     @ToBeReplacedByLazyProperty
     public FileCollection getBootstrapClasspath() {
-        return forkOptions.getBootstrapClasspath();
+        return lazyTask().getBootstrapClasspath();
     }
 
     /**
@@ -368,7 +335,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setBootstrapClasspath(FileCollection classpath) {
-        forkOptions.setBootstrapClasspath(classpath);
+        lazyTask().getBootstrapClasspath().setFrom(classpath);
     }
 
     /**
@@ -376,7 +343,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test bootstrapClasspath(@Nullable Object... classpath) {
-        forkOptions.bootstrapClasspath(classpath);
+        lazyTask().getBootstrapClasspath().from(classpath);
         return this;
     }
 
@@ -387,7 +354,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @ToBeReplacedByLazyProperty
     @Nullable
     public String getMinHeapSize() {
-        return forkOptions.getMinHeapSize();
+        return lazyTask().getMinHeapSize().getOrNull();
     }
 
     /**
@@ -397,7 +364,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @ToBeReplacedByLazyProperty
     @Nullable
     public String getDefaultCharacterEncoding() {
-        return forkOptions.getDefaultCharacterEncoding();
+        return lazyTask().getDefaultCharacterEncoding().getOrNull();
     }
 
     /**
@@ -405,7 +372,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setDefaultCharacterEncoding(@Nullable String defaultCharacterEncoding) {
-        forkOptions.setDefaultCharacterEncoding(defaultCharacterEncoding);
+        lazyTask().getDefaultCharacterEncoding().set(defaultCharacterEncoding);
     }
 
     /**
@@ -413,7 +380,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setMinHeapSize(@Nullable String heapSize) {
-        forkOptions.setMinHeapSize(heapSize);
+        lazyTask().getMinHeapSize().set(heapSize);
     }
 
     /**
@@ -423,7 +390,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @ToBeReplacedByLazyProperty
     @Nullable
     public String getMaxHeapSize() {
-        return forkOptions.getMaxHeapSize();
+        return lazyTask().getMaxHeapSize().getOrNull();
     }
 
     /**
@@ -431,7 +398,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setMaxHeapSize(@Nullable String heapSize) {
-        forkOptions.setMaxHeapSize(heapSize);
+        lazyTask().getMaxHeapSize().set(heapSize);
     }
 
     /**
@@ -440,7 +407,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Override
     @ToBeReplacedByLazyProperty
     public List<String> getJvmArgs() {
-        return forkOptions.getJvmArgs();
+        return EagerViews.get(lazyTask().getJvmArgs());
     }
 
     /**
@@ -449,7 +416,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Override
     @ToBeReplacedByLazyProperty
     public List<CommandLineArgumentProvider> getJvmArgumentProviders() {
-        return forkOptions.getJvmArgumentProviders();
+        return EagerViews.get(lazyTask().getJvmArgumentProviders());
     }
 
     /**
@@ -457,7 +424,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setJvmArgs(List<String> arguments) {
-        forkOptions.setJvmArgs(arguments);
+        TestForkOptionsAdapter.setJvmArgs(lazyTask(), arguments == null ? null : new ArrayList<>(arguments));
     }
 
     /**
@@ -465,7 +432,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setJvmArgs(Iterable<?> arguments) {
-        forkOptions.setJvmArgs(arguments);
+        TestForkOptionsAdapter.setJvmArgs(lazyTask(), arguments == null ? null : Lists.newArrayList(arguments));
     }
 
     /**
@@ -473,7 +440,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test jvmArgs(Iterable<?> arguments) {
-        forkOptions.jvmArgs(arguments);
+        TestForkOptionsAdapter.jvmArgs(lazyTask(), Lists.newArrayList(arguments));
         return this;
     }
 
@@ -482,7 +449,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test jvmArgs(Object... arguments) {
-        forkOptions.jvmArgs(arguments);
+        TestForkOptionsAdapter.jvmArgs(lazyTask(), Arrays.asList(arguments));
         return this;
     }
 
@@ -492,7 +459,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Override
     @ToBeReplacedByLazyProperty
     public boolean getEnableAssertions() {
-        return forkOptions.getEnableAssertions();
+        return lazyTask().getEnableAssertions().get();
     }
 
     /**
@@ -500,7 +467,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setEnableAssertions(boolean enabled) {
-        forkOptions.setEnableAssertions(enabled);
+        lazyTask().getEnableAssertions().set(enabled);
     }
 
     /**
@@ -509,7 +476,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Override
     @ToBeReplacedByLazyProperty
     public boolean getDebug() {
-        return forkOptions.getDebug();
+        return lazyTask().getDebug().get();
     }
 
     /**
@@ -518,16 +485,15 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Override
     @Option(option = "debug-jvm", description = "Enable debugging for the test process. The process is started suspended and listening on port 5005.")
     public void setDebug(boolean enabled) {
-        forkOptions.setDebug(enabled);
+        lazyTask().getDebug().set(enabled);
     }
-
 
     /**
      * {@inheritDoc}
      */
     @Override
     public JavaDebugOptions getDebugOptions() {
-        return forkOptions.getDebugOptions();
+        return lazyTask().getDebugOptions();
     }
 
     /**
@@ -535,7 +501,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void debugOptions(Action<JavaDebugOptions> action) {
-        forkOptions.debugOptions(action);
+        action.execute(lazyTask().getDebugOptions());
     }
 
     /**
@@ -544,7 +510,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Option(option = "fail-fast", description = "Stops test execution after the first failed test.")
     @Override
     public void setFailFast(boolean failFast) {
-        super.setFailFast(failFast);
+        lazyTask().getFailFast().set(failFast);
     }
 
     /**
@@ -555,7 +521,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Override
     @ToBeReplacedByLazyProperty
     public boolean getFailFast() {
-        return super.getFailFast();
+        return lazyTask().getFailFast().get();
     }
 
     /**
@@ -576,7 +542,9 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Incubating
     @Input
     @Option(option = "test-dry-run", description = "Simulate test execution.")
-    public abstract Property<Boolean> getDryRun();
+    public Property<Boolean> getDryRun() {
+        return lazyTask().getDryRun();
+    }
 
     /**
      * {@inheritDoc}
@@ -584,7 +552,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Override
     @ToBeReplacedByLazyProperty
     public List<String> getAllJvmArgs() {
-        return forkOptions.getAllJvmArgs();
+        return TestForkOptionsAdapter.allJvmArgs(lazyTask(), getForkOptionsFactory().newJavaForkOptions());
     }
 
     /**
@@ -592,7 +560,8 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setAllJvmArgs(List<String> arguments) {
-        forkOptions.setAllJvmArgs(arguments);
+        nagSetAllJvmArgs();
+        TestForkOptionsAdapter.setAllJvmArgs(lazyTask(), new ArrayList<>(arguments));
     }
 
     /**
@@ -600,7 +569,8 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setAllJvmArgs(Iterable<?> arguments) {
-        forkOptions.setAllJvmArgs(arguments);
+        nagSetAllJvmArgs();
+        TestForkOptionsAdapter.setAllJvmArgs(lazyTask(), Lists.newArrayList(arguments));
     }
 
     /**
@@ -610,7 +580,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Internal
     @ToBeReplacedByLazyProperty
     public Map<String, Object> getEnvironment() {
-        return forkOptions.getEnvironment();
+        return EagerViews.get(lazyTask().getEnvironment());
     }
 
     /**
@@ -618,7 +588,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test environment(Map<String, ?> environmentVariables) {
-        forkOptions.environment(environmentVariables);
+        getEnvironment().putAll(environmentVariables);
         return this;
     }
 
@@ -627,7 +597,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test environment(String name, Object value) {
-        forkOptions.environment(name, value);
+        getEnvironment().put(name, value);
         return this;
     }
 
@@ -636,7 +606,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public void setEnvironment(Map<String, ?> environmentVariables) {
-        forkOptions.setEnvironment(environmentVariables);
+        EagerViews.set(lazyTask().getEnvironment(), new LinkedHashMap<String, Object>(environmentVariables));
     }
 
     /**
@@ -644,7 +614,8 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test copyTo(ProcessForkOptions target) {
-        forkOptions.copyTo(target);
+        target.setWorkingDir(getWorkingDir());
+        target.setEnvironment(getEnvironment());
         copyToolchainAsExecutable(target);
         return this;
     }
@@ -654,7 +625,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test copyTo(JavaForkOptions target) {
-        forkOptions.copyTo(target);
+        TestForkOptionsAdapter.copyTo(lazyTask(), target);
         copyToolchainAsExecutable(target);
         return this;
     }
@@ -671,7 +642,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Nested
     public ModularitySpec getModularity() {
-        return modularity;
+        return lazyTask().getModularity();
     }
 
     /**
@@ -681,99 +652,31 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     protected JvmTestExecutionSpec createTestExecutionSpec() {
-        if (!getTestFramework().supportsNonClassBasedTesting() && !getTestDefinitionDirs().isEmpty()) {
-            throw new GradleException("The " + getTestFramework().getDisplayName() + " test framework does not support resource-based testing.");
-        }
-
-        validateExecutableMatchesToolchain();
+        JvmTestTaskWork.validateExecutableMatchesToolchain(getJavaLauncher().get(), getExecutable());
         JavaForkOptions javaForkOptions = getForkOptionsFactory().newJavaForkOptions();
         copyTo(javaForkOptions);
-        javaForkOptions.systemProperty(TestWorker.WORKER_TMPDIR_SYS_PROPERTY, new File(getTemporaryDir(), "work"));
-        JavaModuleDetector javaModuleDetector = getJavaModuleDetector();
-        boolean testIsModule = javaModuleDetector.isModule(modularity.getInferModulePath().get(), getTestClassesDirs());
-        FileCollection classpath = javaModuleDetector.inferClasspath(testIsModule, stableClasspath);
-        FileCollection modulePath = javaModuleDetector.inferModulePath(testIsModule, stableClasspath);
-        Set<File> candidateTestDefinitionDirs = determineCandidateTestDefinitionDirs();
-        return new JvmTestExecutionSpec(getTestFramework(), classpath, modulePath,
-            getCandidateClassFiles(), isScanForTestClasses(), candidateTestDefinitionDirs,
-            getTestClassesDirs(), getPath(), getIdentityPath(), getForkEvery(), javaForkOptions, getMaxParallelForks(), getPreviousFailedTestClasses(), testIsModule);
-    }
-
-    private Set<File> determineCandidateTestDefinitionDirs() {
-        return getTestDefinitionDirs().getFiles().stream()
-            .filter(this::isValidDefinitionDir)
-            .filter(this::matchesPatternSet)
-            .collect(Collectors.toSet());
-    }
-
-    private boolean isValidDefinitionDir(File dir) {
-        if (!dir.exists()) {
-            LOGGER.warn("Test definitions directory does not exist: " + dir.getAbsolutePath());
-            return false;
-        } else if (!dir.isDirectory()) {
-            LOGGER.warn("Test definitions directory is not a directory: " + dir.getAbsolutePath());
-            return false;
-        } else {
-            return true;
-        }
-    }
-
-    private boolean matchesPatternSet(File dir) {
-        ConfigurableFileTree fileTree = getObjectFactory().fileTree();
-        fileTree.from(dir);
-        fileTree.include(patternSet.getIncludes());
-        fileTree.exclude(patternSet.getExcludes());
-        return !fileTree.isEmpty();
-    }
-
-    private void validateExecutableMatchesToolchain() {
-        File toolchainExecutable = getJavaLauncher().get().getExecutablePath().getAsFile();
-        String customExecutable = getExecutable();
-        JavaExecutableUtils.validateExecutable(
-            customExecutable, "Toolchain from `executable` property",
-            toolchainExecutable, "toolchain from `javaLauncher` property");
-    }
-
-    private Set<String> getPreviousFailedTestClasses() {
-        SerializableTestResultStore store = new SerializableTestResultStore(
-            getBinaryResultsDirectory().getAsFile().get().toPath(),
-            getServices().get(SerializableTestResult.Codec.class)
-        );
-        // We ignore if we can't read the old results file, as this is just an optimization.
-        if (store.hasResultsSafe()) {
-            final Set<String> previousFailedTestClasses = new HashSet<>();
-            try {
-                store.forEachResult((id, parentId, result, ranges) -> {
-                    // Test class descriptors set both name and class name to the test class name
-                    if (result.getName().equals(result.getClassName())) {
-                        if (result.getResultType() == TestResult.ResultType.FAILURE) {
-                            previousFailedTestClasses.add(result.getClassName());
-                        }
-                    }
-                });
-            } catch (Exception e) {
-                LOGGER.info("Ignoring unreadable previous test results in {}", getBinaryResultsDirectory().get(), e);
-                return Collections.emptySet();
-            }
-            return previousFailedTestClasses;
-        } else {
-            return Collections.emptySet();
-        }
+        return new JvmTestTaskWork(
+            this,
+            getServices(),
+            getTestFramework(),
+            getStableClasspath(),
+            getTestClassesDirs(),
+            getCandidateClassFiles(),
+            getTestDefinitionDirs(),
+            getIncludes(),
+            getExcludes(),
+            isScanForTestClasses(),
+            getForkEvery(),
+            getMaxParallelForks(),
+            getModularity(),
+            getBinaryResultsDirectory()
+        ).createSpec(javaForkOptions);
     }
 
     @Override
     @TaskAction
     public void executeTests() {
-        JavaVersion javaVersion = getJavaVersion();
-        if (!javaVersion.isCompatibleWith(JavaVersion.toVersion(SupportedJavaVersions.MINIMUM_WORKER_JAVA_VERSION))) {
-            throw new UnsupportedJavaRuntimeException(String.format(
-                "Gradle does not support executing tests using JVM %s or earlier.",
-                SupportedJavaVersions.MINIMUM_WORKER_JAVA_VERSION - 1
-            ));
-        }
-        // TODO: JUnit6 requires Java 17+
-        // Gradle should produce a better error message when using JUnit 6 with incompatible JVMs.
-
+        JvmTestTaskWork.checkJavaVersion(getJavaVersion());
         if (getDebug()) {
             getLogger().info("Running tests for remote debugging.");
         }
@@ -787,28 +690,17 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
 
     @Override
     protected TestExecuter<JvmTestExecutionSpec> createTestExecuter() {
+        TestExecuter<?> testExecuter = sharedState().getTestExecuter();
         if (testExecuter == null) {
-            return new DefaultTestExecuter(getProcessBuilderFactory(), getActorFactory(), getModuleRegistry(),
-                getServices().get(WorkerLeaseService.class),
-                getServices().get(StartParameter.class).getMaxWorkerCount(),
-                getServices().get(Clock.class),
-                (DefaultTestFilter) getFilter());
+            return JvmTestTaskWork.createDefaultTestExecuter(getServices(), (DefaultTestFilter) getFilter());
         } else {
-            return testExecuter;
+            return Cast.uncheckedNonnullCast(testExecuter);
         }
     }
 
     @Override
     protected List<String> getNoMatchingTestErrorReasons() {
-        List<String> reasons = new ArrayList<>();
-        if (!getIncludes().isEmpty()) {
-            reasons.add(getIncludes() + "(include rules)");
-        }
-        if (!getExcludes().isEmpty()) {
-            reasons.add(getExcludes() + "(exclude rules)");
-        }
-        reasons.addAll(super.getNoMatchingTestErrorReasons());
-        return reasons;
+        return JvmTestTaskWork.noMatchingTestErrorReasons(getIncludes(), getExcludes(), (DefaultTestFilter) getFilter());
     }
 
     @Override
@@ -824,7 +716,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test include(String... includes) {
-        patternSet.include(includes);
+        lazyTask().getIncludes().addAll(includes);
         return this;
     }
 
@@ -835,7 +727,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test include(Iterable<String> includes) {
-        patternSet.include(includes);
+        lazyTask().getIncludes().addAll(includes);
         return this;
     }
 
@@ -844,7 +736,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test include(Spec<FileTreeElement> includeSpec) {
-        patternSet.include(includeSpec);
+        lazyTask().include(includeSpec);
         return this;
     }
 
@@ -853,7 +745,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test include(Closure includeSpec) {
-        patternSet.include(includeSpec);
+        lazyTask().include(Specs.<FileTreeElement>convertClosureToSpec(includeSpec));
         return this;
     }
 
@@ -864,7 +756,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test exclude(String... excludes) {
-        patternSet.exclude(excludes);
+        lazyTask().getExcludes().addAll(excludes);
         return this;
     }
 
@@ -875,7 +767,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test exclude(Iterable<String> excludes) {
-        patternSet.exclude(excludes);
+        lazyTask().getExcludes().addAll(excludes);
         return this;
     }
 
@@ -884,7 +776,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test exclude(Spec<FileTreeElement> excludeSpec) {
-        patternSet.exclude(excludeSpec);
+        lazyTask().exclude(excludeSpec);
         return this;
     }
 
@@ -893,7 +785,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test exclude(Closure excludeSpec) {
-        patternSet.exclude(excludeSpec);
+        lazyTask().exclude(Specs.<FileTreeElement>convertClosureToSpec(excludeSpec));
         return this;
     }
 
@@ -915,7 +807,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Internal
     @ToBeReplacedByLazyProperty
     public FileCollection getTestClassesDirs() {
-        return testClassesDirs;
+        return lazyTask().getTestClassesDirs();
     }
 
     /**
@@ -929,7 +821,9 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @SkipWhenEmpty
     @IgnoreEmptyDirectories
     @PathSensitive(PathSensitivity.RELATIVE)
-    public abstract ConfigurableFileCollection getTestDefinitionDirs();
+    public ConfigurableFileCollection getTestDefinitionDirs() {
+        return lazyTask().getTestDefinitionDirs();
+    }
 
     /**
      * Sets the directories to scan for compiled test sources.
@@ -958,7 +852,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * @since 4.0
      */
     public void setTestClassesDirs(FileCollection testClassesDirs) {
-        this.testClassesDirs = testClassesDirs;
+        EagerViews.set(lazyTask().getTestClassesDirs(), testClassesDirs);
     }
 
     /**
@@ -970,7 +864,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Internal
     @ToBeReplacedByLazyProperty
     public Set<String> getIncludes() {
-        return patternSet.getIncludes();
+        return EagerViews.get(lazyTask().getIncludes());
     }
 
     /**
@@ -981,7 +875,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test setIncludes(Iterable<String> includes) {
-        patternSet.setIncludes(includes);
+        lazyTask().getIncludes().set(ImmutableSet.copyOf(includes));
         return this;
     }
 
@@ -994,7 +888,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Internal
     @ToBeReplacedByLazyProperty
     public Set<String> getExcludes() {
-        return patternSet.getExcludes();
+        return EagerViews.get(lazyTask().getExcludes());
     }
 
     /**
@@ -1005,7 +899,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Override
     public Test setExcludes(Iterable<String> excludes) {
-        patternSet.setExcludes(excludes);
+        lazyTask().getExcludes().set(ImmutableSet.copyOf(excludes));
         return this;
     }
 
@@ -1016,7 +910,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Nested
     public Property<TestFramework> getTestFrameworkProperty() {
-        return testFramework;
+        return lazyTask().getTestFramework();
     }
 
     /**
@@ -1028,7 +922,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @ToBeReplacedByLazyProperty(comment = "This will be removed")
     public TestFramework getTestFramework() {
         // TODO: Deprecate and remove this method
-        return testFramework.get();
+        return getTestFrameworkProperty().get();
     }
 
     /**
@@ -1090,7 +984,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * @since 0.7
      */
     public void useJUnit() {
-        useTestFramework(getObjectFactory().newInstance(JUnitTestFramework.class, this.getFilter(), this.getTemporaryDirFactory(), this.getDryRun()));
+        lazyTask().useJUnit();
     }
 
     /**
@@ -1130,7 +1024,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * @since 4.6
      */
     public void useJUnitPlatform() {
-        useTestFramework(getObjectFactory().newInstance(JUnitPlatformTestFramework.class, getFilter(), getDryRun()));
+        lazyTask().useJUnitPlatform();
     }
 
     /**
@@ -1158,8 +1052,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * @since 0.7
      */
     public void useTestNG() {
-        useTestFramework(getObjectFactory().newInstance(TestNGTestFramework.class, this.getFilter(), this.getTemporaryDirFactory(), this.getDryRun(), this.getReports().getHtml()));
-
+        lazyTask().useTestNG();
     }
 
     /**
@@ -1196,13 +1089,12 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * @since 0.7
      */
     void useTestFramework(TestFramework testFramework) {
-        Class<?> currentFramework = this.testFramework.get().getClass();
-        Class<?> newFramework = testFramework.getClass();
-        if (currentFramework == newFramework) {
+        Property<TestFramework> property = getTestFrameworkProperty();
+        if (property.get().getClass() == testFramework.getClass()) {
             return;
         }
 
-        this.testFramework.set(testFramework);
+        property.set(testFramework);
     }
 
     private <T extends TestFrameworkOptions> void applyOptions(Class<T> optionsClass, Action<? super T> configuration) {
@@ -1216,6 +1108,10 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @Classpath
     protected FileCollection getStableClasspath() {
+        if (stableClasspath == null) {
+            // Follows the classpath of this type, which a subclass can override
+            stableClasspath = getObjectFactory().fileCollection().from((Callable<Object>) this::getClasspath);
+        }
         return stableClasspath;
     }
 
@@ -1226,7 +1122,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Internal("captured by stableClasspath")
     @ToBeReplacedByLazyProperty
     public FileCollection getClasspath() {
-        return classpath;
+        return lazyTask().getClasspath();
     }
 
     /**
@@ -1235,7 +1131,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * @since 0.8
      */
     public void setClasspath(FileCollection classpath) {
-        this.classpath = classpath;
+        EagerViews.set(lazyTask().getClasspath(), classpath);
     }
 
     /**
@@ -1246,7 +1142,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Input
     @ToBeReplacedByLazyProperty
     public boolean isScanForTestClasses() {
-        return scanForTestClasses;
+        return lazyTask().getScanForTestClasses().get();
     }
 
     /**
@@ -1255,7 +1151,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * @since 0.7
      */
     public void setScanForTestClasses(boolean scanForTestClasses) {
-        this.scanForTestClasses = scanForTestClasses;
+        lazyTask().getScanForTestClasses().set(scanForTestClasses);
     }
 
     /**
@@ -1276,7 +1172,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Internal
     @ToBeReplacedByLazyProperty
     public long getForkEvery() {
-        return getDebug() ? 0 : forkEvery;
+        return getDebug() ? 0 : lazyTask().getForkEvery().get();
     }
 
     /**
@@ -1292,7 +1188,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
         if (forkEvery < 0) {
             throw new IllegalArgumentException("Cannot set forkEvery to a value less than 0.");
         }
-        this.forkEvery = forkEvery;
+        lazyTask().getForkEvery().set(forkEvery);
     }
 
     /**
@@ -1313,7 +1209,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Internal
     @ToBeReplacedByLazyProperty
     public int getMaxParallelForks() {
-        return getDebug() ? 1 : maxParallelForks;
+        return getDebug() ? 1 : lazyTask().getMaxParallelForks().get();
     }
 
     /**
@@ -1329,7 +1225,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
         if (maxParallelForks < 1) {
             throw new IllegalArgumentException("Cannot set maxParallelForks to a value less than 1.");
         }
-        this.maxParallelForks = maxParallelForks;
+        lazyTask().getMaxParallelForks().set(maxParallelForks);
     }
 
     /**
@@ -1344,7 +1240,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @PathSensitive(PathSensitivity.RELATIVE)
     @ToBeReplacedByLazyProperty(comment = "Should this be kept as it is?")
     public FileTree getCandidateClassFiles() {
-        return getTestClassesDirs().getAsFileTree().matching(patternSet);
+        return lazyTask().getCandidateClassFiles();
     }
 
     /**
@@ -1364,7 +1260,7 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      */
     @UsedByScanPlugin("test-distribution, test-retry")
     void setTestExecuter(TestExecuter<JvmTestExecutionSpec> testExecuter) {
-        this.testExecuter = testExecuter;
+        sharedState().setTestExecuter(testExecuter);
     }
 
     /**
@@ -1373,7 +1269,9 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * @since 6.7
      */
     @Nested
-    public abstract Property<JavaLauncher> getJavaLauncher();
+    public Property<JavaLauncher> getJavaLauncher() {
+        return lazyTask().getJavaLauncher();
+    }
 
     @Override
     boolean testsAreNotFiltered() {
@@ -1382,26 +1280,67 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     }
 
     private boolean noCategoryOrTagOrGroupSpecified() {
-        TestFrameworkOptions frameworkOptions = getTestFramework().getOptions();
-        if (frameworkOptions == null) {
-            return true;
-        }
+        return JvmTestTaskWork.noCategoryOrTagOrGroupSpecified(getTestFramework());
+    }
 
-        if (JUnitOptions.class.isAssignableFrom(frameworkOptions.getClass())) {
-            JUnitOptions junitOptions = (JUnitOptions) frameworkOptions;
-            return junitOptions.getIncludeCategories().isEmpty()
-                && junitOptions.getExcludeCategories().isEmpty();
-        } else if (JUnitPlatformOptions.class.isAssignableFrom(frameworkOptions.getClass())) {
-            JUnitPlatformOptions junitPlatformOptions = (JUnitPlatformOptions) frameworkOptions;
-            return junitPlatformOptions.getIncludeTags().isEmpty()
-                && junitPlatformOptions.getExcludeTags().isEmpty();
-        } else if (TestNGOptions.class.isAssignableFrom(frameworkOptions.getClass())) {
-            TestNGOptions testNGOptions = (TestNGOptions) frameworkOptions;
-            return testNGOptions.getIncludeGroups().isEmpty()
-                && testNGOptions.getExcludeGroups().isEmpty();
-        } else {
-            throw new IllegalArgumentException("Unknown test framework: " + frameworkOptions.getClass().getName());
+    @Override
+    public TestFilter getFilter() {
+        if (filterAdapter == null) {
+            filterAdapter = getObjectFactory().newInstance(TestFilterAdapter.class, (DefaultLazyTestFilter) lazyTask().getFilter());
         }
+        return filterAdapter;
+    }
+
+    @Override
+    public TestTaskReports getReports() {
+        if (reportsAdapter == null) {
+            reportsAdapter = getObjectFactory().newInstance(TestTaskReportsAdapter.class, lazyTask().getReports());
+        }
+        return reportsAdapter;
+    }
+
+    @Override
+    public TestLoggingContainer getTestLogging() {
+        if (testLoggingAdapter == null) {
+            testLoggingAdapter = getObjectFactory().newInstance(TestLoggingContainerAdapter.class, lazyTask().getTestLogging());
+        }
+        return testLoggingAdapter;
+    }
+
+    @Override
+    public boolean getIgnoreFailures() {
+        return lazyTask().getIgnoreFailures().get();
+    }
+
+    @Override
+    public void setIgnoreFailures(boolean ignoreFailures) {
+        lazyTask().getIgnoreFailures().set(ignoreFailures);
+    }
+
+    @Override
+    public DirectoryProperty getBinaryResultsDirectory() {
+        return lazyTask().getBinaryResultsDirectory();
+    }
+
+    @Override
+    public Property<Boolean> getFailOnNoDiscoveredTests() {
+        return lazyTask().getFailOnNoDiscoveredTests();
+    }
+
+    private TestTaskSharedState sharedState() {
+        return getOrCreateSharedState(TestTaskSharedState.class, TestTaskSharedState::new);
+    }
+
+    private void nagSetAllJvmArgs() {
+        DeprecationLogger.deprecateMethod(DefaultJavaForkOptions.class, "setAllJvmArgs")
+            .withAdvice("Use `jvmArgs()`, `setJvmArgs()`, or `getJvmArgumentProviders()` instead to set JVM arguments.")
+            .willBeRemovedInGradle10()
+            .withUpgradeGuideSection(9, "set-all-jvm-args")
+            .nagUser();
+    }
+
+    private FileResolver getFileResolver() {
+        return getServices().get(FileResolver.class);
     }
 
     @Inject

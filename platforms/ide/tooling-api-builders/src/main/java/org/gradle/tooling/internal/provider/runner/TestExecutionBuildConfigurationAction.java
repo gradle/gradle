@@ -19,6 +19,7 @@ package org.gradle.tooling.internal.provider.runner;
 import org.gradle.api.Task;
 import org.gradle.api.internal.GradleInternal;
 import org.gradle.api.internal.project.ProjectState;
+import org.gradle.api.internal.tasks.TaskViews;
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
@@ -91,8 +92,9 @@ class TestExecutionBuildConfigurationAction implements EntryTaskSelector {
 
     private void configureTestTasks(Set<Task> tasks) {
         for (Task task : tasks) {
-            if (task instanceof AbstractTestTask) {
-                configureTestTask((AbstractTestTask) task);
+            AbstractTestTask testTask = TaskViews.INSTANCE.adapt(AbstractTestTask.class, task);
+            if (testTask != null) {
+                configureTestTask(testTask);
             }
         }
     }
@@ -164,8 +166,8 @@ class TestExecutionBuildConfigurationAction implements EntryTaskSelector {
         }
 
         forEachTaskIn(plan, task -> {
-            if (task instanceof AbstractTestTask) {
-                AbstractTestTask testTask = (AbstractTestTask) task;
+            AbstractTestTask testTask = TaskViews.INSTANCE.adapt(AbstractTestTask.class, task);
+            if (testTask != null) {
                 configureTestTask(testTask);
                 for (InternalJvmTestRequest jvmTestRequest : internalJvmTestRequests) {
                     final TestFilter filter = testTask.getFilter();
@@ -272,10 +274,11 @@ class TestExecutionBuildConfigurationAction implements EntryTaskSelector {
     private static Set<AbstractTestTask> queryTestTasks(Context context, String testTaskPath) {
         Set<AbstractTestTask> result = new LinkedHashSet<>();
         for (Task task : queryTasks(context, testTaskPath)) {
-            if (!(task instanceof AbstractTestTask)) {
+            AbstractTestTask testTask = TaskViews.INSTANCE.adapt(AbstractTestTask.class, task);
+            if (testTask == null) {
                 throw new TestExecutionException(String.format("Task '%s' of type '%s' not supported for executing tests via TestLauncher API.", testTaskPath, task.getClass().getName()));
             }
-            result.add((AbstractTestTask) task);
+            result.add(testTask);
         }
         return result;
     }

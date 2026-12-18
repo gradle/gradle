@@ -26,16 +26,19 @@ import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Provider;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.testing.TestFilter;
 import org.gradle.api.tasks.testing.junit.JUnitOptions;
 import org.gradle.internal.Factory;
 import org.gradle.internal.scan.UsedByScanPlugin;
 import org.gradle.process.internal.worker.WorkerProcessBuilder;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
 import java.io.IOException;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -47,13 +50,17 @@ public abstract class JUnitTestFramework implements TestFramework {
     private final DefaultTestFilter filter;
     private final Factory<File> testTaskTemporaryDir;
     private final Provider<Boolean> dryRun;
+    private final org.gradle.api.tasks.testing.v2.JUnitOptions lazyOptions;
+    private transient @Nullable JUnitOptions options;
 
+    @SuppressWarnings("this-escape")
     @Inject
     public JUnitTestFramework(DefaultTestFilter filter, Factory<File> testTaskTemporaryDir, Provider<Boolean> dryRun) {
         this.filter = filter;
         this.testTaskTemporaryDir = testTaskTemporaryDir;
         this.detector = new JUnitDetector(new ClassFileExtractionManager(testTaskTemporaryDir));
         this.dryRun = dryRun;
+        this.lazyOptions = getObjectFactory().newInstance(org.gradle.api.tasks.testing.v2.JUnitOptions.class);
     }
 
     @Inject
@@ -76,7 +83,7 @@ public abstract class JUnitTestFramework implements TestFramework {
     public WorkerTestDefinitionProcessorFactory<?> getProcessorFactory() {
         validateOptions();
         return new JUnitTestDefinitionProcessorFactory(new JUnitSpec(
-            filter.toSpec(), getOptions().getIncludeCategories(), getOptions().getExcludeCategories(), dryRun.get()));
+            filter.toSpec(), new LinkedHashSet<>(getLazyOptions().getIncludeCategories().get()), new LinkedHashSet<>(getLazyOptions().getExcludeCategories().get()), dryRun.get()));
     }
 
     @Override
@@ -90,7 +97,18 @@ public abstract class JUnitTestFramework implements TestFramework {
 
     @Override
     @Nested
-    public abstract JUnitOptions getOptions();
+    public JUnitOptions getOptions() {
+        if (options == null) {
+            options = getObjectFactory().newInstance(JUnitOptionsAdapter.class, getLazyOptions());
+        }
+        return options;
+    }
+
+    @Override
+    @Internal
+    public org.gradle.api.tasks.testing.v2.JUnitOptions getLazyOptions() {
+        return lazyOptions;
+    }
 
     @Override
     public JUnitDetector getDetector() {
@@ -105,8 +123,8 @@ public abstract class JUnitTestFramework implements TestFramework {
     }
 
     private void validateOptions() {
-        Set<String> intersection = Sets.newHashSet(getOptions().getIncludeCategories());
-        intersection.retainAll(getOptions().getExcludeCategories());
+        Set<String> intersection = Sets.newHashSet(getLazyOptions().getIncludeCategories().get());
+        intersection.retainAll(getLazyOptions().getExcludeCategories().get());
         if (!intersection.isEmpty()) {
             if (intersection.size() == 1) {
                 LOGGER.warn("The category '" + intersection.iterator().next() + "' is both included and excluded.  " +
