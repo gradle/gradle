@@ -191,7 +191,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     private final TestLoggingContainer testLogging;
     private TestReporter testReporter;
     private boolean ignoreFailures;
-    private boolean failFast;
+    private final Property<Boolean> failFast;
 
     /**
      * Creates a new {@code AbstractTestTask}.
@@ -212,6 +212,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
 
         filter = objectFactory.newInstance(DefaultTestFilter.class);
         getFailOnNoDiscoveredTests().convention(true);
+        failFast = objectFactory.property(Boolean.class).convention(false);
     }
 
     @Inject
@@ -624,7 +625,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
             // This wrapper does not guarantee correctness from other parts of the system, but it restores previous behavior.
             // It is recommended that plugins handle synchronization themselves and migrate to the new TestEventReporter APIs.
             TestListenerInternal resultProcessorDelegate = new SynchronizedTestListenerInternal(reporterAsListener);
-            if (failFast) {
+            if (failFast.get()) {
                 resultProcessorDelegate = new FailFastTestListenerInternal(testExecuter, resultProcessorDelegate);
             }
 
@@ -787,13 +788,13 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
         return this;
     }
 
-    @Internal
-    boolean getFailFast() {
+    // Not named as a getter: a decorated subclass in another package would call the getter of a lazy property, and it cannot access this method
+    Property<Boolean> failFastProperty() {
         return failFast;
     }
 
     void setFailFast(boolean failFast) {
-        this.failFast = failFast;
+        this.failFast.set(failFast);
     }
 
     /**
