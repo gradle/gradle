@@ -140,6 +140,12 @@ public class VariantResolvingArtifactSet implements ArtifactSet {
         ImmutableAttributes requestAttributes,
         ArtifactSelectionServices artifactSelectionServices
     ) {
+        // Components without variants for attribute matching, like Ivy modules without
+        // Gradle Module Metadata, have no variants to reselect from.
+        if (component.getCandidatesForGraphVariantSelection().getVariantsForAttributeMatching().isEmpty()) {
+            return ImmutableList.of();
+        }
+
         // First, find the graph variant containing the artifact variants to select among.
         VariantGraphResolveState graphVariant = artifactSelectionServices.getGraphVariantSelector().selectByAttributeMatchingLenient(
             requestAttributes,

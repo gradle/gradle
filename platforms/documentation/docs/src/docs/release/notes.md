@@ -97,6 +97,37 @@ Gradle provides robust [security features and underlying infrastructure](usergui
 ### Tooling and IDE integration
 Gradle provides [Tooling APIs](userguide/third_party_integration.html) that facilitate deep integration with modern IDEs and CI/CD pipelines.
 
+#### Attached sources and javadoc match the classpath
+
+A dependency can provide more than one jar.
+A library may publish a variant for each Java version or platform, each with its own sources jar.
+A build may also change a jar with an [artifact transform](userguide/artifact_transforms.html).
+Gradle uses the classpath's attributes to choose which jar goes on the classpath, so the sources and javadoc attached in the IDE must come from that same variant.
+Otherwise, the IDE shows code that does not match what compiles and runs: navigation lands on the wrong code, and breakpoints and line numbers do not line up when debugging.
+
+Previously, the [Eclipse](userguide/eclipse_plugin.html) and [IDEA](userguide/idea_plugin.html) plugins, and IDEs that use the Eclipse model of the Tooling API such as Buildship, always attached the artifacts with the `sources` and `javadoc` classifiers, whichever jar was on the classpath.
+They now select sources and javadoc with the attributes of the classpath they are resolved on:
+
+- A library that publishes several sources or javadoc variants has the variant matching the classpath attached.
+- An artifact transform requested by the classpath also applies to the sources and javadoc.
+
+```kotlin
+val patched = Attribute.of("patched", Boolean::class.javaObjectType)
+dependencies {
+    artifactTypes.named("jar") { attributes.attribute(patched, false) }
+    registerTransform(Patch::class) {
+        from.attribute(patched, false).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+        to.attribute(patched, true).attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "jar")
+    }
+}
+configurations.compileClasspath {
+    // The jar and its sources are both patched
+    attributes.attribute(patched, true)
+}
+```
+
+Libraries without sources or javadoc variants, such as Ivy modules without Gradle Module Metadata, still get the artifacts with the `sources` and `javadoc` classifiers.
+
 ### Performance improvements
 Gradle continuously improves [build performance](userguide/performance.html) through caching, parallelism, and reduced overhead across all phases of the build.
 

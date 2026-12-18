@@ -488,6 +488,47 @@ class ArtifactVariantReselectionIntegrationTest extends AbstractIntegrationSpec 
         outputContains("Transforming with-sources-1.0-sources.jar to with-sources-1.0-sources.jar.txt")
     }
 
+    def "variant reselection selects nothing from ivy modules without variants"() {
+        given:
+        mavenRepo.module("test", "maven-module", "1.0").artifact(classifier: "sources").publish()
+        ivyRepo.module("test", "ivy-module", "1.0").publish()
+
+        buildFile << """
+            plugins {
+                id("java-library")
+            }
+
+            repositories {
+                maven { url = "${mavenRepo.uri}" }
+                ivy { url = "${ivyRepo.uri}" }
+            }
+
+            dependencies {
+                implementation("test:maven-module:1.0")
+                implementation("test:ivy-module:1.0")
+            }
+
+            tasks.register("resolve") {
+                def sources = configurations.runtimeClasspath.incoming.artifactView {
+                    withVariantReselection()
+                    attributes {
+                        attribute(Category.CATEGORY_ATTRIBUTE, named(Category, Category.DOCUMENTATION))
+                        attribute(DocsType.DOCS_TYPE_ATTRIBUTE, named(DocsType, DocsType.SOURCES))
+                    }
+                }.files
+                doLast {
+                    println("sources: " + sources*.name)
+                }
+            }
+        """
+
+        when:
+        succeeds(":resolve")
+
+        then:
+        outputContains("sources: [maven-module-1.0-sources.jar]")
+    }
+
     private static String multiFeatureProducer() {
         """
             plugins {
