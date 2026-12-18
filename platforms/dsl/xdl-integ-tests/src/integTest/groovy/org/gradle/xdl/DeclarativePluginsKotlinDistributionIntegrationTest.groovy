@@ -95,7 +95,7 @@ class DeclarativePluginsKotlinDistributionIntegrationTest extends AbstractIntegr
         jar.assertContainsFile('META-INF/xdl/demo.xdls')
         jar.assertContainsFile('com/example/demo/Demo.class')
         jar.assertContainsFile('com/example/demo/DemoReaction.class')
-        jar.assertContainsFile('xdl/generated/plugins/ComExampleDemoPlugin.class')
+        jar.assertContainsFile('com/example/demo/xdl/DemoPlugin.class')
         jar.assertContainsFile('META-INF/gradle-plugins/com.example.demo.properties')
     }
 

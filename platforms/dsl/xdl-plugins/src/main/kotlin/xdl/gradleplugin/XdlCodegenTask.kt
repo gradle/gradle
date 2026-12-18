@@ -142,7 +142,6 @@ abstract class XdlCodegenTask : DefaultTask() {
      * about a root of [schemasDir] whose block name another root shares. A build cache hit logs no warning.
      *
      * @throws RuntimeException when a schema or a plugin descriptor has an error.
-     * @throws IllegalStateException when two plugin descriptors of [schemasDir] have ids that map to one carrier class.
      * @throws java.io.IOException when a file that the task reads or writes cannot be read or written, such as a file
      *   of [dependencyClasspath] that is not a readable jar.
      */

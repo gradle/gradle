@@ -834,7 +834,7 @@ descriptor (`CarrierGenerator`). Its `apply` does nothing, and its annotations h
 build reads from the plugin:
 
 ```java
-package xdl.generated.plugins;
+package com.example.foo.xdl;
 
 @org.gradle.api.xdl.PluginDefaults(
     pluginId = "com.example.foo",
@@ -843,7 +843,7 @@ package xdl.generated.plugins;
     dependsOn = {"com.example.base"}
 )
 @org.gradle.api.xdl.BindReaction(com.example.FooReaction.class)
-public class ComExampleFooPlugin implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings> {
+public class FooPlugin implements org.gradle.api.Plugin<org.gradle.api.initialization.Settings> {
     @Override
     public void apply(org.gradle.api.initialization.Settings settings) {}
 }
@@ -864,28 +864,24 @@ defaults and the presets of a plugin take effect only where a build applies it (
 which must apply the carrier. A class that does not apply it loses the reactions, the defaults and
 the presets of the descriptor.
 
-The carrier of a plugin id is `xdl.generated.plugins.<Name>Plugin` (`CarrierNaming`). `<Name>` joins
-the segments of the id, split at `.`, `-` and `_`, each with its first letter in upper case. So
-`com.example.foo` gives `ComExampleFooPlugin`. The registration and the task compute the name from
-the plugin id alone. The registration, read at configuration, then names the class that the task
-writes later, and neither reads the output of the other. `xdlCodegen` refuses a facade that a schema
-declares at the path of a carrier, and does not rename the carrier (`checkCarrierPathsAreFree` in
-`Codegen.kt`).
+The carrier of a plugin id is `<package>.<Name>Plugin` (`CarrierNaming`), where `<package>` is the
+id — its `.`-segments, each escaped to a legal Java identifier — plus a trailing `xdl` segment, and
+`<Name>` is the id's last segment, PascalCased. So `com.example.foo` gives
+`com.example.foo.xdl.FooPlugin`. The registration and the task compute the name from the plugin id
+alone. The registration, read at configuration, then names the class that the task writes later, and
+neither reads the output of the other. `xdlCodegen` refuses a facade that a schema declares at the
+path of a carrier, and does not rename the carrier (`checkCarrierPathsAreFree` in `Codegen.kt`). The
+same rule applies to Gradle's own built-in carriers: a built-in plugin's id is fully qualified under
+`org.gradle`, so its carrier lands there — `org.gradle.declarative-plugins` gives
+`org.gradle.declarative$h$plugins.xdl.DeclarativePluginsPlugin`.
 
-Two ids can map to one carrier name, such as `a.b` and `a-b`, in the cases that the doc comment of
-`CarrierNaming.carrierSimpleName` lists.
-
-The build of a plugin fails on two descriptors of its project that share a carrier. The design is a
-located error, with advice that fits each of these cases. Today the build throws an unlocated
-`IllegalStateException`. Its advice, ids that differ by more than a separator, does not fit ids that
-differ in case (the `TODO` at `Codegen.generate`).
-
-Nothing checks a carrier name against the plugins of the classpath. A descriptor `a.b` beside a
-dependency `a-b` generates the class that the build of `a-b` generated. A consuming build that
-applies both then loads one class for the two ids, and the annotations of one plugin are lost. Two
-unrelated plugins whose ids collide meet the same at a consuming build, which no build of a plugin
-can check. The fix is a carrier name that no two ids share, or a check against the descriptors of
-the dependencies. Which one is open (the `TODO` at `CarrierNaming`).
+The package escaping is injective — `-` becomes `$h$`, a Java-keyword segment is prefixed `$k$`, a
+leading-digit segment `$n$`, and `_` is left as is — so `a-b` and `a_b` give the distinct
+`a$h$b.xdl.ABPlugin` and `a_b.xdl.ABPlugin`, and two distinct plugin ids can never map to one carrier
+class (even though their simple names may coincide). `$` can never appear in a plugin id, so each
+`$<code>$` marker is unambiguous;
+codegen refuses an id outside the plugin-id grammar (`CarrierNaming.pluginIdProblem`). The full design
+is `platforms/dsl/docs/xdl/carrier-packages.md`.
 
 ##### The checks of a descriptor
 
