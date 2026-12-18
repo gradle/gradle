@@ -18,7 +18,9 @@ package org.gradle.api.internal.attributes
 
 import org.gradle.api.attributes.AttributeDisambiguationRule
 import org.gradle.api.attributes.MultipleCandidatesDetails
+import org.gradle.api.Action
 import org.gradle.api.reflect.ObjectInstantiationException
+import org.gradle.internal.action.InstantiatingAction
 import org.gradle.util.SnapshotTestUtil
 import org.gradle.util.TestUtil
 import spock.lang.Specification
@@ -77,6 +79,18 @@ class DefaultDisambiguationRuleChainTest extends Specification {
         then:
         1 * details.candidateValues >> (["value1", "value2"] as Set)
         1 * details.closestMatch("value1")
+    }
+
+    def "exposes the instantiating action wrapped by a rule"() {
+        given:
+        ruleChain.add(SelectionRule)
+
+        expect:
+        def instantiatingAction = DefaultDisambiguationRuleChain.instantiatingActionOf(ruleChain.rules.first())
+        instantiatingAction instanceof InstantiatingAction
+        instantiatingAction.rules.configurableRules.first().ruleClass == SelectionRule
+        DefaultDisambiguationRuleChain.instantiatingActionOf(instantiatingAction).is(instantiatingAction)
+        DefaultDisambiguationRuleChain.instantiatingActionOf({ } as Action) == null
     }
 
     static class BrokenRule implements AttributeDisambiguationRule<String> {
