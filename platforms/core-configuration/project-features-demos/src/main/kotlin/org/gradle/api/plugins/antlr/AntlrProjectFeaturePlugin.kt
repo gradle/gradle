@@ -84,7 +84,7 @@ class AntlrProjectFeaturePlugin : Plugin<Project> {
                     antlrTask.group = LifecycleBasePlugin.BUILD_GROUP
                     antlrTask.description = "Generates sources from the " + definition.grammarSources.name + " Antlr grammars."
                     antlrTask.source = definition.grammarSources
-                    antlrTask.outputDirectory = outputDirectory.get().asFile
+                    antlrTask.outputDirectory.set(outputDirectory.get().asFile)
                 }
 
                 buildModel.generatedSourcesDir.set(outputDirectory)
