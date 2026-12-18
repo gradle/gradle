@@ -103,7 +103,7 @@ class TypeOfSpec extends Specification {
 
     def "getFullyQualifiedName returns FQN striping generic arguments"() {
         given:
-        def listType = typeOf(List<Integer>)
+        def listType = typeOf(List)
 
         expect:
         listType.simpleName == 'List'

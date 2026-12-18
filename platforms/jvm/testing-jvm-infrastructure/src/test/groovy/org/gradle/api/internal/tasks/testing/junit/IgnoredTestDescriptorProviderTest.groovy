@@ -28,6 +28,8 @@ import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.junit.runner.Runner
 import org.junit.runner.notification.RunNotifier
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
 import spock.lang.Specification
 
 import java.lang.annotation.IncompleteAnnotationException
@@ -49,13 +51,13 @@ class IgnoredTestDescriptorProviderTest extends Specification {
         IgnoredTestDescriptorProvider.getAllDescriptions(Description.createSuiteDescription(testClass), testClass.getName())
     }
 
-    @SuppressWarnings
+    @SuppressWarnings("deprecation")
     def "can get @RunWith runner through legacy means"() {
         expect:
         IgnoredTestDescriptorProvider.getRunnerLegacy(RunWithSpec.class) instanceof CustomRunner
 
         when:
-        IgnoredTestDescriptorProvider.getRunnerLegacy(EmptyRunWithSpec.class)
+        IgnoredTestDescriptorProvider.getRunnerLegacy(createEmptyRunWithSpecClass())
 
         then:
         thrown IncompleteAnnotationException
@@ -88,10 +90,19 @@ class IgnoredTestDescriptorProviderTest extends Specification {
         void doTest() {}
     }
 
-    @Ignore
-    @RunWith()
-    static class EmptyRunWithSpec {
-        void doTest() {}
+    private static Class<?> createEmptyRunWithSpecClass() {
+        ClassWriter cw = new ClassWriter(0)
+        String name = "org/gradle/api/internal/tasks/testing/junit/EmptyRunWithSpec"
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, name, null, "java/lang/Object", null)
+        cw.visitAnnotation("Lorg/junit/Ignore;", true).visitEnd()
+        cw.visitAnnotation("Lorg/junit/runner/RunWith;", true).visitEnd()
+        cw.visitEnd()
+        byte[] bytes = cw.toByteArray()
+        return new ClassLoader(IgnoredTestDescriptorProviderTest.classLoader) {
+            Class<?> define() {
+                defineClass("org.gradle.api.internal.tasks.testing.junit.EmptyRunWithSpec", bytes, 0, bytes.length)
+            }
+        }.define()
     }
 
     @Ignore
