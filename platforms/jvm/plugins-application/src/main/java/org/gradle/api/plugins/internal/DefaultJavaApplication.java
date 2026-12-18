@@ -21,46 +21,31 @@ import org.gradle.api.file.CopySpec;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.plugins.JavaApplication;
 
-import java.util.ArrayList;
+import java.util.Collections;
 
 public abstract class DefaultJavaApplication implements JavaApplication {
-    private String applicationName;
-    private Iterable<String> applicationDefaultJvmArgs = new ArrayList<String>();
-    private String executableDirectory = "bin";
     private CopySpec applicationDistribution;
 
+    @SuppressWarnings("this-escape")
     public DefaultJavaApplication(ObjectFactory objectFactory, Project project) {
         this.applicationDistribution = project.copySpec();
-    }
-
-    @Override
-    public String getApplicationName() {
-        return applicationName;
+        getApplicationDefaultJvmArgs().convention(Collections.emptyList());
+        getExecutableDir().convention("bin");
     }
 
     @Override
     public void setApplicationName(String applicationName) {
-        this.applicationName = applicationName;
-    }
-
-    @Override
-    public Iterable<String> getApplicationDefaultJvmArgs() {
-        return applicationDefaultJvmArgs;
+        getApplicationName().set(applicationName);
     }
 
     @Override
     public void setApplicationDefaultJvmArgs(Iterable<String> applicationDefaultJvmArgs) {
-        this.applicationDefaultJvmArgs = applicationDefaultJvmArgs;
-    }
-
-    @Override
-    public String getExecutableDir() {
-        return executableDirectory;
+        getApplicationDefaultJvmArgs().set(applicationDefaultJvmArgs);
     }
 
     @Override
     public void setExecutableDir(String executableDir) {
-        this.executableDirectory = executableDir;
+        getExecutableDir().set(executableDir);
     }
 
     @Override
