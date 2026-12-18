@@ -25,15 +25,24 @@ import org.gradle.internal.serialize.codecs.core.SuccessorKind
 import org.gradle.internal.serialize.codecs.core.WorkGraphIndex
 import org.gradle.util.Path
 import java.util.IdentityHashMap
+import java.util.LinkedList
 import java.util.PriorityQueue
 
 
 /**
- * Computes the node groups and a valid node order of a work graph with a single ordinal group from its edges and entry nodes,
+ * Computes the node groups and the node order of a work graph from its edges, its entry nodes and the ordinal of each entry node,
  * the way the execution plan computes them for live nodes.
  *
- * Follows `DefaultExecutionPlan.discoverNodeRelationships` for the ordinal of each node, `DetermineExecutionPlanAction.updateFinalizerGroups`
- * for the finalizer groups and `Node.maybeUpdateOrdinalGroup` for the ordinals inherited from successors.
+ * - Ordinals: each task argument is an ordinal, and its entry nodes are added in argument order, as `DefaultExecutionPlan.doAddEntryNodes` does.
+ *   An entry node takes the ordinal of its argument unless it has a lower one, and `discoverNodeRelationships` passes the ordinal of each node
+ *   it visits to its hard successors the same way (`Node.maybeInheritOrdinalAsDependency`). A node visited for an earlier argument is not visited again.
+ * - Finalizer groups: `DetermineExecutionPlanAction.updateFinalizerGroups`, over the finalizers that all arguments found.
+ * - Order: `DetermineExecutionPlanAction.processNodeQueue`, a depth-first walk from the entry nodes in argument order. Then, in that order,
+ *   `Node.maybeUpdateOrdinalGroup` takes the highest ordinal of the hard successors, and the ordinal nodes a node depends on come just before it,
+ *   as `createOrdinalRelationshipsAndCollectNodes` schedules them.
+ * - Ordinal nodes (see [OrdinalNodes]) keep the ordinal of their group, and no group or ordinal follows their edges, which the execution plan
+ *   only adds after it computed the groups.
+ *
  * Sets of successors and predecessors are visited in the order of `NodeComparator`, from the keys the index keeps for each node.
  */
 internal
@@ -45,10 +54,17 @@ object WorkGraphRelink {
      *
      * @throws CircularReferenceException when dependencies, must-run-after or finalizer edges form a cycle
      */
-    fun relink(index: WorkGraphIndex): WorkGraphIndex {
-        val graph = Graph(index)
-        val order = graph.order()
-        val groups = graph.groups(order)
+    fun relink(index: WorkGraphIndex, entryOrdinals: Map<Int, Int> = emptyMap()): WorkGraphIndex =
+        relinked(index, entryOrdinals).index
+
+    /**
+     * Like [relink], with the ordinal of each task node at the point where the execution plan classifies it as a producer or destroyer, see [OrdinalNodes].
+     */
+    fun relinked(index: WorkGraphIndex, entryOrdinals: Map<Int, Int>): Relinked {
+        val graph = Graph(index, entryOrdinals)
+        val walk = graph.walkOrder()
+        val groups = graph.groups(walk)
+        val order = graph.order(graph.withOrdinalNodes(walk))
         val toIndexed = IdentityHashMap<Group, IndexedGroup>()
         val nodes = order.map { i ->
             val node = graph.nodes[i]
@@ -56,18 +72,33 @@ object WorkGraphRelink {
             if (SuccessorKind.SHOULD.ordinal < successors.size) {
                 successors[SuccessorKind.SHOULD.ordinal] = graph.should[i].map { graph.nodes[it].id }.toIntArray()
             }
-            node.withSuccessors(successors).withGroup(indexedGroupOf(groups[i], graph, toIndexed))
+            node.withSuccessors(successors).withGroup(indexedGroupOf(groups.groups[i], graph, toIndexed))
         }
-        return WorkGraphIndex(index.ownerFiles, nodes, index.entryNodeIds, index.nextNodeId)
+        val position = order.withIndex().associate { (k, i) -> graph.nodes[i].id to k }
+        val entryNodeIds = index.entryNodeIds.filter { it in position }.sortedBy { position.getValue(it) }
+        val classificationOrdinals = graph.nodes.indices.mapNotNull { i -> groups.classificationOrdinals[i]?.let { graph.nodes[i].id to it } }.toMap()
+        return Relinked(WorkGraphIndex(index.ownerFiles, nodes, entryNodeIds, index.nextNodeId), classificationOrdinals)
     }
 
+    class Relinked(
+        val index: WorkGraphIndex,
+        /** The ordinal of each task node right after `Node.maybeUpdateOrdinalGroup`, by node id; nodes without an ordinal are missing. */
+        val classificationOrdinals: Map<Int, Int>
+    )
+
     /**
-     * Checks that relinking reproduces the groups of a graph that the execution plan computed, and returns the differences.
+     * Checks that relinking reproduces the groups and the order of a graph that the execution plan computed, and returns the differences.
      */
-    fun differencesFromStoredGroups(index: WorkGraphIndex): List<String> {
+    fun differencesFromStoredGroups(index: WorkGraphIndex, entryOrdinals: Map<Int, Int> = emptyMap()): List<String> {
         val stored = describeGroups(index)
-        val relinked = describeGroups(relink(index))
+        val relinkedIndex = relink(index, entryOrdinals)
+        val relinked = describeGroups(relinkedIndex)
         val differences = mutableListOf<String>()
+        val storedOrder = index.nodes.map { it.label }
+        val relinkedOrder = relinkedIndex.nodes.map { it.label }
+        storedOrder.indices.firstOrNull { storedOrder[it] != relinkedOrder.getOrNull(it) }?.let {
+            differences.add("order at position $it: stored '${storedOrder[it]}', relinked '${relinkedOrder.getOrNull(it)}'")
+        }
         for (node in index.nodes) {
             val storedGroup = stored.nodeGroups.getValue(node.id)
             val relinkedGroup = relinked.nodeGroups.getValue(node.id)
@@ -221,12 +252,13 @@ object WorkGraphRelink {
     }
 
     private
-    class Graph(index: WorkGraphIndex) {
+    class Groups(val groups: Array<Group>, val classificationOrdinals: Array<Int?>)
+
+    private
+    class Graph(index: WorkGraphIndex, entryOrdinals: Map<Int, Int>) {
         val nodes: List<IndexedNode> = index.nodes
         private
         val positionOf = HashMap<Int, Int>(nodes.size * 2).apply { nodes.forEachIndexed { i, node -> put(node.id, i) } }
-        private
-        val comparator = Comparator<Int> { a, b -> compareNodes(nodes[a], nodes[b], a, b, ::pathAt) }
 
         /** Sorting compares each node many times, and parsing its path each time dominated a partial update. */
         private
@@ -236,7 +268,17 @@ object WorkGraphRelink {
         fun pathAt(position: Int): Path =
             paths[position] ?: Path.path(nodes[position].label).also { paths[position] = it }
 
-        val dependencies = successorsOf(SuccessorKind.DEPENDENCY)
+        private
+        val comparator = Comparator<Int> { a, b -> compareNodes(nodes[a], nodes[b], a, b, ::pathAt) }
+
+        private
+        val isOrdinalNode = BooleanArray(nodes.size) { OrdinalNodes.isOrdinalNode(nodes[it]) }
+
+        private
+        val allDependencies = successorsOf(SuccessorKind.DEPENDENCY)
+
+        /** Dependencies without the edges to ordinal nodes, which the execution plan adds after it computed the groups. */
+        val dependencies = List(nodes.size) { i -> if (isOrdinalNode[i]) emptyList() else allDependencies[i].filter { !isOrdinalNode[it] } }
         val should = successorsOf(SuccessorKind.SHOULD).map { it.toMutableList() }
         val must = successorsOf(SuccessorKind.MUST)
         val finalizing = successorsOf(SuccessorKind.FINALIZING)
@@ -244,8 +286,20 @@ object WorkGraphRelink {
         val dependencyPredecessors = predecessorsOf(dependencies)
         private
         val finalizers = predecessorsOf(finalizing)
+
+        /** The entry nodes in the order the execution plan adds them: by ordinal, then in `NodeComparator` order. */
         private
-        val entryNodes = index.entryNodeIds.mapNotNull { positionOf[it] }.sortedWith(comparator)
+        val entryNodes: List<Pair<Int, Int>> = run {
+            val fallbackOrdinal = index.entryNodeIds.firstNotNullOfOrNull { id -> (positionOf[id]?.let { nodes[it].group } as? IndexedGroup.Ordinal)?.ordinal } ?: 0
+            index.entryNodeIds.mapNotNull { id -> positionOf[id]?.let { it to (entryOrdinals[id] ?: fallbackOrdinal) } }
+                .sortedWith(compareBy<Pair<Int, Int>> { it.second }.thenComparator { a, b -> comparator.compare(a.first, b.first) })
+        }
+
+        private
+        val ordinalGroups = HashMap<Int, OrdinalGroup>()
+
+        private
+        fun ordinalGroup(ordinal: Int) = ordinalGroups.getOrPut(ordinal) { OrdinalGroup(ordinal) }
 
         /** `TaskNode.getHardSuccessors`: finalized nodes, must-run-after, dependencies. */
         fun hardSuccessors(i: Int): Sequence<Int> =
@@ -254,7 +308,7 @@ object WorkGraphRelink {
         private
         fun successorsOf(kind: SuccessorKind): List<List<Int>> =
             nodes.map { node ->
-                if (kind.ordinal < node.successors.size) node.successorsOf(kind).asList().mapNotNull { positionOf[it] } else emptyList()
+                if (kind.ordinal < node.successors.size) node.successorsOf(kind).asList().mapNotNull { positionOf[it] }.sortedWith(comparator) else emptyList()
             }
 
         private
@@ -265,20 +319,160 @@ object WorkGraphRelink {
         }
 
         /**
-         * A topological order that keeps the index order where it can; should-run-after edges are dropped where they close a cycle.
+         * `DetermineExecutionPlanAction.processNodeQueue`: a depth-first walk from the entry nodes that adds a node after its successors,
+         * and queues the finalizers of a node behind it. A should-run-after edge to a node on the walked path is dropped.
          */
-        fun order(): List<Int> {
+        fun walkOrder(): List<Int> {
+            val walked = walk()
+            val placed = BooleanArray(nodes.size)
+            walked?.forEach { placed[it] = true }
+            // Nodes the walk did not reach, or all nodes after a cycle, keep the index order
+            return (walked ?: emptyList()) + nodes.indices.filter { !placed[it] && !isOrdinalNode[it] }
+        }
+
+        private
+        class Visit(val node: Int, val segment: Int)
+
+        /**
+         * Returns `null` when the walk meets a cycle that no walked should-run-after edge closes, where the execution plan fails.
+         *
+         * A cycle through a walked should-run-after edge drops that edge and rewinds the walk to the node the edge starts from,
+         * as `restorePath`, `restoreQueue` and `restoreExecutionPlan` do.
+         */
+        @Suppress("CyclomaticComplexMethod", "NestedBlockDepth", "ReturnCount")
+        private
+        fun walk(): List<Int>? {
+            val queue = LinkedList<Visit>()
+            var segments = 0
+            entryNodes.forEach { (node, _) -> queue.add(Visit(node, segments++)) }
+            val visiting = HashMap<Int, MutableSet<Int>>()
+            val isMapped = BooleanArray(nodes.size)
+            val result = ArrayList<Int>(nodes.size)
+            val path = ArrayDeque<Int>()
+            val walkedShouldEdges = ArrayDeque<Pair<Int, Int>>()
+            val resultSizeBeforeVisiting = HashMap<Int, Int>()
+            fun isVisiting(node: Int, segment: Int) = visiting[node]?.contains(segment) == true
+            fun forgetWalkedShouldEdgeTo(node: Int) {
+                if (walkedShouldEdges.lastOrNull()?.second == node) {
+                    walkedShouldEdges.removeLast()
+                }
+            }
+            while (queue.isNotEmpty()) {
+                val visit = queue.peekFirst()
+                val node = visit.node
+                if (isMapped[node]) {
+                    queue.removeFirst()
+                    visiting[node]?.remove(visit.segment)
+                    forgetWalkedShouldEdgeTo(node)
+                    continue
+                }
+                if (visiting.getOrPut(node) { HashSet() }.add(visit.segment)) {
+                    path.lastOrNull()?.let { previous ->
+                        if (node in should[previous]) {
+                            walkedShouldEdges.addLast(previous to node)
+                        }
+                    }
+                    should[node].removeIf { isVisiting(it, visit.segment) }
+                    if (should[node].isNotEmpty()) {
+                        resultSizeBeforeVisiting[node] = result.size
+                    }
+                    for (finalizer in finalizers[node]) {
+                        addFinalizerToQueue(queue, Visit(finalizer, segments++))
+                    }
+                    val successors = (should[node].asSequence() + finalizing[node].asSequence() + must[node].asSequence() + dependencies[node].asSequence()).toList()
+                    val buffer = ArrayList<Visit>()
+                    for (successor in successors) {
+                        if (isVisiting(successor, visit.segment)) {
+                            val (from, to) = walkedShouldEdges.removeLastOrNull() ?: return null
+                            should[from].remove(to)
+                            queue.addAll(0, buffer)
+                            buffer.clear()
+                            do {
+                                val removed = path.removeLast()
+                            } while (removed != from)
+                            while (true) {
+                                val next = queue.peekFirst()
+                                visiting[next.node]?.remove(next.segment)
+                                if (next.node == from) {
+                                    break
+                                }
+                                queue.removeFirst()
+                            }
+                            val size = resultSizeBeforeVisiting.getValue(from)
+                            while (result.size > size) {
+                                isMapped[result.removeAt(result.size - 1)] = false
+                            }
+                            break
+                        }
+                        buffer.add(Visit(successor, visit.segment))
+                    }
+                    queue.addAll(0, buffer)
+                    path.addLast(node)
+                } else {
+                    queue.removeFirst()
+                    forgetWalkedShouldEdgeTo(node)
+                    visiting[node]?.remove(visit.segment)
+                    path.removeLast()
+                    isMapped[node] = true
+                    result.add(node)
+                }
+            }
+            return result
+        }
+
+        /** `DetermineExecutionPlanAction.addFinalizerToQueue`: behind the current node, or behind the last queued node it finalizes. */
+        private
+        fun addFinalizerToQueue(queue: LinkedList<Visit>, finalizer: Visit) {
+            var insertPosition = 1
+            for ((position, visit) in queue.withIndex()) {
+                if (visit.node == finalizer.node) {
+                    return
+                }
+                if (visit.node in finalizing[finalizer.node] && position > insertPosition) {
+                    insertPosition = position
+                }
+            }
+            queue.add(insertPosition, finalizer)
+        }
+
+        /** The node order with each ordinal node just before the first node that depends on it, see [WorkGraphRelink]. */
+        fun withOrdinalNodes(order: List<Int>): List<Int> {
+            val result = ArrayList<Int>(nodes.size)
+            val isAdded = BooleanArray(nodes.size)
+            fun addOrdinalNode(i: Int) {
+                if (isAdded[i]) {
+                    return
+                }
+                isAdded[i] = true
+                allDependencies[i].filter { isOrdinalNode[it] }.forEach(::addOrdinalNode)
+                result.add(i)
+            }
+            for (i in order) {
+                allDependencies[i].filter { isOrdinalNode[it] }.forEach(::addOrdinalNode)
+                result.add(i)
+                isAdded[i] = true
+            }
+            nodes.indices.filter { isOrdinalNode[it] }.forEach(::addOrdinalNode)
+            return result
+        }
+
+        /**
+         * A topological order that follows [preferred] where it can; should-run-after edges are dropped where they close a cycle.
+         */
+        fun order(preferred: List<Int>): List<Int> {
             val n = nodes.size
+            val rank = IntArray(n)
+            preferred.forEachIndexed { k, i -> rank[i] = k }
             val predecessors = List(n) { mutableListOf<Int>() }
             val remaining = IntArray(n)
-            fun successorsForOrder(i: Int) = (hardSuccessors(i) + should[i].asSequence()).distinct().filter { it != i }
+            fun successorsForOrder(i: Int) = (hardSuccessors(i) + allDependencies[i].asSequence() + should[i].asSequence()).distinct().filter { it != i }
             for (i in 0 until n) {
                 successorsForOrder(i).forEach { successor ->
                     predecessors[successor].add(i)
                     remaining[i]++
                 }
             }
-            val ready = PriorityQueue<Int>()
+            val ready = PriorityQueue<Int>(compareBy { rank[it] })
             (0 until n).filterTo(ready) { remaining[it] == 0 }
             val placed = BooleanArray(n)
             val result = ArrayList<Int>(n)
@@ -286,7 +480,7 @@ object WorkGraphRelink {
                 if (ready.isEmpty()) {
                     val (from, to) = shouldEdgeClosingACycle(placed)
                     should[from].remove(to)
-                    if (to !in hardSuccessors(from)) {
+                    if (to !in hardSuccessors(from) && to !in allDependencies[from]) {
                         predecessors[to].remove(from)
                         if (--remaining[from] == 0) {
                             ready.add(from)
@@ -358,24 +552,27 @@ object WorkGraphRelink {
             )
         }
 
-        fun groups(order: List<Int>): Array<Group> {
+        /** The groups, with [order] as the order in which the execution plan updates the ordinal of each node. */
+        fun groups(order: List<Int>): Groups {
             val groups = Array<Group>(nodes.size) { DefaultGroup }
-            val ordinal = OrdinalGroup(entryOrdinal())
-            val finalizerNodes = discoverOrdinals(groups, ordinal)
+            val finalizerNodes = discoverOrdinals(groups)
             inheritFinalizerGroups(groups, finalizerNodes)
+            val classificationOrdinals = arrayOfNulls<Int>(nodes.size)
             for (i in order) {
                 updateOrdinalGroup(groups, i)
+                classificationOrdinals[i] = asOrdinal(groups[i])?.ordinal
             }
-            return groups
+            for (i in nodes.indices) {
+                if (isOrdinalNode[i]) {
+                    groups[i] = ordinalGroup(OrdinalNodes.ordinalOf(nodes[i]))
+                }
+            }
+            return Groups(groups, classificationOrdinals)
         }
 
+        /** `DefaultExecutionPlan.doAddEntryNodes` and `discoverNodeRelationships` for each ordinal in turn; returns the finalizers in the order they were found. */
         private
-        fun entryOrdinal(): Int =
-            entryNodes.firstNotNullOfOrNull { (nodes[it].group as? IndexedGroup.Ordinal)?.ordinal } ?: 0
-
-        /** `DefaultExecutionPlan.doAddEntryNodes` and `discoverNodeRelationships`; returns the finalizers in the order they were found. */
-        private
-        fun discoverOrdinals(groups: Array<Group>, ordinal: OrdinalGroup): Set<Int> {
+        fun discoverOrdinals(groups: Array<Group>): Set<Int> {
             fun inheritOrdinal(i: Int, candidate: OrdinalGroup?) {
                 if (candidate == null || groups[i] === candidate) {
                     return
@@ -386,33 +583,35 @@ object WorkGraphRelink {
                 }
             }
 
-            val queue = ArrayDeque<Int>()
-            for (entry in entryNodes) {
-                inheritOrdinal(entry, ordinal)
-                queue.addLast(entry)
-            }
-            val visiting = BooleanArray(nodes.size)
             val processed = BooleanArray(nodes.size)
             val finalizerNodes = LinkedHashSet<Int>()
-            while (queue.isNotEmpty()) {
-                val node = queue.first()
-                if (processed[node]) {
-                    queue.removeFirst()
-                    continue
+            for ((ordinal, entries) in entryNodes.groupBy({ it.second }, { it.first }).toSortedMap()) {
+                val queue = ArrayDeque<Int>()
+                for (entry in entries) {
+                    inheritOrdinal(entry, ordinalGroup(ordinal))
+                    queue.addLast(entry)
                 }
-                if (!visiting[node]) {
-                    visiting[node] = true
-                    val candidate = asOrdinal(groups[node])
-                    hardSuccessors(node).forEach { inheritOrdinal(it, candidate) }
-                    dependencies[node].filter { !visiting[it] }.asReversed().forEach { queue.addFirst(it) }
-                } else {
-                    queue.removeFirst()
-                    visiting[node] = false
-                    processed[node] = true
-                    for (finalizer in finalizers[node]) {
-                        finalizerNodes.add(finalizer)
-                        if (!visiting[finalizer]) {
-                            queue.addFirst(finalizer)
+                val visiting = BooleanArray(nodes.size)
+                while (queue.isNotEmpty()) {
+                    val node = queue.first()
+                    if (processed[node]) {
+                        queue.removeFirst()
+                        continue
+                    }
+                    if (!visiting[node]) {
+                        visiting[node] = true
+                        val candidate = asOrdinal(groups[node])
+                        hardSuccessors(node).forEach { inheritOrdinal(it, candidate) }
+                        dependencies[node].filter { !visiting[it] }.asReversed().forEach { queue.addFirst(it) }
+                    } else {
+                        queue.removeFirst()
+                        visiting[node] = false
+                        processed[node] = true
+                        for (finalizer in finalizers[node]) {
+                            finalizerNodes.add(finalizer)
+                            if (!visiting[finalizer]) {
+                                queue.addFirst(finalizer)
+                            }
                         }
                     }
                 }

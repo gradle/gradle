@@ -31,6 +31,7 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
     static final String RECREATE = "-D${StartParameterBuildOptions.ConfigurationCacheRecreateOption.PROPERTY_NAME}=true"
     static final String MAX_INVALID_SHARE = "org.gradle.internal.isolated-projects.incremental-configuration.max-invalid-share"
     static final String FAIL_BEFORE_COMMIT = "org.gradle.internal.isolated-projects.incremental-configuration.fail-before-commit"
+    static final List<String> COMPARED_GRAPH_PARTS = ["tasks", "edges", "entries", "entryOrdinals", "finalizers", "ordinalNodes", "order"]
     static final String CHECK_RELINK = "-Dorg.gradle.internal.isolated-projects.incremental-configuration.check-relink=true"
 
     def setup() {
@@ -1016,7 +1017,7 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
 
         then:
         taskOutcomes() == updatedTasks
-        ["tasks", "edges", "entries", "finalizers"].each {
+        COMPARED_GRAPH_PARTS.each {
             assert lastWrittenGraph()[it] == updatedGraph[it]
         }
     }
@@ -1995,7 +1996,7 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         executedTasks().contains(":a:build")
     }
 
-    def "falls back when two task arguments are requested"() {
+    def "updates a project for two task arguments"() {
         producers()
 
         when:
@@ -2009,9 +2010,579 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         runIncremental("make", "consume")
 
         then:
-        notPossible("the work graph has more than one ordinal group")
-        configured(":", ":a", ":b", ":c")
+        partiallyUpdated(":a")
+        configured(":", ":a")
         file("c/build/consumed.txt").text == "a2,b1"
+        assertSameTasksAsRecreated("make", "consume")
+    }
+
+    def "updates a project for two task arguments given as #description"() {
+        twoArguments()
+
+        when:
+        runIncremental(*arguments)
+
+        then:
+        executedTasks() == expected
+
+        when:
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental(*arguments)
+
+        then:
+        partiallyUpdated(":a")
+        configured(":", ":a")
+        executedTasks() == expected
+        assertSameTasksAsRecreated(*arguments)
+        isNormalCacheHitAndSameAsRecreated(expected, *arguments)
+
+        where:
+        description              | arguments                  | expected
+        "names"                  | ["first", "second"]        | [":a:first", ":a:second", ":b:first", ":b:second", ":c:first", ":c:second"]
+        "shortened names"        | ["fir", "sec"]             | [":a:first", ":a:second", ":b:first", ":b:second", ":c:first", ":c:second"]
+        "a name and a path"      | ["second", ":b:first"]     | [":a:second", ":b:first", ":b:second", ":c:second"]
+        "a path of the edited"   | [":a:first", "second"]     | [":a:first", ":a:second", ":b:second", ":c:second"]
+        "the same task twice"    | ["first", "first"]         | [":a:first", ":b:first", ":c:first"]
+        "the same task by path"  | ["first", ":a:first"]      | [":a:first", ":b:first", ":c:first"]
+    }
+
+    def "updates when the tasks of one argument are already required by the other (#arguments)"() {
+        twoArguments()
+        ["a", "b", "c"].each {
+            buildFile "$it/build.gradle", """
+                tasks.register('all') { dependsOn('first', 'second') }
+            """
+        }
+
+        when:
+        runIncremental(*arguments)
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental(*arguments)
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated(*arguments)
+
+        where:
+        arguments << [["all", "second"], ["second", "all"], ["all", "all"]]
+    }
+
+    def "updates when an edited project adds a task for the second argument only"() {
+        twoArguments()
+        ["b", "c"].each { buildFile "$it/build.gradle", "tasks.register('third')" }
+
+        when:
+        runIncremental("first", "third")
+
+        then:
+        executedTasks() == [":a:first", ":b:first", ":b:third", ":c:first", ":c:third"]
+
+        when:
+        file("a/build.gradle") << "tasks.register('third') { doLast { println('running :a:third') } }\n"
+        runIncremental("first", "third")
+
+        then:
+        executedTasks() == [":a:first", ":a:third", ":b:first", ":b:third", ":c:first", ":c:third"]
+        outputContains("running :a:third")
+        assertSameTasksAsRecreated("first", "third")
+    }
+
+    def "updates when an edited project removes its task of the first argument"() {
+        twoArguments()
+
+        when:
+        runIncremental("first", "second")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("tasks.register('first')", "tasks.register('firstRenamed')")
+        runIncremental("first", "second")
+
+        then:
+        executedTasks() == [":a:second", ":b:first", ":b:second", ":c:first", ":c:second"]
+        assertSameTasksAsRecreated("first", "second")
+    }
+
+    def "falls back and fails like a full run when the only task of the second argument is removed"() {
+        twoArguments()
+        buildFile "a/build.gradle", "tasks.register('onlyA')"
+
+        when:
+        runIncremental("first", "onlyA")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("tasks.register('onlyA')", "")
+        failsIncremental("first", "onlyA")
+        notPossible("no task matches 'onlyA' exactly")
+        def update = whatWentWrong()
+        fails(ENABLE_CLI, RECREATE, "first", "onlyA")
+        def full = whatWentWrong()
+
+        then:
+        update.any { it.contains("Task 'onlyA' not found") }
+        update == full
+    }
+
+    def "a dependency reachable from both arguments takes the ordinal of a full run (#change)"() {
+        twoArguments()
+        buildFile "a/build.gradle", """
+            def helper = tasks.register('helper') { doLast { println('running :a:helper') } }
+            tasks.named('second') { dependsOn(helper) }
+            $before
+        """
+
+        when:
+        runIncremental("first", "second")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace(before, after)
+        runIncremental("first", "second")
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated("first", "second")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace(after, before)
+        runIncremental("first", "second")
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated("first", "second")
+
+        where:
+        change                         | before                                         | after
+        "comment edit"                 | "tasks.named('first') { dependsOn(helper) }"   | "tasks.named('first') { dependsOn(helper) } // edited"
+        "moves to the first argument"  | "// no first dependency"                       | "tasks.named('first') { dependsOn(helper) }"
+        "a dependency of a b task"     | "// no first dependency"                       | "tasks.named('first') { dependsOn(':b:second') }"
+    }
+
+    def "updates finalizers of tasks of two arguments (#change)"() {
+        twoArguments()
+        buildFile "a/build.gradle", """
+            def fin = tasks.register('fin') { doLast { println('running :a:fin') } }
+            def lateFin = tasks.register('lateFin') { dependsOn('second'); doLast { println('running :a:lateFin') } }
+            tasks.named('first') { finalizedBy(fin, lateFin) }
+            tasks.named('second') { finalizedBy(fin) }
+            // marker
+        """
+
+        when:
+        runIncremental("first", "second")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("// marker", edit)
+        runIncremental("first", "second")
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated("first", "second")
+
+        where:
+        change               | edit
+        "comment edit"       | "// edited"
+        "finalizer removed"  | "tasks.named('second') { setFinalizedBy([]) }"
+    }
+
+    def "updates ordering between tasks of different arguments (#ordering)"() {
+        twoArguments()
+
+        when:
+        runIncremental("first", "second")
+        file("a/build.gradle") << "tasks.named('first') { $ordering('second') }\n"
+        runIncremental("first", "second")
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated("first", "second")
+
+        when:
+        file("b/build.gradle") << "tasks.named('first') { $ordering(':a:second') }\n"
+        runIncremental("first", "second")
+
+        then:
+        assertSameTasksAsRecreated("first", "second")
+
+        where:
+        ordering << ["mustRunAfter", "shouldRunAfter"]
+    }
+
+    def "updates when one argument is a task that implies its subprojects"() {
+        twoArguments()
+        buildFile "tasks.named('help') { dependsOn(':a:first') }"
+
+        when:
+        runIncremental("help", "second")
+
+        then:
+        executedTasks() == [":a:first", ":a:second", ":b:second", ":c:second", ":help"]
+
+        when:
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental("help", "second")
+
+        then:
+        partiallyUpdated(":a")
+        executedTasks() == [":a:first", ":a:second", ":b:second", ":c:second", ":help"]
+        assertSameTasksAsRecreated("help", "second")
+    }
+
+    def "runs the tasks of two arguments in the order of a full run with one worker"() {
+        twoArguments()
+        ["a", "b", "c"].each { buildFile "$it/build.gradle", "tasks.named('second') { dependsOn(':a:helper') }\n" }
+        buildFile "a/build.gradle", "tasks.register('helper') { doLast { println('running :a:helper') } }\n"
+
+        when:
+        runIncremental("--max-workers=1", "second", "first")
+        def fullOrder = executionOrder()
+        file("b/build.gradle") << "\n// a comment\n"
+        runIncremental("--max-workers=1", "second", "first")
+
+        then:
+        partiallyUpdated(":b")
+        executionOrder() == fullOrder
+        fullOrder == [":a:helper", ":a:second", ":b:second", ":c:second", ":a:first", ":b:first", ":c:first"]
+
+        when:
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental("--max-workers=1", "second", "first")
+
+        then:
+        partiallyUpdated(":a")
+        executionOrder() == fullOrder
+        assertSameTasksAsRecreated("--max-workers=1", "second", "first")
+        executionOrder() == fullOrder
+    }
+
+    def "several updates and hits in a row with two arguments"() {
+        twoArguments()
+
+        when:
+        runIncremental("first", "second")
+        ["one", "two"].each {
+            file("a/build.gradle") << "tasks.register('$it') { doLast { println('running :a:$it') } }; tasks.named('second') { dependsOn('$it') }\n"
+            runIncremental("first", "second")
+            assert result.output.contains("Incremental configuration: reused ")
+            runIncremental("first", "second")
+            assert result.output.contains("Reusing configuration cache.")
+        }
+
+        then:
+        outputContains("running :a:one")
+        outputContains("running :a:two")
+        assertSameTasksAsRecreated("first", "second")
+    }
+
+    @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "a hit in a new daemon process")
+    def "a hit in a new daemon after several partial updates with two arguments runs the right tasks"() {
+        executer.requireDaemon().requireIsolatedDaemons()
+        twoArguments()
+
+        when:
+        runIncremental("first", "second")
+        ["one", "two"].each {
+            file("a/build.gradle") << "tasks.register('$it') { doLast { println('running :a:$it') } }; tasks.named('second') { dependsOn('$it') }\n"
+            runIncremental("first", "second")
+        }
+
+        then:
+        partiallyUpdated(":a")
+
+        when:
+        daemons.killAll()
+        runIncremental("first", "second")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        outputContains("running :a:one")
+        outputContains("running :a:two")
+        executedTasks() == [":a:first", ":a:one", ":a:second", ":a:two", ":b:first", ":b:second", ":c:first", ":c:second"]
+    }
+
+    def "clean build: #change"() {
+        cleanAndBuild()
+
+        when:
+        runIncremental("--max-workers=1", "clean", "build")
+        file("a/build.gradle") << edit
+        runIncremental("--max-workers=1", "clean", "build")
+        def updateOrder = executionOrder()
+
+        then:
+        partiallyUpdated(":a")
+        file("a/build/built.txt").text == "a built"
+        file("b/build/built.txt").text == "b built"
+
+        assertSameTasksAsRecreated("--max-workers=1", "clean", "build")
+        executionOrder() == updateOrder
+        lastWrittenGraph().ordinalNodes["destroyer locations for task group 0"].containsAll(["prepare :a:clean", "prepare :b:clean", "prepare :c:clean"])
+        lastWrittenGraph().edges.contains(":a:build DEPENDENCY destroyer locations for task group 0")
+
+        where:
+        change             | edit
+        "comment edit"     | "\n// a comment\n"
+        "adds a producer"  | "tasks.register('extra') { def out = layout.buildDirectory.file('extra.txt'); outputs.file(out); doLast { out.get().asFile.text = 'x' } }; tasks.named('build') { dependsOn('extra') }\n"
+        "adds a destroyer" | "tasks.register('cleanExtra', Delete) { delete(layout.buildDirectory.file('extra.txt')) }; tasks.named('clean') { dependsOn('cleanExtra') }\n"
+    }
+
+    def "destroyers and producers of #arguments: #change"() {
+        cleanAndBuild()
+
+        when:
+        runIncremental("--max-workers=1", *arguments)
+        file("a/build.gradle") << edit
+        runIncremental("--max-workers=1", *arguments)
+        def updateOrder = executionOrder()
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated("--max-workers=1", *arguments)
+        executionOrder() == updateOrder
+
+        where:
+        [arguments, change, edit] << [
+            [["build", "clean"], ["clean", "build", "clean"], ["build", "clean", "build"], ["clean", "build", ":a:clean"]],
+            [
+                ["comment edit", "\n// a comment\n"],
+                ["adds a producer", "tasks.register('extra') { def out = layout.buildDirectory.file('extra.txt'); outputs.file(out); doLast { out.get().asFile.text = 'x' } }; tasks.named('build') { dependsOn('extra') }\n"],
+                ["adds a destroyer", "tasks.register('cleanExtra', Delete) { delete(layout.buildDirectory.file('extra.txt')) }; tasks.named('clean') { dependsOn('cleanExtra') }\n"],
+                ["adds a producer of local state", "tasks.register('cache') { localState.register(layout.buildDirectory.dir('tmp')); doLast {} }; tasks.named('build') { dependsOn('cache') }\n"],
+            ]
+        ].combinations().collect { args, changeAndEdit -> [args, *changeAndEdit] }
+    }
+
+    def "writes the destroyer locations that the stored graph did not have and drops them again"() {
+        ["a", "b", "c"].each { name ->
+            buildFile "$name/build.gradle", """
+                println("configuring :$name")
+                tasks.register('one') { doLast { println('running :$name:one') } }
+                tasks.register('two') { doLast { println('running :$name:two') } }
+            """
+        }
+        def producer = "tasks.named('two') { def out = layout.buildDirectory.file('two.txt'); outputs.file(out); doLast { out.get().asFile.text = 'two' } }\n"
+        def expected = [":a:one", ":a:two", ":b:one", ":b:two", ":c:one", ":c:two"]
+
+        when:
+        runIncremental("one", "two")
+
+        then:
+        lastWrittenGraph().ordinalNodes.isEmpty()
+
+        when:
+        file("a/build.gradle") << producer
+        runIncremental("one", "two")
+
+        then:
+        partiallyUpdated(":a")
+        lastWrittenGraph().ordinalNodes == ["destroyer locations for task group 0": []]
+        lastWrittenGraph().edges.contains(":a:two DEPENDENCY destroyer locations for task group 0")
+
+        when:
+        file("a/build").deleteDir()
+        runIncremental("one", "two")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        executedTasks() == expected
+        file("a/build/two.txt").text == "two"
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace(producer, "")
+        runIncremental("one", "two")
+
+        then:
+        partiallyUpdated(":a")
+        lastWrittenGraph().ordinalNodes.isEmpty()
+        isNormalCacheHitAndSameAsRecreated(expected, "one", "two")
+    }
+
+    def "clean build: an edited project removes its clean"() {
+        cleanAndBuild()
+
+        when:
+        runIncremental("--max-workers=1", "clean", "build")
+        file("a/build/stale.txt").text = "stale"
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("tasks.register('clean', Delete)", "tasks.register('cleanRenamed', Delete)")
+        runIncremental("--max-workers=1", "clean", "build")
+        def updateOrder = executionOrder()
+
+        then:
+        partiallyUpdated(":a")
+        file("a/build/stale.txt").exists()
+        updateOrder == [":b:clean", ":c:clean", ":a:build", ":b:build", ":c:build"]
+        assertSameTasksAsRecreated("--max-workers=1", "clean", "build")
+        executionOrder() == updateOrder
+    }
+
+    def "two arguments across projects: #description"() {
+        twoArguments()
+        buildFile "a/build.gradle", """
+            def helper = tasks.register('helper') { doLast { println('running :a:helper') } }
+            $aScript
+            // marker
+        """
+        buildFile "b/build.gradle", """
+            $bScript
+        """
+
+        when:
+        runIncremental("--max-workers=1", "first", "second")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("// marker", edit)
+        runIncremental("--max-workers=1", "first", "second")
+        def updateOrder = executionOrder()
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated("--max-workers=1", "first", "second")
+        executionOrder() == updateOrder
+
+        where:
+        description                                          | aScript                                                                                      | bScript                                                                    | edit
+        "a new task moves to the first argument"             | ""                                                                                           | "tasks.named('second') { dependsOn(':a:helper') }"                         | "tasks.named('first') { dependsOn(helper) }"
+        "a kept first task depends on an edited second task" | ""                                                                                           | "tasks.named('first') { dependsOn(':a:second') }"                          | "tasks.named('second') { dependsOn(helper) }"
+        "a should-run-after cycle with a kept task"          | "tasks.named('first') { shouldRunAfter(':b:second') }"                                       | "tasks.named('second') { dependsOn(':a:first') }"                          | "// edited"
+        "a should-run-after cycle in the edited project"     | "tasks.named('first') { shouldRunAfter('second') }; tasks.named('second') { dependsOn('first') }" | ""                                                                    | "// edited"
+        "the edit closes a should-run-after cycle"           | ""                                                                                           | "tasks.named('second') { dependsOn(':a:first') }"                          | "tasks.named('first') { shouldRunAfter(':b:second') }"
+        "must-run-after against the argument order"          | "tasks.named('first') { mustRunAfter(':b:second') }"                                         | ""                                                                         | "// edited"
+        "the edit adds must-run-after against the order"     | ""                                                                                           | ""                                                                         | "tasks.named('first') { mustRunAfter(':b:second', ':c:second') }"
+    }
+
+    def "four arguments with destroyers and producers in turn: #change"() {
+        ["a", "b", "c"].each { name ->
+            buildFile "$name/build.gradle", """
+                println("configuring :$name")
+                tasks.register('clean', Delete) { delete(layout.buildDirectory.dir('main')) }
+                tasks.register('build') {
+                    def out = layout.buildDirectory.file('main/built.txt')
+                    outputs.file(out)
+                    doLast { out.get().asFile.text = '$name built' }
+                }
+                tasks.register('wipe', Delete) { delete(layout.buildDirectory.dir('gen')) }
+                tasks.register('gen') {
+                    def out = layout.buildDirectory.file('gen/gen.txt')
+                    outputs.file(out)
+                    doLast { out.get().asFile.text = '$name gen' }
+                }
+                // marker
+            """
+        }
+        def arguments = ["--max-workers=1", "clean", "build", "wipe", "gen"] as String[]
+
+        when:
+        runIncremental(arguments)
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("// marker", edit)
+        runIncremental(arguments)
+        def updateOrder = executionOrder()
+
+        then:
+        partiallyUpdated(":a")
+        file("b/build/gen/gen.txt").text == "b gen"
+        assertSameTasksAsRecreated(arguments)
+        executionOrder() == updateOrder
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace(edit, "// marker")
+        runIncremental(arguments)
+        updateOrder = executionOrder()
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated(arguments)
+        executionOrder() == updateOrder
+
+        where:
+        change                                 | edit
+        "comment edit"                         | "// edited"
+        "gen depends on a new producer"        | "tasks.register('extra') { def out = layout.buildDirectory.file('gen/extra.txt'); outputs.file(out); doLast { out.get().asFile.text = 'x' } }; tasks.named('gen') { dependsOn('extra') }"
+        "wipe depends on build"                | "tasks.named('wipe') { dependsOn('build') }"
+        "clean depends on a new destroyer"     | "tasks.register('cleanExtra', Delete) { delete(layout.buildDirectory.dir('extra')) }; tasks.named('clean') { dependsOn('cleanExtra') }"
+        "gen no longer produces"               | "tasks.replace('gen').configure { doLast { println('gen') } }"
+        "build must run after wipe of b"       | "tasks.named('build') { mustRunAfter(':b:wipe') }"
+    }
+
+    def "keeps the order of a full run when should-run-after closes a cycle with a kept task (#arguments)"() {
+        twoArguments()
+        buildFile "a/build.gradle", """
+            tasks.named('first') { shouldRunAfter(':b:first', ':c:second') }
+        """
+        buildFile "b/build.gradle", """
+            tasks.named('first') { dependsOn(':a:first') }
+        """
+        buildFile "c/build.gradle", """
+            tasks.named('second') { dependsOn(':a:first') }
+        """
+        def allArguments = (["--max-workers=1"] + arguments) as String[]
+
+        when:
+        runIncremental(allArguments)
+        file("a/build.gradle") << "\n// edited\n"
+        runIncremental(allArguments)
+        def updateOrder = executionOrder()
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated(allArguments)
+        executionOrder() == updateOrder
+
+        where:
+        arguments << [["first"], ["second"], ["first", "second"], ["second", "first"]]
+    }
+
+    def "falls back for two arguments when a task of another project finalizes a task of the edited project (#change)"() {
+        twoArguments()
+        buildFile "a/build.gradle", """
+            tasks.named('first') { finalizedBy(':b:fin') }
+            // marker
+        """
+        buildFile "b/build.gradle", """
+            tasks.register('fin') { dependsOn('second'); doLast { println('running :b:fin') } }
+        """
+
+        when:
+        runIncremental("--max-workers=1", "first", "second")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("// marker", edit)
+        runIncremental("--max-workers=1", "first", "second")
+        def updateOrder = executionOrder()
+
+        then:
+        outputContains("Incremental configuration: not possible because node ':b:fin' of another project finalizes ':a:first'")
+        assertSameTasksAsRecreated("--max-workers=1", "first", "second")
+        executionOrder() == updateOrder
+
+        where:
+        change                  | edit
+        "comment edit"          | "// edited"
+        "finalizer is dropped"  | "tasks.named('first') { setFinalizedBy([]) }"
+    }
+
+    def "clean build: the tasks of the edited project change their kind (#change)"() {
+        cleanAndBuild()
+        def original = file("a/build.gradle").text
+
+        when:
+        runIncremental("--max-workers=1", "clean", "build")
+        file("a/build.gradle").text = """
+            println("configuring :a")
+            $clean
+            $build
+        """
+        runIncremental("--max-workers=1", "clean", "build")
+        def updateOrder = executionOrder()
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated("--max-workers=1", "clean", "build")
+        executionOrder() == updateOrder
+
+        when:
+        file("a/build.gradle").text = original
+        runIncremental("--max-workers=1", "clean", "build")
+        updateOrder = executionOrder()
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated("--max-workers=1", "clean", "build")
+        executionOrder() == updateOrder
+
+        where:
+        change                        | clean                                                                                                                                  | build
+        "clean no longer destroys"    | "tasks.register('clean') { doLast { println('clean') } }"                                                                              | "tasks.register('build') { def out = layout.buildDirectory.file('built.txt'); outputs.file(out); doLast { out.get().asFile.text = 'a built' } }"
+        "build no longer produces"    | "tasks.register('clean', Delete) { delete(layout.buildDirectory) }"                                                                    | "tasks.register('build') { doLast { println('build') } }"
+        "build becomes a destroyer"   | "tasks.register('clean', Delete) { delete(layout.buildDirectory) }"                                                                    | "tasks.register('build', Delete) { delete(layout.buildDirectory.dir('other')) }"
+        "clean becomes a producer"    | "tasks.register('clean') { def out = layout.buildDirectory.file('c.txt'); outputs.file(out); doLast { out.get().asFile.text = 'c' } }" | "tasks.register('build') { def out = layout.buildDirectory.file('built.txt'); outputs.file(out); doLast { out.get().asFile.text = 'a built' } }"
+        "both swap their kind"        | "tasks.register('clean') { def out = layout.buildDirectory.file('c.txt'); outputs.file(out); doLast { out.get().asFile.text = 'c' } }" | "tasks.register('build', Delete) { delete(layout.buildDirectory.dir('other')) }"
+        "neither has a kind"          | "tasks.register('clean') { doLast { println('clean') } }"                                                                              | "tasks.register('build') { doLast { println('build') } }"
     }
 
     def "updates a project that declares a project dependency it does not resolve"() {
@@ -3699,6 +4270,48 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         names
     }
 
+    /**
+     * Projects a, b and c each have the tasks 'first' and 'second' that write a file.
+     */
+    private void twoArguments() {
+        ["a", "b", "c"].each { name ->
+            buildFile "$name/build.gradle", """
+                println("configuring :$name")
+                tasks.register('first') {
+                    def out = layout.buildDirectory.file('first.txt')
+                    outputs.file(out)
+                    doLast { println('running :$name:first'); out.get().asFile.text = '$name first' }
+                }
+                tasks.register('second') {
+                    def out = layout.buildDirectory.file('second.txt')
+                    outputs.file(out)
+                    doLast { println('running :$name:second'); out.get().asFile.text = '$name second' }
+                }
+            """
+        }
+    }
+
+    /**
+     * Projects a, b and c each have a 'clean' that deletes the build directory and a 'build' that writes to it.
+     */
+    private void cleanAndBuild() {
+        ["a", "b", "c"].each { name ->
+            buildFile "$name/build.gradle", """
+                println("configuring :$name")
+                tasks.register('clean', Delete) { delete(layout.buildDirectory) }
+                tasks.register('build') {
+                    def out = layout.buildDirectory.file('built.txt')
+                    outputs.file(out)
+                    doLast { out.get().asFile.text = '$name built' }
+                }
+            """
+        }
+    }
+
+    private List<String> executionOrder() {
+        result.output.readLines().findAll { it.startsWith("> Task :") }.collect { it.substring("> Task ".length()).split(" ")[0] }
+    }
+
     private void runIncremental(String... tasks) {
         run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, dumpIndex(), *tasks)
     }
@@ -3729,15 +4342,28 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         def groups = [:]
         def successors = [:].withDefault { [] }
         def entries = []
+        def entryOrdinals = [:]
         def finalizers = [:]
+        def order = []
         file("index-dump.tsv").readLines().each { line ->
             def p = line.split("\t", -1)
             switch (p[0]) {
                 case "finalizer": finalizers[p[1]] = p[2]; break
-                case "node": kinds[p[1]] = p[2]; labels[p[1]] = p[3]; groups[p[1]] = p[4]; break
+                case "node":
+                    kinds[p[1]] = p[2]; labels[p[1]] = p[3]; groups[p[1]] = p[4]
+                    if (p[2] == "TASK") {
+                        labels[p[6]] = "prepare ${p[3]}".toString()
+                        order << p[3]
+                    }
+                    break
                 case "succ": successors[p[1]] << [p[2], p[3]]; break
                 case "entry": entries << p[1]; break
+                case "entryOrdinal": entryOrdinals[p[1]] = p[2]; break
             }
+        }
+        def isOrdinalNode = { String id -> labels[id] ==~ /(destroyer|producer) locations for task group \d+/ }
+        def ordinalNodes = kinds.keySet().findAll(isOrdinalNode).collectEntries { id ->
+            [(labels[id]): successors[id].collect { labels[it[1]] }.sort()]
         }
         def tasksReachedThrough
         tasksReachedThrough = { String id, Set<String> seen ->
@@ -3748,7 +4374,7 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         def edges = [] as Set
         kinds.findAll { it.value == "TASK" }.keySet().each { id ->
             successors[id].each { kind, target ->
-                if (kinds[target] == "TASK") {
+                if (kinds[target] == "TASK" || isOrdinalNode(target)) {
                     edges << "${labels[id]} $kind ${labels[target]}".toString()
                 } else if (kind == "DEPENDENCY") {
                     tasksReachedThrough(target, [target] as Set).each { edges << "${labels[id]} $kind $it".toString() }
@@ -3759,7 +4385,10 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
             tasks: kinds.findAll { it.value == "TASK" }.collect { "${labels[it.key]}: ${groups[it.key]}".toString() }.sort(),
             edges: edges.sort(),
             entries: entries.collect { labels[it] },
-            finalizers: finalizers
+            entryOrdinals: entryOrdinals,
+            finalizers: finalizers,
+            ordinalNodes: ordinalNodes,
+            order: order
         ]
     }
 
@@ -3803,7 +4432,7 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, dumpIndex(), RECREATE, *tasks)
         assert executedTasks() == incrementalTasks
         def recreatedGraph = lastWrittenGraph()
-        ["tasks", "edges", "entries", "finalizers"].each {
+        COMPARED_GRAPH_PARTS.each {
             assert incrementalGraph[it] == recreatedGraph[it]
         }
     }

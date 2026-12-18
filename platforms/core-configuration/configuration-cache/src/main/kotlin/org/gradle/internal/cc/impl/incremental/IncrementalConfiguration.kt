@@ -92,6 +92,10 @@ class IncrementalConfiguration(
     val rootGradle: GradleInternal
         get() = rootBuild.mutableModel
 
+    private
+    val taskArguments
+        get() = TaskArguments(rootBuild)
+
     /**
      * Writes the [IncrementalEntry] for a work graph that was just stored in full, or deletes a stale one.
      * Deletes the node files of [previousEntry] that the new graph does not use.
@@ -149,16 +153,12 @@ class IncrementalConfiguration(
             records.systemPropertyChanges.all(),
             RequestedTasks.abbreviationsOf(rootGradle.startParameter, entryTaskPathsOf(index), rootGradle.defaultProjectState.identityPath),
             records.tasksImplyingSubprojects()
-        )
+        ).let { entry ->
+            if (taskArguments.isSeveral()) entry.copy(entryOrdinals = taskArguments.entryOrdinalsOf(index), taskKinds = taskArguments.taskKindsOfPlan()) else entry
+        }
         write(entry, entryFile)
-        // Relinking supports a single ordinal group, like partial updates
-        if (isDebugOptionEnabled(CHECK_RELINK_OPTION) && index.nodes.all { WorkGraphPatch.hasSingleOrdinal(it.group) }) {
-            val differences = WorkGraphRelink.differencesFromStoredGroups(index)
-            check(differences.isEmpty()) {
-                "Relinking the stored work graph gives other node groups than the execution plan, ${differences.size} differences:\n" +
-                    differences.take(MAX_REPORTED_DIFFERENCES).joinToString("\n")
-            }
-            logger.lifecycle("Incremental configuration: relinking reproduces the groups of all {} stored nodes", index.nodes.size)
+        if (isDebugOptionEnabled(CHECK_RELINK_OPTION)) {
+            taskArguments.checkRelink(entry)
         }
         if (previousEntry != null) {
             deleteUnusedNodeFiles(workFile, previousEntry.index, index)
@@ -218,6 +218,9 @@ class IncrementalConfiguration(
         }
         if (!storedEntry.isOnlyRootBuildWithWork) {
             return notPossible("builds other than the root build have work")
+        }
+        if (requestedTasks.size > 1 && storedEntry.entryOrdinals.isEmpty()) {
+            return notPossible("the task argument of each stored entry task is not known")
         }
         val editedProjects = invalidProjects.all.values.mapTo(sortedSetOf(compareBy<Path> { it.asString() })) { it.projectPath }
         // A cheap first check; the projects that spreading adds are checked again
@@ -367,6 +370,7 @@ class IncrementalConfiguration(
             return notPossible(selection.reason)
         }
         val requestedTasksOfProjects = (selection as RequestedTasks.Selection.Selected).tasks
+        val selectionOrdinals = selection.ordinals
         val requiredTasks = storedWork.requiredTaskPaths.map { taskPath ->
             val path = Path.path(taskPath)
             rootBuild.projects.getProject(path.parent!!).mutableModel.tasks.findByName(path.name!!)
@@ -435,6 +439,13 @@ class IncrementalConfiguration(
         val scheduledNodes = rootGradle.taskGraph.executionPlan?.contents?.scheduledNodes?.scheduledNodes.orEmpty()
         val (placeholderNodes, nodes) = scheduledNodes.partition(::isPlaceholder)
         checkScheduledNodes(nodes, invalidProjects)
+        val invalidPaths = invalidProjects.map { it.asString() }.toSet()
+        val isOfInvalidProject = { taskPath: String -> Path.path(taskPath).parent?.asString() in invalidPaths }
+        val ordinalsUpdate = if (requestedTasks.size > 1) {
+            taskArguments.update(storedEntry, nodes.filterIsInstance<LocalTaskNode>(), selectionOrdinals, isOfInvalidProject, requestedTasks.size)
+        } else {
+            null
+        }
         val storedRootBuildServices = storedEntry.buildServiceFiles[Path.ROOT.asString()]
             ?.let { file -> readStateFile.read(file) { BuildServiceTable.read(cacheIO, it, IsolateOwners.OwnerGradle(rootGradle)) } }
             .orEmpty()
@@ -442,7 +453,8 @@ class IncrementalConfiguration(
 
         store { layout ->
             val generation = storedEntry.index.nextNodeId
-            val ids = assignNodeIds(nodes, generation, placeholderNodes, storedTaskIds)
+            val newOrdinalNodes = ordinalsUpdate?.newOrdinalNodes.orEmpty()
+            val ids = assignNodeIds(nodes + newOrdinalNodes, generation, placeholderNodes, storedTaskIds)
             val workFile = layout.fileFor(StateType.Work)
             // A table that a failed update wrote is not in the entry, and the next update at this position replaces it
             val stringTable = stringTableName(storedEntry.stringTables.size)
@@ -451,7 +463,7 @@ class IncrementalConfiguration(
             strings?.let { timings.addNanos("string tables read in the background", it.readNanos) }
             val (writtenNodes, encodedServices, metadata) = (stringEncoder ?: InlineStringEncoder).use { encoder ->
                 val (writtenNodes, encodedServices) = rootGradle.serviceOf<EncodedBuildServices>().recording {
-                    cacheIO.writeNodesOfOwnersTo(workFile, nodes, ids.first, generation, encoder)
+                    cacheIO.writeNodesOfOwnersTo(workFile, nodes + newOrdinalNodes, ids.first, generation, encoder)
                 }
                 timings.mark("write nodes")
                 Triple(writtenNodes, encodedServices, storedMetadata.write(observedInvalidProjects, generation, workFile, encoder))
@@ -460,19 +472,26 @@ class IncrementalConfiguration(
             val rootBuildServiceFile = BuildServiceTable.writeTables(
                 cacheIO, workFile, IsolateOwners.OwnerGradle(rootGradle), buildServiceRecords.updatedRootTable(storedRootBuildServices, encodedServices), generation
             )
-            val newNodes = withOrderingToPlaceholders(writtenNodes, nodes, ids.first, storedTaskIds)
+            val newOrdinalNodeIds = newOrdinalNodes.mapTo(HashSet(), ids.first)
+            val (writtenOrdinalNodes, writtenProjectNodes) = writtenNodes.partition { it.id in newOrdinalNodeIds }
+            val newNodes = withOrderingToPlaceholders(writtenProjectNodes, nodes, ids.first, storedTaskIds)
             timings.mark("write metadata")
             val newEntryNodeIds = nodes.filter { it in entryNodes }.map(ids.first)
+            val patchOrdinals = ordinalsUpdate?.let { PatchOrdinals(it.entryOrdinals, it.taskKinds::kindOf, writtenOrdinalNodes) }
             val patched = try {
-                WorkGraphPatch.patch(storedEntry.index, storedWork, newNodes, newEntryNodeIds, ids.second)
+                WorkGraphPatch.patch(storedEntry.index, storedWork, newNodes, newEntryNodeIds, ids.second, patchOrdinals)
             } catch (e: CircularReferenceException) {
                 // The stored graph no longer matches the build, and a full run reports the cycle the usual way
                 layout.fileFor(StateType.Entry).delete()
                 throw e
             }
             timings.mark("patch")
+            // The file of the ordinal nodes is only listed when the patched graph uses one of them
+            writtenOrdinalNodes.map { it.ownerFile }.distinct().filter { it !in patched.ownerFiles }.forEach {
+                workFile.relatedStateFile(Path.path(it)).delete()
+            }
             val nextEntryFile = workFile.relatedStateFile(Path.path("index@$generation"))
-            val invalidPaths = invalidProjects.map { it.asString() }.toSet()
+            val patchedEntryTasks = patched.nodes.filter { it.id in patched.entryNodeIds.toSet() }.mapTo(HashSet()) { it.label }
             val entry = storedEntry.copy(
                 index = patched,
                 buildServiceFiles = (storedEntry.buildServiceFiles + rootBuildServiceFile).toSortedMap(),
@@ -484,7 +503,9 @@ class IncrementalConfiguration(
                 unrestorableMetadata = (storedEntry.unrestorableMetadata - invalidPaths + metadata.unrestorable).toSortedMap(),
                 observations = (storedEntry.observations - invalidPaths + observedProjects.observations().filterKeys { it in invalidPaths }).toSortedMap(),
                 buildObservedProjects = (storedEntry.buildObservedProjects + observedProjects.buildTargets()).sorted().distinct(),
-                systemPropertyChanges = (storedEntry.systemPropertyChanges.filterKeys { Path.path(it) !in records.configuredProjects() } + records.systemPropertyChanges.all()).toSortedMap()
+                systemPropertyChanges = (storedEntry.systemPropertyChanges.filterKeys { Path.path(it) !in records.configuredProjects() } + records.systemPropertyChanges.all()).toSortedMap(),
+                entryOrdinals = ordinalsUpdate?.entryOrdinals?.filterKeys { it in patchedEntryTasks }.orEmpty(),
+                taskKinds = ordinalsUpdate?.taskKinds ?: TaskKinds.NONE
             )
             timings.mark("new entry")
             write(entry, nextEntryFile)
@@ -704,12 +725,13 @@ class IncrementalConfiguration(
         file.printWriter().use { out ->
             groups.finalizerGroups.forEach { (finalizer, group) -> out.println("finalizer\t$finalizer\t$group") }
             index.nodes.forEach { node ->
-                out.println("node\t${node.id}\t${node.kind}\t${node.label}\t${groups.nodeGroups.getValue(node.id)}\t${node.ownerProject.orEmpty()}")
+                out.println("node\t${node.id}\t${node.kind}\t${node.label}\t${groups.nodeGroups.getValue(node.id)}\t${node.ownerProject.orEmpty()}\t${node.prepareNodeId}")
                 node.successors.forEachIndexed { kind, ids ->
                     ids.forEach { out.println("succ\t${node.id}\t${SuccessorKind.entries[kind]}\t$it") }
                 }
             }
             index.entryNodeIds.forEach { out.println("entry\t$it") }
+            entry.entryOrdinals.forEach { (taskPath, ordinal) -> out.println("entryOrdinal\t$taskPath\t$ordinal") }
             entry.observations.forEach { (consumer, targets) -> targets.forEach { out.println("observes\t$consumer\t$it") } }
         }
     }

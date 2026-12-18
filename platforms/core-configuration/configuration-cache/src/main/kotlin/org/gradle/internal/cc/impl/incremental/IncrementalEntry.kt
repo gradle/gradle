@@ -98,8 +98,29 @@ data class IncrementalEntry(
     /** The task name that each shortened task name argument selected, see [RequestedTasks.abbreviationsOf]. */
     val abbreviations: Map<String, String>,
     /** The scheduled tasks that keep a task name from selecting the tasks of their child projects, as `help` does. */
-    val tasksImplyingSubprojects: List<String>
+    val tasksImplyingSubprojects: List<String>,
+    /**
+     * The position of the first task argument that selects each entry task, which is its ordinal in the execution plan.
+     * Empty for a single argument, and when the full store could not tell.
+     */
+    val entryOrdinals: Map<String, Int> = emptyMap(),
+    /** The scheduled tasks that destroy or produce outputs, see [OrdinalNodes]. Empty for a single argument. */
+    val taskKinds: TaskKinds = TaskKinds.NONE
 )
+
+
+internal
+class TaskKinds(val producers: Set<String>, val destroyers: Set<String>) {
+    fun kindOf(taskPath: String) = when (taskPath) {
+        in destroyers -> TaskKind.DESTROYER
+        in producers -> TaskKind.PRODUCER
+        else -> TaskKind.NEITHER
+    }
+
+    companion object {
+        val NONE = TaskKinds(emptySet(), emptySet())
+    }
+}
 
 
 internal
@@ -142,6 +163,13 @@ fun Encoder.writeIncrementalEntry(entry: IncrementalEntry) {
     writeStringListMap(entry.systemPropertyChanges)
     writeStringMap(entry.abbreviations)
     writeStringList(entry.tasksImplyingSubprojects)
+    writeSmallInt(entry.entryOrdinals.size)
+    for ((taskPath, ordinal) in entry.entryOrdinals) {
+        writeString(taskPath)
+        writeSmallInt(ordinal)
+    }
+    writeStringList(entry.taskKinds.producers.sorted())
+    writeStringList(entry.taskKinds.destroyers.sorted())
 }
 
 
@@ -168,7 +196,9 @@ fun Decoder.readIncrementalEntry(): IncrementalEntry {
         readStringList(),
         readStringListMap(),
         readStringMap(),
-        readStringList()
+        readStringList(),
+        LinkedHashMap<String, Int>().apply { repeat(readSmallInt()) { put(readString(), readSmallInt()) } },
+        TaskKinds(readStringList().toSet(), readStringList().toSet())
     )
 }
 

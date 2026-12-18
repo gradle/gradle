@@ -90,7 +90,8 @@ object RequestedTasks {
     }
 
     sealed class Selection {
-        class Selected(val tasks: List<Task>) : Selection()
+        /** The selected tasks, with the position of the first argument that selects each task, which is its ordinal in the execution plan. */
+        class Selected(val tasks: List<Task>, val ordinals: Map<Task, Int> = emptyMap()) : Selection()
         class NotPossible(val reason: String) : Selection()
     }
 
@@ -109,8 +110,9 @@ object RequestedTasks {
         val projectPaths = projects.map { it.identityPath }.toSet()
         val projectsInScope = projects.filter { isSelectedByName(it.identityPath, defaultProjectPath) }
         val storedEntriesOfOtherProjects = storedWork.entryTaskPaths.map(Path::path).filter { it.parent !in projectPaths }
-        val selected = mutableListOf<Task>()
-        for (request in requestedTasks) {
+        val selected = LinkedHashMap<Task, Int>()
+        for ((ordinal, request) in requestedTasks.withIndex()) {
+            fun select(tasks: Collection<Task>) = tasks.forEach { selected.putIfAbsent(it, ordinal) }
             when (request) {
                 is RequestedTask.ByName -> {
                     val tasks = when (val named = tasksNamed(request.name, projectsInScope, tasksImplyingSubprojects, defaultProjectPath)) {
@@ -118,7 +120,7 @@ object RequestedTasks {
                         is Selection.NotPossible -> return named
                     }
                     if (tasks.isNotEmpty()) {
-                        selected.addAll(tasks)
+                        select(tasks)
                     } else if (storedEntriesOfOtherProjects.none(request::matches)) {
                         return Selection.NotPossible("no task matches '${request.name}' exactly")
                     }
@@ -141,7 +143,7 @@ object RequestedTasks {
                         is Selection.NotPossible -> return named
                     }
                     if (tasks.isNotEmpty()) {
-                        selected.addAll(tasks)
+                        select(tasks)
                     } else if (storedEntriesOfOtherProjects.none(request::matches)) {
                         return Selection.NotPossible("no task matches '${request.name}', which '${request.argument}' selected, exactly")
                     }
@@ -150,9 +152,11 @@ object RequestedTasks {
                 is RequestedTask.ByPath -> {
                     val project = projects.firstOrNull { it.identityPath == request.path.parent }
                     if (project != null) {
-                        selected.add(
-                            project.tasks.findByName(request.path.name!!)
-                                ?: return Selection.NotPossible("task '${request.path}' does not exist")
+                        select(
+                            listOf(
+                                project.tasks.findByName(request.path.name!!)
+                                    ?: return Selection.NotPossible("task '${request.path}' does not exist")
+                            )
                         )
                     } else if (storedEntriesOfOtherProjects.none(request::matches)) {
                         return Selection.NotPossible("task '${request.path}' is not in the stored work graph")
@@ -160,7 +164,7 @@ object RequestedTasks {
                 }
             }
         }
-        return Selection.Selected(selected.distinct())
+        return Selection.Selected(selected.keys.toList(), selected)
     }
 
     /**

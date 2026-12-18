@@ -183,7 +183,7 @@ class WorkGraphPatchTest {
     }
 
     @Test
-    fun `keeps the position of the entry nodes of each edited project`() {
+    fun `orders the entry nodes like the execution plan`() {
         val index = WorkGraphIndex(
             listOf(":a", ":b", ":c"),
             listOf(task(1, ":a:x"), task(2, ":c:t"), task(3, ":b:t")),
@@ -195,8 +195,54 @@ class WorkGraphPatchTest {
 
         val patched = WorkGraphPatch.patch(index, work, newNodes, listOf(10, 11, 12), 13)
 
-        assertThat(patched.entryNodeIds, equalTo(listOf(10, 2, 11, 12)))
+        assertThat(patched.entryNodeIds, equalTo(listOf(10, 11, 12, 2)))
     }
+
+    @Test
+    fun `recomputes the ordinal nodes for the new tasks of an edited project`() {
+        // first second: :b:second is a producer of argument 1, so it waits for the destroyers of argument 0
+        val index = WorkGraphIndex(
+            listOf(":a", ":b", "ordinals"),
+            listOf(
+                task(1, ":a:first", prepareNodeId = 11, group = IndexedGroup.Ordinal(0)),
+                task(2, ":b:first", prepareNodeId = 12, group = IndexedGroup.Ordinal(0)),
+                ordinalNode(3, isDestroyer = true, ordinal = 0),
+                task(4, ":b:second", dependencies = intArrayOf(3), prepareNodeId = 14, group = IndexedGroup.Ordinal(1))
+            ),
+            listOf(1, 2, 4),
+            15
+        )
+        val work = possible(WorkGraphPatch.analyze(index, setOf(":a")))
+        // :a:first destroys now, and :a:second is a new producer of argument 1
+        val newNodes = listOf(task(20, ":a:first", prepareNodeId = 21), task(22, ":a:second", prepareNodeId = 23))
+        val kinds = mapOf(":a:first" to TaskKind.DESTROYER, ":b:first" to TaskKind.NEITHER, ":a:second" to TaskKind.PRODUCER, ":b:second" to TaskKind.PRODUCER)
+        val entryOrdinals = mapOf(":a:first" to 0, ":b:first" to 0, ":a:second" to 1, ":b:second" to 1)
+        val newProducerLocations = ordinalNode(24, isDestroyer = false, ordinal = 0)
+
+        val patched = WorkGraphPatch.patch(index, work, newNodes, listOf(20, 22), 25, PatchOrdinals(entryOrdinals, kinds::getValue, listOf(newProducerLocations)))
+
+        val dependencies = patched.nodes.associate { it.label to it.successorsOf(SuccessorKind.DEPENDENCY).toList() }
+        assertThat(
+            dependencies,
+            equalTo(
+                mapOf(
+                    ":a:first" to listOf(),
+                    ":b:first" to listOf(),
+                    "destroyer locations for task group 0" to listOf(21),
+                    ":a:second" to listOf(3),
+                    ":b:second" to listOf(3)
+                )
+            )
+        )
+        assertThat(patched.nodes.map { it.label }, equalTo(listOf(":a:first", ":b:first", "destroyer locations for task group 0", ":a:second", ":b:second")))
+        assertThat(patched.ownerFiles.contains("ordinals"), equalTo(true))
+    }
+
+    private
+    fun ordinalNode(id: Int, isDestroyer: Boolean, ordinal: Int) = IndexedNode(
+        id, IndexedNodeKind.OTHER, OrdinalNodes.Key(isDestroyer, ordinal).toString(), "ordinals", null, -1,
+        listOf(IntArray(0)), IndexedGroup.Ordinal(ordinal), -1, emptyList(), NodeComparatorKey.ORDINAL, 2 * ordinal + if (isDestroyer) 0 else 1
+    )
 
     private
     fun possible(analysis: Analysis): StoredProjectWork =
@@ -213,9 +259,10 @@ class WorkGraphPatchTest {
         finalizing: IntArray = IntArray(0),
         ownerFile: String = path.substringBeforeLast(':'),
         group: IndexedGroup = this.group,
-        unscheduledOrderingTargets: List<String> = emptyList()
+        unscheduledOrderingTargets: List<String> = emptyList(),
+        prepareNodeId: Int = -1
     ) = IndexedNode(
-        id, IndexedNodeKind.TASK, path, ownerFile, path.substringBeforeLast(':'), -1,
+        id, IndexedNodeKind.TASK, path, ownerFile, path.substringBeforeLast(':'), prepareNodeId,
         listOf(dependencies, should, must, finalizing, IntArray(0)), group, -1, unscheduledOrderingTargets, NodeComparatorKey.LOCAL_TASK
     )
 

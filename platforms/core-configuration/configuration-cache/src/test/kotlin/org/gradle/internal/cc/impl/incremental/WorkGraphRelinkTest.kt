@@ -76,9 +76,9 @@ class WorkGraphRelinkTest {
         val index = graph(
             listOf(
                 task(1, ":a:x", group = ordinal),
-                task(2, ":a:e", dependencies = intArrayOf(1), group = ordinal),
                 task(3, ":a:d", group = finalizer),
-                task(4, ":a:f", dependencies = intArrayOf(3), finalizing = intArrayOf(1), group = finalizer)
+                task(4, ":a:f", dependencies = intArrayOf(3), finalizing = intArrayOf(1), group = finalizer),
+                task(2, ":a:e", dependencies = intArrayOf(1), group = ordinal)
             ),
             entries = listOf(2)
         )
@@ -87,7 +87,7 @@ class WorkGraphRelinkTest {
     }
 
     @Test
-    fun `orders finalizers after finalized nodes and keeps the given order otherwise`() {
+    fun `orders the nodes like the execution plan, with each finalizer right after the node it finalizes`() {
         val index = graph(
             listOf(
                 task(4, ":a:f", finalizing = intArrayOf(1)),
@@ -98,7 +98,116 @@ class WorkGraphRelinkTest {
             entries = listOf(2, 5)
         )
 
-        assertThat(WorkGraphRelink.relink(index).nodes.map { it.label }, equalTo(listOf(":a:other", ":a:x", ":a:f", ":a:e")))
+        assertThat(WorkGraphRelink.relink(index).nodes.map { it.label }, equalTo(listOf(":a:x", ":a:f", ":a:e", ":a:other")))
+    }
+
+    @Test
+    fun `a node takes the ordinal of the first argument that reaches it`() {
+        // argument 0: :a:z -> :a:shared, argument 1: :a:b -> :a:shared, :a:b -> :a:own, :a:z
+        val index = graph(
+            listOf(
+                task(1, ":a:shared"),
+                task(2, ":a:own"),
+                task(3, ":a:z", dependencies = intArrayOf(1)),
+                task(4, ":a:b", dependencies = intArrayOf(1, 2, 3))
+            ),
+            entries = listOf(3, 4)
+        )
+
+        val relinked = WorkGraphRelink.relink(index, mapOf(3 to 0, 4 to 1))
+
+        assertThat(
+            WorkGraphRelink.describeGroups(relinked).nodeGroups,
+            equalTo(mapOf(1 to "ordinal 0", 2 to "ordinal 1", 3 to "ordinal 0", 4 to "ordinal 1"))
+        )
+        assertThat(relinked.nodes.map { it.label }, equalTo(listOf(":a:shared", ":a:z", ":a:own", ":a:b")))
+        assertThat(relinked.entryNodeIds, equalTo(listOf(3, 4)))
+    }
+
+    @Test
+    fun `an entry task of the second argument that the first reaches keeps the first ordinal`() {
+        val index = graph(
+            listOf(
+                task(1, ":a:x"),
+                task(2, ":a:e", dependencies = intArrayOf(1))
+            ),
+            entries = listOf(2, 1)
+        )
+
+        val relinked = WorkGraphRelink.relink(index, mapOf(2 to 0, 1 to 1))
+
+        assertThat(WorkGraphRelink.describeGroups(relinked).nodeGroups, equalTo(mapOf(1 to "ordinal 0", 2 to "ordinal 0")))
+    }
+
+    @Test
+    fun `runs the tasks of the first argument first when nothing else orders them`() {
+        val index = graph(
+            listOf(task(1, ":a:a"), task(2, ":a:z")),
+            entries = listOf(1, 2)
+        )
+
+        assertThat(WorkGraphRelink.relink(index, mapOf(2 to 0, 1 to 1)).nodes.map { it.label }, equalTo(listOf(":a:z", ":a:a")))
+        assertThat(WorkGraphRelink.relink(index, mapOf(1 to 0, 2 to 1)).nodes.map { it.label }, equalTo(listOf(":a:a", ":a:z")))
+    }
+
+    @Test
+    fun `adds the destroyer locations that a producer of a later argument waits for`() {
+        // clean build: :a:clean destroys in argument 0, :a:build produces in argument 1
+        val index = graph(
+            listOf(
+                task(1, ":a:clean", prepareNodeId = 11),
+                task(2, ":a:build", prepareNodeId = 12),
+                ordinalNode(100, isDestroyer = true, ordinal = 0),
+                ordinalNode(101, isDestroyer = false, ordinal = 0)
+            ),
+            entries = listOf(1, 2)
+        )
+        val entryOrdinals = mapOf(1 to 0, 2 to 1)
+        val kinds = mapOf(":a:clean" to TaskKind.DESTROYER, ":a:build" to TaskKind.PRODUCER)
+        val withoutOrdinalNodes = OrdinalNodes.withoutOrdinalNodes(index)
+        val classificationOrdinals = WorkGraphRelink.relinked(withoutOrdinalNodes, entryOrdinals).classificationOrdinals
+        val available = index.nodes.filter(OrdinalNodes::isOrdinalNode).associateBy(OrdinalNodes::keyOf)
+
+        val result = WorkGraphRelink.relink(OrdinalNodes.withOrdinalNodes(withoutOrdinalNodes, classificationOrdinals, kinds::getValue, available), entryOrdinals)
+
+        assertThat(result.nodes.map { it.label }, equalTo(listOf(":a:clean", "destroyer locations for task group 0", ":a:build")))
+        assertThat(result.nodes.single { it.id == 100 }.successorsOf(SuccessorKind.DEPENDENCY).toList(), equalTo(listOf(11)))
+        assertThat(result.nodes.single { it.id == 2 }.successorsOf(SuccessorKind.DEPENDENCY).toList(), equalTo(listOf(100)))
+        assertThat(result.nodes.none { it.id == 101 }, equalTo(true))
+    }
+
+    @Test
+    fun `adds the producer locations that a destroyer of a later argument waits for, with the chain of earlier ordinals`() {
+        // build build clean: :a:build produces in argument 0, :b:build in argument 1, :a:clean destroys in argument 2
+        val index = graph(
+            listOf(
+                task(1, ":a:build", prepareNodeId = 11),
+                task(2, ":b:build", prepareNodeId = 12),
+                task(3, ":a:clean", prepareNodeId = 13)
+            ),
+            entries = listOf(1, 2, 3)
+        )
+        val entryOrdinals = mapOf(1 to 0, 2 to 1, 3 to 2)
+        val kinds = mapOf(":a:build" to TaskKind.PRODUCER, ":b:build" to TaskKind.PRODUCER, ":a:clean" to TaskKind.DESTROYER)
+        val classificationOrdinals = WorkGraphRelink.relinked(index, entryOrdinals).classificationOrdinals
+        val available = (0..1).flatMap { listOf(ordinalNode(100 + 2 * it, true, it), ordinalNode(101 + 2 * it, false, it)) }.associateBy(OrdinalNodes::keyOf)
+
+        val result = OrdinalNodes.withOrdinalNodes(index, classificationOrdinals, kinds::getValue, available)
+
+        val dependencies = result.nodes.associate { it.label to it.successorsOf(SuccessorKind.DEPENDENCY).toList() }
+        assertThat(
+            dependencies,
+            equalTo(
+                mapOf(
+                    ":a:build" to listOf(),
+                    ":b:build" to listOf(100),
+                    ":a:clean" to listOf(103),
+                    "producer locations for task group 1" to listOf(101, 12),
+                    "producer locations for task group 0" to listOf(11),
+                    "destroyer locations for task group 0" to listOf()
+                )
+            )
+        )
     }
 
     @Test
@@ -114,6 +223,26 @@ class WorkGraphRelinkTest {
         val relinked = WorkGraphRelink.relink(index)
 
         assertThat(relinked.nodes.map { it.label }, equalTo(listOf(":a:x", ":a:y")))
+        assertThat(relinked.nodes.first().successorsOf(SuccessorKind.SHOULD).toList(), equalTo(emptyList()))
+    }
+
+    @Test
+    fun `rewinds to the start of a walked should-run-after edge that closes a cycle`() {
+        val index = graph(
+            listOf(
+                task(1, ":a:first", should = intArrayOf(4)),
+                task(2, ":b:first"),
+                task(3, ":c:first"),
+                task(4, ":b:second", dependencies = intArrayOf(1)),
+                task(5, ":a:second"),
+                task(6, ":c:second")
+            ),
+            entries = listOf(1, 2, 3, 4, 5, 6)
+        )
+
+        val relinked = WorkGraphRelink.relink(index, mapOf(1 to 0, 2 to 0, 3 to 0, 4 to 1, 5 to 1, 6 to 1))
+
+        assertThat(relinked.nodes.map { it.label }, equalTo(listOf(":a:first", ":b:first", ":c:first", ":a:second", ":b:second", ":c:second")))
         assertThat(relinked.nodes.first().successorsOf(SuccessorKind.SHOULD).toList(), equalTo(emptyList()))
     }
 
@@ -147,9 +276,16 @@ class WorkGraphRelinkTest {
         dependencies: IntArray = IntArray(0),
         should: IntArray = IntArray(0),
         finalizing: IntArray = IntArray(0),
-        group: IndexedGroup = IndexedGroup.Default
+        group: IndexedGroup = IndexedGroup.Default,
+        prepareNodeId: Int = -1
     ) = IndexedNode(
-        id, IndexedNodeKind.TASK, path, path.substringBeforeLast(':'), path.substringBeforeLast(':'), -1,
+        id, IndexedNodeKind.TASK, path, path.substringBeforeLast(':'), path.substringBeforeLast(':'), prepareNodeId,
         listOf(dependencies, should, IntArray(0), finalizing, IntArray(0)), group, -1, emptyList(), NodeComparatorKey.LOCAL_TASK
+    )
+
+    private
+    fun ordinalNode(id: Int, isDestroyer: Boolean, ordinal: Int) = IndexedNode(
+        id, IndexedNodeKind.OTHER, OrdinalNodes.Key(isDestroyer, ordinal).toString(), "ordinals", null, -1,
+        listOf(IntArray(0)), IndexedGroup.Ordinal(ordinal), -1, emptyList(), NodeComparatorKey.ORDINAL, 2 * ordinal + if (isDestroyer) 0 else 1
     )
 }

@@ -44,6 +44,19 @@ class StoredProjectWork(
 )
 
 
+/**
+ * What a patch of a graph with several task arguments needs to place the nodes in the ordinals of a full run.
+ */
+internal
+class PatchOrdinals(
+    /** The ordinal of each entry task of the patched graph, by task path. */
+    val entryOrdinals: Map<String, Int>,
+    val kindOf: (String) -> TaskKind,
+    /** Unscheduled nodes for the ordinal nodes that the stored graph does not have. */
+    val newOrdinalNodes: List<IndexedNode>
+)
+
+
 internal
 sealed class Analysis {
     class Possible(val work: StoredProjectWork) : Analysis()
@@ -63,9 +76,6 @@ object WorkGraphPatch {
         val nodesById = index.nodes.associateBy { it.id }
         if (index.nodes.any { it.kind == IndexedNodeKind.TASK_IN_ANOTHER_BUILD }) {
             return notPossible("the work graph contains tasks of other builds")
-        }
-        if (index.nodes.any { !hasSingleOrdinal(it.group) }) {
-            return notPossible("the work graph has more than one ordinal group")
         }
         val projectNodes = index.nodes.filter { it.ownerProject in projectPaths }
         projectPaths.firstOrNull { path -> projectNodes.none { it.ownerProject == path } }?.let {
@@ -142,6 +152,7 @@ object WorkGraphPatch {
      * scheduled are dropped. Finalizer edges from the projects to other projects come from the stored graph.
      * [newNodes] may depend on kept nodes. Kept and new nodes that the entry nodes no longer reach are removed, see [withoutUnreachableNodes].
      * Groups and order are recomputed by [WorkGraphRelink], with the new nodes where the old nodes of the projects were.
+     * With [ordinals], the ordinal nodes and the edges to them are recomputed by [OrdinalNodes] for the new groups.
      *
      * @throws org.gradle.api.CircularReferenceException when the patched graph has a cycle
      */
@@ -150,7 +161,23 @@ object WorkGraphPatch {
         work: StoredProjectWork,
         newNodes: List<IndexedNode>,
         newEntryNodeIds: List<Int>,
-        nextNodeId: Int
+        nextNodeId: Int,
+        ordinals: PatchOrdinals? = null
+    ): WorkGraphIndex {
+        val storedOrdinalNodes = index.nodes.filter(OrdinalNodes::isOrdinalNode)
+        return patchWithoutOrdinalNodes(OrdinalNodes.withoutOrdinalNodes(index), work, newNodes, newEntryNodeIds, nextNodeId, ordinals, storedOrdinalNodes)
+    }
+
+    @Suppress("LongParameterList")
+    private
+    fun patchWithoutOrdinalNodes(
+        index: WorkGraphIndex,
+        work: StoredProjectWork,
+        newNodes: List<IndexedNode>,
+        newEntryNodeIds: List<Int>,
+        nextNodeId: Int,
+        ordinals: PatchOrdinals?,
+        storedOrdinalNodes: List<IndexedNode>
     ): WorkGraphIndex {
         val nodesById = index.nodes.associateBy { it.id }
         val oldProjectIds = index.nodes.filter { it.ownerProject in work.projectPaths }.mapTo(HashSet()) { it.id }
@@ -197,7 +224,16 @@ object WorkGraphPatch {
             keptNodesReachedFrom(newNodesWithFinalizedNodes, newNodeIds, nodes.associateBy { it.id }) +
             newNodeIds
         val pruned = withoutUnreachableNodes(WorkGraphIndex(ownerFiles, nodes, entryNodeIds, nextNodeId), candidates)
-        return WorkGraphRelink.relink(pruned)
+        if (ordinals == null) {
+            return WorkGraphRelink.relink(pruned)
+        }
+        val labels = pruned.nodes.associate { it.id to it.label }
+        val entryOrdinals = pruned.entryNodeIds.associateWith { id ->
+            checkNotNull(ordinals.entryOrdinals[labels.getValue(id)]) { "Incremental configuration has no ordinal for entry task '${labels.getValue(id)}'." }
+        }
+        val classificationOrdinals = WorkGraphRelink.relinked(pruned, entryOrdinals).classificationOrdinals
+        val available = (ordinals.newOrdinalNodes + storedOrdinalNodes).associateBy(OrdinalNodes::keyOf)
+        return WorkGraphRelink.relink(OrdinalNodes.withOrdinalNodes(pruned, classificationOrdinals, ordinals.kindOf, available), entryOrdinals)
     }
 
     /**
