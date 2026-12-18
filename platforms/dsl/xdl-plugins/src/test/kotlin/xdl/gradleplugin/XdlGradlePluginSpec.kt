@@ -137,10 +137,10 @@ class XdlGradlePluginSpec : FunSpec({
 
         val gradlePlugin = project.extensions.getByType(GradlePluginDevelopmentExtension::class.java)
         val foo = gradlePlugin.plugins.getByName("com.example.foo")
-        foo.id shouldBe "com.example.foo"
+        foo.id.get() shouldBe "com.example.foo"
         // The class of the carrier, named by `CarrierNaming`.
-        foo.implementationClass shouldBe "xdl.generated.plugins.ComExampleFooPlugin"
-        foo.displayName shouldBe "Foo"
+        foo.implementationClass.get() shouldBe "xdl.generated.plugins.ComExampleFooPlugin"
+        foo.displayName.get() shouldBe "Foo"
     }
 
     test("an explicit implementationClass in the .xdl is used as the plugin's entry point") {
@@ -153,6 +153,6 @@ class XdlGradlePluginSpec : FunSpec({
         project.pluginManager.apply("xdl-gradle-plugin")
 
         val gradlePlugin = project.extensions.getByType(GradlePluginDevelopmentExtension::class.java)
-        gradlePlugin.plugins.getByName("com.example.bar").implementationClass shouldBe "com.example.BarPlugin"
+        gradlePlugin.plugins.getByName("com.example.bar").implementationClass.get() shouldBe "com.example.BarPlugin"
     }
 })

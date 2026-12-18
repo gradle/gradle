@@ -37,6 +37,7 @@ import org.gradle.plugin.use.internal.DefaultPluginId
 import org.gradle.plugin.use.resolve.internal.local.PluginPublication
 import org.gradle.test.fixtures.AbstractProjectBuilderSpec
 import org.gradle.util.GradleVersion
+import org.gradle.util.TestUtil
 import org.junit.Rule
 
 class JavaGradlePluginPluginTest extends AbstractProjectBuilderSpec {
@@ -148,7 +149,7 @@ class JavaGradlePluginPluginTest extends AbstractProjectBuilderSpec {
         if (id) {
             declarations << Stub(PluginDeclaration) {
                 getName() >> id
-                getId() >> id
+                getId() >> TestUtil.objectFactory().property(String).value(id)
             }
         }
         Provider<Collection<PluginDeclaration>> declarationsProvider = Mock(Provider) {
