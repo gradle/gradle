@@ -16,6 +16,7 @@
 
 package org.gradle.api.internal.provider.sources.process;
 
+import org.gradle.api.provider.ListProperty;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.ExecSpec;
 
@@ -74,12 +75,12 @@ interface DelegatingExecSpec extends DelegatingBaseExecSpec, ExecSpec {
     }
 
     @Override
-    default List<String> getArgs() {
+    default ListProperty<String> getArgs() {
         return getDelegate().getArgs();
     }
 
     @Override
-    default List<CommandLineArgumentProvider> getArgumentProviders() {
+    default ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
         return getDelegate().getArgumentProviders();
     }
 

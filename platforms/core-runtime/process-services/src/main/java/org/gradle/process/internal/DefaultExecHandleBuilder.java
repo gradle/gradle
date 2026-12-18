@@ -17,6 +17,7 @@
 package org.gradle.process.internal;
 
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.process.CommandLineArgumentProvider;
@@ -140,18 +141,18 @@ public class DefaultExecHandleBuilder extends AbstractExecHandleBuilder implemen
     }
 
     @Override
-    public List<String> getArgs() {
+    public ListProperty<String> getArgs() {
         return delegate.getArgs();
     }
 
     @Override
-    public List<CommandLineArgumentProvider> getArgumentProviders() {
+    public ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
         return delegate.getArgumentProviders();
     }
 
     public List<String> getAllArguments() {
-        List<String> allArguments = new ArrayList<>(getArgs());
-        for (CommandLineArgumentProvider argumentProvider : getArgumentProviders()) {
+        List<String> allArguments = new ArrayList<>(getArgs().get());
+        for (CommandLineArgumentProvider argumentProvider : getArgumentProviders().get()) {
             for (String argument : argumentProvider.asArguments()) {
                 allArguments.add(argument);
             }

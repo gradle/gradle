@@ -17,6 +17,7 @@
 package org.gradle.process.internal;
 
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
@@ -88,8 +89,8 @@ public class DefaultExecAction implements ExecAction {
         if (execSpec.getWorkingDirectory().isPresent()) {
             execHandleBuilder.setWorkingDir(execSpec.getWorkingDirectory().get().getAsFile());
         }
-        execHandleBuilder.setArgs(execSpec.getArgs());
-        execHandleBuilder.getArgumentProviders().addAll(execSpec.getArgumentProviders());
+        execHandleBuilder.setArgs(execSpec.getArgs().get());
+        execHandleBuilder.getArgumentProviders().addAll(execSpec.getArgumentProviders().get());
         execHandleBuilder.setEnvironment(execSpec.getEnvironment().get());
         return execHandleBuilder.build();
     }
@@ -187,12 +188,12 @@ public class DefaultExecAction implements ExecAction {
     }
 
     @Override
-    public List<String> getArgs() {
+    public ListProperty<String> getArgs() {
         return execSpec.getArgs();
     }
 
     @Override
-    public List<CommandLineArgumentProvider> getArgumentProviders() {
+    public ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
         return execSpec.getArgumentProviders();
     }
 

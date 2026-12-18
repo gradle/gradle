@@ -16,6 +16,8 @@ Method <org.gradle.api.publish.tasks.GenerateModuleMetadata.getPublications()> i
 Method <org.gradle.api.tasks.AbstractCopyTask.getDirPermissions()> is not abstract
 Method <org.gradle.api.tasks.AbstractCopyTask.getFilePermissions()> is not abstract
 Method <org.gradle.api.tasks.AbstractCopyTask.getSource()> is not abstract
+Method <org.gradle.api.tasks.AbstractExecTask.getArgs()> is not abstract
+Method <org.gradle.api.tasks.AbstractExecTask.getArgumentProviders()> is not abstract
 Method <org.gradle.api.tasks.AbstractExecTask.getCommandLine()> is not abstract
 Method <org.gradle.api.tasks.AbstractExecTask.getEnvironment()> is not abstract
 Method <org.gradle.api.tasks.AbstractExecTask.getErrorOutput()> is not abstract
@@ -28,6 +30,7 @@ Method <org.gradle.api.tasks.AbstractExecTask.getWorkingDirectory()> is not abst
 Method <org.gradle.api.tasks.Copy.getDestinationDirectory()> is not abstract
 Method <org.gradle.api.tasks.Delete.getIsFollowSymlinks()> is not abstract
 Method <org.gradle.api.tasks.Delete.getTargetFiles()> is not abstract
+Method <org.gradle.api.tasks.Exec.getArgs()> is not abstract
 Method <org.gradle.api.tasks.Exec.getErrorOutput()> is not abstract
 Method <org.gradle.api.tasks.Exec.getIgnoreExitValue()> is not abstract
 Method <org.gradle.api.tasks.Exec.getStandardInput()> is not abstract

@@ -16,8 +16,9 @@
 
 package org.gradle.process.internal;
 
-import org.gradle.api.internal.provider.Providers;
+import com.google.common.collect.Lists;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.file.PathToFileResolver;
@@ -28,6 +29,8 @@ import org.gradle.process.ExecSpec;
 import javax.inject.Inject;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 
@@ -37,7 +40,8 @@ public class DefaultExecSpec extends DefaultProcessForkOptions implements ExecSp
     private final Property<InputStream> standardInput;
     private final Property<OutputStream> standardOutput;
     private final Property<OutputStream> errorOutput;
-    private final ProcessArgumentsSpec argumentsSpec = new ProcessArgumentsSpec(new ForkOptionsExecutable(this));
+    private final ListProperty<String> args;
+    private final ListProperty<CommandLineArgumentProvider> argumentProviders;
 
     @Inject
     @SuppressWarnings("this-escape")
@@ -47,6 +51,8 @@ public class DefaultExecSpec extends DefaultProcessForkOptions implements ExecSp
         this.standardInput = objectFactory.property(InputStream.class);
         this.standardOutput = objectFactory.property(OutputStream.class);
         this.errorOutput = objectFactory.property(OutputStream.class);
+        this.args = objectFactory.listProperty(String.class).convention(Collections.emptyList());
+        this.argumentProviders = objectFactory.listProperty(CommandLineArgumentProvider.class).convention(Collections.emptyList());
     }
 
     public void copyTo(ExecSpec targetSpec) {
@@ -55,8 +61,8 @@ public class DefaultExecSpec extends DefaultProcessForkOptions implements ExecSp
         // BaseExecSpec
         copyBaseExecSpecTo(this, targetSpec);
         // ExecSpec
-        targetSpec.setArgs(getArgs());
-        targetSpec.getArgumentProviders().addAll(getArgumentProviders());
+        targetSpec.setArgs(getArgs().get());
+        targetSpec.getArgumentProviders().addAll(getArgumentProviders().get());
     }
 
     static void copyBaseExecSpecTo(BaseExecSpec source, BaseExecSpec target) {
@@ -88,68 +94,70 @@ public class DefaultExecSpec extends DefaultProcessForkOptions implements ExecSp
 
     @Override
     public Provider<List<String>> getCommandLine() {
-        return Providers.changing(argumentsSpec::getCommandLine);
+        return ExecArguments.commandLine(getExecutable(), getArgs(), getArgumentProviders());
     }
 
     @Override
     public ExecSpec commandLine(Object... arguments) {
-        argumentsSpec.commandLine(arguments);
+        commandLine(Arrays.asList(arguments));
         return this;
     }
 
     @Override
     public ExecSpec commandLine(Iterable<?> args) {
-        argumentsSpec.commandLine(args);
+        List<Object> argsList = Lists.newArrayList(args);
+        setExecutable(argsList.get(0));
+        setArgs(argsList.subList(1, argsList.size()));
         return this;
     }
 
     @Override
     public void setCommandLine(List<String> args) {
-        argumentsSpec.commandLine(args);
+        commandLine(args);
     }
 
     @Override
     public void setCommandLine(Object... args) {
-        argumentsSpec.commandLine(args);
+        commandLine(args);
     }
 
     @Override
     public void setCommandLine(Iterable<?> args) {
-        argumentsSpec.commandLine(args);
+        commandLine(args);
     }
 
     @Override
     public ExecSpec args(Object... args) {
-        argumentsSpec.args(args);
+        ExecArguments.add(getArgs(), args);
         return this;
     }
 
     @Override
     public ExecSpec args(Iterable<?> args) {
-        argumentsSpec.args(args);
+        ExecArguments.add(getArgs(), args);
         return this;
     }
 
     @Override
     public ExecSpec setArgs(List<String> arguments) {
-        argumentsSpec.setArgs(arguments);
+        ExecArguments.set(getArgs(), arguments);
         return this;
     }
 
     @Override
     public ExecSpec setArgs(Iterable<?> arguments) {
-        argumentsSpec.setArgs(arguments);
+        ExecArguments.set(getArgs(), arguments);
         return this;
     }
 
     @Override
-    public List<String> getArgs() {
-        return argumentsSpec.getArgs();
+    public ListProperty<String> getArgs() {
+        return args;
     }
 
     @Override
-    public List<CommandLineArgumentProvider> getArgumentProviders() {
-        return argumentsSpec.getArgumentProviders();
+    public ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
+        return argumentProviders;
     }
 
     @Override
