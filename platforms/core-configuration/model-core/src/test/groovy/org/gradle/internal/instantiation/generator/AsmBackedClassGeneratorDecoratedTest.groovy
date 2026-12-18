@@ -21,6 +21,7 @@ import org.gradle.api.Action
 import org.gradle.api.NonExtensible
 import org.gradle.api.internal.IConventionAware
 import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.FileCollection
 import org.gradle.api.logging.LogLevel
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.plugins.ExtensionAware
@@ -36,6 +37,10 @@ import org.gradle.test.fixtures.ExpectDeprecation
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.ConfigureUtil
 import org.junit.Rule
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
 import spock.lang.Issue
 
 import java.lang.annotation.Annotation
@@ -717,6 +722,76 @@ class AsmBackedClassGeneratorDecoratedTest extends AbstractClassGeneratorSpec {
         bean.prop.get() == TestEnum.ABC
     }
 
+    def "implements the managed getter overloaded by a class compiled against the eager FileCollection getter"() {
+        given:
+        def type = defineSubclassWithEagerGetter(ManagedFilesWithForwardingSetterBean, "getFiles", FileCollection, null)
+
+        when:
+        def bean = create(type)
+        def managed = ManagedFilesWithForwardingSetterBean.getMethod("getFiles").invoke(bean)
+
+        then:
+        managed instanceof ConfigurableFileCollection
+        type.getDeclaredMethod("getFiles").invoke(bean).is(managed)
+    }
+
+    def "implements the managed getter overloaded by a class compiled against the eager String getter"() {
+        given:
+        def type = defineSubclassWithEagerGetter(ManagedPropWithForwardingSetterBean, "getProp", String, "eager")
+
+        when:
+        def bean = create(type)
+        invokeObjectSetter(bean, "value")
+
+        then:
+        ManagedPropWithForwardingSetterBean.getMethod("getProp").invoke(bean).get() == "value"
+        type.getDeclaredMethod("getProp").invoke(bean) == "eager"
+    }
+
+    /**
+     * Defines a subclass of {@code baseType} with a concrete {@code <getterName>()} returning {@code eagerReturnType}, as javac would have compiled it
+     * against the eager base type. The getter returns {@code constant}, or the managed getter's value when {@code constant} is null.
+     */
+    private static Class<?> defineSubclassWithEagerGetter(Class<?> baseType, String getterName, Class<?> eagerReturnType, String constant) {
+        String baseName = Type.getInternalName(baseType)
+        String name = baseName + "\$EagerSubclass"
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS)
+        writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, name, null, baseName, null)
+
+        MethodVisitor constructor = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        constructor.visitCode()
+        constructor.visitVarInsn(Opcodes.ALOAD, 0)
+        constructor.visitMethodInsn(Opcodes.INVOKESPECIAL, baseName, "<init>", "()V", false)
+        constructor.visitInsn(Opcodes.RETURN)
+        constructor.visitMaxs(0, 0)
+        constructor.visitEnd()
+
+        MethodVisitor getter = writer.visitMethod(Opcodes.ACC_PUBLIC, getterName, Type.getMethodDescriptor(Type.getType(eagerReturnType)), null, null)
+        getter.visitCode()
+        if (constant != null) {
+            getter.visitLdcInsn(constant)
+        } else {
+            getter.visitVarInsn(Opcodes.ALOAD, 0)
+            getter.visitMethodInsn(Opcodes.INVOKEVIRTUAL, baseName, getterName, Type.getMethodDescriptor(baseType.getMethod(getterName)), false)
+        }
+        getter.visitInsn(Opcodes.ARETURN)
+        getter.visitMaxs(0, 0)
+        getter.visitEnd()
+        writer.visitEnd()
+
+        return new ByteArrayClassLoader(baseType.classLoader).define(name.replace('/', '.'), writer.toByteArray())
+    }
+
+    private static class ByteArrayClassLoader extends ClassLoader {
+        ByteArrayClassLoader(ClassLoader parent) {
+            super(parent)
+        }
+
+        Class<?> define(String name, byte[] bytes) {
+            return defineClass(name, bytes, 0, bytes.length)
+        }
+    }
+
     private static void invokeObjectSetter(Object bean, Object value) {
         try {
             bean.getClass().getMethod("setProp", Object).invoke(bean, [value] as Object[])
@@ -1161,4 +1236,20 @@ abstract class LazyEnumPropertyWithSetterBean {
 
 abstract class LazyEnumPropertyWithoutSetterBean {
     abstract Property<TestEnum> getProp()
+}
+
+abstract class ManagedFilesWithForwardingSetterBean {
+    abstract ConfigurableFileCollection getFiles()
+
+    void setFiles(FileCollection files) {
+        getFiles().setFrom(files)
+    }
+}
+
+abstract class ManagedPropWithForwardingSetterBean {
+    abstract Property<String> getProp()
+
+    void setProp(String value) {
+        getProp().set(value)
+    }
 }

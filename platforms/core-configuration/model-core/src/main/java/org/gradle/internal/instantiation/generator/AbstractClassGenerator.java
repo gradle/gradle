@@ -811,6 +811,9 @@ abstract class AbstractClassGenerator implements ClassGenerator {
             } else if (!mainGetter.shouldImplement() && metadata.shouldImplement()) {
                 // Prefer a real method over synthetic
                 mainGetter = metadata;
+            } else if (isOverloadOfManagedGetter(metadata, mainGetter)) {
+                // Prefer the managed getter over an overload with an unrelated return type
+                mainGetter = metadata;
             } else if (mainGetter.getReturnType().equals(Boolean.TYPE) && !metadata.getReturnType().equals(Boolean.TYPE)) {
                 // Prefer non-boolean over boolean
                 mainGetter = metadata;
@@ -818,6 +821,25 @@ abstract class AbstractClassGenerator implements ClassGenerator {
                 // Prefer the most specialized type
                 mainGetter = metadata;
             }
+        }
+
+        /**
+         * A class compiled against an older Gradle version can override a getter whose return type is now managed,
+         * e.g. {@code FileCollection getFiles()} next to {@code abstract ConfigurableFileCollection getFiles()}.
+         * That overload is a different JVM method, so it does not implement the managed getter.
+         */
+        boolean isOverloadOfManagedGetter(MethodMetadata getter) {
+            return isOverloadOfManagedGetter(mainGetter, getter);
+        }
+
+        private static boolean isOverloadOfManagedGetter(MethodMetadata managedGetter, MethodMetadata getter) {
+            return managedGetter.isAbstract()
+                && managedGetter.shouldImplement()
+                && managedGetter.getReturnType().isAnnotationPresent(ManagedType.class)
+                && !getter.isAbstract()
+                && getter.shouldImplement()
+                && getter.getName().equals(managedGetter.getName())
+                && !managedGetter.getReturnType().isAssignableFrom(getter.getReturnType());
         }
 
         public void addSetter(Method method) {
@@ -1180,7 +1202,7 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         boolean claimPropertyImplementation(PropertyMetadata property) {
             // Skip properties with non-abstract getter implementations
             for (MethodMetadata getter : property.getters) {
-                if (getter.shouldImplement() && !getter.isAbstract()) {
+                if (getter.shouldImplement() && !getter.isAbstract() && !property.isOverloadOfManagedGetter(getter)) {
                     return false;
                 }
             }
@@ -1236,7 +1258,9 @@ abstract class AbstractClassGenerator implements ClassGenerator {
             for (PropertyMetadata property : mutableProperties) {
                 visitor.applyManagedStateToProperty(property);
                 for (MethodMetadata getter : property.getters) {
-                    visitor.applyManagedStateToGetter(property, getter.method);
+                    if (!property.isOverloadOfManagedGetter(getter)) {
+                        visitor.applyManagedStateToGetter(property, getter.method);
+                    }
                 }
                 for (Method setter : property.setters) {
                     visitor.applyManagedStateToSetter(property, setter);
@@ -1246,7 +1270,9 @@ abstract class AbstractClassGenerator implements ClassGenerator {
                 visitor.applyManagedStateToProperty(property);
                 boolean applyRole = isRoleType(property);
                 for (MethodMetadata getter : property.getters) {
-                    visitor.applyReadOnlyManagedStateToGetter(property, getter.method, applyRole);
+                    if (!property.isOverloadOfManagedGetter(getter)) {
+                        visitor.applyReadOnlyManagedStateToGetter(property, getter.method, applyRole);
+                    }
                 }
             }
             if (!hasFields) {
