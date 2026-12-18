@@ -39,6 +39,7 @@ import org.gradle.internal.operations.BuildOperationContext;
 import org.gradle.internal.operations.BuildOperationDescriptor;
 import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.operations.RunnableBuildOperation;
+import org.gradle.invocation.GradleCallbackRegistrationListener;
 import org.gradle.listener.ClosureBackedMethodInvocationDispatch;
 import org.gradle.util.Path;
 import org.jspecify.annotations.NullMarked;
@@ -60,6 +61,7 @@ public class DefaultTaskExecutionGraph implements TaskExecutionGraphInternal {
     private final ListenerBroadcast<TaskExecutionGraphExecutionListener> internalGraphListeners;
     private final ListenerBroadcast<org.gradle.api.execution.TaskExecutionListener> taskListeners;
     private final BuildScopeListenerRegistrationListener buildScopeListenerRegistrationListener;
+    private final GradleCallbackRegistrationListener callbackRegistrationListener;
     private final BuildOperationRunner buildOperationRunner;
     private final ListenerBuildOperationDecorator listenerBuildOperationDecorator;
     private @Nullable FinalizedExecutionPlan executionPlan;
@@ -73,7 +75,8 @@ public class DefaultTaskExecutionGraph implements TaskExecutionGraphInternal {
         ListenerBroadcast<TaskExecutionGraphListener> graphListeners,
         ListenerBroadcast<TaskExecutionGraphExecutionListener> internalGraphListeners,
         ListenerBroadcast<org.gradle.api.execution.TaskExecutionListener> taskListeners,
-        BuildScopeListenerRegistrationListener buildScopeListenerRegistrationListener
+        BuildScopeListenerRegistrationListener buildScopeListenerRegistrationListener,
+        GradleCallbackRegistrationListener callbackRegistrationListener
     ) {
         this.buildOperationRunner = buildOperationRunner;
         this.listenerBuildOperationDecorator = listenerBuildOperationDecorator;
@@ -82,6 +85,7 @@ public class DefaultTaskExecutionGraph implements TaskExecutionGraphInternal {
         this.internalGraphListeners = internalGraphListeners;
         this.taskListeners = taskListeners;
         this.buildScopeListenerRegistrationListener = buildScopeListenerRegistrationListener;
+        this.callbackRegistrationListener = callbackRegistrationListener;
     }
 
     @Override
@@ -110,9 +114,14 @@ public class DefaultTaskExecutionGraph implements TaskExecutionGraphInternal {
 
     @Override
     public void addTaskExecutionGraphListener(TaskExecutionGraphListener listener) {
+        notifyCallbackRegistration("TaskExecutionGraph.addTaskExecutionGraphListener");
         graphListeners.add(
             decorateListener("TaskExecutionGraph.addTaskExecutionGraphListener", listener)
         );
+    }
+
+    private void notifyCallbackRegistration(String registrationPoint) {
+        callbackRegistrationListener.onCallbackRegistration(registrationPoint);
     }
 
     private TaskExecutionGraphListener decorateListener(String registrationPoint, TaskExecutionGraphListener listener) {
@@ -130,6 +139,7 @@ public class DefaultTaskExecutionGraph implements TaskExecutionGraphInternal {
 
     @Override
     public void whenReady(final Closure closure) {
+        notifyCallbackRegistration("TaskExecutionGraph.whenReady");
         graphListeners.add(
             new ClosureBackedMethodInvocationDispatch(
                 "graphPopulated",
@@ -143,6 +153,7 @@ public class DefaultTaskExecutionGraph implements TaskExecutionGraphInternal {
 
     @Override
     public void whenReady(final Action<TaskExecutionGraph> action) {
+        notifyCallbackRegistration("TaskExecutionGraph.whenReady");
         graphListeners.add(
             decorateListener("TaskExecutionGraph.whenReady", action::execute)
         );

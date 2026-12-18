@@ -290,7 +290,8 @@ class CrossProjectConfigurationReportingGradle(
         CrossProjectConfigurationReportingGradleExtensionsContainer(
             delegate.extensions as ExtensionContainerInternal,
             referrerProject,
-            ipProblems
+            ipProblems,
+            delegate.serviceOf()
         )
 
     // region delegated members

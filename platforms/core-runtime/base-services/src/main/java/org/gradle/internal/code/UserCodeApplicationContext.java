@@ -103,6 +103,11 @@ public interface UserCodeApplicationContext {
         UserCodeSource getSource();
 
         /**
+         * The target that the user code was applied to.
+         */
+        Target getTarget();
+
+        /**
          * Executes code owned by this application. While the code is running, and while no other
          * nested calls to any reapply method are made, {@link #current()} will return this application
          * and any time spent executing the application will be tracked.

@@ -42,6 +42,7 @@ import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheInputFileChecke
 import org.gradle.internal.cc.impl.fingerprint.DefaultConfigurationCacheInputFileCheckerHost
 import org.gradle.internal.cc.impl.fingerprint.IsolatedProjectsClassLoaderScopesFingerprintController
 import org.gradle.internal.cc.impl.incremental.EncodedBuildServices
+import org.gradle.internal.cc.impl.incremental.SharedStateRecords
 import org.gradle.internal.cc.impl.incremental.SystemPropertyChanges
 import org.gradle.internal.cc.impl.incremental.IncrementalLocalComponentCache
 import org.gradle.internal.cc.impl.initialization.ConfigurationCacheInjectedClasspathInstrumentationStrategy
@@ -162,6 +163,7 @@ object BuildTreeModelControllerServices : ServiceRegistrationProvider {
             add(DefaultDeferredRootBuildGradle::class.java)
             add(EncodedBuildServices::class.java)
             add(SystemPropertyChanges::class.java)
+            add(SharedStateRecords::class.java)
             add(
                 ConfigurationCacheInputFileChecker.Host::class.java,
                 DefaultConfigurationCacheInputFileCheckerHost::class.java

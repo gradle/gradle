@@ -292,6 +292,7 @@ public abstract class DefaultGradle extends AbstractPluginAware implements Gradl
 
     @Override
     public void allprojects(final Action<? super Project> action) {
+        notifyCallbackRegistration("Gradle.allprojects");
         rootProject("Gradle.allprojects", project -> project.allprojects(action));
     }
 
@@ -407,11 +408,13 @@ public abstract class DefaultGradle extends AbstractPluginAware implements Gradl
 
     @Override
     public void projectsEvaluated(@SuppressWarnings("rawtypes") Closure closure) {
+        notifyCallbackRegistration("Gradle.projectsEvaluated");
         registerBuildListener("Gradle.projectsEvaluated", "projectsEvaluated", "projectsEvaluated(Closure)", closure);
     }
 
     @Override
     public void projectsEvaluated(Action<? super Gradle> action) {
+        notifyCallbackRegistration("Gradle.projectsEvaluated");
         registerBuildListener("Gradle.projectsEvaluated", "projectsEvaluated", "projectsEvaluated(Action)", action);
     }
 
@@ -442,11 +445,13 @@ public abstract class DefaultGradle extends AbstractPluginAware implements Gradl
 
     private void registerProjectEvaluationListener(String registrationPoint, String methodName, String signature, Action<? super Project> action) {
         assertProjectMutatingMethodAllowed(signature);
+        notifyCallbackRegistration(registrationPoint);
         projectEvaluationListenerBroadcast.add(methodName, decorate(registrationPoint, action));
     }
 
     private void registerProjectEvaluationListener(String registrationPoint, String methodName, String signature, Closure<?> closure) {
         assertProjectMutatingMethodAllowed(signature);
+        notifyCallbackRegistration(registrationPoint);
         projectEvaluationListenerBroadcast.add(new ClosureBackedMethodInvocationDispatch(methodName, decorate(registrationPoint, closure)));
     }
 
@@ -466,6 +471,9 @@ public abstract class DefaultGradle extends AbstractPluginAware implements Gradl
 
     private void addListener(String registrationPoint, Object listener) {
         notifyListenerRegistration(registrationPoint, listener);
+        if (listener instanceof ProjectEvaluationListener && !(listener instanceof InternalListener)) {
+            notifyCallbackRegistration(registrationPoint);
+        }
         getListenerManager().addListener(decorateUnknownListener(registrationPoint, listener));
     }
 
@@ -476,6 +484,10 @@ public abstract class DefaultGradle extends AbstractPluginAware implements Gradl
             return;
         }
         getBuildScopeListenerRegistrationListener().onBuildScopeListenerRegistration(listener, registrationPoint, this);
+    }
+
+    private void notifyCallbackRegistration(String registrationPoint) {
+        getListenerManager().getBroadcaster(GradleCallbackRegistrationListener.class).onCallbackRegistration(registrationPoint);
     }
 
     private BuildScopeListenerRegistrationListener getBuildScopeListenerRegistrationListener() {

@@ -219,6 +219,7 @@ import org.gradle.internal.service.ServiceRegistrationProvider;
 import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.vfs.FileSystemAccess;
 import org.gradle.invocation.DefaultGradle;
+import org.gradle.invocation.GradleCallbackRegistrationListener;
 import org.gradle.process.internal.DefaultExecOperations;
 import org.gradle.process.internal.ExecFactory;
 import org.gradle.tooling.provider.model.internal.BuildScopeToolingModelBuilderRegistryAction;
@@ -714,13 +715,23 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
             listenerManager,
             isolatableFactory,
             sharedResourceLeaseRegistry,
-            featureFlags.isEnabled(FeaturePreviews.Feature.INTERNAL_BUILD_SERVICE_USAGE)
-                ? new BuildServiceProviderNagger(services.get(WorkExecutionTracker.class))
-                : BuildServiceProvider.Listener.EMPTY,
+            buildServiceProviderListener(featureFlags, services, listenerManager),
             ipProblems,
             buildModelParameters,
             buildOperationRunner
         );
+    }
+
+    private static BuildServiceProvider.Listener buildServiceProviderListener(FeatureFlags featureFlags, ServiceRegistry services, ListenerManager listenerManager) {
+        BuildServiceProvider.Listener broadcast = listenerManager.getBroadcaster(BuildServiceProvider.Listener.class);
+        if (!featureFlags.isEnabled(FeaturePreviews.Feature.INTERNAL_BUILD_SERVICE_USAGE)) {
+            return broadcast;
+        }
+        BuildServiceProvider.Listener nagger = new BuildServiceProviderNagger(services.get(WorkExecutionTracker.class));
+        return provider -> {
+            nagger.beforeGet(provider);
+            broadcast.beforeGet(provider);
+        };
     }
 
     @Provides
@@ -800,7 +811,8 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
             listenerManager.createAnonymousBroadcaster(TaskExecutionGraphListener.class),
             listenerManager.createAnonymousBroadcaster(TaskExecutionGraphExecutionListener.class),
             listenerManager.createAnonymousBroadcaster(org.gradle.api.execution.TaskExecutionListener.class),
-            listenerManager.getBroadcaster(BuildScopeListenerRegistrationListener.class)
+            listenerManager.getBroadcaster(BuildScopeListenerRegistrationListener.class),
+            listenerManager.getBroadcaster(GradleCallbackRegistrationListener.class)
         );
     }
 

@@ -21,6 +21,7 @@ import org.gradle.api.Task
 import org.gradle.api.execution.TaskExecutionGraphListener
 import org.gradle.api.execution.TaskExecutionListener
 import org.gradle.api.internal.BuildScopeListenerRegistrationListener
+import org.gradle.invocation.GradleCallbackRegistrationListener
 import org.gradle.api.internal.GradleInternal
 import org.gradle.configuration.internal.TestListenerBuildOperationDecorator
 import org.gradle.execution.plan.AbstractExecutionPlanSpec
@@ -42,6 +43,7 @@ class DefaultTaskExecutionGraphSpec extends AbstractExecutionPlanSpec {
     def internalGraphListeners = listenerManager.createAnonymousBroadcaster(TaskExecutionGraphExecutionListener.class)
     def taskExecutionListeners = listenerManager.createAnonymousBroadcaster(TaskExecutionListener.class)
     def listenerRegistrationListener = listenerManager.getBroadcaster(BuildScopeListenerRegistrationListener.class)
+    def callbackRegistrationListener = listenerManager.getBroadcaster(GradleCallbackRegistrationListener.class)
     def buildOperationRunner = new TestBuildOperationRunner()
     def listenerBuildOperationDecorator = new TestListenerBuildOperationDecorator()
     def taskGraph = new DefaultTaskExecutionGraph(
@@ -52,6 +54,7 @@ class DefaultTaskExecutionGraphSpec extends AbstractExecutionPlanSpec {
         internalGraphListeners,
         taskExecutionListeners,
         listenerRegistrationListener,
+        callbackRegistrationListener,
     )
 
     def "is empty when no tasks have been added"() {
@@ -165,7 +168,8 @@ class DefaultTaskExecutionGraphSpec extends AbstractExecutionPlanSpec {
             graphListeners,
             internalGraphListeners,
             taskExecutionListeners,
-            listenerRegistrationListener
+            listenerRegistrationListener,
+            callbackRegistrationListener
         )
         TaskExecutionGraphListener listener = Mock(TaskExecutionGraphListener)
 
@@ -192,7 +196,8 @@ class DefaultTaskExecutionGraphSpec extends AbstractExecutionPlanSpec {
             graphListeners,
             internalGraphListeners,
             taskExecutionListeners,
-            listenerRegistrationListener
+            listenerRegistrationListener,
+            callbackRegistrationListener
         )
         def closure = Mock(Closure)
         def action = Mock(Action)
@@ -242,7 +247,8 @@ class DefaultTaskExecutionGraphSpec extends AbstractExecutionPlanSpec {
             graphListeners,
             internalGraphListeners,
             taskExecutionListeners,
-            listenerRegistrationListener
+            listenerRegistrationListener,
+            callbackRegistrationListener
         )
         taskGraph.whenReady(Mock(Action))
 

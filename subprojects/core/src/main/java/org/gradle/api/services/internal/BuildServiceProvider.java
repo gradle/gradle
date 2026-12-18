@@ -28,6 +28,9 @@ import org.gradle.internal.build.BuildIdentity;
 import org.gradle.internal.Cast;
 import org.gradle.internal.DisplayName;
 import org.gradle.internal.service.ServiceLookup;
+import org.gradle.internal.service.scopes.EventScope;
+import org.gradle.internal.service.scopes.Scope;
+import org.gradle.internal.service.scopes.StatefulListener;
 import org.gradle.internal.state.Managed;
 import org.jspecify.annotations.NonNull;
 
@@ -50,6 +53,8 @@ public abstract class BuildServiceProvider<T extends BuildService<P>, P extends 
         throw new UnsupportedOperationException("Unexpected provider for a build service: " + service);
     }
 
+    @EventScope(Scope.Build.class)
+    @StatefulListener
     public interface Listener {
         Listener EMPTY = provider -> {
         };

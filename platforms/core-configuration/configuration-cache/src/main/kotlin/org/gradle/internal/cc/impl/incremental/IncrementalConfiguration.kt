@@ -67,6 +67,7 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Updates a stored work graph by configuring a single project, see [tryPartialUpdate].
  */
+@Suppress("LargeClass")
 internal
 class IncrementalConfiguration(
     private val buildStateRegistry: BuildStateRegistry,
@@ -152,7 +153,10 @@ class IncrementalConfiguration(
             observedProjects.buildTargets().sorted(),
             records.systemPropertyChanges.all(),
             RequestedTasks.abbreviationsOf(rootGradle.startParameter, entryTaskPathsOf(index), rootGradle.defaultProjectState.identityPath),
-            records.tasksImplyingSubprojects()
+            records.tasksImplyingSubprojects(),
+            projectSharedState = sharedState.projects().filterKeys { rootBuild.projects.findProject(Path.path(it)) != null },
+            buildSharedState = sharedState.build(),
+            graphObservers = sharedState.graphObservers().filter { rootBuild.projects.findProject(Path.path(it)) != null }
         ).let { entry ->
             if (taskArguments.isSeveral()) entry.copy(entryOrdinals = taskArguments.entryOrdinalsOf(index), taskKinds = taskArguments.taskKindsOfPlan()) else entry
         }
@@ -225,6 +229,9 @@ class IncrementalConfiguration(
         val editedProjects = invalidProjects.all.values.mapTo(sortedSetOf(compareBy<Path> { it.asString() })) { it.projectPath }
         // A cheap first check; the projects that spreading adds are checked again
         checkStoredWork(storedEntry, editedProjects, requestedTasks)?.let {
+            return notPossible(it)
+        }
+        sharedStateChecks.checkStored(storedEntry, editedProjects)?.let {
             return notPossible(it)
         }
         val invalidShareLimit = invalidShareLimitOf(storedEntry)
@@ -357,6 +364,9 @@ class IncrementalConfiguration(
         checkStoredWork(storedEntry, invalidProjects, requestedTasks)?.let {
             return notPossible(it)
         }
+        sharedStateChecks.checkStored(storedEntry, invalidProjects)?.let {
+            return notPossible(it)
+        }
         val storedWork = (WorkGraphPatch.analyze(storedEntry.index, invalidProjects.mapTo(LinkedHashSet()) { it.asString() }) as Analysis.Possible).work
         checkConfiguredProjects(unconfigured)?.let {
             return notPossible(it)
@@ -417,6 +427,13 @@ class IncrementalConfiguration(
             }
         }
         records.checkBuildScopedRecord(storedEntry.buildScopedRecord)?.let {
+            return notPossible(it)
+        }
+        sharedStateChecks.checkNow(invalidProjects)?.let {
+            return notPossible(it)
+        }
+        val graphObservers = sharedStateChecks.graphObserversOutside(storedEntry, invalidProjects)
+        sharedStateChecks.checkGraphObservers(storedEntry, invalidProjects, work.placeholderPaths, graphObservers)?.let {
             return notPossible(it)
         }
         records.checkSystemPropertyChanges(storedEntry)?.let {
@@ -486,6 +503,10 @@ class IncrementalConfiguration(
                 throw e
             }
             timings.mark("patch")
+            graphObservers.firstOrNull { GraphObservers.tasksOf(patched, it) != GraphObservers.tasksOf(storedEntry.index, it) }?.let {
+                layout.fileFor(StateType.Entry).delete()
+                error("Incremental configuration changed the tasks of project '$it', which observes the task graph, after it checked them. Disable incremental configuration to work around this.")
+            }
             // The file of the ordinal nodes is only listed when the patched graph uses one of them
             writtenOrdinalNodes.map { it.ownerFile }.distinct().filter { it !in patched.ownerFiles }.forEach {
                 workFile.relatedStateFile(Path.path(it)).delete()
@@ -505,7 +526,10 @@ class IncrementalConfiguration(
                 buildObservedProjects = (storedEntry.buildObservedProjects + observedProjects.buildTargets()).sorted().distinct(),
                 systemPropertyChanges = (storedEntry.systemPropertyChanges.filterKeys { Path.path(it) !in records.configuredProjects() } + records.systemPropertyChanges.all()).toSortedMap(),
                 entryOrdinals = ordinalsUpdate?.entryOrdinals?.filterKeys { it in patchedEntryTasks }.orEmpty(),
-                taskKinds = ordinalsUpdate?.taskKinds ?: TaskKinds.NONE
+                taskKinds = ordinalsUpdate?.taskKinds ?: TaskKinds.NONE,
+                projectSharedState = (storedEntry.projectSharedState - invalidPaths + sharedState.projects().filterKeys { it in invalidPaths }).toSortedMap(),
+                buildSharedState = (storedEntry.buildSharedState + sharedState.build()).distinct().sorted(),
+                graphObservers = (storedEntry.graphObservers - invalidPaths + sharedState.graphObservers().filter { it in invalidPaths }).sorted()
             )
             timings.mark("new entry")
             write(entry, nextEntryFile)
@@ -524,6 +548,11 @@ class IncrementalConfiguration(
             unconfigured.unexpectedlyConfiguredProjects().firstOrNull()?.let {
                 layout.fileFor(StateType.Entry).delete()
                 error("Incremental configuration configured project '$it' after it checked the configured projects. Disable incremental configuration to work around this.")
+            }
+            // Such as a task graph listener of an updated project that gets a shared build service
+            sharedStateChecks.checkNow(invalidProjects)?.let {
+                layout.fileFor(StateType.Entry).delete()
+                error("Incremental configuration found shared state after it checked for it: $it. Disable incremental configuration to work around this.")
             }
             commit to cleanUp
         }
@@ -578,6 +607,14 @@ class IncrementalConfiguration(
 
     private
     val records by lazy { BuildRecords(rootBuild) }
+
+    private
+    val sharedState
+        get() = rootGradle.serviceOf<SharedStateRecords>()
+
+    private
+    val sharedStateChecks
+        get() = SharedStateChecks(sharedState, isDebugOptionEnabled(IGNORE_SHARED_STATE_OPTION))
 
     private
     val timings = Timings()
@@ -733,6 +770,9 @@ class IncrementalConfiguration(
             index.entryNodeIds.forEach { out.println("entry\t$it") }
             entry.entryOrdinals.forEach { (taskPath, ordinal) -> out.println("entryOrdinal\t$taskPath\t$ordinal") }
             entry.observations.forEach { (consumer, targets) -> targets.forEach { out.println("observes\t$consumer\t$it") } }
+            entry.projectSharedState.forEach { (project, reason) -> out.println("sharedState\t$project\t$reason") }
+            entry.buildSharedState.forEach { out.println("sharedState\t-\t$it") }
+            entry.graphObservers.forEach { out.println("graphObserver\t$it") }
         }
     }
 
@@ -764,6 +804,9 @@ class IncrementalConfiguration(
 
         /** Prototype aid for tests: fails a partial update after it wrote all its files, before it commits them. */
         const val FAIL_BEFORE_COMMIT_OPTION = "org.gradle.internal.isolated-projects.incremental-configuration.fail-before-commit"
+
+        /** Prototype aid for measurements: shared state used by projects or by the build does not make a partial update fall back. */
+        const val IGNORE_SHARED_STATE_OPTION = "org.gradle.internal.isolated-projects.incremental-configuration.ignore-shared-state"
 
         /** Above this share of the projects with stored work, a partial update falls back. 1.0 switches the limit off. */
         const val MAX_INVALID_SHARE_OPTION = "org.gradle.internal.isolated-projects.incremental-configuration.max-invalid-share"

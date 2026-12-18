@@ -41,6 +41,7 @@ import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheFingerprintCont
 import org.gradle.internal.cc.impl.fingerprint.ConfigurationCacheFingerprintStartParameters
 import org.gradle.internal.cc.impl.fingerprint.readFingerprintFrom
 import org.gradle.internal.cc.impl.incremental.IncrementalConfiguration
+import org.gradle.internal.cc.impl.incremental.SharedStateRecords
 import org.gradle.internal.cc.impl.incremental.IndexedWorkGraph
 import org.gradle.internal.cc.impl.incremental.ObservedProjects
 import org.gradle.internal.cc.impl.incremental.incrementalEntryFile
@@ -109,6 +110,7 @@ class DefaultConfigurationCache internal constructor(
     private val deferredRootBuildGradle: DeferredRootBuildGradle,
     private val gradlePropertiesController: GradlePropertiesController,
     private val entryCollector: ConfigurationCacheEntryCollector,
+    sharedStateRecords: SharedStateRecords,
     listenerManager: ListenerManager
 ) : BuildTreeConfigurationCache, Stoppable {
 
@@ -118,6 +120,7 @@ class DefaultConfigurationCache internal constructor(
     init {
         if (startParameter.isIncrementalConfiguration) {
             listenerManager.addListener(observedProjects)
+            listenerManager.addListener(sharedStateRecords)
         }
     }
 

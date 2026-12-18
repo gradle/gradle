@@ -632,6 +632,10 @@ class ConfigurationCacheFingerprintWriter(
         }
     }
 
+    /** The identity path of the project whose inputs the current thread collects. */
+    fun currentProject(): Path? =
+        projectForThread.get()?.projectIdentityPath
+
     fun projectObserved(consumingProjectPath: Path?, targetProjectPath: Path) {
         if (consumingProjectPath != null) {
             onProjectDependency(consumingProjectPath, targetProjectPath)
@@ -1222,7 +1226,6 @@ class ConfigurationCacheFingerprintWriter(
         private val writeBuildScoped: (ConfigurationCacheFingerprint, PropertyTrace?) -> Unit
     ) : Sink(projectHost) {
 
-        private
         val projectIdentityPath = project.buildTreePath
 
         init {

@@ -23,13 +23,15 @@ import org.gradle.api.internal.project.ProjectIdentity
 import org.gradle.api.plugins.ExtensionsSchema
 import org.gradle.api.plugins.ExtraPropertiesExtension
 import org.gradle.api.reflect.TypeOf
+import org.gradle.internal.cc.impl.incremental.SharedStateRecords
 import org.gradle.internal.configuration.problems.IsolatedProjectsProblemsReporter
 import org.gradle.internal.extensibility.DefaultExtensionsSchema
 
 internal class CrossProjectConfigurationReportingGradleExtensionsContainer(
     private val delegate: ExtensionContainerInternal,
     private val referrer: ProjectIdentity,
-    private val ipProblems: IsolatedProjectsProblemsReporter
+    private val ipProblems: IsolatedProjectsProblemsReporter,
+    private val sharedStateRecords: SharedStateRecords
 ) : ExtensionContainerInternal {
 
     private fun onMutableStateAccess() {
@@ -43,7 +45,11 @@ internal class CrossProjectConfigurationReportingGradleExtensionsContainer(
         }
     }
 
-    override fun getAsMap(): Map<String, Any> = ImmutableMap.copyOf(delegate.getAsMap())
+    override fun getAsMap(): Map<String, Any> {
+        // Not a problem under Isolated Projects, but the values can carry state from one project to another
+        sharedStateRecords.projectUses(referrer.buildTreePath, "gradle.extensions.asMap")
+        return ImmutableMap.copyOf(delegate.getAsMap())
+    }
 
     override fun getExtensionsSchema(): ExtensionsSchema = DefaultExtensionsSchema.create(delegate.extensionsSchema)
 

@@ -147,6 +147,8 @@ class ConfigurationCacheFingerprintController internal constructor(
         open fun projectObserved(consumingProjectPath: Path?, targetProjectPath: Path): Unit =
             illegalStateFor("projectObserved")
 
+        open fun currentProject(): Path? = null
+
         abstract fun dispose(): WritingState
 
         private
@@ -206,6 +208,9 @@ class ConfigurationCacheFingerprintController internal constructor(
         override fun <T> runCollectingFingerprintForProject(project: ProjectIdentity, keepAlive: Boolean, action: () -> T): T {
             return fingerprintWriter.runCollectingFingerprintForProject(project, keepAlive, action)
         }
+
+        override fun currentProject(): Path? =
+            fingerprintWriter.currentProject()
 
         override fun pause(): WritingState {
             removeListener(fingerprintWriter)
@@ -353,6 +358,10 @@ class ConfigurationCacheFingerprintController internal constructor(
             action
         )
     }
+
+    /** The identity path of the project whose configuration the current thread runs, while the fingerprint is written. */
+    fun currentProject(): Path? =
+        writingState.currentProject()
 
     override fun stop() {
         writingState = writingState.dispose()

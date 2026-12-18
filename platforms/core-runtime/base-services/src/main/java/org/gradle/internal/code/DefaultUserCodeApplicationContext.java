@@ -114,7 +114,7 @@ public class DefaultUserCodeApplicationContext implements UserCodeApplicationCon
         }
 
         UserCodeApplicationId id = new UserCodeApplicationId(recording.nextId());
-        DefaultApplication newApplication = new DefaultApplication(id, source);
+        DefaultApplication newApplication = new DefaultApplication(id, source, target);
         recording.registerApplication(target, newApplication);
         newApplication.reapplyAction(action, id, CodeType.GENERAL);
     }
@@ -181,14 +181,21 @@ public class DefaultUserCodeApplicationContext implements UserCodeApplicationCon
 
         private final UserCodeApplicationId id;
         private final UserCodeSource source;
+        private final Target target;
 
         private final AtomicLong generalDurationNs = new AtomicLong(0);
         private final AtomicLong callbackDurationNs = new AtomicLong(0);
         private final AtomicLong listenerDurationNs = new AtomicLong(0);
 
-        public DefaultApplication(UserCodeApplicationId id, UserCodeSource source) {
+        public DefaultApplication(UserCodeApplicationId id, UserCodeSource source, Target target) {
             this.id = id;
             this.source = source;
+            this.target = target;
+        }
+
+        @Override
+        public Target getTarget() {
+            return target;
         }
 
         @Override

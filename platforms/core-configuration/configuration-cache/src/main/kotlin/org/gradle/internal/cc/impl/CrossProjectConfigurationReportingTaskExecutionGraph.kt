@@ -29,6 +29,7 @@ import org.gradle.api.internal.project.ProjectStateLookup
 import org.gradle.execution.plan.FinalizedExecutionPlan
 import org.gradle.execution.taskgraph.TaskExecutionGraphExecutionListener
 import org.gradle.execution.taskgraph.TaskExecutionGraphInternal
+import org.gradle.internal.cc.impl.incremental.SharedStateRecords
 import org.gradle.internal.configuration.problems.IsolatedProjectsProblemsReporter
 import org.gradle.util.Path
 import java.util.Objects
@@ -42,6 +43,7 @@ class CrossProjectConfigurationReportingTaskExecutionGraph(
     private val crossProjectModelAccess: CrossProjectModelAccess,
     private val coupledProjectsListener: CoupledProjectsListener,
     private val projectStateLookup: ProjectStateLookup,
+    private val sharedStateRecords: SharedStateRecords,
 ) : TaskExecutionGraphInternal {
 
     private
@@ -52,6 +54,7 @@ class CrossProjectConfigurationReportingTaskExecutionGraph(
     }
 
     override fun addTaskExecutionGraphListener(listener: TaskExecutionGraphListener) {
+        sharedStateRecords.graphObserver(referrerProject.buildTreePath)
         delegate.addTaskExecutionGraphListener(listener.wrap())
     }
 
@@ -72,10 +75,12 @@ class CrossProjectConfigurationReportingTaskExecutionGraph(
     }
 
     override fun whenReady(closure: Closure<*>) {
+        sharedStateRecords.graphObserver(referrerProject.buildTreePath)
         delegate.whenReady(CrossProjectModelAccessTrackingClosure(closure, referrerProject, crossProjectModelAccess))
     }
 
     override fun whenReady(action: Action<TaskExecutionGraph>) {
+        sharedStateRecords.graphObserver(referrerProject.buildTreePath)
         delegate.whenReady(action.wrap())
     }
 

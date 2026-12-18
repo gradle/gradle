@@ -105,7 +105,13 @@ data class IncrementalEntry(
      */
     val entryOrdinals: Map<String, Int> = emptyMap(),
     /** The scheduled tasks that destroy or produce outputs, see [OrdinalNodes]. Empty for a single argument. */
-    val taskKinds: TaskKinds = TaskKinds.NONE
+    val taskKinds: TaskKinds = TaskKinds.NONE,
+    /** Why each project that used state shared with other projects did so, by project identity path, see [SharedStateRecords]. */
+    val projectSharedState: Map<String, String> = emptyMap(),
+    /** Why the build used shared state that belongs to no project. */
+    val buildSharedState: List<String> = emptyList(),
+    /** The projects that registered a task graph listener. */
+    val graphObservers: List<String> = emptyList()
 )
 
 
@@ -170,6 +176,9 @@ fun Encoder.writeIncrementalEntry(entry: IncrementalEntry) {
     }
     writeStringList(entry.taskKinds.producers.sorted())
     writeStringList(entry.taskKinds.destroyers.sorted())
+    writeStringMap(entry.projectSharedState)
+    writeStringList(entry.buildSharedState)
+    writeStringList(entry.graphObservers)
 }
 
 
@@ -198,7 +207,10 @@ fun Decoder.readIncrementalEntry(): IncrementalEntry {
         readStringMap(),
         readStringList(),
         LinkedHashMap<String, Int>().apply { repeat(readSmallInt()) { put(readString(), readSmallInt()) } },
-        TaskKinds(readStringList().toSet(), readStringList().toSet())
+        TaskKinds(readStringList().toSet(), readStringList().toSet()),
+        readStringMap(),
+        readStringList(),
+        readStringList()
     )
 }
 

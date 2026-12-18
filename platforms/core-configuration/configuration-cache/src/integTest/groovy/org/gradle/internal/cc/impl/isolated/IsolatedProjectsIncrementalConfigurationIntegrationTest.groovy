@@ -21,7 +21,6 @@ import org.gradle.integtests.fixtures.daemon.DaemonLogsAnalyzer
 import org.gradle.integtests.fixtures.daemon.DaemonsFixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import spock.lang.PendingFeature
 
 import static org.hamcrest.CoreMatchers.containsString
 
@@ -2585,6 +2584,718 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         "neither has a kind"          | "tasks.register('clean') { doLast { println('clean') } }"                                                                              | "tasks.register('build') { doLast { println('build') } }"
     }
 
+    def "a settings callback with captured state gives each project the value of a full run"() {
+        settingsFile """
+            def seen = []
+            gradle.beforeProject { p ->
+                seen << p.path
+                p.ext.index = seen.size()
+            }
+        """
+        ["a", "b", "c"].each { name ->
+            buildFile "$name/build.gradle", """
+                def index = ext.index
+                tasks.register('t') { doLast { println('OUT $name ' + index) } }
+            """
+        }
+        def sequential = "-Dorg.gradle.internal.isolated-projects.parallel=false"
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, "t")
+        file("c/build.gradle") << "\n// edited\n"
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, "t")
+        notPossible("a callback that is not isolated runs for every project (gradle.beforeProject)")
+        def updated = outLines()
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, RECREATE, "t")
+
+        then:
+        updated == outLines()
+    }
+
+    def "a task that records in whenReady whether its project has a task in the graph sees the graph of a full run (#change)"() {
+        buildFile "a/build.gradle", """
+            tasks.register('t') {
+                dependsOn(':b:t')
+                $before
+                doLast { println('running :a:t') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            def holder = [hasExtra: null]
+            gradle.taskGraph.whenReady { graph -> holder.hasExtra = graph.hasTask(':b:extra') }
+            tasks.register('extra') { doLast { println('running :b:extra') } }
+            tasks.register('t') { doLast { println('OUT b sees extra in the graph: ' + holder.hasExtra) } }
+        """
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, ":a:t")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace(before, after)
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, ":a:t")
+        notPossible(reason)
+        def updated = outLines()
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, RECREATE, ":a:t")
+
+        then:
+        updated == outLines()
+
+        where:
+        change                         | before                    | after                   | reason
+        "the dependency is removed"    | "dependsOn(':b:extra')"   | "// no extra"           | "the tasks of project ':b' in the task graph change, and the project observes the task graph"
+        "the dependency is added"      | "// no extra"             | "dependsOn(':b:extra')" | "task ':b:extra' of a reused project would be scheduled, but it is not in the stored work graph"
+    }
+
+    def "a value that one project puts into an object from gradle.extensions.asMap reaches another project as in a full run"() {
+        settingsFile """
+            gradle.extensions.add('shared', [:])
+        """
+        buildFile "a/build.gradle", """
+            gradle.extensions.asMap['shared']['value'] = 'one'
+            tasks.register('t') { doLast { println('running :a:t') } }
+        """
+        buildFile "b/build.gradle", """
+            def value = gradle.extensions.asMap['shared']['value']
+            tasks.register('t') { doLast { println('OUT b ' + value) } }
+        """
+        def sequential = "-Dorg.gradle.internal.isolated-projects.parallel=false"
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, "t")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'one'", "'two'")
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, "t")
+        notPossible("project ':a' uses state shared with other projects (gradle.extensions.asMap)")
+        def updated = outLines()
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, sequential, RECREATE, "t")
+
+        then:
+        updated == outLines()
+    }
+
+    def "falls back when an edited project gets a shared build service at configuration time, and updates a project that does not"() {
+        holderService()
+        buildFile "a/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            holder.get().values['v'] = 'one'
+            tasks.register('t') { doLast { println('OUT a') } }
+        """
+        buildFile "b/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            def value = holder.get().values['v']
+            tasks.register('t') { doLast { println('OUT b ' + value) } }
+        """
+        buildFile "c/build.gradle", """
+            tasks.register('t') { doLast { println('OUT c 1') } }
+        """
+        def sequential = "-Dorg.gradle.internal.isolated-projects.parallel=false"
+
+        when:
+        runIncremental(sequential, "t")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'one'", "'two'")
+        runIncremental(sequential, "t")
+
+        then:
+        notPossible("project ':a' uses state shared with other projects (build service 'holder')")
+        outLines() == ["OUT a", "OUT b two", "OUT c 1"]
+
+        when:
+        runIncremental(sequential, "t")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        outLines() == ["OUT a", "OUT b two", "OUT c 1"]
+
+        when: "a project that uses no shared state is edited after the fallback"
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("OUT c 1", "OUT c 2")
+        runIncremental(sequential, "t")
+
+        then:
+        partiallyUpdated(":c")
+        outLines() == ["OUT a", "OUT b two", "OUT c 2"]
+        assertSameTasksAsRecreated(sequential, "t")
+
+        when: "the project that reads the service is edited after the partial update"
+        file("b/build.gradle") << "\n// edited\n"
+        runIncremental(sequential, "t")
+
+        then:
+        notPossible("project ':b' uses state shared with other projects (build service 'holder')")
+        outLines() == ["OUT a", "OUT b two", "OUT c 2"]
+    }
+
+    def "the entry that a fallback for shared state writes has the records, and a partial update keeps them"() {
+        holderService()
+        buildFile "a/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            holder.get().values['a'] = '1'
+            tasks.register('t') { doLast { println('OUT a') } }
+        """
+        buildFile "b/build.gradle", """
+            def ignored = gradle.extensions.asMap
+            gradle.taskGraph.whenReady { }
+            tasks.register('t') { doLast { println('OUT b') } }
+        """
+        buildFile "c/build.gradle", """
+            tasks.register('t') { doLast { println('OUT c 1') } }
+        """
+        def sharedStateLines = [
+            "graphObserver\t:b",
+            "sharedState\t:a\tbuild service 'holder'",
+            "sharedState\t:b\tgradle.extensions.asMap",
+        ]
+
+        when:
+        runIncremental("t")
+
+        then:
+        sharedStateDump() == sharedStateLines
+
+        when:
+        file("a/build.gradle") << "\n// edited\n"
+        runIncremental("t")
+
+        then:
+        notPossible("project ':a' uses state shared with other projects (build service 'holder')")
+        sharedStateDump() == sharedStateLines
+
+        when:
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("OUT c 1", "OUT c 2")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":c")
+        sharedStateDump() == sharedStateLines
+        outLines() == ["OUT a", "OUT b", "OUT c 2"]
+    }
+
+    def "a shared build service that projects use only at execution time or as a build event listener allows partial updates"() {
+        holderService()
+        groovyFile "buildSrc/src/main/groovy/Listening.groovy", """
+            import org.gradle.api.services.*
+            import org.gradle.tooling.events.*
+            abstract class Listening implements BuildService<BuildServiceParameters.None>, OperationCompletionListener {
+                void onFinish(FinishEvent e) { println('HEARD ' + e.descriptor.name) }
+            }
+        """
+        buildFile "a/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            tasks.register('t') {
+                usesService(holder)
+                doLast { holder.get().values['a'] = 'ran'; println('OUT a 1') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            interface Registry { @javax.inject.Inject org.gradle.build.event.BuildEventsListenerRegistry getRegistry() }
+            def listening = gradle.sharedServices.registerIfAbsent('listening', Listening) {}
+            objects.newInstance(Registry).registry.onTaskCompletion(listening)
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            tasks.register('t') {
+                usesService(holder)
+                dependsOn(':a:t')
+                doLast { println('OUT b ' + holder.get().values['a']) }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        outLines() == ["OUT a 1", "OUT b ran"]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("OUT a 1", "OUT a 2")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        outLines() == ["OUT a 2", "OUT b ran"]
+        outputContains("HEARD :a:t")
+
+        when:
+        file("b/build.gradle") << "\n// edited\n"
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":b")
+        outLines() == ["OUT a 2", "OUT b ran"]
+        assertSameTasksAsRecreated("t")
+    }
+
+    def "falls back late when the edited project starts to use a shared build service, and updates partially again after it stops"() {
+        holderService()
+        buildFile "a/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            // no use
+            tasks.register('t') { doLast { println('OUT a') } }
+        """
+        buildFile "b/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            def value = holder.get().values['v']
+            tasks.register('t') { doLast { println('OUT b ' + value) } }
+        """
+        def sequential = "-Dorg.gradle.internal.isolated-projects.parallel=false"
+
+        when:
+        runIncremental(sequential, "t")
+
+        then:
+        outLines() == ["OUT a", "OUT b null"]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("// no use", "holder.get().values['v'] = 'one'")
+        runIncremental(sequential, "t")
+        def updated = outLines()
+
+        then:
+        notPossible("project ':a' now uses state shared with other projects (build service 'holder')")
+        updated == ["OUT a", "OUT b one"]
+        assertSameTasksAsRecreated(sequential, "t")
+        outLines() == updated
+
+        when: "the use is removed"
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("holder.get().values['v'] = 'one'", "// no use")
+        runIncremental(sequential, "t")
+
+        then:
+        notPossible("project ':a' uses state shared with other projects (build service 'holder')")
+        outLines() == ["OUT a", "OUT b null"]
+
+        when:
+        file("a/build.gradle") << "\n// edited\n"
+        runIncremental(sequential, "t")
+
+        then:
+        partiallyUpdated(":a")
+        outLines() == ["OUT a", "OUT b null"]
+    }
+
+    def "a shared build service obtained in a task configuration action is attributed to the project of the task"() {
+        holderService()
+        buildFile "a/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            holder.get().values['v'] = 'one'
+            tasks.register('t') { doLast { println('OUT a') } }
+        """
+        buildFile "b/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            tasks.register('t') {
+                def value = holder.get().values['v']
+                doLast { println('OUT b ' + value) }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        outLines() == ["OUT a", "OUT b one"]
+        sharedStateDump() == [
+            "sharedState\t:a\tbuild service 'holder'",
+            "sharedState\t:b\tbuild service 'holder'",
+        ]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'one'", "'two'")
+        runIncremental("t")
+        def updated = outLines()
+
+        then:
+        notPossible("project ':a' uses state shared with other projects (build service 'holder')")
+        updated == ["OUT a", "OUT b two"]
+        assertSameTasksAsRecreated("t")
+        outLines() == updated
+
+        when:
+        file("b/build.gradle") << "\n// edited\n"
+        runIncremental("t")
+
+        then:
+        notPossible("project ':b' uses state shared with other projects (build service 'holder')")
+    }
+
+    def "a project that reads only the schema of the Gradle extensions, or no Gradle extension, updates partially"() {
+        settingsFile """
+            gradle.extensions.add('shared', [:])
+        """
+        buildFile "a/build.gradle", """
+            def hasShared = gradle.extensions.extensionsSchema.elements.any { it.name == 'shared' }
+            tasks.register('t') { doLast { println('OUT a ' + hasShared + ' 1') } }
+        """
+        buildFile "b/build.gradle", """
+            tasks.register('t') { doLast { println('OUT b 1') } }
+        """
+
+        when:
+        runIncremental("t")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("' 1'", "' 2'")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":a")
+        outLines().contains("OUT a true 2")
+
+        when:
+        file("b/build.gradle").text = file("b/build.gradle").text.replace("OUT b 1", "OUT b 2")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":b")
+        outLines() == ["OUT a true 2", "OUT b 2"]
+    }
+
+    def "a settings callback that is not isolated makes a partial update fall back (#callback)"() {
+        settingsFile """
+            def seen = []
+            $registration
+        """
+        ["a", "b", "c"].each { name ->
+            buildFile "$name/build.gradle", """
+                tasks.register('t') {
+                    def index = project.ext.has('index') ? project.ext.index : 'none'
+                    doLast { println('OUT $name ' + index) }
+                }
+            """
+        }
+        def sequential = "-Dorg.gradle.internal.isolated-projects.parallel=false"
+
+        when:
+        runIncremental(sequential, "t")
+        file("c/build.gradle") << "\n// edited\n"
+        runIncremental(sequential, "t")
+        def updated = outLines()
+
+        then:
+        notPossible(reason)
+        assertSameTasksAsRecreated(sequential, "t")
+        outLines() == updated
+
+        where:
+        callback                       | registration                                                                               | reason
+        "gradle.beforeProject"         | "gradle.beforeProject { p -> seen << p.path; p.ext.index = seen.size() }"                  | "a callback that is not isolated runs for every project (gradle.beforeProject)"
+        "gradle.afterProject"          | "gradle.afterProject { p -> seen << p.path; p.ext.index = seen.size() }"                   | "a callback that is not isolated runs for every project (gradle.afterProject)"
+        // Isolated Projects lets the action only read the other projects
+        "gradle.allprojects"           | "gradle.allprojects { p -> seen << p.path }"                                               | "a callback that is not isolated runs for every project (gradle.allprojects)"
+        "gradle.projectsEvaluated"     | "gradle.projectsEvaluated { seen << 'evaluated' }"                                         | "a callback that is not isolated sees all projects (gradle.projectsEvaluated)"
+        "gradle.addListener"           | "gradle.addListener(new ProjectEvaluationListener() { int count = 0; void beforeEvaluate(Project p) { count++; p.ext.index = count }; void afterEvaluate(Project p, ProjectState s) {} })" | "a callback that is not isolated runs for every project (gradle.addListener)"
+    }
+
+    def "an isolated settings callback or a callback for the root project allows a partial update (#callback)"() {
+        settingsFile """
+            $registration
+        """
+        ["a", "b", "c"].each { name ->
+            buildFile "$name/build.gradle", """
+                tasks.register('t') {
+                    def index = project.ext.has('index') ? project.ext.index : 'none'
+                    doLast { println('OUT $name ' + index + ' 1') }
+                }
+            """
+        }
+
+        when:
+        runIncremental("t")
+        file("c/build.gradle").text = file("c/build.gradle").text.replace("' 1'", "' 2'")
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":c")
+        assertSameTasksAsRecreated("t")
+
+        where:
+        callback                        | registration
+        "gradle.lifecycle.beforeProject" | "gradle.lifecycle.beforeProject { p -> p.ext.index = 'isolated' }"
+        "gradle.rootProject"            | "gradle.rootProject { p -> p.ext.index = 'root' }"
+    }
+
+    def "a project that observes the task graph allows a partial update of another project when its tasks in the graph do not change"() {
+        buildFile "a/build.gradle", """
+            tasks.register('t') {
+                dependsOn(':b:t')
+                doLast { println('OUT a 1') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            def holder = [hasT: null]
+            gradle.taskGraph.whenReady { graph -> holder.hasT = graph.hasTask(':b:t') }
+            tasks.register('t') { doLast { println('OUT b sees t in the graph: ' + holder.hasT + ' 1') } }
+        """
+
+        when:
+        runIncremental(":a:t")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("OUT a 1", "OUT a 2")
+        runIncremental(":a:t")
+
+        then:
+        partiallyUpdated(":a")
+        outLines() == ["OUT a 2", "OUT b sees t in the graph: true 1"]
+        assertSameTasksAsRecreated(":a:t")
+
+        when: "the project that observes the task graph is edited"
+        file("b/build.gradle").text = file("b/build.gradle").text.replace("' 1'", "' 2'")
+        runIncremental(":a:t")
+        def updated = outLines()
+
+        then:
+        partiallyUpdated(":b")
+        updated == ["OUT a 2", "OUT b sees t in the graph: true 2"]
+        assertSameTasksAsRecreated(":a:t")
+        outLines() == updated
+    }
+
+    def "with shared state ignored, a partial update reuses a value that a shared build service carried to another project"() {
+        holderService()
+        buildFile "a/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            holder.get().values['v'] = 'one'
+            tasks.register('t') { doLast { println('OUT a') } }
+        """
+        buildFile "b/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            def value = holder.get().values['v']
+            tasks.register('t') { doLast { println('OUT b ' + value) } }
+        """
+        def sequential = "-Dorg.gradle.internal.isolated-projects.parallel=false"
+        def ignore = "-Dorg.gradle.internal.isolated-projects.incremental-configuration.ignore-shared-state=true"
+
+        when:
+        runIncremental(sequential, ignore, "t")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'one'", "'two'")
+        runIncremental(sequential, ignore, "t")
+
+        then:
+        partiallyUpdated(":a")
+        // Stale: a full run gives 'two'
+        outLines() == ["OUT a", "OUT b one"]
+
+        when:
+        runIncremental(sequential, ignore, RECREATE, "t")
+
+        then:
+        outLines() == ["OUT a", "OUT b two"]
+    }
+
+    def "a value that task dependency providers pass through a shared build service is that of a full run"() {
+        holderService()
+        buildFile "a/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            def dependencies = provider { holder.get().values['v'] = 'one'; [] }
+            tasks.register('t') {
+                dependsOn(dependencies)
+                doLast { println('OUT a') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            def seen = [v: null]
+            def dependencies = provider { seen.v = holder.get().values['v']; [] }
+            tasks.register('t') {
+                dependsOn(dependencies)
+                doLast { println('OUT b ' + seen.v) }
+            }
+        """
+
+        when:
+        runIncremental("t")
+
+        then:
+        outLines() == ["OUT a", "OUT b one"]
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'one'", "'two'")
+        runIncremental("t")
+        def updated = outLines()
+
+        then:
+        notPossible("build service 'holder' is used by code that does not belong to a project")
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, RECREATE, "t")
+
+        then:
+        updated == outLines()
+    }
+
+    def "an edit that starts to pass a value through a shared build service in task dependency providers gives the value of a full run"() {
+        holderService()
+        buildFile "a/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            def dependencies = provider { [] }
+            tasks.register('t') {
+                dependsOn(dependencies)
+                doLast { println('OUT a') }
+            }
+        """
+        buildFile "b/build.gradle", """
+            tasks.register('t') { doLast { println('OUT b') } }
+        """
+
+        when:
+        runIncremental("t")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("provider { [] }", "provider { holder.get().values['v'] = 'one'; [] }")
+        runIncremental("t")
+
+        then:
+        notPossible("build service 'holder' is used by code that does not belong to a project")
+        outLines() == ["OUT a", "OUT b"]
+        assertSameTasksAsRecreated("t")
+    }
+
+    def "an edit that starts to use a shared build service in a task graph callback does not give a wrong result"() {
+        holderService()
+        buildFile "a/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            def seen = [v: 'none']
+            // callback
+            tasks.register('t') { doLast { println('OUT a ' + seen.v) } }
+        """
+        buildFile "b/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            holder.get().values['v'] = 'from b'
+            tasks.register('t') { doLast { println('OUT b') } }
+        """
+
+        when:
+        runIncremental("t")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("// callback", "gradle.taskGraph.whenReady { seen.v = holder.get().values['v'] }")
+        fails(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, "t")
+
+        then:
+        failure.assertHasDescription("Incremental configuration found shared state after it checked for it")
+
+        when:
+        runIncremental("t")
+
+        then:
+        outLines() == ["OUT a from b", "OUT b"]
+    }
+
+    def "a task graph callback of the settings script that sees all tasks gives each task the value of a full run"() {
+        settingsFile """
+            gradle.taskGraph.whenReady { graph ->
+                def count = graph.allTasks.size()
+                graph.allTasks.each { task ->
+                    def path = task.path
+                    task.doLast { println('OUT ' + path + ' of ' + count) }
+                }
+            }
+        """
+        ["a", "b", "c"].each { name ->
+            buildFile "$name/build.gradle", """
+                tasks.register('t') { doLast { println('running :$name:t') } }
+            """
+        }
+
+        when:
+        runIncremental("t")
+        file("a/build.gradle") << "\ntasks.register('extra') { doLast { println('extra') } }; tasks.named('t') { dependsOn('extra') }\n"
+        runIncremental("t")
+        def updated = outLines()
+
+        then:
+        notPossible("a callback that is not isolated sees the tasks of all projects (gradle.taskGraph.whenReady)")
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, RECREATE, "t")
+
+        then:
+        updated == outLines()
+    }
+
+    def "a callback of an init script that is not isolated gives each project the value of a full run (#callback)"() {
+        file("init.gradle") << """
+            def seen = []
+            $registration
+        """
+        ["a", "b", "c"].each { name ->
+            buildFile "$name/build.gradle", """
+                def index = ext.index
+                tasks.register('t') { doLast { println('OUT $name ' + index) } }
+            """
+        }
+        def arguments = [ENABLE_CLI, INCREMENTAL, CHECK_RELINK, "-Dorg.gradle.internal.isolated-projects.parallel=false", "-I", file("init.gradle").absolutePath] as String[]
+
+        when:
+        run(*arguments, "t")
+        file("c/build.gradle") << "\n// edited\n"
+        run(*arguments, "t")
+        def updated = outLines()
+        run(*arguments, RECREATE, "t")
+
+        then:
+        updated == outLines()
+
+        where:
+        callback                        | registration
+        "beforeProject"                 | "gradle.beforeProject { p -> seen << p.path; p.ext.index = seen.size() }"
+        "addProjectEvaluationListener"  | "gradle.addProjectEvaluationListener(new ProjectEvaluationListener() { void beforeEvaluate(Project p) { seen << p.path; p.ext.index = seen.size() }; void afterEvaluate(Project p, ProjectState state) {} })"
+    }
+
+    def "falls back late when the edited project starts to read gradle.extensions.asMap"() {
+        settingsFile """
+            gradle.extensions.add('shared', [value: 'from settings'])
+        """
+        buildFile "a/build.gradle", """
+            def value = 'none'
+            tasks.register('t') { doLast { println('OUT a ' + value) } }
+        """
+        buildFile "b/build.gradle", """
+            tasks.register('t') { doLast { println('OUT b') } }
+        """
+
+        when:
+        runIncremental("t")
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'none'", "gradle.extensions.asMap['shared']['value']")
+        runIncremental("t")
+        def updated = outLines()
+
+        then:
+        notPossible("project ':a' now uses state shared with other projects (gradle.extensions.asMap)")
+        updated == ["OUT a from settings", "OUT b"]
+
+        when:
+        file("b/build.gradle") << "\n// edited\n"
+        runIncremental("t")
+
+        then:
+        partiallyUpdated(":b")
+        outLines() == updated
+    }
+
+    def "the root project may use a shared build service when a project that does not use it is edited"() {
+        holderService()
+        buildFile """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            holder.get().values['v'] = 'root'
+            tasks.register('t') { doLast { println('OUT root') } }
+        """
+        buildFile "b/build.gradle", """
+            def holder = gradle.sharedServices.registerIfAbsent('holder', Holder) {}
+            def value = holder.get().values['v']
+            tasks.register('t') { doLast { println('OUT b ' + value) } }
+        """
+        buildFile "c/build.gradle", """
+            tasks.register('t') { doLast { println('OUT c') } }
+        """
+
+        when:
+        runIncremental("t")
+        file("c/build.gradle") << "\n// edited\n"
+        runIncremental("t")
+        def updated = outLines()
+
+        then:
+        partiallyUpdated(":c")
+        updated == ["OUT b root", "OUT c", "OUT root"]
+        assertSameTasksAsRecreated("t")
+        outLines() == updated
+
+        when:
+        buildFile.text = buildFile.text.replace("'root'", "'changed'")
+        runIncremental("t")
+
+        then:
+        notPossible("project ':' uses state shared with other projects (build service 'holder')")
+        outLines() == ["OUT b changed", "OUT c", "OUT root"]
+    }
+
     def "does not update partially when Isolated Projects problems are ignored"() {
         buildFile "a/build.gradle", """
             ext.shared = 'one'
@@ -3092,8 +3803,7 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         usedWhen << ["configuration", "store"]
     }
 
-    // Stale: a file inside the directory of ':a' is private to ':a', but a shared service gives its content to ':b'
-    @PendingFeature
+    // A file inside the directory of ':a' is private to ':a', but a shared service gives its content to ':b'
     def "a file of one project read once by a shared build service is an input of every project that uses the value"() {
         sharedReader()
         ["a", "b"].each { name ->
@@ -3119,6 +3829,7 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         run(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, "-Dorg.gradle.internal.isolated-projects.parallel=false", "t")
 
         then:
+        notPossible("project ':a' uses state shared with other projects (build service 'reader')")
         outputContains("OUT a two")
         outputContains("OUT b two")
     }
@@ -4333,6 +5044,25 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
                 }
             """
         }
+    }
+
+    private void holderService() {
+        groovyFile "buildSrc/src/main/groovy/Holder.groovy", """
+            import org.gradle.api.services.BuildService
+            import org.gradle.api.services.BuildServiceParameters
+
+            abstract class Holder implements BuildService<BuildServiceParameters.None> {
+                final Map<String, String> values = Collections.synchronizedMap([:])
+            }
+        """
+    }
+
+    private List<String> sharedStateDump() {
+        file("index-dump.tsv").readLines().findAll { it.startsWith("sharedState\t") || it.startsWith("graphObserver\t") }.sort()
+    }
+
+    private List<String> outLines() {
+        result.output.readLines().findAll { it.startsWith("OUT ") }.sort()
     }
 
     private List<String> executionOrder() {
