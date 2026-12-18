@@ -25,7 +25,7 @@ class DefaultTypeValidationContextTest extends Specification {
 
     def problems = TestUtil.problemsService()
 
-    def "keeps cacheability errors apart when they are not reported"() {
+    def "leaves cacheability errors out when they are not reported"() {
         given:
         def context = DefaultTypeValidationContext.withoutRootType(false, problems)
 
@@ -35,7 +35,6 @@ class DefaultTypeValidationContextTest extends Specification {
 
         then:
         context.errors*.definition*.id*.name == ["Other problem"]
-        context.skippedCacheabilityErrors*.definition*.id*.name == [MISSING_NORMALIZATION]
         context.warnings.empty
     }
 
@@ -49,7 +48,6 @@ class DefaultTypeValidationContextTest extends Specification {
 
         then:
         context.errors*.definition*.id*.name == [MISSING_NORMALIZATION, "Other problem"]
-        context.skippedCacheabilityErrors.empty
         context.warnings.empty
     }
 
