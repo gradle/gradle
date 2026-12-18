@@ -198,6 +198,7 @@
          <trusted-key id="3690C240CE51B4670D30AD1C38EE757D69184620" group="org.tukaani" name="xz"/>
          <trusted-key id="3872ED7D5904493D23D78FA2C4C8CB73B1435348" group="^com[.]android[.]tools($|([.].*))" regex="true"/>
          <trusted-key id="3A4D86C56CA99373B6D8953DBE84D764623A3644" group="org.brotli" name="dec"/>
+         <trusted-key id="3B5EA0D7F36858054E88B0E667DB20C28728B3F9" group="net.sf.docbook" name="docbook-xsl"/>
          <trusted-key id="3CA154339EDB344CA831FC65FEAA650EB6DA6579" group="org.atteo" name="evo-inflector"/>
          <trusted-key id="3CAC6E7DC43343FF75ECBAC27E6EB7BB6A7712DC" group="net.sourceforge.nekohtml" name="nekohtml"/>
          <trusted-key id="3F05DDA9F317301E927136D417A27CE7A60FF5F0" group="io.opentelemetry"/>
@@ -321,6 +322,7 @@
          <trusted-key id="719F7C29985A8E95F58F47194D8159D6A1159B69" group="dev.zacsweers.moshix"/>
          <trusted-key id="7616EB882DAF57A11477AAF559A252FB1199D873" group="com.google.code.findbugs"/>
          <trusted-key id="76E94E8FF0AB5AF3B6F8366972FEFD1572EB75E1" group="org.spockframework"/>
+         <trusted-key id="77A94B8E643D0F36C10124CB3FBC20CD4EAE9ED6" group="net.sf.xslthl" name="xslthl"/>
          <trusted-key id="78DF98EF7F95578FD545B9A159A7C2A1BD98C013" group="org.jdom" name="jdom2"/>
          <trusted-key id="79156E0351AF8604DE9B186B09A79E1E15A04694" group="org.vafer" name="jdependency"/>
          <trusted-key id="7B121B76A7ED6CE6E60AD51784E913A8E3A748C0" group="org.bouncycastle"/>
@@ -881,11 +883,6 @@
             <sha256 value="6863fff24e84f4a6fab94af86199350cc9379ad6d3ee224a41f8bdf213edfa76" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="net.sf.docbook" name="docbook-xsl" version="1.75.2">
-         <artifact name="docbook-xsl-1.75.2-resources.zip">
-            <sha256 value="eea2df391d11dcf3732d2b9ac1c344d527c955984824c08da4afdcd5acf92d03" origin="Verified" reason="Artifact is not signed"/>
-         </artifact>
-      </component>
       <component group="net.sf.ezmorph" name="ezmorph" version="1.0.6">
          <artifact name="ezmorph-1.0.6.jar">
             <sha256 value="2be06a2380f8656426b5c610db694bbd75314caf3e9191affcd7942721398ed7" reason="Artifact is not signed"/>
@@ -899,11 +896,6 @@
       <component group="net.sf.kxml" name="kxml2" version="2.3.0">
          <artifact name="kxml2-2.3.0.jar">
             <sha256 value="f264dd9f79a1fde10ce5ecc53221eff24be4c9331c830b7d52f2f08a7b633de2" reason="Artifact is not signed"/>
-         </artifact>
-      </component>
-      <component group="net.sf.xslthl" name="xslthl" version="2.0.1">
-         <artifact name="xslthl-2.0.1.jar">
-            <sha256 value="28026d1b450cdc532c6a92264658d29b9b57a006cfbfb8c9cac2b098fd93e772" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="net.swiftzer.semver" name="semver" version="1.1.1">
