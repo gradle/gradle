@@ -73,39 +73,39 @@ public class StandardJavadocDocletOptionsTest {
         assertEmpty(options.getOptionFiles().getFiles());
         // standard doclet options
         assertNull(options.getDestinationDirectory().getOrNull());
-        assertFalse(options.isUse());
-        assertFalse(options.isVersion());
-        assertFalse(options.isAuthor());
-        assertFalse(options.isSplitIndex());
+        assertFalse(options.getUse().get());
+        assertFalse(options.getVersion().get());
+        assertFalse(options.getAuthor().get());
+        assertFalse(options.getSplitIndex().get());
         assertNull(options.getWindowTitle().getOrNull());
-        assertNull(options.getDocTitle());
-        assertNull(options.getFooter());
-        assertNull(options.getBottom());
-        assertEmpty(options.getLinks());
-        assertEmpty(options.getLinksOffline());
-        assertFalse(options.isLinkSource());
-        assertEmpty(options.getGroups());
-        assertFalse(options.isNoDeprecated());
-        assertFalse(options.isNoDeprecatedList());
-        assertFalse(options.isNoSince());
-        assertFalse(options.isNoTree());
-        assertFalse(options.isNoIndex());
-        assertFalse(options.isNoHelp());
-        assertFalse(options.isNoNavBar());
-        assertNull(options.getHelpFile());
-        assertNull(options.getStylesheetFile());
-        assertFalse(options.isSerialWarn());
-        assertNull(options.getCharSet());
-        assertNull(options.getDocEncoding());
-        assertFalse(options.isKeyWords());
-        assertEmpty(options.getTags());
-        assertEmpty(options.getTaglets());
-        assertEmpty(options.getTagletPath());
-        assertFalse(options.isDocFilesSubDirs());
-        assertEmpty(options.getExcludeDocFilesSubDir());
-        assertEmpty(options.getNoQualifiers());
-        assertTrue(options.isNoTimestamp());
-        assertFalse(options.isNoComment());
+        assertNull(options.getDocTitle().getOrNull());
+        assertNull(options.getFooter().getOrNull());
+        assertNull(options.getBottom().getOrNull());
+        assertEmpty(options.getLinks().get());
+        assertEmpty(options.getLinksOffline().get());
+        assertFalse(options.getLinkSource().get());
+        assertEmpty(options.getGroups().get());
+        assertFalse(options.getNoDeprecated().get());
+        assertFalse(options.getNoDeprecatedList().get());
+        assertFalse(options.getNoSince().get());
+        assertFalse(options.getNoTree().get());
+        assertFalse(options.getNoIndex().get());
+        assertFalse(options.getNoHelp().get());
+        assertFalse(options.getNoNavBar().get());
+        assertNull(options.getHelpFile().getOrNull());
+        assertNull(options.getStylesheetFile().getOrNull());
+        assertFalse(options.getSerialWarn().get());
+        assertNull(options.getCharSet().getOrNull());
+        assertNull(options.getDocEncoding().getOrNull());
+        assertFalse(options.getKeyWords().get());
+        assertEmpty(options.getTags().get());
+        assertEmpty(options.getTaglets().get());
+        assertEmpty(options.getTagletPath().getFiles());
+        assertFalse(options.getDocFilesSubDirs().get());
+        assertEmpty(options.getExcludeDocFilesSubDir().get());
+        assertEmpty(options.getNoQualifiers().get());
+        assertTrue(options.getNoTimestamp().get());
+        assertFalse(options.getNoComment().get());
     }
 
     @Test
@@ -230,25 +230,25 @@ public class StandardJavadocDocletOptionsTest {
     @Test
     public void testFluentUse() {
         assertEquals(options, options.use());
-        assertTrue(options.isUse());
+        assertTrue(options.getUse().get());
     }
 
     @Test
     public void testFluentVersion() {
         assertEquals(options, options.version());
-        assertTrue(options.isVersion());
+        assertTrue(options.getVersion().get());
     }
 
     @Test
     public void testFluentAuthor() {
         assertEquals(options, options.author());
-        assertTrue(options.isAuthor());
+        assertTrue(options.getAuthor().get());
     }
 
     @Test
     public void testFluentSplitIndex() {
         assertEquals(options, options.splitIndex());
-        assertTrue(options.isSplitIndex());
+        assertTrue(options.getSplitIndex().get());
     }
 
     @Test
@@ -262,28 +262,28 @@ public class StandardJavadocDocletOptionsTest {
     public void testFluentDocTitle() {
         final String docTitleValue = "docTitleValue";
         assertEquals(options, options.docTitle(docTitleValue));
-        assertEquals(docTitleValue, options.getDocTitle());
+        assertEquals(docTitleValue, options.getDocTitle().get());
     }
 
     @Test
     public void testFluentFooter() {
         final String footerValue = "footerValue";
         assertEquals(options, options.footer(footerValue));
-        assertEquals(footerValue, options.getFooter());
+        assertEquals(footerValue, options.getFooter().get());
     }
 
     @Test
     public void testFluentBottom() {
         final String bottomValue = "bottomValue";
         assertEquals(options, options.bottom(bottomValue));
-        assertEquals(bottomValue, options.getBottom());
+        assertEquals(bottomValue, options.getBottom().get());
     }
 
     @Test
     public void testFluentLink() {
         final String[] linkValue = new String[]{"http://otherdomain.org/javadoc"};
         assertEquals(options, options.links(linkValue));
-        assertArrayEquals(linkValue, options.getLinks().toArray());
+        assertArrayEquals(linkValue, options.getLinks().get().toArray());
     }
 
     @Test
@@ -291,14 +291,14 @@ public class StandardJavadocDocletOptionsTest {
         final String extDocUrl = "http://otherdomain.org/javadoc";
         final String packageListLoc = "/home/someuser/used-lib-local-javadoc-list";
         assertEquals(options, options.linksOffline(extDocUrl, packageListLoc));
-        assertEquals(extDocUrl, options.getLinksOffline().get(0).getExtDocUrl());
-        assertEquals(packageListLoc, options.getLinksOffline().get(0).getPackagelistLoc());
+        assertEquals(extDocUrl, options.getLinksOffline().get().get(0).getExtDocUrl());
+        assertEquals(packageListLoc, options.getLinksOffline().get().get(0).getPackagelistLoc());
     }
 
     @Test
     public void testFluentLinkSource() {
         assertEquals(options, options.linkSource());
-        assertTrue(options.isLinkSource());
+        assertTrue(options.getLinkSource().get());
     }
 
     @Test
@@ -311,85 +311,85 @@ public class StandardJavadocDocletOptionsTest {
 
         assertEquals(options, options.group(groupOneName, groupOnePackages));
         assertEquals(options, options.group(groupTwoName, groupTwoPackages));
-        assertEquals(2, options.getGroups().size());
-        assertArrayEquals(groupOnePackages, options.getGroups().get(groupOneName).toArray());
-        assertArrayEquals(groupTwoPackages, options.getGroups().get(groupTwoName).toArray());
+        assertEquals(2, options.getGroups().get().size());
+        assertArrayEquals(groupOnePackages, options.getGroups().get().get(groupOneName).toArray());
+        assertArrayEquals(groupTwoPackages, options.getGroups().get().get(groupTwoName).toArray());
     }
 
     @Test
     public void testFluentNoDeprecated() {
         assertEquals(options, options.noDeprecated());
-        assertTrue(options.isNoDeprecated());
+        assertTrue(options.getNoDeprecated().get());
     }
 
     @Test
     public void testFluentNoDeprecatedList() {
         assertEquals(options, options.noDeprecatedList());
-        assertTrue(options.isNoDeprecatedList());
+        assertTrue(options.getNoDeprecatedList().get());
     }
 
     @Test
     public void testFluentNoSince() {
         assertEquals(options, options.noSince());
-        assertTrue(options.isNoSince());
+        assertTrue(options.getNoSince().get());
     }
 
     @Test
     public void testFluentNoTree() {
         assertEquals(options, options.noTree());
-        assertTrue(options.isNoTree());
+        assertTrue(options.getNoTree().get());
     }
 
     @Test
     public void testFluentNoIndex() {
         assertEquals(options, options.noIndex());
-        assertTrue(options.isNoIndex());
+        assertTrue(options.getNoIndex().get());
     }
 
     @Test
     public void testFluentNoNavBar() {
         assertEquals(options, options.noNavBar());
-        assertTrue(options.isNoNavBar());
+        assertTrue(options.getNoNavBar().get());
     }
 
     @Test
     public void testFluentHelpFile() {
-        final File helpFileValue = new File("help-file.txt");
+        final File helpFileValue = temporaryFolder.file("help-file.txt");
         assertEquals(options, options.helpFile(helpFileValue));
-        assertEquals(helpFileValue, options.getHelpFile());
+        assertEquals(helpFileValue, options.getHelpFile().getAsFile().get());
     }
 
     @Test
     public void testFluentStylesheetFile() {
-        final File stylesheetFileValue = new File("stylesheet.css");
+        final File stylesheetFileValue = temporaryFolder.file("stylesheet.css");
         assertEquals(options, options.stylesheetFile(stylesheetFileValue));
-        assertEquals(stylesheetFileValue, options.getStylesheetFile());
+        assertEquals(stylesheetFileValue, options.getStylesheetFile().getAsFile().get());
     }
 
     @Test
     public void testFluentSerialWarn() {
         assertEquals(options, options.serialWarn());
-        assertTrue(options.isSerialWarn());
+        assertTrue(options.getSerialWarn().get());
     }
 
     @Test
     public void testFluentCharset() {
         final String charsetValue = "dummy-charset";
         assertEquals(options, options.charSet(charsetValue));
-        assertEquals(charsetValue, options.getCharSet());
+        assertEquals(charsetValue, options.getCharSet().get());
     }
 
     @Test
     public void testFluentDocEncoding() {
         final String docEncodingValue = "UTF-16";
         assertEquals(options, options.docEncoding(docEncodingValue));
-        assertEquals(docEncodingValue, options.getDocEncoding());
+        assertEquals(docEncodingValue, options.getDocEncoding().get());
     }
 
     @Test
     public void testFluentKeywords() {
         assertEquals(options, options.keyWords());
-        assertTrue(options.isKeyWords());
+        assertTrue(options.getKeyWords().get());
     }
 
     @Test
@@ -401,7 +401,7 @@ public class StandardJavadocDocletOptionsTest {
 
         final Object[] totalTagsValue = tempList.toArray();
         assertEquals(options, options.tags(tagsValue));
-        assertArrayEquals(totalTagsValue, options.getTags().toArray());
+        assertArrayEquals(totalTagsValue, options.getTags().get().toArray());
     }
 
     @Test
@@ -413,46 +413,46 @@ public class StandardJavadocDocletOptionsTest {
 
         final Object[] totalTagletsValue = tempList.toArray();
         assertEquals(options, options.taglets(tagletsValue));
-        assertArrayEquals(totalTagletsValue, options.getTaglets().toArray());
+        assertArrayEquals(totalTagletsValue, options.getTaglets().get().toArray());
     }
 
     @Test
     public void testFluentTagletPath() {
-        final File[] tagletPathValue = new File[]{new File("tagletOne.jar"), new File("tagletTwo.jar")};
+        final File[] tagletPathValue = new File[]{temporaryFolder.file("tagletOne.jar"), temporaryFolder.file("tagletTwo.jar")};
         assertEquals(options, options.tagletPath(tagletPathValue));
-        assertArrayEquals(tagletPathValue, options.getTagletPath().toArray());
+        assertArrayEquals(tagletPathValue, options.getTagletPath().getFiles().toArray());
     }
 
     @Test
     public void testFluentDocFilesSubDirs() {
         assertEquals(options, options.docFilesSubDirs());
-        assertTrue(options.isDocFilesSubDirs());
+        assertTrue(options.getDocFilesSubDirs().get());
     }
 
     @Test
     public void testFluentExcludeDocFilesSubDir() {
         final String[] excludeDocFilesSubDirValue = new String[]{".hg", ".svn", ".bzr", ".git"};
         assertEquals(options, options.excludeDocFilesSubDir(excludeDocFilesSubDirValue));
-        assertArrayEquals(excludeDocFilesSubDirValue, options.getExcludeDocFilesSubDir().toArray());
+        assertArrayEquals(excludeDocFilesSubDirValue, options.getExcludeDocFilesSubDir().get().toArray());
     }
 
     @Test
     public void testFluentNoQualifier() {
         String[] noQualifierValue = new String[]{"java.lang", "java.io"};
         assertEquals(options, options.noQualifiers(noQualifierValue));
-        assertArrayEquals(noQualifierValue, options.getNoQualifiers().toArray());
+        assertArrayEquals(noQualifierValue, options.getNoQualifiers().get().toArray());
     }
 
     @Test
     public void testFluentNoTimestamp() {
         assertEquals(options, options.noTimestamp());
-        assertTrue(options.isNoTimestamp());
+        assertTrue(options.getNoTimestamp().get());
     }
 
     @Test
     public void testFluentNoComment() {
         assertEquals(options, options.noComment());
-        assertTrue(options.isNoComment());
+        assertTrue(options.getNoComment().get());
     }
 
     @Test
