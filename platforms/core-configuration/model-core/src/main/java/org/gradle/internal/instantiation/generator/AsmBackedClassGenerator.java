@@ -938,6 +938,13 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 return;
             }
 
+            if (property.getOverridableSetters().stream().anyMatch(setter ->
+                setter.getParameterCount() == 1
+                    && setter.getParameterTypes()[0].equals(Object.class)
+                    && setter.getReturnType().equals(Void.TYPE))) {
+                return;
+            }
+
             // GENERATE public void set<Name>(Object p) {
             //    ((LazyGroovySupport)<getter>()).setFromAnyValue(p);
             // }

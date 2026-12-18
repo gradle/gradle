@@ -1174,19 +1174,15 @@ abstract class AbstractClassGenerator implements ClassGenerator {
 
         @Override
         boolean claimPropertyImplementation(PropertyMetadata property) {
-            // Skip properties with non-abstract getter or setter implementations
+            // Skip properties with non-abstract getter implementations
             for (MethodMetadata getter : property.getters) {
                 if (getter.shouldImplement() && !getter.isAbstract()) {
                     return false;
                 }
             }
-            for (Method setter : property.setters) {
-                if (!Modifier.isAbstract(setter.getModifiers())) {
-                    return false;
-                }
-            }
+            boolean hasConcreteSetter = property.setters.stream().anyMatch(setter -> !Modifier.isAbstract(setter.getModifiers()));
 
-            // Property is readable and all getters and setters are abstract
+            // A concrete setter of a read-only managed property can only forward to the abstract getter, e.g. setX(T value) { getX().set(value); }
             if (isProvidedManagedProperty(property)) {
                 readOnlyProperties.add(property);
                 return true;
@@ -1194,7 +1190,7 @@ abstract class AbstractClassGenerator implements ClassGenerator {
                 readOnlyProperties.add(property);
                 nestedManagedTypes.add(property.getType());
                 return true;
-            } else if (property.isReadable() && property.isWritable()) {
+            } else if (!hasConcreteSetter && property.isReadable() && property.isWritable()) {
                 // Mutable property
                 mutableProperties.add(property);
                 return true;
