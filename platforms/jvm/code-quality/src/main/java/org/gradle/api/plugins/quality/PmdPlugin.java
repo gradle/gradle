@@ -37,6 +37,7 @@ import javax.inject.Inject;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Callable;
 
 import static org.gradle.api.internal.lambdas.SerializableLambdas.action;
 
@@ -138,11 +139,11 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
 
     private void configureTaskConventionMapping(Configuration configuration, final Pmd task) {
         ConventionMapping taskMapping = task.getConventionMapping();
-        taskMapping.map("pmdClasspath", () -> configuration);
-        taskMapping.map("ruleSets", () -> extension.getRuleSets().get());
+        task.getPmdClasspath().convention(configuration);
+        task.getRuleSets().convention(extension.getRuleSets());
         taskMapping.map("ruleSetConfig", () -> extension.getRuleSetConfig());
-        taskMapping.map("ruleSetFiles", () -> extension.getRuleSetFiles());
-        taskMapping.map("consoleOutput", () -> extension.getConsoleOutput().get());
+        task.getRuleSetFiles().convention(extension.getRuleSetFiles());
+        task.getConsoleOutput().convention(extension.getConsoleOutput());
 
         task.getRulesMinimumPriority().convention(extension.getRulesMinimumPriority());
         task.getMaxFailures().convention(extension.getMaxFailures());
@@ -227,11 +228,9 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
         });
 
         taskProvider.configure(task -> {
-            ConventionMapping taskMapping = task.getConventionMapping();
-
             // We have to explicitly add compileClasspath here because it may contain classes that aren't part of the compileClasspathConfiguration. In particular, compile
             // classpath of the test sourceSet contains output of the main sourceSet.
-            taskMapping.map("classpath", () -> {
+            task.getClasspath().convention((Callable<FileCollection>) () -> {
                 // It is important to subtract compileClasspath and not pmdAuxClasspath here because these configurations are resolved differently (as a compile and as a
                 // runtime classpath). Compile and runtime entries for the same dependency may resolve to different files (e.g. compiled classes directory vs. jar).
                 FileCollection nonConfigurationClasspathEntries = sourceSet.getCompileClasspath().minus(compileClasspath);
