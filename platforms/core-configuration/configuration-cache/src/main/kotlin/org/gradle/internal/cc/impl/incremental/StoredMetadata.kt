@@ -21,6 +21,7 @@ import org.gradle.configuration.ProjectConfigurationDeferral
 import org.gradle.internal.build.RootBuildState
 import org.gradle.internal.cc.impl.ConfigurationCacheBuildTreeIO
 import org.gradle.internal.cc.impl.ConfigurationCacheStateFile
+import org.gradle.internal.cc.impl.serialize.SharedClassLoaderScopes
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveState
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveStateFactory
 import org.gradle.internal.extensions.core.serviceOf
@@ -69,10 +70,10 @@ class StoredMetadata(
         return Written(files, unrestorable)
     }
 
-    fun read(file: ConfigurationCacheStateFile, stringDecoder: StringDecoder): LocalComponentGraphResolveState {
+    fun read(file: ConfigurationCacheStateFile, stringDecoder: StringDecoder, sharedScopes: SharedClassLoaderScopes): LocalComponentGraphResolveState {
         val decoder = cacheIO.decoderFor(file.stateType, file::inputStream)
         return (decoder as Closeable).use {
-            codec.read(decoder, stringDecoder)
+            codec.read(decoder, stringDecoder, sharedScopes)
         }
     }
 

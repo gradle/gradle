@@ -70,6 +70,13 @@ class BuildRecords(private val rootBuild: BuildState) {
         return names.toList()
     }
 
+    fun tasksImplyingSubprojects(): List<String> =
+        rootGradle.taskGraph.executionPlan?.contents?.scheduledNodes?.scheduledNodes.orEmpty()
+            .filterIsInstance<LocalTaskNode>()
+            .filter { it.task.impliesSubProjects }
+            .map { it.task.identityPath.asString() }
+            .sorted()
+
     fun taskNamesOf(project: ProjectState): List<String> =
         project.fromMutableState { it.tasks.names.sorted() }
 

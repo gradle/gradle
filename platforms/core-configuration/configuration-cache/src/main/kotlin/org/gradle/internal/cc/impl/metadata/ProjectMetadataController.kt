@@ -29,6 +29,7 @@ import org.gradle.internal.cc.impl.ConfigurationCacheOperationIO
 import org.gradle.internal.cc.impl.ConfigurationCacheStateStore
 import org.gradle.internal.cc.impl.StateType
 import org.gradle.internal.cc.impl.models.ProjectStateStore
+import org.gradle.internal.cc.impl.serialize.SharedClassLoaderScopes
 import org.gradle.internal.component.external.model.ImmutableCapabilities
 import org.gradle.internal.component.local.model.DefaultLocalVariantGraphResolveMetadata
 import org.gradle.internal.component.local.model.DefaultLocalVariantGraphResolveState
@@ -178,8 +179,8 @@ open class ProjectMetadataCodec(
         writeCollection(artifacts)
     }
 
-    fun read(decoder: Decoder, stringDecoder: StringDecoder = InlineStringDecoder): LocalComponentGraphResolveState {
-        return cacheIO.runReadOperation(decoder, stringDecoder) { codecs ->
+    fun read(decoder: Decoder, stringDecoder: StringDecoder = InlineStringDecoder, sharedScopes: SharedClassLoaderScopes? = null): LocalComponentGraphResolveState {
+        return cacheIO.runReadOperation(decoder, stringDecoder, sharedScopes) { codecs ->
             withIsolate(isolateOwner, codecs.userTypesCodec()) {
                 readComponent()
             }

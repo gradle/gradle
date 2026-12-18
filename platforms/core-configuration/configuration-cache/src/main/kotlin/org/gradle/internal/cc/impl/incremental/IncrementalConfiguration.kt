@@ -45,6 +45,7 @@ import org.gradle.internal.cc.impl.ConfigurationCacheRepository
 import org.gradle.internal.cc.impl.ConfigurationCacheStateFile
 import org.gradle.internal.cc.impl.StateType
 import org.gradle.internal.cc.impl.serialize.ChainedStringDecoder
+import org.gradle.internal.cc.impl.serialize.SharedClassLoaderScopes
 import org.gradle.internal.cc.impl.serialize.openAll
 import org.gradle.internal.extensions.core.serviceOf
 import org.gradle.internal.operations.BuildOperationRunner
@@ -145,7 +146,9 @@ class IncrementalConfiguration(
             metadata.unrestorable,
             observedProjects.observations(),
             observedProjects.buildTargets().sorted(),
-            records.systemPropertyChanges.all()
+            records.systemPropertyChanges.all(),
+            RequestedTasks.abbreviationsOf(rootGradle.startParameter, entryTaskPathsOf(index), rootGradle.defaultProjectState.identityPath),
+            records.tasksImplyingSubprojects()
         )
         write(entry, entryFile)
         // Relinking supports a single ordinal group, like partial updates
@@ -170,6 +173,12 @@ class IncrementalConfiguration(
         (previous.ownerFiles - current.ownerFiles.toSet()).forEach {
             workFile.relatedStateFile(Path.path(it)).delete()
         }
+    }
+
+    private
+    fun entryTaskPathsOf(index: WorkGraphIndex): List<String> {
+        val entryNodeIds = index.entryNodeIds.toSet()
+        return index.nodes.filter { it.id in entryNodeIds && it.kind == IndexedNodeKind.TASK }.map { it.label }
     }
 
     private
@@ -202,7 +211,7 @@ class IncrementalConfiguration(
         if (!hasPlainTaskSelection) {
             return notPossible("the task selection is not supported")
         }
-        val requestedTasks = RequestedTasks.of(rootGradle.startParameter)
+        val requestedTasks = RequestedTasks.of(rootGradle.startParameter, storedEntry?.abbreviations.orEmpty())
             ?: return notPossible("the requested tasks are not plain task names or paths")
         if (storedEntry == null) {
             return notPossible("the entry has no work graph index")
@@ -234,8 +243,9 @@ class IncrementalConfiguration(
         val strings = storedEntry.stringTables.takeIf { it.isNotEmpty() }?.let { tables ->
             tables.openAll { table -> readStateFile.read(table, cacheIO::openStringTable) }.let(::ChainedStringDecoder)
         }
+        val sharedScopes = SharedClassLoaderScopes()
         val unconfigured = UnconfiguredProjects(rootBuild, editedProjects, storedEntry) { file ->
-            readStateFile.read(file) { storedMetadata.read(it, strings ?: InlineStringDecoder) }
+            readStateFile.read(file) { storedMetadata.read(it, strings ?: InlineStringDecoder, sharedScopes) }
         }
         componentCache.restorer = unconfigured::restoreMetadata
         deferral.setTaskPlaceholders(unconfigured::placeholderFor)
@@ -349,7 +359,10 @@ class IncrementalConfiguration(
             return notPossible(it)
         }
         val projectStates = invalidProjects.map { rootBuild.projects.getProject(it) }
-        val selection = RequestedTasks.select(projectStates.map { it.mutableModel }, requestedTasks, storedWork, rootGradle.defaultProjectState.identityPath)
+        val selection = RequestedTasks.select(
+            projectStates.map { it.mutableModel }, requestedTasks, storedWork, storedEntry.taskNames,
+            storedEntry.tasksImplyingSubprojects.mapTo(HashSet(), Path::path), rootGradle.defaultProjectState.identityPath
+        )
         if (selection is RequestedTasks.Selection.NotPossible) {
             return notPossible(selection.reason)
         }
@@ -457,6 +470,7 @@ class IncrementalConfiguration(
                 layout.fileFor(StateType.Entry).delete()
                 throw e
             }
+            timings.mark("patch")
             val nextEntryFile = workFile.relatedStateFile(Path.path("index@$generation"))
             val invalidPaths = invalidProjects.map { it.asString() }.toSet()
             val entry = storedEntry.copy(
@@ -472,8 +486,9 @@ class IncrementalConfiguration(
                 buildObservedProjects = (storedEntry.buildObservedProjects + observedProjects.buildTargets()).sorted().distinct(),
                 systemPropertyChanges = (storedEntry.systemPropertyChanges.filterKeys { Path.path(it) !in records.configuredProjects() } + records.systemPropertyChanges.all()).toSortedMap()
             )
+            timings.mark("new entry")
             write(entry, nextEntryFile)
-            timings.mark("patch and write index")
+            timings.mark("write index")
             check(!isDebugOptionEnabled(FAIL_BEFORE_COMMIT_OPTION)) { "Incremental configuration failed before the commit, as requested." }
             val commit = {
                 // A build that stops before the fingerprint is committed must not leave the new graph with the old fingerprint
@@ -673,7 +688,9 @@ class IncrementalConfiguration(
             encoder.writeIncrementalEntry(entry)
         }
         debugOption(DUMP_INDEX_OPTION)?.let {
+            val start = System.nanoTime()
             dumpIndex(entry, File(it))
+            timings.add("of which dump", start)
         }
     }
 

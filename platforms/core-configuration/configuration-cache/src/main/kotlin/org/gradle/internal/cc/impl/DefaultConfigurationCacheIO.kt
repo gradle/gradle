@@ -51,6 +51,7 @@ import org.gradle.internal.cc.impl.serialize.DefaultSharedObjectDecoder
 import org.gradle.internal.cc.impl.serialize.DefaultSharedObjectEncoder
 import org.gradle.internal.cc.impl.serialize.ParallelStringDecoder
 import org.gradle.internal.cc.impl.serialize.ParallelStringEncoder
+import org.gradle.internal.cc.impl.serialize.SharedClassLoaderScopes
 import org.gradle.internal.cc.impl.serialize.openAll
 import org.gradle.internal.configuration.problems.ProblemsListener
 import org.gradle.internal.encryption.EncryptionService
@@ -594,8 +595,13 @@ class DefaultConfigurationCacheIO internal constructor(
         return context.runWriteOperation { writeOperation(codecs) }
     }
 
-    override fun <T> runReadOperation(decoder: Decoder, stringDecoder: StringDecoder, readOperation: suspend ReadContext.(codecs: ConfigurationCacheCodecs) -> T): T {
-        val (context, codecs) = readContextFor("unnamed", decoder, SpecialDecoders(stringDecoder))
+    override fun <T> runReadOperation(
+        decoder: Decoder,
+        stringDecoder: StringDecoder,
+        sharedScopes: SharedClassLoaderScopes?,
+        readOperation: suspend ReadContext.(codecs: ConfigurationCacheCodecs) -> T
+    ): T {
+        val (context, codecs) = readContextFor("unnamed", decoder, SpecialDecoders(stringDecoder), sharedScopes?.let(::classDecoder))
         return context.runReadOperation { readOperation(codecs) }
     }
 
@@ -742,12 +748,13 @@ class DefaultConfigurationCacheIO internal constructor(
         )
 
     private
-    fun classDecoder() =
+    fun classDecoder(sharedScopes: SharedClassLoaderScopes? = null) =
         DefaultClassDecoder(
             classLoaderScopeRegistry.coreAndPluginsScope,
             instantiatorFactory.decorateScheme().deserializationInstantiator(),
             instrumentationComposer,
-            scopeSpecDecoder = classLoaderScopes.decoder()
+            scopeSpecDecoder = classLoaderScopes.decoder(),
+            sharedScopes = sharedScopes
         )
 
     /**

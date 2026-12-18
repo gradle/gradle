@@ -33,7 +33,8 @@ class DefaultClassDecoder(
     private val defaultClassLoaderScope: ClassLoaderScope,
     private val instantiator: DeserializationInstantiator,
     private val instrumentationComposer: ClassLoadTimeInstrumentationComposer,
-    private val scopeSpecDecoder: ClassLoaderScopeSpecDecoder = InlineClassLoaderScopeSpecDecoder()
+    private val scopeSpecDecoder: ClassLoaderScopeSpecDecoder = InlineClassLoaderScopeSpecDecoder(),
+    private val sharedScopes: SharedClassLoaderScopes? = null
 ) : ClassDecoder {
 
     private
@@ -86,13 +87,20 @@ class DefaultClassDecoder(
             return cached
         }
 
+        val newScope = sharedScopes?.scopeFor(spec) { createScope(spec) } ?: createScope(spec)
+        scopeBySpec.put(spec, newScope)
+        return newScope
+    }
+
+    private
+    fun createScope(spec: ClassLoaderScopeSpec): ClassLoaderScope {
         val parent = if (spec.parent != null) {
             scopeFor(spec.parent)
         } else {
             defaultClassLoaderScope
         }
 
-        val newScope = if (spec.localImplementationHash != null && spec.exportClassPath.isEmpty) {
+        return if (spec.localImplementationHash != null && spec.exportClassPath.isEmpty) {
             parent.createLockedChild(
                 spec.name,
                 spec.origin,
@@ -107,9 +115,6 @@ class DefaultClassDecoder(
                 .export(composeInstrumentation(spec.exportClassPath))
                 .lock()
         }
-
-        scopeBySpec.put(spec, newScope)
-        return newScope
     }
 
     /**

@@ -17,6 +17,7 @@
 package org.gradle.internal.cc.impl
 
 import org.gradle.internal.cc.impl.serialize.ConfigurationCacheCodecs
+import org.gradle.internal.cc.impl.serialize.SharedClassLoaderScopes
 import org.gradle.internal.serialize.Decoder
 import org.gradle.internal.serialize.Encoder
 import org.gradle.internal.serialize.graph.ReadContext
@@ -34,7 +35,12 @@ interface ConfigurationCacheOperationIO {
     /** Like [runWriteOperation], with strings written through [stringEncoder]. */
     fun <T> runWriteOperation(encoder: Encoder, stringEncoder: StringEncoder, writeOperation: suspend WriteContext.(codecs: ConfigurationCacheCodecs) -> T): T
 
-    /** Like [runReadOperation], with strings read through [stringDecoder]. */
-    fun <T> runReadOperation(decoder: Decoder, stringDecoder: StringDecoder, readOperation: suspend ReadContext.(codecs: ConfigurationCacheCodecs) -> T): T
+    /** Like [runReadOperation], with strings read through [stringDecoder], and class loader scopes shared with other reads through [sharedScopes]. */
+    fun <T> runReadOperation(
+        decoder: Decoder,
+        stringDecoder: StringDecoder,
+        sharedScopes: SharedClassLoaderScopes?,
+        readOperation: suspend ReadContext.(codecs: ConfigurationCacheCodecs) -> T
+    ): T
 
 }

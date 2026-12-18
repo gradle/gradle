@@ -16,6 +16,7 @@
 
 package org.gradle.internal.cc.impl.serialize
 
+import org.gradle.api.internal.initialization.ClassLoaderScope
 import org.gradle.initialization.ClassLoaderScopeOrigin
 import org.gradle.internal.Describables
 import org.gradle.internal.classpath.ClassPath
@@ -25,6 +26,7 @@ import org.gradle.internal.serialize.Decoder
 import org.gradle.internal.serialize.Encoder
 import org.gradle.internal.serialize.graph.ReadIdentities
 import org.gradle.internal.serialize.graph.WriteIdentities
+import java.util.concurrent.ConcurrentHashMap
 
 
 internal
@@ -51,6 +53,37 @@ data class ClassLoaderScopeSpec(
             name
         }
     }
+}
+
+
+/**
+ * The class loader scopes that the decoders of several files create, by the value of their spec.
+ * A scope created again for an equal spec gets the same class loader, but only after the class loader cache hashed its class path again.
+ */
+internal
+class SharedClassLoaderScopes {
+
+    private
+    data class Key(
+        val parent: Key?,
+        val name: String,
+        val origin: ClassLoaderScopeOrigin?,
+        val localClassPath: ClassPath,
+        val localImplementationHash: HashCode?,
+        val exportClassPath: ClassPath
+    )
+
+    private
+    val scopes = ConcurrentHashMap<Key, ClassLoaderScope>()
+
+    fun scopeFor(spec: ClassLoaderScopeSpec, create: () -> ClassLoaderScope): ClassLoaderScope {
+        val key = keyOf(spec)
+        return scopes[key] ?: create().let { scopes.putIfAbsent(key, it) ?: it }
+    }
+
+    private
+    fun keyOf(spec: ClassLoaderScopeSpec): Key =
+        Key(spec.parent?.let(::keyOf), spec.name, spec.origin, spec.localClassPath, spec.localImplementationHash, spec.exportClassPath)
 }
 
 

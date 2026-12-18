@@ -226,7 +226,15 @@ object WorkGraphRelink {
         private
         val positionOf = HashMap<Int, Int>(nodes.size * 2).apply { nodes.forEachIndexed { i, node -> put(node.id, i) } }
         private
-        val comparator = Comparator<Int> { a, b -> compareNodes(nodes[a], nodes[b], a, b) }
+        val comparator = Comparator<Int> { a, b -> compareNodes(nodes[a], nodes[b], a, b, ::pathAt) }
+
+        /** Sorting compares each node many times, and parsing its path each time dominated a partial update. */
+        private
+        val paths = arrayOfNulls<Path>(nodes.size)
+
+        private
+        fun pathAt(position: Int): Path =
+            paths[position] ?: Path.path(nodes[position].label).also { paths[position] = it }
 
         val dependencies = successorsOf(SuccessorKind.DEPENDENCY)
         val should = successorsOf(SuccessorKind.SHOULD).map { it.toMutableList() }
@@ -465,13 +473,13 @@ object WorkGraphRelink {
 
     /** `NodeComparator`, with the index position for nodes it has no key for. */
     private
-    fun compareNodes(a: IndexedNode, b: IndexedNode, positionA: Int, positionB: Int): Int {
+    fun compareNodes(a: IndexedNode, b: IndexedNode, positionA: Int, positionB: Int, pathAt: (Int) -> Path): Int {
         if (a.comparatorRank != b.comparatorRank) {
             return a.comparatorRank.compareTo(b.comparatorRank)
         }
         return when (a.comparatorRank) {
-            NodeComparatorKey.LOCAL_TASK -> compareTaskPaths(a.label, b.label)
-            NodeComparatorKey.TASK_IN_ANOTHER_BUILD -> Path.path(a.label).compareTo(Path.path(b.label))
+            NodeComparatorKey.LOCAL_TASK -> compareTaskPaths(a.label, b.label, pathAt(positionA), pathAt(positionB))
+            NodeComparatorKey.TASK_IN_ANOTHER_BUILD -> pathAt(positionA).compareTo(pathAt(positionB))
             NodeComparatorKey.OTHER -> positionA.compareTo(positionB)
             else -> a.comparatorOrder.compareTo(b.comparatorOrder)
         }
@@ -479,9 +487,9 @@ object WorkGraphRelink {
 
     /** `AbstractTask.compareTo`: by project depth, then project path, then task path. */
     private
-    fun compareTaskPaths(a: String, b: String): Int {
-        val projectA = Path.path(a).parent ?: Path.ROOT
-        val projectB = Path.path(b).parent ?: Path.ROOT
+    fun compareTaskPaths(a: String, b: String, pathA: Path, pathB: Path): Int {
+        val projectA = pathA.parent ?: Path.ROOT
+        val projectB = pathB.parent ?: Path.ROOT
         val depth = projectA.segmentCount().compareTo(projectB.segmentCount())
         if (depth != 0) {
             return depth

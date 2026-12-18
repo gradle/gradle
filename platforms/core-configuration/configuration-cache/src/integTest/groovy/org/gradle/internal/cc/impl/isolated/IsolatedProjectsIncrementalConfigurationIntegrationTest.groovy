@@ -3198,6 +3198,292 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         update == full
     }
 
+    def "updates with a shortened task name after a comment edit"() {
+        greetings()
+
+        when:
+        runIncremental("gA")
+
+        then:
+        executedTasks() == [":a:greetAll", ":b:greetAll"]
+
+        when:
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental("gA")
+
+        then:
+        partiallyUpdated(":a")
+        executedTasks() == [":a:greetAll", ":b:greetAll"]
+        outputContains("greet a")
+        outputContains("greet b")
+        assertSameTasksAsRecreated("gA")
+        isNormalCacheHitAndSameAsRecreated([":a:greetAll", ":b:greetAll"], "gA")
+    }
+
+    def "falls back when the edited project adds a task named like the shortened name"() {
+        greetings()
+
+        when:
+        runIncremental("gA")
+        file("a/build.gradle") << "\ntasks.register('gA') { doLast { println('exact a') } }\n"
+        runIncremental("gA")
+
+        then:
+        notPossible("'gA' may no longer select the tasks named 'greetAll'")
+        executedTasks() == [":a:gA"]
+        outputContains("exact a")
+        assertSameTasksAsRecreated("gA")
+    }
+
+    def "falls back and fails like a full run when the edited project adds a second task that the shortened name matches"() {
+        greetings()
+
+        when:
+        runIncremental("gA")
+        file("a/build.gradle") << "\ntasks.register('greetAny')\n"
+        failsIncremental("gA")
+        notPossible("'gA' may no longer select the tasks named 'greetAll'")
+        def update = whatWentWrong()
+        fails(ENABLE_CLI, RECREATE, "gA")
+        def full = whatWentWrong()
+
+        then:
+        update.any { it.contains("'gA' is ambiguous") }
+        update == full
+    }
+
+    def "updates when the edited project removes the selected task and another project still has it"() {
+        greetings()
+
+        when:
+        runIncremental("gA")
+        file("a/build.gradle").text = "println('configuring :a')\n"
+        runIncremental("gA")
+
+        then:
+        partiallyUpdated(":a")
+        executedTasks() == [":b:greetAll"]
+        outputContains("greet b")
+        assertSameTasksAsRecreated("gA")
+    }
+
+    def "falls back and fails like a full run when the only project with the selected task removes it"() {
+        greetings()
+        file("b/build.gradle").text = "println('configuring :b')\n"
+
+        when:
+        runIncremental("gA")
+
+        then:
+        executedTasks() == [":a:greetAll"]
+
+        when:
+        file("a/build.gradle").text = "println('configuring :a')\n"
+        failsIncremental("gA")
+        notPossible("no task is named 'greetAll', which 'gA' selected")
+        def update = whatWentWrong()
+        fails(ENABLE_CLI, RECREATE, "gA")
+        def full = whatWentWrong()
+
+        then:
+        update.any { it.contains("'gA' not found") }
+        update == full
+    }
+
+    def "updates with a shortened task name from the directory of a project"() {
+        greetings()
+        executer.beforeExecute { inDirectory(file("a")) }
+
+        when:
+        runIncremental("gA")
+
+        then:
+        executedTasks() == [":a:greetAll"]
+
+        when:
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental("gA")
+
+        then:
+        partiallyUpdated(":a")
+        executedTasks() == [":a:greetAll"]
+        assertSameTasksAsRecreated("gA")
+
+        when: "the project outside the directory gets a task that the name matches better"
+        file("b/build.gradle") << "\ntasks.register('gA')\n"
+        runIncremental("gA")
+
+        then:
+        notPossible("project ':b' had no work in the stored work")
+        executedTasks() == [":a:greetAll"]
+        assertSameTasksAsRecreated("gA")
+    }
+
+    def "falls back when the edited project adds a task that the shortened name matches better (#match)"() {
+        greetings()
+
+        when:
+        runIncremental(argument)
+
+        then:
+        executedTasks() == [":a:greetAll", ":b:greetAll"]
+
+        when:
+        file("a/build.gradle") << "\ntasks.register('$added') { doLast { println('better a') } }\n"
+        runIncremental(argument)
+
+        then:
+        notPossible("'$argument' may no longer select the tasks named 'greetAll'")
+        executedTasks() == [":a:$added".toString()]
+        assertSameTasksAsRecreated(argument)
+
+        where:
+        match                    | argument | added
+        "same name in lowercase" | "gA"     | "ga"
+        "whole name, not prefix" | "gre"    | "green"
+    }
+
+    def "falls back and fails like a full run when the edited project renames the selected task to another match"() {
+        greetings()
+
+        when:
+        runIncremental("gA")
+        file("a/build.gradle").text = "println('configuring :a')\ntasks.register('greetAny')\n"
+        failsIncremental("gA")
+        notPossible("'gA' may no longer select the tasks named 'greetAll'")
+        def update = whatWentWrong()
+        fails(ENABLE_CLI, RECREATE, "gA")
+        def full = whatWentWrong()
+
+        then:
+        update.any { it.contains("'gA' is ambiguous") }
+        update == full
+    }
+
+    def "a shortened task name keeps selecting the right tasks over several updates and hits"() {
+        greetings()
+
+        when:
+        runIncremental("gA")
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental("gA")
+
+        then:
+        partiallyUpdated(":a")
+
+        when:
+        file("b/build.gradle") << "\ntasks.register('prepare') { doLast { println('prepare b') } }\ntasks.named('greetAll') { dependsOn('prepare') }\n"
+        runIncremental("gA")
+
+        then:
+        partiallyUpdated(":b")
+        executedTasks() == [":a:greetAll", ":b:greetAll", ":b:prepare"]
+        isNormalCacheHitAndSameAsRecreated([":a:greetAll", ":b:greetAll", ":b:prepare"], "gA")
+
+        when:
+        runIncremental("gA")
+        def withoutTask = "println('configuring :a')\n"
+        def withTask = file("a/build.gradle").text
+        file("a/build.gradle").text = withoutTask
+        runIncremental("gA")
+
+        then:
+        partiallyUpdated(":a")
+        executedTasks() == [":b:greetAll", ":b:prepare"]
+
+        when:
+        file("a/build.gradle").text = withTask + "// again\n"
+        runIncremental("gA")
+
+        then:
+        notPossible("project ':a' had no work in the stored work graph")
+        executedTasks() == [":a:greetAll", ":b:greetAll", ":b:prepare"]
+        outputContains("greet a")
+        isNormalCacheHitAndSameAsRecreated([":a:greetAll", ":b:greetAll", ":b:prepare"], "gA")
+    }
+
+    def "does not select a task of an edited project when the task of its parent implies subprojects (#argument)"() {
+        greetings()
+        buildFile "tasks.named('help') { dependsOn(':a:greetAll') }"
+
+        when:
+        runIncremental(argument)
+
+        then:
+        executedTasks() == [":a:greetAll", ":help"]
+
+        when:
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental(argument)
+
+        then:
+        executedTasks() == [":a:greetAll", ":help"]
+        assertSameTasksAsRecreated(argument)
+
+        where:
+        argument << ["help", "he"]
+    }
+
+    def "falls back when the task of an edited project #change the tasks of its child projects"() {
+        greetings()
+        def rootTask = { boolean implies -> """
+            println("configuring :")
+            tasks.register('greetAll') {
+                impliesSubProjects = $implies
+                doLast { println('greet root') }
+            }
+        """ }
+        buildFile.text = rootTask(!impliesAfter)
+        def all = [":a:greetAll", ":b:greetAll", ":greetAll"]
+
+        when:
+        runIncremental("gA")
+
+        then:
+        executedTasks() == (impliesAfter ? all : [":greetAll"])
+
+        when:
+        buildFile.text = rootTask(impliesAfter)
+        runIncremental("gA")
+
+        then:
+        notPossible("task ':greetAll' $change the tasks of the child projects")
+        executedTasks() == (impliesAfter ? [":greetAll"] : all)
+        assertSameTasksAsRecreated("gA")
+
+        where:
+        change              | impliesAfter
+        "now implies"       | true
+        "no longer implies" | false
+    }
+
+    def "falls back for a shortened task name in a task path"() {
+        greetings()
+
+        when:
+        runIncremental(":a:gA")
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental(":a:gA")
+
+        then:
+        notPossible("task ':a:gA' does not exist")
+        executedTasks() == [":a:greetAll"]
+        assertSameTasksAsRecreated(":a:gA")
+    }
+
+    private void greetings() {
+        ["a", "b"].each { name ->
+            buildFile "$name/build.gradle", """
+                println('configuring :$name')
+                tasks.register('greetAll') { doLast { println('greet $name') } }
+            """
+        }
+    }
+
+    private List<String> whatWentWrong() {
+        failure.error.readLines().findAll { it.trim().startsWith(">") || it.contains("ambiguous") || it.contains("not found") }
+    }
+
     private List<String> seen() {
         result.output.readLines().findAll { it.startsWith("SEE ") }.collect { it.replace(testDirectory.path, "") }.sort()
     }

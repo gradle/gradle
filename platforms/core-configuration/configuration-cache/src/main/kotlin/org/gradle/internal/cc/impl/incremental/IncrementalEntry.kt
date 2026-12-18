@@ -94,7 +94,11 @@ data class IncrementalEntry(
     /** The projects that the build observed without a consuming project; their facts must not change in a partial update. */
     val buildObservedProjects: List<String>,
     /** The system property changes of each project, see [SystemPropertyChanges]. */
-    val systemPropertyChanges: Map<String, List<String>>
+    val systemPropertyChanges: Map<String, List<String>>,
+    /** The task name that each shortened task name argument selected, see [RequestedTasks.abbreviationsOf]. */
+    val abbreviations: Map<String, String>,
+    /** The scheduled tasks that keep a task name from selecting the tasks of their child projects, as `help` does. */
+    val tasksImplyingSubprojects: List<String>
 )
 
 
@@ -136,6 +140,8 @@ fun Encoder.writeIncrementalEntry(entry: IncrementalEntry) {
     writeStringListMap(entry.observations)
     writeStringList(entry.buildObservedProjects)
     writeStringListMap(entry.systemPropertyChanges)
+    writeStringMap(entry.abbreviations)
+    writeStringList(entry.tasksImplyingSubprojects)
 }
 
 
@@ -160,7 +166,9 @@ fun Decoder.readIncrementalEntry(): IncrementalEntry {
         readStringMap(),
         readStringListMap(),
         readStringList(),
-        readStringListMap()
+        readStringListMap(),
+        readStringMap(),
+        readStringList()
     )
 }
 
