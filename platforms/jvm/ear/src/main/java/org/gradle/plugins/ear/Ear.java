@@ -99,11 +99,7 @@ public abstract class Ear extends Jar {
         descriptorChild.from(callable(() -> {
             final DeploymentDescriptor descriptor = getDeploymentDescriptor();
             if (descriptor != null && getGenerateDeploymentDescriptor().get()) {
-                if (descriptor.getLibraryDirectory() == null) {
-                    descriptor.setLibraryDirectory(getLibDirName().getOrNull());
-                }
-
-                String descriptorFileName = descriptor.getFileName();
+                String descriptorFileName = descriptor.getFileName().get();
                 if (descriptorFileName.contains("/") || descriptorFileName.contains(File.separator)) {
                     throw new InvalidUserDataException("Deployment descriptor file name must be a simple name but was " + descriptorFileName);
                 }
@@ -154,7 +150,7 @@ public abstract class Ear extends Jar {
 
     private void checkIfShouldGenerateDeploymentDescriptor(FileCopyDetails details) {
         DeploymentDescriptor deploymentDescriptor = getDeploymentDescriptor();
-        String descriptorPath = deploymentDescriptor != null ? "META-INF/" + deploymentDescriptor.getFileName() : null;
+        String descriptorPath = deploymentDescriptor != null ? "META-INF/" + deploymentDescriptor.getFileName().get() : null;
         if (details.getPath().equalsIgnoreCase(descriptorPath)) {
             // the deployment descriptor already exists; no need to generate it
             setDeploymentDescriptor(null);
@@ -197,6 +193,7 @@ public abstract class Ear extends Jar {
     private DeploymentDescriptor forceDeploymentDescriptor() {
         if (deploymentDescriptor == null) {
             deploymentDescriptor = getObjectFactory().newInstance(DefaultDeploymentDescriptor.class);
+            deploymentDescriptor.getLibraryDirectory().convention(getLibDirName());
         }
         return deploymentDescriptor;
     }
@@ -282,6 +279,9 @@ public abstract class Ear extends Jar {
      */
     public void setDeploymentDescriptor(DeploymentDescriptor deploymentDescriptor) {
         this.deploymentDescriptor = deploymentDescriptor;
+        if (deploymentDescriptor != null) {
+            deploymentDescriptor.getLibraryDirectory().convention(getLibDirName());
+        }
     }
 
     /**
