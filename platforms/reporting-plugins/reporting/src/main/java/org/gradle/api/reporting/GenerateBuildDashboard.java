@@ -33,7 +33,7 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.Cast;
 import org.gradle.internal.Describables;
 import org.gradle.internal.deprecation.DeprecationLogger;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.util.internal.ClosureBackedAction;
 import org.gradle.util.internal.CollectionUtils;
 import org.gradle.work.DisableCachingByDefault;
@@ -75,7 +75,7 @@ public abstract class GenerateBuildDashboard extends DefaultTask implements Repo
      * @since 1.7
      */
     @Input
-    @ToBeReplacedByLazyProperty(unreported = true, comment = "Skipped for report since ReportState is private")
+    @NotToBeReplacedByLazyProperty(because = "Read-only computed input")
     @SuppressWarnings("ExposedPrivateType")
     public Set<ReportState> getInputReports() {
         Set<ReportState> inputs = new LinkedHashSet<ReportState>();
