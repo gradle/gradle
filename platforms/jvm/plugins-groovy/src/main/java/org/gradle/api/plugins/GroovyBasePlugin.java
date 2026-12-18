@@ -45,6 +45,7 @@ import org.gradle.jvm.toolchain.JavaToolchainService;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
+import java.util.concurrent.Callable;
 import java.util.function.Supplier;
 
 import static org.gradle.api.internal.lambdas.SerializableLambdas.spec;
@@ -92,10 +93,7 @@ public abstract class GroovyBasePlugin implements Plugin<Project> {
 
     private void configureCompileDefaults(Project project, GroovyRuntime groovyRuntime) {
         project.getTasks().withType(GroovyCompile.class).configureEach(compile -> {
-            compile.getConventionMapping().map(
-                "groovyClasspath",
-                () -> groovyRuntime.inferGroovyClasspath(compile.getClasspath())
-            );
+            compile.getGroovyClasspath().convention((Callable<FileCollection>) () -> groovyRuntime.inferGroovyClasspath(compile.getClasspath()));
 
             DefaultJavaPluginExtension javaExtension = (DefaultJavaPluginExtension) project.getExtensions().getByType(JavaPluginExtension.class);
             JvmPluginsHelper.configureCompileDefaults(compile, javaExtension, (@Nullable JavaVersion rawConvention, Supplier<JavaVersion> javaVersionSupplier) -> {

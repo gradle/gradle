@@ -26,6 +26,7 @@ import org.gradle.api.file.FileTree;
 import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.internal.file.FileOperations;
 import org.gradle.api.internal.file.FileTreeInternal;
+import org.gradle.api.internal.file.UnsetAwareFileCollection;
 import org.gradle.api.internal.file.temp.TemporaryFileProvider;
 import org.gradle.api.internal.tasks.compile.CleaningJavaCompiler;
 import org.gradle.api.internal.tasks.compile.CommandLineJavaCompileSpec;
@@ -58,8 +59,9 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.WorkResult;
 import org.gradle.internal.buildoption.FeatureFlags;
 import org.gradle.internal.file.Deleter;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.jvm.toolchain.JavaInstallationMetadata;
 import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
@@ -68,6 +70,8 @@ import org.gradle.util.internal.GFileUtils;
 import org.gradle.util.internal.IncubationLogger;
 import org.gradle.work.Incremental;
 import org.gradle.work.InputChanges;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
@@ -83,7 +87,6 @@ import static org.gradle.api.internal.FeaturePreviews.Feature.GROOVY_COMPILATION
 @CacheableTask
 public abstract class GroovyCompile extends AbstractCompile implements HasCompileOptions {
 
-    private FileCollection groovyClasspath;
     private final FileCollection stableSources;
     private File previousCompilationDataFile;
 
@@ -336,9 +339,16 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
      * @since 0.7
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getGroovyClasspath() {
-        return groovyClasspath;
+    @ReplacesEagerProperty(adapter = GroovyClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getGroovyClasspath();
+
+    @NullMarked
+    static class GroovyClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getGroovyClasspath(GroovyCompile self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getGroovyClasspath());
+        }
     }
 
     /**
@@ -348,7 +358,11 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
      * @since 0.7
      */
     public void setGroovyClasspath(FileCollection groovyClasspath) {
-        this.groovyClasspath = groovyClasspath;
+        if (groovyClasspath == null) {
+            getGroovyClasspath().setFrom();
+        } else {
+            getGroovyClasspath().setFrom(groovyClasspath);
+        }
     }
 
     /**
