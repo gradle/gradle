@@ -29,7 +29,6 @@ import org.gradle.api.artifacts.DependencyScopeConfiguration;
 import org.gradle.api.artifacts.LegacyConfiguration;
 import org.gradle.api.artifacts.ResolvableConfiguration;
 import org.gradle.api.artifacts.UnknownConfigurationException;
-import org.gradle.api.internal.AbstractNamedDomainObjectContainer;
 import org.gradle.api.internal.AbstractValidatingNamedDomainObjectContainer;
 import org.gradle.api.internal.CollectionCallbackActionDecorator;
 import org.gradle.api.internal.artifacts.ConfigurationResolver;
@@ -106,7 +105,7 @@ public class DefaultConfigurationContainer extends AbstractValidatingNamedDomain
 
         assertElementNotPresent(name);
         NamedDomainObjectProvider<Configuration> provider = Cast.uncheckedCast(
-            getInstantiator().newInstance(AbstractNamedDomainObjectContainer.NamedDomainObjectCreatingProvider.class, DefaultConfigurationContainer.this, name, LegacyConfiguration.class, configurationAction)
+            getInstantiator().newInstance(NamedDomainObjectCreatingProvider.class, this, name, LegacyConfiguration.class, configurationAction, (Function<String, Configuration>) this::doCreate)
         );
         doAddLater(provider);
 
@@ -385,7 +384,9 @@ public class DefaultConfigurationContainer extends AbstractValidatingNamedDomain
 
         @Override
         protected I createDomainObject() {
-            return factory.apply(getName());
+            I configuration = factory.apply(getName());
+            ((DefaultConfiguration) configuration).creatingTask = null;
+            return configuration;
         }
     }
 

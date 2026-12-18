@@ -45,20 +45,25 @@ class IsolatedProjectsParallelTaskGraphRulesIntegrationTest extends AbstractIsol
 
         where:
         violation                               | rule                       | message                                                                                                                                                                             | script
-        "dependsOn of another task"             | "task-change"              | "Cannot change task :a:y with Task.dependsOn(Object...) while task :a:x is being created while the task graph is built. A task configuration action must change only its own task." | "tasks.register('x') { project.tasks.getByName('y').dependsOn('z') }"
-        "doLast of another task"                | "task-change"              | "Cannot change task :a:y with Task.doLast(Action) while task :a:x is being created while the task graph is built. A task configuration action must change only its own task."       | "tasks.register('x') { project.tasks.getByName('y').doLast(new Action<Task>() { void execute(Task t) {} }) }"
-        "property of another task"              | "task-change"              | "Cannot change task :a:y with property 'text' while task :a:x is being created while the task graph is built. A task configuration action must change only its own task."          | "tasks.register('x') { project.tasks.getByName('y').text = 'changed' }"
-        "file collection of another task"       | "task-change"              | "Cannot change task :a:y with property 'src' while task :a:x is being created while the task graph is built. A task configuration action must change only its own task."           | "tasks.register('x') { project.tasks.getByName('y').src.from('in.txt') }"
+        "dependsOn of another task"             | "task-change"              | "Cannot change task :a:y with Task.dependsOn(Object...) while the task graph is built and task :a:x is being created. A task configuration action must change only its own task." | "tasks.register('x') { project.tasks.getByName('y').dependsOn('z') }"
+        "doLast of another task"                | "task-change"              | "Cannot change task :a:y with Task.doLast(Action) while the task graph is built and task :a:x is being created. A task configuration action must change only its own task."       | "tasks.register('x') { project.tasks.getByName('y').doLast(new Action<Task>() { void execute(Task t) {} }) }"
+        "property of another task"              | "task-change"              | "Cannot change task :a:y with property 'text' while the task graph is built and task :a:x is being created. A task configuration action must change only its own task."          | "tasks.register('x') { project.tasks.getByName('y').text = 'changed' }"
+        "file collection of another task"       | "task-change"              | "Cannot change task :a:y with property 'src' while the task graph is built and task :a:x is being created. A task configuration action must change only its own task."           | "tasks.register('x') { project.tasks.getByName('y').src.from('in.txt') }"
         "task change outside of a creation"     | "task-change"              | "Cannot change task :a:y with Task.dependsOn(Object...) while the task graph is built. Code that runs while the task graph is built must not change tasks."                    | "def y = tasks.named('y'); tasks.register('x') { dependsOn(provider { y.get().dependsOn('z'); [] }) }"
         "configure of a registered task"        | "task-change"              | "Cannot change task :a:u with TaskProvider.configure(Action) while the task graph is built. Code that runs while the task graph is built must not change tasks."               | "tasks.register('u', Gen); def u = tasks.named('u'); tasks.register('x') { dependsOn(provider { u.configure { }; [] }) }"
         "configure of a realized task"          | "task-change"              | "Cannot change task :a:u with TaskProvider.configure(Action) while the task graph is built. Code that runs while the task graph is built must not change tasks."               | "tasks.register('u', Gen); def u = tasks.named('u'); u.get(); tasks.register('x') { dependsOn(provider { u.configure { }; [] }) }"
         "configure of an eager task"            | "task-change"              | "Cannot change task :a:u with TaskProvider.configure(Action) while the task graph is built. Code that runs while the task graph is built must not change tasks."               | "tasks.create('u', Gen); def u = tasks.named('u'); tasks.register('x') { dependsOn(provider { u.configure { }; [] }) }"
         "dependencies of a configuration"       | "configuration-change"     | "Cannot change the dependencies of configuration ':a:c' while the task graph is built. Code that runs while the task graph is built must not change configurations."              | "def c = configurations.create('c'); tasks.register('x') { dependsOn(provider { c.dependencies.add(project.dependencies.create(files('lib.jar'))); [] }) }"
         "configuration in a creation"           | "configuration-change"     | "Cannot change the dependencies of configuration ':a:c' while the task graph is built and task :a:x is being created. Code that runs while the task graph is built must not change configurations." | "configurations.create('c'); tasks.register('x') { project.configurations.getByName('c').dependencies.add(project.dependencies.create(files('lib.jar'))) }"
+        "configuration of a finished creation"  | "configuration-change"     | "Cannot change the dependencies of configuration ':a:fromV' while the task graph is built and task :a:w is being created. Code that runs while the task graph is built must not change configurations." | "tasks.register('v', Gen) { src.from(project.configurations.create('fromV')) }; tasks.register('w') { mustRunAfter('v'); project.configurations.getByName('fromV').dependencies.add(project.dependencies.create(files('lib.jar'))) }; tasks.register('x') { dependsOn('v', 'w') }"
+        "configuration created without a creation" | "configuration-change"     | "Cannot change the dependencies of configuration ':a:c' while the task graph is built. Code that runs while the task graph is built must not change configurations." | "tasks.register('x') { dependsOn(provider { def c = project.configurations.create('c'); c.dependencies.add(project.dependencies.create(files('lib.jar'))); [] }) }"
+        "registered configuration realized in a creation" | "configuration-change"     | "Cannot change the dependencies of configuration ':a:incDeps' while the task graph is built and task :a:x is being created. Code that runs while the task graph is built must not change configurations." | "def incDeps = configurations.dependencyScope('incDeps'); def inc = configurations.resolvable('inc') { extendsFrom(incDeps.get()) }; tasks.named('y') { src.from(inc) }; tasks.register('x') { project.dependencies.add('incDeps', project.files('local.txt')); dependsOn('y') }"
+        "configuration registered and realized in the same creation, conservatively" | "configuration-change"     | "Cannot change the dependencies of configuration ':a:own' while the task graph is built and task :a:x is being created. Code that runs while the task graph is built must not change configurations." | "tasks.register('x') { project.configurations.dependencyScope('own').get().dependencies.add(project.dependencies.create(project.files('lib.jar'))) }"
+        "legacy registered configuration realized in a creation"                     | "configuration-change"     | "Cannot change the dependencies of configuration ':a:legacy' while the task graph is built and task :a:x is being created. Code that runs while the task graph is built must not change configurations." | "configurations.register('legacy'); tasks.register('x') { project.configurations.getByName('legacy').dependencies.add(project.dependencies.create(project.files('lib.jar'))) }"
         "whenReady"                             | "listener-registration"    | "Cannot register a listener with TaskExecutionGraph.whenReady while the task graph is built. Register it when the project is configured."                                         | "def graph = gradle.taskGraph; tasks.register('x') { dependsOn(provider { graph.whenReady { }; [] }) }"
         "graph listener"                        | "listener-registration"    | "Cannot register a listener with TaskExecutionGraph.addTaskExecutionGraphListener while the task graph is built. Register it when the project is configured."                     | "def graph = gradle.taskGraph; tasks.register('x') { dependsOn(provider { graph.addTaskExecutionGraphListener({ g -> } as TaskExecutionGraphListener); [] }) }"
-        "resolution in a creation"              | "resolve-in-creation"      | "Cannot resolve configuration ':a:inc' while task ':a:x' is being created while the task graph is built. A task configuration action must not resolve dependencies."         | "configurations.resolvable('inc'); tasks.register('x') { project.configurations.getByName('inc').files }"
-        "lock release in a creation"            | "lock-release-in-creation" | "Cannot release the lock of project ':a' while task ':a:x' is being created while the task graph is built. A task configuration action must not wait for another project."  | "tasks.register('x') { project.services.get(org.gradle.internal.work.WorkerLeaseService).runAsIsolatedTask({ } as Runnable) }"
+        "resolution in a creation"              | "resolve-in-creation"      | "Cannot resolve configuration ':a:inc' while the task graph is built and task ':a:x' is being created. A task configuration action must not resolve dependencies."         | "configurations.resolvable('inc'); tasks.register('x') { project.configurations.getByName('inc').files }"
+        "lock release in a creation"            | "lock-release-in-creation" | "Cannot release the lock of project ':a' while the task graph is built and task ':a:x' is being created. A task configuration action must not wait for another project."  | "tasks.register('x') { project.services.get(org.gradle.internal.work.WorkerLeaseService).runAsIsolatedTask({ } as Runnable) }"
     }
 
     def "rules report logs a violation without isolated projects"() {
@@ -70,7 +75,7 @@ class IsolatedProjectsParallelTaskGraphRulesIntegrationTest extends AbstractIsol
         run(RULES_REPORT, "--info", ":a:all")
 
         then:
-        outputContains("Task graph rule violated (task-change): Cannot change task :a:y with Task.dependsOn(Object...) while task :a:x is being created while the task graph is built. A task configuration action must change only its own task.")
+        outputContains("Task graph rule violated (task-change): Cannot change task :a:y with Task.dependsOn(Object...) while the task graph is built and task :a:x is being created. A task configuration action must change only its own task.")
         // The info line carries the stack trace of the violation
         outputContains("java.lang.IllegalStateException: Task graph rule violated (task-change): Cannot change task :a:y")
         outputContains("at org.gradle.api.internal.tasks.TaskMutator.")
@@ -104,6 +109,49 @@ class IsolatedProjectsParallelTaskGraphRulesIntegrationTest extends AbstractIsol
 
         then:
         outputDoesNotContain(REPORT_LINE)
+    }
+
+    def "passes when a task changes a configuration that #creator created during the same task creation"() {
+        given:
+        projectA("""
+            tasks.register('w', Gen) { src.from(project.configurations.create('fromW')) }
+            tasks.register('x', Gen) {
+                ${creator == "the task" ? "def conf = project.configurations.create('own')" : "project.tasks.getByName('w'); def conf = project.configurations.getByName('fromW')"}
+                conf.canBeConsumed = false
+                conf.dependencies.add(project.dependencies.create(files('lib.jar')))
+                conf.resolutionStrategy.cacheChangingModulesFor(0, 'seconds')
+                src.from(conf)
+                doLast { println("inputs: " + src.files*.name) }
+            }
+        """)
+
+        expect:
+        sameResultInEveryMode("inputs: [lib.jar]")
+
+        where:
+        creator << ["the task", "a nested task creation"]
+    }
+
+    def "passes when the constructor of a task type creates and changes a configuration"() {
+        given:
+        projectA("""
+            abstract class WithConfiguration extends DefaultTask {
+                @InputFiles abstract ConfigurableFileCollection getSources()
+
+                WithConfiguration() {
+                    def conf = project.configurations.maybeCreate('fromConstructor')
+                    conf.canBeConsumed = false
+                    conf.dependencies.add(project.dependencies.create(project.files('lib.jar')))
+                    sources.from(conf)
+                }
+
+                @TaskAction void run() { println("inputs: " + sources.files*.name) }
+            }
+            tasks.register('x', WithConfiguration)
+        """)
+
+        expect:
+        sameResultInEveryMode("inputs: [lib.jar]")
     }
 
     def "passes when #method changes its configuration while it is resolved during the phase"() {
@@ -183,6 +231,21 @@ class IsolatedProjectsParallelTaskGraphRulesIntegrationTest extends AbstractIsol
         deleteConfigurationCache()
         run(ENABLE_CLI, PARALLEL_TASK_GRAPH, "--info", ":a:all")
         outputContains(JOB_LOG_LINE)
+    }
+
+    private void sameResultInEveryMode(String expectedOutput) {
+        deleteConfigurationCache()
+        run(ENABLE_CLI, ":a:all")
+        def tasks = result.executedTasks
+        outputContains(expectedOutput)
+        parallelPasses()
+        assert result.executedTasks == tasks
+        outputContains(expectedOutput)
+        deleteConfigurationCache()
+        run(ENABLE_CLI, RULES_REPORT, ":a:all")
+        assert result.executedTasks == tasks
+        outputContains(expectedOutput)
+        outputDoesNotContain(REPORT_LINE)
     }
 
     private void sequentialReports(String line) {

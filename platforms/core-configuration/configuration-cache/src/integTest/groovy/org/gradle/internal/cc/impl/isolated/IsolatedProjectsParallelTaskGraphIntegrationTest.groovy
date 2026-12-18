@@ -476,7 +476,7 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
 
         then:
         failure.assertThatCause(containsString(
-            "Cannot resolve configuration ':q:inc' while task ':q:use' is being created while the task graph is built. " +
+            "Cannot resolve configuration ':q:inc' while the task graph is built and task ':q:use' is being created. " +
                 "A task configuration action must not resolve dependencies. " +
                 "To build the task graph sequentially, disable 'org.gradle.internal.isolated-projects.parallel-task-graph'."
         ))
@@ -537,7 +537,7 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         fails(*arguments(true), ":a:all", "--dry-run")
 
         then:
-        failure.assertHasCause("Cannot change task :a:y with Task.dependsOn(Object...) while task :a:x is being created while the task graph is built. " +
+        failure.assertHasCause("Cannot change task :a:y with Task.dependsOn(Object...) while the task graph is built and task :a:x is being created. " +
             "A task configuration action must change only its own task. " +
             "To build the task graph sequentially, disable 'org.gradle.internal.isolated-projects.parallel-task-graph'.")
     }

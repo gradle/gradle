@@ -164,6 +164,9 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
 
     private final String name;
     private final boolean isDetached;
+    // Set for a configuration created eagerly during a task creation: no other thread sees it until that creation ends, so the creation may still change it.
+    // The container clears it for a configuration realized from a registration, which was declared before
+    @Nullable Object creatingTask = ProjectConfinement.outermostTaskCreation();
     private final DefaultConfigurationPublications outgoing;
 
     private boolean visible = true;
@@ -1245,7 +1248,7 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
             );
         }
         // The own actions of a configuration run once, whichever thread runs them: on lazy creation and before resolution
-        if (ProjectConfinement.isAnyPhaseActive() && !isDetached && !ProjectConfinement.isConfiguringItself(this)) {
+        if (ProjectConfinement.isAnyPhaseActive() && !isDetached && !ProjectConfinement.isConfiguringItself(this) && !ProjectConfinement.isRunningOutermostCreation(creatingTask)) {
             ProjectConfinement.checkConfigurationChange(type.toString(), getDisplayName());
         }
 

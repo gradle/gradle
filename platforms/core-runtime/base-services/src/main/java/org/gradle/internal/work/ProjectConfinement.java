@@ -254,6 +254,19 @@ public final class ProjectConfinement {
         return SELF_CONFIGURATION.get() == object;
     }
 
+    /**
+     * The outermost task creation of the current thread, as a token for {@link #isRunningOutermostCreation}, or {@code null} when no phase is active or no task is being created.
+     */
+    public static @Nullable Object outermostTaskCreation() {
+        Deque<TaskCreation> creations = isAnyPhaseActive() ? TASK_CREATIONS.get() : null;
+        return creations == null ? null : creations.getFirst();
+    }
+
+    public static boolean isRunningOutermostCreation(@Nullable Object token) {
+        Deque<TaskCreation> creations = token == null ? null : TASK_CREATIONS.get();
+        return creations != null && creations.getFirst() == token;
+    }
+
     private static boolean isCreatingTask(Path taskIdentityPath) {
         Deque<TaskCreation> creations = TASK_CREATIONS.get();
         if (creations != null) {
@@ -282,7 +295,7 @@ public final class ProjectConfinement {
         Path creating = innermostTaskCreation();
         phase.violation("task-change", "Cannot change task " + taskIdentityPath + " with " + change + (creating == null
             ? " while the task graph is built. Code that runs while the task graph is built must not change tasks."
-            : " while task " + creating + " is being created while the task graph is built. A task configuration action must change only its own task."));
+            : " while the task graph is built and task " + creating + " is being created. A task configuration action must change only its own task."));
     }
 
     /**
@@ -315,8 +328,8 @@ public final class ProjectConfinement {
         Phase phase = phaseForRules();
         Deque<TaskCreation> creations = TASK_CREATIONS.get();
         if (phase != null && creations != null) {
-            phase.violation("resolve-in-creation", "Cannot resolve " + configurationDisplayName + " while task '" + creations.getLast().taskIdentityPath
-                + "' is being created while the task graph is built. A task configuration action must not resolve dependencies.");
+            phase.violation("resolve-in-creation", "Cannot resolve " + configurationDisplayName + " while the task graph is built and task '" + creations.getLast().taskIdentityPath
+                + "' is being created. A task configuration action must not resolve dependencies.");
         }
     }
 
@@ -332,8 +345,8 @@ public final class ProjectConfinement {
         for (ResourceLock lock : locks) {
             for (TaskCreation creation : creations) {
                 if (creation.projectLock.equals(lock)) {
-                    phase.violation("lock-release-in-creation", "Cannot release the lock of " + creation.projectDisplayName + " while task '" + creation.taskIdentityPath
-                        + "' is being created while the task graph is built. A task configuration action must not wait for another project.");
+                    phase.violation("lock-release-in-creation", "Cannot release the lock of " + creation.projectDisplayName + " while the task graph is built and task '" + creation.taskIdentityPath
+                        + "' is being created. A task configuration action must not wait for another project.");
                     return;
                 }
             }
