@@ -39,9 +39,11 @@ import static com.google.common.collect.ImmutableList.toImmutableList;
 public class SummarizerStrategy {
     private final Map<ProblemId, Map<@Nullable String, ProblemSummaryInfo>> seenProblemsWithCounts = new HashMap<>();
     private final int threshold;
+    private final ProblemCounter problemCounter;
 
-    public SummarizerStrategy(int threshold) {
+    public SummarizerStrategy(int threshold, ProblemCounter problemCounter) {
         this.threshold = threshold;
+        this.problemCounter = problemCounter;
     }
 
     synchronized List<ProblemSummaryData> getCutOffProblems() {
@@ -58,9 +60,14 @@ public class SummarizerStrategy {
     }
 
     synchronized boolean shouldEmit(ProblemInternal problem, @Nullable String taskPath) {
-        return seenProblemsWithCounts
+        ProblemSummaryInfo summaryInfo = seenProblemsWithCounts
             .computeIfAbsent(problem.getDefinition().getId(), key -> new HashMap<>())
-            .computeIfAbsent(taskPath, key -> new ProblemSummaryInfo())
-            .shouldEmit(problem.hashCode(), threshold);
+            .computeIfAbsent(taskPath, key -> new ProblemSummaryInfo());
+        if (!summaryInfo.addHash(problem.hashCode())) {
+            return false;
+        }
+        summaryInfo.increaseCount();
+        problemCounter.count(problem);
+        return summaryInfo.getCount() <= threshold;
     }
 }

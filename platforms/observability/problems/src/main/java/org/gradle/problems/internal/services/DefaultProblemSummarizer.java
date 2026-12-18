@@ -54,12 +54,13 @@ public class DefaultProblemSummarizer implements ProblemSummarizer {
         Collection<ProblemEmitter> problemEmitters,
         InternalOptions internalOptions,
         ProblemReportCreator problemReportCreator,
-        TaskIdentityProvider taskProvider
+        TaskIdentityProvider taskProvider,
+        ProblemCounter problemCounter
     ) {
         this.eventEmitter = eventEmitter;
         this.currentBuildOperationRef = currentBuildOperationRef;
         this.problemEmitters = problemEmitters;
-        this.summarizerStrategy = new SummarizerStrategy(internalOptions.getInt(THRESHOLD_OPTION));
+        this.summarizerStrategy = new SummarizerStrategy(internalOptions.getInt(THRESHOLD_OPTION), problemCounter);
         this.problemReportCreator = problemReportCreator;
         this.taskProvider = taskProvider;
     }

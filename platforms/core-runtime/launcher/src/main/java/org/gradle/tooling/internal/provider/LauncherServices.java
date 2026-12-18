@@ -26,6 +26,7 @@ import org.gradle.api.internal.tasks.userinput.NonInteractiveUserInputHandler;
 import org.gradle.api.internal.tasks.userinput.UserInputHandler;
 import org.gradle.api.internal.tasks.userinput.UserInputReader;
 import org.gradle.api.problems.internal.ExceptionProblemRegistry;
+import org.gradle.api.problems.internal.ProblemCounts;
 import org.gradle.api.problems.internal.ProblemsInternal;
 import org.gradle.deployment.internal.DeploymentRegistryInternal;
 import org.gradle.execution.WorkValidationWarningReporter;
@@ -217,6 +218,7 @@ public class LauncherServices extends AbstractGradleModuleServices {
             ExceptionAnalyser exceptionAnalyser,
             List<ProblemReporter> problemReporters,
             List<TestResultCounts> testResultCounts,
+            List<ProblemCounts> problemCounts,
             BuildLoggerFactory buildLoggerFactory,
             InternalOptions options,
             FailureFactory failureFactory,
@@ -250,6 +252,7 @@ public class LauncherServices extends AbstractGradleModuleServices {
                             eventConsumer,
                             listenerManager,
                             testResultCounts,
+                            problemCounts,
                             new BuildOutcomeReportingBuildActionRunner(
                                 styledTextOutputFactory,
                                 listenerManager,
