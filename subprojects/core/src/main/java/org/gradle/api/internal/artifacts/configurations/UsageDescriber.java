@@ -55,7 +55,7 @@ public abstract class UsageDescriber {
      */
     public static String describeCurrentUsage(DeprecatableConfiguration configuration) {
         return describeUsage(configuration.isCanBeConsumed(), configuration.isCanBeResolved(), configuration.isCanBeDeclared(),
-            configuration.isDeprecatedForConsumption(), configuration.isDeprecatedForResolution(), configuration.isDeprecatedForDeclarationAgainst());
+            configuration.isDeprecatedForConsumption(), configuration.isDeprecatedForResolution(), configuration.isDeprecatedForDeclaration());
     }
 
     /**
