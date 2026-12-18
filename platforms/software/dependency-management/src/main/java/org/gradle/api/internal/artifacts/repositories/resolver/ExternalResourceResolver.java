@@ -19,6 +19,7 @@ package org.gradle.api.internal.artifacts.repositories.resolver;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
+import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.artifacts.ComponentMetadataListerDetails;
 import org.gradle.api.artifacts.ComponentMetadataSupplierDetails;
 import org.gradle.api.artifacts.ModuleIdentifier;
@@ -52,6 +53,7 @@ import org.gradle.internal.hash.ChecksumService;
 import org.gradle.internal.hash.HashCode;
 import org.gradle.internal.reflect.Instantiator;
 import org.gradle.internal.resolve.ArtifactResolveException;
+import org.gradle.internal.resolve.ModuleVersionResolveException;
 import org.gradle.internal.resolve.result.BuildableArtifactFileResolveResult;
 import org.gradle.internal.resolve.result.BuildableArtifactSetResolveResult;
 import org.gradle.internal.resolve.result.BuildableModuleComponentMetaDataResolveResult;
@@ -439,12 +441,22 @@ public abstract class ExternalResourceResolver implements ConfiguredModuleCompon
 
         @Override
         public final void listModuleVersions(ModuleComponentSelector selector, ComponentOverrideMetadata overrideMetadata, BuildableModuleVersionListingResolveResult result) {
-            doListModuleVersions(selector, overrideMetadata, result);
+            try {
+                doListModuleVersions(selector, overrideMetadata, result);
+            } catch (InvalidUserDataException e) {
+                // The request cannot be made: this says nothing about the state of the repository, which must not be disabled
+                result.failed(new ModuleVersionResolveException(selector, () -> "Failed to list versions for " + selector.getGroup() + ":" + selector.getModule() + ".", e));
+            }
         }
 
         @Override
         public final void resolveComponentMetaData(ModuleComponentIdentifier moduleComponentIdentifier, ComponentOverrideMetadata requestMetaData, BuildableModuleComponentMetaDataResolveResult<ModuleComponentResolveMetadata> result) {
-            doResolveComponentMetaData(moduleComponentIdentifier, requestMetaData, result);
+            try {
+                doResolveComponentMetaData(moduleComponentIdentifier, requestMetaData, result);
+            } catch (InvalidUserDataException e) {
+                // The request cannot be made: this says nothing about the state of the repository, which must not be disabled
+                result.failed(new ModuleVersionResolveException(moduleComponentIdentifier, e));
+            }
         }
 
         @Override

@@ -224,6 +224,28 @@ The same applies to a file added by a <<component_metadata_rules.adoc#component-
 Previously, such a URL could designate any path on the host of the repository, or any local file for a `file:` repository.
 Gradle always publishes the name of the file as its `url`, so metadata published by Gradle is not affected.
 
+[[coordinates_cannot_be_paths]]
+==== Module coordinates and artifact attributes cannot contain a path
+
+Gradle uses the coordinates of a module and the attributes of an artifact to build the path of a file in a repository.
+These values could previously point to another directory, including one outside the repository.
+
+The group, name and version of a module, and the name, type, extension and classifier of an artifact, now cannot contain `/`, `\` or an ISO control character, and cannot consist only of dots.
+In a Maven repository, or an Ivy repository that uses `m2compatible` or `[orgPath]`, the group also cannot start or end with a dot, or contain consecutive dots.
+
+Resolution fails for such a value, for example with `Version '1.0/../lib' cannot contain '/'`.
+This applies to all modules, including those that are already published.
+When a repository lists such a version, dynamic versions such as `1.+` ignore it, and Gradle logs it at the `info` level.
+
+The `maven-publish` and `ivy-publish` plugins apply the same rules, so that Gradle does not publish a module that it cannot resolve.
+They already refused `/`, `\` and ISO control characters.
+
+Loading a version catalog also fails if a library or a plugin uses such a value.
+A version declared in `[versions]` is only checked if a library or a plugin references it, because builds also use these entries for other purposes.
+
+An Ivy module with a `/` in its organisation can no longer be resolved.
+To keep nested directories, use dots in the organisation and enable link:{javadocPath}/org/gradle/api/artifacts/repositories/IvyPatternRepositoryLayout.html#setM2compatible(boolean)[`m2compatible`].
+
 [[continue_after_verification_failures]]
 ==== Builds continue after verification failures
 

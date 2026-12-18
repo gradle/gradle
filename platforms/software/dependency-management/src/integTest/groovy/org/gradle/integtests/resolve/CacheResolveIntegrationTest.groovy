@@ -252,7 +252,8 @@ dependencies { implementation 'org.spring:core:1.0@/../../../../boot/2.0/$hashOf
         fails('compileJava')
 
         then:
-        failureCauseContains('is not a safe archive entry or path name')
+        // The repository refuses to look for the file, so the cache is never asked to store it
+        failureCauseContains("Artifact extension '/../../../../boot/2.0/$hashOfBootJar/pwned.txt' cannot contain '/'.")
         // If the build did not fail, Gradle would effectively write a file inside org.spring/boot/2.0 instead of inside org.spring/core/1.0
         // If we have the real hash of a JAR in those other coordinates, Gradle could overwrite and replace the real JAR with a malicious one
         !invalidLocation.exists()
@@ -284,7 +285,8 @@ dependencies { implementation 'org.spring/../../../../../:core:1.0@/../../../../
         fails('compileJava')
 
         then:
-        failureCauseContains('is not a safe archive entry or path name')
+        // The repository refuses to look for the module, so the cache is never asked to store it
+        failureCauseContains("Group 'org.spring/../../../../../' cannot contain '/'.")
         // If the build did not fail, Gradle would effectively write a file inside a folder that is a sibling to the Gradle User Home
         // If this was ~/.gradle, Gradle would have written in ~/.ssh
         !invalidLocation.exists()
@@ -326,9 +328,53 @@ dependencies { implementation 'org.test:test:1.0' }
         fails('compileJava')
 
         then:
-        failureCauseContains('is not a safe archive entry or path name')
+        // The repository refuses to look for the module, so the cache is never asked to store it
+        failureCauseContains("Group 'org.spring/../../../../../' cannot contain '/'.")
         // If the build did not fail, Gradle would effectively write a file inside a folder that is a sibling to the Gradle User Home
         // If this was ~/.gradle, Gradle would have written in ~/.ssh
+        !invalidLocation.exists()
+    }
+
+    def 'cannot write cache entries outside of dependency cache with coordinates that the repository does not use'() {
+        given:
+        def fakeDep = temporaryFolder.testDirectory.file('fake-repo/pwned.txt')
+        fakeDep << """
+Hello world!
+"""
+        def hash = Hashing.sha1().hashFile(fakeDep).toString()
+        def invalidPath = "org.spring/../../../../../core/1.0/$hash/core-1.0.txt"
+        def invalidLocation = executer.gradleUserHomeDir.file(cachePath + invalidPath).canonicalFile
+
+        // The layout of the repository has no group, so the repository does not validate it: only the cache protects itself
+        server.allowGetOrHead('/repo/core/1.0/core-1.0.txt', fakeDep)
+
+        and:
+        withValidJavaSource()
+        buildFile << """
+plugins {
+    id('java-library')
+}
+
+repositories {
+    ivy {
+        url = "${mavenHttpRepo.uri}"
+        patternLayout {
+            artifact("[module]/[revision]/[artifact]-[revision].[ext]")
+        }
+        metadataSources {
+            artifact()
+        }
+    }
+}
+
+dependencies { implementation 'org.spring/../../../../../:core:1.0@txt' }
+"""
+
+        when:
+        fails('compileJava')
+
+        then:
+        failureCauseContains('is not a safe archive entry or path name')
         !invalidLocation.exists()
     }
 

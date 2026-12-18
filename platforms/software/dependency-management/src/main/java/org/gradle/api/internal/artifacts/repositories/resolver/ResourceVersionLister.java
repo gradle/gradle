@@ -97,7 +97,15 @@ public class ResourceVersionLister implements VersionLister {
         ExternalResourceName versionListPattern = versionListPatterns.get(pattern);
         LOGGER.debug("Listing all in {}", versionListPattern);
         try {
-            collector.addAll(listRevisionToken(versionListPattern, result, versionListPatterns));
+            for (String version : listRevisionToken(versionListPattern, result, versionListPatterns)) {
+                // The repository must not be able to have a dynamic version select a location outside of it
+                String problem = CoordinatePathSyntax.findProblem(version);
+                if (problem == null) {
+                    collector.add(version);
+                } else {
+                    LOGGER.info("Ignoring version '{}' listed for {} as it {}.", CoordinatePathSyntax.escapeControlCharacters(version), versionListPattern, problem);
+                }
+            }
         } catch (Exception e) {
             throw ResourceExceptions.failure(versionListPattern.getUri(), String.format("Could not list versions using %s.", pattern), e);
         }

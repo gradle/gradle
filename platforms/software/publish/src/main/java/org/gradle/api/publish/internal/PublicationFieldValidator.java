@@ -17,6 +17,7 @@
 package org.gradle.api.publish.internal;
 
 import org.gradle.api.InvalidUserDataException;
+import org.gradle.api.internal.artifacts.repositories.resolver.CoordinatePathSyntax;
 
 public abstract class PublicationFieldValidator<T extends PublicationFieldValidator<T>> {
     private final Class<T> type;
@@ -51,7 +52,10 @@ public abstract class PublicationFieldValidator<T extends PublicationFieldValida
         if (value == null || value.length() == 0) {
             return type.cast(this);
         }
-        doesNotContainSpecialCharacters(false);
+        String problem = CoordinatePathSyntax.findProblem(value);
+        if (problem != null) {
+            throw failure(String.format("%s %s.", name, problem));
+        }
         return type.cast(this);
     }
 
