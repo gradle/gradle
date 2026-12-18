@@ -17,35 +17,38 @@ package org.gradle.plugins.ear.descriptor.internal;
 
 import groovy.util.Node;
 import org.apache.commons.lang3.StringUtils;
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.PropertyHost;
+import org.gradle.api.provider.Property;
 import org.gradle.plugins.ear.descriptor.EarWebModule;
 
 public class DefaultEarWebModule extends DefaultEarModule implements EarWebModule {
 
-    private String contextRoot;
+    private final Property<String> contextRoot = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
 
     public DefaultEarWebModule() {
     }
 
     public DefaultEarWebModule(String path, String contextRoot) {
         super(path);
-        this.contextRoot = contextRoot;
+        this.contextRoot.set(contextRoot);
     }
 
     @Override
-    public String getContextRoot() {
+    public Property<String> getContextRoot() {
         return contextRoot;
     }
 
     @Override
     public void setContextRoot(String contextRoot) {
-        this.contextRoot = contextRoot;
+        this.contextRoot.set(contextRoot);
     }
 
     @Override
     public Node toXmlNode(Node parentModule, Object name) {
         Node web = new Node(parentModule, name);
         new Node(web, nodeNameFor("web-uri", name), getPath().getOrNull());
-        new Node(web, nodeNameFor("context-root", name), contextRoot);
+        new Node(web, nodeNameFor("context-root", name), contextRoot.getOrNull());
         String altDeployDescriptor = getAltDeployDescriptor().getOrNull();
         if (StringUtils.isNotEmpty(altDeployDescriptor)) {
             return new Node(parentModule, nodeNameFor("alt-dd", name), altDeployDescriptor);
