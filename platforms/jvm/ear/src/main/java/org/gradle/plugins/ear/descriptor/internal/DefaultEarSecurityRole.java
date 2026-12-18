@@ -16,6 +16,9 @@
 package org.gradle.plugins.ear.descriptor.internal;
 
 import com.google.common.base.Objects;
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.PropertyHost;
+import org.gradle.api.provider.Property;
 import org.gradle.plugins.ear.descriptor.EarSecurityRole;
 import org.jspecify.annotations.Nullable;
 
@@ -23,44 +26,46 @@ import javax.inject.Inject;
 
 public class DefaultEarSecurityRole implements EarSecurityRole {
 
-    private String description;
-    private String roleName;
+    private final Property<String> description = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
+    private final Property<String> roleName = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
 
     @Inject
     public DefaultEarSecurityRole() {
     }
 
     public DefaultEarSecurityRole(String roleName) {
-        this.roleName = roleName;
+        this.roleName.set(roleName);
     }
 
     public DefaultEarSecurityRole(String roleName, String description) {
-        this.roleName = roleName;
-        this.description = description;
+        this.roleName.set(roleName);
+        this.description.set(description);
     }
 
     @Override
-    public String getDescription() {
+    public Property<String> getDescription() {
         return description;
     }
 
     @Override
     public void setDescription(String description) {
-        this.description = description;
+        this.description.set(description);
     }
 
     @Override
-    public String getRoleName() {
+    public Property<String> getRoleName() {
         return roleName;
     }
 
     @Override
     public void setRoleName(String roleName) {
-        this.roleName = roleName;
+        this.roleName.set(roleName);
     }
 
     @Override
     public int hashCode() {
+        String description = this.description.getOrNull();
+        String roleName = this.roleName.getOrNull();
         int result;
         result = description != null ? description.hashCode() : 0;
         result = 31 * result + (roleName != null ? roleName.hashCode() : 0);
@@ -76,6 +81,6 @@ public class DefaultEarSecurityRole implements EarSecurityRole {
             return false;
         }
         DefaultEarSecurityRole that = (DefaultEarSecurityRole) o;
-        return Objects.equal(description, that.description) && Objects.equal(roleName, that.roleName);
+        return Objects.equal(description.getOrNull(), that.description.getOrNull()) && Objects.equal(roleName.getOrNull(), that.roleName.getOrNull());
     }
 }

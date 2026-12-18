@@ -444,10 +444,11 @@ public class DefaultDeploymentDescriptor implements DeploymentDescriptor {
         if (securityRoles.isPresent()) {
             for (EarSecurityRole role : securityRoles.get()) {
                 Node roleNode = new Node(root, nodeNameFor("security-role"));
-                if (role.getDescription() != null) {
-                    new Node(roleNode, nodeNameFor("description"), role.getDescription());
+                String roleDescription = role.getDescription().getOrNull();
+                if (roleDescription != null) {
+                    new Node(roleNode, nodeNameFor("description"), roleDescription);
                 }
-                new Node(roleNode, nodeNameFor("role-name"), role.getRoleName());
+                new Node(roleNode, nodeNameFor("role-name"), role.getRoleName().getOrNull());
             }
         }
         if (libraryDirectory != null) {
