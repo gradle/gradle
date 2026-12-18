@@ -19,19 +19,22 @@ package org.gradle.language.scala.tasks;
 import org.gradle.api.Action;
 import org.gradle.api.Incubating;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Console;
 import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.scala.IncrementalCompileOptions;
 import org.gradle.api.tasks.scala.ScalaForkOptions;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -43,31 +46,24 @@ public abstract class BaseScalaCompileOptions implements Serializable {
 
     private static final long serialVersionUID = 0;
 
-    private boolean failOnError = true;
-
-    private boolean deprecation = true;
-
-    private boolean unchecked = true;
-
-    private String debugLevel;
-
-    private boolean optimize;
-
-    private String encoding;
-
-    private boolean force;
-
-    private final List<String> additionalParameters = new ArrayList<>();
-
-    private boolean listFiles;
-
-    private String loggingLevel;
-
-    private List<String> loggingPhases;
-
     private ScalaForkOptions forkOptions = getObjectFactory().newInstance(ScalaForkOptions.class);
 
     private IncrementalCompileOptions incrementalOptions = getObjectFactory().newInstance(IncrementalCompileOptions.class);
+
+    /**
+     * Creates the options with Gradle's defaults.
+     *
+     * @since 2.3
+     */
+    public BaseScalaCompileOptions() {
+        getFailOnError().convention(true);
+        getDeprecation().convention(true);
+        getUnchecked().convention(true);
+        getOptimize().convention(false);
+        getForce().convention(false);
+        getAdditionalParameters().convention(Collections.emptyList());
+        getListFiles().convention(false);
+    }
 
     @Inject
     protected abstract ObjectFactory getObjectFactory();
@@ -77,9 +73,18 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isFailOnError() {
-        return failOnError;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getFailOnError();
+
+    /**
+     * Same as {@link #getFailOnError()}. Kept so that Kotlin {@code isFailOnError = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsFailOnError() {
+        return getFailOnError();
     }
 
     /**
@@ -88,7 +93,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setFailOnError(boolean failOnError) {
-        this.failOnError = failOnError;
+        getFailOnError().set(failOnError);
     }
 
     /**
@@ -96,9 +101,18 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    public boolean isDeprecation() {
-        return deprecation;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getDeprecation();
+
+    /**
+     * Same as {@link #getDeprecation()}. Kept so that Kotlin {@code isDeprecation = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsDeprecation() {
+        return getDeprecation();
     }
 
     /**
@@ -107,7 +121,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setDeprecation(boolean deprecation) {
-        this.deprecation = deprecation;
+        getDeprecation().set(deprecation);
     }
 
     /**
@@ -115,9 +129,18 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    public boolean isUnchecked() {
-        return unchecked;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getUnchecked();
+
+    /**
+     * Same as {@link #getUnchecked()}. Kept so that Kotlin {@code isUnchecked = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsUnchecked() {
+        return getUnchecked();
     }
 
     /**
@@ -126,7 +149,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setUnchecked(boolean unchecked) {
-        this.unchecked = unchecked;
+        getUnchecked().set(unchecked);
     }
 
     /**
@@ -134,13 +157,10 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * Legal values: none, source, line, vars, notailcalls
      * @since 2.3
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getDebugLevel() {
-        return debugLevel;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getDebugLevel();
 
     /**
      * Sets the debug level.
@@ -148,7 +168,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setDebugLevel(@Nullable String debugLevel) {
-        this.debugLevel = debugLevel;
+        getDebugLevel().set(debugLevel);
     }
 
     /**
@@ -156,9 +176,18 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isOptimize() {
-        return optimize;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getOptimize();
+
+    /**
+     * Same as {@link #getOptimize()}. Kept so that Kotlin {@code isOptimize = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsOptimize() {
+        return getOptimize();
     }
 
     /**
@@ -167,20 +196,17 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setOptimize(boolean optimize) {
-        this.optimize = optimize;
+        getOptimize().set(optimize);
     }
 
     /**
      * Encoding of source files.
      * @since 2.3
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable
     @Optional
     @Input
-    public String getEncoding() {
-        return encoding;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getEncoding();
 
     /**
      * Sets the encoding.
@@ -188,7 +214,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setEncoding(@Nullable String encoding) {
-        this.encoding = encoding;
+        getEncoding().set(encoding);
     }
 
     /**
@@ -199,9 +225,18 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.12
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isForce() {
-        return force;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getForce();
+
+    /**
+     * Same as {@link #getForce()}. Kept so that Kotlin {@code isForce = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsForce() {
+        return getForce();
     }
 
     /**
@@ -210,7 +245,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.12
      */
     public void setForce(boolean force) {
-        this.force = force;
+        getForce().set(force);
     }
 
     /**
@@ -222,10 +257,8 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public List<String> getAdditionalParameters() {
-        return additionalParameters;
-    }
+    @ReplacesEagerProperty
+    public abstract ListProperty<String> getAdditionalParameters();
 
     /**
      * Sets the additional parameters.
@@ -234,10 +267,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setAdditionalParameters(List<String> additionalParameters) {
-        this.additionalParameters.clear();
-        if (additionalParameters != null) {
-            this.additionalParameters.addAll(additionalParameters);
-        }
+        getAdditionalParameters().set(additionalParameters == null ? Collections.emptyList() : new ArrayList<>(additionalParameters));
     }
 
     /**
@@ -245,9 +275,18 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    public boolean isListFiles() {
-        return listFiles;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getListFiles();
+
+    /**
+     * Same as {@link #getListFiles()}. Kept so that Kotlin {@code isListFiles = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsListFiles() {
+        return getListFiles();
     }
 
     /**
@@ -256,7 +295,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setListFiles(boolean listFiles) {
-        this.listFiles = listFiles;
+        getListFiles().set(listFiles);
     }
 
     /**
@@ -265,10 +304,8 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    public String getLoggingLevel() {
-        return loggingLevel;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getLoggingLevel();
 
     /**
      * Sets the logging level.
@@ -276,7 +313,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setLoggingLevel(String loggingLevel) {
-        this.loggingLevel = loggingLevel;
+        getLoggingLevel().set(loggingLevel);
     }
 
     /**
@@ -286,10 +323,8 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    public List<String> getLoggingPhases() {
-        return loggingPhases;
-    }
+    @ReplacesEagerProperty
+    public abstract ListProperty<String> getLoggingPhases();
 
     /**
      * Sets the logging phases.
@@ -297,7 +332,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * @since 2.3
      */
     public void setLoggingPhases(List<String> loggingPhases) {
-        this.loggingPhases = loggingPhases;
+        getLoggingPhases().set(loggingPhases);
     }
 
     /**
