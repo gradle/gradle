@@ -103,7 +103,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
     }
 
     private List<String> getAllJvmArgs(FileCollection realClasspath) {
-        List<String> allArgs = new ArrayList<>(javaOptions.getAllJvmArgs());
+        List<String> allArgs = new ArrayList<>(javaOptions.getAllJvmArgs().get());
         boolean runAsModule = modularity.getInferModulePath().get() && mainModule.isPresent();
 
         if (runAsModule) {
@@ -155,7 +155,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         }
     }
 
-    public List<String> getJvmArgs() {
+    public ListProperty<String> getJvmArgs() {
         return javaOptions.getJvmArgs();
     }
 
@@ -181,7 +181,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         return jvmArguments;
     }
 
-    public Map<String, @Nullable Object> getSystemProperties() {
+    public MapProperty<String, Object> getSystemProperties() {
         return javaOptions.getSystemProperties();
     }
 
@@ -199,7 +199,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         return this;
     }
 
-    public FileCollection getBootstrapClasspath() {
+    public ConfigurableFileCollection getBootstrapClasspath() {
         return javaOptions.getBootstrapClasspath();
     }
 
@@ -212,7 +212,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         return this;
     }
 
-    public String getMinHeapSize() {
+    public Property<String> getMinHeapSize() {
         return javaOptions.getMinHeapSize();
     }
 
@@ -220,7 +220,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         javaOptions.setMinHeapSize(heapSize);
     }
 
-    public String getDefaultCharacterEncoding() {
+    public Property<String> getDefaultCharacterEncoding() {
         return javaOptions.getDefaultCharacterEncoding();
     }
 
@@ -228,7 +228,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         javaOptions.setDefaultCharacterEncoding(defaultCharacterEncoding);
     }
 
-    public String getMaxHeapSize() {
+    public Property<String> getMaxHeapSize() {
         return javaOptions.getMaxHeapSize();
     }
 
@@ -236,7 +236,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         javaOptions.setMaxHeapSize(heapSize);
     }
 
-    public boolean getEnableAssertions() {
+    public Property<Boolean> getEnableAssertions() {
         return javaOptions.getEnableAssertions();
     }
 
@@ -244,7 +244,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         javaOptions.setEnableAssertions(enabled);
     }
 
-    public boolean getDebug() {
+    public Property<Boolean> getDebug() {
         return javaOptions.getDebug();
     }
 
@@ -383,7 +383,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         return arguments;
     }
 
-    public List<CommandLineArgumentProvider> getJvmArgumentProviders() {
+    public ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders() {
         return javaOptions.getJvmArgumentProviders();
     }
 

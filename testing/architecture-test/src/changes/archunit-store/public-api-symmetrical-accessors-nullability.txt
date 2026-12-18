@@ -4,6 +4,9 @@ Accessors for org.gradle.StartParameter.taskNames don't use symmetrical @Nullabl
 Accessors for org.gradle.api.plugins.quality.Checkstyle.configProperties don't use symmetrical @Nullable
 Accessors for org.gradle.api.plugins.quality.Pmd.classpath don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.AbstractExecTask.executable don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.JavaExec.defaultCharacterEncoding don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.JavaExec.maxHeapSize don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.JavaExec.minHeapSize don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.SourceSetOutput.resourcesDir don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.WriteProperties.comment don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.BaseForkOptions.jvmArgs don't use symmetrical @Nullable
@@ -35,6 +38,9 @@ Accessors for org.gradle.api.tasks.scala.ScalaDocOptions.footer don't use symmet
 Accessors for org.gradle.api.tasks.scala.ScalaDocOptions.header don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.scala.ScalaDocOptions.top don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.scala.ScalaDocOptions.windowTitle don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.testing.Test.defaultCharacterEncoding don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.testing.Test.maxHeapSize don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.testing.Test.minHeapSize don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.wrapper.Wrapper.distributionSha256Sum don't use symmetrical @Nullable
 Accessors for org.gradle.buildinit.tasks.InitBuild.testFramework don't use symmetrical @Nullable
 Accessors for org.gradle.caching.http.HttpBuildCache.url don't use symmetrical @Nullable
@@ -82,6 +88,9 @@ Accessors for org.gradle.plugins.ear.Ear.libDirName don't use symmetrical @Nulla
 Accessors for org.gradle.plugins.ide.api.GeneratorTask.inputFile don't use symmetrical @Nullable
 Accessors for org.gradle.plugins.ide.eclipse.model.ResourceFilterMatcher.arguments don't use symmetrical @Nullable
 Accessors for org.gradle.plugins.ide.eclipse.model.ResourceFilterMatcher.id don't use symmetrical @Nullable
+Accessors for org.gradle.process.JavaForkOptions.defaultCharacterEncoding don't use symmetrical @Nullable
+Accessors for org.gradle.process.JavaForkOptions.maxHeapSize don't use symmetrical @Nullable
+Accessors for org.gradle.process.JavaForkOptions.minHeapSize don't use symmetrical @Nullable
 Accessors for org.gradle.testing.jacoco.plugins.JacocoTaskExtension.address don't use symmetrical @Nullable
 Accessors for org.gradle.testing.jacoco.plugins.JacocoTaskExtension.destinationFile don't use symmetrical @Nullable
 Accessors for org.gradle.testing.jacoco.plugins.JacocoTaskExtension.excludeClassLoaders don't use symmetrical @Nullable

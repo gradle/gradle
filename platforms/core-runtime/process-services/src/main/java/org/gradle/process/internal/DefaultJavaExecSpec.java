@@ -23,17 +23,18 @@ import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.internal.file.PathToFileResolver;
 import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.JavaExecSpec;
 
-import javax.inject.Inject;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import javax.inject.Inject;
 
 import static org.gradle.process.internal.DefaultExecSpec.copyBaseExecSpecTo;
 
@@ -69,6 +70,13 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
     }
 
     public void copyTo(JavaExecSpec targetSpec) {
+        copyTo(targetSpec, getJvmArgs().get());
+    }
+
+    /**
+     * Copies this spec to the target, with the given JVM arguments in place of {@link #getJvmArgs()}.
+     */
+    public void copyTo(JavaExecSpec targetSpec, Iterable<?> jvmArguments) {
         // JavaExecSpec
         targetSpec.setArgs(getArgs());
         targetSpec.getArgumentProviders().addAll(getArgumentProviders());
@@ -79,7 +87,7 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
         // BaseExecSpec
         copyBaseExecSpecTo(this, targetSpec);
         // Java fork options
-        super.copyTo(targetSpec);
+        super.copyTo(targetSpec, jvmArguments);
     }
 
     @Override
@@ -184,10 +192,12 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
     }
 
     @Override
-    public List<String> getAllJvmArgs() {
-        List<String> allJvmArgs = new ArrayList<>(super.getAllJvmArgs());
-        allJvmArgs.addAll(getJvmArguments().get());
-        return Collections.unmodifiableList(allJvmArgs);
+    public Provider<List<String>> getAllJvmArgs() {
+        return super.getAllJvmArgs().zip(getJvmArguments(), (allJvmArgs, jvmArguments) -> {
+            List<String> result = new ArrayList<>(allJvmArgs);
+            result.addAll(jvmArguments);
+            return Collections.unmodifiableList(result);
+        });
     }
 
     @Override

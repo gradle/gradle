@@ -17,12 +17,15 @@
 package org.gradle.process.internal;
 
 import org.gradle.api.Action;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.provider.DefaultProvider;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.process.BaseExecSpec;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.ExecResult;
@@ -183,7 +186,7 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public Map<String, @Nullable Object> getSystemProperties() {
+    public MapProperty<String, Object> getSystemProperties() {
         return javaExecHandleBuilder.getSystemProperties();
     }
 
@@ -204,9 +207,8 @@ public class DefaultJavaExecAction implements JavaExecAction {
         return this;
     }
 
-    @Nullable
     @Override
-    public String getDefaultCharacterEncoding() {
+    public Property<String> getDefaultCharacterEncoding() {
         return javaExecHandleBuilder.getDefaultCharacterEncoding();
     }
 
@@ -215,9 +217,8 @@ public class DefaultJavaExecAction implements JavaExecAction {
         javaExecHandleBuilder.setDefaultCharacterEncoding(defaultCharacterEncoding);
     }
 
-    @Nullable
     @Override
-    public String getMinHeapSize() {
+    public Property<String> getMinHeapSize() {
         return javaExecHandleBuilder.getMinHeapSize();
     }
 
@@ -226,9 +227,8 @@ public class DefaultJavaExecAction implements JavaExecAction {
         javaExecHandleBuilder.setMinHeapSize(heapSize);
     }
 
-    @Nullable
     @Override
-    public String getMaxHeapSize() {
+    public Property<String> getMaxHeapSize() {
         return javaExecHandleBuilder.getMaxHeapSize();
     }
 
@@ -238,7 +238,7 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public List<String> getJvmArgs() {
+    public ListProperty<String> getJvmArgs() {
         return javaExecHandleBuilder.getJvmArgs();
     }
 
@@ -265,12 +265,12 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public List<CommandLineArgumentProvider> getJvmArgumentProviders() {
+    public ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders() {
         return javaExecHandleBuilder.getJvmArgumentProviders();
     }
 
     @Override
-    public FileCollection getBootstrapClasspath() {
+    public ConfigurableFileCollection getBootstrapClasspath() {
         return javaExecHandleBuilder.getBootstrapClasspath();
     }
 
@@ -286,7 +286,7 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public boolean getEnableAssertions() {
+    public Property<Boolean> getEnableAssertions() {
         return javaExecHandleBuilder.getEnableAssertions();
     }
 
@@ -296,7 +296,7 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public boolean getDebug() {
+    public Property<Boolean> getDebug() {
         return javaExecHandleBuilder.getDebug();
     }
 
@@ -316,8 +316,8 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public List<String> getAllJvmArgs() {
-        return javaExecHandleBuilder.getAllJvmArgs();
+    public Provider<List<String>> getAllJvmArgs() {
+        return new DefaultProvider<>(javaExecHandleBuilder::getAllJvmArgs);
     }
 
     @Override
