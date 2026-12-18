@@ -117,9 +117,9 @@ class DefaultMavenPublicationTest extends Specification {
         publication.pom.coordinates.version.get() == "version2"
 
         and:
-        publication.groupId == "group2"
-        publication.artifactId == "name2"
-        publication.version == "version2"
+        publication.groupId.get() == "group2"
+        publication.artifactId.get() == "name2"
+        publication.version.get() == "version2"
     }
 
     def "packaging is taken from first added artifact without extension"() {
