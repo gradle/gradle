@@ -181,7 +181,7 @@ public abstract class Javadoc extends SourceTask {
         if (!isTrue(options.getWindowTitle().getOrNull()) && isTrue(getTitle())) {
             options.windowTitle(getTitle());
         }
-        if (!isTrue(options.getDocTitle()) && isTrue(getTitle())) {
+        if (!isTrue(options.getDocTitle().getOrNull()) && isTrue(getTitle())) {
             options.setDocTitle(getTitle());
         }
 

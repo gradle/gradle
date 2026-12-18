@@ -874,6 +874,14 @@
             ]
         },
         {
+            "type": "org.gradle.external.javadoc.StandardJavadocDocletOptions",
+            "member": "Field noTimestamp",
+            "acceptation": "The option value lives in the noTimestamp property, use getNoTimestamp()",
+            "changes": [
+                "Field has been removed"
+            ]
+        },
+        {
             "type": "org.gradle.jvm.application.tasks.CreateStartScripts",
             "member": "Method org.gradle.jvm.application.tasks.CreateStartScripts.getExitEnvironmentVar()",
             "acceptation": "Removed deprecated method (deprecated in 9.5, removed in 10.0)",
