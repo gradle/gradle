@@ -42,6 +42,14 @@ public interface PropertyValue extends Callable<Object> {
      */
     void maybeFinalizeValue();
 
+    /**
+     * Whether a value can be assigned to the property.
+     * A property is assumed to be assignable unless its declaration says otherwise.
+     */
+    default boolean isAssignable() {
+        return true;
+    }
+
     PropertyValue ABSENT = new PropertyValue() {
         @Nullable
         @Override

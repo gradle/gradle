@@ -17,6 +17,7 @@
 package org.gradle.api
 
 import groovy.transform.SelfType
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import spock.lang.Issue
 
 @SelfType(AbstractDomainObjectContainerIntegrationTest)
@@ -144,6 +145,50 @@ class NamedDomainObjectContainerIntegrationTest extends AbstractDomainObjectCont
         failure.assertHasFailure("A problem occurred evaluating root project 'root'.") {
             it.assertHasFirstCause("Could not create domain object 'foo' (SomeType) in SomeType container")
             it.assertHasCause("fail creation")
+        }
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/25716")
+    def "removed element is reported as the origin of a missing input derived from its provider"() {
+        buildFile << """
+            abstract class SomeTask extends DefaultTask {
+                @Input
+                abstract Property<String> getProp()
+
+                @TaskAction
+                def go() {}
+            }
+
+            def element = testContainer.register("foo")
+            testContainer.remove(element)
+
+            tasks.register("thing", SomeTask) {
+                prop = element.map { it.name }
+            }
+        """
+        enableProblemsApiCheck()
+
+        when:
+        fails "thing"
+
+        then:
+        String expectedDetails
+        String expectedSolution
+        if (GradleContextualExecuter.isConfigCache()) {
+            // A missing value restored from the configuration cache does not keep where it comes from
+            expectedDetails = "This property isn't marked as optional and its value is missing"
+            expectedSolution = "Assign a value to 'prop'"
+        } else {
+            expectedDetails = "This property isn't marked as optional and its value is derived from SomeType 'foo', which has no value"
+            expectedSolution = "Make sure SomeType 'foo' has a value"
+        }
+        verifyAll(receivedProblem) {
+            contextualLabel == "Type 'SomeTask' property 'prop' doesn't have a configured value"
+            details == expectedDetails
+            solutions == [
+                expectedSolution,
+                "Mark property 'prop' as optional"
+            ]
         }
     }
 }

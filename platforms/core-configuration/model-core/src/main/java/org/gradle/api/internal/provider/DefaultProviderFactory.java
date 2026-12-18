@@ -17,6 +17,7 @@
 package org.gradle.api.internal.provider;
 
 import org.gradle.api.Action;
+import org.gradle.api.Describable;
 import org.gradle.api.credentials.Credentials;
 import org.gradle.api.file.FileContents;
 import org.gradle.api.file.RegularFile;
@@ -40,6 +41,7 @@ import org.gradle.api.provider.ValueSourceParameters;
 import org.gradle.api.provider.ValueSourceSpec;
 import org.gradle.api.reflect.TypeOf;
 import org.gradle.internal.Describables;
+import org.gradle.internal.DisplayName;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.process.ExecOutput;
 import org.gradle.process.ExecSpec;
@@ -181,8 +183,17 @@ public class DefaultProviderFactory implements ProviderFactory {
                 propertyName,
                 bifunction(GradleProperties::find)
             ),
-            () -> Describables.quoted("Gradle property", propertyName)
+            () -> gradlePropertyDisplayName(propertyName)
         );
+    }
+
+    private static DisplayName gradlePropertyDisplayName(Provider<String> propertyName) {
+        return Describables.of((Describable) () -> {
+            @Nullable String name = propertyName.getOrNull();
+            return name == null
+                ? "a Gradle property with an unset name"
+                : Describables.quoted("Gradle property", name).getDisplayName();
+        });
     }
 
     @Override

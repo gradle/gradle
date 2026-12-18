@@ -15,11 +15,12 @@
  */
 package org.gradle.api.internal.catalog;
 
+import org.gradle.api.Describable;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.ValueSource;
 import org.gradle.api.provider.ValueSourceParameters;
 
-public abstract class DependencyValueSource implements ValueSource<DependencyModel, DependencyValueSource.Params> {
+public abstract class DependencyValueSource implements ValueSource<DependencyModel, DependencyValueSource.Params>, Describable {
 
     interface Params extends ValueSourceParameters {
         Property<DependencyModel> getDependencyData();
@@ -28,5 +29,11 @@ public abstract class DependencyValueSource implements ValueSource<DependencyMod
     @Override
     public DependencyModel obtain() {
         return getParameters().getDependencyData().get();
+    }
+
+    @Override
+    public String getDisplayName() {
+        DependencyModel dependency = getParameters().getDependencyData().get();
+        return String.format("dependency '%s:%s' from a version catalog", dependency.getGroup(), dependency.getName());
     }
 }

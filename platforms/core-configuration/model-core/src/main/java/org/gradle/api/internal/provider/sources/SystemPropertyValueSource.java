@@ -34,6 +34,10 @@ public abstract class SystemPropertyValueSource extends AbstractPropertyValueSou
 
     @Override
     public String getDisplayName() {
-        return String.format("system property '%s'", propertyNameOrNull());
+        @Nullable String propertyName = propertyNameOrNull();
+        if (propertyName == null) {
+            return "a system property with an unset name";
+        }
+        return String.format("system property '%s'", propertyName);
     }
 }

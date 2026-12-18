@@ -44,7 +44,7 @@ class ValidationMessageCheckerTest extends Specification implements ValidationMe
         outputEquals """
 Type 'SomeType' property 'someProperty' doesn't have a configured value.
 
-Reason: This property isn't marked as optional and no value has been configured.
+Reason: This property isn't marked as optional and its value is missing.
 
 Possible solutions:
   1. Assign a value to 'someProperty'.
@@ -60,7 +60,7 @@ Possible solutions:
         outputEquals """
 Type 'SomeType' property 'someProperty' doesn't have a configured value.
 
-Reason: This property isn't marked as optional and no value has been configured.
+Reason: This property isn't marked as optional and its value is missing.
 
 Possible solutions:
   1. The value of 'someProperty' is calculated, make sure a valid value can be calculated.
@@ -78,7 +78,7 @@ Possible solutions:
         outputEquals """
 Type 'SomeType' property 'someProperty' doesn't have a configured value.
 
-Reason: This property isn't marked as optional and no value has been configured.
+Reason: This property isn't marked as optional and its value is missing.
 
 Possible solutions:
   1. Assign a value to 'someProperty'.

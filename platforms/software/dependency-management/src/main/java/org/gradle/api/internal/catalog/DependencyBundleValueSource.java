@@ -15,6 +15,7 @@
  */
 package org.gradle.api.internal.catalog;
 
+import org.gradle.api.Describable;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.ValueSource;
 import org.gradle.api.provider.ValueSourceParameters;
@@ -22,7 +23,7 @@ import org.gradle.api.provider.ValueSourceParameters;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public abstract class DependencyBundleValueSource implements ValueSource<List<DependencyModel>, DependencyBundleValueSource.Params> {
+public abstract class DependencyBundleValueSource implements ValueSource<List<DependencyModel>, DependencyBundleValueSource.Params>, Describable {
 
     interface Params extends ValueSourceParameters {
         Property<String> getBundleName();
@@ -41,4 +42,8 @@ public abstract class DependencyBundleValueSource implements ValueSource<List<De
 
     }
 
+    @Override
+    public String getDisplayName() {
+        return String.format("bundle '%s' from version catalog '%s'", getParameters().getBundleName().get(), getParameters().getConfig().get().getName());
+    }
 }

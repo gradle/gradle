@@ -83,6 +83,7 @@ import org.gradle.internal.service.ServiceLookupException;
 import org.gradle.internal.service.UnknownServiceException;
 import org.gradle.internal.snapshot.ValueSnapshot;
 import org.gradle.model.internal.type.ModelType;
+import org.gradle.util.internal.DeferredUtil;
 import org.gradle.work.InputChanges;
 import org.jspecify.annotations.Nullable;
 
@@ -337,7 +338,7 @@ public class DefaultTransform implements Transform {
                         Object preparedValue = InputParameterUtils.prepareInputParameterValue(value);
 
                         if (preparedValue == null && !optional) {
-                            reportValueNotSet(propertyName, validationContext, true);
+                            reportValueNotSet(propertyName, validationContext, DeferredUtil.unpackNestableDeferred(value.call()), value.isAssignable());
                         }
                         visitor.visitInputProperty(propertyName, () -> preparedValue);
                     } catch (Throwable e) {

@@ -822,8 +822,8 @@ class ConfigurationCacheTaskSerializationIntegrationTest extends AbstractConfigu
             contextualLabel == "Property 'inputProp' doesn't have a configured value"
             solutions == [
                 configurable
-                    ? "Assign a value to 'inputProp'"
-                    : "The value of 'inputProp' is calculated, make sure a valid value can be calculated",
+                    ? "Assign a value to an element of 'inputProp'"
+                    : "The value of an element of 'inputProp' is calculated, make sure a valid value can be calculated",
                 "Mark property 'inputProp' as optional"
             ]
         }
