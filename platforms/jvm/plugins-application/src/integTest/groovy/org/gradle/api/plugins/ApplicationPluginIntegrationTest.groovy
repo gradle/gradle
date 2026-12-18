@@ -118,7 +118,7 @@ startScripts {
         windowsStartScript.text == 'myApp start up script for Windows'
     }
 
-    def "custom start script templates can reference exitEnvironmentVar"() {
+    def "custom start script templates referencing exitEnvironmentVar emit a deprecation warning"() {
         given:
         file('customWindowsStartScript.txt') << 'if not ""=="%${exitEnvironmentVar}%" exit 1'
         buildFile << """
@@ -129,10 +129,34 @@ startScripts {
 """
 
         when:
+        executer.expectDocumentedDeprecationWarning("The 'exitEnvironmentVar' start script template variable has been deprecated. This is scheduled to be removed in Gradle 11. Write the environment variable name directly in the template. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_10.html#deprecate_exit_environment_var_template_variable")
         succeeds('startScripts')
 
         then:
         assertGeneratedWindowsStartScript('myApp.bat').text == 'if not ""=="%MY_APP_EXIT_CONSOLE%" exit 1'
+    }
+
+    def "custom start script generators calling getExitEnvironmentVar emit a deprecation warning"() {
+        given:
+        buildFile << '''
+startScripts {
+    applicationName = 'myApp'
+    windowsStartScriptGenerator = new CustomWindowsStartScriptGenerator()
+}
+
+class CustomWindowsStartScriptGenerator implements ScriptGenerator {
+    void generateScript(JavaAppStartScriptGenerationDetails details, Writer destination) {
+        destination << "exit var: \${details.exitEnvironmentVar}"
+    }
+}
+'''
+
+        when:
+        executer.expectDocumentedDeprecationWarning("The JavaAppStartScriptGenerationDetails.getExitEnvironmentVar() method has been deprecated. This is scheduled to be removed in Gradle 11. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_10.html#deprecate_exit_environment_var_template_variable")
+        succeeds('startScripts')
+
+        then:
+        assertGeneratedWindowsStartScript('myApp.bat').text == 'exit var: MY_APP_EXIT_CONSOLE'
     }
 
     def "can use custom start script generators"() {
