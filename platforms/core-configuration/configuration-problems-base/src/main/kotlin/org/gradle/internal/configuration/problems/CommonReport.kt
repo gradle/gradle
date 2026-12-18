@@ -24,6 +24,7 @@ import org.gradle.internal.hash.HashCode
 import org.gradle.internal.hash.Hashing
 import org.gradle.internal.problems.failure.Failure
 import org.gradle.internal.problems.report.html.HtmlReportSpooler
+import org.gradle.internal.problems.report.html.ReportFiles
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.service.scopes.ServiceScope
 import org.gradle.problems.internal.report.model.JsReportDiagnostic
@@ -125,12 +126,12 @@ class CommonReport(
     }
 
     /**
-     * Writes the report file to [outputDirectory].
+     * Writes the report files to [outputDirectory]: the html report, and a JSON file with the same data.
      *
-     * The file is laid out in such a way as to allow extracting the pure JSON model,
+     * The html file is laid out in such a way as to allow extracting the pure JSON model,
      * see [HtmlReportSpooler].
      */
-    fun writeReportFileTo(outputDirectory: File, summary: JsReportSummary): File? =
+    fun writeReportFileTo(outputDirectory: File, summary: JsReportSummary): ReportFiles? =
         spooler.writeReportFileTo(outputDirectory, summary)
 
     /**

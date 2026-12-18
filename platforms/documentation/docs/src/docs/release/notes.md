@@ -103,6 +103,10 @@ Gradle also writes the summary to the file `build-summary.json` next to the log 
 When the build fails, the summary lists each failure with its location and its message.
 The summary also has the number of tasks that were executed, were avoided and failed, and the number of tests that passed, failed and were skipped.
 It also has the number of problems that Gradle and plugins reported, as failures and warnings.
+The reports that the build wrote, such as test results, are listed as well.
+
+The problems report and the configuration cache report now also have a JSON file with their data next to the HTML file, so that an agent can read them without parsing HTML.
+The layout of these JSON files is internal and can change in any release.
 
 Agent mode can also be enabled with the `ORG_GRADLE_AGENT` environment variable or the `org.gradle.agent` Gradle property, so that an agent does not need to pass the option on every invocation.
 Old log and summary files are cleaned up together with the rest of the project cache directory.
