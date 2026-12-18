@@ -133,7 +133,7 @@ class EarTest extends AbstractArchiveTaskTest {
         assert d.modules.get().size() == 2
         assert d.modules.get()[0].path.get() == "my.jar"
         assert d.modules.get()[1].path.get() == "my.war"
-        assert d.modules.get()[1].contextRoot == "/"
+        assert d.modules.get()[1].contextRoot.get() == "/"
         assert d.moduleTypeMappings.get()["my.jar"] == "java"
         assert d.moduleTypeMappings.get()["my.war"] == "web"
         assert d.securityRoles.get().size() == 2
