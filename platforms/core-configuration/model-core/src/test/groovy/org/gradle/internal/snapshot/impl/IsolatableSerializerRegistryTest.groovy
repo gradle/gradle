@@ -18,6 +18,7 @@ package org.gradle.internal.snapshot.impl
 
 import org.gradle.api.Named
 import org.gradle.api.attributes.Attribute
+import org.gradle.api.provider.Property
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher
 import org.gradle.internal.hash.TestHashCodes
 import org.gradle.internal.instantiation.InstantiatorFactory
@@ -187,6 +188,53 @@ class IsolatableSerializerRegistryTest extends Specification {
         and:
         newIsolatables[0].isolate().name == "bar"
         newIsolatables[1].isolate().name == "baz"
+    }
+
+    def "can serialize/deserialize isolated Property values keeping their declared type"() {
+        def withValue = TestUtil.propertyFactory().property(CharSequence).value("foo")
+        def withoutValue = TestUtil.propertyFactory().property(String[])
+        Isolatable<?>[] isolatables = [isolatableFactory.isolate(withValue), isolatableFactory.isolate(withoutValue)]
+
+        when:
+        serialize(isolatables)
+
+        and:
+        Isolatable<?>[] newIsolatables = deserialize()
+        Property<CharSequence> newWithValue = newIsolatables[0].isolate()
+        Property<String[]> newWithoutValue = newIsolatables[1].isolate()
+
+        then:
+        newWithValue.type == CharSequence
+        newWithValue.get() == "foo"
+        newWithoutValue.type == String[]
+        !newWithoutValue.present
+    }
+
+    def "can serialize/deserialize isolated #type.simpleName Property keeping its declared type"() {
+        def withValue = TestUtil.propertyFactory().property(type).value(value)
+        def withoutValue = TestUtil.propertyFactory().property(type)
+        Isolatable<?>[] isolatables = [isolatableFactory.isolate(withValue), isolatableFactory.isolate(withoutValue)]
+
+        when:
+        serialize(isolatables)
+
+        and:
+        Isolatable<?>[] newIsolatables = deserialize()
+        Property<?> newWithValue = newIsolatables[0].isolate()
+        Property<?> newWithoutValue = newIsolatables[1].isolate()
+
+        then:
+        newWithValue.type == type
+        newWithValue.get().class == type
+        newWithValue.get() == value
+        newWithoutValue.type == type
+        !newWithoutValue.present
+
+        where:
+        type       | value
+        String[]   | ["a", "b"] as String[]
+        int[]      | [1, 2] as int[]
+        String[][] | [["a"], ["b", "c"]] as String[][]
     }
 
     def "can serialize/deserialize isolated File values"() {

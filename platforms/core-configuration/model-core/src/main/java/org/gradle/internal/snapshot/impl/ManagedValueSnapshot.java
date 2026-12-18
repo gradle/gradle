@@ -20,16 +20,29 @@ import org.gradle.internal.snapshot.ValueSnapshot;
 import org.gradle.internal.snapshot.ValueSnapshotter;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 public class ManagedValueSnapshot extends AbstractManagedValueSnapshot<ValueSnapshot> implements ValueSnapshot {
     private final String className;
+    private final List<String> typeArgumentNames;
 
-    public ManagedValueSnapshot(String className, ValueSnapshot state) {
+    public ManagedValueSnapshot(String className, List<String> typeArgumentNames, ValueSnapshot state) {
         super(state);
         this.className = className;
+        this.typeArgumentNames = typeArgumentNames;
+    }
+
+    public ManagedValueSnapshot(Class<?> type, Class<?>[] typeArguments, ValueSnapshot state) {
+        this(type.getName(), namesOf(typeArguments), state);
     }
 
     public String getClassName() {
         return className;
+    }
+
+    @Override
+    public List<String> getTypeArgumentNames() {
+        return typeArgumentNames;
     }
 
     @Override
@@ -57,6 +70,6 @@ public class ManagedValueSnapshot extends AbstractManagedValueSnapshot<ValueSnap
 
     @Override
     public String toString() {
-        return "(" + className + ") " + state;
+        return "(" + className + (typeArgumentNames.isEmpty() ? "" : "<" + String.join(", ", typeArgumentNames) + ">") + ") " + state;
     }
 }

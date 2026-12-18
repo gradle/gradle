@@ -28,9 +28,13 @@ import org.gradle.cache.internal.TestCrossBuildInMemoryCacheFactory
 import org.gradle.internal.classloader.ClasspathUtil
 import org.gradle.internal.classloader.FilteringClassLoader
 import org.gradle.internal.hash.ClassLoaderHierarchyHasher
+import org.gradle.internal.hash.HashCode
+import org.gradle.internal.hash.Hashable
+import org.gradle.internal.hash.Hashing
 import org.gradle.internal.hash.TestHashCodes
 import org.gradle.internal.state.ManagedFactoryRegistry
 import org.gradle.util.TestUtil
+import spock.lang.Issue
 import spock.lang.Specification
 
 class DefaultIsolatableFactoryTest extends Specification {
@@ -314,6 +318,125 @@ class DefaultIsolatableFactoryTest extends Specification {
         copy.get().is(originalValue)
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/34704")
+    def "isolated unset property can be given a value"() {
+        def original = TestUtil.propertyFactory().property(String)
+
+        given:
+        1 * managedFactoryRegistry.lookup(ManagedFactories.PropertyManagedFactory.FACTORY_ID) >> new ManagedFactories.PropertyManagedFactory(TestUtil.propertyFactory())
+
+        when:
+        def copy = isolatableFactory.isolate(original).isolate()
+
+        then:
+        !copy.present
+        copy.type == String
+
+        when:
+        copy.set(Providers.of("provider"))
+
+        then:
+        copy.get() == "provider"
+
+        when:
+        copy.set("value")
+
+        then:
+        copy.get() == "value"
+    }
+
+    def "isolated property keeps its declared type"() {
+        def original = TestUtil.propertyFactory().property(CharSequence)
+        original.set("123")
+
+        given:
+        1 * managedFactoryRegistry.lookup(ManagedFactories.PropertyManagedFactory.FACTORY_ID) >> new ManagedFactories.PropertyManagedFactory(TestUtil.propertyFactory())
+        1 * managedFactoryRegistry.lookup(ManagedFactories.ProviderManagedFactory.FACTORY_ID) >> new ManagedFactories.ProviderManagedFactory()
+
+        when:
+        def copy = isolatableFactory.isolate(original).isolate()
+
+        then:
+        copy.type == CharSequence
+        copy.get() == "123"
+
+        when:
+        copy.set(new StringBuilder("456"))
+
+        then:
+        copy.get().toString() == "456"
+    }
+
+    def "isolated #type.simpleName property keeps its declared type and value"() {
+        def original = TestUtil.propertyFactory().property(type).value(value)
+
+        given:
+        1 * managedFactoryRegistry.lookup(ManagedFactories.PropertyManagedFactory.FACTORY_ID) >> new ManagedFactories.PropertyManagedFactory(TestUtil.propertyFactory())
+        1 * managedFactoryRegistry.lookup(ManagedFactories.ProviderManagedFactory.FACTORY_ID) >> new ManagedFactories.ProviderManagedFactory()
+
+        when:
+        def copy = isolatableFactory.isolate(original).isolate()
+
+        then:
+        copy.type == type
+        copy.get().class == type
+        copy.get() == value
+
+        where:
+        type       | value
+        String[]   | ["a", "b"] as String[]
+        int[]      | [1, 2] as int[]
+        String[][] | [["a"], ["b", "c"]] as String[][]
+    }
+
+    def "isolated properties are equal when their types and values are equal"() {
+        def factory = TestUtil.propertyFactory()
+
+        expect:
+        isolatableFactory.isolate(factory.property(String).value("a")) == isolatableFactory.isolate(factory.property(String).value("a"))
+        isolatableFactory.isolate(factory.property(String).value("a")).hashCode() == isolatableFactory.isolate(factory.property(String).value("a")).hashCode()
+        isolatableFactory.isolate(factory.listProperty(String).value(["a"])) == isolatableFactory.isolate(factory.listProperty(String).value(["a"]))
+        isolatableFactory.isolate(factory.mapProperty(String, String).value([a: "b"])) == isolatableFactory.isolate(factory.mapProperty(String, String).value([a: "b"]))
+        isolatableFactory.isolate(factory.property(String).value("a")) != isolatableFactory.isolate(factory.property(CharSequence).value("a"))
+        isolatableFactory.isolate(factory.listProperty(String)) != isolatableFactory.isolate(factory.listProperty(CharSequence))
+    }
+
+    def "isolated #description hashes like its snapshot"() {
+        def isolated = isolatableFactory.isolate(property)
+
+        expect:
+        hashOf(isolated) == hashOf(isolated.asSnapshot())
+        hashOf(isolated) == hashOf(snapshotter.snapshot(property))
+
+        where:
+        description    | property
+        "property"     | TestUtil.propertyFactory().property(String).value("a")
+        "map property" | TestUtil.propertyFactory().mapProperty(String, Integer).value([a: 1])
+    }
+
+    private static HashCode hashOf(Hashable value) {
+        def hasher = Hashing.newHasher()
+        value.appendToHasher(hasher)
+        return hasher.hash()
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34704")
+    def "isolated object property holding a list stays an object property"() {
+        def original = TestUtil.propertyFactory().property(Object)
+        original.set(["a"])
+
+        given:
+        _ * managedFactoryRegistry.lookup(ManagedFactories.PropertyManagedFactory.FACTORY_ID) >> new ManagedFactories.PropertyManagedFactory(TestUtil.propertyFactory())
+        _ * managedFactoryRegistry.lookup(ManagedFactories.ProviderManagedFactory.FACTORY_ID) >> new ManagedFactories.ProviderManagedFactory()
+
+        when:
+        def copy = isolatableFactory.isolate(original).isolate()
+
+        then:
+        copy.type == Object
+        copy.get() == ["a"]
+    }
+
     def "creates isolated list property"() {
         def originalValue = ["123"]
         def original = TestUtil.propertyFactory().listProperty(String)
@@ -329,6 +452,7 @@ class DefaultIsolatableFactoryTest extends Specification {
         !copy.is(original)
         copy.get() == ["123"]
         !copy.get().is(originalValue)
+        copy.elementType == String
     }
 
     def "creates isolated set property"() {
@@ -346,6 +470,7 @@ class DefaultIsolatableFactoryTest extends Specification {
         !copy.is(original)
         copy.get() == ["123"] as Set
         !copy.get().is(originalValue)
+        copy.elementType == String
     }
 
     def "creates isolated map property"() {
@@ -363,6 +488,39 @@ class DefaultIsolatableFactoryTest extends Specification {
         !copy.is(original)
         copy.get() == [a: 1, b: 2]
         !copy.get().is(originalMap)
+        copy.keyType == String
+        copy.valueType == Number
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/34704")
+    def "isolated unset collection properties keep their types"() {
+        def list = TestUtil.propertyFactory().listProperty(String)
+        list.set((List) null)
+        def map = TestUtil.propertyFactory().mapProperty(String, Number)
+        map.set((Map) null)
+
+        given:
+        1 * managedFactoryRegistry.lookup(ManagedFactories.ListPropertyManagedFactory.FACTORY_ID) >> new ManagedFactories.ListPropertyManagedFactory(TestUtil.propertyFactory())
+        1 * managedFactoryRegistry.lookup(ManagedFactories.MapPropertyManagedFactory.FACTORY_ID) >> new ManagedFactories.MapPropertyManagedFactory(TestUtil.propertyFactory())
+
+        when:
+        def listCopy = isolatableFactory.isolate(list).isolate()
+        def mapCopy = isolatableFactory.isolate(map).isolate()
+
+        then:
+        !listCopy.present
+        listCopy.elementType == String
+        !mapCopy.present
+        mapCopy.keyType == String
+        mapCopy.valueType == Number
+
+        when:
+        listCopy.set(["a"])
+        mapCopy.set([a: 1])
+
+        then:
+        listCopy.get() == ["a"]
+        mapCopy.get() == [a: 1]
     }
 
     def "creates isolated named managed type"() {

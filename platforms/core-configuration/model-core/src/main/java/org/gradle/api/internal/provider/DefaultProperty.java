@@ -55,6 +55,11 @@ public class DefaultProperty<T> extends AbstractProperty<T, ProviderInternal<? e
     }
 
     @Override
+    public Class<?>[] typeArguments() {
+        return new Class<?>[]{type};
+    }
+
+    @Override
     public Class<?> publicType() {
         return Property.class;
     }
