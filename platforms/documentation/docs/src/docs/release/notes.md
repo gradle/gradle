@@ -100,6 +100,7 @@ $ gradle build --agent
 ```
 
 Gradle also writes the summary to the file `build-summary.json` next to the log file.
+When the build fails, the summary lists each failure with its location and its message.
 
 Agent mode can also be enabled with the `ORG_GRADLE_AGENT` environment variable or the `org.gradle.agent` Gradle property, so that an agent does not need to pass the option on every invocation.
 Old log and summary files are cleaned up together with the rest of the project cache directory.
