@@ -219,15 +219,15 @@ public abstract class ApplicationPlugin implements Plugin<Project> {
             startScripts.getMainModule().set(pluginExtension.getMainModule());
             startScripts.getMainClass().set(pluginExtension.getMainClass());
 
-            startScripts.getConventionMapping().map("applicationName", () -> pluginExtension.getApplicationName().getOrNull());
+            startScripts.getApplicationName().convention(pluginExtension.getApplicationName());
 
             startScripts.getGitRef().set(DefaultGradleVersion.current().getScriptTemplateGitRevision());
 
             startScripts.getConventionMapping().map("outputDir", () -> new File(project.getBuildDir(), "scripts"));
 
-            startScripts.getConventionMapping().map("executableDir", () -> pluginExtension.getExecutableDir().getOrNull());
+            startScripts.getExecutableDir().convention(pluginExtension.getExecutableDir());
 
-            startScripts.getConventionMapping().map("defaultJvmOpts", () -> pluginExtension.getApplicationDefaultJvmArgs().getOrNull());
+            startScripts.getDefaultJvmOpts().convention(pluginExtension.getApplicationDefaultJvmArgs());
 
             JavaPluginExtension javaPluginExtension = project.getExtensions().getByType(JavaPluginExtension.class);
             startScripts.getModularity().getInferModulePath().convention(javaPluginExtension.getModularity().getInferModulePath());
