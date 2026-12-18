@@ -30,10 +30,10 @@ class ForkOptionsTest extends Specification {
         expect:
         !forkOptions.executable.present
         !forkOptions.javaHome.present
-        forkOptions.memoryInitialSize == null
-        forkOptions.memoryMaximumSize == null
+        !forkOptions.memoryInitialSize.present
+        !forkOptions.memoryMaximumSize.present
         !forkOptions.tempDir.present
-        forkOptions.jvmArgs == []
+        forkOptions.jvmArgs.get() == []
     }
 
     @Issue("https://github.com/gradle/gradle/issues/32606")
@@ -49,7 +49,7 @@ class ForkOptionsTest extends Specification {
 
         expect:
         commandLineArgumentProvider.asArguments().iterator().next() instanceof GString
-        forkOptions.allJvmArgs.size() == 1
-        forkOptions.allJvmArgs[0] instanceof String
+        forkOptions.allJvmArgs.get().size() == 1
+        forkOptions.allJvmArgs.get()[0] instanceof String
     }
 }

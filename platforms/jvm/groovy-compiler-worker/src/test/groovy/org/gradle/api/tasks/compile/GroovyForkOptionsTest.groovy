@@ -33,9 +33,9 @@ class GroovyForkOptionsTest {
 
     @Test
     void testCompileOptions() {
-        assertNull(forkOptions.memoryInitialSize)
-        assertNull(forkOptions.memoryMaximumSize)
-        assertTrue(forkOptions.jvmArgs.empty)
+        assertNull(forkOptions.memoryInitialSize.orNull)
+        assertNull(forkOptions.memoryMaximumSize.orNull)
+        assertTrue(forkOptions.jvmArgs.get().empty)
     }
 
 }
