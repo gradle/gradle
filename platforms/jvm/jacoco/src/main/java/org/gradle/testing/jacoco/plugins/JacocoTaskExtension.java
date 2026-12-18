@@ -21,10 +21,13 @@ import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.file.FileSystemLocation;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.model.ReplacedBy;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.Classpath;
 import org.gradle.api.tasks.Input;
@@ -33,7 +36,7 @@ import org.gradle.api.tasks.LocalState;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.jacoco.JacocoAgentJar;
 import org.gradle.process.JavaForkOptions;
 import org.gradle.util.internal.RelativePathUtil;
@@ -41,8 +44,8 @@ import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
-import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
@@ -87,18 +90,7 @@ public abstract class JacocoTaskExtension {
     private final JavaForkOptions task;
     private final ObjectFactory objectFactory;
 
-    private boolean enabled = true;
     private final RegularFileProperty destinationFile;
-    private List<String> includes = new ArrayList<>();
-    private List<String> excludes = new ArrayList<>();
-    private List<String> excludeClassLoaders = new ArrayList<>();
-    private boolean includeNoLocationClasses;
-    private String sessionId;
-    private boolean dumpOnExit = true;
-    private Output output = Output.FILE;
-    private String address;
-    private int port;
-    private boolean jmx;
 
     /**
      * Creates a Jacoco task extension.
@@ -108,11 +100,21 @@ public abstract class JacocoTaskExtension {
      * @param task the task we extend
      */
     @Inject
+    @SuppressWarnings("this-escape")
     public JacocoTaskExtension(ObjectFactory objects, JacocoAgentJar agent, JavaForkOptions task) {
         this.agent = agent;
         this.task = task;
         this.objectFactory = objects;
         destinationFile = objects.fileProperty();
+        getEnabled().convention(true);
+        getIncludes().convention(Collections.emptyList());
+        getExcludes().convention(Collections.emptyList());
+        getExcludeClassLoaders().convention(Collections.emptyList());
+        getIncludeNoLocationClasses().convention(false);
+        getDumpOnExit().convention(true);
+        getOutput().convention(Output.FILE);
+        getPort().convention(0);
+        getJmx().convention(false);
     }
 
     /**
@@ -120,9 +122,18 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isEnabled() {
-        return enabled;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getEnabled();
+
+    /**
+     * Same as {@link #getEnabled()}. Kept so that Kotlin {@code isEnabled = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsEnabled() {
+        return getEnabled();
     }
 
     /**
@@ -131,19 +142,18 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
+        getEnabled().set(enabled);
     }
 
     /**
      * The path for the execution data to be written to.
      * @since 1.7
      */
-    @Nullable
     @Optional
     @OutputFile
-    @ToBeReplacedByLazyProperty
-    public File getDestinationFile() {
-        return destinationFile.getAsFile().getOrNull();
+    @ReplacesEagerProperty
+    public RegularFileProperty getDestinationFile() {
+        return destinationFile;
     }
 
     /**
@@ -156,7 +166,13 @@ public abstract class JacocoTaskExtension {
         // TODO: This is a workaround for behavior in AGP.
         // see https://github.com/gradle/gradle/issues/33389
         // This can be removed once we've fixed RegularFileProperty.fileProvider(...) to work properly
-        this.destinationFile.fileProvider(destinationFile.flatMap(Providers::of));
+        // Groovy also dispatches `destinationFile = other.destinationFile` here, with a provider of RegularFile
+        Provider<?> location = destinationFile;
+        this.destinationFile.fileProvider(location.flatMap(value -> Providers.of(asFile(value))));
+    }
+
+    private static File asFile(Object location) {
+        return location instanceof FileSystemLocation ? ((FileSystemLocation) location).getAsFile() : (File) location;
     }
 
     /**
@@ -172,13 +188,10 @@ public abstract class JacocoTaskExtension {
      * List of class names that should be included in analysis. Names can use wildcards (* and ?). If left empty, all classes will be included. Defaults to an empty list.
      * @since 1.6
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public List<String> getIncludes() {
-        return includes;
-    }
+    @ReplacesEagerProperty
+    public abstract ListProperty<String> getIncludes();
 
     /**
      * Sets the includes.
@@ -186,20 +199,17 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setIncludes(@Nullable List<String> includes) {
-        this.includes = includes;
+        getIncludes().set(includes);
     }
 
     /**
      * List of class names that should be excluded from analysis. Names can use wildcard (* and ?). Defaults to an empty list.
      * @since 1.6
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public List<String> getExcludes() {
-        return excludes;
-    }
+    @ReplacesEagerProperty
+    public abstract ListProperty<String> getExcludes();
 
     /**
      * Sets the excludes.
@@ -207,20 +217,17 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setExcludes(@Nullable List<String> excludes) {
-        this.excludes = excludes;
+        getExcludes().set(excludes);
     }
 
     /**
      * List of classloader names that should be excluded from analysis. Names can use wildcards (* and ?). Defaults to an empty list.
      * @since 1.6
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public List<String> getExcludeClassLoaders() {
-        return excludeClassLoaders;
-    }
+    @ReplacesEagerProperty
+    public abstract ListProperty<String> getExcludeClassLoaders();
 
     /**
      * Sets the exclude class loaders.
@@ -228,7 +235,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setExcludeClassLoaders(@Nullable List<String> excludeClassLoaders) {
-        this.excludeClassLoaders = excludeClassLoaders;
+        getExcludeClassLoaders().set(excludeClassLoaders);
     }
 
     /**
@@ -238,9 +245,18 @@ public abstract class JacocoTaskExtension {
      * @since 2.13
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isIncludeNoLocationClasses() {
-        return includeNoLocationClasses;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getIncludeNoLocationClasses();
+
+    /**
+     * Same as {@link #getIncludeNoLocationClasses()}. Kept so that Kotlin {@code isIncludeNoLocationClasses = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsIncludeNoLocationClasses() {
+        return getIncludeNoLocationClasses();
     }
 
     /**
@@ -249,20 +265,17 @@ public abstract class JacocoTaskExtension {
      * @since 2.13
      */
     public void setIncludeNoLocationClasses(boolean includeNoLocationClasses) {
-        this.includeNoLocationClasses = includeNoLocationClasses;
+        getIncludeNoLocationClasses().set(includeNoLocationClasses);
     }
 
     /**
      * An identifier for the session written to the execution data. Defaults to an auto-generated identifier.
      * @since 1.6
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getSessionId() {
-        return sessionId;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getSessionId();
 
     /**
      * Sets the session id.
@@ -270,7 +283,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setSessionId(@Nullable String sessionId) {
-        this.sessionId = sessionId;
+        getSessionId().set(sessionId);
     }
 
     /**
@@ -278,9 +291,18 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isDumpOnExit() {
-        return dumpOnExit;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getDumpOnExit();
+
+    /**
+     * Same as {@link #getDumpOnExit()}. Kept so that Kotlin {@code isDumpOnExit = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsDumpOnExit() {
+        return getDumpOnExit();
     }
 
     /**
@@ -289,7 +311,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setDumpOnExit(boolean dumpOnExit) {
-        this.dumpOnExit = dumpOnExit;
+        getDumpOnExit().set(dumpOnExit);
     }
 
     /**
@@ -297,10 +319,8 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public Output getOutput() {
-        return output;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<Output> getOutput();
 
     /**
      * Sets the output.
@@ -308,20 +328,17 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setOutput(Output output) {
-        this.output = output;
+        getOutput().set(output);
     }
 
     /**
      * IP address or hostname to use with {@link Output#TCP_SERVER} or {@link Output#TCP_CLIENT}. Defaults to localhost.
      * @since 1.6
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getAddress() {
-        return address;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getAddress();
 
     /**
      * Sets the address.
@@ -329,7 +346,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setAddress(@Nullable String address) {
-        this.address = address;
+        getAddress().set(address);
     }
 
     /**
@@ -337,10 +354,8 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public int getPort() {
-        return port;
-    }
+    @ReplacesEagerProperty(originalType = int.class)
+    public abstract Property<Integer> getPort();
 
     /**
      * Sets the port.
@@ -348,7 +363,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setPort(int port) {
-        this.port = port;
+        getPort().set(port);
     }
 
     /**
@@ -390,9 +405,18 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isJmx() {
-        return jmx;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getJmx();
+
+    /**
+     * Same as {@link #getJmx()}. Kept so that Kotlin {@code isJmx = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsJmx() {
+        return getJmx();
     }
 
     /**
@@ -401,7 +425,7 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     public void setJmx(boolean jmx) {
-        this.jmx = jmx;
+        getJmx().set(jmx);
     }
 
     /**
@@ -412,7 +436,7 @@ public abstract class JacocoTaskExtension {
      * @since 4.6
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only classpath of the agent configuration")
     public FileCollection getAgentClasspath() {
         return agent.getAgentConf();
     }
@@ -424,30 +448,34 @@ public abstract class JacocoTaskExtension {
      * @since 1.6
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    public String getAsJvmArg() {
+    @ReplacesEagerProperty
+    public Provider<String> getAsJvmArg() {
+        return Providers.changing(this::computeAsJvmArg);
+    }
+
+    private String computeAsJvmArg() {
         StringBuilder builder = new StringBuilder();
         ArgumentAppender argument = new ArgumentAppender(builder, task.getWorkingDirectory().get().getAsFile());
         builder.append("-javaagent:");
         builder.append(agent.getJar().getAbsolutePath());
         builder.append('=');
-        argument.append("destfile", getDestinationFile());
+        argument.append("destfile", getDestinationFile().getAsFile().getOrNull());
         argument.append("append", true);
-        argument.append("includes", getIncludes());
-        argument.append("excludes", getExcludes());
-        argument.append("exclclassloader", getExcludeClassLoaders());
+        argument.append("includes", getIncludes().getOrNull());
+        argument.append("excludes", getExcludes().getOrNull());
+        argument.append("exclclassloader", getExcludeClassLoaders().getOrNull());
         if (agent.supportsInclNoLocationClasses()) {
-            argument.append("inclnolocationclasses", isIncludeNoLocationClasses());
+            argument.append("inclnolocationclasses", getIncludeNoLocationClasses().get());
         }
-        argument.append("sessionid", getSessionId());
-        argument.append("dumponexit", isDumpOnExit());
-        argument.append("output", getOutput().getAsArg());
-        argument.append("address", getAddress());
-        argument.append("port", getPort());
+        argument.append("sessionid", getSessionId().getOrNull());
+        argument.append("dumponexit", getDumpOnExit().get());
+        argument.append("output", getOutput().get().getAsArg());
+        argument.append("address", getAddress().getOrNull());
+        argument.append("port", getPort().get());
         argument.append("classdumpdir", getClassDumpDirectory().getAsFile().getOrNull());
 
         if (agent.supportsJmx()) {
-            argument.append("jmx", isJmx());
+            argument.append("jmx", getJmx().get());
         }
 
         return builder.toString();

@@ -130,7 +130,7 @@ public abstract class JacocoPlugin implements Plugin<Project> {
                 suite.getTargets().configureEach(target -> {
                     jacocoResultsVariant.configure(variant -> {
                         Provider<File> resultsDir = target.getTestTask().map(task ->
-                            task.getExtensions().getByType(JacocoTaskExtension.class).getDestinationFile()
+                            task.getExtensions().getByType(JacocoTaskExtension.class).getDestinationFile().getAsFile().getOrNull()
                         );
 
                         variant.getOutgoing().artifact(
