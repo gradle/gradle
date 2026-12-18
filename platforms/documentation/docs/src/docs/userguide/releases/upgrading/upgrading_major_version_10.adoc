@@ -115,6 +115,50 @@ Refer to Gradle’s link:compatibility.html#kotlin[compatibility matrix] for det
 
 NOTE: Plugins written using the Kotlin DSL and published with Gradle 9.x remain compatible with Gradle 9.0.0 and newer.
 
+[[apply_false_in_precompiled_script_plugins_fails]]
+=== `apply false` in precompiled script plugins fails the build
+
+Gradle 10.0.0 fails the build when the `plugins {}` block of a <<implementing_gradle_plugins_precompiled.adoc#implementing_precompiled_plugins,precompiled script plugin>> uses `apply false`.
+This was <<upgrading_version_9.adoc#deprecate_apply_false_in_precompiled_script_plugins,deprecated in Gradle 9.4.0>>.
+
+A precompiled script plugin applies every plugin in its `plugins {}` block, so `apply false` had no effect.
+To keep applying the plugin, remove `apply false`.
+To only put the plugin on the classpath, remove the request.
+If the plugin comes from another module, declare that module as an `implementation` dependency of the project that builds your precompiled script plugins.
+
+.my-plugin.gradle.kts
+[source,kotlin]
+----
+plugins {
+    // Fails:
+    id("org.gradle.test-retry") apply false
+    // Works:
+    id("org.gradle.test-retry")
+}
+----
+
+[[version_in_precompiled_settings_script_plugins_fails]]
+=== `version` in precompiled Settings script plugins fails the build
+
+Gradle 10.0.0 fails the build when the `plugins {}` block of a Kotlin <<implementing_gradle_plugins_precompiled.adoc#settings_pre_compiled_plugins,precompiled Settings script plugin>> declares a plugin version.
+This was <<upgrading_version_9.adoc#deprecate_version_in_precompiled_settings_script_plugins,deprecated in Gradle 9.4.0>>.
+Precompiled Project script plugins and Groovy precompiled Settings script plugins already failed on it.
+
+Gradle takes the plugin version from the dependencies of the project that builds your precompiled script plugins.
+If the plugin comes from another module, declare that module, with its version, as an `implementation` dependency of that project.
+Then remove the `version` call from the `plugins {}` block:
+
+.my-plugin.settings.gradle.kts
+[source,kotlin]
+----
+plugins {
+    // Fails:
+    id("com.gradle.develocity") version "x.y.z"
+    // Works:
+    id("com.gradle.develocity")
+}
+----
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 
