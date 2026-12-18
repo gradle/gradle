@@ -28,11 +28,11 @@ class ForkOptionsTest extends Specification {
 
     def 'initial values of forkOptions'() {
         expect:
-        forkOptions.executable == null
-        forkOptions.javaHome == null
+        !forkOptions.executable.present
+        !forkOptions.javaHome.present
         forkOptions.memoryInitialSize == null
         forkOptions.memoryMaximumSize == null
-        forkOptions.tempDir == null
+        !forkOptions.tempDir.present
         forkOptions.jvmArgs == []
     }
 
