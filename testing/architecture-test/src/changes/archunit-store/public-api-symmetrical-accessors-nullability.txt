@@ -6,6 +6,7 @@ Accessors for org.gradle.api.plugins.quality.Pmd.classpath don't use symmetrical
 Accessors for org.gradle.api.tasks.AbstractExecTask.executable don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.JavaExec.executable don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.SourceSetOutput.resourcesDir don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.WriteProperties.comment don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.BaseForkOptions.jvmArgs don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.BaseForkOptions.memoryInitialSize don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.BaseForkOptions.memoryMaximumSize don't use symmetrical @Nullable
