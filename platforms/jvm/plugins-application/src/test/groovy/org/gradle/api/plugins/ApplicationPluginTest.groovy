@@ -123,7 +123,7 @@ class ApplicationPluginTest extends AbstractProjectBuilderSpec {
 
         then:
         def run = project.tasks[ApplicationPlugin.TASK_RUN_NAME]
-        run.jvmArgs == ['-Dfoo=bar', '-Xmx500m']
+        run.jvmArgs.get() == ['-Dfoo=bar', '-Xmx500m']
     }
 
     def "applicationDefaultJvmArgs in project delegates to defaultJvmOpts in startScripts task"() {

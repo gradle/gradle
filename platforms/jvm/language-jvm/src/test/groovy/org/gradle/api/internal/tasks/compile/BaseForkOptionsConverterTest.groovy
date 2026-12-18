@@ -35,9 +35,9 @@ class BaseForkOptionsConverterTest extends Specification {
         def javaForkOptions = converter.transform(new MinimalCompilerDaemonForkOptions(baseForkOptions))
 
         then:
-        javaForkOptions.minHeapSize == "128m"
-        javaForkOptions.maxHeapSize == "1g"
-        javaForkOptions.jvmArgs == ["-foo", "-bar"]
+        javaForkOptions.minHeapSize.get() == "128m"
+        javaForkOptions.maxHeapSize.get() == "1g"
+        javaForkOptions.jvmArgs.get() == ["-foo", "-bar"]
     }
 
     def "can convert a partially configured base fork options"() {
@@ -48,8 +48,8 @@ class BaseForkOptionsConverterTest extends Specification {
         def javaForkOptions = converter.transform(new MinimalCompilerDaemonForkOptions(baseForkOptions))
 
         then:
-        javaForkOptions.minHeapSize == "128m"
-        javaForkOptions.maxHeapSize == null
-        javaForkOptions.jvmArgs == []
+        javaForkOptions.minHeapSize.get() == "128m"
+        !javaForkOptions.maxHeapSize.present
+        javaForkOptions.jvmArgs.get() == []
     }
 }

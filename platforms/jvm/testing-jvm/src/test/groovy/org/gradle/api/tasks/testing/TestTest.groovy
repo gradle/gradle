@@ -257,7 +257,7 @@ class TestTest extends AbstractConventionTaskTest {
         test.copyTo(javaForkOptions)
 
         then:
-        javaForkOptions.getJvmArgs() == ['First', 'Second']
+        javaForkOptions.getJvmArgs().get() == ['First', 'Second']
     }
 
     @Requires(InstalledJdkTestPreconditions.JavaHomeWithDifferentVersionAvailable)
