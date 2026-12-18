@@ -26,6 +26,8 @@ import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.options.Option
 import org.gradle.api.tasks.options.OptionValues
 import org.gradle.util.TestUtil
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -396,13 +398,13 @@ class OptionReaderTest extends Specification {
 
     def "throws decent error when description not set"() {
         when:
-        TaskOptionsGenerator.generate(new TestClass7(), reader).getAll()
+        TaskOptionsGenerator.generate(newTestClass7(), reader).getAll()
         then:
         def e = thrown(OptionValidationException)
         e.message == "No description set on option 'aValue' at for class 'org.gradle.api.internal.tasks.options.OptionReaderTest\$TestClass7'."
 
         when:
-        TaskOptionsGenerator.generate(new TestClass8(), reader).getAll()
+        TaskOptionsGenerator.generate(newTestClass8(), reader).getAll()
         then:
         e = thrown(OptionValidationException)
         e.message == "No description set on option 'field' at for class 'org.gradle.api.internal.tasks.options.OptionReaderTest\$TestClass8'."
@@ -444,7 +446,7 @@ class OptionReaderTest extends Specification {
         e.message == "@OptionValues annotation not supported on method 'getValues' in class 'org.gradle.api.internal.tasks.options.OptionReaderTest\$WithInvalidProviderCollectionTypeSomeOptionMethod'. Supported method must be non-static, return a Collection<String> or Provider<Collection<String>> and take no parameters."
 
         when:
-        TaskOptionsGenerator.generate(new TestClass8(), reader).getAll()
+        TaskOptionsGenerator.generate(newTestClass8(), reader).getAll()
         then:
         e = thrown(OptionValidationException)
         e.message == "No description set on option 'field' at for class 'org.gradle.api.internal.tasks.options.OptionReaderTest\$TestClass8'."
@@ -863,15 +865,55 @@ class OptionReaderTest extends Specification {
         }
     }
 
-    public static class TestClass7 {
-        @Option(option = 'aValue')
-        public void setStrings(String value) {
-        }
+    private static Object newTestClass7() {
+        ClassWriter cw = new ClassWriter(0)
+        String internalName = "org/gradle/api/internal/tasks/options/OptionReaderTest\$TestClass7"
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, internalName, null, "java/lang/Object", null)
+        def init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(1, 1)
+        init.visitEnd()
+        def method = cw.visitMethod(Opcodes.ACC_PUBLIC, "setStrings", "(Ljava/lang/String;)V", null, null)
+        def ann = method.visitAnnotation("Lorg/gradle/api/tasks/options/Option;", true)
+        ann.visit("option", "aValue")
+        ann.visitEnd()
+        method.visitInsn(Opcodes.RETURN)
+        method.visitMaxs(0, 2)
+        method.visitEnd()
+        cw.visitEnd()
+        return defineAndInstantiate("org.gradle.api.internal.tasks.options.OptionReaderTest\$TestClass7", cw.toByteArray())
     }
 
-    public static class TestClass8 {
-        @Option
-        String field
+    private static Object newTestClass8() {
+        ClassWriter cw = new ClassWriter(0)
+        String internalName = "org/gradle/api/internal/tasks/options/OptionReaderTest\$TestClass8"
+        cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, internalName, null, "java/lang/Object", null)
+        def init = cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        init.visitVarInsn(Opcodes.ALOAD, 0)
+        init.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false)
+        init.visitInsn(Opcodes.RETURN)
+        init.visitMaxs(1, 1)
+        init.visitEnd()
+        def field = cw.visitField(Opcodes.ACC_PRIVATE, "field", "Ljava/lang/String;", null, null)
+        field.visitAnnotation("Lorg/gradle/api/tasks/options/Option;", true).visitEnd()
+        field.visitEnd()
+        def setter = cw.visitMethod(Opcodes.ACC_PUBLIC, "setField", "(Ljava/lang/String;)V", null, null)
+        setter.visitInsn(Opcodes.RETURN)
+        setter.visitMaxs(0, 2)
+        setter.visitEnd()
+        cw.visitEnd()
+        return defineAndInstantiate("org.gradle.api.internal.tasks.options.OptionReaderTest\$TestClass8", cw.toByteArray())
+    }
+
+    private static Object defineAndInstantiate(String className, byte[] bytes) {
+        Class<?> clazz = new ClassLoader(OptionReaderTest.classLoader) {
+            Class<?> define() {
+                defineClass(className, bytes, 0, bytes.length)
+            }
+        }.define()
+        return clazz.getDeclaredConstructor().newInstance()
     }
 
     public static class TestClass9 {

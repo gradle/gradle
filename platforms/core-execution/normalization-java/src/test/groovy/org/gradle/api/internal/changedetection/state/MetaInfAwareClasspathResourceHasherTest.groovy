@@ -24,7 +24,6 @@ import org.gradle.internal.fingerprint.hashing.RegularFileSnapshotContext
 import org.gradle.internal.fingerprint.hashing.ResourceHasher
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.hash.Hasher
-import org.gradle.internal.io.IoFunction
 import org.gradle.internal.snapshot.RegularFileSnapshot
 import spock.lang.Specification
 import spock.lang.TempDir
@@ -467,7 +466,7 @@ class MetaInfAwareClasspathResourceHasherTest extends Specification {
             }
 
             @Override
-            <T> T withInputStream(IoFunction<InputStream, T> action) throws IOException {
+            <T> T withInputStream(ZipEntry.IoFunction<InputStream, T> action) throws IOException {
                 if (exception) {
                     throw exception
                 }
