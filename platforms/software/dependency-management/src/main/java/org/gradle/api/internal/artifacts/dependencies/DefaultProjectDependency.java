@@ -18,13 +18,16 @@ package org.gradle.api.internal.artifacts.dependencies;
 
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.Project;
+import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.api.artifacts.ProjectDependency;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.capability.DefaultSpecificCapabilitySelector;
 import org.gradle.api.internal.artifacts.capability.FeatureCapabilitySelector;
 import org.gradle.api.internal.artifacts.capability.SpecificCapabilitySelector;
 import org.gradle.api.internal.project.ProjectIdentity;
+import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.project.ProjectState;
+import org.gradle.configuration.ProjectConfigurationDeferral;
 import org.gradle.internal.component.external.model.ProjectDerivedCapability;
 import org.jspecify.annotations.Nullable;
 
@@ -45,7 +48,8 @@ public class DefaultProjectDependency extends AbstractModuleDependency implement
 
     @Override
     public String getGroup() {
-        return unsafeGetProject().getGroup().toString();
+        ModuleVersionIdentifier stored = storedModuleId();
+        return stored != null ? stored.getGroup() : unsafeGetProject().getGroup().toString();
     }
 
     @Override
@@ -55,7 +59,28 @@ public class DefaultProjectDependency extends AbstractModuleDependency implement
 
     @Override
     public String getVersion() {
-        return unsafeGetProject().getVersion().toString();
+        ModuleVersionIdentifier stored = storedModuleId();
+        return stored != null ? stored.getVersion() : unsafeGetProject().getVersion().toString();
+    }
+
+    /**
+     * A partial update of incremental configuration does not configure the projects it reuses, so their group and version
+     * come from the stored metadata. A project without usable stored metadata is configured, which the partial update notices.
+     */
+    private @Nullable ModuleVersionIdentifier storedModuleId() {
+        ProjectInternal project = projectState.getMutableModel();
+        if (!project.getState().isUnconfigured()) {
+            return null;
+        }
+        ProjectConfigurationDeferral deferral = project.getServices().get(ProjectConfigurationDeferral.class);
+        if (!deferral.isRestoringProjects()) {
+            return null;
+        }
+        ModuleVersionIdentifier stored = deferral.storedModuleIdOf(projectState.getIdentityPath());
+        if (stored == null) {
+            projectState.ensureConfigured();
+        }
+        return stored;
     }
 
     @Override

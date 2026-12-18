@@ -69,6 +69,7 @@ import org.gradle.internal.properties.InputBehavior
 import org.gradle.internal.serialize.graph.CloseableWriteContext
 import org.gradle.util.Path
 import java.io.File
+import java.io.PrintWriter
 import java.net.URI
 import java.util.EnumSet
 import java.util.concurrent.ConcurrentHashMap
@@ -108,6 +109,7 @@ class ConfigurationCacheFingerprintWriter(
         val instrumentationAgentUsed: Boolean
         val ignoredFileSystemCheckInputs: String?
         val isIncrementalConfiguration: Boolean
+        val fingerprintDumpFile: File?
         fun fingerprintOf(fileCollection: FileCollectionInternal): HashCode
         fun hashCodeOfIsolated(value: Any): HashCode?
         val systemPropertyChanges: SystemPropertyChanges
@@ -120,13 +122,27 @@ class ConfigurationCacheFingerprintWriter(
     }
 
     private
-    val buildScopedWriter = ScopedFingerprintWriter<ConfigurationCacheFingerprint>(buildScopedContext)
+    val dump = host.fingerprintDumpFile?.let { PrintWriter(it.bufferedWriter()) }
+
+    private
+    val buildScopedWriter = ScopedFingerprintWriter<ConfigurationCacheFingerprint>(buildScopedContext, dump?.let { d -> { d.println("build\t" + describe(it) + "\t" + describeKey(it)) } })
 
     private
     val buildScopedSink = BuildScopedSink(host, ::writeBuildScoped)
 
     private
-    val projectScopedWriter = ScopedFingerprintWriter<ProjectSpecificFingerprint>(projectScopedContext)
+    val projectScopedWriter = ScopedFingerprintWriter<ProjectSpecificFingerprint>(projectScopedContext, dump?.let { d -> { d.println("project\t" + describe(it)) } })
+
+    private
+    fun describe(fingerprint: Any): String =
+        fingerprint.javaClass.name.substringAfterLast('.') + "\t" + fingerprint.toString().replace('\n', ' ').take(400)
+
+    private
+    fun describeKey(fingerprint: ConfigurationCacheFingerprint): String = when (fingerprint) {
+        is ValueSource -> fingerprint.obtainedValue.let { "${it.valueSourceType.name} ${deduplicationKeyOf(fingerprint)}" }
+        is ConfigurationCacheFingerprint.WorkInputs -> (deduplicationKeyOf(fingerprint) ?: filteredWorkInputsKeyOf(fingerprint)).toString()
+        else -> ""
+    }.replace('\n', ' ').take(400)
 
     private
     val sinksForProject = ConcurrentHashMap<Path, ProjectScopedSink>()
@@ -142,6 +158,9 @@ class ConfigurationCacheFingerprintWriter(
      */
     private
     val writtenBuildScopedInputs = newConcurrentHashSet<Any>()
+
+    private
+    val writtenProjectScopedInputs = newConcurrentHashSet<Any>()
 
     private
     val projectInputCounts = ConcurrentHashMap<String, AtomicInteger>()
@@ -268,7 +287,7 @@ class ConfigurationCacheFingerprintWriter(
         if (projectInputCounts.isNotEmpty()) {
             logger.info("Incremental configuration: inputs read in project scope {}", projectInputCounts.toSortedMap())
         }
-        CompositeStoppable.stoppable(buildScopedWriter, projectScopedWriter).stop()
+        CompositeStoppable.stoppable(buildScopedWriter, projectScopedWriter, dump).stop()
         if (host.isIncrementalConfiguration) {
             val counts = buildScopedWriter.writeCounts
             logger.info("Incremental configuration: wrote {} build-scoped inputs {}", counts.values.sum(), counts)
@@ -600,7 +619,7 @@ class ConfigurationCacheFingerprintWriter(
     fun <T> runCollectingFingerprintForProject(project: ProjectIdentity, keepAlive: Boolean, action: () -> T): T {
         val previous = projectForThread.get()
         val projectSink = sinksForProject.computeIfAbsent(project.buildTreePath) {
-            ProjectScopedSink(host, project, projectScopedWriter, privateInputsOf(project), ::writeBuildScoped)
+            ProjectScopedSink(host, project, ::writeProjectScoped, privateInputsOf(project), ::writeBuildScoped)
         }
         projectForThread.set(projectSink)
         try {
@@ -626,7 +645,7 @@ class ConfigurationCacheFingerprintWriter(
         if (host.cacheIntermediateModels) {
             val dependency = ProjectSpecificFingerprint.CoupledProjects(referrer.buildTreePath, target.buildTreePath)
             if (projectDependencies.add(dependency)) {
-                projectScopedWriter.write(dependency)
+                writeProjectScoped(dependency)
             }
         }
     }
@@ -642,7 +661,7 @@ class ConfigurationCacheFingerprintWriter(
         if (host.cacheIntermediateModels) {
             val dependency = ProjectSpecificFingerprint.ProjectDependency(consumerPath, targetPath)
             if (projectDependencies.add(dependency)) {
-                projectScopedWriter.write(dependency)
+                writeProjectScoped(dependency)
             }
         }
     }
@@ -655,7 +674,23 @@ class ConfigurationCacheFingerprintWriter(
 
     fun append(fingerprint: ProjectSpecificFingerprint) {
         // TODO - should add to report as an input
-        projectScopedWriter.write(fingerprint)
+        writeProjectScoped(fingerprint)
+    }
+
+    /**
+     * A partial update copies the inputs of the reused projects after the inputs of this build, which also records
+     * the build files and identities of all projects again, so without deduplication the fingerprint grows with every update.
+     */
+    private
+    fun writeProjectScoped(fingerprint: ProjectSpecificFingerprint, trace: PropertyTrace? = null) {
+        val key = when {
+            !host.isIncrementalConfiguration -> null
+            fingerprint is ProjectSpecificFingerprint.ProjectFingerprint -> deduplicationKeyOf(fingerprint.value)?.let { fingerprint.projectIdentityPath to it }
+            else -> fingerprint
+        }
+        if (key == null || writtenProjectScopedInputs.add(key)) {
+            projectScopedWriter.write(fingerprint, trace)
+        }
     }
 
     /**
@@ -664,8 +699,10 @@ class ConfigurationCacheFingerprintWriter(
      */
     fun appendBuildScoped(fingerprint: ConfigurationCacheFingerprint) {
         val systemPropertyKey = systemPropertyKeyOf(fingerprint)
+        val filteredWorkInputsKey = filteredWorkInputsKeyOf(fingerprint)
         when {
             systemPropertyKey != null -> if (systemPropertyKey !in systemPropertiesChangedByThisBuild) buildScopedWriter.write(fingerprint, null)
+            filteredWorkInputsKey != null -> if (!isCopyOfFilteredWorkInputsOfThisBuild(filteredWorkInputsKey)) buildScopedWriter.write(fingerprint, null)
             else -> writeBuildScoped(fingerprint, null)
         }
     }
@@ -678,10 +715,41 @@ class ConfigurationCacheFingerprintWriter(
             buildScopedWriter.write(fingerprint, trace)
             return
         }
+        filteredWorkInputsKeyOf(fingerprint)?.let {
+            filteredWorkInputsOfThisBuild.merge(it, 1, Int::plus)
+        }
         val key = deduplicationKeyOf(fingerprint)
         if (key == null || writtenBuildScopedInputs.add(key)) {
             buildScopedWriter.write(fingerprint, trace)
         }
+    }
+
+    private
+    val filteredWorkInputsOfThisBuild = ConcurrentHashMap<FilteredWorkInputsKey, Int>()
+
+    private
+    data class FilteredWorkInputsKey(val workDisplayName: String, val fingerprint: HashCode)
+
+    /**
+     * A tree filtered with a spec has no equality, so two such inputs of one build are never merged: they may select different files later.
+     * The work of a filtered tree runs again in every partial update, such as the compile tasks of build logic.
+     * So a copied input is dropped against one input of this build with the same work name and file fingerprint, one for one.
+     */
+    private
+    fun filteredWorkInputsKeyOf(fingerprint: ConfigurationCacheFingerprint): FilteredWorkInputsKey? = when {
+        !host.isIncrementalConfiguration || fingerprint !is ConfigurationCacheFingerprint.WorkInputs -> null
+        structureOf(fingerprint.fileSystemInputs) != null -> null
+        else -> FilteredWorkInputsKey(fingerprint.workDisplayName, fingerprint.fileSystemInputsFingerprint)
+    }
+
+    private
+    fun isCopyOfFilteredWorkInputsOfThisBuild(key: FilteredWorkInputsKey): Boolean {
+        var isCopy = false
+        filteredWorkInputsOfThisBuild.computeIfPresent(key) { _, count ->
+            isCopy = true
+            if (count == 1) null else count - 1
+        }
+        return isCopy
     }
 
     private
@@ -1149,7 +1217,7 @@ class ConfigurationCacheFingerprintWriter(
     class ProjectScopedSink(
         private val projectHost: Host,
         project: ProjectIdentity,
-        private val writer: ScopedFingerprintWriter<ProjectSpecificFingerprint>,
+        private val writer: (ProjectSpecificFingerprint, PropertyTrace?) -> Unit,
         private val privateInputs: PrivateInputs?,
         private val writeBuildScoped: (ConfigurationCacheFingerprint, PropertyTrace?) -> Unit
     ) : Sink(projectHost) {
@@ -1158,12 +1226,13 @@ class ConfigurationCacheFingerprintWriter(
         val projectIdentityPath = project.buildTreePath
 
         init {
-            writer.write(
+            writer(
                 ProjectSpecificFingerprint.ProjectIdentity(
                     project.buildTreePath,
                     project.buildPath,
                     project.projectPath
-                )
+                ),
+                null
             )
         }
 
@@ -1172,7 +1241,7 @@ class ConfigurationCacheFingerprintWriter(
                 recordSystemPropertyChange(value)
             }
             if (privateInputs == null || privateInputs.isPrivate(value)) {
-                writer.write(ProjectSpecificFingerprint.ProjectFingerprint(projectIdentityPath, value), trace)
+                writer(ProjectSpecificFingerprint.ProjectFingerprint(projectIdentityPath, value), trace)
             } else {
                 writeBuildScoped(value, trace)
             }

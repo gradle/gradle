@@ -124,8 +124,8 @@ class BuildRecords(private val rootBuild: BuildState) {
         }
         val storedFlowActions = stored.flowActions.groupingBy { it }.eachCount()
         val currentFlowActions = current.flowActions.groupingBy { it }.eachCount()
-        if (currentFlowActions.any { (type, count) -> count > (storedFlowActions[type] ?: 0) }) {
-            return "a flow action was registered"
+        currentFlowActions.entries.firstOrNull { (type, count) -> count > (storedFlowActions[type] ?: 0) }?.let { (type, count) ->
+            return "a flow action was registered: $type ($count, stored ${storedFlowActions[type] ?: 0})"
         }
         return null
     }

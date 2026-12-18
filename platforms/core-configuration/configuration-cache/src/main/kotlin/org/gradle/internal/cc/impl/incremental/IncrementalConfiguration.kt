@@ -21,6 +21,7 @@ import org.gradle.api.CircularReferenceException
 import org.gradle.api.Task
 import org.gradle.api.internal.GradleInternal
 import org.gradle.api.internal.TaskInternal
+import org.gradle.api.internal.artifacts.DefaultModuleVersionIdentifier
 import org.gradle.api.internal.artifacts.configurations.ProjectComponentObservationListener
 import org.gradle.api.internal.artifacts.ivyservice.projectmodule.BuildTreeLocalComponentProvider
 import org.gradle.api.internal.artifacts.ivyservice.projectmodule.LocalComponentCache
@@ -123,6 +124,7 @@ class IncrementalConfiguration(
             records.buildScopedRecord(),
             allProjects.filter { it.childProjects.isNotEmpty() }.associate { it.identityPath.asString() to records.classLoaderExportsOf(it) },
             allProjects.associate { it.identityPath.asString() to records.publicationsOf(it) },
+            allProjects.associate { it.identityPath.asString() to it.mutableModel.run { listOf(group.toString(), version.toString()) } },
             ownerProjects.associateWith { records.taskNamesOf(projectStateOf(it)) },
             records.lookedUpTaskNames(),
             buildServiceRecords.current(),
@@ -165,7 +167,7 @@ class IncrementalConfiguration(
 
     /**
      * Configures only the invalid projects and replaces their part of the stored work graph.
-     * Projects that are not configured contribute their stored metadata and placeholders for their tasks.
+     * Reused projects contribute their stored metadata and placeholders for their tasks.
      * Returns [Outcome.NotPossible] when the normal full path must be taken; this is decided before any work is scheduled.
      */
     @Suppress("ReturnCount", "CyclomaticComplexMethod", "LongParameterList")
@@ -197,6 +199,10 @@ class IncrementalConfiguration(
         checkStoredWork(storedEntry, editedProjects, requestedTasks)?.let {
             return notPossible(it)
         }
+        val invalidShareLimit = invalidShareLimitOf(storedEntry)
+        invalidShareLimit(editedProjects)?.let {
+            return notPossible(it)
+        }
         val componentCache = rootGradle.serviceOf<LocalComponentCache>() as? IncrementalLocalComponentCache
             ?: return notPossible("the component metadata cache does not support incremental configuration")
 
@@ -211,8 +217,13 @@ class IncrementalConfiguration(
         val unconfigured = UnconfiguredProjects(rootBuild, editedProjects, storedEntry) { readStateFile.read(it, ::readMetadata) }
         componentCache.restorer = unconfigured::restoreMetadata
         deferral.setTaskPlaceholders(unconfigured::placeholderFor)
+        deferral.setStoredModuleIds { path ->
+            storedEntry.moduleIds[path.asString()]?.takeIf { unconfigured.isReused(path) }?.let { (group, version) ->
+                DefaultModuleVersionIdentifier.newId(group, rootBuild.projects.getProject(path).name, version)
+            }
+        }
         val outcome = try {
-            configureProjectsAndUpdate(graph, requestedTasks, storedEntry, unconfigured, readStateFile, store)
+            configureProjectsAndUpdate(graph, requestedTasks, storedEntry, unconfigured, readStateFile, invalidShareLimit, store)
         } catch (e: Throwable) {
             if (unconfigured.restoredProjects.isNotEmpty()) {
                 // The failure may come from restored metadata, and retrying on the live resolution state is not safe, so the next build runs in full
@@ -222,6 +233,7 @@ class IncrementalConfiguration(
         } finally {
             componentCache.restorer = null
             deferral.setTaskPlaceholders(null)
+            deferral.setStoredModuleIds(null)
             // Projects configured later must resolve against their own metadata
             (rootGradle.serviceOf<BuildTreeLocalComponentProvider>() as HoldsProjectState).discardAll()
         }
@@ -254,6 +266,22 @@ class IncrementalConfiguration(
     }
 
     /**
+     * Gives why a partial update with the given invalid projects costs more than a full run, or `null` when it does not.
+     * Configuring and walking most projects again costs more than configuring all of them once.
+     */
+    private
+    fun invalidShareLimitOf(storedEntry: IncrementalEntry): (Collection<Path>) -> String? {
+        val share = debugOption(MAX_INVALID_SHARE_OPTION)?.toDouble() ?: DEFAULT_MAX_INVALID_SHARE
+        if (share >= 1.0) {
+            return { null }
+        }
+        val projectsWithWork = storedEntry.index.nodes.mapNotNullTo(HashSet()) { it.ownerProject }.size
+        return { invalid ->
+            if (invalid.size > share * projectsWithWork) "${invalid.size} of $projectsWithWork projects with work must be configured" else null
+        }
+    }
+
+    /**
      * Reads a state file of the stored entry.
      */
     interface StateFileReader {
@@ -268,12 +296,14 @@ class IncrementalConfiguration(
         storedEntry: IncrementalEntry,
         unconfigured: UnconfiguredProjects,
         readStateFile: StateFileReader,
+        invalidShareLimit: (Collection<Path>) -> String?,
         store: (write: (ConfigurationCacheRepository.Layout) -> Pair<() -> Unit, () -> Unit>) -> Unit
     ): Outcome {
         val factSpreading = FactSpreading(rootBuild)
-        val spreading = factSpreading.spread(unconfigured, storedEntry)
+        val spreading = factSpreading.spread(unconfigured, storedEntry, invalidShareLimit)
         timings.mark("configure")
         timings.addNanos("of which facts", factSpreading.factsNanos)
+        timings.addNanos("of which restoring metadata", unconfigured.restoreNanos.get())
         if (spreading is FactSpreading.Outcome.NotPossible) {
             return notPossible(spreading.reason)
         }
@@ -306,10 +336,12 @@ class IncrementalConfiguration(
                 ?: return notPossible("task '$taskPath', which other projects depend on, no longer exists")
         }
         val walkStart = System.nanoTime()
+        val restoreNanosBeforeWalk = unconfigured.restoreNanos.get()
         val workCheck = rootBuild.projects.withMutableStateOfAllProjects(Factory {
             WorkWalk.check(invalidProjects, requestedTasksOfProjects + requiredTasks, buildStateRegistry)
         })
         timings.add("of which walk", walkStart)
+        timings.addNanos("of which walk restoring metadata", unconfigured.restoreNanos.get() - restoreNanosBeforeWalk)
         // Resolving the dependencies of the walked work configures a project whose metadata cannot be restored
         checkConfiguredProjects(unconfigured)?.let {
             return notPossible(it)
@@ -325,7 +357,7 @@ class IncrementalConfiguration(
             .filter { it.kind == IndexedNodeKind.TASK && it.ownerProject?.let(Path::path) !in invalidProjects }
             .associate { it.label to it.id }
         work.placeholderPaths.firstOrNull { it !in storedTaskIds }?.let {
-            return notPossible("task '$it' of a project that is not configured would be scheduled, but it is not in the stored work graph")
+            return notPossible("task '$it' of a reused project would be scheduled, but it is not in the stored work graph")
         }
         for (projectState in projectStates) {
             records.checkProjectRecords(projectState, storedEntry)?.let {
@@ -657,15 +689,16 @@ class IncrementalConfiguration(
             encoder.writeIncrementalEntry(entry)
         }
         debugOption(DUMP_INDEX_OPTION)?.let {
-            dumpIndex(entry.index, File(it))
+            dumpIndex(entry, File(it))
         }
     }
 
     /**
-     * Prototype aid: writes the index as text, to compare a patched graph with a graph stored from scratch.
+     * Prototype aid: writes the index and the stored observations as text, to compare a patched graph with a graph stored from scratch.
      */
     private
-    fun dumpIndex(index: WorkGraphIndex, file: File) {
+    fun dumpIndex(entry: IncrementalEntry, file: File) {
+        val index = entry.index
         val groups = WorkGraphRelink.describeGroups(index)
         file.printWriter().use { out ->
             groups.finalizerGroups.forEach { (finalizer, group) -> out.println("finalizer\t$finalizer\t$group") }
@@ -676,6 +709,7 @@ class IncrementalConfiguration(
                 }
             }
             index.entryNodeIds.forEach { out.println("entry\t$it") }
+            entry.observations.forEach { (consumer, targets) -> targets.forEach { out.println("observes\t$consumer\t$it") } }
         }
     }
 
@@ -704,6 +738,12 @@ class IncrementalConfiguration(
 
         /** Prototype aid: writes each stored index as text to the given file. */
         const val DUMP_INDEX_OPTION = "org.gradle.internal.isolated-projects.incremental-configuration.dump-index"
+
+        /** Above this share of the projects with stored work, a partial update falls back. 1.0 switches the limit off. */
+        const val MAX_INVALID_SHARE_OPTION = "org.gradle.internal.isolated-projects.incremental-configuration.max-invalid-share"
+
+        private
+        const val DEFAULT_MAX_INVALID_SHARE = 0.8
 
         private
         const val MAX_REPORTED_DIFFERENCES = 30

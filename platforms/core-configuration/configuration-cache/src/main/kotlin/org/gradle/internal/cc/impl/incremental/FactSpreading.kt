@@ -56,12 +56,16 @@ class FactSpreading(private val rootBuild: BuildState) {
     var factsNanos = 0L
         private set
 
-    fun spread(unconfigured: UnconfiguredProjects, storedEntry: IncrementalEntry): Outcome {
+    fun spread(unconfigured: UnconfiguredProjects, storedEntry: IncrementalEntry, limit: (Collection<Path>) -> String?): Outcome {
         val invalid = unconfigured.invalidProjects
         val compared = HashSet<Path>()
         val initial = invalid.size
         var rounds = 0
         while (true) {
+            // Configuring a project in this round may already have added projects whose metadata cannot be restored
+            limit(invalid)?.let {
+                return Outcome.NotPossible(it)
+            }
             val toConfigure = invalid.filter { rootBuild.projects.getProject(it).mutableModel.state.isUnconfigured }
             if (toConfigure.isEmpty() && compared.containsAll(invalid)) {
                 break
@@ -77,6 +81,9 @@ class FactSpreading(private val rootBuild: BuildState) {
             }
         }
         unconfigured.isSpreading = false
+        limit(invalid)?.let {
+            return Outcome.NotPossible(it)
+        }
         return Outcome.Done(changed, facts, rounds, invalid.size - initial)
     }
 

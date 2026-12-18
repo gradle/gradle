@@ -16,6 +16,7 @@
 
 package org.gradle.configuration;
 
+import org.gradle.api.artifacts.ModuleVersionIdentifier;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.util.Path;
 import org.gradle.internal.service.scopes.ServiceScope;
@@ -35,6 +36,7 @@ public class ProjectConfigurationDeferral {
     private volatile boolean isDeferred;
     private volatile @Nullable Runnable deferredConfiguration;
     private volatile @Nullable Function<Path, @Nullable Object> taskPlaceholders;
+    private volatile @Nullable Function<Path, @Nullable ModuleVersionIdentifier> storedModuleIds;
 
     public boolean isDeferred() {
         return isDeferred;
@@ -76,5 +78,24 @@ public class ProjectConfigurationDeferral {
     public @Nullable Object placeholderFor(Path taskPath) {
         Function<Path, @Nullable Object> placeholders = taskPlaceholders;
         return placeholders == null ? null : placeholders.apply(taskPath);
+    }
+
+    /**
+     * Lets the group and version of projects that are not configured come from their stored metadata, see {@link #storedModuleIdOf(Path)}.
+     */
+    public void setStoredModuleIds(@Nullable Function<Path, @Nullable ModuleVersionIdentifier> storedModuleIds) {
+        this.storedModuleIds = storedModuleIds;
+    }
+
+    public boolean isRestoringProjects() {
+        return storedModuleIds != null;
+    }
+
+    /**
+     * The stored module identity of a project that is not configured, or {@code null} when the project must be configured to know it.
+     */
+    public @Nullable ModuleVersionIdentifier storedModuleIdOf(Path projectIdentityPath) {
+        Function<Path, @Nullable ModuleVersionIdentifier> ids = storedModuleIds;
+        return ids == null ? null : ids.apply(projectIdentityPath);
     }
 }

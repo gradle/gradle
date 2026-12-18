@@ -25,9 +25,12 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
 
     static final String INCREMENTAL = "-Dorg.gradle.internal.isolated-projects.incremental-configuration=true"
     static final String RECREATE = "-D${StartParameterBuildOptions.ConfigurationCacheRecreateOption.PROPERTY_NAME}=true"
+    static final String MAX_INVALID_SHARE = "org.gradle.internal.isolated-projects.incremental-configuration.max-invalid-share"
     static final String CHECK_RELINK = "-Dorg.gradle.internal.isolated-projects.incremental-configuration.check-relink=true"
 
     def setup() {
+        // The tests use small builds, where most changes make more than half of the projects invalid
+        executer.beforeExecute { withArgument("-D$MAX_INVALID_SHARE=1.0") }
         settingsFile """
             rootProject.name = 'root'
             include("a", "b", "c")
@@ -262,7 +265,7 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         runIncremental("consume")
 
         then:
-        notPossible("task ':b:make' of a project that is not configured would be scheduled, but it is not in the stored work graph")
+        notPossible("task ':b:make' of a reused project would be scheduled, but it is not in the stored work graph")
         configured(":", ":a", ":b", ":c", ":d")
         file("c/build/consumed.txt").text == "a1,b1"
     }
@@ -754,6 +757,77 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         counts.toSet().size() == 1
     }
 
+    def "the fingerprint does not grow over partial updates of the same project"() {
+        includedLogicBuild()
+        groovyFile "logic/src/main/groovy/org/test/Probe.groovy", """
+            package org.test
+            import org.gradle.api.provider.*
+
+            abstract class Probe implements ValueSource<String, ValueSourceParameters.None> {
+                String obtain() { println('OBTAINED probe'); 'x' }
+            }
+        """
+        buildFile.text = """
+            plugins { id 'logic.plugin' }
+            println("root probe " + providers.of(org.test.Probe) {}.get())
+        """
+        buildFile "a/build.gradle", """
+            plugins { id 'logic.plugin'; id 'java-library' }
+        """
+        buildFile "b/build.gradle", """
+            plugins { id 'java-library' }
+        """
+
+        when:
+        runIncremental("compileJava", "--dry-run")
+        def counts = (1..4).collect {
+            file("a/build.gradle") << "\n// comment $it\n"
+            run(ENABLE_CLI, INCREMENTAL, dumpFingerprint(), "compileJava", "--dry-run")
+            partiallyUpdated(":a")
+            fingerprintEntriesByKind()
+        }
+        runIncremental("compileJava", "--dry-run")
+
+        then:
+        outputContains("Reusing configuration cache.")
+        result.output.count("OBTAINED probe") == 1
+        counts.toSet().size() == 1
+        // :, :a, :b, :c and the root project of the included build, each once
+        counts[0]["project ProjectSpecificFingerprint\$ProjectIdentity"] == 5
+    }
+
+    def "checks two filtered file trees with the same files separately (#edits edits of another project first)"() {
+        file("a/data/x.a").text = "x"
+        buildFile "a/build.gradle", """
+            def narrow = fileTree('data').matching { include { it.name.endsWith('.a') } }
+            def wide = fileTree('data').matching { include { it.name.endsWith('.a') || it.name.endsWith('.b') } }
+            println("narrow=" + narrow.files*.name.sort() + " wide=" + wide.files*.name.sort())
+            tasks.register('show') { doLast { println 'a' } }
+        """
+        buildFile "b/build.gradle", "tasks.register('show') { doLast { println 'b' } }"
+
+        when:
+        runIncremental("show")
+
+        then:
+        outputContains("narrow=[x.a] wide=[x.a]")
+
+        when:
+        edits.times {
+            file("b/build.gradle") << "\n// a comment\n"
+            runIncremental("show")
+            partiallyUpdated(":b")
+        }
+        file("a/data/y.b").text = "y"
+        runIncremental("show")
+
+        then:
+        outputContains("narrow=[x.a] wide=[x.a, y.b]")
+
+        where:
+        edits << [0, 2]
+    }
+
     def "notices a changed value source after partial updates that deduplicated it"() {
         groovyFile "buildSrc/src/main/groovy/SharedFile.groovy", """
             import org.gradle.api.file.RegularFileProperty
@@ -788,6 +862,28 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         then:
         outputContains("configuring :a two")
         outputContains("configuring :b two")
+    }
+
+    def "falls back when more than the allowed share of the projects with work must be configured"() {
+        javaLibraries()
+
+        when:
+        runIncremental("-D$MAX_INVALID_SHARE=0.5", "assemble")
+        buildFile "a/build.gradle", "dependencies { api files('lib.jar') }"
+        runIncremental("-D$MAX_INVALID_SHARE=0.5", "assemble")
+
+        then:
+        // Spreading adds :b and :c in the same round
+        notPossible("3 of 3 projects with work must be configured")
+        assertSameTasksAsRecreated("assemble")
+
+        when:
+        ["a", "b"].each { file("$it/build.gradle") << "\n// a comment\n" }
+        runIncremental("-D$MAX_INVALID_SHARE=0.5", "assemble")
+
+        then:
+        notPossible("2 of 3 projects with work must be configured")
+        outputDoesNotContain("Incremental configuration: spreading")
     }
 
     def "spreads changed published facts to the consumers: #change"() {
@@ -1019,6 +1115,215 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         """
         groovyFile "logic/src/main/groovy/logic.plugin.gradle", "println('applying logic')"
         groovyFile "logic/src/main/groovy/org/test/Lib.groovy", "package org.test; class Lib {}"
+    }
+
+    def "updates a consumer of an artifact of the root project"() {
+        producers()
+        textProducer("build.gradle", "root1")
+        buildFile "c/build.gradle", "dependencies { texts(project(':')) }"
+
+        when:
+        runIncremental("consume")
+        file("c/build.gradle") << "\n// a comment\n"
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":c")
+        file("c/build/consumed.txt").text == "a1,b1,root1"
+        assertSameTasksAsRecreated("consume")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("outgoing.artifact(make)", "outgoing.artifact(makeOther)")
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":a", ":c")
+        file("c/build/consumed.txt").text == "other,b1,root1"
+        assertSameTasksAsRecreated("consume")
+    }
+
+    def "a project dependency gives the group and version of a reused project"() {
+        settingsFile "include('a', 'c')"
+        buildFile "a/build.gradle", """
+            group = 'org.test'
+            version = '1.0'
+            def make = tasks.register('make') {
+                def out = layout.buildDirectory.file('made.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = 'extra' }
+            }
+            configurations.consumable('extraText') {
+                attributes.attribute(Attribute.of('kind', String), 'text')
+                outgoing.capability('org.test:a-extra:1.0')
+                outgoing.artifact(make)
+            }
+        """
+        buildFile "c/build.gradle", """
+            def textDeps = configurations.dependencyScope('texts')
+            def resolvableTexts = configurations.resolvable('resolvableTexts') {
+                extendsFrom(textDeps.get())
+                attributes.attribute(Attribute.of('kind', String), 'text')
+            }
+            dependencies {
+                texts(provider {
+                    def dep = dependencies.create(project(':a'))
+                    println("a is \${dep.group}:\${dep.version}")
+                    dep.capabilities { requireCapability("\${dep.group}:a-extra") }
+                    dep
+                })
+            }
+            tasks.register('consume') {
+                def files = resolvableTexts.get().incoming.files
+                inputs.files(files)
+                def out = layout.buildDirectory.file('consumed.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = files.files.collect { it.text }.join(',') }
+            }
+        """
+
+        when:
+        runIncremental(":c:consume")
+        file("c/build.gradle") << "\n// a comment\n"
+        runIncremental(":c:consume")
+
+        then:
+        partiallyUpdated(":c")
+        outputContains("a is org.test:1.0")
+        file("c/build/consumed.txt").text == "extra"
+        assertSameTasksAsRecreated(":c:consume")
+    }
+
+    def "notices a changed group that another project read from a project dependency without resolving it"() {
+        buildFile "a/build.gradle", """
+            group = 'org.one'
+            tasks.register('show') { doLast { println 'a' } }
+        """
+        buildFile "b/build.gradle", """
+            def dep = dependencies.project(path: ':a')
+            tasks.register('show') {
+                def id = provider { dep.group + ':' + dep.version }
+                doLast { println("a is " + id.get()) }
+            }
+        """
+
+        when:
+        runIncremental("show")
+
+        then:
+        outputContains("a is org.one:unspecified")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("org.one", "org.two")
+        runIncremental("show")
+
+        then:
+        notPossible("the publications of project ':a' have changed")
+        outputContains("a is org.two:unspecified")
+
+        when:
+        file("b/build.gradle") << "\n// a comment\n"
+        runIncremental("show")
+
+        then:
+        partiallyUpdated(":b")
+        outputContains("a is org.two:unspecified")
+    }
+
+    def "falls back when an edited project adds a dependency on a task of the root project that was not scheduled"() {
+        buildFile """
+            tasks.register('other') { doLast { println 'root other ran' } }
+        """
+        buildFile "a/build.gradle", """
+            tasks.register('t') { doLast { println 'a t ran' } }
+        """
+
+        when:
+        runIncremental(":a:t")
+        file("a/build.gradle").text = """
+            tasks.register('t') { dependsOn(':other'); doLast { println 'a t ran' } }
+        """
+        runIncremental(":a:t")
+
+        then:
+        notPossible("task ':other' of a reused project would be scheduled, but it is not in the stored work graph")
+        outputContains("root other ran")
+        assertSameTasksAsRecreated(":a:t")
+    }
+
+    def "updates a project whose task depends on a task of the root project by path"() {
+        textProducer("build.gradle", "root1")
+        buildFile "a/build.gradle", """
+            tasks.register('afterRoot') { dependsOn(':makeText') }
+        """
+
+        when:
+        runIncremental(":a:afterRoot")
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental(":a:afterRoot")
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated(":a:afterRoot")
+    }
+
+    def "updates a consumer of an artifact of its parent project"() {
+        settingsFile "include('p', 'p:q')"
+        textProducer("p/build.gradle", "p1")
+        buildFile "p/q/build.gradle", """
+            def textDeps = configurations.dependencyScope('texts')
+            def resolvableTexts = configurations.resolvable('resolvableTexts') {
+                extendsFrom(textDeps.get())
+                attributes.attribute(Attribute.of('kind', String), 'text')
+            }
+            dependencies { texts(project(':p')) }
+            tasks.register('consume') {
+                def files = resolvableTexts.get().incoming.files
+                inputs.files(files)
+                def out = layout.buildDirectory.file('consumed.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = files.files.collect { it.text }.join(',') }
+            }
+        """
+
+        when:
+        runIncremental(":p:q:consume")
+        file("p/q/build.gradle") << "\n// a comment\n"
+        runIncremental(":p:q:consume")
+
+        then:
+        partiallyUpdated(":p:q")
+        file("p/q/build/consumed.txt").text == "p1"
+        assertSameTasksAsRecreated(":p:q:consume")
+    }
+
+    def "updates the root project while a child consumes its artifact"() {
+        producers()
+        textProducer("build.gradle", "root1")
+        buildFile "c/build.gradle", "dependencies { texts(project(':')) }"
+
+        when:
+        runIncremental("consume")
+        buildFile << "\n// a comment\n"
+        runIncremental("consume")
+
+        then:
+        partiallyUpdated(":")
+        file("c/build/consumed.txt").text == "a1,b1,root1"
+        assertSameTasksAsRecreated("consume")
+    }
+
+    private void textProducer(String buildFilePath, String text) {
+        buildFile buildFilePath, """
+            def makeRootText = tasks.register('makeText') {
+                def out = layout.buildDirectory.file('text.txt')
+                outputs.file(out)
+                doLast { out.get().asFile.text = '$text' }
+            }
+            configurations.consumable('text') {
+                attributes.attribute(Attribute.of('kind', String), 'text')
+                outgoing.artifact(makeRootText)
+            }
+        """
     }
 
     def "falls back when the classes a parent project exports to its children change"() {
@@ -2701,6 +3006,14 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
 
     private void failsIncremental(String... tasks) {
         fails(ENABLE_CLI, INCREMENTAL, CHECK_RELINK, dumpIndex(), *tasks)
+    }
+
+    private String dumpFingerprint() {
+        "-Dorg.gradle.internal.isolated-projects.incremental-configuration.dump-fingerprint=${file("fingerprint-dump.tsv").absolutePath}"
+    }
+
+    private Map<String, Integer> fingerprintEntriesByKind() {
+        file("fingerprint-dump.tsv").readLines().countBy { it.split("\t").take(2).join(" ") }
     }
 
     private String dumpIndex() {

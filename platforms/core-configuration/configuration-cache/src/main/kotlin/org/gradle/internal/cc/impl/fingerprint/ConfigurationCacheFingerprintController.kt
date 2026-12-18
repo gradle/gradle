@@ -451,6 +451,9 @@ class ConfigurationCacheFingerprintController internal constructor(
         override val isIncrementalConfiguration: Boolean
             get() = startParameter.isIncrementalConfiguration
 
+        override val fingerprintDumpFile: File?
+            get() = startParameter.fingerprintDumpFile
+
         override fun hashCodeOf(file: File): HashCode =
             inputFileCheckerHost.hashCodeOf(file)
 

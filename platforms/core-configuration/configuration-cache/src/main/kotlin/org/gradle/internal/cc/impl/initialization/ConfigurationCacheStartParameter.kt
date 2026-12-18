@@ -69,6 +69,12 @@ class ConfigurationCacheStartParameter internal constructor(
             !modelParameters.isModelBuilding
 
     /**
+     * Prototype aid for incremental configuration: a file to write one line per written fingerprint entry to.
+     */
+    val fingerprintDumpFile: File? =
+        internalOptions.getStringOrNull("org.gradle.internal.isolated-projects.incremental-configuration.dump-fingerprint")?.let(::File)
+
+    /**
      * Whether strings stored to the configuration cache should be deduplicated
      * in order to save space on disk and to use less memory on a cache hit.
      *

@@ -38,7 +38,7 @@ sealed class WorkCheck {
     class Possible(
         /** The tasks of the edited projects that scheduling would reach. */
         val taskPaths: Set<String>,
-        /** The tasks of projects that are not configured that scheduling would reach. */
+        /** The tasks of reused projects that scheduling would reach. */
         val placeholderPaths: Set<String>
     ) : WorkCheck()
 
@@ -54,7 +54,7 @@ object WorkWalk {
 
     /**
      * Walks the work that scheduling would reach, to find work outside the edited projects before anything is scheduled.
-     * Work of projects that are not configured is reached as placeholders.
+     * Work of reused projects is reached as placeholders.
      */
     fun check(editedProjects: Set<Path>, roots: List<Task>, builds: BuildStateRegistry): WorkCheck {
         val tasks = LinkedHashSet<String>()

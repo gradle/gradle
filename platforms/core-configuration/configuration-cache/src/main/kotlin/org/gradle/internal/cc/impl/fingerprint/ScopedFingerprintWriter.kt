@@ -26,7 +26,8 @@ import java.util.Queue
 
 
 internal class ScopedFingerprintWriter<T>(
-    private val writeContext: CloseableWriteContext
+    private val writeContext: CloseableWriteContext,
+    private val onWrite: ((T & Any) -> Unit)? = null
 ) : Closeable {
     private class PendingWrite<out T>(val value: T, val trace: PropertyTrace?)
 
@@ -52,7 +53,10 @@ internal class ScopedFingerprintWriter<T>(
 
     fun write(value: T, trace: PropertyTrace? = null) {
         synchronized(writeContext) {
-            value?.let { writeCounts.merge(it.javaClass.simpleName, 1, Int::plus) }
+            value?.let {
+                writeCounts.merge(it.javaClass.simpleName, 1, Int::plus)
+                onWrite?.invoke(it)
+            }
             if (isWriting) {
                 // This re-entrance can only happen on the same thread that does the enclosing write because of the synchronized block.
 

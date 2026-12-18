@@ -22,10 +22,11 @@ import org.gradle.internal.build.BuildState
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveState
 import org.gradle.util.Path
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
 
 /**
- * What a partial update knows about the projects it does not configure, and which projects it configures.
+ * What a partial update knows about the projects whose stored state it reuses, and which projects it configures.
  */
 internal
 class UnconfiguredProjects(
@@ -52,6 +53,12 @@ class UnconfiguredProjects(
 
     val restoredProjects: MutableSet<Path> = ConcurrentHashMap.newKeySet()
 
+    /** Time spent reading stored metadata, summed over threads. */
+    val restoreNanos = AtomicLong()
+
+    private
+    val restoredMetadata = ConcurrentHashMap<Path, LocalComponentGraphResolveState>()
+
     private
     val configuredBefore: Set<Path> =
         rootBuild.projects.allProjects.filter { !it.mutableModel.state.isUnconfigured }.mapTo(HashSet()) { it.identityPath }
@@ -66,22 +73,30 @@ class UnconfiguredProjects(
             .flatMap { (consumer, targets) -> targets.map { it to consumer } }
             .groupBy({ it.first }, { it.second })
 
-    fun isUnconfigured(projectPath: Path): Boolean =
-        projectPath !in invalidProjects && rootBuild.projects.findProject(projectPath)?.mutableModel?.state?.isUnconfigured == true
+    /**
+     * Whether the stored work and metadata of a project of the root build are reused, whether the project is configured or not.
+     * A configured project that is not invalid, such as a parent of an invalid project, has an unchanged fingerprint,
+     * so its stored metadata and nodes describe it as its live state does.
+     */
+    fun isReused(projectPath: Path): Boolean =
+        projectPath !in invalidProjects && rootBuild.projects.findProject(projectPath) != null
 
     fun placeholderFor(taskPath: Path): Any? {
         val projectPath = taskPath.parent ?: return null
-        if (!isUnconfigured(projectPath)) {
+        if (!isReused(projectPath)) {
             return null
         }
         val path = taskPath.asString()
         return placeholders.computeIfAbsent(path, ::TaskPlaceholder)
     }
 
-    fun restoreMetadata(projectPath: Path): LocalComponentGraphResolveState? {
-        if (!isUnconfigured(projectPath)) {
-            return null
-        }
+    fun restoreMetadata(projectPath: Path): LocalComponentGraphResolveState? = when {
+        !isReused(projectPath) -> null
+        else -> restoredMetadata[projectPath] ?: readStoredMetadata(projectPath)?.let { restoredMetadata.putIfAbsent(projectPath, it) ?: it }
+    }
+
+    private
+    fun readStoredMetadata(projectPath: Path): LocalComponentGraphResolveState? {
         if (isSpreading) {
             observedUnsettledProjectOf(projectPath)?.let {
                 // The stored metadata may come from a resolution that saw the old facts of that project
@@ -95,12 +110,14 @@ class UnconfiguredProjects(
         if (file == null) {
             return cannotRestore(projectPath, storedEntry.unrestorableMetadata[path] ?: "it has no stored metadata")
         }
+        val start = System.nanoTime()
         val metadata = try {
             readMetadataFile(file)
         } catch (e: Exception) {
             logger.info("Incremental configuration: cannot read the stored metadata of project '{}'", path, e)
             return cannotRestore(projectPath, "reading the stored metadata failed: $e")
         }
+        restoreNanos.addAndGet(System.nanoTime() - start)
         restoredProjects.add(projectPath)
         return metadata
     }

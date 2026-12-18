@@ -65,6 +65,8 @@ data class IncrementalEntry(
     val classLoaderExports: Map<String, String>,
     /** What publishing in other projects can see of each project, see [ProjectPublications]. */
     val publications: Map<String, String>,
+    /** The group and version of each project. A partial update keeps them, as a change of [publications] makes it fall back. */
+    val moduleIds: Map<String, List<String>>,
     /** The task names of each project with work. */
     val taskNames: Map<String, List<String>>,
     /** The task names that scheduled tasks look up in other projects, as `buildNeeded` does. */
@@ -107,6 +109,7 @@ fun Encoder.writeIncrementalEntry(entry: IncrementalEntry) {
     writeStringList(entry.buildScopedRecord.flowActions)
     writeStringMap(entry.classLoaderExports)
     writeStringMap(entry.publications)
+    writeStringListMap(entry.moduleIds)
     writeStringListMap(entry.taskNames)
     writeStringList(entry.lookedUpTaskNames)
     writeStringMap(entry.buildServices)
@@ -130,6 +133,7 @@ fun Decoder.readIncrementalEntry(): IncrementalEntry {
         BuildScopedRecord(readStringList(), readStringList()),
         readStringMap(),
         readStringMap(),
+        readStringListMap(),
         readStringListMap(),
         readStringList(),
         readStringMap(),
