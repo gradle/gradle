@@ -30,6 +30,7 @@ dependencies {
     api(projects.stdlibJavaExtensions)
     api(projects.jvmServices)
     api(projects.logging)
+    api(projects.loggingApi)
     api(projects.messaging)
     api(projects.modelCore)
     api(projects.native)
@@ -57,7 +58,6 @@ dependencies {
     implementation(projects.processServicesBase)
     implementation(projects.collections)
     implementation(projects.enterpriseOperations)
-    implementation(projects.loggingApi)
 
     implementation(libs.slf4jApi)
     // Required directly by CliTextPrinter (uses Ant Main and Groovy ReleaseInfo)
