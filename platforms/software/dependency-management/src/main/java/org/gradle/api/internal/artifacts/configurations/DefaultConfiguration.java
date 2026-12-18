@@ -103,6 +103,7 @@ import org.gradle.internal.operations.BuildOperationContext;
 import org.gradle.internal.operations.BuildOperationDescriptor;
 import org.gradle.internal.operations.CallableBuildOperation;
 import org.gradle.internal.typeconversion.NotationParser;
+import org.gradle.internal.work.ProjectConfinement;
 import org.gradle.operations.dependencies.configurations.ConfigurationIdentity;
 import org.gradle.util.Path;
 import org.gradle.util.internal.CollectionUtils;
@@ -665,6 +666,7 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
                 return currentState;
             }
 
+            ProjectConfinement.checkResolution(displayName.getDisplayName());
             return Optional.of(resolveGraphInBuildOperation());
         }).get();
     }
@@ -821,7 +823,7 @@ public abstract class DefaultConfiguration extends AbstractFileCollection implem
         assertIsResolvable();
         return currentResolveState.update(initial -> {
             if (!initial.isPresent()) {
-
+                ProjectConfinement.checkResolution(displayName.getDisplayName());
                 CalculatedValue<ResolverResults> futureCompleteResults = configurationServices.getCalculatedValueContainerFactory().create(Describables.of("Full results for", getName()), context -> {
                     Optional<ResolverResults> currentState = currentResolveState.get();
                     if (!isFullyResolved(currentState)) {

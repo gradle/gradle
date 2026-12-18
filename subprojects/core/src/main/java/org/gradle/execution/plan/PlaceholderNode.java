@@ -24,8 +24,6 @@ import org.gradle.util.Path;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Collections;
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -40,8 +38,6 @@ final class PlaceholderNode extends Node {
     private final Key key;
     // Written and read by the coordinating thread only
     private @Nullable ImmutableSet<Node> resolvedNodes;
-    private @Nullable Throwable failure;
-    private List<PlaceholderNode> walkPlaceholders = Collections.emptyList();
 
     PlaceholderNode(Key key) {
         this.key = key;
@@ -52,44 +48,18 @@ final class PlaceholderNode extends Node {
     }
 
     boolean isResolved() {
-        return resolvedNodes != null || failure != null;
+        return resolvedNodes != null;
     }
 
-    /**
-     * @param walkPlaceholders the placeholders that the walk reached, in the order in which it reached them
-     */
-    void resolvedTo(ImmutableSet<Node> nodes, List<PlaceholderNode> walkPlaceholders) {
+    void resolvedTo(ImmutableSet<Node> nodes) {
         this.resolvedNodes = nodes;
-        this.walkPlaceholders = walkPlaceholders;
     }
 
     /**
-     * @param walkPlaceholders the placeholders that the failed walk reached before it failed. Their failures come first.
-     */
-    void failedWith(Throwable failure, List<PlaceholderNode> walkPlaceholders) {
-        this.failure = failure;
-        this.walkPlaceholders = walkPlaceholders;
-    }
-
-    /**
-     * The nodes that the dependency resolved to, or {@code null} when it failed or was not resolved.
+     * The nodes that the dependency resolved to, or {@code null} when it was not resolved.
      */
     @Nullable ImmutableSet<Node> getResolvedNodes() {
         return resolvedNodes;
-    }
-
-    /**
-     * The placeholders that the walk reached, in the order in which it reached them. For a failure, those it reached before it failed.
-     */
-    List<PlaceholderNode> getWalkPlaceholders() {
-        return walkPlaceholders;
-    }
-
-    /**
-     * The failure of the dependency, as it was thrown by a walk without a task.
-     */
-    @Nullable Throwable getFailure() {
-        return failure;
     }
 
     @Override

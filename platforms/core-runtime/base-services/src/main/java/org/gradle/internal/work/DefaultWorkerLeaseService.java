@@ -296,6 +296,7 @@ public class DefaultWorkerLeaseService implements WorkerLeaseService, ProjectPar
     }
 
     private void releaseLocks(Iterable<? extends ResourceLock> locks) {
+        ProjectConfinement.checkLockRelease(locks);
         coordinationService.withStateLock(unlock(locks));
     }
 

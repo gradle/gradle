@@ -210,55 +210,76 @@ class ParallelRelationshipResolverTest extends AbstractExecutionPlanSpec {
         resolvedObjects[inC] == 1
     }
 
-    def "a failure is the result of the node, wrapped as the walk of the task wraps it"() {
+    def "a failing job stops at its first failure, the other jobs of the round complete, and no further round starts"() {
         def failure = new RuntimeException("broken")
-        def b1 = node("b1", projectB)
-        def a1 = task("a1", projectA, new Container("broken", failure))
-        def a2 = node("a2", projectA, b1)
-
-        when:
-        def result = compute([a1, a2])
-
-        then:
-        result.getRelationships(a1) == null
-        def wrapped = result.getFailure(a1)
-        wrapped instanceof TaskDependencyResolveException
-        wrapped.message == "Could not determine the dependencies of ${a1.task}."
-        wrapped.cause.is(failure)
-        // The other nodes are resolved
-        dependencies(result, a2) == [b1]
-        dependencies(result, b1) == []
-    }
-
-    def "a failed dependency owned by another project is wrapped with the task of each node that uses it"() {
-        def failure = new RuntimeException("broken")
-        def broken = new Container("broken", failure)
-        def a1 = task("a1", projectA, owned(projectB, broken))
-        def c1 = task("c1", projectC, owned(projectB, broken))
-
-        when:
-        def result = compute([a1, c1])
-
-        then:
-        resolvedObjects[broken] == 1
-        result.getFailure(a1).message == "Could not determine the dependencies of ${a1.task}."
-        result.getFailure(a1).cause.is(failure)
-        result.getFailure(c1).message == "Could not determine the dependencies of ${c1.task}."
-        result.getFailure(c1).cause.is(failure)
-    }
-
-    def "applying a failed node rethrows the same exception"() {
-        def failure = new RuntimeException("broken")
+        def afterFailure = new Container("after failure")
         def a1 = node("a1", projectA, new Container("broken", failure))
+        def a2 = node("a2", projectA, afterFailure)
+        def b2Local = new Container("b2 local")
+        def b2 = node("b2", projectB, b2Local)
+        def inC = new Container("in c")
+        def b1 = node("b1", projectB, b2, owned(projectC, inC))
 
         when:
-        def result = compute([a1])
-        result.applyTo(a1)
+        compute([a1, a2, b1])
 
         then:
         def e = thrown(RuntimeException)
-        e.is(result.getFailure(a1))
         e.is(failure)
+        resolvedObjects[afterFailure] == null
+        // The job of :b continues with its own successors, but the placeholder of :c waits for a round that never starts
+        resolvedObjects[b2Local] == 1
+        resolvedObjects[inC] == null
+        jobsPerRound == [["a", "b"]]
+    }
+
+    def "throws the failure of the first job in project path order, whatever the order in which jobs complete"() {
+        def failureOfA = new RuntimeException("a")
+        def failureOfC = new RuntimeException("c")
+        def a1 = task("a1", projectA, new Container("broken a", failureOfA))
+        def c1 = task("c1", projectC, new Container("broken c", failureOfC))
+
+        when:
+        compute([c1, node("b1", projectB), a1], { true }, reverseCompletion)
+
+        then:
+        def e = thrown(TaskDependencyResolveException)
+        e.message == "Could not determine the dependencies of ${a1.task}."
+        e.cause.is(failureOfA)
+
+        where:
+        reverseCompletion << [false, true]
+    }
+
+    def "a failure of the coordinator ends the phase before the next round"() {
+        def failure = new RuntimeException("broken")
+        def a1 = node("a1", projectA)
+        def free = node("free", null, new Container("broken", failure))
+
+        when:
+        compute([free, a1])
+
+        then:
+        def e = thrown(RuntimeException)
+        e.is(failure)
+        jobsPerRound == []
+    }
+
+    def "a failed dependency owned by another project is wrapped with the task of the first node that uses it"() {
+        def failure = new RuntimeException("broken")
+        def broken = new Container("broken", failure)
+        def c1 = task("c1", projectC, owned(projectB, broken))
+        def a1 = task("a1", projectA, owned(projectB, broken))
+
+        when:
+        compute([c1, a1])
+
+        then:
+        def e = thrown(TaskDependencyResolveException)
+        e.message == "Could not determine the dependencies of ${a1.task}."
+        e.cause.is(failure)
+        resolvedObjects[broken] == 1
+        jobsPerRound == [["a", "c"], ["b"]]
     }
 
     def "applying a node that was not computed fails"() {
@@ -272,23 +293,6 @@ class ParallelRelationshipResolverTest extends AbstractExecutionPlanSpec {
         then:
         def e = thrown(IllegalStateException)
         e.message.contains("other")
-    }
-
-    def "a failed container fails every later walk that reaches it, without visiting it again"() {
-        def failure = new RuntimeException("broken")
-        def broken = new Container("broken", failure)
-        def outer = new Container("outer", broken)
-        def a1 = task("a1", projectA, outer)
-        def a2 = task("a2", projectA, broken)
-        def a3 = task("a3", projectA, outer)
-
-        when:
-        def result = compute([a1, a2, a3])
-
-        then:
-        resolvedObjects[broken] == 1
-        resolvedObjects[outer] == 1
-        [a1, a2, a3].every { result.getFailure(it).cause.is(failure) }
     }
 
     def "a container reached only through ordering is resolved but its nodes are not traversed"() {
@@ -367,97 +371,6 @@ class ParallelRelationshipResolverTest extends AbstractExecutionPlanSpec {
 
         then:
         first == second
-    }
-
-    def "a local failure after a failing placeholder reports the failure of the placeholder"() {
-        def producerFailure = new RuntimeException("producer failure")
-        def localFailure = new RuntimeException("local failure")
-        // The walk visits the dependencies of a container in reverse order
-        def a1 = task("a1", projectA, new Container("local", localFailure), owned(projectB, new Container("producer", producerFailure)))
-
-        when:
-        def result = compute([a1])
-
-        then:
-        def failure = result.getFailure(a1)
-        failure instanceof TaskDependencyResolveException
-        failure.message == "Could not determine the dependencies of ${a1.task}."
-        failure.cause.is(producerFailure)
-    }
-
-    def "a local failure after a passing placeholder reports the local failure"() {
-        def b1 = node("b1", projectB)
-        def localFailure = new RuntimeException("local failure")
-        def a1 = task("a1", projectA, new Container("local", localFailure), owned(projectB, new Container("producer", b1)))
-
-        when:
-        def result = compute([a1])
-
-        then:
-        result.getFailure(a1).cause.is(localFailure)
-    }
-
-    def "a local failure that the walk reaches before a failing placeholder is reported"() {
-        def producerFailure = new RuntimeException("producer failure")
-        def localFailure = new RuntimeException("local failure")
-        def a1 = task("a1", projectA, owned(projectB, new Container("producer", producerFailure)), new Container("local", localFailure))
-
-        when:
-        def result = compute([a1])
-
-        then:
-        result.getFailure(a1).cause.is(localFailure)
-    }
-
-    def "the first failing placeholder in visit order is reported when the node has no local failure"() {
-        def firstFailure = new RuntimeException("first")
-        def secondFailure = new RuntimeException("second")
-        def a1 = task("a1", projectA, owned(projectC, new Container("second", secondFailure)), owned(projectB, new Container("first", firstFailure)))
-
-        when:
-        def result = compute([a1])
-
-        then:
-        result.getFailure(a1).cause.is(firstFailure)
-    }
-
-    def "a local failure of a later walk comes after the failure of a placeholder of an earlier walk"() {
-        def producerFailure = new RuntimeException("producer failure")
-        def localFailure = new RuntimeException("local finalizer failure")
-        def a1 = new TestNode("a1", projectA, createTask("a1", projectA), [owned(projectB, new Container("producer", producerFailure))], [new Container("local", localFailure)], [])
-
-        when:
-        def result = compute([a1])
-
-        then:
-        result.getFailure(a1).cause.is(producerFailure)
-    }
-
-    def "a local failure after a placeholder that reaches a failing nested placeholder reports the nested failure"() {
-        def innerFailure = new RuntimeException("inner failure")
-        def outerFailure = new RuntimeException("outer failure")
-        def localFailure = new RuntimeException("local failure")
-        def outer = new Container("outer", new Container("outer local", outerFailure), owned(projectC, new Container("inner", innerFailure)))
-        def a1 = task("a1", projectA, new Container("local", localFailure), owned(projectB, outer))
-
-        when:
-        def result = compute([a1])
-
-        then:
-        result.getFailure(a1).cause.is(innerFailure)
-    }
-
-    def "a failing placeholder reports the failure of a nested placeholder that it reached before it failed"() {
-        def innerFailure = new RuntimeException("inner failure")
-        def outerFailure = new RuntimeException("outer failure")
-        def outer = new Container("outer", new Container("outer local", outerFailure), owned(projectC, new Container("inner", innerFailure)))
-        def a1 = task("a1", projectA, owned(projectB, outer))
-
-        when:
-        def result = compute([a1])
-
-        then:
-        result.getFailure(a1).cause.is(innerFailure)
     }
 
     def "the coordinator defers a dependency owned by a project, so that it is resolved once"() {
@@ -547,7 +460,7 @@ class ParallelRelationshipResolverTest extends AbstractExecutionPlanSpec {
 
     private static List<Node> dependencies(ParallelRelationshipResolver.ComputedRelationships result, Node node) {
         def relationships = result.getRelationships(node)
-        assert relationships != null: "no relationships for $node: ${result.getFailure(node)}"
+        assert relationships != null: "no relationships for $node"
         return relationships.dependencies as List
     }
 

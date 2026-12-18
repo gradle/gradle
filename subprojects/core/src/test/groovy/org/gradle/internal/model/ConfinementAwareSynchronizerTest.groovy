@@ -23,8 +23,6 @@ import org.gradle.internal.work.Synchronizer
 import org.gradle.util.Path
 import spock.lang.Specification
 
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ConcurrentMap
 import java.util.concurrent.Executors
 
 class ConfinementAwareSynchronizerTest extends Specification {
@@ -55,10 +53,6 @@ class ConfinementAwareSynchronizerTest extends Specification {
         boolean holdsLockOf(Path path) { true }
 
         boolean isFirstReport(String key) { true }
-
-        void blocking(Runnable action) { action.run() }
-
-        ConcurrentMap<Thread, Object> getCreationWaits() { new ConcurrentHashMap<Thread, Object>() }
 
         void recordFinalizedDuringPhase(Object value) {}
 

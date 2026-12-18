@@ -49,7 +49,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -64,8 +63,10 @@ import static com.google.common.collect.Sets.newIdentityHashSet;
  * A dependency owned by another project, or by the coordinating thread, becomes a {@link PlaceholderNode}, resolved in a later round
  * by its owner. Between rounds, the coordinating thread resolves what it owns, while holding the lock of every project.
  * <p>
- * A failure is the result of the node or of the placeholder that failed. Nothing is resolved twice.
- * The result is a table that the depth-first walk applies instead of {@link Node#resolveDependencies}.
+ * Nothing is resolved twice. The result is a table that the depth-first walk applies instead of {@link Node#resolveDependencies}.
+ * <p>
+ * A job stops at its first failure, and no round starts after a round or coordinator step that failed. The phase then throws the
+ * first failure of the coordinator demands in demand order, or else of the jobs of the round in project path order.
  */
 @NullMarked
 public class ParallelRelationshipResolver {
@@ -87,13 +88,6 @@ public class ParallelRelationshipResolver {
      */
     public interface JobExecutor {
         void runAll(List<? extends Job> jobs);
-
-        /**
-         * Runs an action that waits for another thread of the phase, releasing the project locks of the current thread while it waits.
-         */
-        default void blocking(Runnable action) {
-            action.run();
-        }
 
         /**
          * Runs the action without the project locks of the current thread. Used for fault injection only.
@@ -178,11 +172,6 @@ public class ParallelRelationshipResolver {
             }
 
             @Override
-            public void blocking(Runnable action) {
-                workerLeaseService.blocking(action);
-            }
-
-            @Override
             public void withoutProjectLocks(Runnable action) {
                 workerLeaseService.runAsIsolatedTask(action);
             }
@@ -214,12 +203,12 @@ public class ParallelRelationshipResolver {
      * The relationships of nodes, computed ahead of the depth-first walk.
      */
     public static final class ComputedRelationships {
-        private final Map<Node, Outcome> outcomes;
+        private final Map<Node, NodeRelationships> relationships;
         private final int rounds;
         private final int jobs;
 
-        private ComputedRelationships(Map<Node, Outcome> outcomes, int rounds, int jobs) {
-            this.outcomes = outcomes;
+        private ComputedRelationships(Map<Node, NodeRelationships> relationships, int rounds, int jobs) {
+            this.relationships = relationships;
             this.rounds = rounds;
             this.jobs = jobs;
         }
@@ -232,18 +221,11 @@ public class ParallelRelationshipResolver {
             return jobs;
         }
 
-        /**
-         * Applies the relationships of the node, or rethrows the exception that computing them threw.
-         */
         void applyTo(Node node) {
-            Outcome outcome = outcomes.get(node);
-            if (outcome == null) {
+            NodeRelationships relationships = this.relationships.get(node);
+            if (relationships == null) {
                 throw new IllegalStateException("The relationships of " + node + " were not computed ahead of the depth-first walk.");
             }
-            if (outcome.failure != null) {
-                throw Failures.rethrow(outcome.failure);
-            }
-            NodeRelationships relationships = outcome.getRelationships();
             // Nodes created during the phase are numbered here, in the order of the depth-first walk, as the sequential walk creates them
             for (ImmutableSet<Node> successors : relationships.inResolveOrder()) {
                 for (Node successor : successors) {
@@ -259,53 +241,15 @@ public class ParallelRelationshipResolver {
          * The nodes whose relationships were computed, in the order in which they were computed.
          */
         Set<Node> getNodes() {
-            return outcomes.keySet();
+            return relationships.keySet();
         }
 
         /**
-         * The relationships of the node, or {@code null} when computing them failed or when they were not computed.
+         * The relationships of the node, or {@code null} when they were not computed.
          */
         @Nullable
         NodeRelationships getRelationships(Node node) {
-            Outcome outcome = outcomes.get(node);
-            return outcome == null ? null : outcome.relationships;
-        }
-
-        /**
-         * The failure of the node, or {@code null} when it did not fail or when it was not computed.
-         */
-        @Nullable
-        Throwable getFailure(Node node) {
-            Outcome outcome = outcomes.get(node);
-            return outcome == null ? null : outcome.failure;
-        }
-    }
-
-    private static final class Outcome {
-        private final @Nullable NodeRelationships relationships;
-        private final @Nullable Throwable failure;
-        // The placeholders that the walks of the node reached, in the order in which a sequential walk would visit them. For a failure, those before the failure
-        private final List<PlaceholderNode> walkPlaceholders;
-
-        private Outcome(@Nullable NodeRelationships relationships, @Nullable Throwable failure, List<PlaceholderNode> walkPlaceholders) {
-            this.relationships = relationships;
-            this.failure = failure;
-            this.walkPlaceholders = walkPlaceholders;
-        }
-
-        static Outcome success(NodeRelationships relationships) {
-            return new Outcome(relationships, null, Collections.emptyList());
-        }
-
-        static Outcome failure(Throwable failure) {
-            return new Outcome(null, failure, Collections.emptyList());
-        }
-
-        NodeRelationships getRelationships() {
-            if (relationships == null) {
-                throw new IllegalStateException("No relationships.");
-            }
-            return relationships;
+            return relationships.get(node);
         }
     }
 
@@ -321,23 +265,10 @@ public class ParallelRelationshipResolver {
         }
     }
 
-    private static final class PlaceholderOutcome {
-        final @Nullable ImmutableSet<Node> nodes;
-        final @Nullable Throwable failure;
-        final List<PlaceholderNode> walkPlaceholders;
-
-        PlaceholderOutcome(@Nullable ImmutableSet<Node> nodes, @Nullable Throwable failure, List<PlaceholderNode> walkPlaceholders) {
-            this.nodes = nodes;
-            this.failure = failure;
-            this.walkPlaceholders = walkPlaceholders;
-        }
-    }
-
     private final class Phase implements ProjectConfinement.Phase {
         private final Thread coordinatingThread = Thread.currentThread();
         private final Predicate<? super Node> filter;
         private final Set<String> reported = ConcurrentHashMap.newKeySet();
-        private final ConcurrentMap<Thread, Object> creationWaits = new ConcurrentHashMap<>();
         private final Set<Object> finalizedDuringPhase = Collections.newSetFromMap(new ConcurrentHashMap<>());
         private final Predicate<Path> isProjectOfBuild = this::isProjectOfBuild;
         private final TaskDependencyResolver coordinatorResolver;
@@ -345,7 +276,7 @@ public class ParallelRelationshipResolver {
         private int jobCount;
 
         // Used by the coordinating thread only
-        private final LinkedHashMap<Node, Outcome> outcomes = new LinkedHashMap<>();
+        private final LinkedHashMap<Node, NodeRelationships> computed = new LinkedHashMap<>();
         private final Set<Node> decidedByCoordinator = newIdentityHashSet();
         private final ArrayDeque<Object> coordinatorDemands = new ArrayDeque<>();
         private final TreeMap<Path, List<Object>> projectDemands = new TreeMap<>();
@@ -435,16 +366,8 @@ public class ParallelRelationshipResolver {
 
         private void demandResultOf(PlaceholderNode placeholder, boolean traverse) {
             Task requester = requesterOf(placeholder);
-            ImmutableSet<Node> nodes = placeholder.getResolvedNodes();
-            if (nodes != null) {
-                for (Node node : nodes) {
-                    demandSuccessor(node, traverse, requester);
-                }
-            } else {
-                // Their failures come before the failure of the placeholder
-                for (PlaceholderNode preceding : placeholder.getWalkPlaceholders()) {
-                    demandPlaceholder(preceding, false, requester);
-                }
+            for (Node node : Objects.requireNonNull(placeholder.getResolvedNodes())) {
+                demandSuccessor(node, traverse, requester);
             }
         }
 
@@ -454,16 +377,8 @@ public class ParallelRelationshipResolver {
             return requester == null ? null : requester.orElse(null);
         }
 
-        private void demandSuccessorsOf(Node node, Outcome outcome) {
+        private void demandSuccessorsOf(Node node, NodeRelationships relationships) {
             Task requester = node.getRelationshipsTask();
-            if (outcome.relationships == null) {
-                // Their failures come before the failure of the node
-                for (PlaceholderNode preceding : outcome.walkPlaceholders) {
-                    demandPlaceholder(preceding, false, requester);
-                }
-                return;
-            }
-            NodeRelationships relationships = outcome.relationships;
             // The successors that the depth-first walk follows
             for (Node successor : relationships.getDependencies()) {
                 demandSuccessor(successor, true, requester);
@@ -501,14 +416,13 @@ public class ParallelRelationshipResolver {
                 Object demand = coordinatorDemands.removeFirst();
                 if (demand instanceof PlaceholderNode) {
                     PlaceholderNode placeholder = (PlaceholderNode) demand;
-                    PlaceholderNode.Key key = placeholder.getKey();
-                    record(placeholder, resolvePlaceholder(coordinatorResolver, key.getTask(), key));
+                    placeholder.resolvedTo(resolvePlaceholder(coordinatorResolver, placeholder.getKey().getTask(), requesterOf(placeholder), placeholder.getKey()));
                     demandResultOf(placeholder, placeholderTraversal.get(placeholder));
                 } else {
                     Node node = (Node) demand;
-                    Outcome outcome = computeOutcome(node, coordinatorResolver);
-                    outcomes.put(node, outcome);
-                    demandSuccessorsOf(node, outcome);
+                    NodeRelationships relationships = node.computeRelationships(coordinatorResolver);
+                    computed.put(node, relationships);
+                    demandSuccessorsOf(node, relationships);
                 }
             }
         }
@@ -539,54 +453,27 @@ public class ParallelRelationshipResolver {
 
             // In the order of the project paths, not in the order in which the jobs completed
             for (ProjectJob job : jobs) {
-                outcomes.putAll(job.nodeOutcomes);
-                for (Map.Entry<PlaceholderNode, PlaceholderOutcome> entry : job.placeholderOutcomes.entrySet()) {
-                    record(entry.getKey(), entry.getValue());
+                if (job.failure != null) {
+                    throw Failures.rethrow(job.failure);
                 }
             }
             for (ProjectJob job : jobs) {
-                for (Map.Entry<Node, Outcome> entry : job.nodeOutcomes.entrySet()) {
-                    demandSuccessorsOf(entry.getKey(), entry.getValue());
-                }
-                for (PlaceholderNode placeholder : job.placeholderOutcomes.keySet()) {
+                computed.putAll(job.nodeRelationships);
+                job.placeholderResults.forEach(PlaceholderNode::resolvedTo);
+            }
+            for (ProjectJob job : jobs) {
+                job.nodeRelationships.forEach(this::demandSuccessorsOf);
+                for (PlaceholderNode placeholder : job.placeholderResults.keySet()) {
                     demandResultOf(placeholder, placeholderTraversal.get(placeholder));
                 }
-            }
-        }
-
-        private void record(PlaceholderNode placeholder, PlaceholderOutcome outcome) {
-            if (outcome.failure != null) {
-                placeholder.failedWith(outcome.failure, outcome.walkPlaceholders);
-            } else {
-                placeholder.resolvedTo(Objects.requireNonNull(outcome.nodes), outcome.walkPlaceholders);
             }
         }
 
         // region Substitution
 
         private ComputedRelationships substitutePlaceholders() {
-            Map<Node, Outcome> table = new LinkedHashMap<>(outcomes.size());
-            for (Map.Entry<Node, Outcome> entry : outcomes.entrySet()) {
-                Node node = entry.getKey();
-                Outcome outcome = entry.getValue();
-                // A sequential walk visits each placeholder inline, so the first failed placeholder comes before anything that the walk does later
-                Throwable placeholderFailure = firstFailureOf(outcome.walkPlaceholders);
-                if (placeholderFailure != null) {
-                    table.put(node, Outcome.failure(failureOf(node, placeholderFailure)));
-                    continue;
-                }
-                if (outcome.relationships == null) {
-                    table.put(node, outcome);
-                    continue;
-                }
-                Substitution substitution = new Substitution();
-                NodeRelationships relationships = outcome.relationships.map(substitution::expand);
-                if (substitution.failure != null) {
-                    table.put(node, Outcome.failure(failureOf(node, substitution.failure)));
-                } else {
-                    table.put(node, Outcome.success(relationships));
-                }
-            }
+            Map<Node, NodeRelationships> table = new LinkedHashMap<>(computed.size());
+            computed.forEach((node, relationships) -> table.put(node, relationships.map(ParallelRelationshipResolver::expandPlaceholders)));
             return new ComputedRelationships(table, rounds, jobCount);
         }
 
@@ -634,16 +521,6 @@ public class ParallelRelationshipResolver {
         }
 
         @Override
-        public void blocking(Runnable action) {
-            executor.blocking(action);
-        }
-
-        @Override
-        public ConcurrentMap<Thread, Object> getCreationWaits() {
-            return creationWaits;
-        }
-
-        @Override
         public void recordFinalizedDuringPhase(Object value) {
             finalizedDuringPhase.add(value);
         }
@@ -668,53 +545,35 @@ public class ParallelRelationshipResolver {
     }
 
     /**
-     * Expands the placeholders of a set, keeping the order. Remembers the first failed placeholder.
+     * Expands the placeholders of a set, keeping the order.
      */
-    private static final class Substitution {
-        private @Nullable Throwable failure;
-
-
-        ImmutableSet<Node> expand(ImmutableSet<Node> nodes) {
-            boolean hasPlaceholder = false;
-            for (Node node : nodes) {
-                if (node instanceof PlaceholderNode) {
-                    hasPlaceholder = true;
-                    break;
-                }
-            }
-            if (!hasPlaceholder) {
-                return nodes;
-            }
-            Set<Node> result = new LinkedHashSet<>();
-            Set<PlaceholderNode> visited = newIdentityHashSet();
-            for (Node node : nodes) {
-                expandInto(node, result, visited);
-            }
-            return ImmutableSet.copyOf(result);
+    private static ImmutableSet<Node> expandPlaceholders(ImmutableSet<Node> nodes) {
+        if (nodes.stream().noneMatch(PlaceholderNode.class::isInstance)) {
+            return nodes;
         }
+        Set<Node> result = new LinkedHashSet<>();
+        Set<PlaceholderNode> visited = newIdentityHashSet();
+        for (Node node : nodes) {
+            expandInto(node, result, visited);
+        }
+        return ImmutableSet.copyOf(result);
+    }
 
-        private void expandInto(Node node, Set<Node> result, Set<PlaceholderNode> visited) {
-            if (!(node instanceof PlaceholderNode)) {
-                result.add(node);
-                return;
-            }
-            PlaceholderNode placeholder = (PlaceholderNode) node;
-            if (!visited.add(placeholder)) {
-                return;
-            }
-            if (!placeholder.isResolved()) {
-                throw new IllegalStateException("The " + placeholder.getKey() + " were not resolved.");
-            }
-            Throwable placeholderFailure = placeholder.getFailure();
-            if (placeholderFailure != null) {
-                if (failure == null) {
-                    failure = placeholderFailure;
-                }
-                return;
-            }
-            for (Node resolved : Objects.requireNonNull(placeholder.getResolvedNodes())) {
-                expandInto(resolved, result, visited);
-            }
+    private static void expandInto(Node node, Set<Node> result, Set<PlaceholderNode> visited) {
+        if (!(node instanceof PlaceholderNode)) {
+            result.add(node);
+            return;
+        }
+        PlaceholderNode placeholder = (PlaceholderNode) node;
+        if (!visited.add(placeholder)) {
+            return;
+        }
+        ImmutableSet<Node> resolved = placeholder.getResolvedNodes();
+        if (resolved == null) {
+            throw new IllegalStateException("The " + placeholder.getKey() + " were not resolved.");
+        }
+        for (Node resolvedNode : resolved) {
+            expandInto(resolvedNode, result, visited);
         }
     }
 
@@ -727,8 +586,9 @@ public class ParallelRelationshipResolver {
         private final TaskDependencyResolver projectResolver;
         private final List<Object> demands;
         private final Set<Node> decided;
-        private final LinkedHashMap<Node, Outcome> nodeOutcomes = new LinkedHashMap<>();
-        private final LinkedHashMap<PlaceholderNode, PlaceholderOutcome> placeholderOutcomes = new LinkedHashMap<>();
+        private final LinkedHashMap<Node, NodeRelationships> nodeRelationships = new LinkedHashMap<>();
+        private final LinkedHashMap<PlaceholderNode, ImmutableSet<Node>> placeholderResults = new LinkedHashMap<>();
+        private @Nullable Throwable failure;
 
         ProjectJob(Phase phase, ProjectState project, TaskDependencyResolver projectResolver, List<Object> demands, Set<Node> decided) {
             this.phase = phase;
@@ -757,25 +617,30 @@ public class ParallelRelationshipResolver {
         }
 
         private void resolveDemands() {
-            ArrayDeque<Object> queue = new ArrayDeque<>(demands);
-            while (!queue.isEmpty()) {
-                Object demand = queue.removeFirst();
-                if (demand instanceof PlaceholderDemand) {
-                    PlaceholderDemand placeholderDemand = (PlaceholderDemand) demand;
-                    PlaceholderOutcome outcome = resolvePlaceholder(projectResolver, placeholderDemand.requester, placeholderDemand.placeholder.getKey());
-                    placeholderOutcomes.put(placeholderDemand.placeholder, outcome);
-                    if (placeholderDemand.traverse && outcome.nodes != null) {
-                        continueWith(outcome.nodes, queue);
-                    }
-                } else {
-                    Node node = (Node) demand;
-                    Outcome outcome = computeOutcome(node, projectResolver);
-                    nodeOutcomes.put(node, outcome);
-                    if (outcome.relationships != null) {
-                        continueWith(outcome.relationships.getDependencies(), queue);
-                        continueWith(outcome.relationships.getFinalizedBy(), queue);
+            try {
+                ArrayDeque<Object> queue = new ArrayDeque<>(demands);
+                while (!queue.isEmpty()) {
+                    Object demand = queue.removeFirst();
+                    if (demand instanceof PlaceholderDemand) {
+                        PlaceholderDemand placeholderDemand = (PlaceholderDemand) demand;
+                        ImmutableSet<Node> nodes = resolvePlaceholder(projectResolver, placeholderDemand.requester, placeholderDemand.requester, placeholderDemand.placeholder.getKey());
+                        placeholderResults.put(placeholderDemand.placeholder, nodes);
+                        if (placeholderDemand.traverse) {
+                            continueWith(nodes, queue);
+                        }
+                    } else {
+                        Node node = (Node) demand;
+                        NodeRelationships relationships = node.computeRelationships(projectResolver);
+                        nodeRelationships.put(node, relationships);
+                        continueWith(relationships.getDependencies(), queue);
+                        continueWith(relationships.getFinalizedBy(), queue);
                     }
                 }
+            } catch (Throwable t) {
+                if (Failures.isFatal(t)) {
+                    throw t;
+                }
+                failure = t;
             }
         }
 
@@ -794,68 +659,15 @@ public class ParallelRelationshipResolver {
 
     // region Helpers used by jobs and by the coordinating thread
 
-    private static Outcome computeOutcome(Node node, TaskDependencyResolver nodeResolver) {
-        nodeResolver.startRecordingPlaceholders();
-        try {
-            NodeRelationships relationships = node.computeRelationships(nodeResolver);
-            return new Outcome(relationships, null, nodeResolver.getRecordedPlaceholders());
-        } catch (Throwable failure) {
-            if (Failures.isFatal(failure)) {
-                throw failure;
-            }
-            return new Outcome(null, failure, nodeResolver.getRecordedPlaceholders());
-        }
-    }
-
-    private static PlaceholderOutcome resolvePlaceholder(TaskDependencyResolver placeholderResolver, @Nullable Task task, PlaceholderNode.Key key) {
-        placeholderResolver.startRecordingPlaceholders();
-        try {
-            ImmutableSet<Node> nodes = ImmutableSet.copyOf(placeholderResolver.resolveDependenciesWithoutWrappingFailure(task, key.getDependencies()));
-            return new PlaceholderOutcome(nodes, null, placeholderResolver.getRecordedPlaceholders());
-        } catch (Throwable failure) {
-            if (Failures.isFatal(failure)) {
-                throw failure;
-            }
-            return new PlaceholderOutcome(null, failure, placeholderResolver.getRecordedPlaceholders());
-        }
-    }
-
     /**
-     * The failure that a sequential walk would see first: the first of the placeholders that failed, where the nested placeholders of
-     * each placeholder come before its own failure.
+     * Resolves the dependencies of the placeholder for the given task. A failure is wrapped as the walk of the requester would wrap it.
      */
-    @Nullable
-    private static Throwable firstFailureOf(List<PlaceholderNode> placeholders) {
-        Set<PlaceholderNode> visited = newIdentityHashSet();
-        for (PlaceholderNode placeholder : placeholders) {
-            Throwable failure = firstFailureOf(placeholder, visited);
-            if (failure != null) {
-                return failure;
-            }
+    private static ImmutableSet<Node> resolvePlaceholder(TaskDependencyResolver placeholderResolver, @Nullable Task task, @Nullable Task requester, PlaceholderNode.Key key) {
+        try {
+            return ImmutableSet.copyOf(placeholderResolver.resolveDependenciesWithoutWrappingFailure(task, key.getDependencies()));
+        } catch (Exception failure) {
+            throw CachingTaskDependencyResolveContext.wrapFailure(requester, failure);
         }
-        return null;
-    }
-
-    @Nullable
-    private static Throwable firstFailureOf(PlaceholderNode placeholder, Set<PlaceholderNode> visited) {
-        if (!visited.add(placeholder)) {
-            return null;
-        }
-        for (PlaceholderNode nested : placeholder.getWalkPlaceholders()) {
-            Throwable failure = firstFailureOf(nested, visited);
-            if (failure != null) {
-                return failure;
-            }
-        }
-        return placeholder.getFailure();
-    }
-
-    private static Throwable failureOf(Node node, Throwable placeholderFailure) {
-        if (!(placeholderFailure instanceof Exception)) {
-            return placeholderFailure;
-        }
-        // Wrap in the same way as the walk of the node would have done, had it visited the dependency itself
-        return CachingTaskDependencyResolveContext.wrapFailure(node.getRelationshipsTask(), (Exception) placeholderFailure);
     }
 
     @Nullable

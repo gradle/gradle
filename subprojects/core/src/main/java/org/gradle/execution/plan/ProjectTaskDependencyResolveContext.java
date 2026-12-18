@@ -16,7 +16,6 @@
 
 package org.gradle.execution.plan;
 
-import org.gradle.api.Task;
 import org.gradle.api.internal.TaskInternal;
 import org.gradle.api.internal.tasks.CachingTaskDependencyResolveContext;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
@@ -26,12 +25,8 @@ import org.gradle.util.Path;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -41,10 +36,6 @@ import java.util.function.Predicate;
  * or on behalf of the coordinating thread, which holds the locks of all projects of the build.
  * <p>
  * Dependencies owned by another project, and dependencies that only the coordinating thread may resolve, become a {@link PlaceholderNode}.
- * A failed visit is remembered: a later walk that reaches the same object fails with the same exception, without visiting it again.
- * <p>
- * Records the placeholders of the walks since {@link #startRecording()}, in visit order, so that a failure can be ordered after
- * the failures of the placeholders that the walks reached before it.
  * <p>
  * Must be used by one thread at a time.
  */
@@ -57,10 +48,6 @@ final class ProjectTaskDependencyResolveContext extends CachingTaskDependencyRes
     private final Predicate<Path> isProjectOfBuild;
     private final Function<PlaceholderNode.Key, PlaceholderNode> placeholders;
     private final Set<String> faults;
-    private final Map<Object, StickyFailure> failures = new HashMap<>();
-    private final List<Object> visitedByCurrentWalk = new ArrayList<>();
-    private final Set<PlaceholderNode> placeholdersOfCurrentWalk = new LinkedHashSet<>();
-    private final Set<PlaceholderNode> recordedPlaceholders = new LinkedHashSet<>();
 
     ProjectTaskDependencyResolveContext(
         List<? extends DependencyResolver> dependencyResolvers,
@@ -106,87 +93,19 @@ final class ProjectTaskDependencyResolveContext extends CachingTaskDependencyRes
         if (projectIdentityPath == null || faults.contains(ProjectConfinement.FAULT_NO_PATH_DEFERRAL)) {
             dependencies.visitDependencies(this);
         } else {
-            PlaceholderNode.FromCoordinator key = new PlaceholderNode.FromCoordinator(dependencies, getTask());
-            // A sequential walk visits these right away, not when the walk reaches them
-            placeholdersOfCurrentWalk.add(placeholders.apply(key));
-            add(key);
-        }
-    }
-
-    void startRecording() {
-        recordedPlaceholders.clear();
-    }
-
-    /**
-     * The placeholders of the walks since {@link #startRecording()}, in the order in which the walks reached them.
-     * A completed walk contributes all placeholders of its result, a failed walk those it reached before it failed.
-     */
-    List<PlaceholderNode> getRecordedPlaceholders() {
-        return new ArrayList<>(recordedPlaceholders);
-    }
-
-    @Override
-    public Set<Node> getDependenciesWithoutWrappingFailure(@Nullable Task task, TaskDependencyContainer dependencies) {
-        visitedByCurrentWalk.clear();
-        placeholdersOfCurrentWalk.clear();
-        try {
-            Set<Node> result = super.getDependenciesWithoutWrappingFailure(task, dependencies);
-            recordedPlaceholders.addAll(placeholdersOfCurrentWalk);
-            // Placeholders of objects that an earlier walk visited come from the cache
-            for (Node node : result) {
-                if (node instanceof PlaceholderNode) {
-                    recordedPlaceholders.add((PlaceholderNode) node);
-                }
-            }
-            return result;
-        } catch (Throwable failure) {
-            recordedPlaceholders.addAll(placeholdersOfCurrentWalk);
-            if (!faults.contains(ProjectConfinement.FAULT_NO_STICKY_FAILURE)) {
-                // The walk caches what it finished. What it did not finish failed, or is waiting for something that failed
-                StickyFailure stickyFailure = new StickyFailure(failure, new ArrayList<>(placeholdersOfCurrentWalk));
-                for (Object visited : visitedByCurrentWalk) {
-                    failures.putIfAbsent(visited, stickyFailure);
-                }
-            }
-            throw failure;
-        } finally {
-            visitedByCurrentWalk.clear();
-            placeholdersOfCurrentWalk.clear();
+            add(new PlaceholderNode.FromCoordinator(dependencies, getTask()));
         }
     }
 
     @Override
     protected void getNodeValues(Object node, Collection<? super Node> values, Collection<? super Object> connectedNodes) {
-        StickyFailure stickyFailure = failures.get(node);
-        if (stickyFailure != null) {
-            // A sequential walk would visit the object again, and reach the same placeholders before the failure
-            placeholdersOfCurrentWalk.addAll(stickyFailure.placeholders);
-            throw Failures.rethrow(stickyFailure.failure);
-        }
-        visitedByCurrentWalk.add(node);
         if (node instanceof PlaceholderNode.Key) {
-            addPlaceholder(values, (PlaceholderNode.Key) node);
+            values.add(placeholders.apply((PlaceholderNode.Key) node));
         } else if (projectIdentityPath != null && node instanceof TaskInternal && !isInThisBuild((TaskInternal) node)) {
             // Creating the node of a task of another build uses the work graph of that build
-            addPlaceholder(values, new PlaceholderNode.FromCoordinator(new SingleTask((TaskInternal) node), null));
+            values.add(placeholders.apply(new PlaceholderNode.FromCoordinator(new SingleTask((TaskInternal) node), null)));
         } else {
             super.getNodeValues(node, values, connectedNodes);
-        }
-    }
-
-    private void addPlaceholder(Collection<? super Node> values, PlaceholderNode.Key key) {
-        PlaceholderNode placeholder = placeholders.apply(key);
-        placeholdersOfCurrentWalk.add(placeholder);
-        values.add(placeholder);
-    }
-
-    private static final class StickyFailure {
-        final Throwable failure;
-        final List<PlaceholderNode> placeholders;
-
-        StickyFailure(Throwable failure, List<PlaceholderNode> placeholders) {
-            this.failure = failure;
-            this.placeholders = placeholders;
         }
     }
 

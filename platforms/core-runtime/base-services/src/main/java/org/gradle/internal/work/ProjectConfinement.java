@@ -16,12 +16,15 @@
 
 package org.gradle.internal.work;
 
+import org.gradle.internal.Factory;
+import org.gradle.internal.resources.ResourceLock;
 import org.gradle.util.Path;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
-import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -39,9 +42,12 @@ public final class ProjectConfinement {
     public static final String FAULT_NO_ARTIFACT_DEFERRAL = "no-artifact-deferral";
     public static final String FAULT_NO_PATH_DEFERRAL = "no-path-deferral";
     public static final String FAULT_NO_PROJECT_LOCK = "no-project-lock";
-    public static final String FAULT_NO_STICKY_FAILURE = "no-sticky-failure";
-    public static final String FAULT_NO_CREATION_WAIT = "no-creation-wait";
     public static final String FAULT_NO_ALL_LOCKS = "no-all-locks";
+    public static final String FAULT_NO_FAILED_CREATION_LOOKUP = "no-failed-creation-lookup";
+    public static final String FAULT_NO_CREATION_RESOLVE_CHECK = "no-creation-resolve-check";
+    public static final String FAULT_NO_CREATION_LOCK_CHECK = "no-creation-lock-check";
+
+    private static final String SEQUENTIAL_HINT = " To build the task graph sequentially, disable 'org.gradle.internal.isolated-projects.parallel-task-graph'.";
 
     /**
      * The parallel task graph phase.
@@ -85,16 +91,6 @@ public final class ProjectConfinement {
          */
         boolean isFirstReport(String key);
 
-        /**
-         * Runs an action that waits for another thread, releasing the project locks of the current thread while it waits.
-         */
-        void blocking(Runnable action);
-
-        /**
-         * For each thread that waits for the creation of a task, what it waits for. Used to find cycles before waiting.
-         */
-        ConcurrentMap<Thread, Object> getCreationWaits();
-
         void recordFinalizedDuringPhase(Object value);
 
         boolean isFinalizedDuringPhase(Object value);
@@ -110,7 +106,22 @@ public final class ProjectConfinement {
         }
     }
 
+    private static final class TaskCreation {
+        final Path taskIdentityPath;
+        final ResourceLock projectLock;
+        final String projectDisplayName;
+
+        TaskCreation(Path taskIdentityPath, ResourceLock projectLock, String projectDisplayName) {
+            this.taskIdentityPath = taskIdentityPath;
+            this.projectLock = projectLock;
+            this.projectDisplayName = projectDisplayName;
+        }
+    }
+
     private static final ThreadLocal<@Nullable Marker> CURRENT = new ThreadLocal<>();
+
+    // The tasks that the current thread creates while a phase is active, innermost last
+    private static final ThreadLocal<@Nullable Deque<TaskCreation>> TASK_CREATIONS = new ThreadLocal<>();
 
     // Values can be finalized on threads that take no part in the phase, so the phase must be visible to every thread
     private static final List<Phase> ACTIVE_PHASES = new CopyOnWriteArrayList<>();
@@ -204,5 +215,83 @@ public final class ProjectConfinement {
 
     public static boolean isAnyPhaseActive() {
         return !ACTIVE_PHASES.isEmpty();
+    }
+
+    /**
+     * Runs the creation of a task while a phase is active: its instantiation and all of its configuration actions.
+     * A thread of the phase must keep the given lock of the project of the task until the creation ends.
+     */
+    public static <T> T runTaskCreation(Path taskIdentityPath, ResourceLock projectLock, String projectDisplayName, Factory<T> creation) {
+        Deque<TaskCreation> creations = TASK_CREATIONS.get();
+        if (creations == null) {
+            creations = new ArrayDeque<>();
+            TASK_CREATIONS.set(creations);
+        }
+        creations.addLast(new TaskCreation(taskIdentityPath, projectLock, projectDisplayName));
+        try {
+            return creation.create();
+        } finally {
+            creations.removeLast();
+            if (creations.isEmpty()) {
+                TASK_CREATIONS.remove();
+            }
+        }
+    }
+
+    public static boolean isCreatingTask(Path taskIdentityPath) {
+        Deque<TaskCreation> creations = TASK_CREATIONS.get();
+        if (creations != null) {
+            for (TaskCreation creation : creations) {
+                if (creation.taskIdentityPath.equals(taskIdentityPath)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public static @Nullable Path innermostTaskCreation() {
+        Deque<TaskCreation> creations = TASK_CREATIONS.get();
+        return creations == null ? null : creations.getLast().taskIdentityPath;
+    }
+
+    /**
+     * Fails when a thread of a phase resolves a configuration while it creates a task. Called where a configuration moves from unresolved to resolved.
+     */
+    public static void checkResolution(String configurationDisplayName) {
+        Deque<TaskCreation> creations = creationsCheckedBy(FAULT_NO_CREATION_RESOLVE_CHECK);
+        if (creations != null) {
+            throw new IllegalStateException("Cannot resolve " + configurationDisplayName + " while task '" + creations.getLast().taskIdentityPath
+                + "' is being created during parallel task graph building. A task configuration action must not resolve dependencies." + SEQUENTIAL_HINT);
+        }
+    }
+
+    /**
+     * Fails when a thread of a phase releases the lock of the project of a task that it creates. Called before any project lock is released.
+     */
+    public static void checkLockRelease(Iterable<? extends ResourceLock> locks) {
+        Deque<TaskCreation> creations = creationsCheckedBy(FAULT_NO_CREATION_LOCK_CHECK);
+        if (creations == null) {
+            return;
+        }
+        for (ResourceLock lock : locks) {
+            for (TaskCreation creation : creations) {
+                if (creation.projectLock.equals(lock)) {
+                    throw new IllegalStateException("Cannot release the lock of " + creation.projectDisplayName + " while task '" + creation.taskIdentityPath
+                        + "' is being created during parallel task graph building. A task configuration action must not wait for another project." + SEQUENTIAL_HINT);
+                }
+            }
+        }
+    }
+
+    /**
+     * The task creations of the current thread when it takes part in a phase, unless the given fault switches the check off.
+     */
+    private static @Nullable Deque<TaskCreation> creationsCheckedBy(String fault) {
+        if (ACTIVE_PHASES.isEmpty()) {
+            return null;
+        }
+        Phase phase = current();
+        return phase == null || phase.hasFault(fault) ? null : TASK_CREATIONS.get();
     }
 }

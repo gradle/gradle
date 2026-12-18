@@ -85,7 +85,6 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
     private final UserCodeApplicationContext userCodeApplicationContext;
     private final BuildOperationRunner buildOperationRunner;
     private final CrossProjectModelAccess crossProjectModelAccess;
-    private final TaskCreationTracker creations = new TaskCreationTracker();
 
     private final TaskStatistics statistics;
     private final boolean eagerlyCreateLazyTasks;
@@ -323,7 +322,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
      */
     private <T extends Task> T doCreate(TaskIdentity<T> identity, @Nullable final Object[] constructorArgs, final Action<? super T> configureAction, final AddTaskBehavior behavior) throws InvalidUserDataException {
         return withConfinementCheck("create task '" + identity.getName() + "'", () ->
-            creations.create(identity.getName(), identity.getBuildTreePath(), () -> doCreateWithoutConfinementCheck(identity, constructorArgs, configureAction, behavior))
+            TaskCreationTracker.create(identity, project, () -> doCreateWithoutConfinementCheck(identity, constructorArgs, configureAction, behavior))
         );
     }
 
@@ -610,7 +609,8 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         throw unsupportedTaskRemovalException();
     }
 
-    private Iterator<Task> iteratorWithoutCreationWait() {
+    @Override
+    public Iterator<Task> iterator() {
         final Iterator<Task> delegate = super.iterator();
         return new Iterator<Task>() {
             @Override
@@ -651,28 +651,17 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
             return super.findByName(name);
         }
         return withConfinementCheck("look up task '" + name + "'", () -> {
-            creations.awaitCreationByOtherThread(name);
             ProviderInternal<? extends Task> pending = findByNameLaterWithoutRules(name);
             if (pending instanceof TaskCreatingProvider) {
                 RuntimeException creationFailure = ((TaskCreatingProvider<?>) pending).getCreationFailureOfCurrentPhase();
                 if (creationFailure != null) {
-                    // The container holds the partially configured task. Fail as the provider does, instead of returning it
+                    // Another job of the round may look up the task after the job that failed to create it. Fail as the provider does,
+                    // instead of returning the partially configured task, so that the failure of the phase does not depend on timing
                     throw creationFailure;
                 }
             }
             return super.findByName(name);
         });
-    }
-
-    @Override
-    public Iterator<Task> iterator() {
-        if (ProjectConfinement.current() != null) {
-            withConfinementCheck("iterate over the tasks", () -> {
-                creations.awaitAllCreationsByOtherThreads();
-                return null;
-            });
-        }
-        return iteratorWithoutCreationWait();
     }
 
     // Cannot be private due to reflective instantiation
@@ -699,7 +688,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
 
         @Override
         protected void tryCreate() {
-            withConfinementCheck("realize task '" + identity.getName() + "'", () -> creations.create(identity.getName(), identity.getBuildTreePath(), () -> {
+            withConfinementCheck("realize task '" + identity.getName() + "'", () -> TaskCreationTracker.create(identity, project, () -> {
                 try {
                     tryCreateWithoutConfinementCheck();
                 } catch (RuntimeException | Error e) {
@@ -710,14 +699,6 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
             }));
         }
 
-        @Override
-        protected Value<? extends I> calculateOwnValue(ValueConsumer consumer) {
-            if (ProjectConfinement.isAnyPhaseActive()) {
-                creations.awaitCreationByOtherThread(getName());
-            }
-            return super.calculateOwnValue(consumer);
-        }
-
         /**
          * The failure of the creation of the task, when it failed during the active parallel task graph phase.
          * A creation that failed earlier keeps today's behavior: a lookup by name returns the partially configured task.
@@ -725,7 +706,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         @Nullable
         RuntimeException getCreationFailureOfCurrentPhase() {
             ProjectConfinement.Phase phase = ProjectConfinement.activePhase();
-            if (phase == null || failedInPhase != phase || phase.hasFault(ProjectConfinement.FAULT_NO_STICKY_FAILURE)) {
+            if (phase == null || failedInPhase != phase || phase.hasFault(ProjectConfinement.FAULT_NO_FAILED_CREATION_LOOKUP)) {
                 return null;
             }
             return getCreationFailure();

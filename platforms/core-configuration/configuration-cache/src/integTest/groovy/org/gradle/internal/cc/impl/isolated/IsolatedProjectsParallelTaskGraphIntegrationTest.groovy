@@ -455,61 +455,121 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         sameWorkGraph("-m", "compileJava")
     }
 
-    def "consumers see the fully configured task of a producer that another thread is creating"() {
+    def "same failure for any number of workers when the dependencies of tasks of two projects fail"() {
         given:
-        probeSettings("z", "q", "c0", "c1", "c2", "c3", "c4", "c5")
-        probeProject("z", """
-            outC.configure { withDependencies { Thread.sleep(400) } }
-            tasks.register('zpack', Gen) { dest = layout.buildDirectory.file('z.txt') }
-            artifacts.add('out', tasks.named('zpack').flatMap { it.dest })
-        """)
-        probeProject("q", """
-            dependencies.add('incDeps', dependencies.project(path: ':z', configuration: 'out'))
-            tasks.register('pack', Gen) {
-                dest.convention(layout.buildDirectory.file('early.txt'))
-                // Resolves a configuration with a project dependency, so the lock of this project is released while :z answers
-                inc.get().incoming.resolutionResult.root
-                dest = layout.buildDirectory.file('late.txt')
+        settingsFile """
+            include("a", "b")
+        """
+        buildFile "a/build.gradle", """
+            tasks.register("t") {
+                dependsOn { Thread.sleep(500); throw new RuntimeException("broken in a") }
             }
-            artifacts.add('out', tasks.named('pack').flatMap { it.dest })
-            tasks.register('all') { dependsOn('pack') }
-        """)
-        (0..5).each { probeConsumer("c$it", "q", "") }
+        """
+        buildFile "b/build.gradle", """
+            tasks.register("t") {
+                dependsOn { throw new RuntimeException("broken in b") }
+            }
+        """
 
         when:
-        runWithDump(false, "all", "--rerun-tasks")
-        def sequential = consumerInputs()
-        runWithDump(true, "all", "--rerun-tasks")
-        def parallel = consumerInputs()
+        def failures = [2, 4, 8].collect { failureWithDump(true, "--max-workers=$it", "t") }
 
         then:
-        sequential.size() == 6
-        sequential.values().every { it == "[late.txt]" }
-        parallel == sequential
+        failures.every { it == failures[0] }
+        failures[0].contains("Could not determine the dependencies of task ':a:t'.")
     }
 
-    def "fails instead of hanging when two projects need each other's task while they create it, where the sequential build passes"() {
+    def "same failure for any number of workers when a job looks up by name a task whose creation failed in another job"() {
         given:
-        probeSettings("p", "q")
-        ["p": "q", "q": "p"].each { name, other ->
-            probeProject(name, """
-                dependencies.add('incDeps', dependencies.project(path: ':${other}', configuration: 'out'))
-                tasks.register('pack', Gen) {
-                    dest = layout.buildDirectory.file('pack.txt')
-                    Thread.sleep(300)
-                    inc.get().incoming.artifacts.artifacts.size()
-                }
-                artifacts.add('out', tasks.named('pack').flatMap { it.dest })
-                tasks.register('all') { dependsOn('pack') }
-            """)
-        }
+        probeSettings("b", "p")
+        probeProject("p", """
+            tasks.register('pack') { throw new RuntimeException('broken pack') }
+            artifacts.add('out', layout.buildDirectory.file('pack.txt')) { builtBy('pack') }
+            tasks.register('t') { dependsOn('pack') }
+        """)
+        // With one worker, the job of :b realizes :p:pack first. With more workers, the job of :p realizes it while :b sleeps
+        probeProject("b", """
+            dependencies.add('incDeps', dependencies.project(path: ':p', configuration: 'out'))
+            tasks.register('t') { dependsOn { Thread.sleep(1000); inc.get().buildDependencies.getDependencies(null); [] } }
+        """)
+
+        when:
+        def failures = [1, 4].collect { failureWithDump(true, "--max-workers=$it", "t") }
+
+        then:
+        failures[0] == failures[1]
+        failures[0].contains("Could not determine the dependencies of task ':b:t'.")
+    }
+
+    def "fails when a task configuration action resolves a configuration with a project dependency, where the sequential build passes"() {
+        given:
+        resolvesWhileCreated()
 
         when:
         runWithDump(false, "all", "--dry-run")
         fails(*arguments(true, prepareRun(true)), "all", "--dry-run")
 
         then:
-        failure.assertThatCause(containsString("Cyclic task creation across projects"))
+        failure.assertThatCause(containsString(
+            "Cannot resolve configuration ':q:inc' while task ':q:use' is being created during parallel task graph building. " +
+                "A task configuration action must not resolve dependencies. " +
+                "To build the task graph sequentially, disable 'org.gradle.internal.isolated-projects.parallel-task-graph'."
+        ))
+    }
+
+    def "fails when a task configuration action releases the lock of its project, with the resolution check switched off"() {
+        given:
+        resolvesWhileCreated()
+
+        when:
+        fails(*arguments(true, prepareRun(true)), "-D${PARALLEL_TASK_GRAPH}.fault=no-creation-resolve-check", "all", "--dry-run")
+
+        then:
+        failure.assertThatCause(containsString(
+            "Cannot release the lock of project ':q' while task ':q:use' is being created during parallel task graph building. " +
+                "A task configuration action must not wait for another project. " +
+                "To build the task graph sequentially, disable 'org.gradle.internal.isolated-projects.parallel-task-graph'."
+        ))
+    }
+
+    def "same work graph when a task configuration action reads a configuration that was resolved at configuration time"() {
+        given:
+        probeSettings("p", "q")
+        probeProject("p", """
+            tasks.register('pack', Gen) { dest = layout.buildDirectory.file('pack.txt') }
+            artifacts.add('out', tasks.named('pack').flatMap { it.dest })
+        """)
+        probeProject("q", """
+            dependencies.add('incDeps', dependencies.project(path: ':p', configuration: 'out'))
+            def root = inc.get().incoming.resolutionResult.root
+            tasks.register('use', Gen) {
+                dest = layout.buildDirectory.file('use.txt')
+                println("same resolution result: " + inc.get().incoming.resolutionResult.root.is(root))
+            }
+            tasks.register('all') { dependsOn('use') }
+        """)
+
+        when:
+        sameWorkGraph("all", "--dry-run")
+
+        then:
+        outputContains("same resolution result: true")
+    }
+
+    private void resolvesWhileCreated() {
+        probeSettings("p", "q")
+        probeProject("p", """
+            tasks.register('pack', Gen) { dest = layout.buildDirectory.file('pack.txt') }
+            artifacts.add('out', tasks.named('pack').flatMap { it.dest })
+        """)
+        probeProject("q", """
+            dependencies.add('incDeps', dependencies.project(path: ':p', configuration: 'out'))
+            tasks.register('use', Gen) {
+                dest = layout.buildDirectory.file('use.txt')
+                inc.get().incoming.resolutionResult.root
+            }
+            tasks.register('all') { dependsOn('use') }
+        """)
     }
 
     def "fails when a task changes the relationships of another task while it is created"() {
@@ -526,8 +586,7 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         fails(*arguments(true, prepareRun(true)), ":a:all", "--dry-run")
 
         then:
-        failure.assertThatCause(containsString("Cannot change the relationships of task :a:y with Task.dependsOn(Object...) while task :a:x is being created"))
-        failure.assertThatCause(containsString("The result depends on the order in which tasks are realized."))
+        failure.assertHasCause("Cannot change the relationships of task :a:y with Task.dependsOn(Object...) while task :a:x is being created during the parallel task graph phase. The result depends on the order in which tasks are realized.")
     }
 
     def "warns when a task changes the relationships of another task while it is created, with strict mode off"() {
@@ -538,7 +597,7 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         run(*arguments(true, prepareRun(true)), NOT_STRICT, ":a:all", "--dry-run")
 
         then:
-        outputContains("Cannot change the relationships of task :a:y with Task.dependsOn(Object...) while task :a:x is being created")
+        outputContains("Cannot change the relationships of task :a:y with Task.dependsOn(Object...) while task :a:x is being created during the parallel task graph phase. The result depends on the order in which tasks are realized.")
     }
 
     def "same work graph for tasks that configure their own relationships"() {
@@ -561,30 +620,6 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
 
         expect:
         sameWorkGraph("t")
-    }
-
-    def "same failure when a creation fails first in a lookup by the coordinator and then in a lookup by the owner, in both orders"() {
-        given:
-        settingsFile """
-            include("a", "b")
-        """
-        buildFile "a/build.gradle", """
-            tasks.register("bad") {
-                throw new RuntimeException("broken configuration")
-            }
-            tasks.register("t2") {
-                dependsOn("bad")
-            }
-        """
-        buildFile "b/build.gradle", """
-            tasks.register("t") {
-                dependsOn(":a:bad")
-            }
-        """
-
-        expect:
-        sameFailure(":b:t", ":a:t2")
-        sameFailure(":a:t2", ":b:t")
     }
 
     def "same work graph for a lookup by name of a task whose creation failed and was caught before the phase"() {
@@ -615,44 +650,6 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         sameWorkGraph("-m", "t")
     }
 
-    def "same failure when a task path fails before a local failure of the same task"() {
-        given:
-        probeSettings("a", "b")
-        probeProject("a", """
-            tasks.register('t', Gen) {
-                dest = layout.buildDirectory.file('t.txt')
-                dependsOn(':b:nope')
-                dependsOn { throw new RuntimeException('local failure') }
-            }
-            tasks.register('all') { dependsOn('t') }
-        """)
-        probeProject("b", "")
-
-        expect:
-        sameFailure(":a:all", "--dry-run")
-    }
-
-    def "same failure when the build dependencies of a producer artifact fail before a local finalizer failure of the consumer"() {
-        given:
-        probeSettings("a", "b")
-        probeProject("a", """
-            dependencies.add('incDeps', dependencies.project(path: ':b', configuration: 'out'))
-            tasks.register('t', Gen) {
-                dest = layout.buildDirectory.file('t.txt')
-                src.from(inc)
-                finalizedBy { throw new RuntimeException('local finalizer failure') }
-            }
-            tasks.register('all') { dependsOn('t') }
-        """)
-        probeProject("b", """
-            tasks.register('pack', Gen) { dest = layout.buildDirectory.file('pack.txt') }
-            artifacts.add('out', layout.buildDirectory.file('pack.txt')) { builtBy({ throw new RuntimeException('producer failure') }) }
-        """)
-
-        expect:
-        sameFailure(":a:all", "--dry-run")
-    }
-
     def "visits the build dependencies of a producer artifact at most once in parallel"() {
         given:
         probeSettings("p", "c0", "c1", "c2")
@@ -674,34 +671,6 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         then:
         sequentialVisits >= 1
         parallelVisits == 1
-    }
-
-    def "the same parallel work graph in repeated runs, with a resolve action node that the sequential graph does not have, when a consumer resolves a producer artifact while it is created"() {
-        given:
-        extraArguments = [STABLE_NODE_ORDER]
-        probeSettings("p", "c0", "c1", "c2", "c3")
-        probeProject("p", """
-            tasks.register('pack', Gen) { dest = layout.buildDirectory.file('pack.txt') }
-            artifacts.add('out', tasks.named('pack').flatMap { it.dest })
-        """)
-        probeConsumer("c0", "p", "Thread.sleep(300); inc.get().files.size()")
-        (1..3).each { probeConsumer("c$it", "p", "Thread.sleep(${it * 10})") }
-
-        when:
-        def sequential = runWithDump(false, "all", "--dry-run")
-        def parallel = runWithDump(true, "all", "--dry-run")
-        def parallelAgain = runWithDump(true, "all", "--dry-run")
-        def parallelLines = parallel.values().join("\n").readLines()
-        def sequentialLines = sequential.values().join("\n").readLines()
-
-        then:
-        parallelAgain == parallel
-        // The sequential walk resolves the artifact while it creates :c0:use, before any consumer asks for it, so no consumer needs the
-        // action that resolves it. The phase adds the action unless the artifact was resolved before the phase started
-        def resolveAction = "work action resolve pack.txt (project ':p')"
-        parallelLines.count { it.startsWith("  action ${resolveAction}") } == 2
-        parallelLines.count { it.startsWith("      ${resolveAction}") } == 8
-        withoutNode(parallelLines, resolveAction) == sequentialLines
     }
 
     def "fails when a job iterates over the tasks of another project, with problems ignored"() {

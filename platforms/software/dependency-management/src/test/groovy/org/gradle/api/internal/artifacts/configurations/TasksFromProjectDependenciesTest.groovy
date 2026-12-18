@@ -17,6 +17,7 @@
 
 package org.gradle.api.internal.artifacts.configurations
 
+import org.gradle.api.Task
 import org.gradle.api.internal.TaskInternal
 import org.gradle.api.internal.artifacts.dependencies.ProjectDependencyInternal
 import org.gradle.api.internal.file.TestFiles
@@ -25,6 +26,7 @@ import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.internal.project.ProjectState
 import org.gradle.api.internal.project.ProjectStateRegistry
 import org.gradle.api.internal.tasks.TaskContainerInternal
+import org.gradle.api.internal.tasks.TaskDependencyContainer
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext
 import org.gradle.test.fixtures.AbstractProjectBuilderSpec
 import org.gradle.util.Path
@@ -34,7 +36,6 @@ import org.gradle.util.Path
  */
 class TasksFromProjectDependenciesTest extends AbstractProjectBuilderSpec {
 
-    def context = Mock(TaskDependencyResolveContext)
     def project1State = Mock(ProjectState)
     def project2State = Mock(ProjectState)
     def project1 = Mock(ProjectInternal)
@@ -63,6 +64,7 @@ class TasksFromProjectDependenciesTest extends AbstractProjectBuilderSpec {
     def "provides tasks from project dependencies"() {
         def tasks = new TasksFromProjectDependencies("buildNeeded", () -> [projectDep1, projectDep2] as Set, TestFiles.taskDependencyFactory(), projectStateRegistry)
         def task = Mock(TaskInternal)
+        def context = new RecordingContext()
 
         when:
         tasks.visitDependencies(context)
@@ -72,8 +74,76 @@ class TasksFromProjectDependenciesTest extends AbstractProjectBuilderSpec {
         1 * tasks1.findByName("buildNeeded") >> task
         1 * project2State.ensureConfigured()
         1 * tasks2.findByName("buildNeeded") >> null
-        1 * context.add(task)
-        1 * context.getTask()
-        0 * context._
+        context.added == [task]
+    }
+
+    def "does not add the task whose dependencies are visited"() {
+        def tasks = new TasksFromProjectDependencies("buildNeeded", () -> [projectDep1] as Set, TestFiles.taskDependencyFactory(), projectStateRegistry)
+        def task = Mock(TaskInternal)
+        def context = new RecordingContext(task)
+
+        when:
+        tasks.visitDependencies(context)
+
+        then:
+        1 * tasks1.findByName("buildNeeded") >> task
+        context.added.isEmpty()
+    }
+
+    def "leaves the lookup to the coordinator when the context defers it"() {
+        def tasks = new TasksFromProjectDependencies("buildNeeded", () -> [projectDep1, projectDep2] as Set, TestFiles.taskDependencyFactory(), projectStateRegistry)
+        def task = Mock(TaskInternal)
+        def deferring = new DeferringContext()
+
+        when:
+        tasks.visitDependencies(deferring)
+
+        then:
+        0 * project1State._
+        0 * project2State._
+        deferring.added.isEmpty()
+        deferring.deferred.size() == 1
+
+        when:
+        def coordinator = new RecordingContext()
+        deferring.deferred[0].visitDependencies(coordinator)
+
+        then:
+        1 * tasks1.findByName("buildNeeded") >> task
+        1 * tasks2.findByName("buildNeeded") >> null
+        coordinator.added == [task]
+    }
+
+    static class RecordingContext implements TaskDependencyResolveContext {
+        final Task task
+        final List<Object> added = []
+
+        RecordingContext(Task task = null) {
+            this.task = task
+        }
+
+        @Override
+        void add(Object dependency) {
+            added << dependency
+        }
+
+        @Override
+        void visitFailure(Throwable failure) {
+            throw failure
+        }
+
+        @Override
+        Task getTask() {
+            return task
+        }
+    }
+
+    static class DeferringContext extends RecordingContext {
+        final List<TaskDependencyContainer> deferred = []
+
+        @Override
+        void addFromCoordinator(TaskDependencyContainer dependencies) {
+            deferred << dependencies
+        }
     }
 }

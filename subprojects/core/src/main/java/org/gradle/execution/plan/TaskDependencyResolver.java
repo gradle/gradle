@@ -27,7 +27,6 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,22 +97,6 @@ public class TaskDependencyResolver {
             coordinatorResolver = new TaskDependencyResolver(dependencyResolvers, new ProjectTaskDependencyResolveContext(dependencyResolvers, null, buildPath, isProjectOfBuild, this::placeholderFor, faults));
         }
         return coordinatorResolver;
-    }
-
-    void startRecordingPlaceholders() {
-        if (context instanceof ProjectTaskDependencyResolveContext) {
-            ((ProjectTaskDependencyResolveContext) context).startRecording();
-        }
-    }
-
-    /**
-     * The placeholders that the walks since {@link #startRecordingPlaceholders()} reached, in visit order.
-     */
-    List<PlaceholderNode> getRecordedPlaceholders() {
-        if (context instanceof ProjectTaskDependencyResolveContext) {
-            return ((ProjectTaskDependencyResolveContext) context).getRecordedPlaceholders();
-        }
-        return Collections.emptyList();
     }
 
     private PlaceholderNode placeholderFor(PlaceholderNode.Key key) {
