@@ -854,4 +854,25 @@ class SinceAndIncubatingRulesKotlinTest : AbstractBinaryCompatibilityTest() {
             """
         )
     }
+
+    @Test
+    fun `an array parameter is matched to its compiled array parameter`() {
+        checkBinaryCompatibleKotlin(
+            v1 = """
+                val existing = "file-facade-class"
+            """,
+            v2 = """
+            val existing = "file-facade-class"
+
+            /** @since 2.0 */
+            @Incubating
+            fun foo(xs: Array<String>) {}
+
+            /** @since 2.0 */
+            @Incubating
+            fun foo(xs: IntArray) {}
+
+            """
+        )
+    }
 }
