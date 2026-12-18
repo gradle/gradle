@@ -45,17 +45,17 @@ class ProjectReportsPluginTest extends AbstractProjectBuilderSpec {
         then:
         Task taskReport = project.tasks.getByName(ProjectReportsPlugin.TASK_REPORT);
         taskReport instanceOf(TaskReportTask.class)
-        taskReport.outputFile == new File(project.buildDir, "reports/project/tasks.txt")
+        taskReport.outputFile.get().asFile == new File(project.buildDir, "reports/project/tasks.txt")
         taskReport.projects == [project] as Set
 
         Task propertyReport = project.tasks.getByName(ProjectReportsPlugin.PROPERTY_REPORT)
         propertyReport instanceOf(PropertyReportTask.class)
-        propertyReport.outputFile == new File(project.buildDir, "reports/project/properties.txt")
+        propertyReport.outputFile.get().asFile == new File(project.buildDir, "reports/project/properties.txt")
         propertyReport.projects == [project] as Set
 
         Task dependencyReport = project.tasks.getByName(ProjectReportsPlugin.DEPENDENCY_REPORT);
         dependencyReport instanceOf(DependencyReportTask.class)
-        dependencyReport.outputFile == new File(project.getBuildDir(), "reports/project/dependencies.txt")
+        dependencyReport.outputFile.get().asFile == new File(project.getBuildDir(), "reports/project/dependencies.txt")
         dependencyReport.projects == [project] as Set
 
         Task htmlReport = project.tasks.getByName(ProjectReportsPlugin.HTML_DEPENDENCY_REPORT);
