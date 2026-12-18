@@ -738,7 +738,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     }
 
     private boolean shouldFailOnNoMatchingTests() {
-        return patternFiltersSpecified() && filter.isFailOnNoMatchingTests();
+        return patternFiltersSpecified() && filter.getFailOnNoMatchingTests().get();
     }
 
     boolean testsAreNotFiltered() {
@@ -746,9 +746,9 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     }
 
     private boolean patternFiltersSpecified() {
-        return !filter.getIncludePatterns().isEmpty()
+        return !filter.getIncludePatterns().get().isEmpty()
             || !filter.getCommandLineIncludePatterns().isEmpty()
-            || !filter.getExcludePatterns().isEmpty();
+            || !filter.getExcludePatterns().get().isEmpty();
     }
 
     private String createNoMatchingTestErrorMessage() {
@@ -764,8 +764,8 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     @Internal
     protected List<String> getNoMatchingTestErrorReasons() {
         List<String> reasons = new ArrayList<String>();
-        if (!getFilter().getIncludePatterns().isEmpty()) {
-            reasons.add(getFilter().getIncludePatterns() + "(filter.includeTestsMatching)");
+        if (!getFilter().getIncludePatterns().get().isEmpty()) {
+            reasons.add(getFilter().getIncludePatterns().get() + "(filter.includeTestsMatching)");
         }
         if (!filter.getCommandLineIncludePatterns().isEmpty()) {
             reasons.add(filter.getCommandLineIncludePatterns() + "(--tests filter)");

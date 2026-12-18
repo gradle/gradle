@@ -152,9 +152,9 @@ public class DefaultTestTaskPropertiesService implements TestTaskPropertiesServi
         DefaultTestFilter filter = (DefaultTestFilter) task.getFilter();
         TestFrameworkOptions options = task.getOptions();
         return new DefaultTestTaskFilters(
-            filter.getIncludePatterns(),
+            filter.getIncludePatterns().get(),
             filter.getCommandLineIncludePatterns(),
-            filter.getExcludePatterns(),
+            filter.getExcludePatterns().get(),
             getOrEmpty(options, JUnitPlatformOptions::getIncludeTags),
             getOrEmpty(options, JUnitPlatformOptions::getExcludeTags),
             getOrEmpty(options, JUnitPlatformOptions::getIncludeEngines),
