@@ -77,6 +77,14 @@ class ConfigurationCacheStartParameter internal constructor(
         internalOptions.getStringOrNull("org.gradle.internal.isolated-projects.incremental-configuration.project-scoped-services") == "all"
 
     /**
+     * Prototype aid for measurements with incremental configuration: parts of the names of plugins or scripts whose callbacks that are
+     * not isolated are assumed not to change what projects produce, separated by commas.
+     */
+    val trustedCallbackSources: List<String> =
+        internalOptions.getStringOrNull("org.gradle.internal.isolated-projects.incremental-configuration.trusted-callback-sources")
+            ?.split(',')?.filter { it.isNotBlank() }.orEmpty()
+
+    /**
      * Prototype aid for incremental configuration: a file to write one line per written fingerprint entry to.
      */
     val fingerprintDumpFile: File? =

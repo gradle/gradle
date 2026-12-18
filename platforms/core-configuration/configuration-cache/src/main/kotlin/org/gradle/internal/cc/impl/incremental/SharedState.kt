@@ -62,6 +62,9 @@ class SharedStateRecords(
     val isEveryServiceProjectScoped = startParameter.isEveryBuildServiceProjectScoped
 
     private
+    val trustedCallbackSources = startParameter.trustedCallbackSources
+
+    private
     val gradleClassLoaders = setOf(classLoaderRegistry.runtimeClassLoader, classLoaderRegistry.pluginsClassLoader)
 
     private
@@ -87,7 +90,7 @@ class SharedStateRecords(
             uses.add("$project\t$reason (project instance)\t${sourceOf(application)}")
             return
         }
-        uses.add("${project ?: "-"}\t$reason\t${sourceOf(application)}")
+        uses.add("${project ?: "-"}\t$reason\t${sourceOf(application)}${if (project == null) "\t" + callerFrames() else ""}")
         when {
             project != null -> projectUses(project, reason)
             // Outside user code, a build thread runs the lazy values of a project, such as the dependencies of a task.
@@ -110,7 +113,18 @@ class SharedStateRecords(
 
     private
     fun projectOf(application: UserCodeApplicationContext.Application?): Path? =
-        fingerprintController.currentProject() ?: (application?.target as? UserCodeApplicationContext.Target.Project)?.projectIdentityPath
+        lockedProject() ?: fingerprintController.currentProject() ?: (application?.target as? UserCodeApplicationContext.Target.Project)?.projectIdentityPath
+
+    /**
+     * Gradle runs the lazy values of a project, such as its version or the dependencies and inputs of its tasks, outside user code
+     * but under the lock of the project, also when another project asks for them.
+     * Prototype shortcut: the lock has no accessor for its project, so this reads its name.
+     */
+    private
+    fun lockedProject(): Path? =
+        workerLeaseService.currentProjectLocks.singleOrNull()?.displayName
+            ?.takeIf { it.startsWith(PROJECT_LOCK_NAME_PREFIX) }
+            ?.let { Path.path(it.removePrefix(PROJECT_LOCK_NAME_PREFIX)) }
 
     override fun onCallbackRegistration(registrationPoint: String) {
         val application = userCodeContext.current() ?: return
@@ -118,7 +132,12 @@ class SharedStateRecords(
             return
         }
         val callback = "gradle." + registrationPoint.removePrefix("Gradle.").replace("TaskExecutionGraph.", "taskGraph.")
-        uses.add("-\t$callback\t${sourceOf(application)}")
+        val source = sourceOf(application)
+        if (trustedCallbackSources.any { it in source }) {
+            uses.add("-\t$callback (trusted)\t$source")
+            return
+        }
+        uses.add("-\t$callback\t$source")
         buildReasons.add(
             when {
                 registrationPoint.startsWith("TaskExecutionGraph.") -> "a callback that is not isolated sees the tasks of all projects ($callback)"
@@ -154,6 +173,23 @@ class SharedStateRecords(
     private
     fun sourceOf(application: UserCodeApplicationContext.Application?) =
         application?.source?.displayName?.displayName ?: "no user code"
+
+    private
+    fun callerFrames() =
+        Thread.currentThread().stackTrace.asSequence()
+            .filter { frame -> CALLER_FRAME_NOISE.none { frame.className.startsWith(it) } }
+            .take(CALLER_FRAME_COUNT)
+            .joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}" }
+
+    private
+    companion object {
+        const val PROJECT_LOCK_NAME_PREFIX = "state of project "
+        const val CALLER_FRAME_COUNT = 8
+        val CALLER_FRAME_NOISE = listOf(
+            "org.gradle.internal.cc.impl.incremental.SharedState", "org.gradle.api.services.internal.", "org.gradle.api.internal.provider.",
+            "org.gradle.internal.event.", "org.gradle.internal.dispatch.", "java.", "jdk.", "kotlin.", "com.sun.proxy.", "jdk.proxy"
+        )
+    }
 }
 
 
