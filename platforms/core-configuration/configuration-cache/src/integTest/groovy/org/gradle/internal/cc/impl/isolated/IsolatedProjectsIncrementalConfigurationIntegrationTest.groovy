@@ -2585,6 +2585,33 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         "neither has a kind"          | "tasks.register('clean') { doLast { println('clean') } }"                                                                              | "tasks.register('build') { doLast { println('build') } }"
     }
 
+    def "does not update partially when Isolated Projects problems are ignored"() {
+        buildFile "a/build.gradle", """
+            ext.shared = 'one'
+            tasks.register('t') { doLast { println('running :a:t') } }
+        """
+        buildFile "b/build.gradle", """
+            evaluationDependsOn(':a')
+            def seen = project(':a').ext.shared
+            tasks.register('t') { doLast { println('b sees ' + seen) } }
+        """
+
+        when:
+        run(ENABLE_CLI, INCREMENTAL, ENABLE_DANGEROUSLY_IGNORE_PROBLEMS, "t")
+
+        then:
+        outputContains("b sees one")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("'one'", "'two'")
+        run(ENABLE_CLI, INCREMENTAL, ENABLE_DANGEROUSLY_IGNORE_PROBLEMS, "t")
+
+        then:
+        outputContains("b sees two")
+        outputContains("Calculating task graph as no cached configuration is available for tasks: t")
+        outputDoesNotContain("Incremental configuration: reused")
+    }
+
     def "updates a project that declares a project dependency it does not resolve"() {
         buildFile "a/build.gradle", """
             println("configuring :a")
