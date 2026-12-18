@@ -55,12 +55,12 @@ class XdlGradlePluginSpec : FunSpec({
         // See `wireJavaProject` in `XdlGradlePlugin.kt` for the reason of the defaults.
         fun encodings(project: Project): Map<String, String?> = mapOf(
             "compileJava" to (project.tasks.getByName("compileJava") as JavaCompile).options.encoding.orNull,
-            "javadoc" to (project.tasks.getByName("javadoc") as Javadoc).options.encoding,
+            "javadoc" to (project.tasks.getByName("javadoc") as Javadoc).options.encoding.orNull,
         )
 
         fun setEncodings(project: Project, encoding: String) {
             project.tasks.withType(JavaCompile::class.java).configureEach { it.options.encoding.set(encoding) }
-            project.tasks.withType(Javadoc::class.java).configureEach { it.options.encoding = encoding }
+            project.tasks.withType(Javadoc::class.java).configureEach { it.options.encoding.set(encoding) }
         }
 
         test("compileJava and javadoc both default to UTF-8, which is what codegen writes") {

@@ -18,6 +18,7 @@ package org.gradle.external.javadoc;
 
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider;
+import org.gradle.util.TestUtil;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -49,34 +50,34 @@ public class StandardJavadocDocletOptionsTest {
 
     @Before
     public void setUp() {
-        options = new StandardJavadocDocletOptions();
+        options = TestUtil.objectFactory(temporaryFolder.getTestDirectory()).newInstance(StandardJavadocDocletOptions.class);
     }
 
     @Test
     public void testDefaults() {
         // core javadoc options
-        assertNull(options.getOverview());
-        assertNull(options.getMemberLevel());
-        assertNull(options.getDoclet());
-        assertEmpty(options.getDocletpath());
-        assertNull(options.getSource());
-        assertEmpty(options.getClasspath());
-        assertEmpty(options.getBootClasspath());
-        assertEmpty(options.getExtDirs());
-        assertEquals(options.getOutputLevel(), JavadocOutputLevel.QUIET);
-        assertFalse(options.isBreakIterator());
-        assertNull(options.getLocale());
-        assertNull(options.getEncoding());
-        assertEmpty(options.getJFlags());
-        assertEmpty(options.getSourceNames());
-        assertEmpty(options.getOptionFiles());
+        assertNull(options.getOverview().getOrNull());
+        assertNull(options.getMemberLevel().getOrNull());
+        assertNull(options.getDoclet().getOrNull());
+        assertEmpty(options.getDocletpath().getFiles());
+        assertNull(options.getSource().getOrNull());
+        assertEmpty(options.getClasspath().getFiles());
+        assertEmpty(options.getBootClasspath().getFiles());
+        assertEmpty(options.getExtDirs().getFiles());
+        assertEquals(options.getOutputLevel().get(), JavadocOutputLevel.QUIET);
+        assertFalse(options.getBreakIterator().get());
+        assertNull(options.getLocale().getOrNull());
+        assertNull(options.getEncoding().getOrNull());
+        assertEmpty(options.getJFlags().get());
+        assertEmpty(options.getSourceNames().get());
+        assertEmpty(options.getOptionFiles().getFiles());
         // standard doclet options
-        assertNull(options.getDestinationDirectory());
+        assertNull(options.getDestinationDirectory().getOrNull());
         assertFalse(options.isUse());
         assertFalse(options.isVersion());
         assertFalse(options.isAuthor());
         assertFalse(options.isSplitIndex());
-        assertNull(options.getWindowTitle());
+        assertNull(options.getWindowTitle().getOrNull());
         assertNull(options.getDocTitle());
         assertNull(options.getFooter());
         assertNull(options.getBottom());
@@ -111,119 +112,119 @@ public class StandardJavadocDocletOptionsTest {
     public void testFluentOverview() {
         final String overviewValue = "overview";
         assertEquals(options, options.overview(overviewValue));
-        assertEquals(overviewValue, options.getOverview());
+        assertEquals(overviewValue, options.getOverview().get());
     }
 
     @Test
     public void testShowAll() {
         assertEquals(options, options.showAll());
-        assertEquals(JavadocMemberLevel.PRIVATE, options.getMemberLevel());
+        assertEquals(JavadocMemberLevel.PRIVATE, options.getMemberLevel().get());
     }
 
     @Test
     public void testShowFromPublic() {
         assertEquals(options, options.showFromPublic());
-        assertEquals(JavadocMemberLevel.PUBLIC, options.getMemberLevel());
+        assertEquals(JavadocMemberLevel.PUBLIC, options.getMemberLevel().get());
     }
 
     @Test
     public void testShowFromPackage() {
         assertEquals(options, options.showFromPackage());
-        assertEquals(JavadocMemberLevel.PACKAGE, options.getMemberLevel());
+        assertEquals(JavadocMemberLevel.PACKAGE, options.getMemberLevel().get());
     }
 
     @Test
     public void testShowFromProtected() {
         assertEquals(options, options.showFromProtected());
-        assertEquals(JavadocMemberLevel.PROTECTED, options.getMemberLevel());
+        assertEquals(JavadocMemberLevel.PROTECTED, options.getMemberLevel().get());
     }
 
     @Test
     public void testShowFromPrivate() {
         assertEquals(options, options.showFromPrivate());
-        assertEquals(JavadocMemberLevel.PRIVATE, options.getMemberLevel());
+        assertEquals(JavadocMemberLevel.PRIVATE, options.getMemberLevel().get());
     }
 
     @Test
     public void testFluentDocletClass() {
         final String docletValue = "org.gradle.CustomDocletClass";
         assertEquals(options, options.doclet(docletValue));
-        assertEquals(docletValue, options.getDoclet());
+        assertEquals(docletValue, options.getDoclet().get());
     }
 
     @Test
     public void testFluentDocletClasspath() {
-        final File[] docletClasspathValue = new File[]{new File("doclet.jar"), new File("doclet-dep.jar")};
+        final File[] docletClasspathValue = new File[]{temporaryFolder.file("doclet.jar"), temporaryFolder.file("doclet-dep.jar")};
         assertEquals(options, options.docletpath(docletClasspathValue));
-        assertArrayEquals(docletClasspathValue, options.getDocletpath().toArray());
+        assertArrayEquals(docletClasspathValue, options.getDocletpath().getFiles().toArray());
     }
 
     @Test
     public void testFluentSource() {
         final String sourceValue = "1.5";
         assertEquals(options, options.source(sourceValue));
-        assertEquals(sourceValue, options.getSource());
+        assertEquals(sourceValue, options.getSource().get());
     }
 
     @Test
     public void testFluentClasspath() {
-        final File[] classpathValue = new File[]{new File("classpath.jar"), new File("classpath-dir")};
+        final File[] classpathValue = new File[]{temporaryFolder.file("classpath.jar"), temporaryFolder.file("classpath-dir")};
         assertEquals(options, options.classpath(classpathValue));
-        assertArrayEquals(classpathValue, options.getClasspath().toArray());
+        assertArrayEquals(classpathValue, options.getClasspath().getFiles().toArray());
     }
 
     @Test
     public void testFluentBootclasspath() {
-        final File[] bootClasspathValue = new File[]{new File("bootclasspath.jar"), new File("bootclasspath2.jar")};
+        final File[] bootClasspathValue = new File[]{temporaryFolder.file("bootclasspath.jar"), temporaryFolder.file("bootclasspath2.jar")};
         assertEquals(options, options.bootClasspath(bootClasspathValue));
-        assertArrayEquals(bootClasspathValue, options.getBootClasspath().toArray());
+        assertArrayEquals(bootClasspathValue, options.getBootClasspath().getFiles().toArray());
     }
 
     @Test
     public void testFluentExtDirs() {
-        final File[] extDirsValue = new File[]{new File("extDirOne"), new File("extDirTwo")};
+        final File[] extDirsValue = new File[]{temporaryFolder.file("extDirOne"), temporaryFolder.file("extDirTwo")};
         assertEquals(options, options.extDirs(extDirsValue));
-        assertArrayEquals(extDirsValue, options.getExtDirs().toArray());
+        assertArrayEquals(extDirsValue, options.getExtDirs().getFiles().toArray());
     }
 
     @Test
     public void testQuietOutputLevel() {
         assertEquals(options, options.quiet());
-        assertEquals(JavadocOutputLevel.QUIET, options.getOutputLevel());
+        assertEquals(JavadocOutputLevel.QUIET, options.getOutputLevel().get());
     }
 
     @Test
     public void testVerboseOutputLevel() {
         assertEquals(options, options.verbose());
-        assertEquals(JavadocOutputLevel.VERBOSE, options.getOutputLevel());
-        assertTrue(options.isVerbose());
+        assertEquals(JavadocOutputLevel.VERBOSE, options.getOutputLevel().get());
+        assertTrue(options.getVerbose().get());
     }
 
     @Test
     public void testFluentBreakIterator() {
         assertEquals(options, options.breakIterator());
-        assertTrue(options.isBreakIterator());
+        assertTrue(options.getBreakIterator().get());
     }
 
     @Test
     public void testFluentLocale() {
         final String localeValue = "nl";
         assertEquals(options, options.locale(localeValue));
-        assertEquals(localeValue, options.getLocale());
+        assertEquals(localeValue, options.getLocale().get());
     }
 
     @Test
     public void testFluentEncoding() {
         final String encodingValue = "UTF-8";
         assertEquals(options, options.encoding(encodingValue));
-        assertEquals(encodingValue, options.getEncoding());
+        assertEquals(encodingValue, options.getEncoding().get());
     }
 
     @Test
     public void testFluentDirectory() {
-        final File directoryValue = new File("testOutput");
+        final File directoryValue = temporaryFolder.file("testOutput");
         assertEquals(options, options.destinationDirectory(directoryValue));
-        assertEquals(directoryValue, options.getDestinationDirectory());
+        assertEquals(directoryValue, options.getDestinationDirectory().getAsFile().get());
     }
 
     @Test
@@ -254,7 +255,7 @@ public class StandardJavadocDocletOptionsTest {
     public void testFluentWindowTitle() {
         final String windowTitleValue = "windowTitleValue";
         assertEquals(options, options.windowTitle(windowTitleValue));
-        assertEquals(windowTitleValue, options.getWindowTitle());
+        assertEquals(windowTitleValue, options.getWindowTitle().get());
     }
 
     @Test
