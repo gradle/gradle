@@ -120,3 +120,12 @@ pluginPublish {
         pluginClass = "org.gradle.kotlin.dsl.plugins.precompiled.PrecompiledScriptPlugins"
     )
 }
+
+dependencyAnalysis {
+    issues {
+        onDuplicateClassWarnings {
+            // kotlin-gradle-plugin bundles the classes of kotlin-gradle-plugin-annotations
+            excludeRegex("org/jetbrains/kotlin/gradle/[A-Za-z]+")
+        }
+    }
+}

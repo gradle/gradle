@@ -40,7 +40,7 @@ dependencies {
     // The parser of the configuration of a scenario.
     implementation(libs.xdlData)
     // The registry and the evaluation of a scenario, and the `QName` that a binder takes.
-    implementation(libs.xdlEval)
+    api(libs.xdlEval)
     // `SourceMap`, which the evaluation of a scenario takes with its configuration.
     implementation(libs.xdlText)
 
