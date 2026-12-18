@@ -773,6 +773,7 @@ class IncrementalConfiguration(
             entry.projectSharedState.forEach { (project, reason) -> out.println("sharedState\t$project\t$reason") }
             entry.buildSharedState.forEach { out.println("sharedState\t-\t$it") }
             entry.graphObservers.forEach { out.println("graphObserver\t$it") }
+            sharedState.uses().forEach { out.println("sharedStateUse\t$it") }
         }
     }
 

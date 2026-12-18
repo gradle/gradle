@@ -67,6 +67,9 @@ class SharedStateRecords(
     private
     val graphObservers = ConcurrentHashMap.newKeySet<String>()
 
+    private
+    val uses = ConcurrentHashMap.newKeySet<String>()
+
     override fun beforeGet(provider: BuildServiceProvider<*, *>) {
         // Gradle uses its own services, such as the one of the script classpath instrumentation, while it configures a project
         if (!configurationTimeBarrier.isAtConfigurationTime || provider.type.classLoader in gradleClassLoaders) {
@@ -75,6 +78,7 @@ class SharedStateRecords(
         val reason = "build service '${provider.name}'"
         val application = userCodeContext.current()
         val project = fingerprintController.currentProject() ?: (application?.target as? UserCodeApplicationContext.Target.Project)?.projectIdentityPath
+        uses.add("${project ?: "-"}\t$reason\t${sourceOf(application)}")
         when {
             project != null -> projectUses(project, reason)
             // Outside user code, a build thread runs the lazy values of a project, such as the dependencies of a task.
@@ -89,6 +93,7 @@ class SharedStateRecords(
             return
         }
         val callback = "gradle." + registrationPoint.removePrefix("Gradle.").replace("TaskExecutionGraph.", "taskGraph.")
+        uses.add("-\t$callback\t${sourceOf(application)}")
         buildReasons.add(
             when {
                 registrationPoint.startsWith("TaskExecutionGraph.") -> "a callback that is not isolated sees the tasks of all projects ($callback)"
@@ -117,6 +122,13 @@ class SharedStateRecords(
     fun build(): List<String> = buildReasons.sorted()
 
     fun graphObservers(): List<String> = graphObservers.sorted()
+
+    /** Prototype aid for measurements: every use in this build as project, state and the plugin or script that used it. */
+    fun uses(): List<String> = uses.sorted()
+
+    private
+    fun sourceOf(application: UserCodeApplicationContext.Application?) =
+        application?.source?.displayName?.displayName ?: "no user code"
 }
 
 
