@@ -10,7 +10,7 @@ abstract class ExecFailureDetails implements TaskLifecycleListener<Exec> { // <1
 
     void afterExecution(Exec task, TaskState state) { // <4>
         if (state.failure != null) {
-            println "Command: ${task.commandLine.join(' ')}"
+            println "Command: ${task.commandLine.get().join(' ')}"
             println "Working directory: ${task.workingDir}"
             println "Failed after ${TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)} ms"
         }
