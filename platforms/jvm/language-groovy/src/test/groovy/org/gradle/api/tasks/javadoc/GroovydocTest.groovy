@@ -68,7 +68,7 @@ class GroovydocTest extends AbstractConventionTaskTest {
         groovydoc.link(url2, package3)
 
         expect:
-        groovydoc.getLinks() == WrapUtil.toSet(
+        groovydoc.getLinks().get() == WrapUtil.toSet(
                 new Groovydoc.Link(url1, package1, package2),
                 new Groovydoc.Link(url2, package3))
     }
@@ -85,7 +85,7 @@ class GroovydocTest extends AbstractConventionTaskTest {
         groovydoc.setLinks(newLinkSet)
 
         expect:
-        groovydoc.getLinks() == newLinkSet
+        groovydoc.getLinks().get() == newLinkSet
     }
 
     def "groovy classpath must not be empty"() {
