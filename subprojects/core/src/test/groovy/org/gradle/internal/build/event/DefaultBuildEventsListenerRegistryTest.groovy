@@ -77,7 +77,7 @@ class DefaultBuildEventsListenerRegistryTest extends ConcurrentSpec {
         0 * listener._
 
         when:
-        async {
+        this.async {
             factory.fire(success)
             factory.fire(failure)
             factory.fire(skipped)
@@ -106,7 +106,7 @@ class DefaultBuildEventsListenerRegistryTest extends ConcurrentSpec {
         0 * listener._
 
         when:
-        async {
+        this.async {
             broadcaster.started(descriptor, startOperationEvent())
             broadcaster.progress(descriptor.id, operationProgressEvent())
             broadcaster.finished(descriptor, finishEvent)
@@ -146,7 +146,7 @@ class DefaultBuildEventsListenerRegistryTest extends ConcurrentSpec {
         when:
         registry.onTaskCompletion(Providers.of(listener1))
         registry.onTaskCompletion(Providers.of(listener2))
-        async {
+        this.async {
             factory.fire(taskFinishEvent())
             thread.blockUntil.handled
             signalBuildFinished()
@@ -163,7 +163,7 @@ class DefaultBuildEventsListenerRegistryTest extends ConcurrentSpec {
         when:
         registry.onTaskCompletion(Providers.of(brokenListener))
         registry.onTaskCompletion(Providers.of(okListener))
-        async {
+        this.async {
             factory.fire(taskFinishEvent())
             thread.blockUntil.handled
             factory.fire(taskFinishEvent())

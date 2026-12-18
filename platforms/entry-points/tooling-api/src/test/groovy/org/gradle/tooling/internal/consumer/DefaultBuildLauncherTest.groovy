@@ -256,7 +256,7 @@ class DefaultBuildLauncherTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             launcher.run(handler)
             instant.dispatched
             thread.blockUntil.resultReceived

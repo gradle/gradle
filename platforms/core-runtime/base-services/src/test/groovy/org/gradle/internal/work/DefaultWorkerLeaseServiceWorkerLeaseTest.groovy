@@ -27,7 +27,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def registry = workerLeaseService(2)
 
         expect:
-        async {
+        this.async {
             start {
                 def cl = registry.startWorker()
                 instant.worker1
@@ -50,7 +50,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def registry = workerLeaseService(1)
 
         when:
-        async {
+        this.async {
             start {
                 def cl = registry.startWorker()
                 instant.worker1
@@ -121,7 +121,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def registry = workerLeaseService(2)
 
         expect:
-        async {
+        this.async {
             start {
                 registry.runAsWorkerThread {
                     instant.worker1
@@ -144,7 +144,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def registry = workerLeaseService(1)
 
         when:
-        async {
+        this.async {
             start {
                 registry.runAsWorkerThread {
                     instant.worker1
@@ -218,7 +218,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def registry = workerLeaseService(1)
 
         when:
-        async {
+        this.async {
             start {
                 registry.runAsWorkerThread {
                     instant.worker1
@@ -263,7 +263,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def registry = workerLeaseService(1)
 
         when:
-        async {
+        this.async {
             start {
                 registry.runAsWorkerThread {
                     instant.worker1
@@ -295,7 +295,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def resource = resourceLock("one")
 
         when:
-        async {
+        this.async {
             start {
                 registry.runAsWorkerThread {
                     instant.worker1Started
@@ -322,7 +322,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def resource = resourceLock("one")
 
         when:
-        async {
+        this.async {
             start {
                 thread.blockUntil.locked
                 registry.runAsWorkerThread {
@@ -354,7 +354,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def resource2 = resourceLock("two")
 
         when:
-        async {
+        this.async {
             start {
                 registry.runAsWorkerThread {
                     instant.worker1Started
@@ -384,7 +384,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def resource2 = resourceLock("two")
 
         when:
-        async {
+        this.async {
             start {
                 thread.blockUntil.locked
                 registry.runAsWorkerThread {
@@ -418,7 +418,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def resource2 = resourceLock("two")
 
         when:
-        async {
+        this.async {
             start {
                 registry.runAsWorkerThread {
                     registry.withLocks([resource1]) {
@@ -450,7 +450,7 @@ class DefaultWorkerLeaseServiceWorkerLeaseTest extends AbstractWorkerLeaseServic
         def registry = workerLeaseService(1)
 
         when:
-        async {
+        this.async {
             start {
                 assert !registry.workerThread
                 registry.runAsUnmanagedWorkerThread {

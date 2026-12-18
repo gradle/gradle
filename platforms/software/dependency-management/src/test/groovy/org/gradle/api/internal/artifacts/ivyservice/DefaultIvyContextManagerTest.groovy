@@ -142,7 +142,7 @@ class DefaultIvyContextManagerTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             start {
                 manager.withIvy(action)
             }
@@ -197,7 +197,7 @@ class DefaultIvyContextManagerTest extends ConcurrentSpec {
         def ivySettings2
 
         when:
-        async {
+        this.async {
             start {
                 manager.withIvy({ param ->
                     instant.action1

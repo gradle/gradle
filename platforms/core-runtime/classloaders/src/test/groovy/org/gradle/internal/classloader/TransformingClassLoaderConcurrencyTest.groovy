@@ -37,7 +37,7 @@ class TransformingClassLoaderConcurrencyTest extends ConcurrentSpec {
             "${TransformingClassLoaderTestClasses.name}\$Class${String.format('%02d', it)}"
         }
         when:
-        async {
+        this.async {
             try (def classLoader = new TestTransformingClassLoader(classPath)) {
                 def loadingCompleteLatch = new CountDownLatch(numClasses)
                 def loadingBarrier = new CyclicBarrier(numClasses)

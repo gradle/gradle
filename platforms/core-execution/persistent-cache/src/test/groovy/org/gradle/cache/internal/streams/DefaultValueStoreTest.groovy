@@ -59,7 +59,7 @@ class DefaultValueStoreTest extends ConcurrentSpec {
     def "can write blocks and read block from multiple threads"() {
         expect:
         def blocks = new ConcurrentHashMap<Integer, BlockAddress>()
-        async {
+        this.async {
             10.times { index ->
                 start {
                     blocks[index] = write("test $index")
@@ -67,7 +67,7 @@ class DefaultValueStoreTest extends ConcurrentSpec {
             }
         }
         blocks.size() == 10
-        async {
+        this.async {
             10.times { index ->
                 start {
                     assert read(blocks[index]) == "test $index"
@@ -80,7 +80,7 @@ class DefaultValueStoreTest extends ConcurrentSpec {
         expect:
         def block1 = write("test 1")
         def block2 = write("test 2")
-        async {
+        this.async {
             10.times { index ->
                 assert read(block1) == "test 1"
                 assert read(block2) == "test 2"

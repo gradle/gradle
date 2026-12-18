@@ -186,7 +186,7 @@ class DefaultBuildOperationExecutorParallelExecutionTest extends ConcurrentSpec 
         ]
 
         when:
-        async {
+        this.async {
             numberOfQueues.times { i ->
                 workerThread {
                     buildOperationExecutor.runAll(worker, { queue ->
@@ -219,7 +219,7 @@ class DefaultBuildOperationExecutorParallelExecutionTest extends ConcurrentSpec 
         boolean exceptionInFailureQueue = false
 
         when:
-        async {
+        this.async {
             // Successful queue
             workerThread {
                 buildOperationExecutor.runAll(worker, { queue ->

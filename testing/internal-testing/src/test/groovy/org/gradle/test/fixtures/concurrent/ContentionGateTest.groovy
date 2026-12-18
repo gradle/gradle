@@ -30,7 +30,7 @@ class ContentionGateTest extends ConcurrentSpec {
         def results = [].asSynchronized()
 
         when:
-        async {
+        this.async {
             start { results << memo.get() }
             start { results << memo.get() }
             gate.awaitContention()
@@ -46,7 +46,7 @@ class ContentionGateTest extends ConcurrentSpec {
         def results = [].asSynchronized()
 
         when:
-        async {
+        this.async {
             start { results << memo.get() }
             start { results << memo.get() }
             gate.awaitContention()
@@ -61,7 +61,7 @@ class ContentionGateTest extends ConcurrentSpec {
         def memo = new UnguardedMemo(gate)
 
         when:
-        async {
+        this.async {
             start { memo.get() }
             start { memo.get() }
             gate.awaitContention()
@@ -76,7 +76,7 @@ class ContentionGateTest extends ConcurrentSpec {
         def results = [].asSynchronized()
 
         when:
-        async {
+        this.async {
             start { results << memo.get() }
             start { results << memo.get() }
             start { results << memo.get() }
@@ -93,7 +93,7 @@ class ContentionGateTest extends ConcurrentSpec {
         def memo = new SynchronizedMemo(impatientGate)
 
         when:
-        async {
+        this.async {
             start { memo.get() }
             // Wait for entry first, so that thread startup is not counted in the 1 s timeout
             ConcurrentTestUtil.poll { assert impatientGate.entries == 1 }
@@ -110,7 +110,7 @@ class ContentionGateTest extends ConcurrentSpec {
         def impatientGate = new ContentionGate(1)
 
         when:
-        async {
+        this.async {
             impatientGate.awaitContention()
         }
 
@@ -123,7 +123,7 @@ class ContentionGateTest extends ConcurrentSpec {
         def impatientGate = new ContentionGate(1)
 
         when:
-        async {
+        this.async {
             start { impatientGate.hold {} }
         }
 

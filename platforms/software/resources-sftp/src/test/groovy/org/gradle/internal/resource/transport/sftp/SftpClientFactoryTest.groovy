@@ -211,7 +211,7 @@ class SftpClientFactoryTest extends ConcurrentSpec {
         PasswordCredentials credentials = TestCredentialUtil.defaultPasswordCredentials('sftp', 'sftp')
 
         when:
-        async {
+        this.async {
             10.times {
                 start {
                     LockableSftpClient actualClient = sftpClientFactory.createSftpClient(uri, credentials)
@@ -239,7 +239,7 @@ class SftpClientFactoryTest extends ConcurrentSpec {
         LockableSftpClient actualClient2
 
         when:
-        async {
+        this.async {
             start {
                 actualClient1 = sftpClientFactory.createSftpClient(uri, credentials)
                 instant.action1

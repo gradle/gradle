@@ -23,7 +23,7 @@ class DefaultUserInputReaderTest extends ConcurrentSpec {
 
     def "blocks until user response received"() {
         expect:
-        async {
+        this.async {
             start {
                 def result = userInputReader.readInput()
                 instant.read

@@ -224,7 +224,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         def broadcaster = manager.getBroadcaster(TestFooListener.class)
 
         when:
-        async {
+        this.async {
             start {
                 events1.each {
                     broadcaster.foo(it)
@@ -272,7 +272,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         def broadcaster = manager.getBroadcaster(TestFooListener.class)
 
         when:
-        async {
+        this.async {
             start {
                 broadcaster.foo("a")
             }
@@ -306,7 +306,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         def broadcaster = manager.getBroadcaster(StatefulTestListener.class)
 
         when:
-        async {
+        this.async {
             start {
                 broadcaster.something("a")
             }
@@ -337,7 +337,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         def broadcaster2 = manager.getBroadcaster(TestBarListener.class)
 
         when:
-        async {
+        this.async {
             start {
                 broadcaster1.foo("a")
             }
@@ -368,7 +368,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         manager.addListener(listener)
 
         when:
-        async {
+        this.async {
             start {
                 manager.getBroadcaster(TestFooListener.class).foo("a")
             }
@@ -738,7 +738,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
 
     def multipleThreadsCanAddListeners() {
         when:
-        async {
+        this.async {
             start {
                 manager.addListener(fooListener1)
             }
@@ -760,7 +760,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
 
     def multipleThreadsCanRemoveListeners() {
         when:
-        async {
+        this.async {
             start {
                 manager.addListener(fooListener1)
                 manager.removeListener(fooListener1)
@@ -794,7 +794,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         manager.addListener(listener2)
 
         when:
-        async {
+        this.async {
             start {
                 manager.getBroadcaster(TestFooListener.class).foo("param")
             }
@@ -824,7 +824,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         manager.addListener(listener2)
 
         when:
-        async {
+        this.async {
             start {
                 manager.getBroadcaster(TestFooListener.class).foo("param")
             }
@@ -855,7 +855,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         manager.addListener(listener2)
 
         when:
-        async {
+        this.async {
             start {
                 manager.getBroadcaster(TestFooListener.class).foo("param")
             }
@@ -877,7 +877,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         manager.addListener(listener1)
 
         when:
-        async {
+        this.async {
             start {
                 manager.getBroadcaster(TestFooListener.class).foo("param")
             }
@@ -903,7 +903,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         manager.addListener(listener1)
 
         when:
-        async {
+        this.async {
             start {
                 manager.getBroadcaster(TestFooListener.class).foo("param")
             }
@@ -931,7 +931,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         manager.addListener(listener1)
 
         when:
-        async {
+        this.async {
             start {
                 manager.getBroadcaster(TestFooListener.class).foo("param")
             }
@@ -958,7 +958,7 @@ class DefaultListenerManagerTest extends ConcurrentSpec {
         manager.addListener(barListener1)
 
         when:
-        async {
+        this.async {
             start {
                 manager.getBroadcaster(TestFooListener.class).foo("param")
             }

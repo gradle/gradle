@@ -71,7 +71,7 @@ class DefaultExecutorFactoryTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             def executor = factory.create('test')
             executor.execute(action1)
             executor.execute(action2)
@@ -96,7 +96,7 @@ class DefaultExecutorFactoryTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             factory.create("1").execute(action1)
             factory.create("2").execute(action2)
             factory.stop()
@@ -253,7 +253,7 @@ class DefaultExecutorFactoryTest extends ConcurrentSpec {
         } as Callable<Void>
 
         when:
-        async {
+        this.async {
             def executor = factory.createScheduled('test', 2)
             executor.schedule(action1, 0, TimeUnit.SECONDS)
             executor.schedule(action2, 0, TimeUnit.SECONDS)
@@ -285,7 +285,7 @@ class DefaultExecutorFactoryTest extends ConcurrentSpec {
         } as Callable<Void>
 
         when:
-        async {
+        this.async {
             factory.createScheduled("1", 1).schedule(action1, 0, TimeUnit.SECONDS)
             factory.createScheduled("2", 1).schedule(action2, 0, TimeUnit.SECONDS)
             thread.blockUntil.started1

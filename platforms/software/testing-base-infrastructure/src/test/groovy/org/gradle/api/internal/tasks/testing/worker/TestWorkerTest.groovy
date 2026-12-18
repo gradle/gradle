@@ -51,7 +51,7 @@ class TestWorkerTest extends ConcurrentSpec {
 
     def createsTestProcessorAndBlocksUntilEndOfProcessingReceived() {
         when:
-        async {
+        this.async {
             worker.execute(workerContext)
             instant.completed
         }

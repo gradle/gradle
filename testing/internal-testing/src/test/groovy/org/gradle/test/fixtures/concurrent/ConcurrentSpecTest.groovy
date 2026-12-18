@@ -31,7 +31,7 @@ class ConcurrentSpecTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             worker.runLater(action)
             instant.queued
         }
@@ -53,7 +53,7 @@ class ConcurrentSpecTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             worker.runLater(action1)
             thread.block()
             worker.runLater(action2)
@@ -73,7 +73,7 @@ class ConcurrentSpecTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             worker.runLater(action)
             worker.stop()
             instant.stopped
@@ -111,7 +111,7 @@ class ConcurrentSpecTest extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             instant.start
             worker.run(action, 2)
             instant.end
@@ -179,7 +179,7 @@ class ConcurrentSpecTest extends ConcurrentSpec {
         start {
             synchronizer.runNow(action1)
         }
-        async {
+        this.async {
             thread.blockUntil.action1Start
             synchronizer.runNow(action2)
             instant.end
@@ -270,7 +270,7 @@ class ConcurrentSpecTest extends ConcurrentSpec {
         e.message == "Timeout waiting for instant 'unknown' to be defined by another thread."
 
         when:
-        async {
+        this.async {
             thread.blockUntil.unknown
         }
 
@@ -282,7 +282,7 @@ class ConcurrentSpecTest extends ConcurrentSpec {
         start {
             thread.blockUntil.unknown
         }
-        async { }
+        this.async { }
 
         then:
         e = thrown()
@@ -294,7 +294,7 @@ class ConcurrentSpecTest extends ConcurrentSpec {
         def failure = new RuntimeException()
 
         when:
-        async {
+        this.async {
             worker.runLater { throw failure }
         }
 

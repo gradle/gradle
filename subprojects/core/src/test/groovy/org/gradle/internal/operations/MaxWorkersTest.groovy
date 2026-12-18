@@ -37,7 +37,7 @@ class MaxWorkersTest extends ConcurrentSpec {
         def processorWorker = new SimpleWorker()
 
         when:
-        async {
+        this.async {
             start {
                 def cl = workerLeaseService.startWorker()
                 instant.worker1
@@ -86,7 +86,7 @@ class MaxWorkersTest extends ConcurrentSpec {
         def processorWorker = new SimpleWorker()
         def spec = this
         when:
-        async {
+        this.async {
             start {
                 def cl = workerLeaseService.startWorker()
                 processor.runAll(processorWorker, { queue ->
@@ -127,7 +127,7 @@ class MaxWorkersTest extends ConcurrentSpec {
         def processorWorker = new SimpleWorker()
         def spec = this
         when:
-        async {
+        this.async {
             def outer = workerLeaseService.startWorker()
             processor.runAll(processorWorker, { queue ->
                 queue.add(new DefaultBuildOperationQueueTest.TestBuildOperation() {
@@ -169,7 +169,7 @@ class MaxWorkersTest extends ConcurrentSpec {
         def processorWorker = new SimpleWorker()
 
         expect:
-        async {
+        this.async {
             maxWorkers.times {
                 start {
                     def lease = workerLeaseService.startWorker()

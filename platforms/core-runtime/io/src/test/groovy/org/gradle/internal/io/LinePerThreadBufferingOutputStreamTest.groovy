@@ -25,7 +25,7 @@ class LinePerThreadBufferingOutputStreamTest extends ConcurrentSpec {
         def outstr = new LinePerThreadBufferingOutputStream(action)
 
         when:
-        async {
+        this.async {
             10.times {
                 start {
                     100.times {

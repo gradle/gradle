@@ -31,7 +31,7 @@ class StdInStreamTest extends ConcurrentSpec {
         def bytes = text.bytes
 
         when:
-        async {
+        this.async {
             start {
                 def b1 = stream.read()
                 assert b1 == bytes[0]
@@ -52,7 +52,7 @@ class StdInStreamTest extends ConcurrentSpec {
         def stream = new StdInStream(dispatch)
 
         when:
-        async {
+        this.async {
             start {
                 def b1 = stream.read()
                 assert b1 == -1
@@ -72,7 +72,7 @@ class StdInStreamTest extends ConcurrentSpec {
         def bytes = text.bytes
 
         when:
-        async {
+        this.async {
             start {
                 def buffer = new byte[1024]
                 def nread = stream.read(buffer)
@@ -97,7 +97,7 @@ class StdInStreamTest extends ConcurrentSpec {
         def bytes2 = text2.bytes
 
         when:
-        async {
+        this.async {
             start {
                 def buffer = new byte[1024]
 
@@ -125,7 +125,7 @@ class StdInStreamTest extends ConcurrentSpec {
         def stream = new StdInStream(dispatch)
 
         when:
-        async {
+        this.async {
             start {
                 def buffer = new byte[1024]
                 def nread = stream.read(buffer)
@@ -146,7 +146,7 @@ class StdInStreamTest extends ConcurrentSpec {
         def bytes = text.bytes
 
         when:
-        async {
+        this.async {
             start {
                 def buffer = new byte[5]
                 def nread = stream.read(buffer)

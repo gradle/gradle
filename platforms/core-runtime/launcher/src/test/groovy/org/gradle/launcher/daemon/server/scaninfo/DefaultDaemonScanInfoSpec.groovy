@@ -92,7 +92,7 @@ class DefaultDaemonScanInfoSpec extends ConcurrentSpec {
         }
 
         when:
-        async {
+        this.async {
             start {
                 manager.getBroadcaster(DaemonExpirationListener).onExpirationEvent(new DaemonExpirationResult(DaemonExpirationStatus.GRACEFUL_EXPIRE, "test"))
             }

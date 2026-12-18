@@ -388,7 +388,7 @@ class ListenerBroadcastTest extends ConcurrentSpec {
 
         when:
         def barrier = new CyclicBarrier(threads)
-        async {
+        this.async {
             (0..<threads).each {threadIndex ->
                 def listenersToAdd = listeners.toList().tap(List::shuffle)
                 start {

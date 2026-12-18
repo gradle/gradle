@@ -82,7 +82,7 @@ class ExclusiveAccessResourceLockTest extends ConcurrentSpec {
 
     def "cannot lock a resource that is already locked by another thread"() {
         when:
-        async {
+        this.async {
             coordinationService.withStateLock(tryLock(resourceLock))
 
             start {

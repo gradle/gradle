@@ -115,7 +115,7 @@ class NamedObjectInstantiatorTest extends ConcurrentSpec {
         def barrier = new CyclicBarrier(10)
 
         when:
-        async {
+        this.async {
             10.times { n ->
                 start {
                     barrier.await()
@@ -134,7 +134,7 @@ class NamedObjectInstantiatorTest extends ConcurrentSpec {
         def barrier = new CyclicBarrier(10)
 
         when:
-        async {
+        this.async {
             10.times { n ->
                 start {
                     barrier.await()
