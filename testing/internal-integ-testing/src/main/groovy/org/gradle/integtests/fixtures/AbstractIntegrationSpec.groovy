@@ -792,6 +792,11 @@ tmpdir is currently ${System.getProperty("java.io.tmpdir")}""")
         if (problem.fqid.startsWith('Gradle:Deprecation:Executing Gradle on JVM versions ')) {
             return false
         }
+        // Filter out the deprecation of running the build in the client process, for the same reason.
+        // The no-daemon executer runs most builds in the client process, see NoDaemonGradleExecuter.mayRunBuildInClientProcess().
+        if (problem.fqid == 'Gradle:Deprecation:Running the build in the Gradle client process') {
+            return false
+        }
         // Filter out Kotlin DSL JDK incompatibility warnings that don't matter in practice
         // These occur when we try to run Gradle on newer JDKs when KGP hasn't updated their target compatibility.
         if (problem.fqid == 'KOTLIN:KGP:MISCONFIGURATION:InconsistentTargetCompatibilityForKotlinAndJavaTasks'
