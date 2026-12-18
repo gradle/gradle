@@ -58,31 +58,30 @@ ship in it. When you scaffold a **brand-new build** (a fresh `settings.gradle.xd
 existed), generate the wrapper **before the first sync**, then find the programs through it:
 
 ```bash
-# 1. Look up the current version. The downloads page is the authoritative "what is current"
-#    pointer — its "Use the Gradle distribution" section shows the exact
-#    `gradle wrapper --gradle-version <V>` command for the latest cut (V looks like
-#    9.8.0-branch-xdlRelease-<timestamp>).
-curl -fsS https://gradle.github.io/xdcl-starter-kit/downloads.html
+# 1. Look up the current version. The XDL site's "Update the Gradle wrapper" section is the
+#    authoritative "what is current" pointer — its `./gradlew wrapper --gradle-version <V>`
+#    command names the latest xdl-enabled version (V looks like 9.10.0-milestone-2).
+curl -fsS https://declarative.gradle.org/get-started/existing-build/index.md
 
-# 2. A brand-new all-XDL build first needs a comment-only settings.gradle: stock Gradle's
-#    wrapper task refuses to run without a settings file it recognizes. KEEP the stub afterwards —
-#    it is the Gradle-build marker for IDEs/tools that don't yet know pure-XDL builds, and it
-#    never shadows the effective settings (an xdl-enabled Gradle prefers settings.gradle.xdl
-#    whenever both are present).
-echo "// Gradle-build marker; the effective settings live in settings.gradle.xdl" > settings.gradle
+# 2. A brand-new all-XDL build first needs an empty settings.gradle: stock Gradle's wrapper task
+#    refuses to run without a settings file it recognizes, and it does not recognize an XDL-only
+#    directory. The stub is temporary — step 5 deletes it; an xdl-enabled Gradle finds the build
+#    through settings.gradle.xdl.
+touch settings.gradle
 
-# 3. Generate the wrapper, checksum-pinned (the .sha256 sidecar next to the zip holds the bare
-#    hash). Any Gradle on PATH will do here — the version generating the wrapper is irrelevant;
-#    the pinned version is what the build runs.
-SHA=$(curl -fsSL "https://services.gradle.org/distributions-snapshots/gradle-<V>-bin.zip.sha256")
-gradle wrapper --gradle-version <V> --gradle-distribution-sha256-sum "$SHA"
+# 3. Generate the wrapper, installed by version alone. Any Gradle on PATH will do here — the
+#    version generating the wrapper is irrelevant; the pinned version is what the build runs.
+gradle wrapper --gradle-version <V>
 
 # 4. Run the wrapper task AGAIN, through the wrapper just written: the first run recorded the
 #    pinned version in gradle-wrapper.properties but wrote the SCRIPTS AND JAR of the stock
 #    Gradle that ran it. The second run executes the pinned xdl-enabled distribution
 #    (downloading it now instead of at first sync), which rewrites gradlew and the wrapper jar
-#    as its own. Same flags, so the pin stays explicit.
-./gradlew wrapper --gradle-version <V> --gradle-distribution-sha256-sum "$SHA"
+#    as its own.
+./gradlew wrapper
+
+# 5. Delete the stub now that the wrapper is written.
+rm settings.gradle
 ```
 
 Rules:
@@ -90,10 +89,9 @@ Rules:
   the wrapper task writes the scripts/jar of the Gradle that RAN it, not of the version it
   records, so a single run from stock Gradle leaves a stock `gradlew`/jar pointed at the xdl
   version. The second run, through `./gradlew`, lets the pinned distribution write its own. This
-  applies to the offer-a-wrapper path on an existing build too.
-- **Version and checksum go together** — derive the sidecar URL from the same `<V>` you just read;
-  never pair a fresh version with a stale hash.
-- **Downloads page unreachable** — there is no fallback pin: tell the user once that the current
+  applies to the offer-a-wrapper path on an existing build too, where the first run is
+  `./gradlew wrapper --gradle-version <V>` through the existing wrapper.
+- **XDL site unreachable** — there is no fallback pin: tell the user once that the current
   version couldn't be determined (naming the page URL), skip wrapper generation, and continue.
   Don't guess a version.
 - **No `gradle` on PATH** — same pattern as the other missing-tooling cases: tell the user once to
