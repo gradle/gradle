@@ -227,8 +227,15 @@ public class JavaCompilerArgumentsBuilder {
         Due to a bug (https://builds.gradle.org/viewLog.html?buildId=284033&tab=buildResultsDiv&buildTypeId=Gradle_Master_Performance_PerformanceExperimentsLinux) no instances of
         SharedNameTable are actually ever reused. It has been fixed for JDK9 and we should consider not using this option with JDK9 as not using it  will quite probably improve the
         performance of compilation.
-        Using this option leads to significant performance improvements when using daemon and compiling java sources with JDK7 and JDK8.*/
-        args.add(USE_UNSHARED_COMPILER_TABLE_OPTION);
+        Using this option leads to significant performance improvements when using daemon and compiling java sources with JDK7 and JDK8.
+        Since JDK 22, javac defaults to StringNameTable, which has no static state to retain and keeps names as Strings.
+        Forcing the unshared table there only makes Name.toString() decode UTF-8 bytes on every call, so leave the
+        default alone on JDK 22 and later. This builder runs in the compiler worker JVM for in-process compilation,
+        so the current Java version is the compiler's version; for a forked javac the process is short-lived and
+        the shared table cannot accumulate across compilations either way.*/
+        if (JavaVersion.current().compareTo(JavaVersion.VERSION_22) < 0) {
+            args.add(USE_UNSHARED_COMPILER_TABLE_OPTION);
+        }
     }
 
     private void addSourcePathArg(List<String> compilerArgs, MinimalJavaCompileOptions compileOptions) {
