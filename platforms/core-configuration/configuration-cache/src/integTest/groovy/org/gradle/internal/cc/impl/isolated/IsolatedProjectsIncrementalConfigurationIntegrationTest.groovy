@@ -883,7 +883,134 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         assertSameTasksAsRecreated(":c:consume")
     }
 
-    def "falls back when an edited project uses a library of an included build which also builds its plugin"() {
+    def "updates a project that uses a library of an included build which also builds its plugin"() {
+        includedLogicBuild()
+        buildFile "a/build.gradle", """
+            plugins { id 'logic.plugin'; id 'java-library' }
+            dependencies { implementation 'org.test:logic' }
+            $useLibTask
+        """
+
+        when:
+        runIncremental(":a:useLib")
+        file("a/build.gradle") << "\n// a comment\n"
+        file("a/build").deleteDir()
+        runIncremental(":a:useLib")
+
+        then:
+        partiallyUpdated(":a")
+        !file("index-dump.tsv").text.contains(":logic:")
+        def updatedTasks = taskOutcomes()
+        def updatedGraph = lastWrittenGraph()
+
+        when:
+        runIncremental(":a:useLib")
+
+        then:
+        outputContains("Reusing configuration cache.")
+
+        when:
+        file("a/build").deleteDir()
+        run(ENABLE_CLI, INCREMENTAL, dumpIndex(), RECREATE, ":a:useLib")
+
+        then:
+        taskOutcomes() == updatedTasks
+        ["tasks", "edges", "entries", "finalizers"].each {
+            assert lastWrittenGraph()[it] == updatedGraph[it]
+        }
+    }
+
+    def "falls back when an edited project compiles against the classes of an included build which also builds its plugin"() {
+        includedLogicBuild()
+        buildFile "a/build.gradle", """
+            plugins { id 'logic.plugin'; id 'java-library' }
+            dependencies { implementation 'org.test:logic' }
+        """
+        javaFile "a/src/main/java/A.java", "class A { org.test.Lib lib; }"
+
+        when:
+        runIncremental(":a:compileJava")
+        file("a/build.gradle") << "\n// a comment\n"
+        runIncremental(":a:compileJava")
+
+        then:
+        notPossible("the work 'resolve main (project ':logic')' of project ':logic' would be scheduled")
+        assertSameTasksAsRecreated(":a:compileJava")
+    }
+
+    def "falls back when an edited project uses a library of an included build that did not run at configuration time"() {
+        settingsFile "includeBuild('lib')"
+        settingsFile "lib/settings.gradle", "rootProject.name = 'lib'"
+        buildFile "lib/build.gradle", """
+            plugins { id 'java-library' }
+            group = 'org.test'
+        """
+        javaFile "lib/src/main/java/org/test/Lib.java", "package org.test; public class Lib {}"
+        buildFile "a/build.gradle", """
+            plugins { id 'java-library' }
+        """
+        javaFile "a/src/main/java/A.java", "class A {}"
+
+        when:
+        runIncremental(":a:compileJava")
+        file("a/build.gradle") << "\ndependencies { implementation 'org.test:lib' }\n"
+        ["a/build", "lib/build"].each { file(it).deleteDir() }
+        runIncremental(":a:compileJava")
+
+        then:
+        // The walk order inside the included build is not fixed
+        result.output =~ /Incremental configuration: not possible because task ':lib:\w+' of build ':lib' would be scheduled/
+        def incrementalTasks = taskOutcomes()
+
+        when:
+        ["a/build", "lib/build"].each { file(it).deleteDir() }
+        run(ENABLE_CLI, RECREATE, ":a:compileJava")
+
+        then:
+        taskOutcomes() == incrementalTasks
+    }
+
+    def "updates a project that adds and removes a dependency on a library of an included build which also builds its plugin"() {
+        includedLogicBuild()
+        buildFile "a/build.gradle", """
+            plugins { id 'logic.plugin'; id 'java-library' }
+            $useLibTask
+        """
+
+        when:
+        runIncremental(":a:useLib", "--dry-run")
+        file("a/build.gradle") << "\ndependencies { implementation 'org.test:logic' }\n"
+        runIncremental(":a:useLib", "--dry-run")
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated(":a:useLib", "--dry-run")
+
+        when:
+        file("a/build.gradle").text = file("a/build.gradle").text.replace("dependencies { implementation 'org.test:logic' }", "")
+        runIncremental(":a:useLib", "--dry-run")
+
+        then:
+        partiallyUpdated(":a")
+        assertSameTasksAsRecreated(":a:useLib", "--dry-run")
+    }
+
+    /**
+     * Uses the jar of a library, which is resolved already when the library also builds a plugin, unlike its classes directory.
+     */
+    private static String getUseLibTask() {
+        """
+            tasks.register('useLib') {
+                def classpath = configurations.runtimeClasspath
+                def output = layout.buildDirectory.file('useLib.txt')
+                inputs.files(classpath)
+                outputs.file(output)
+                doLast { output.get().asFile.text = classpath.files*.name.sort().join(',') }
+            }
+        """
+    }
+
+    private void includedLogicBuild() {
         settingsFile.text = "pluginManagement { includeBuild('logic') }\n" + settingsFile.text + "\nincludeBuild('logic')\n"
         settingsFile "logic/settings.gradle", "rootProject.name = 'logic'"
         buildFile "logic/build.gradle", """
@@ -892,20 +1019,6 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
         """
         groovyFile "logic/src/main/groovy/logic.plugin.gradle", "println('applying logic')"
         groovyFile "logic/src/main/groovy/org/test/Lib.groovy", "package org.test; class Lib {}"
-        buildFile "a/build.gradle", """
-            plugins { id 'logic.plugin'; id 'java-library' }
-            dependencies { implementation 'org.test:logic' }
-        """
-
-        when:
-        runIncremental(":a:compileJava")
-        file("a/build.gradle") << "\n// a comment\n"
-        runIncremental(":a:compileJava")
-
-        then:
-        // The walk order inside the included build is not fixed
-        result.output =~ /Incremental configuration: not possible because task ':logic:\w+' of another project would be scheduled/
-        assertSameTasksAsRecreated(":a:compileJava")
     }
 
     def "falls back when the classes a parent project exports to its children change"() {
@@ -2654,6 +2767,10 @@ class IsolatedProjectsIncrementalConfigurationIntegrationTest extends AbstractIs
 
     private void notPossible(String reason) {
         outputContains("Incremental configuration: not possible because $reason")
+    }
+
+    private List<String> taskOutcomes() {
+        result.output.readLines().findAll { it.startsWith("> Task :") }.sort()
     }
 
     private List<String> executedTasks() {

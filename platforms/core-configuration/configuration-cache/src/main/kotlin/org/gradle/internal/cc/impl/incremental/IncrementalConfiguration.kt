@@ -31,6 +31,7 @@ import org.gradle.configuration.ProjectConfigurationDeferral
 import org.gradle.execution.plan.ActionNode
 import org.gradle.execution.plan.LocalTaskNode
 import org.gradle.execution.plan.Node
+import org.gradle.execution.plan.TaskInAnotherBuild
 import org.gradle.execution.plan.TaskNode
 import org.gradle.initialization.ProjectsEvaluatedNotifier
 import org.gradle.internal.Factory
@@ -306,7 +307,7 @@ class IncrementalConfiguration(
         }
         val walkStart = System.nanoTime()
         val workCheck = rootBuild.projects.withMutableStateOfAllProjects(Factory {
-            WorkWalk.check(invalidProjects, requestedTasksOfProjects + requiredTasks)
+            WorkWalk.check(invalidProjects, requestedTasksOfProjects + requiredTasks, buildStateRegistry)
         })
         timings.add("of which walk", walkStart)
         // Resolving the dependencies of the walked work configures a project whose metadata cannot be restored
@@ -575,12 +576,16 @@ class IncrementalConfiguration(
             }
             val successors = node.allSuccessors + ((node as? TaskNode)?.lifecycleSuccessors ?: emptySet())
             for (successor in successors) {
-                check(isPlaceholder(successor) || successor.owningProject?.identityPath in editedProjects) {
+                check(isPlaceholder(successor) || isExecutedInAnotherBuild(successor) || successor.owningProject?.identityPath in editedProjects) {
                     "Incremental configuration scheduled '$node', which depends on '$successor' outside the edited projects. Disable incremental configuration to work around this."
                 }
             }
         }
     }
+
+    private
+    fun isExecutedInAnotherBuild(node: Node): Boolean =
+        node is TaskInAnotherBuild && node.isExecuted && node.isSuccessful
 
     private
     fun isPlaceholder(node: Node): Boolean =

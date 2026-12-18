@@ -22,10 +22,12 @@ import org.gradle.api.internal.TaskInternal
 import org.gradle.api.internal.TaskInternalUtil
 import org.gradle.api.internal.artifacts.transform.DefaultTransformNodeDependency
 import org.gradle.api.internal.artifacts.transform.TransformStepNode
+import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.internal.tasks.AbstractTaskDependencyResolveContext
 import org.gradle.api.internal.tasks.TaskDependencyContainer
 import org.gradle.api.internal.tasks.TaskDependencyResolveException
 import org.gradle.api.internal.tasks.WorkNodeAction
+import org.gradle.internal.build.BuildStateRegistry
 import org.gradle.util.Path
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -54,7 +56,7 @@ object WorkWalk {
      * Walks the work that scheduling would reach, to find work outside the edited projects before anything is scheduled.
      * Work of projects that are not configured is reached as placeholders.
      */
-    fun check(editedProjects: Set<Path>, roots: List<Task>): WorkCheck {
+    fun check(editedProjects: Set<Path>, roots: List<Task>, builds: BuildStateRegistry): WorkCheck {
         val tasks = LinkedHashSet<String>()
         val placeholders = LinkedHashSet<String>()
         val seen = Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
@@ -75,7 +77,7 @@ object WorkWalk {
             }
             currentTask = work as? Task ?: dependent
             val outcome = try {
-                visit(work, editedProjects, context, queue, tasks, placeholders)
+                visit(work, editedProjects, builds, context, queue, tasks, placeholders)
             } catch (e: Exception) {
                 throw currentTask?.let { TaskDependencyResolveException("Could not determine the dependencies of $it.", e) } ?: e
             }
@@ -89,6 +91,7 @@ object WorkWalk {
     fun visit(
         work: Any,
         editedProjects: Set<Path>,
+        builds: BuildStateRegistry,
         context: AbstractTaskDependencyResolveContext,
         queue: ArrayDeque<Pair<Any, Task?>>,
         tasks: MutableSet<String>,
@@ -97,6 +100,14 @@ object WorkWalk {
         val dependent = context.task
         when (work) {
             is TaskInternal -> {
+                val buildPath = work.taskIdentity.projectIdentity.buildPath
+                if (buildPath != Path.ROOT) {
+                    if (isExecutedSuccessfully(work, buildPath, builds)) {
+                        // Scheduling leaves it out of the plan, see `TaskInAnotherBuild.getInitialState`
+                        return null
+                    }
+                    return WorkCheck.NotPossible("task '${work.identityPath}' of build '$buildPath' would be scheduled")
+                }
                 if (work.identityPath.parent !in editedProjects) {
                     return WorkCheck.NotPossible("task '${work.identityPath}' of another project would be scheduled")
                 }
@@ -131,10 +142,23 @@ object WorkWalk {
                 }
             }
 
-            is WorkNodeAction -> work.visitDependencies(context)
+            is WorkNodeAction -> {
+                // Scheduling it would add a node that a partial update cannot store, such as resolving a classes directory of an included build
+                val owner = (work.owningProject as ProjectInternal?)?.identityPath
+                if (owner != null && owner !in editedProjects) {
+                    return WorkCheck.NotPossible("the work '$work' of project '$owner' would be scheduled")
+                }
+                work.visitDependencies(context)
+            }
             else -> return WorkCheck.NotPossible("the work that '$work' stands for is not known")
         }
         return null
+    }
+
+    private
+    fun isExecutedSuccessfully(task: TaskInternal, buildPath: Path, builds: BuildStateRegistry): Boolean {
+        val node = builds.getBuild(buildPath).workGraph.locateTaskNode(task)
+        return node.isExecuted && node.isSuccessful
     }
 
     /**
