@@ -91,6 +91,20 @@ class GroovyPropertyAssignmentIntegrationTest extends AbstractProviderOperatorIn
         "List<Enum> = List<String>" | "ListProperty<MyEnum>" | '["yes", "NO"]' | "[YES, NO]"    | ["yes", "NO"]
     }
 
+    def "lazy enum property with a typed setter is assigned from a String without deprecation"() {
+        def inputDeclaration = """
+            abstract Property<MyEnum> getInput()
+
+            void setInput(MyEnum value) {
+                input.set(value)
+            }
+        """
+        groovyBuildFile(inputDeclaration, '"yes"', "=")
+
+        expect:
+        runAndAssert("myTask", "YES")
+    }
+
     def "eager collection properties assignment for #description"() {
         def initValue = inputType.contains("Map<") ? "[:]" : "[]"
         def inputDeclaration = "$inputType input = $initValue"

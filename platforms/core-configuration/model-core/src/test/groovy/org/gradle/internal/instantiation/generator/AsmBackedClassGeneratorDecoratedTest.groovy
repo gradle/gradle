@@ -32,6 +32,7 @@ import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler
 import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.state.ModelObject
+import org.gradle.test.fixtures.ExpectDeprecation
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.ConfigureUtil
 import org.junit.Rule
@@ -640,6 +641,64 @@ class AsmBackedClassGeneratorDecoratedTest extends AbstractClassGeneratorSpec {
         "there is no setter"      | LazyPropertyWithoutSetterBean       | "value"
     }
 
+    def "generated Object setter converts #value to the enum of the typed setter without deprecation"() {
+        given:
+        def bean = create(LazyEnumPropertyWithSetterBean)
+
+        when:
+        invokeObjectSetter(bean, value)
+
+        then:
+        bean.typedSetterValues == [TestEnum.DEF]
+        bean.prop.get() == TestEnum.DEF
+
+        when:
+        bean.prop = value
+
+        then:
+        bean.typedSetterValues == [TestEnum.DEF, TestEnum.DEF]
+
+        where:
+        value << ["DEF", "def", "${'d'}ef", new StringBuilder("dEf")]
+    }
+
+    def "generated Object setter reports an unknown enum name"() {
+        given:
+        def bean = create(LazyEnumPropertyWithSetterBean)
+
+        when:
+        invokeObjectSetter(bean, "xyz")
+
+        then:
+        def e = thrown(IllegalArgumentException)
+        e.message.startsWith("Cannot convert string value 'xyz' to an enum value of type '${TestEnum.name}'")
+        bean.typedSetterValues.empty
+    }
+
+    def "generated Object setter passes a non-CharSequence value to the enum property"() {
+        given:
+        def bean = create(LazyEnumPropertyWithSetterBean)
+
+        when:
+        invokeObjectSetter(bean, TestUtil.providerFactory().provider { TestEnum.ABC })
+
+        then:
+        bean.typedSetterValues.empty
+        bean.prop.get() == TestEnum.ABC
+    }
+
+    @ExpectDeprecation("Assigning String value 'abc' to property of enum type")
+    def "generated Object setter of an enum property without a typed setter still converts with deprecation"() {
+        given:
+        def bean = create(LazyEnumPropertyWithoutSetterBean)
+
+        when:
+        invokeObjectSetter(bean, "abc")
+
+        then:
+        bean.prop.get() == TestEnum.ABC
+    }
+
     private static void invokeObjectSetter(Object bean, Object value) {
         try {
             bean.getClass().getMethod("setProp", Object).invoke(bean, [value] as Object[])
@@ -1069,4 +1128,19 @@ abstract class LazyPropertyWithPrimitiveSetterBean {
 
 abstract class LazyPropertyWithoutSetterBean {
     abstract Property<String> getProp()
+}
+
+abstract class LazyEnumPropertyWithSetterBean {
+    public final List<TestEnum> typedSetterValues = []
+
+    abstract Property<TestEnum> getProp()
+
+    void setProp(TestEnum value) {
+        typedSetterValues.add(value)
+        prop.set(value)
+    }
+}
+
+abstract class LazyEnumPropertyWithoutSetterBean {
+    abstract Property<TestEnum> getProp()
 }

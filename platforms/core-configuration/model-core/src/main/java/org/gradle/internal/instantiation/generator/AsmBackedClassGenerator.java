@@ -30,6 +30,7 @@ import org.gradle.api.internal.ConventionMapping;
 import org.gradle.api.internal.DynamicObjectAware;
 import org.gradle.api.internal.GeneratedSubclass;
 import org.gradle.api.internal.IConventionAware;
+import org.gradle.api.internal.coerce.StringToEnumTransformer;
 import org.gradle.api.internal.provider.DefaultProperty;
 import org.gradle.api.internal.provider.support.LazyGroovySupport;
 import org.gradle.api.invocation.Gradle;
@@ -482,6 +483,9 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
         private static final Type ACTION_TYPE = getType(Action.class);
         private static final Type ISOLATED_ACTION_TYPE = getType(IsolatedAction.class);
         private static final Type LAZY_GROOVY_SUPPORT_TYPE = getType(LazyGroovySupport.class);
+        private static final Type CHAR_SEQUENCE_TYPE = getType(CharSequence.class);
+        private static final Type STRING_TO_ENUM_TRANSFORMER_TYPE = getType(StringToEnumTransformer.class);
+        private static final String RETURN_ENUM_FROM_CLASS_OBJECT = getMethodDescriptor(getType(Enum.class), CLASS_TYPE, OBJECT_TYPE);
         private static final Type MANAGED_TYPE = getType(Managed.class);
         private static final Type DESCRIBABLE_TYPE = getType(Describable.class);
         private static final Type DISPLAY_NAME_TYPE = getType(DisplayName.class);
@@ -946,10 +950,11 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 return;
             }
 
-            Method typedSetter = findTypedSetterForNull(property);
+            Method typedSetter = findTypedSetter(property);
 
             // GENERATE public void set<Name>(Object p) {
             //    if (p == null) { this.set<Name>((<T>) null); return; } // only when the type declares one setter set<Name>(T)
+            //    if (p instanceof CharSequence) { this.set<Name>((<T>) StringToEnumTransformer.toEnumValue(<T>.class, p)); return; } // only when <T> is an enum
             //    ((LazyGroovySupport)<getter>()).setFromAnyValue(p);
             // }
             addSetter(getSetterName(property.getName()), RETURN_VOID_FROM_OBJECT, methodVisitor -> new MethodVisitorScope(methodVisitor) {{
@@ -966,6 +971,27 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                     }
                     _RETURN();
                     visitLabel(notNull);
+
+                    Class<?> parameterType = typedSetter.getParameterTypes()[0];
+                    if (parameterType.isEnum()) {
+                        // Groovy also picks set<Name>(Object) for `x = 'name'`; the eager setter converted silently, so skip setFromAnyValue's deprecation
+                        Type enumType = getType(parameterType);
+                        Label notCharSequence = new Label();
+                        _ALOAD(1);
+                        _INSTANCEOF(CHAR_SEQUENCE_TYPE);
+                        _IFEQ(notCharSequence);
+                        _ALOAD(0);
+                        _LDC(enumType);
+                        _ALOAD(1);
+                        _INVOKESTATIC(STRING_TO_ENUM_TRANSFORMER_TYPE, "toEnumValue", RETURN_ENUM_FROM_CLASS_OBJECT);
+                        _CHECKCAST(enumType);
+                        _INVOKEVIRTUAL(generatedType, typedSetter.getName(), getMethodDescriptor(typedSetter));
+                        if (!typedSetter.getReturnType().equals(Void.TYPE)) {
+                            _POP();
+                        }
+                        _RETURN();
+                        visitLabel(notCharSequence);
+                    }
                 }
                 _ALOAD(0);
                 _INVOKEVIRTUAL(generatedType, getter.getName(), getMethodDescriptor(getType(getter.getReturnType())));
@@ -976,7 +1002,7 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
         }
 
         @Nullable
-        private Method findTypedSetterForNull(PropertyMetadata property) {
+        private Method findTypedSetter(PropertyMetadata property) {
             List<Method> candidates = property.getSetters().stream()
                 .filter(setter -> !Modifier.isAbstract(setter.getModifiers())
                     && setter.getParameterCount() == 1
