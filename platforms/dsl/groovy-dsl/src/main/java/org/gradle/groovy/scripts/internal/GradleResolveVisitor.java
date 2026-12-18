@@ -1350,7 +1350,10 @@ public class GradleResolveVisitor extends ResolveVisitor {
         return ace;
     }
 
+    // Groovy 6 deprecates AnnotationNode.isBuiltIn(), which has no replacement in Groovy 4.
+    // Suppress until the minimum bundled Groovy is 6.
     @Override
+    @SuppressWarnings("deprecation")
     public void visitAnnotations(AnnotatedNode node) {
         List<AnnotationNode> annotations = node.getAnnotations();
         if (annotations.isEmpty()) {
