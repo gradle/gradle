@@ -39,7 +39,6 @@ dependencies {
     api(libs.slf4jApi)
     api(testLibs.hamcrest)
     api(testLibs.junit)
-    api(testLibs.samplesCheck)
     api(testLibs.spock)
 
     implementation(projects.baseServicesGroovy)

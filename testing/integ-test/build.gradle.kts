@@ -26,9 +26,7 @@ dependencies {
     integTestImplementation(libs.jgit)
     integTestImplementation(libs.jsoup)
     integTestImplementation(libs.slf4jApi)
-    integTestImplementation(testLibs.samplesCheck) {
-        exclude(group = "org.codehaus.groovy", module = "groovy-all")
-    }
+    integTestImplementation(testLibs.samplesCheck)
     integTestImplementation(testFixtures(projects.core))
     integTestImplementation(testFixtures(projects.modelReflect))
     integTestImplementation(testFixtures(projects.platformNative))

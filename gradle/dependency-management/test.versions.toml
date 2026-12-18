@@ -2,7 +2,7 @@
 [versions]
 aircompressor = "2.0.3!!" # CVE-2025-67721
 ansiControl = "0.5!!"
-archunit = "1.4.2!!"
+archunit = "1.5.1!!"
 assertj = "3.27.7!!"
 awaitility = "4.4.0!!"
 bytebuddy = "1.18.17!!"
@@ -15,26 +15,25 @@ gradleProfiler = "0.26.0!!"
 guice = "7.0.0!!"
 hamcrest = "3.0!!"
 hikariCP = "7.1.0!!"
-intellijPlatform = "2.17.0!!"
+intellijPlatform = "2.20.1!!"
 joptSimple = "5.0.4!!" # needed to create profiler in Gradle profiler API
 junit5ForTests = "5.12.2!!"
 junitForTests = "4.13.2!!"
 junitPlatformForTests = "1.12.2!!"
 kotest = "6.1.11!!"
-littleproxy = "2.2.1!!"
+littleproxy = "2.12.0!!"
 lz4 = "1.15.0!!"
 mockitoCore = "5.25.0!!"
 mockitoKotlin = "6.4.0!!"
 mockwebserver = "5.5.1!!"
 mySqlConnector = "26.10.0!!"
-netty = "4.1.139.Final"
+netty = "4.2.22.Final"
 objenesis = "3.6!!"
 opentest4j = "1.3.0!!" # MultipleFailuresError appears only since 1.3.0-RC2
 playwright = "1.65.2!!"
-samples = "1.0.3!!"
-snappy = "0.5!!"
+samples = "2.0.0!!"
 socksProxy = "4.2.0!!"
-spock = "2.4-groovy-4.0!!"
+spock = "2.5-groovy-4.0!!"
 testcontainers = "1.20.4!!"
 xerces = "2.12.2!!"
 xmlunit = "2.14.0!!"
@@ -89,17 +88,14 @@ mockitoCore = { group = "org.mockito", name = "mockito-core", version.ref = "moc
 mockitoKotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", version.ref = "mockitoKotlin" }
 mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver3", version.ref = "mockwebserver" }
 mySqlConnector = { group = "com.mysql", name = "mysql-connector-j", version.ref = "mySqlConnector" }
-nettyCodecHaproxy = { group = "io.netty", name = "netty-codec-haproxy", version.ref = "netty" }
+nettyBom = { group = "io.netty", name = "netty-bom", version.ref = "netty" }
 nettyCodecHttp = { group = "io.netty", name = "netty-codec-http", version.ref = "netty" }
-nettyCommon = { group = "io.netty", name = "netty-common", version.ref = "netty" }
-nettyHandler = { group = "io.netty", name = "netty-handler", version.ref = "netty" }
 nettyTransport = { group = "io.netty", name = "netty-transport", version.ref = "netty" }
 objenesis = { group = "org.objenesis", name = "objenesis", version.ref = "objenesis" }
 opentest4j = { group = "org.opentest4j", name = "opentest4j", version.ref = "opentest4j" }
 playwright = { group = "com.microsoft.playwright", name = "playwright", version.ref = "playwright" }
 samplesCheck = { group = "org.gradle.exemplar", name = "samples-check", version.ref = "samples" }
 samplesDiscovery = { group = "org.gradle.exemplar", name = "samples-discovery", version.ref = "samples" }
-snappy = { group = "org.iq80.snappy", name = "snappy", version.ref = "snappy" }
 socksProxy = { group = "com.github.bbottema", name = "java-socks-proxy-server", version.ref = "socksProxy" }
 spock = { group = "org.spockframework", name = "spock-core", version.ref = "spock" }
 spockJUnit4 = { group = "org.spockframework", name = "spock-junit4", version.ref = "spock" }

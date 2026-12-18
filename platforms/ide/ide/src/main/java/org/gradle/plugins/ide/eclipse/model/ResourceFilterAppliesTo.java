@@ -22,14 +22,20 @@ package org.gradle.plugins.ide.eclipse.model;
  */
 public enum ResourceFilterAppliesTo {
     /**
+     * The filter applies to files only.
+     *
      * @since 3.5
      */
     FILES,
     /**
+     * The filter applies to folders only.
+     *
      * @since 3.5
      */
     FOLDERS,
     /**
+     * The filter applies to both files and folders.
+     *
      * @since 3.5
      */
     FILES_AND_FOLDERS;

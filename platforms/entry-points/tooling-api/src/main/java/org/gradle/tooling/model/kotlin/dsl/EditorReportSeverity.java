@@ -24,10 +24,14 @@ package org.gradle.tooling.model.kotlin.dsl;
  */
 public enum EditorReportSeverity {
     /**
+     * The report is a warning.
+     *
      * @since 6.0
      */
     WARNING,
     /**
+     * The report is an error.
+     *
      * @since 6.0
      */
     ERROR

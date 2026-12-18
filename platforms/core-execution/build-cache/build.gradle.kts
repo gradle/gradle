@@ -30,7 +30,6 @@ dependencies {
     jmhImplementation(testLibs.aircompressor)
     jmhImplementation(libs.commonsCompress)
     jmhImplementation(libs.commonsIo)
-    jmhImplementation(testLibs.snappy)
 
     testImplementation(testFixtures(projects.baseServices))
     testImplementation(testFixtures(projects.buildOperations))

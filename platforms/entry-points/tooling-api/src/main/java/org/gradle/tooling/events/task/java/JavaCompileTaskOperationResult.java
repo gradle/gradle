@@ -76,14 +76,20 @@ public interface JavaCompileTaskOperationResult extends TaskOperationResult {
          */
         enum Type {
             /**
+             * An isolating incremental annotation processor.
+             *
              * @since 5.1
              */
             ISOLATING,
             /**
+             * An aggregating incremental annotation processor.
+             *
              * @since 5.1
              */
             AGGREGATING,
             /**
+             * A non-incremental annotation processor, or one of unknown type.
+             *
              * @since 5.1
              */
             UNKNOWN
