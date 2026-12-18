@@ -91,7 +91,7 @@ class DefaultIvyPublicationTest extends Specification {
         def publication = createPublication()
 
         then:
-        publication.descriptor.status == "integration"
+        publication.descriptor.status.get() == "integration"
     }
 
     def "empty publishableFiles and artifacts when no component is added"() {

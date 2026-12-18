@@ -79,7 +79,7 @@ class IvyPublishPluginTest extends Specification {
             module.get() == project.name
             organisation.get() == "foo"
             revision.get() == "1.0"
-            descriptor.status == "integration"
+            descriptor.status.get() == "integration"
         }
 
         when:
