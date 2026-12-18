@@ -96,6 +96,16 @@ class KotlinMultiplatformPluginSmokeTest extends AbstractKotlinPluginSmokeTest {
                 kotlinVersionNumber.baseVersion > KotlinGradlePluginVersions.KOTLIN_2_1_20 && kotlinVersionNumber.baseVersion < KotlinGradlePluginVersions.KOTLIN_2_3_21,
                 "The archives configuration has been deprecated for artifact declaration. This will fail with an error in Gradle 10. Add artifacts as direct task dependencies of the 'assemble' task instead of declaring them in the archives configuration. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#sec:archives-configuration",
             )
+            .expectDeprecationWarningIf(
+                kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_1_0,
+                setupTaskDestinationDeprecation('org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsSetupTask', kotlinVersionNumber),
+                "https://youtrack.jetbrains.com/issue/KT-92209"
+            )
+            .expectDeprecationWarningIf(
+                kotlinVersionNumber.baseVersion >= KotlinGradlePluginVersions.KOTLIN_2_4_0,
+                setupTaskDestinationDeprecation('org.jetbrains.kotlin.gradle.targets.js.yarn.YarnSetupTask', kotlinVersionNumber),
+                "https://youtrack.jetbrains.com/issue/KT-92209"
+            )
             .build()
 
         then:
