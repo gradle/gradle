@@ -1831,4 +1831,26 @@ The value of this property is derived from: <source>""")
         property.get().size() == 100000
         property.getProducer().visitDependencies(context)
     }
+
+    def "left shift keeps the convention"() {
+        given:
+        property.convention(["a": "1"])
+
+        when:
+        property << ["b": "2"]
+
+        then:
+        assertValueIs(["a": "1", "b": "2"])
+    }
+
+    def "can chain left shift"() {
+        when:
+        property << one << two
+
+        then:
+        assertValueIs(["foo": "42", "bar": "42"])
+
+        where:
+        [one, two] << [[["foo": "42"], Providers.of(["foo": "42"])], [["bar": "42"], Providers.of(["bar": "42"])]].combinations()
+    }
 }

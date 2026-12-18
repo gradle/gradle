@@ -249,7 +249,15 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
     }
 
     @Override
-    public void setFromAnyValue(Object object) {
+    public void setFromAnyValue(@Nullable Object object) {
+        if (object instanceof CollectionPropertyCompoundAssignmentResult<?>) {
+            CollectionPropertyCompoundAssignmentResult<?> compoundAssignmentResult = (CollectionPropertyCompoundAssignmentResult<?>) object;
+            if (compoundAssignmentResult.isOwnedBy(this)) {
+                compoundAssignmentResult.assignToOwner();
+                return;
+            }
+        }
+
         if (object instanceof Provider) {
             set(Cast.<Provider<C>>uncheckedCast(object));
         } else if (object == null || object instanceof Iterable) {
@@ -624,5 +632,12 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
         } else {
             set((Iterable<? extends T>) null);
         }
+    }
+
+    /**
+     * Returns a stand-in that defines {@code +} operations for Groovy's {@code +=} expression.
+     */
+    public CollectionPropertyCompoundAssignmentStandIn<T> forCompoundAssignment() {
+        return new CollectionPropertyCompoundAssignmentStandIn<>(this);
     }
 }

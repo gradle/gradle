@@ -1642,4 +1642,26 @@ The value of this property is derived from: <source>""")
         "fixed provider"          | { p, v -> p.add(Providers.of(v)) }
         "changing provider"       | { p, v -> p.add(Providers.changing { v }) }
     }
+
+    def "left shift keeps the convention"() {
+        given:
+        property.convention(["a"])
+
+        when:
+        property << "b"
+
+        then:
+        assertValueIs toMutable(["a", "b"])
+    }
+
+    def "can chain left shift"() {
+        when:
+        property << one << two
+
+        then:
+        assertValueIs toMutable(["foo", "bar"])
+
+        where:
+        [one, two] << [["foo", Providers.of("foo")], ["bar", Providers.of("bar")]].combinations()
+    }
 }

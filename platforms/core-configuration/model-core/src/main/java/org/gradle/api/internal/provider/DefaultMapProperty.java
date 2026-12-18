@@ -147,6 +147,13 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
     @Override
     @SuppressWarnings("unchecked")
     public void setFromAnyValue(@Nullable Object object) {
+        if (object instanceof CollectionPropertyCompoundAssignmentResult<?>) {
+            CollectionPropertyCompoundAssignmentResult<?> compoundAssignmentResult = (CollectionPropertyCompoundAssignmentResult<?>) object;
+            if (compoundAssignmentResult.isOwnedBy(this)) {
+                compoundAssignmentResult.assignToOwner();
+                return;
+            }
+        }
         if (object == null || object instanceof Map<?, ?>) {
             set((Map) object);
         } else if (object instanceof Provider<?>) {
@@ -702,5 +709,12 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
         public String toString() {
             return entries.toString();
         }
+    }
+
+    /**
+     * Returns a stand-in that defines {@code +} operations for Groovy's {@code +=} expression.
+     */
+    public MapPropertyCompoundAssignmentStandIn<K, V> forCompoundAssignment() {
+        return new MapPropertyCompoundAssignmentStandIn<>(this);
     }
 }

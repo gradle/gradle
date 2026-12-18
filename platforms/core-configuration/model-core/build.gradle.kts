@@ -8,6 +8,7 @@ description = "Implementation of configuration model types and annotation metada
 
 dependencies {
     api(projects.baseServices)
+    api(projects.baseServicesGroovy)
     api(projects.coreApi)
     api(projects.credentialsApi)
     api(projects.files)
@@ -29,7 +30,6 @@ dependencies {
     api(libs.groovy)
     api(libs.guava)
 
-    implementation(projects.baseServicesGroovy)
     implementation(projects.baseAsm)
     implementation(projects.classloaders)
     implementation(projects.logging)
