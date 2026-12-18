@@ -92,9 +92,9 @@ abstract class MavenPluginPublishPlugin implements Plugin<Project> {
         publication.setArtifactId(pluginId + PLUGIN_MARKER_SUFFIX);
         publication.setGroupId(pluginId);
 
-        Provider<String> groupProvider = getProviderFactory().provider(coordinates::getGroupId);
-        Provider<String> artifactIdProvider = getProviderFactory().provider(coordinates::getArtifactId);
-        Provider<String> versionProvider = getProviderFactory().provider(coordinates::getVersion);
+        Provider<String> groupProvider = getProviderFactory().provider(() -> coordinates.getGroupId().get());
+        Provider<String> artifactIdProvider = getProviderFactory().provider(() -> coordinates.getArtifactId().get());
+        Provider<String> versionProvider = getProviderFactory().provider(() -> coordinates.getVersion().get());
         publication.getPom().withXml(new Action<XmlProvider>() {
             @Override
             public void execute(XmlProvider xmlProvider) {

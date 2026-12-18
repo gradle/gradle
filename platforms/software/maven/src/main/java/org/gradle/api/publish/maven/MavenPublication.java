@@ -18,11 +18,12 @@ package org.gradle.api.publish.maven;
 
 import org.gradle.api.Action;
 import org.gradle.api.component.SoftwareComponent;
+import org.gradle.api.provider.Property;
 import org.gradle.api.publish.Publication;
 import org.gradle.api.publish.VersionMappingStrategy;
 import org.gradle.api.tasks.Nested;
 import org.gradle.internal.HasInternalProtocol;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 /**
  * A {@code MavenPublication} is the representation/configuration of how Gradle should publish something in Maven format.
@@ -280,8 +281,8 @@ public interface MavenPublication extends Publication {
      * Returns the groupId for this publication.
      * @since 1.7
      */
-    @ToBeReplacedByLazyProperty
-    String getGroupId();
+    @ReplacesEagerProperty
+    Property<String> getGroupId();
 
     /**
      * Sets the groupId for this publication.
@@ -293,8 +294,8 @@ public interface MavenPublication extends Publication {
      * Returns the artifactId for this publication.
      * @since 1.7
      */
-    @ToBeReplacedByLazyProperty
-    String getArtifactId();
+    @ReplacesEagerProperty
+    Property<String> getArtifactId();
 
     /**
      * Sets the artifactId for this publication.
@@ -306,8 +307,8 @@ public interface MavenPublication extends Publication {
      * Returns the version for this publication.
      * @since 1.7
      */
-    @ToBeReplacedByLazyProperty
-    String getVersion();
+    @ReplacesEagerProperty
+    Property<String> getVersion();
 
     /**
      * Sets the version for this publication.

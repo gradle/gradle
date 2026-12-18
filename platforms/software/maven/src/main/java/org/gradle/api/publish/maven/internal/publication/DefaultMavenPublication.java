@@ -310,8 +310,8 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
     }
 
     @Override
-    public String getGroupId() {
-        return pom.getCoordinates().getGroupId().get();
+    public Property<String> getGroupId() {
+        return pom.getCoordinates().getGroupId();
     }
 
     @Override
@@ -320,8 +320,8 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
     }
 
     @Override
-    public String getArtifactId() {
-        return pom.getCoordinates().getArtifactId().get();
+    public Property<String> getArtifactId() {
+        return pom.getCoordinates().getArtifactId();
     }
 
     @Override
@@ -330,8 +330,8 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
     }
 
     @Override
-    public String getVersion() {
-        return pom.getCoordinates().getVersion().get();
+    public Property<String> getVersion() {
+        return pom.getCoordinates().getVersion();
     }
 
     @Override
@@ -505,7 +505,7 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
 
     @Override
     public ModuleVersionIdentifier getCoordinates() {
-        return DefaultModuleVersionIdentifier.newId(getGroupId(), getArtifactId(), getVersion());
+        return DefaultModuleVersionIdentifier.newId(getGroupId().get(), getArtifactId().get(), getVersion().get());
     }
 
     @Nullable
