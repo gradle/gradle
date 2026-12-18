@@ -17,9 +17,11 @@
 package org.gradle.caching.http;
 
 import org.gradle.api.Action;
+import org.gradle.api.Incubating;
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Nested;
 import org.gradle.caching.configuration.AbstractBuildCache;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
@@ -36,7 +38,7 @@ import java.net.URL;
  * A successful {@literal PUT} request must return any 2xx response.
  * <p>
  * {@literal PUT} requests may also return a {@literal 413 Payload Too Large} response to indicate that the payload is larger than can be accepted.
- * This is useful when {@link #isUseExpectContinue()} is enabled.
+ * This is useful when {@link #getUseExpectContinue()} is enabled.
  * <p>
  * Redirecting responses may be issued with {@literal 301}, {@literal 302}, {@literal 303}, {@literal 307} or {@literal 308} responses.
  * Redirecting responses to {@literal PUT} requests must use {@literal 307} or {@literal 308} to have the {@literal PUT} replayed.
@@ -54,29 +56,26 @@ import java.net.URL;
  */
 public abstract class HttpBuildCache extends AbstractBuildCache {
     private final HttpBuildCacheCredentials credentials;
-    private URI url;
-    private boolean allowUntrustedServer;
-    private boolean allowInsecureProtocol;
-    private boolean useExpectContinue;
 
     /**
      * Creates a new {@code HttpBuildCache}.
      *
      * @since 3.5
      */
+    @SuppressWarnings("this-escape")
     public HttpBuildCache() {
         this.credentials = new HttpBuildCacheCredentials();
+        getAllowUntrustedServer().convention(false);
+        getAllowInsecureProtocol().convention(false);
+        getUseExpectContinue().convention(false);
     }
 
     /**
      * Returns the URI to the cache.
      * @since 3.5
      */
-    @Nullable
-    @ToBeReplacedByLazyProperty
-    public URI getUrl() {
-        return url;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<URI> getUrl();
 
     /**
      * Sets the URL of the cache. The URL must end in a '/'.
@@ -99,7 +98,7 @@ public abstract class HttpBuildCache extends AbstractBuildCache {
      * @since 3.5
      */
     public void setUrl(@Nullable URI url) {
-        this.url = url;
+        getUrl().set(url);
     }
 
     /**
@@ -134,19 +133,27 @@ public abstract class HttpBuildCache extends AbstractBuildCache {
      *
      * @since 4.2
      */
-    @ToBeReplacedByLazyProperty
-    public boolean isAllowUntrustedServer() {
-        return allowUntrustedServer;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getAllowUntrustedServer();
+
+    /**
+     * Same as {@link #getAllowUntrustedServer()}. Kept so that Kotlin {@code isAllowUntrustedServer = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    public Property<Boolean> getIsAllowUntrustedServer() {
+        return getAllowUntrustedServer();
     }
 
     /**
      * Specifies whether it is acceptable to communicate with an HTTP build cache backend with an untrusted SSL certificate.
      *
-     * @see #isAllowUntrustedServer()
+     * @see #getAllowUntrustedServer()
      * @since 4.2
      */
     public void setAllowUntrustedServer(boolean allowUntrustedServer) {
-        this.allowUntrustedServer = allowUntrustedServer;
+        getAllowUntrustedServer().set(allowUntrustedServer);
     }
 
     /**
@@ -166,19 +173,27 @@ public abstract class HttpBuildCache extends AbstractBuildCache {
      *
      * @since 6.0
      */
-    @ToBeReplacedByLazyProperty
-    public boolean isAllowInsecureProtocol() {
-        return allowInsecureProtocol;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getAllowInsecureProtocol();
+
+    /**
+     * Same as {@link #getAllowInsecureProtocol()}. Kept so that Kotlin {@code isAllowInsecureProtocol = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    public Property<Boolean> getIsAllowInsecureProtocol() {
+        return getAllowInsecureProtocol();
     }
 
     /**
      * Specifies whether it is acceptable to communicate with a build cache over an insecure HTTP connection.
      *
-     * @see #isAllowInsecureProtocol()
+     * @see #getAllowInsecureProtocol()
      * @since 6.0
      */
     public void setAllowInsecureProtocol(boolean allowInsecureProtocol) {
-        this.allowInsecureProtocol = allowInsecureProtocol;
+        getAllowInsecureProtocol().set(allowInsecureProtocol);
     }
 
     /**
@@ -187,7 +202,7 @@ public abstract class HttpBuildCache extends AbstractBuildCache {
      * @since 7.2
      */
     public void setUseExpectContinue(boolean useExpectContinue) {
-        this.useExpectContinue = useExpectContinue;
+        getUseExpectContinue().set(useExpectContinue);
     }
 
     /**
@@ -206,8 +221,16 @@ public abstract class HttpBuildCache extends AbstractBuildCache {
      * @see #setUseExpectContinue(boolean)
      * @since 7.2
      */
-    @ToBeReplacedByLazyProperty
-    public boolean isUseExpectContinue() {
-        return useExpectContinue;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getUseExpectContinue();
+
+    /**
+     * Same as {@link #getUseExpectContinue()}. Kept so that Kotlin {@code isUseExpectContinue = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    public Property<Boolean> getIsUseExpectContinue() {
+        return getUseExpectContinue();
     }
 }
