@@ -385,7 +385,6 @@
          <trusted-key id="A7892505CF1A58076453E52D7999BEFBA1039E8B" group="net.bytebuddy"/>
          <trusted-key id="A7D8BE3D575D6C5040E889331B6E3BDDD4415872" group="net.openhft" name="zero-allocation-hashing"/>
          <trusted-key id="AA417737BD805456DB3CBDDE6601E5C08DCCBB96" group="info.picocli"/>
-         <trusted-key id="AA972E7C1C029DD2C26D5733C5A45F8BA3C75B32" group="io.undertow" name="undertow-core"/>
          <trusted-key id="AC0DEC49536DBA0E75C27D56E3BA60ACAC1A05AE" group="com.mysql" name="mysql-connector-j"/>
          <trusted-key id="AC6A8BC1BA5426F13D93060E806E7D417A281864" group="com.google.guava" name="guava-jdk5"/>
          <trusted-key id="ACF39CCDED38E2C6F0898BF28F7F6C0451967B84" group="org.scala-lang"/>
@@ -517,6 +516,7 @@
             <trusting group="org.jruby"/>
          </trusted-key>
          <trusted-key id="F046369B06B761AC86D9849F71B329993BFFCFDD" group="org.openjdk.jmc"/>
+         <trusted-key id="F16012A3F011B92BEBE5CA06D862781F02E5F82D" group="io.undertow" name="undertow-core"/>
          <trusted-key id="F254B35617DC255D9344BCFA873A8E86B4372146">
             <trusting group="org.apache.maven" name="maven-model"/>
             <trusting group="org.codehaus.mojo" name="animal-sniffer-annotations"/>
@@ -979,9 +979,9 @@
             <sha256 value="cee1ad9674ff4615f492a314a986c77b7c223ae03255c77aacc60c6cea62d59c" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
-      <component group="org.jetbrains.intellij.platform" name="intellij-platform-gradle-plugin" version="2.17.0">
-         <artifact name="intellij-platform-gradle-plugin-2.17.0.jar">
-            <sha256 value="6a2f7b1891d9b9f6973c6ba0b2978b816e600818cec29016c51e2a4eb9297e79" origin="Verified" reason="Artifact is not signed"/>
+      <component group="org.jetbrains.intellij.platform" name="intellij-platform-gradle-plugin" version="2.20.1">
+         <artifact name="intellij-platform-gradle-plugin-2.20.1.jar">
+            <sha256 value="7e69a2e6e883809964bb3ede0545d36aadc3a063789516afdee7ccb02dabd3ed" origin="Verified" reason="Artifact is not signed"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-stdlib" version="2.0.0">
