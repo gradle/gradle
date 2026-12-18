@@ -865,6 +865,15 @@
             ]
         },
         {
+            "type": "org.gradle.external.javadoc.CoreJavadocOptions",
+            "member": "Class org.gradle.external.javadoc.CoreJavadocOptions",
+            "acceptation": "The getters of MinimalJavadocOptions are upgraded to lazy properties, with aliases for the boolean ones",
+            "changes": [
+                "Abstract method has been added in implemented interface",
+                "Default method has been added in implemented interface"
+            ]
+        },
+        {
             "type": "org.gradle.jvm.application.tasks.CreateStartScripts",
             "member": "Method org.gradle.jvm.application.tasks.CreateStartScripts.getExitEnvironmentVar()",
             "acceptation": "Removed deprecated method (deprecated in 9.5, removed in 10.0)",

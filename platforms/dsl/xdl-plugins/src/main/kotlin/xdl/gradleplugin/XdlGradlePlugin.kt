@@ -108,7 +108,7 @@ class XdlGradlePlugin : Plugin<Project> {
         // `javadoc` reads the generated Java with the rest of `main`. Gradle's compile task reports an unmappable
         // character and succeeds, but the javadoc tool exits, and `failOnError` fails the build.
         target.tasks.named(JavaPlugin.JAVADOC_TASK_NAME, Javadoc::class.java) { javadoc ->
-            if (javadoc.options.encoding == null) javadoc.options.encoding = GENERATED_CHARSET.name()
+            if (!javadoc.options.encoding.isPresent) javadoc.options.encoding.set(GENERATED_CHARSET.name())
         }
     }
 

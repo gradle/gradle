@@ -47,6 +47,7 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.javadoc.internal.JavadocExecutableUtils;
 import org.gradle.api.tasks.javadoc.internal.JavadocSpec;
 import org.gradle.api.tasks.javadoc.internal.JavadocToolAdapter;
+import org.gradle.api.tasks.javadoc.internal.StandardJavadocDocletOptionsCopy;
 import org.gradle.external.javadoc.MinimalJavadocOptions;
 import org.gradle.external.javadoc.StandardJavadocDocletOptions;
 import org.gradle.internal.UncheckedException;
@@ -121,7 +122,7 @@ public abstract class Javadoc extends SourceTask {
     @Nullable
     private String maxMemory;
 
-    private final StandardJavadocDocletOptions options = new StandardJavadocDocletOptions();
+    private final StandardJavadocDocletOptions options = getObjectFactory().newInstance(StandardJavadocDocletOptions.class);
 
     private FileCollection classpath = getObjectFactory().fileCollection();
     private final ModularitySpec modularity;
@@ -162,9 +163,9 @@ public abstract class Javadoc extends SourceTask {
             throw UncheckedException.throwAsUncheckedException(ex);
         }
 
-        StandardJavadocDocletOptions options = new StandardJavadocDocletOptions((StandardJavadocDocletOptions) getOptions());
+        StandardJavadocDocletOptions options = getObjectFactory().newInstance(StandardJavadocDocletOptionsCopy.class, getOptions());
 
-        if (options.getDestinationDirectory() == null) {
+        if (!options.getDestinationDirectory().isPresent()) {
             options.destinationDirectory(destinationDir);
         }
 
@@ -172,12 +173,12 @@ public abstract class Javadoc extends SourceTask {
         JavaModuleDetector javaModuleDetector = getJavaModuleDetector();
         options.classpath(new ArrayList<>(javaModuleDetector.inferClasspath(isModule, getClasspath()).getFiles()));
         options.modulePath(new ArrayList<>(javaModuleDetector.inferModulePath(isModule, getClasspath()).getFiles()));
-        if (options.getBootClasspath() != null && !options.getBootClasspath().isEmpty()) {
+        if (!options.getBootClasspath().isEmpty()) {
             // Added so JavaDoc has the same behavior as JavaCompile regarding the bootClasspath
             getProjectLayout().files(options.getBootClasspath()).getAsPath();
         }
 
-        if (!isTrue(options.getWindowTitle()) && isTrue(getTitle())) {
+        if (!isTrue(options.getWindowTitle().getOrNull()) && isTrue(getTitle())) {
             options.windowTitle(getTitle());
         }
         if (!isTrue(options.getDocTitle()) && isTrue(getTitle())) {
@@ -185,7 +186,7 @@ public abstract class Javadoc extends SourceTask {
         }
 
         String maxMemory = getMaxMemory();
-        if (maxMemory != null && options.getJFlags().stream().noneMatch(flag -> flag.startsWith("-Xmx"))) {
+        if (maxMemory != null && options.getJFlags().get().stream().noneMatch(flag -> flag.startsWith("-Xmx"))) {
             options.jFlags("-Xmx" + maxMemory);
         }
 
@@ -285,7 +286,7 @@ public abstract class Javadoc extends SourceTask {
     protected File getOutputDirectory() {
         File destinationDir = getDestinationDirectory().getAsFile().getOrNull();
         if (destinationDir == null) {
-            destinationDir = options.getDestinationDirectory();
+            destinationDir = options.getDestinationDirectory().getAsFile().getOrNull();
         }
         return destinationDir;
     }

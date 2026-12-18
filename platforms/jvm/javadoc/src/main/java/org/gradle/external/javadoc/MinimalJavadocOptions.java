@@ -16,6 +16,12 @@
 
 package org.gradle.external.javadoc;
 
+import org.gradle.api.Incubating;
+import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.Classpath;
 import org.gradle.api.tasks.Console;
 import org.gradle.api.tasks.IgnoreEmptyDirectories;
@@ -25,7 +31,7 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.process.ExecSpec;
 import org.jspecify.annotations.Nullable;
 
@@ -43,9 +49,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    String getOverview();
+    @ReplacesEagerProperty
+    @Optional @Input
+    Property<String> getOverview();
 
     /**
      * Sets the overview.
@@ -66,9 +72,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    JavadocMemberLevel getMemberLevel();
+    @ReplacesEagerProperty
+    @Optional @Input
+    Property<JavadocMemberLevel> getMemberLevel();
 
     /**
      * Sets the member level.
@@ -117,9 +123,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    String getDoclet();
+    @ReplacesEagerProperty
+    @Optional @Input
+    Property<String> getDoclet();
 
     /**
      * Sets the doclet.
@@ -141,8 +147,8 @@ public interface MinimalJavadocOptions {
      * @since 0.9
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    List<File> getDocletpath();
+    @ReplacesEagerProperty(adapter = MinimalJavadocOptionsAdapters.DocletpathAdapter.class)
+    ConfigurableFileCollection getDocletpath();
 
     /**
      * Sets the docletpath.
@@ -163,9 +169,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.7
      */
-    @Nullable @Optional @Input
-    @ToBeReplacedByLazyProperty
-    String getSource();
+    @Optional @Input
+    @ReplacesEagerProperty
+    Property<String> getSource();
 
     /**
      * Sets the source.
@@ -187,8 +193,8 @@ public interface MinimalJavadocOptions {
      * @since 0.7
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    List<File> getClasspath();
+    @ReplacesEagerProperty(adapter = MinimalJavadocOptionsAdapters.ClasspathAdapter.class)
+    ConfigurableFileCollection getClasspath();
 
     /**
      * Sets the classpath.
@@ -203,8 +209,8 @@ public interface MinimalJavadocOptions {
      * @since 6.4
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    List<File> getModulePath();
+    @ReplacesEagerProperty(adapter = MinimalJavadocOptionsAdapters.ModulePathAdapter.class)
+    ConfigurableFileCollection getModulePath();
 
     /**
      * The --module-path.
@@ -240,8 +246,8 @@ public interface MinimalJavadocOptions {
      * @since 0.7
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    List<File> getBootClasspath();
+    @ReplacesEagerProperty(adapter = MinimalJavadocOptionsAdapters.BootClasspathAdapter.class)
+    ConfigurableFileCollection getBootClasspath();
 
     /**
      * Sets the boot classpath.
@@ -262,9 +268,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @IgnoreEmptyDirectories @PathSensitive(PathSensitivity.RELATIVE) @InputFiles
-    List<File> getExtDirs();
+    @ReplacesEagerProperty(adapter = MinimalJavadocOptionsAdapters.ExtDirsAdapter.class)
+    @Optional @IgnoreEmptyDirectories @PathSensitive(PathSensitivity.RELATIVE) @InputFiles
+    ConfigurableFileCollection getExtDirs();
 
     /**
      * Sets the ext dirs.
@@ -286,8 +292,8 @@ public interface MinimalJavadocOptions {
      * @since 0.7
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    JavadocOutputLevel getOutputLevel();
+    @ReplacesEagerProperty
+    Property<JavadocOutputLevel> getOutputLevel();
 
     /**
      * Sets the output level.
@@ -309,8 +315,19 @@ public interface MinimalJavadocOptions {
      * @since 0.7
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    boolean isVerbose();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    Provider<Boolean> getVerbose();
+
+    /**
+     * Same as {@link #getVerbose()}. Kept so that Kotlin {@code isVerbose} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    default Provider<Boolean> getIsVerbose() {
+        return getVerbose();
+    }
 
     /**
      * Quiet.
@@ -325,8 +342,19 @@ public interface MinimalJavadocOptions {
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    boolean isBreakIterator();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    Property<Boolean> getBreakIterator();
+
+    /**
+     * Same as {@link #getBreakIterator()}. Kept so that Kotlin {@code isBreakIterator = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    default Property<Boolean> getIsBreakIterator() {
+        return getBreakIterator();
+    }
 
     /**
      * Sets the break iterator.
@@ -354,9 +382,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    String getLocale();
+    @ReplacesEagerProperty
+    @Optional @Input
+    Property<String> getLocale();
 
     /**
      * Sets the locale.
@@ -377,9 +405,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    String getEncoding();
+    @ReplacesEagerProperty
+    @Optional @Input
+    Property<String> getEncoding();
 
     /**
      * Sets the encoding.
@@ -400,9 +428,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    List<String> getJFlags();
+    @ReplacesEagerProperty
+    @Optional @Input
+    ListProperty<String> getJFlags();
 
     /**
      * Sets the j flags.
@@ -423,9 +451,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @PathSensitive(PathSensitivity.NONE) @InputFiles
-    List<File> getOptionFiles();
+    @ReplacesEagerProperty(adapter = MinimalJavadocOptionsAdapters.OptionFilesAdapter.class)
+    @Optional @PathSensitive(PathSensitivity.NONE) @InputFiles
+    ConfigurableFileCollection getOptionFiles();
 
     /**
      * Sets the option files.
@@ -447,8 +475,8 @@ public interface MinimalJavadocOptions {
      * @since 0.7
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    File getDestinationDirectory();
+    @ReplacesEagerProperty
+    DirectoryProperty getDestinationDirectory();
 
     /**
      * Sets the destination directory.
@@ -469,9 +497,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    String getWindowTitle();
+    @ReplacesEagerProperty
+    @Optional @Input
+    Property<String> getWindowTitle();
 
     /**
      * Sets the window title.
@@ -492,9 +520,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    String getHeader();
+    @ReplacesEagerProperty
+    @Optional @Input
+    Property<String> getHeader();
 
     /**
      * Sets the header.
@@ -522,10 +550,9 @@ public interface MinimalJavadocOptions {
      *
      * @since 0.7
      */
-    @Nullable
     @Internal
-    @ToBeReplacedByLazyProperty
-    List<String> getSourceNames();
+    @ReplacesEagerProperty
+    ListProperty<String> getSourceNames();
 
     /**
      * Sets the source names.

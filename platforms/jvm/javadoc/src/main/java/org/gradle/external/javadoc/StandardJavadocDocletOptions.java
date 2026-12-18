@@ -16,9 +16,10 @@
 
 package org.gradle.external.javadoc;
 
-import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import org.gradle.api.Incubating;
+import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Classpath;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFile;
@@ -30,6 +31,7 @@ import org.gradle.external.javadoc.internal.LinksOfflineJavadocOptionFileOption;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.jspecify.annotations.Nullable;
 
+import javax.inject.Inject;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,7 +48,7 @@ import static org.gradle.api.tasks.PathSensitivity.NAME_ONLY;
  * Provides the options for the standard Javadoc doclet.
  * @since 0.7
  */
-public class StandardJavadocDocletOptions extends CoreJavadocOptions implements MinimalJavadocOptions {
+public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions implements MinimalJavadocOptions {
     private static final String OPTION_D = "d";
     private static final String OPTION_USE = "use";
     private static final String OPTION_VERSION = "version";
@@ -83,13 +85,10 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
     private static final String OPTION_NOTIMESTAMP = "notimestamp";
     private static final String OPTION_NOCOMMENT = "nocomment";
 
-    private final JavadocOptionFileOption<File> destinationDirectory;
     private final JavadocOptionFileOption<Boolean> use;
     private final JavadocOptionFileOption<Boolean> version;
     private final JavadocOptionFileOption<Boolean> author;
     private final JavadocOptionFileOption<Boolean> splitIndex;
-    private final JavadocOptionFileOption<String> windowTitle;
-    private final JavadocOptionFileOption<String> header;
     private final JavadocOptionFileOption<String> docTitle;
     private final JavadocOptionFileOption<String> footer;
     private final JavadocOptionFileOption<String> bottom;
@@ -137,6 +136,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      *
      * @since 0.7
      */
+    @Inject
     public StandardJavadocDocletOptions() {
         this(new JavadocOptionFile());
     }
@@ -150,13 +150,13 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
     public StandardJavadocDocletOptions(JavadocOptionFile javadocOptionFile) {
         super(javadocOptionFile);
 
-        destinationDirectory = addFileOption(OPTION_D);
+        addFileOption(OPTION_D);
         use = addBooleanOption(OPTION_USE);
         version = addBooleanOption(OPTION_VERSION);
         author = addBooleanOption(OPTION_AUTHOR);
         splitIndex = addBooleanOption(OPTION_SPLITINDEX);
-        header = addStringOption(OPTION_HEADER);
-        windowTitle = addStringOption(OPTION_WINDOWTITLE);
+        addStringOption(OPTION_HEADER);
+        addStringOption(OPTION_WINDOWTITLE);
         docTitle = addStringOption(OPTION_DOCTITLE);
         footer = addStringOption(OPTION_FOOTER);
         bottom = addStringOption(OPTION_BOTTOM);
@@ -187,6 +187,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
         noComment = addBooleanOption(OPTION_NOCOMMENT);
 
         knownStandardOptionNames = Collections.unmodifiableSet(new HashSet<>(Sets.difference(optionFile.getOptions().keySet(), knownCoreOptionNames)));
+        optionFile.addKnownOptionNames(Arrays.asList(OPTION_D, OPTION_HEADER, OPTION_WINDOWTITLE));
     }
 
     /**
@@ -203,16 +204,17 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      *
      * @since 3.4
      */
+    @SuppressWarnings("this-escape")
     public StandardJavadocDocletOptions(StandardJavadocDocletOptions original, JavadocOptionFile optionFile) {
         super(original, optionFile);
 
-        destinationDirectory = optionFile.getOption(OPTION_D);
+        getDestinationDirectory().set(original.getDestinationDirectory().getOrNull());
         use = optionFile.getOption(OPTION_USE);
         version = optionFile.getOption(OPTION_VERSION);
         author = optionFile.getOption(OPTION_AUTHOR);
         splitIndex = optionFile.getOption(OPTION_SPLITINDEX);
-        header = optionFile.getOption(OPTION_HEADER);
-        windowTitle = optionFile.getOption(OPTION_WINDOWTITLE);
+        getHeader().set(original.getHeader().getOrNull());
+        getWindowTitle().set(original.getWindowTitle().getOrNull());
         docTitle = optionFile.getOption(OPTION_DOCTITLE);
         footer = optionFile.getOption(OPTION_FOOTER);
         bottom = optionFile.getOption(OPTION_BOTTOM);
@@ -254,32 +256,24 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
     public StandardJavadocDocletOptions(MinimalJavadocOptions original) {
         this();
 
-        setOverview(original.getOverview());
-        setMemberLevel(original.getMemberLevel());
-        setDoclet(original.getDoclet());
-        setDocletpath(copyOrNull(original.getDocletpath()));
-        setSource(original.getSource());
-        setClasspath(copyOrNull(original.getClasspath()));
-        setBootClasspath(copyOrNull(original.getBootClasspath()));
-        setExtDirs(copyOrNull(original.getExtDirs()));
-        setOutputLevel(original.getOutputLevel());
-        setBreakIterator(original.isBreakIterator());
-        setLocale(original.getLocale());
-        setEncoding(original.getEncoding());
-        setJFlags(copyOrNull(original.getJFlags()));
-        setOptionFiles(copyOrNull(original.getOptionFiles()));
-        setDestinationDirectory(original.getDestinationDirectory());
-        setWindowTitle(original.getWindowTitle());
-        setHeader(original.getHeader());
-        setSourceNames(copyOrNull(original.getSourceNames()));
-    }
-
-    private static <T> List<T> copyOrNull(List<T> items) {
-        if (items == null) {
-            return null;
-        } else {
-            return Lists.newArrayList(items);
-        }
+        getOverview().set(original.getOverview().getOrNull());
+        getMemberLevel().set(original.getMemberLevel().getOrNull());
+        getDoclet().set(original.getDoclet().getOrNull());
+        getDocletpath().setFrom(original.getDocletpath().getFiles());
+        getSource().set(original.getSource().getOrNull());
+        getClasspath().setFrom(original.getClasspath().getFiles());
+        getBootClasspath().setFrom(original.getBootClasspath().getFiles());
+        getExtDirs().setFrom(original.getExtDirs().getFiles());
+        getOutputLevel().set(original.getOutputLevel().getOrNull());
+        getBreakIterator().set(original.getBreakIterator().getOrNull());
+        getLocale().set(original.getLocale().getOrNull());
+        getEncoding().set(original.getEncoding().getOrNull());
+        getJFlags().set(original.getJFlags().getOrNull());
+        getOptionFiles().setFrom(original.getOptionFiles().getFiles());
+        getDestinationDirectory().set(original.getDestinationDirectory().getOrNull());
+        getWindowTitle().set(original.getWindowTitle().getOrNull());
+        getHeader().set(original.getHeader().getOrNull());
+        getSourceNames().set(original.getSourceNames().getOrNull());
     }
 
     /**
@@ -292,6 +286,14 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
     @Override
     public Set<String> knownOptionNames() {
         return Sets.union(knownCoreOptionNames, knownStandardOptionNames);
+    }
+
+    @Override
+    void setKnownOptionValues(JavadocOptionFile resolved) {
+        super.setKnownOptionValues(resolved);
+        setKnownOptionValue(resolved, OPTION_D, getDestinationDirectory().getAsFile().getOrNull());
+        setKnownOptionValue(resolved, OPTION_HEADER, getHeader().getOrNull());
+        setKnownOptionValue(resolved, OPTION_WINDOWTITLE, getWindowTitle().getOrNull());
     }
 
     /**
@@ -307,14 +309,11 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * javadoc -d /user/doc com.mypackage
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public File getDestinationDirectory() {
-        return destinationDirectory.getValue();
-    }
+    public abstract DirectoryProperty getDestinationDirectory();
 
     @Override
     public void setDestinationDirectory(File directory) {
-        this.destinationDirectory.setValue(directory);
+        getDestinationDirectory().fileValue(directory);
     }
 
     @Override
@@ -509,14 +508,11 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * javadoc -windowtitle "Java 2 Platform" com.mypackage
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public String getWindowTitle() {
-        return windowTitle.getValue();
-    }
+    public abstract Property<String> getWindowTitle();
 
     @Override
     public void setWindowTitle(String windowTitle) {
-        this.windowTitle.setValue(windowTitle);
+        getWindowTitle().set(windowTitle);
     }
 
     @Override
@@ -534,14 +530,11 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * javadoc -header "<b>Java 2 Platform </b><br>v1.4" com.mypackage
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public String getHeader() {
-        return header.getValue();
-    }
+    public abstract Property<String> getHeader();
 
     @Override
     public void setHeader(String header) {
-        this.header.setValue(header);
+        getHeader().set(header);
     }
 
     @Override
