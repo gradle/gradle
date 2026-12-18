@@ -95,9 +95,9 @@ abstract class IvyPluginPublishingPlugin implements Plugin<Project> {
         publication.setOrganisation(pluginId);
         publication.setModule(pluginId + PLUGIN_MARKER_SUFFIX);
 
-        Provider<String> organisation = getProviderFactory().provider(mainPublication::getOrganisation);
-        Provider<String> module = getProviderFactory().provider(mainPublication::getModule);
-        Provider<String> revision = getProviderFactory().provider(mainPublication::getRevision);
+        Provider<String> organisation = getProviderFactory().provider(() -> mainPublication.getOrganisation().get());
+        Provider<String> module = getProviderFactory().provider(() -> mainPublication.getModule().get());
+        Provider<String> revision = getProviderFactory().provider(() -> mainPublication.getRevision().get());
 
         publication.descriptor(new Action<IvyModuleDescriptorSpec>() {
             @Override

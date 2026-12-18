@@ -325,8 +325,8 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
     }
 
     @Override
-    public String getOrganisation() {
-        return descriptor.getCoordinates().getOrganisation().get();
+    public Property<String> getOrganisation() {
+        return descriptor.getCoordinates().getOrganisation();
     }
 
     @Override
@@ -335,8 +335,8 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
     }
 
     @Override
-    public String getModule() {
-        return descriptor.getCoordinates().getModule().get();
+    public Property<String> getModule() {
+        return descriptor.getCoordinates().getModule();
     }
 
     @Override
@@ -345,8 +345,8 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
     }
 
     @Override
-    public String getRevision() {
-        return descriptor.getCoordinates().getRevision().get();
+    public Property<String> getRevision() {
+        return descriptor.getCoordinates().getRevision();
     }
 
     @Override
@@ -474,7 +474,7 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
 
     @Override
     public ModuleVersionIdentifier getCoordinates() {
-        return DefaultModuleVersionIdentifier.newId(getOrganisation(), getModule(), getRevision());
+        return DefaultModuleVersionIdentifier.newId(getOrganisation().get(), getModule().get(), getRevision().get());
     }
 
     @Nullable
