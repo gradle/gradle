@@ -69,7 +69,7 @@ public abstract class ScalaPlugin implements Plugin<Project> {
 
     private static void configureScaladoc(final Project project, final JvmFeatureInternal feature) {
         project.getTasks().withType(ScalaDoc.class).configureEach(scalaDoc -> {
-            scalaDoc.getConventionMapping().map("classpath", (Callable<FileCollection>) () -> {
+            scalaDoc.getClasspath().convention((Callable<FileCollection>) () -> {
                 ConfigurableFileCollection files = project.files();
                 files.from(feature.getSourceSet().getOutput());
                 files.from(feature.getSourceSet().getCompileClasspath());
