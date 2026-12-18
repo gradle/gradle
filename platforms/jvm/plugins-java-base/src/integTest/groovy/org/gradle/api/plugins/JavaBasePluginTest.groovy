@@ -40,6 +40,7 @@ import spock.lang.Issue
 import static org.gradle.api.file.FileCollectionMatchers.sameCollection
 import static org.gradle.api.reflect.TypeOf.typeOf
 import static org.gradle.util.internal.WrapUtil.toLinkedSet
+import static org.hamcrest.MatcherAssert.assertThat
 
 class JavaBasePluginTest extends AbstractProjectBuilderSpec {
     @Rule
@@ -139,7 +140,7 @@ class JavaBasePluginTest extends AbstractProjectBuilderSpec {
         compileJava.description == "Compiles custom Java source."
         compileJava instanceof JavaCompile
         TaskDependencyMatchers.dependsOn().matches(compileJava)
-        compileJava.classpath.is(project.sourceSets.custom.compileClasspath)
+        assertThat(compileJava.classpath, sameCollection(project.layout.files(project.sourceSets.custom.compileClasspath)))
         compileJava.destinationDirectory.asFile.get() == new File(project.buildDir, 'classes/java/custom')
 
         def sources = compileJava.source
