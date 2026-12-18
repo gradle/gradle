@@ -967,6 +967,26 @@ The second line is printed when the build finishes, even with `--quiet`, and giv
 
 Gradle also writes the summary to the file given by `summary_file`.
 The paths of the files are relative to `base_path`, unless the project cache directory is outside the root directory of the build.
+
+When the build fails, the summary also has a `failures` list, with one entry for each failure.
+An entry has the same text as the "Where" and "What went wrong" sections that Gradle prints to the console:
+
+----
+{"type":"summary","gradle_version":"10.0.0","outcome":"FAILED","duration_ms":227,"base_path":"/path/to/project","summary_file":".gradle/agent/builds/abc123/build-summary.json","log_file":".gradle/agent/builds/abc123/build-output.log","failures":[{"where":"Build file '/path/to/project/build.gradle' line: 2","what":"A problem occurred evaluating root project 'example'.\n> Could not find method createTakk() for arguments [do-stuff] on root project 'example' of type org.gradle.api.Project."}]}
+----
+
+`where`::
+The location of the failure, for example a line in a build file.
+Gradle leaves it out when the failure has no location.
+`what`::
+The failure message, followed by the messages of its causes.
+`what_truncated`::
+`true` when the summary line on standard output does not have all of `what`.
+If `what` has more than 20 lines, the summary line keeps only its first 10 and last 10 lines, with a line such as `+... (133 lines not shown)+` between them.
+The summary file always has the full text and never has this field.
+
+The summary does not have stack traces. They are in the log file.
+When the build fails before it can run, for example because an init script does not exist, the entry has only a `what` with the messages of the exception and its causes.
 While the build is running, Gradle writes a single newline character to standard error every 10 seconds, so that the process does not appear to be hung.
 The exit code still reports whether the build succeeded (exit code 0) or failed (exit code 1).
 

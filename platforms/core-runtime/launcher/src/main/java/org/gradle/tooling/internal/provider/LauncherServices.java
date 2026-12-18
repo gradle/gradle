@@ -69,6 +69,7 @@ import org.gradle.internal.time.Time;
 import org.gradle.internal.watch.vfs.BuildLifecycleAwareVirtualFileSystem;
 import org.gradle.internal.watch.vfs.FileChangeListeners;
 import org.gradle.internal.work.ProjectParallelExecutionController;
+import org.gradle.launcher.exec.AgentBuildDetailsReportingBuildActionRunner;
 import org.gradle.launcher.exec.AgentModeIgnoringBuildActionRunner;
 import org.gradle.launcher.exec.BuildCompletionNotifyingBuildActionRunner;
 import org.gradle.launcher.exec.BuildOutcomeReportingBuildActionRunner;
@@ -219,7 +220,8 @@ public class LauncherServices extends AbstractGradleModuleServices {
             FailureFactory failureFactory,
             ProblemsInternal problemsService,
             ProblemStream problemStream,
-            ExceptionProblemRegistry registry
+            ExceptionProblemRegistry registry,
+            BuildEventConsumer eventConsumer
         ) {
             return new RootBuildLifecycleBuildActionExecutor(
                 buildModelParameters,
@@ -242,21 +244,24 @@ public class LauncherServices extends AbstractGradleModuleServices {
                         directorySnapshotterStatisticsCollector,
                         buildOperationRunner,
                         options,
-                        new BuildOutcomeReportingBuildActionRunner(
-                            styledTextOutputFactory,
-                            listenerManager,
-                            buildStartedTime,
-                            buildRequestMetaData,
-                            buildLoggerFactory,
-                            failureFactory,
-                            registry,
-                            new ProblemReportingBuildActionRunner(
-                                exceptionAnalyser,
-                                buildTreeLocations,
-                                problemReporters,
-                                new AgentModeIgnoringBuildActionRunner(
-                                    problemsService,
-                                    new ChainingBuildActionRunner(buildActionRunners)
+                        new AgentBuildDetailsReportingBuildActionRunner(
+                            eventConsumer,
+                            new BuildOutcomeReportingBuildActionRunner(
+                                styledTextOutputFactory,
+                                listenerManager,
+                                buildStartedTime,
+                                buildRequestMetaData,
+                                buildLoggerFactory,
+                                failureFactory,
+                                registry,
+                                new ProblemReportingBuildActionRunner(
+                                    exceptionAnalyser,
+                                    buildTreeLocations,
+                                    problemReporters,
+                                    new AgentModeIgnoringBuildActionRunner(
+                                        problemsService,
+                                        new ChainingBuildActionRunner(buildActionRunners)
+                                    )
                                 )
                             )
                         )
