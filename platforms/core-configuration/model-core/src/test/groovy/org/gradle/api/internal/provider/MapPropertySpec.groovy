@@ -1843,6 +1843,17 @@ The value of this property is derived from: <source>""")
         assertValueIs(["a": "1", "b": "2"])
     }
 
+    def "subscript assignment keeps the convention"() {
+        given:
+        property.convention(["a": "1"])
+
+        when:
+        property["b"] = "2"
+
+        then:
+        assertValueIs(["a": "1", "b": "2"])
+    }
+
     def "can chain left shift"() {
         when:
         property << one << two

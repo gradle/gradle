@@ -41,7 +41,7 @@ public final class MapPropertyExtensions {
     }
 
     /**
-     * Adds a map entry to the property value.
+     * Adds a map entry to the property value, keeping its convention.
      *
      * <p>Extension method to support the subscript operator in Groovy.</p>
      *
@@ -51,10 +51,11 @@ public final class MapPropertyExtensions {
      */
     @SuppressWarnings("unchecked")
     public static <K, V> void putAt(MapProperty<K, V> self, K key, Object value) {
+        MapPropertyInternal<K, V> property = (MapPropertyInternal<K, V>) self;
         if (value instanceof Provider<?>) {
-            self.put(key, (Provider) value);
+            property.insert(key, (Provider) value);
         } else {
-            self.put(key, (V) value);
+            property.insert(key, (V) value);
         }
     }
 
