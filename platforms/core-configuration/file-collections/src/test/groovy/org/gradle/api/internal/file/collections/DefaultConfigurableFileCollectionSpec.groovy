@@ -25,6 +25,7 @@ import org.gradle.api.internal.file.FileCollectionSpec
 import org.gradle.api.internal.file.FileCollectionStructureVisitor
 import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.file.TestFiles
+import org.gradle.api.internal.file.UnsetAwareFileCollection
 import org.gradle.api.internal.provider.PropertyHost
 import org.gradle.api.internal.tasks.DefaultTaskDependencyFactory
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext
@@ -479,6 +480,36 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
         then:
         collection.files as List == [file3, file2, file5]
         !collection.explicit
+    }
+
+    def "is null for bridges only while it has neither an explicit value nor a convention"() {
+        expect:
+        UnsetAwareFileCollection.orNullIfUnset(collection) == null
+
+        when:
+        collection.convention()
+        then:
+        UnsetAwareFileCollection.orNullIfUnset(collection).is(collection)
+
+        when:
+        collection.unsetConvention()
+        then:
+        UnsetAwareFileCollection.orNullIfUnset(collection) == null
+
+        when:
+        collection.setFrom()
+        then:
+        UnsetAwareFileCollection.orNullIfUnset(collection).is(collection)
+
+        when:
+        collection.unset()
+        then:
+        UnsetAwareFileCollection.orNullIfUnset(collection) == null
+
+        when:
+        collection.from("src")
+        then:
+        UnsetAwareFileCollection.orNullIfUnset(collection).is(collection)
     }
 
     def "elements provider tracks changes to content"() {
