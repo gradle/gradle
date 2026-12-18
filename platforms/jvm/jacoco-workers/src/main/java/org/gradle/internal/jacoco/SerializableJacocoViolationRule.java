@@ -47,10 +47,10 @@ public final class SerializableJacocoViolationRule implements Serializable {
 
     public static SerializableJacocoViolationRule of(JacocoViolationRule rule) {
         return new SerializableJacocoViolationRule(
-            rule.isEnabled(),
-            rule.getElement(),
-            ImmutableList.copyOf(rule.getIncludes()),
-            ImmutableList.copyOf(rule.getExcludes()),
+            rule.getEnabled().get(),
+            rule.getElement().get(),
+            ImmutableList.copyOf(rule.getIncludes().get()),
+            ImmutableList.copyOf(rule.getExcludes().get()),
             rule.getLimits().stream().map(SerializableJacocoLimit::of).collect(ImmutableList.toImmutableList())
         );
     }

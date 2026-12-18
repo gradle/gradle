@@ -17,10 +17,14 @@
 package org.gradle.testing.jacoco.tasks.rules;
 
 import org.gradle.api.Action;
+import org.gradle.api.Incubating;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 import java.io.Serializable;
 import java.util.List;
@@ -44,8 +48,19 @@ public interface JacocoViolationRule extends Serializable {
      * @since 3.4
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    boolean isEnabled();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    Property<Boolean> getEnabled();
+
+    /**
+     * Same as {@link #getEnabled()}. Kept so that Kotlin {@code isEnabled = false} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    default Property<Boolean> getIsEnabled() {
+        return getEnabled();
+    }
 
     /**
      * Sets element for the rule.
@@ -62,8 +77,8 @@ public interface JacocoViolationRule extends Serializable {
      * @since 3.4
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    String getElement();
+    @ReplacesEagerProperty
+    Property<String> getElement();
 
     /**
      * Sets list of elements that should be included in check.
@@ -79,8 +94,8 @@ public interface JacocoViolationRule extends Serializable {
      * @since 3.4
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    List<String> getIncludes();
+    @ReplacesEagerProperty
+    ListProperty<String> getIncludes();
 
     /**
      * Sets list of elements that should be excluded from check.
@@ -96,8 +111,8 @@ public interface JacocoViolationRule extends Serializable {
      * @since 3.4
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    List<String> getExcludes();
+    @ReplacesEagerProperty
+    ListProperty<String> getExcludes();
 
     /**
      * Gets all limits defined for this rule. Defaults to an empty list.
