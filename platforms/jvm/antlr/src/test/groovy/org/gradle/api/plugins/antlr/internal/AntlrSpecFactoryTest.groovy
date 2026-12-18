@@ -16,8 +16,11 @@
 
 package org.gradle.api.plugins.antlr.internal
 
+import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.FileCollection
 import org.gradle.api.plugins.antlr.AntlrTask
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
 import org.gradle.test.fixtures.ExpectDeprecation
 import org.gradle.util.TestUtil
 import spock.lang.Specification
@@ -32,13 +35,14 @@ class AntlrSpecFactoryTest extends Specification {
         sourceSetDirectoriesAreEmptySet()
         AntlrTask task = Mock()
 
-        _ * task.outputDirectory >> destFile()
-        _ * task.getArguments() >> []
-        _ * task.isTrace() >> true
-        _ * task.isTraceLexer() >> true
-        _ * task.isTraceParser() >> true
-        _ * task.isTraceTreeWalker() >> true
+        _ * task.outputDirectory >> directory(destFile())
+        _ * task.getArguments() >> arguments([])
+        _ * task.getTrace() >> flag(true)
+        _ * task.getTraceLexer() >> flag(true)
+        _ * task.getTraceParser() >> flag(true)
+        _ * task.getTraceTreeWalker() >> flag(true)
         _ * task.getPackageName() >> TestUtil.objectFactory().property(String)
+        _ * task.getMaxHeapSize() >> TestUtil.objectFactory().property(String)
 
         def spec = factory.create(task, [] as Set, sourceSetDirectories)
 
@@ -53,13 +57,14 @@ class AntlrSpecFactoryTest extends Specification {
         when:
         AntlrTask task = Mock()
 
-        _ * task.outputDirectory >> destFile()
-        _ * task.getArguments() >> []
-        _ * task.isTrace() >> true
-        _ * task.isTraceLexer() >> true
-        _ * task.isTraceParser() >> true
-        _ * task.isTraceTreeWalker() >> true
+        _ * task.outputDirectory >> directory(destFile())
+        _ * task.getArguments() >> arguments([])
+        _ * task.getTrace() >> flag(true)
+        _ * task.getTraceLexer() >> flag(true)
+        _ * task.getTraceParser() >> flag(true)
+        _ * task.getTraceTreeWalker() >> flag(true)
         _ * task.getPackageName() >> TestUtil.objectFactory().property(String)
+        _ * task.getMaxHeapSize() >> TestUtil.objectFactory().property(String)
 
         def spec = factory.create(task, [] as Set, null)
 
@@ -71,9 +76,14 @@ class AntlrSpecFactoryTest extends Specification {
         when:
         sourceSetDirectoriesAreEmptySet()
         AntlrTask task = Mock()
-        _ * task.outputDirectory >> destFile()
-        _ * task.getArguments() >> ["-trace", "-traceLexer", "-traceParser", "-traceTreeWalker"]
+        _ * task.outputDirectory >> directory(destFile())
+        _ * task.getArguments() >> arguments(["-trace", "-traceLexer", "-traceParser", "-traceTreeWalker"])
+        _ * task.getTrace() >> flag(false)
+        _ * task.getTraceLexer() >> flag(false)
+        _ * task.getTraceParser() >> flag(false)
+        _ * task.getTraceTreeWalker() >> flag(false)
         _ * task.getPackageName() >> TestUtil.objectFactory().property(String)
+        _ * task.getMaxHeapSize() >> TestUtil.objectFactory().property(String)
 
         def spec = factory.create(task, [] as Set, sourceSetDirectories)
 
@@ -88,13 +98,14 @@ class AntlrSpecFactoryTest extends Specification {
         when:
         sourceSetDirectoriesAreEmptySet()
         AntlrTask task = Mock()
-        _ * task.outputDirectory >> destFile()
-        _ * task.getArguments() >> ["-trace", "-traceLexer", "-traceParser", "-traceTreeWalker"]
-        _ * task.isTrace() >> true
-        _ * task.isTraceLexer() >> true
-        _ * task.isTraceParser() >> true
-        _ * task.isTraceTreeWalker() >> true
+        _ * task.outputDirectory >> directory(destFile())
+        _ * task.getArguments() >> arguments(["-trace", "-traceLexer", "-traceParser", "-traceTreeWalker"])
+        _ * task.getTrace() >> flag(true)
+        _ * task.getTraceLexer() >> flag(true)
+        _ * task.getTraceParser() >> flag(true)
+        _ * task.getTraceTreeWalker() >> flag(true)
         _ * task.getPackageName() >> TestUtil.objectFactory().property(String)
+        _ * task.getMaxHeapSize() >> TestUtil.objectFactory().property(String)
 
         def spec = factory.create(task, [] as Set, sourceSetDirectories)
 
@@ -109,25 +120,36 @@ class AntlrSpecFactoryTest extends Specification {
         when:
         sourceSetDirectoriesAreEmptySet()
         AntlrTask task = Mock()
-        _ * task.outputDirectory >> new File("/path/to/output")
-        _ * task.getArguments() >> []
+        def outputDirectory = directory(new File("/path/to/output"))
+        _ * task.outputDirectory >> outputDirectory
+        _ * task.getArguments() >> arguments([])
+        _ * task.getTrace() >> flag(false)
+        _ * task.getTraceLexer() >> flag(false)
+        _ * task.getTraceParser() >> flag(false)
+        _ * task.getTraceTreeWalker() >> flag(false)
         _ * task.getPackageName() >> TestUtil.objectFactory().property(String).value("com.example")
+        _ * task.getMaxHeapSize() >> TestUtil.objectFactory().property(String)
 
         def spec = factory.create(task, [] as Set, sourceSetDirectories)
 
         then:
         spec.arguments.contains("-package")
         spec.arguments.contains("com.example")
-        spec.outputDirectory == new File("/path/to/output/com/example")
+        spec.outputDirectory == new File(outputDirectory.get().asFile, "com/example")
     }
 
     @ExpectDeprecation("Setting the \'-package\' argument directly on AntlrTask has been deprecated.")
     def "cannot add package argument when packageName is set"() {
         when:
         AntlrTask task = Mock()
-        _ * task.outputDirectory >> new File("/path/to/output")
-        _ * task.getArguments() >> ["-package", "foo.bar"]
+        _ * task.outputDirectory >> directory(new File("/path/to/output"))
+        _ * task.getArguments() >> arguments(["-package", "foo.bar"])
+        _ * task.getTrace() >> flag(false)
+        _ * task.getTraceLexer() >> flag(false)
+        _ * task.getTraceParser() >> flag(false)
+        _ * task.getTraceTreeWalker() >> flag(false)
         _ * task.getPackageName() >> TestUtil.objectFactory().property(String).value("com.example")
+        _ * task.getMaxHeapSize() >> TestUtil.objectFactory().property(String)
 
         def spec = factory.create(task, [] as Set, sourceSetDirectories)
 
@@ -143,5 +165,17 @@ class AntlrSpecFactoryTest extends Specification {
 
     def destFile() {
         new File("/output")
+    }
+
+    private static DirectoryProperty directory(File dir) {
+        TestUtil.objectFactory().directoryProperty().fileValue(dir)
+    }
+
+    private static ListProperty<String> arguments(List<String> values) {
+        TestUtil.objectFactory().listProperty(String).value(values)
+    }
+
+    private static Property<Boolean> flag(boolean value) {
+        TestUtil.objectFactory().property(Boolean).value(value)
     }
 }
