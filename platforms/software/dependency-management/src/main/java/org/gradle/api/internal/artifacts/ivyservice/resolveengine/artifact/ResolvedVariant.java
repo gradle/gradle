@@ -17,6 +17,7 @@
 package org.gradle.api.internal.artifacts.ivyservice.resolveengine.artifact;
 
 import org.gradle.api.Action;
+import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.api.internal.attributes.matching.AttributeMatchingCandidate;
 import org.gradle.internal.DisplayName;
 import org.gradle.internal.component.external.model.ImmutableCapabilities;
@@ -46,5 +47,13 @@ public interface ResolvedVariant extends AttributeMatchingCandidate {
     ResolvedArtifactSet getArtifacts();
 
     ImmutableCapabilities getCapabilities();
+
+    /**
+     * The subset of {@link #getAttributes()} that is known without reading artifact extensions, which can realize the
+     * tasks producing the artifacts. A variant these attributes do not match cannot match with all of its attributes.
+     */
+    default ImmutableAttributes getAttributesWithoutArtifactExtension() {
+        return getAttributes();
+    }
 
 }

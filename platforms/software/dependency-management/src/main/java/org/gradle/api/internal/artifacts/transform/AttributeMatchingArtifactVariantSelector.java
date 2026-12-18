@@ -29,6 +29,7 @@ import org.gradle.internal.component.resolution.failure.ResolutionFailureHandler
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * A {@link ArtifactVariantSelector} that uses attribute matching to select a matching set of artifacts.
@@ -83,7 +84,11 @@ public class AttributeMatchingArtifactVariantSelector implements ArtifactVariant
 
         // Check for matching variant without using artifact transforms.  If we found only one match, return it.
         // If we found multiple matches, there is ambiguity.
-        List<ResolvedVariant> matchingVariants = matcher.matchMultipleCandidates(producer.getCandidates(), targetAttributes);
+        // Skip candidates that cannot match before matching needs all of their attributes
+        List<ResolvedVariant> candidates = producer.getCandidates().stream()
+            .filter(candidate -> matcher.isMatchingCandidate(candidate.getAttributesWithoutArtifactExtension(), targetAttributes))
+            .collect(Collectors.toList());
+        List<ResolvedVariant> matchingVariants = matcher.matchMultipleCandidates(candidates, targetAttributes);
         if (matchingVariants.size() == 1) {
             return matchingVariants.get(0).getArtifacts();
         } else if (matchingVariants.size() > 1) {

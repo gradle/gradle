@@ -30,6 +30,7 @@ import org.gradle.internal.component.external.model.ImmutableCapabilities;
 import org.gradle.internal.component.model.ComponentArtifactMetadata;
 import org.gradle.internal.component.model.VariantIdentifier;
 import org.gradle.internal.component.model.VariantResolveMetadata;
+import org.gradle.internal.lazy.Lazy;
 import org.gradle.internal.operations.BuildOperationContext;
 import org.gradle.internal.operations.BuildOperationDescriptor;
 import org.gradle.internal.operations.BuildOperationQueue;
@@ -41,6 +42,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static org.gradle.api.internal.artifacts.ivyservice.resolveengine.artifact.ResolvedArtifactSet.EMPTY;
 
@@ -49,7 +51,8 @@ public class ArtifactBackedResolvedVariant implements ResolvedVariant {
     private final VariantResolveMetadata.Identifier identifier;
     private final VariantIdentifier sourceVariantId;
     private final DisplayName displayName;
-    private final ImmutableAttributes attributes;
+    private final ImmutableAttributes attributesWithoutArtifactExtension;
+    private final Lazy<ImmutableAttributes> attributes;
     private final ImmutableCapabilities capabilities;
     private final List<? extends ComponentArtifactMetadata> artifacts;
     private final ComponentArtifactResolver componentArtifactResolver;
@@ -58,7 +61,8 @@ public class ArtifactBackedResolvedVariant implements ResolvedVariant {
         VariantResolveMetadata.@Nullable Identifier identifier,
         VariantIdentifier sourceVariantId,
         DisplayName displayName,
-        ImmutableAttributes attributes,
+        ImmutableAttributes attributesWithoutArtifactExtension,
+        Supplier<ImmutableAttributes> attributes,
         ImmutableCapabilities capabilities,
         List<? extends ComponentArtifactMetadata> artifacts,
         ComponentArtifactResolver componentArtifactResolver
@@ -66,7 +70,8 @@ public class ArtifactBackedResolvedVariant implements ResolvedVariant {
         this.identifier = identifier;
         this.sourceVariantId = sourceVariantId;
         this.displayName = displayName;
-        this.attributes = attributes;
+        this.attributesWithoutArtifactExtension = attributesWithoutArtifactExtension;
+        this.attributes = Lazy.locking().of(attributes);
         this.capabilities = capabilities;
         this.artifacts = artifacts;
         this.componentArtifactResolver = componentArtifactResolver;
@@ -91,12 +96,12 @@ public class ArtifactBackedResolvedVariant implements ResolvedVariant {
             return EMPTY;
         }
         if (resolvedArtifacts.size() == 1) {
-            return new SingleArtifactSet(displayName, sourceVariantId, attributes, capabilities, resolvedArtifacts.iterator().next());
+            return new SingleArtifactSet(displayName, sourceVariantId, getAttributes(), capabilities, resolvedArtifacts.iterator().next());
         }
 
         List<SingleArtifactSet> artifactSets = new ArrayList<>(resolvedArtifacts.size());
         for (ResolvableArtifact artifact : resolvedArtifacts) {
-            artifactSets.add(new SingleArtifactSet(displayName, sourceVariantId, attributes, capabilities, artifact));
+            artifactSets.add(new SingleArtifactSet(displayName, sourceVariantId, getAttributes(), capabilities, artifact));
         }
         return CompositeResolvedArtifactSet.of(artifactSets);
     }
@@ -118,7 +123,12 @@ public class ArtifactBackedResolvedVariant implements ResolvedVariant {
 
     @Override
     public ImmutableAttributes getAttributes() {
-        return attributes;
+        return attributes.get();
+    }
+
+    @Override
+    public ImmutableAttributes getAttributesWithoutArtifactExtension() {
+        return attributesWithoutArtifactExtension;
     }
 
     @Override
