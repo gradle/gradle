@@ -401,7 +401,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     }
 
     private TestExceptionFormatter getExceptionFormatter(TestLogging testLogging) {
-        switch (testLogging.getExceptionFormat()) {
+        switch (testLogging.getExceptionFormat().get()) {
             case SHORT:
                 return new ShortExceptionFormatter(testLogging);
             case FULL:

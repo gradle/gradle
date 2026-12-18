@@ -16,10 +16,16 @@
 
 package org.gradle.api.tasks.testing.logging;
 
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.SetProperty;
 import org.gradle.api.tasks.Internal;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 import java.util.Set;
+
+import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * Options that determine which test events get logged, and at which detail.
@@ -33,8 +39,8 @@ public interface TestLogging {
      * @since 1.1
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    Set<TestLogEvent> getEvents();
+    @ReplacesEagerProperty
+    SetProperty<TestLogEvent> getEvents();
 
     /**
      * Sets the events to be logged.
@@ -72,8 +78,8 @@ public interface TestLogging {
      * @since 1.1
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    int getMinGranularity();
+    @ReplacesEagerProperty(originalType = int.class)
+    Property<Integer> getMinGranularity();
 
     /**
      * Sets the minimum granularity of the events to be logged. Typically, 0 corresponds to events from the Gradle-generated test suite for the whole test run, 1 corresponds to the Gradle-generated test suite
@@ -100,8 +106,8 @@ public interface TestLogging {
      * @since 1.1
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    int getMaxGranularity();
+    @ReplacesEagerProperty(originalType = int.class)
+    Property<Integer> getMaxGranularity();
 
     /**
      * Returns the maximum granularity of the events to be logged. Typically, 0 corresponds to the Gradle-generated test suite for the whole test run, 1 corresponds to the Gradle-generated test suite
@@ -126,8 +132,8 @@ public interface TestLogging {
      * @since 1.1
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    int getDisplayGranularity();
+    @ReplacesEagerProperty(originalType = int.class)
+    Property<Integer> getDisplayGranularity();
 
     /**
      * Sets the display granularity of the events to be logged. For example, if set to 0, a method-level event will be displayed as "Test Run &gt; Test Worker x &gt; org.SomeClass &gt; org.someMethod". If set
@@ -145,8 +151,8 @@ public interface TestLogging {
      * @since 1.1
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    boolean getShowExceptions();
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getShowExceptions", originalType = boolean.class))
+    Property<Boolean> getShowExceptions();
 
     /**
      * Sets whether exceptions that occur during test execution will be logged.  Defaults to true.
@@ -163,8 +169,8 @@ public interface TestLogging {
      * @since 1.1
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    boolean getShowCauses();
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getShowCauses", originalType = boolean.class))
+    Property<Boolean> getShowCauses();
 
     /**
      * Sets whether causes of exceptions that occur during test execution will be logged. Only relevant if {@code showExceptions} is {@code true}. Defaults to true.
@@ -181,8 +187,8 @@ public interface TestLogging {
      * @since 1.1
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    boolean getShowStackTraces();
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getShowStackTraces", originalType = boolean.class))
+    Property<Boolean> getShowStackTraces();
 
     /**
      * Sets whether stack traces of exceptions that occur during test execution will be logged.  Defaults to true.
@@ -200,8 +206,8 @@ public interface TestLogging {
      * @since 1.1
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    TestExceptionFormat getExceptionFormat();
+    @ReplacesEagerProperty
+    Property<TestExceptionFormat> getExceptionFormat();
 
     /**
      * Sets the format to be used for logging test exceptions. Only relevant if {@code showStackTraces} is {@code true}.  Defaults to {@link TestExceptionFormat#FULL} for
@@ -228,8 +234,8 @@ public interface TestLogging {
      * @since 1.1
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    Set<TestStackTraceFilter> getStackTraceFilters();
+    @ReplacesEagerProperty
+    SetProperty<TestStackTraceFilter> getStackTraceFilters();
 
     /**
      * Sets the set of filters to be used for sanitizing test stack traces.
@@ -259,7 +265,7 @@ public interface TestLogging {
      * @since 1.1
      */
     @Internal
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Computed from events")
     boolean getShowStandardStreams();
 
     /**

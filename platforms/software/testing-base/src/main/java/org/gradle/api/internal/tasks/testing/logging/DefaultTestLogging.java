@@ -16,112 +16,104 @@
 
 package org.gradle.api.internal.tasks.testing.logging;
 
+import org.gradle.api.internal.provider.CollectionPropertyInternal;
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.SetProperty;
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat;
 import org.gradle.api.tasks.testing.logging.TestLogEvent;
 import org.gradle.api.tasks.testing.logging.TestLogging;
 import org.gradle.api.tasks.testing.logging.TestStackTraceFilter;
 
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
 
 import static org.gradle.util.internal.GUtil.toEnum;
 import static org.gradle.util.internal.GUtil.toEnumSet;
 
-public class DefaultTestLogging implements TestLogging {
-    private Set<TestLogEvent> events = EnumSet.noneOf(TestLogEvent.class);
-    private int minGranularity = -1;
-    private int maxGranularity = -1;
-    private int displayGranularity = 2;
-    private boolean showExceptions = true;
-    private boolean showCauses = true;
-    private boolean showStackTraces = true;
-    private TestExceptionFormat exceptionFormat = TestExceptionFormat.FULL;
-    private Set<TestStackTraceFilter> stackTraceFilters = EnumSet.of(TestStackTraceFilter.TRUNCATE);
+public abstract class DefaultTestLogging implements TestLogging {
 
-    @Override
-    public Set<TestLogEvent> getEvents() {
-        return events;
+    @SuppressWarnings("this-escape")
+    public DefaultTestLogging() {
+        getEvents().convention(Collections.emptySet());
+        getMinGranularity().convention(-1);
+        getMaxGranularity().convention(-1);
+        getDisplayGranularity().convention(2);
+        getShowExceptions().convention(true);
+        getShowCauses().convention(true);
+        getShowStackTraces().convention(true);
+        getExceptionFormat().convention(TestExceptionFormat.FULL);
+        getStackTraceFilters().convention(EnumSet.of(TestStackTraceFilter.TRUNCATE));
     }
 
     @Override
+    public abstract SetProperty<TestLogEvent> getEvents();
+
+    @Override
     public void setEvents(Set<TestLogEvent> events) {
-        this.events = events.isEmpty() ? EnumSet.noneOf(TestLogEvent.class) : EnumSet.copyOf(events);
+        getEvents().set(events.isEmpty() ? EnumSet.noneOf(TestLogEvent.class) : EnumSet.copyOf(events));
     }
 
     @Override
     public void setEvents(Iterable<?> events) {
-        this.events = toEnumSet(TestLogEvent.class, events);
+        getEvents().set(toEnumSet(TestLogEvent.class, events));
     }
 
     @Override
     public void events(Object... events) {
-        this.events.addAll(toEnumSet(TestLogEvent.class, events));
+        appendAll(getEvents(), toEnumSet(TestLogEvent.class, events));
     }
 
     @Override
-    public int getMinGranularity() {
-        return minGranularity;
-    }
+    public abstract Property<Integer> getMinGranularity();
 
     @Override
     public void setMinGranularity(int granularity) {
-        minGranularity = granularity;
+        getMinGranularity().set(granularity);
     }
 
     @Override
-    public int getMaxGranularity() {
-        return maxGranularity;
-    }
+    public abstract Property<Integer> getMaxGranularity();
 
     @Override
     public void setMaxGranularity(int granularity) {
-        maxGranularity = granularity;
+        getMaxGranularity().set(granularity);
     }
 
     @Override
-    public int getDisplayGranularity() {
-        return displayGranularity;
-    }
+    public abstract Property<Integer> getDisplayGranularity();
 
     @Override
     public void setDisplayGranularity(int granularity) {
-        displayGranularity = granularity;
+        getDisplayGranularity().set(granularity);
     }
 
     @Override
-    public boolean getShowExceptions() {
-        return showExceptions;
-    }
+    public abstract Property<Boolean> getShowExceptions();
 
     @Override
     public void setShowExceptions(boolean flag) {
-        showExceptions = flag;
+        getShowExceptions().set(flag);
     }
 
     @Override
-    public boolean getShowCauses() {
-        return showCauses;
-    }
+    public abstract Property<Boolean> getShowCauses();
 
     @Override
     public void setShowCauses(boolean flag) {
-        showCauses = flag;
+        getShowCauses().set(flag);
     }
 
     @Override
-    public boolean getShowStackTraces() {
-        return showStackTraces;
-    }
+    public abstract Property<Boolean> getShowStackTraces();
 
     @Override
     public void setShowStackTraces(boolean flag) {
-        showStackTraces = flag;
+        getShowStackTraces().set(flag);
     }
 
     @Override
-    public TestExceptionFormat getExceptionFormat() {
-        return exceptionFormat;
-    }
+    public abstract Property<TestExceptionFormat> getExceptionFormat();
 
     @Override
     public void setExceptionFormat(TestExceptionFormat exceptionFormat) {
@@ -130,42 +122,49 @@ public class DefaultTestLogging implements TestLogging {
 
     @Override
     public void setExceptionFormat(Object exceptionFormat) {
-        this.exceptionFormat = toEnum(TestExceptionFormat.class, exceptionFormat);
+        getExceptionFormat().set(toEnum(TestExceptionFormat.class, exceptionFormat));
     }
 
     @Override
-    public Set<TestStackTraceFilter> getStackTraceFilters() {
-        return stackTraceFilters;
-    }
+    public abstract SetProperty<TestStackTraceFilter> getStackTraceFilters();
 
     @Override
     public void setStackTraceFilters(Set<TestStackTraceFilter> stackTraceFilters) {
-        this.stackTraceFilters = EnumSet.copyOf(stackTraceFilters);
+        getStackTraceFilters().set(EnumSet.copyOf(stackTraceFilters));
     }
 
     @Override
     public void setStackTraceFilters(Iterable<?> filters) {
-        stackTraceFilters = toEnumSet(TestStackTraceFilter.class, filters);
+        getStackTraceFilters().set(toEnumSet(TestStackTraceFilter.class, filters));
     }
 
     @Override
     public void stackTraceFilters(Object... filters) {
-        stackTraceFilters.addAll(toEnumSet(TestStackTraceFilter.class, filters));
+        appendAll(getStackTraceFilters(), toEnumSet(TestStackTraceFilter.class, filters));
     }
 
     @Override
     public boolean getShowStandardStreams() {
+        Set<TestLogEvent> events = getEvents().get();
         return events.contains(TestLogEvent.STANDARD_OUT) && events.contains(TestLogEvent.STANDARD_ERROR);
     }
 
     @Override
     public TestLogging setShowStandardStreams(boolean flag) {
+        EnumSet<TestLogEvent> standardStreams = EnumSet.of(TestLogEvent.STANDARD_OUT, TestLogEvent.STANDARD_ERROR);
         if (flag) {
-            events.addAll(EnumSet.of(TestLogEvent.STANDARD_OUT, TestLogEvent.STANDARD_ERROR));
+            appendAll(getEvents(), standardStreams);
         } else {
-            events.removeAll(EnumSet.of(TestLogEvent.STANDARD_OUT, TestLogEvent.STANDARD_ERROR));
+            Set<TestLogEvent> events = EnumSet.noneOf(TestLogEvent.class);
+            events.addAll(getEvents().get());
+            events.removeAll(standardStreams);
+            getEvents().set(events);
         }
         return this;
     }
 
+    @SuppressWarnings("unchecked")
+    private static <T> void appendAll(SetProperty<T> property, Iterable<? extends T> elements) {
+        ((CollectionPropertyInternal<T, ?>) property).appendAll(elements);
+    }
 }
