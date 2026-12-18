@@ -155,10 +155,10 @@ public class DefaultTestTaskPropertiesService implements TestTaskPropertiesServi
             filter.getIncludePatterns().get(),
             filter.getCommandLineIncludePatterns(),
             filter.getExcludePatterns().get(),
-            getOrEmpty(options, JUnitPlatformOptions::getIncludeTags),
-            getOrEmpty(options, JUnitPlatformOptions::getExcludeTags),
-            getOrEmpty(options, JUnitPlatformOptions::getIncludeEngines),
-            getOrEmpty(options, JUnitPlatformOptions::getExcludeEngines)
+            getOrEmpty(options, o -> o.getIncludeTags().get()),
+            getOrEmpty(options, o -> o.getExcludeTags().get()),
+            getOrEmpty(options, o -> o.getIncludeEngines().get()),
+            getOrEmpty(options, o -> o.getExcludeEngines().get())
         );
     }
 
