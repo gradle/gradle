@@ -53,9 +53,14 @@ class NebulaPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implement
     @Issue('https://plugins.gradle.org/plugin/com.netflix.nebula.plugin-plugin')
     def 'nebula plugin plugin'() {
         when:
+        settingsFile << """
+            plugins {
+                id 'com.netflix.nebula.oss.settings' version '${TestedVersions.nebulaPluginPlugin}'
+            }
+        """
         buildFile << """
             plugins {
-                id 'com.netflix.nebula.plugin-plugin' version '${TestedVersions.nebulaPluginPlugin}'
+                id 'com.netflix.nebula.plugin-plugin'
             }
         """
 
