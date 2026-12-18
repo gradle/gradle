@@ -17,7 +17,7 @@
 package org.gradle.kotlin.dsl.integration
 
 import org.apache.commons.io.FilenameUtils
-import org.gradle.integtests.fixtures.executer.ExpectedDeprecationWarning
+import org.gradle.integtests.fixtures.executer.ExecutionFailure
 import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.kotlin.dsl.fixtures.compileToDirectory
@@ -81,22 +81,12 @@ class SkipMetadataVersionCheckTest : AbstractKotlinIntegrationTest() {
     }
 
     @Test
-    fun `no compilation errors but deprecations when version check not explicitly configured`() {
+    fun `compilation error thrown when version check not explicitly configured`() {
         setupBuild()
 
-        // no gradle.properties, flag not specified
-
-        gradleExecuterFor(arrayOf())
-            .expectDeprecationWarning(ExpectedDeprecationWarning.withMessage(
-                "Using incompatible Kotlin dependencies in scripts without setting the 'org.gradle.kotlin.dsl.skipMetadataVersionCheck' property. " +
-                        "This behavior has been deprecated. " +
-                        "This will fail with an error in Gradle 10. " +
-                        "Using dependencies compiled with an incompatible Kotlin version has undefined behaviour and could lead to strange errors."))
-            .run()
-            .apply {
-                assertOutputContains("Hello, from the buildfile!")
-                assertOutputContains("Hello, from Printer.print()!")
-            }
+        buildAndFail().apply {
+            assertIncompatibleMetadataError()
+        }
     }
 
     @Test
@@ -126,12 +116,16 @@ class SkipMetadataVersionCheckTest : AbstractKotlinIntegrationTest() {
         )
 
         buildAndFail().apply {
-            assertHasErrorOutput(
-                "Class 'org.integ.test.util.Printer' was compiled with an incompatible version of Kotlin. The actual metadata version is " +
-                        futureVersion +
-                        ", but the compiler version"
-            )
+            assertIncompatibleMetadataError()
         }
+    }
+
+    private fun ExecutionFailure.assertIncompatibleMetadataError() {
+        assertHasErrorOutput(
+            "Class 'org.integ.test.util.Printer' was compiled with an incompatible version of Kotlin. The actual metadata version is " +
+                    futureVersion +
+                    ", but the compiler version"
+        )
     }
 
     object ModifiedMetadataClassGenerator {
