@@ -6,6 +6,9 @@ description = "Public and internal 'core' Gradle APIs that are required by other
 
 dependencies {
     compileOnly(libs.jetbrainsAnnotations)
+    compileOnly(libs.kotlinStdlib) {
+        because("Kotlin overload resolution annotations on the Java API")
+    }
 
     api(projects.baseServices)
     api(projects.buildCacheSpi)
