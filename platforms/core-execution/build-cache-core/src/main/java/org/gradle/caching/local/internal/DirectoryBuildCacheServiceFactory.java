@@ -74,7 +74,7 @@ public class DirectoryBuildCacheServiceFactory implements BuildCacheServiceFacto
 
     @Override
     public BuildCacheService createBuildCacheService(DirectoryBuildCache buildCacheConfig, Describer describer) {
-        Object cacheDirectory = buildCacheConfig.getDirectory();
+        File cacheDirectory = buildCacheConfig.getDirectory().getAsFile().getOrNull();
         File target;
         if (cacheDirectory != null) {
             target = resolver.resolve(cacheDirectory);

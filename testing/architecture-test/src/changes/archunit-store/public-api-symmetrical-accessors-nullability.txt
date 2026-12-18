@@ -34,6 +34,7 @@ Accessors for org.gradle.api.tasks.scala.ScalaDocOptions.header don't use symmet
 Accessors for org.gradle.api.tasks.scala.ScalaDocOptions.top don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.scala.ScalaDocOptions.windowTitle don't use symmetrical @Nullable
 Accessors for org.gradle.caching.http.HttpBuildCache.url don't use symmetrical @Nullable
+Accessors for org.gradle.caching.local.DirectoryBuildCache.directory don't use symmetrical @Nullable
 Accessors for org.gradle.external.javadoc.MinimalJavadocOptions.destinationDirectory don't use symmetrical @Nullable
 Accessors for org.gradle.ide.visualstudio.tasks.GenerateFiltersFileTask.inputFile don't use symmetrical @Nullable
 Accessors for org.gradle.ide.visualstudio.tasks.GenerateProjectFileTask.inputFile don't use symmetrical @Nullable
