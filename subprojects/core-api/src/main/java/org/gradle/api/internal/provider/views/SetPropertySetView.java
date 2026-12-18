@@ -40,7 +40,7 @@ public class SetPropertySetView<E> extends AbstractSet<E> {
     @Override
     public boolean add(E e) {
         boolean added = !contains(e);
-        delegate.add(e);
+        appendable().append(e);
         return added;
     }
 
@@ -120,5 +120,10 @@ public class SetPropertySetView<E> extends AbstractSet<E> {
     @Override
     public int size() {
         return delegate.get().size();
+    }
+
+    @SuppressWarnings("unchecked")
+    private AppendableCollectionProperty<E> appendable() {
+        return (AppendableCollectionProperty<E>) delegate;
     }
 }

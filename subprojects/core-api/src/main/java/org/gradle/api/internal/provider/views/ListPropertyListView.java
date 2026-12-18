@@ -21,6 +21,7 @@ import org.gradle.api.provider.ListProperty;
 import javax.annotation.concurrent.NotThreadSafe;
 import java.util.AbstractList;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -50,8 +51,14 @@ public class ListPropertyListView<E> extends AbstractList<E> {
 
     @Override
     public boolean add(E element) {
-        delegate.add(element);
+        appendable().append(element);
         return true;
+    }
+
+    @Override
+    public boolean addAll(Collection<? extends E> elements) {
+        appendable().appendAll(elements);
+        return !elements.isEmpty();
     }
 
     @Override
@@ -72,5 +79,10 @@ public class ListPropertyListView<E> extends AbstractList<E> {
     @Override
     public int size() {
         return delegate.get().size();
+    }
+
+    @SuppressWarnings("unchecked")
+    private AppendableCollectionProperty<E> appendable() {
+        return (AppendableCollectionProperty<E>) delegate;
     }
 }

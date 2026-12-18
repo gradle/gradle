@@ -65,13 +65,13 @@ public class MapPropertyMapView<K, V> extends AbstractMap<K, V> {
     @Nullable
     public V put(K key, V value) {
         V oldValue = get(key);
-        delegate.put(key, value);
+        insertable().insert(key, value);
         return oldValue;
     }
 
     @Override
     public void putAll(Map<? extends K, ? extends V> m) {
-        delegate.putAll(m);
+        insertable().insertAll(m);
     }
 
     @Override
@@ -91,6 +91,11 @@ public class MapPropertyMapView<K, V> extends AbstractMap<K, V> {
     @Override
     public int size() {
         return delegate.get().size();
+    }
+
+    @SuppressWarnings("unchecked")
+    private InsertableMapProperty<K, V> insertable() {
+        return (InsertableMapProperty<K, V>) delegate;
     }
 
     private class EntrySet extends AbstractSet<Entry<K, V>> {

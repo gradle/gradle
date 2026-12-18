@@ -76,6 +76,28 @@ abstract class AbstractHasMultiValuesPropertyCollectionViewTest extends Specific
         collection.size() == 3
     }
 
+    def "#method keeps the convention of the backed property (#state)"() {
+        given:
+        def property = multiValueProperty()
+        initialize(property)
+        Collection<String> collection = newCollection(property)
+
+        when:
+        add(collection)
+
+        then:
+        property.get() == cast(expected)
+
+        where:
+        method   | state            | initialize                                   | add                         | expected
+        "add"    | "no value"       | { HasMultipleValues p -> }                   | { it.add("b") }             | ["b"]
+        "add"    | "convention"     | { HasMultipleValues p -> p.convention(["a"]) } | { it.add("b") }             | ["a", "b"]
+        "add"    | "explicit value" | { HasMultipleValues p -> p.set(["a"]) }        | { it.add("b") }             | ["a", "b"]
+        "addAll" | "no value"       | { HasMultipleValues p -> }                   | { it.addAll(["b", "c"]) }   | ["b", "c"]
+        "addAll" | "convention"     | { HasMultipleValues p -> p.convention(["a"]) } | { it.addAll(["b", "c"]) }   | ["a", "b", "c"]
+        "addAll" | "explicit value" | { HasMultipleValues p -> p.set(["a"]) }        | { it.addAll(["b", "c"]) }   | ["a", "b", "c"]
+    }
+
     def "contains operations work"() {
         given:
         def property = multiValueProperty()

@@ -17,12 +17,13 @@
 package org.gradle.api.internal.provider;
 
 import org.gradle.api.Incubating;
+import org.gradle.api.internal.provider.views.AppendableCollectionProperty;
 import org.gradle.api.provider.HasMultipleValues;
 import org.gradle.api.provider.Provider;
 
 import java.util.Collection;
 
-public interface CollectionPropertyInternal<T, C extends Collection<T>> extends PropertyInternal<C>, HasMultipleValues<T>, CollectionProviderInternal<T, C> {
+public interface CollectionPropertyInternal<T, C extends Collection<T>> extends PropertyInternal<C>, HasMultipleValues<T>, CollectionProviderInternal<T, C>, AppendableCollectionProperty<T> {
     @Override
     Class<T> getElementType();
 
@@ -36,6 +37,7 @@ public interface CollectionPropertyInternal<T, C extends Collection<T>> extends 
      *
      * @param element The element
      */
+    @Override
     @Incubating
     void append(T element);
 
@@ -83,6 +85,7 @@ public interface CollectionPropertyInternal<T, C extends Collection<T>> extends 
      *
      * @param elements The elements to add.
      */
+    @Override
     @Incubating
     void appendAll(Iterable<? extends T> elements);
 
