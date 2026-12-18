@@ -20,6 +20,7 @@ import org.codehaus.plexus.util.xml.pull.XmlPullParserException
 import org.gradle.api.Action
 import org.gradle.api.XmlProvider
 import org.gradle.api.internal.artifacts.repositories.DefaultMavenArtifactRepository
+import org.gradle.api.provider.Property
 import org.gradle.api.publish.maven.InvalidMavenPublicationException
 import org.gradle.api.publish.maven.MavenArtifact
 import org.gradle.api.publish.maven.internal.publication.DefaultMavenPom
@@ -124,8 +125,8 @@ class ValidatingMavenPublisherTest extends Specification {
         def projectIdentity = makeProjectIdentity("group", "artifact", "version")
         def pomFile = createPomFile(projectIdentity)
         def mavenArtifact = Stub(MavenArtifact) {
-            getExtension() >> extension
-            getClassifier() >> classifier
+            getExtension() >> prop(extension)
+            getClassifier() >> prop(classifier)
         }
         def publication = new MavenNormalizedPublication("pub-name", projectIdentity, "pom", pomFile, null, toSet([mavenArtifact]))
 
@@ -161,7 +162,8 @@ class ValidatingMavenPublisherTest extends Specification {
         publisher.publish(publication, repository)
 
         then:
-        mavenArtifact.extension >> "ext"
+        mavenArtifact.extension >> prop("ext")
+        mavenArtifact.classifier >> prop(null)
         mavenArtifact.file >> theFile
 
         and:
@@ -177,13 +179,13 @@ class ValidatingMavenPublisherTest extends Specification {
     def "cannot publish with duplicate artifacts"() {
         given:
         MavenArtifact artifact1 = Stub() {
-            getExtension() >> "ext1"
-            getClassifier() >> "classified"
+            getExtension() >> prop("ext1")
+            getClassifier() >> prop("classified")
             getFile() >> testDir.createFile('artifact1')
         }
         MavenArtifact artifact2 = Stub() {
-            getExtension() >> "ext1"
-            getClassifier() >> "classified"
+            getExtension() >> prop("ext1")
+            getClassifier() >> prop("classified")
             getFile() >> testDir.createFile('artifact2')
         }
         def projectIdentity = makeProjectIdentity("group", "artifact", "version")
@@ -201,8 +203,8 @@ class ValidatingMavenPublisherTest extends Specification {
     def "cannot publish extra artifact with same attributes as POM"() {
         given:
         MavenArtifact artifact1 = Stub() {
-            getExtension() >> "pom"
-            getClassifier() >> null
+            getExtension() >> prop("pom")
+            getClassifier() >> prop(null)
             getFile() >> testDir.createFile('artifact1')
         }
         def projectIdentity = makeProjectIdentity("group", "artifact", "version")
@@ -264,7 +266,12 @@ class ValidatingMavenPublisherTest extends Specification {
     private def createArtifact(File file, String extension) {
         return Mock(MavenArtifact) {
             getFile() >> file
-            getExtension() >> extension
+            getExtension() >> prop(extension)
+            getClassifier() >> prop(null)
         }
+    }
+
+    private static Property<String> prop(String value) {
+        return TestUtil.objectFactory().property(String).value(value)
     }
 }
