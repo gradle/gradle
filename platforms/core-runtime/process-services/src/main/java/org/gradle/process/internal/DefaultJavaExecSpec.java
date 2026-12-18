@@ -38,11 +38,11 @@ import java.util.List;
 import static org.gradle.process.internal.DefaultExecSpec.copyBaseExecSpecTo;
 
 
-public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaExecSpec, ProcessArgumentsSpec.HasExecutable {
+public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaExecSpec {
 
     private boolean ignoreExitValue;
     private final ProcessStreamsSpec streamsSpec = new ProcessStreamsSpec();
-    private final ProcessArgumentsSpec argumentsSpec = new ProcessArgumentsSpec(this);
+    private final ProcessArgumentsSpec argumentsSpec = new ProcessArgumentsSpec(new ForkOptionsExecutable(this));
 
     private final Property<String> mainClass;
     private final Property<String> mainModule;

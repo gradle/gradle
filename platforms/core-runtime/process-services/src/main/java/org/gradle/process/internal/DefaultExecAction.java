@@ -17,18 +17,20 @@
 package org.gradle.process.internal;
 
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.MapProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.process.BaseExecSpec;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.ExecResult;
 import org.gradle.process.ExecSpec;
 import org.gradle.process.ProcessForkOptions;
 
-import javax.inject.Inject;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
 
 /**
  * Use {@link ExecActionFactory} (for core code) or {@link org.gradle.process.ExecOperations} (for plugin code) instead.
@@ -71,20 +73,20 @@ public class DefaultExecAction implements ExecAction {
         if (execSpec.getErrorOutput() != null) {
             execHandleBuilder.setErrorOutput(execSpec.getErrorOutput());
         }
-        if (execSpec.getExecutable() != null) {
-            execHandleBuilder.setExecutable(execSpec.getExecutable());
+        if (execSpec.getExecutable().isPresent()) {
+            execHandleBuilder.setExecutable(execSpec.getExecutable().get());
         }
         if (execSpec.getWorkingDirectory().isPresent()) {
             execHandleBuilder.setWorkingDir(execSpec.getWorkingDirectory().get().getAsFile());
         }
         execHandleBuilder.setArgs(execSpec.getArgs());
         execHandleBuilder.getArgumentProviders().addAll(execSpec.getArgumentProviders());
-        execHandleBuilder.setEnvironment(execSpec.getEnvironment());
+        execHandleBuilder.setEnvironment(execSpec.getEnvironment().get());
         return execHandleBuilder.build();
     }
 
     @Override
-    public String getExecutable() {
+    public Property<String> getExecutable() {
         return execSpec.getExecutable();
     }
 
@@ -209,7 +211,7 @@ public class DefaultExecAction implements ExecAction {
     }
 
     @Override
-    public Map<String, Object> getEnvironment() {
+    public MapProperty<String, Object> getEnvironment() {
         return execSpec.getEnvironment();
     }
 

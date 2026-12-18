@@ -18,9 +18,11 @@ package org.gradle.process;
 import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.model.ReplacedBy;
+import org.gradle.api.provider.MapProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Internal;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 import java.io.File;
 import java.util.Map;
@@ -36,8 +38,8 @@ public interface ProcessForkOptions {
      * @return The executable.
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty
-    String getExecutable();
+    @ReplacesEagerProperty
+    Property<String> getExecutable();
 
     /**
      * Sets the name of the executable to use.
@@ -117,8 +119,8 @@ public interface ProcessForkOptions {
      * @return The environment. Returns an empty map when there are no environment variables.
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty
-    Map<String, Object> getEnvironment();
+    @ReplacesEagerProperty(adapter = ProcessForkOptionsAdapters.EnvironmentAdapter.class)
+    MapProperty<String, Object> getEnvironment();
 
     /**
      * Sets the environment variable to use for the process.

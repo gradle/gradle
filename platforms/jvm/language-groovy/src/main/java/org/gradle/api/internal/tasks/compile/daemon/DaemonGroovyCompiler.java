@@ -113,7 +113,7 @@ public class DaemonGroovyCompiler extends AbstractDaemonCompiler<GroovyJavaJoint
         javaForkOptions.jvmArgs(JpmsConfiguration.forGroovyWorker(javaVersionMajor));
         if (javaVersionMajor <= 8) {
             // In JDK 8 and below, we need to attach the 'tools.jar' to the classpath.
-            File javaExecutable = new File(javaForkOptions.getExecutable());
+            File javaExecutable = new File(javaForkOptions.getExecutable().get());
             JavaInfo jvm = Jvm.forHome(javaExecutable.getParentFile().getParentFile());
             File toolsJar = jvm.getToolsJar();
             if (toolsJar == null) {

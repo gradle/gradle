@@ -26,6 +26,7 @@ import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.internal.jvm.JavaModuleDetector;
@@ -94,7 +95,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         this.javaOptions = javaOptions;
         this.modularity = new DefaultModularitySpec(objectFactory);
         this.execHandleBuilder = execHandleBuilder;
-        setExecutable(javaOptions.getExecutable());
+        setExecutable(javaOptions.getExecutable().getOrNull());
     }
 
     public List<String> getAllJvmArgs() {
@@ -262,6 +263,10 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
 
     @Override
     public String getExecutable() {
+        return javaOptions.getExecutable().getOrNull();
+    }
+
+    public Property<String> getExecutableProperty() {
         return javaOptions.getExecutable();
     }
 
@@ -291,7 +296,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         javaOptions.setWorkingDir(dir);
     }
 
-    public Map<String, Object> getEnvironment() {
+    public MapProperty<String, Object> getEnvironment() {
         return javaOptions.getEnvironment();
     }
 
@@ -532,7 +537,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         // to support copy from JavaOptions, and thus we have to copy them to execHandleBuilder here
         execHandleBuilder.setExecutable(getExecutable());
         execHandleBuilder.setWorkingDir(getWorkingDirectory().get().getAsFile());
-        execHandleBuilder.setEnvironment(getEnvironment());
+        execHandleBuilder.setEnvironment(getEnvironment().get());
         return execHandleBuilder.buildWithEffectiveArguments(getEffectiveArguments());
     }
 }

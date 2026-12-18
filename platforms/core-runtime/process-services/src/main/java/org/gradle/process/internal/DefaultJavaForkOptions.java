@@ -19,6 +19,7 @@ package org.gradle.process.internal;
 import org.gradle.api.Action;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.file.FileCollectionFactory;
+import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.file.PathToFileResolver;
@@ -42,6 +43,7 @@ public class DefaultJavaForkOptions extends DefaultProcessForkOptions implements
     private List<CommandLineArgumentProvider> jvmArgumentProviders;
 
     @Inject
+    @SuppressWarnings("this-escape")
     public DefaultJavaForkOptions(
         ObjectFactory objectFactory,
         PathToFileResolver resolver,
@@ -51,6 +53,12 @@ public class DefaultJavaForkOptions extends DefaultProcessForkOptions implements
         this.fileCollectionFactory = fileCollectionFactory;
         this.debugOptions = objectFactory.newInstance(DefaultJavaDebugOptions.class, objectFactory);
         this.options = new JvmOptions(fileCollectionFactory, new JavaDebugOptionsBackedSpec(debugOptions));
+        getEnvironment().convention(Providers.changing(DefaultJavaForkOptions::inheritableEnvironment));
+    }
+
+    private static Map<String, ?> inheritableEnvironment() {
+        // Filter out any environment variables that should not be inherited.
+        return Jvm.getInheritableEnvironmentVariables(System.getenv());
     }
 
     @Override
@@ -229,8 +237,7 @@ public class DefaultJavaForkOptions extends DefaultProcessForkOptions implements
 
     @Override
     protected Map<String, ?> getInheritableEnvironment() {
-        // Filter out any environment variables that should not be inherited.
-        return Jvm.getInheritableEnvironmentVariables(super.getInheritableEnvironment());
+        return inheritableEnvironment();
     }
 
     @Override
@@ -259,9 +266,9 @@ public class DefaultJavaForkOptions extends DefaultProcessForkOptions implements
             }
         }
         return new EffectiveJavaForkOptions(
-            getExecutable(),
+            getExecutable().getOrNull(),
             getWorkingDirectory().get().getAsFile(),
-            getEnvironment(),
+            getEnvironment().get(),
             copy
         );
     }

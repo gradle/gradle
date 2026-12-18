@@ -17,6 +17,8 @@
 package org.gradle.api.internal.provider.sources.process;
 
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.MapProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.process.BaseExecSpec;
 import org.gradle.process.ProcessForkOptions;
 
@@ -80,7 +82,7 @@ interface DelegatingBaseExecSpec extends BaseExecSpec {
     }
 
     @Override
-    default String getExecutable() {
+    default Property<String> getExecutable() {
         return getDelegate().getExecutable();
     }
 
@@ -127,7 +129,7 @@ interface DelegatingBaseExecSpec extends BaseExecSpec {
     }
 
     @Override
-    default Map<String, Object> getEnvironment() {
+    default MapProperty<String, Object> getEnvironment() {
         return getDelegate().getEnvironment();
     }
 

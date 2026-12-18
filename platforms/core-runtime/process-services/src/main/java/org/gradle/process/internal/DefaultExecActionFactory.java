@@ -138,7 +138,7 @@ public class DefaultExecActionFactory implements ExecFactory {
     @Override
     public JavaForkOptionsInternal newJavaForkOptions() {
         final DefaultJavaForkOptions forkOptions = objectFactory.newInstance(DefaultJavaForkOptions.class, objectFactory, fileResolver, fileCollectionFactory);
-        if (forkOptions.getExecutable() == null) {
+        if (!forkOptions.getExecutable().isPresent()) {
             forkOptions.setExecutable(Jvm.current().getJavaExecutable());
         }
         return forkOptions;

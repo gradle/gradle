@@ -28,11 +28,11 @@ import java.io.OutputStream;
 import java.util.List;
 
 
-public class DefaultExecSpec extends DefaultProcessForkOptions implements ExecSpec, ProcessArgumentsSpec.HasExecutable {
+public class DefaultExecSpec extends DefaultProcessForkOptions implements ExecSpec {
 
     private boolean ignoreExitValue;
     private final ProcessStreamsSpec streamsSpec = new ProcessStreamsSpec();
-    private final ProcessArgumentsSpec argumentsSpec = new ProcessArgumentsSpec(this);
+    private final ProcessArgumentsSpec argumentsSpec = new ProcessArgumentsSpec(new ForkOptionsExecutable(this));
 
     @Inject
     @SuppressWarnings("this-escape")

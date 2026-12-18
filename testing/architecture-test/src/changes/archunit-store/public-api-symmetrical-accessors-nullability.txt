@@ -4,7 +4,6 @@ Accessors for org.gradle.StartParameter.taskNames don't use symmetrical @Nullabl
 Accessors for org.gradle.api.plugins.quality.Checkstyle.configProperties don't use symmetrical @Nullable
 Accessors for org.gradle.api.plugins.quality.Pmd.classpath don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.AbstractExecTask.executable don't use symmetrical @Nullable
-Accessors for org.gradle.api.tasks.JavaExec.executable don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.SourceSetOutput.resourcesDir don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.WriteProperties.comment don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.BaseForkOptions.jvmArgs don't use symmetrical @Nullable

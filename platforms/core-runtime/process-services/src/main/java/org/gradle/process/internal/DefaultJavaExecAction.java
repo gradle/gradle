@@ -21,6 +21,7 @@ import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.process.BaseExecSpec;
 import org.gradle.process.CommandLineArgumentProvider;
@@ -332,8 +333,8 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public String getExecutable() {
-        return javaExecHandleBuilder.getExecutable();
+    public Property<String> getExecutable() {
+        return javaExecHandleBuilder.getExecutableProperty();
     }
 
     @Override
@@ -379,7 +380,7 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public Map<String, Object> getEnvironment() {
+    public MapProperty<String, Object> getEnvironment() {
         return javaExecHandleBuilder.getEnvironment();
     }
 
