@@ -195,7 +195,7 @@ public abstract class JacocoPlugin implements Plugin<Project> {
      */
     private void configureTaskClasspathDefaults(final JacocoPluginExtension extension) {
         final Configuration config = this.project.getConfigurations().getAt(ANT_CONFIGURATION_NAME);
-        project.getTasks().withType(JacocoBase.class).configureEach(task -> task.setJacocoClasspath(config));
+        project.getTasks().withType(JacocoBase.class).configureEach(task -> task.getJacocoClasspath().convention(config));
         config.defaultDependencies(dependencies -> dependencies.add(project.getDependencies().create("org.jacoco:org.jacoco.ant:" + extension.getToolVersion().get())));
     }
 
