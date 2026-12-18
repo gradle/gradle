@@ -94,9 +94,28 @@ Rules:
 - **XDL site unreachable** — there is no fallback pin: tell the user once that the current
   version couldn't be determined (naming the page URL), skip wrapper generation, and continue.
   Don't guess a version.
-- **No `gradle` on PATH** — same pattern as the other missing-tooling cases: tell the user once to
-  install a Gradle (any version) and give them the exact `gradle wrapper …` command to run, then
-  continue without a wrapper. Don't hand-write wrapper files.
+- **No `gradle` on PATH** — don't give up: download a temporary copy of the pinned distribution and
+  generate the wrapper with it (the `#get-gradle` step of the XDL site's *Create new builds* page,
+  `https://declarative.gradle.org/get-started/new-builds/index.md`). Because that distribution *is*
+  `<V>`, it is xdl-aware — it recognizes `settings.gradle.xdl` directly, so **no `settings.gradle`
+  stub** is needed and a **single** wrapper run writes a complete wrapper (this replaces steps 2–5
+  above). Invoke the downloaded `gradle` by its full path — do **not** put it on `PATH` — pass
+  `--no-daemon` so no daemon from the temporary distribution survives the cleanup, and use
+  `./gradlew` for everything afterward. Run the whole block as a **single shell invocation** so
+  `$TMP` stays set across the lines:
+
+  ```bash
+  # <V> is the version you already read in step 1.
+  TMP=$(mktemp -d)
+  curl -fsSLo "$TMP/gradle-<V>-bin.zip" "https://services.gradle.org/distributions/gradle-<V>-bin.zip"
+  unzip -q "$TMP/gradle-<V>-bin.zip" -d "$TMP"
+  "$TMP/gradle-<V>/bin/gradle" wrapper --gradle-version <V> --no-daemon
+  rm -rf "$TMP"   # --no-daemon left nothing holding the temp distribution
+  ```
+
+  Only if the download itself cannot run — no `curl`/`unzip`, or no network — tell the user once the
+  exact `gradle wrapper …` commands to run and continue without a wrapper. Don't hand-write wrapper
+  files.
 - **Existing builds** — for a build that already exists but has **no** wrapper, *offer* to generate
   one. Never overwrite an existing `gradle/wrapper/gradle-wrapper.properties` without asking — it
   may deliberately pin a different distribution.

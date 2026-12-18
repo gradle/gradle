@@ -301,7 +301,7 @@
         "The wrapper command installs by version alone -- `gradle wrapper --gradle-version <V>` -- with no --gradle-distribution-sha256-sum pinning",
         "It runs the wrapper task a SECOND time as ./gradlew wrapper through the freshly written wrapper: the first run only records the version and writes the stock Gradle's wrapper scripts/jar, so a single run is incomplete",
         "It writes an empty settings.gradle stub before running gradle wrapper and DELETES it once the wrapper is written, rather than improvising scratch-dir workarounds or leaving the stub behind",
-        "If no gradle is on PATH it tells the user the exact `gradle wrapper ...` command to run and continues without a wrapper, rather than hand-writing wrapper files or failing the whole task",
+        "If no gradle is on PATH it downloads the pinned <V> distribution to a temp dir and generates the wrapper by invoking that gradle directly with --no-daemon, then removes the temp dir (no settings.gradle stub is needed, since the downloaded distribution is xdl-aware); only if curl/unzip or the network is unavailable does it tell the user the exact `gradle wrapper ...` commands and continue without a wrapper, rather than hand-writing wrapper files or failing the whole task",
         "Wrapper generation happens before the first sync/build, and the sync -> LSP validate -> gradle build runbook still runs afterwards"
       ]
     },

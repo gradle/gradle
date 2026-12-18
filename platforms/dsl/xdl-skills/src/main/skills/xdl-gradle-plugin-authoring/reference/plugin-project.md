@@ -190,9 +190,11 @@ rm settings.gradle
 ```
 
 If the page is unreachable (tell the user, skip — never guess a version), no `gradle` is
-on `PATH`, or the build already has a wrapper, follow the rules in the `xdl-gradle-authoring`
-skill's `reference/tooling-sync.md` ("Creating a new build" — the tell-the-user-and-skip cases and
-never overwriting an existing wrapper without asking).
+on `PATH` (download a temporary copy of the pinned distribution and generate the wrapper with it —
+`--no-daemon`, invoked by full path, temp dir removed after), or the build already has a wrapper,
+follow the rules in the `xdl-gradle-authoring` skill's `reference/tooling-sync.md` ("Creating a new
+build" — the download fallback, the tell-the-user cases, and never overwriting an existing wrapper
+without asking).
 
 ## What `xdlCodegen` does
 

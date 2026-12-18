@@ -218,9 +218,14 @@ wrapper is written. Then run the wrapper task **twice**: first with the build's 
 `./gradlew wrapper --gradle-version <V>` if it already has a wrapper, otherwise `gradle wrapper
 --gradle-version <V>` with any `gradle` on `PATH` — then `./gradlew wrapper` a second time, so the
 pinned xdl-enabled distribution writes its own `gradlew` scripts and wrapper jar.
-No `gradle` on `PATH` and no existing wrapper → tell the user the exact commands once and continue
-without a wrapper. For an existing build with no wrapper, *offer* it; never overwrite an existing
-wrapper without asking. Full rules: `reference/tooling-sync.md` ("Creating a new build").
+No `gradle` on `PATH` and no existing wrapper → download the pinned `<V>` distribution to a temp
+dir and generate the wrapper with it. That distribution *is* `<V>`, so it is xdl-aware: it needs no
+`settings.gradle` stub and a single `gradle wrapper --gradle-version <V> --no-daemon` run writes a
+complete wrapper. Invoke it by its full path (never put it on `PATH`), use `--no-daemon` so no
+daemon from the temp distribution survives the cleanup, then remove the temp dir and use `./gradlew`
+thereafter. Only with no `curl`/`unzip` or no network → tell the user the exact commands once and
+continue without a wrapper. For an existing build with no wrapper, *offer* it; never overwrite an
+existing wrapper without asking. Full rules: `reference/tooling-sync.md` ("Creating a new build").
 
 > **Edited any `.gradle.xdl` by hand? → run the Step 6 runbook now, before any `gradle build`.** The LSP
 > pass is where you'd otherwise skip; don't.
