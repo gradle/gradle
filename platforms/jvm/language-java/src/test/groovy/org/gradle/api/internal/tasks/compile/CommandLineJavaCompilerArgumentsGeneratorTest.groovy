@@ -17,6 +17,7 @@
 package org.gradle.api.internal.tasks.compile
 
 import com.google.common.collect.Lists
+import org.gradle.api.JavaVersion
 import org.gradle.api.tasks.compile.CompileOptions
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.util.TestUtil
@@ -43,7 +44,7 @@ class CommandLineJavaCompilerArgumentsGeneratorTest extends Specification {
         println argsFile.text
 
         and: "args file contains remaining arguments (one per line, quoted)"
-        argsFile.readLines() == ["-g", "-sourcepath", quote(""), "-proc:none", USE_UNSHARED_COMPILER_TABLE_OPTION, "-classpath", quote("${spec.compileClasspath.join(File.pathSeparator)}"), *(spec.sourceFiles*.path.collect { quote(it) })]
+        argsFile.readLines() == ["-g", "-sourcepath", quote(""), "-proc:none"] + (JavaVersion.current().compareTo(JavaVersion.VERSION_22) < 0 ? [USE_UNSHARED_COMPILER_TABLE_OPTION] : []) + ["-classpath", quote("${spec.compileClasspath.join(File.pathSeparator)}"), *(spec.sourceFiles*.path.collect { quote(it) })]
     }
 
     String defaultEmptySourcePathRefFolder() {
