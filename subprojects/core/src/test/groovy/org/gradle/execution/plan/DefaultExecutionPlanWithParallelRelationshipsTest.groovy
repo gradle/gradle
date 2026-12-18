@@ -37,10 +37,9 @@ class DefaultExecutionPlanWithParallelRelationshipsTest extends DefaultExecution
                     jobsRun++
                     it.run()
                 }
-            },
-            true
+            }
         )
-        new DefaultExecutionPlan(Path.ROOT.toString(), taskNodeFactory, new OrdinalGroupFactory(), dependencyResolver, accessHierarchies.outputHierarchy, accessHierarchies.destroyableHierarchy, coordinator, resolver, null, false, false)
+        new DefaultExecutionPlan(Path.ROOT.toString(), taskNodeFactory, new OrdinalGroupFactory(), dependencyResolver, accessHierarchies.outputHierarchy, accessHierarchies.destroyableHierarchy, coordinator, resolver, false)
     }
 
     def "resolves the relationships of tasks in jobs"() {

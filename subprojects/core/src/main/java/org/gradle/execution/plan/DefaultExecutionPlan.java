@@ -42,7 +42,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import static com.google.common.collect.Sets.newIdentityHashSet;
@@ -68,13 +67,9 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
     private final Set<Node> finalizers = new LinkedHashSet<>();
     private final OrdinalNodeAccess ordinalNodeAccess;
     private final @Nullable ParallelRelationshipResolver parallelRelationshipResolver;
-    private final @Nullable ExecutionPlanDump planDump;
-    private final boolean graphTiming;
     private final boolean graphRulesReport;
     // The count of late creation orders when the parallel phase first ran for this plan, or -1
     private int lateOrdersAtFirstPhase = -1;
-    // Only filled when the plan is dumped
-    private final Map<Node, Integer> entryOrdinals = new LinkedHashMap<>();
     private Consumer<LocalTaskNode> completionHandler = localTaskNode -> {
     };
 
@@ -91,13 +86,11 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         ExecutionNodeAccessHierarchy destroyableHierarchy,
         ResourceLockCoordinationService lockCoordinator
     ) {
-        this(displayName, taskNodeFactory, ordinalGroupFactory, dependencyResolver, outputHierarchy, destroyableHierarchy, lockCoordinator, null, null, false, false);
+        this(displayName, taskNodeFactory, ordinalGroupFactory, dependencyResolver, outputHierarchy, destroyableHierarchy, lockCoordinator, null, false);
     }
 
     /**
      * @param parallelRelationshipResolver computes the relationships of nodes in parallel, when the current thread holds the lock of every project
-     * @param planDump writes the plan to a file when it is finalized
-     * @param graphTiming whether to log how long each discovery of nodes took
      * @param graphRulesReport whether to log the rule violations of the build when the relationships are computed sequentially
      */
     public DefaultExecutionPlan(
@@ -109,8 +102,6 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         ExecutionNodeAccessHierarchy destroyableHierarchy,
         ResourceLockCoordinationService lockCoordinator,
         @Nullable ParallelRelationshipResolver parallelRelationshipResolver,
-        @Nullable ExecutionPlanDump planDump,
-        boolean graphTiming,
         boolean graphRulesReport
     ) {
         this.displayName = displayName;
@@ -121,8 +112,6 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         this.lockCoordinator = lockCoordinator;
         this.ordinalNodeAccess = new OrdinalNodeAccess(ordinalGroupFactory);
         this.parallelRelationshipResolver = parallelRelationshipResolver;
-        this.planDump = planDump;
-        this.graphTiming = graphTiming;
         this.graphRulesReport = graphRulesReport;
     }
 
@@ -205,35 +194,17 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
             group.addEntryNode(node);
             entryNodes.add(node);
             queue.add(node);
-            if (planDump != null) {
-                entryOrdinals.putIfAbsent(node, ordinal);
-            }
         }
 
-        long start = graphTiming ? System.nanoTime() : 0;
-        int nodesBefore = graphTiming ? nodeMapping.size() : 0;
-        ParallelRelationshipResolver.ComputedRelationships computedRelationships = null;
         if (parallelRelationshipResolver != null && parallelRelationshipResolver.canRun()) {
             if (lateOrdersAtFirstPhase < 0) {
                 lateOrdersAtFirstPhase = CreationOrderedNode.getLateOrderCount();
             }
-            computedRelationships = parallelRelationshipResolver.computeRelationships(queue, this::nodeSatisfiesTaskFilter);
-            long phaseEnd = graphTiming ? System.nanoTime() : 0;
-            discoverNodeRelationships(queue, computedRelationships);
-            if (graphTiming) {
-                long end = System.nanoTime();
-                LOGGER.lifecycle(
-                    "Task graph discovery: total {} ms, parallel phase {} ms, rounds {}, jobs {}, link {} ms, nodes {}",
-                    millis(end - start), millis(phaseEnd - start), computedRelationships.getRounds(), computedRelationships.getJobs(), millis(end - phaseEnd), nodeMapping.size() - nodesBefore
-                );
-            }
+            discoverNodeRelationships(queue, parallelRelationshipResolver.computeRelationships(queue, this::nodeSatisfiesTaskFilter));
         } else if (graphRulesReport) {
             ProjectConfinement.runAsCoordinator(new ReportOnlyPhase(), () -> discoverNodeRelationships(queue, null));
         } else {
             discoverNodeRelationships(queue, null);
-            if (graphTiming) {
-                LOGGER.lifecycle("Task graph discovery: total {} ms, nodes {}", millis(System.nanoTime() - start), nodeMapping.size() - nodesBefore);
-            }
         }
     }
 
@@ -261,43 +232,14 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         }
 
         @Override
-        public boolean hasFault(String fault) {
-            return false;
-        }
-
-        @Override
-        public Thread getCoordinatingThread() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public boolean isStrict() {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
-        public boolean runWithLockOf(Path projectIdentityPath, Runnable action) {
-            throw new UnsupportedOperationException();
-        }
-
-        @Override
         public boolean holdsLockOf(Path projectIdentityPath) {
             return true;
-        }
-
-        @Override
-        public boolean isFirstReport(String key) {
-            throw new UnsupportedOperationException();
         }
 
         @Override
         public long getStartStamp() {
             throw new UnsupportedOperationException();
         }
-    }
-
-    private static long millis(long nanos) {
-        return TimeUnit.NANOSECONDS.toMillis(nanos);
     }
 
     /**
@@ -439,9 +381,6 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
             throw new IllegalStateException("Nodes have not been scheduled yet.");
         }
         if (finalizedPlan == null) {
-            if (planDump != null) {
-                planDump.write(entryNodes, entryOrdinals, scheduledNodes, filteredNodes);
-            }
             if (lateOrdersAtFirstPhase >= 0) {
                 LOGGER.info("Nodes of {} numbered when their order was read, instead of when they were linked: {}.", displayName, CreationOrderedNode.getLateOrderCount() - lateOrdersAtFirstPhase);
             }
@@ -466,7 +405,6 @@ public class DefaultExecutionPlan implements ExecutionPlan, QueryableExecutionPl
         completionHandler = localTaskNode -> {
         };
         entryNodes.clear();
-        entryOrdinals.clear();
         nodeMapping.clear();
         filteredNodes.clear();
         finalizers.clear();

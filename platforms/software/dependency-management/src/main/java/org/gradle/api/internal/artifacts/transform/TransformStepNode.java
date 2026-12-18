@@ -313,17 +313,6 @@ public abstract class TransformStepNode extends CreationOrderedNode implements T
         return transformStep.getOwningProject();
     }
 
-    @Override
-    public String getStableLabel() {
-        ProjectInternal consumer = transformStep.getOwningProject();
-        return "transform of " + artifact.getId().getDisplayName()
-            + " from " + targetComponentVariant.getComponentId().getDisplayName()
-            + " for " + (consumer == null ? "no project" : consumer.getIdentityPath().asString())
-            + " with " + transformStep.getDisplayName()
-            + " from " + sourceAttributes
-            + " to " + targetComponentVariant.getAttributes();
-    }
-
     protected void processDependencies(Set<Node> dependencies) {
         for (Node dependency : dependencies) {
             addDependencySuccessor(dependency);

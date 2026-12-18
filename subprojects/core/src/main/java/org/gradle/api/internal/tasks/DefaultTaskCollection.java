@@ -38,8 +38,6 @@ import org.gradle.api.specs.Specs;
 import org.gradle.api.tasks.TaskCollection;
 import org.gradle.api.tasks.TaskLifecycleListener;
 import org.gradle.api.tasks.TaskProvider;
-import org.gradle.api.logging.Logger;
-import org.gradle.api.logging.Logging;
 import org.gradle.internal.Cast;
 import org.gradle.internal.Factory;
 import org.gradle.internal.reflect.Instantiator;
@@ -52,7 +50,6 @@ import java.util.SortedSet;
 import static org.gradle.api.reflect.TypeOf.typeOf;
 
 public class DefaultTaskCollection<T extends Task> extends DefaultNamedDomainObjectSet<T> implements TaskCollection<T> {
-    private static final Logger LOGGER = Logging.getLogger(DefaultTaskCollection.class);
 
     protected final ProjectInternal project;
 
@@ -176,17 +173,10 @@ public class DefaultTaskCollection<T extends Task> extends DefaultNamedDomainObj
         if (phase == null || phase.isReportOnly() || project.getOwner().hasMutableState() || !phase.isProjectOfBuild(project.getIdentityPath())) {
             return action.create();
         }
-        String message = String.format(
+        throw new IllegalStateException(String.format(
             "Cannot %s of %s on thread '%s' while resolving the task graph relationships of another project, as the thread does not hold the lock of %s.",
             access, project.getDisplayName(), Thread.currentThread().getName(), project.getDisplayName()
-        );
-        if (phase.isStrict()) {
-            throw new IllegalStateException(message);
-        }
-        if (phase.isFirstReport("unlocked access to " + project.getIdentityPath())) {
-            LOGGER.warn(message + " Taking the lock of the project.");
-        }
-        return project.getOwner().runWithModelLock(action::create);
+        ));
     }
 
     @Override

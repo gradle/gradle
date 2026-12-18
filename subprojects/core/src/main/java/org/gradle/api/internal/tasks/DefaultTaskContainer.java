@@ -716,7 +716,7 @@ public class DefaultTaskContainer extends DefaultTaskCollection<Task> implements
         @Nullable
         RuntimeException getCreationFailureOfCurrentPhase() {
             ProjectConfinement.Phase phase = ProjectConfinement.current();
-            if (phase == null || phase.isReportOnly() || failedInPhase != phase || phase.hasFault(ProjectConfinement.FAULT_NO_FAILED_CREATION_LOOKUP)) {
+            if (phase == null || phase.isReportOnly() || failedInPhase != phase) {
                 return null;
             }
             return getCreationFailure();

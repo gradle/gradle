@@ -38,7 +38,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -48,7 +47,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -88,13 +86,6 @@ public class ParallelRelationshipResolver {
      */
     public interface JobExecutor {
         void runAll(List<? extends Job> jobs);
-
-        /**
-         * Runs the action without the project locks of the current thread. Used for fault injection only.
-         */
-        default void withoutProjectLocks(Runnable action) {
-            action.run();
-        }
     }
 
     private final TaskDependencyResolver resolver;
@@ -102,42 +93,23 @@ public class ParallelRelationshipResolver {
     private final Function<Path, @Nullable ProjectState> projectLookup;
     private final Supplier<Collection<? extends ProjectState>> projectsOfBuild;
     private final JobExecutor executor;
-    private final boolean strict;
-    private final Set<String> faults;
 
     /**
      * @param projectLookup finds a project of any build of the build tree by its identity path
      * @param projectsOfBuild the projects of the build that the plan belongs to
-     * @param strict whether an access to the state of a project without its lock fails, see {@link ProjectConfinement.Phase#isStrict()}
-     * @param faults the protections to switch off, see {@link ProjectConfinement.Phase#hasFault}
      */
     public ParallelRelationshipResolver(
         TaskDependencyResolver resolver,
         Path buildPath,
         Function<Path, @Nullable ProjectState> projectLookup,
         Supplier<Collection<? extends ProjectState>> projectsOfBuild,
-        JobExecutor executor,
-        boolean strict,
-        Set<String> faults
+        JobExecutor executor
     ) {
         this.resolver = resolver;
         this.buildPath = buildPath;
         this.projectLookup = projectLookup;
         this.projectsOfBuild = projectsOfBuild;
         this.executor = executor;
-        this.strict = strict;
-        this.faults = faults;
-    }
-
-    public ParallelRelationshipResolver(
-        TaskDependencyResolver resolver,
-        Path buildPath,
-        Function<Path, @Nullable ProjectState> projectLookup,
-        Supplier<Collection<? extends ProjectState>> projectsOfBuild,
-        JobExecutor executor,
-        boolean strict
-    ) {
-        this(resolver, buildPath, projectLookup, projectsOfBuild, executor, strict, Collections.emptySet());
     }
 
     /**
@@ -170,11 +142,6 @@ public class ParallelRelationshipResolver {
                     throw e;
                 }
             }
-
-            @Override
-            public void withoutProjectLocks(Runnable action) {
-                workerLeaseService.runAsIsolatedTask(action);
-            }
         };
     }
 
@@ -204,21 +171,9 @@ public class ParallelRelationshipResolver {
      */
     public static final class ComputedRelationships {
         private final Map<Node, NodeRelationships> relationships;
-        private final int rounds;
-        private final int jobs;
 
-        private ComputedRelationships(Map<Node, NodeRelationships> relationships, int rounds, int jobs) {
+        private ComputedRelationships(Map<Node, NodeRelationships> relationships) {
             this.relationships = relationships;
-            this.rounds = rounds;
-            this.jobs = jobs;
-        }
-
-        int getRounds() {
-            return rounds;
-        }
-
-        int getJobs() {
-            return jobs;
         }
 
         void applyTo(Node node) {
@@ -268,12 +223,9 @@ public class ParallelRelationshipResolver {
     private final class Phase implements ProjectConfinement.Phase {
         private final Thread coordinatingThread = Thread.currentThread();
         private final Predicate<? super Node> filter;
-        private final Set<String> reported = ConcurrentHashMap.newKeySet();
         private final long startStamp = ProjectConfinement.startStamp();
         private final Predicate<Path> isProjectOfBuild = this::isProjectOfBuild;
         private final TaskDependencyResolver coordinatorResolver;
-        private int rounds;
-        private int jobCount;
 
         // Used by the coordinating thread only
         private final LinkedHashMap<Node, NodeRelationships> computed = new LinkedHashMap<>();
@@ -289,7 +241,7 @@ public class ParallelRelationshipResolver {
 
         Phase(Predicate<? super Node> filter) {
             this.filter = filter;
-            this.coordinatorResolver = resolver.forCoordinator(buildPath, isProjectOfBuild, faults);
+            this.coordinatorResolver = resolver.forCoordinator(buildPath, isProjectOfBuild);
         }
 
         ComputedRelationships run(Collection<? extends Node> entryNodes) {
@@ -299,11 +251,7 @@ public class ParallelRelationshipResolver {
                     demandNode(entryNode);
                 }
                 while (true) {
-                    if (hasFault(ProjectConfinement.FAULT_NO_ALL_LOCKS)) {
-                        executor.withoutProjectLocks(this::resolveCoordinatorDemands);
-                    } else {
-                        resolveCoordinatorDemands();
-                    }
+                    resolveCoordinatorDemands();
                     if (projectDemands.isEmpty()) {
                         break;
                     }
@@ -443,11 +391,9 @@ public class ParallelRelationshipResolver {
                         demands.add(demand);
                     }
                 }
-                jobs.add(new ProjectJob(this, project, resolver.forProject(project.getIdentityPath(), buildPath, isProjectOfBuild, faults), demands, decidedBy(project.getIdentityPath())));
+                jobs.add(new ProjectJob(this, project, resolver.forProject(project.getIdentityPath(), buildPath, isProjectOfBuild), demands, decidedBy(project.getIdentityPath())));
             }
             projectDemands.clear();
-            rounds++;
-            jobCount += jobs.size();
 
             executor.runAll(jobs);
 
@@ -474,7 +420,7 @@ public class ParallelRelationshipResolver {
         private ComputedRelationships substitutePlaceholders() {
             Map<Node, NodeRelationships> table = new LinkedHashMap<>(computed.size());
             computed.forEach((node, relationships) -> table.put(node, relationships.map(ParallelRelationshipResolver::expandPlaceholders)));
-            return new ComputedRelationships(table, rounds, jobCount);
+            return new ComputedRelationships(table);
         }
 
         // endregion
@@ -484,16 +430,6 @@ public class ParallelRelationshipResolver {
         @Override
         public Thread getCoordinatingThread() {
             return coordinatingThread;
-        }
-
-        @Override
-        public boolean isStrict() {
-            return strict;
-        }
-
-        @Override
-        public boolean hasFault(String fault) {
-            return faults.contains(fault);
         }
 
         @Override
@@ -513,11 +449,6 @@ public class ParallelRelationshipResolver {
         public boolean holdsLockOf(Path projectIdentityPath) {
             ProjectState project = projectOfBuild(projectIdentityPath);
             return project == null || project.hasMutableState();
-        }
-
-        @Override
-        public boolean isFirstReport(String key) {
-            return reported.add(key);
         }
 
         @Override
@@ -606,10 +537,6 @@ public class ParallelRelationshipResolver {
         @Override
         public void run() {
             LOGGER.info("Resolving task graph relationships of {} on thread '{}'.", project.getDisplayName().getDisplayName(), Thread.currentThread().getName());
-            if (phase.hasFault(ProjectConfinement.FAULT_NO_PROJECT_LOCK)) {
-                ProjectConfinement.runAsJob(phase, this::resolveDemands);
-                return;
-            }
             project.runWithModelLock(() -> {
                 ProjectConfinement.runAsJob(phase, this::resolveDemands);
                 return null;

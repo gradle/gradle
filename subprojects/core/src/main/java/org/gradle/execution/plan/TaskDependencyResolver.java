@@ -83,18 +83,18 @@ public class TaskDependencyResolver {
      * Returns the resolver for nodes owned by the given project, which keeps its own cache until {@link #clear()}.
      * Must be called by the coordinating thread.
      */
-    TaskDependencyResolver forProject(Path projectIdentityPath, Path buildPath, Predicate<Path> isProjectOfBuild, Set<String> faults) {
+    TaskDependencyResolver forProject(Path projectIdentityPath, Path buildPath, Predicate<Path> isProjectOfBuild) {
         return projectResolvers.computeIfAbsent(projectIdentityPath, path ->
-            new TaskDependencyResolver(dependencyResolvers, new ProjectTaskDependencyResolveContext(dependencyResolvers, path, buildPath, isProjectOfBuild, this::placeholderFor, faults))
+            new TaskDependencyResolver(dependencyResolvers, new ProjectTaskDependencyResolveContext(dependencyResolvers, path, buildPath, isProjectOfBuild, this::placeholderFor))
         );
     }
 
     /**
      * Returns the resolver that the coordinating thread uses during the parallel phase, which keeps its own cache until {@link #clear()}.
      */
-    TaskDependencyResolver forCoordinator(Path buildPath, Predicate<Path> isProjectOfBuild, Set<String> faults) {
+    TaskDependencyResolver forCoordinator(Path buildPath, Predicate<Path> isProjectOfBuild) {
         if (coordinatorResolver == null) {
-            coordinatorResolver = new TaskDependencyResolver(dependencyResolvers, new ProjectTaskDependencyResolveContext(dependencyResolvers, null, buildPath, isProjectOfBuild, this::placeholderFor, faults));
+            coordinatorResolver = new TaskDependencyResolver(dependencyResolvers, new ProjectTaskDependencyResolveContext(dependencyResolvers, null, buildPath, isProjectOfBuild, this::placeholderFor));
         }
         return coordinatorResolver;
     }

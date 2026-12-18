@@ -122,7 +122,6 @@ import org.gradle.execution.TaskNameResolvingBuildTaskScheduler;
 import org.gradle.execution.commandline.CommandLineTaskConfigurer;
 import org.gradle.execution.commandline.CommandLineTaskParser;
 import org.gradle.execution.plan.ExecutionNodeAccessHierarchies;
-import org.gradle.execution.plan.ExecutionPlanDump;
 import org.gradle.execution.plan.ExecutionPlanFactory;
 import org.gradle.execution.plan.OrdinalGroupFactory;
 import org.gradle.execution.plan.ParallelRelationshipResolver;
@@ -233,7 +232,6 @@ import org.gradle.tooling.provider.model.internal.IntermediateToolingModelProvid
 import org.gradle.tooling.provider.model.internal.ToolingModelParameterCarrier;
 import org.gradle.tooling.provider.model.internal.ToolingModelProjectDependencyListener;
 
-import java.io.File;
 import java.util.Collections;
 import java.util.List;
 
@@ -333,13 +331,9 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
                     BuildProjectRegistry projects = projectStateRegistry.findProjectsFor(build);
                     return projects == null ? Collections.emptySet() : projects.getAllProjects();
                 },
-                ParallelRelationshipResolver.buildOperationJobExecutor(workerLeaseService, buildOperationExecutor),
-                internalOptions.getValue(ParallelTaskGraphOptions.STRICT),
-                ParallelTaskGraphOptions.getFaults(internalOptions)
+                ParallelRelationshipResolver.buildOperationJobExecutor(workerLeaseService, buildOperationExecutor)
             );
         }
-        String dumpDirectory = internalOptions.getValueOrNull(ParallelTaskGraphOptions.GRAPH_DUMP);
-        ExecutionPlanDump planDump = dumpDirectory == null ? null : new ExecutionPlanDump(new File(dumpDirectory), build.getBuildPath());
         return new ExecutionPlanFactory(
             build.getDisplayName(),
             taskNodeFactory,
@@ -349,8 +343,6 @@ public class BuildScopeServices implements ServiceRegistrationProvider {
             executionNodeAccessHierarchies.getDestroyableHierarchy(),
             lockCoordinationService,
             parallelRelationshipResolver,
-            planDump,
-            internalOptions.getValue(ParallelTaskGraphOptions.GRAPH_TIMING),
             parallelRelationshipResolver == null && internalOptions.getValue(ParallelTaskGraphOptions.GRAPH_RULES_REPORT)
         );
     }

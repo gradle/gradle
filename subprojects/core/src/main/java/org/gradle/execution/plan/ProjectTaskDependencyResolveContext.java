@@ -20,14 +20,12 @@ import org.gradle.api.internal.TaskInternal;
 import org.gradle.api.internal.tasks.CachingTaskDependencyResolveContext;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
-import org.gradle.internal.work.ProjectConfinement;
 import org.gradle.util.Path;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -47,22 +45,19 @@ final class ProjectTaskDependencyResolveContext extends CachingTaskDependencyRes
     private final Path buildPath;
     private final Predicate<Path> isProjectOfBuild;
     private final Function<PlaceholderNode.Key, PlaceholderNode> placeholders;
-    private final Set<String> faults;
 
     ProjectTaskDependencyResolveContext(
         List<? extends DependencyResolver> dependencyResolvers,
         @Nullable Path projectIdentityPath,
         Path buildPath,
         Predicate<Path> isProjectOfBuild,
-        Function<PlaceholderNode.Key, PlaceholderNode> placeholders,
-        Set<String> faults
+        Function<PlaceholderNode.Key, PlaceholderNode> placeholders
     ) {
         super(dependencyResolvers);
         this.projectIdentityPath = projectIdentityPath;
         this.buildPath = buildPath;
         this.isProjectOfBuild = isProjectOfBuild;
         this.placeholders = placeholders;
-        this.faults = faults;
     }
 
     @Override
@@ -81,8 +76,6 @@ final class ProjectTaskDependencyResolveContext extends CachingTaskDependencyRes
             } else {
                 add(dependency);
             }
-        } else if (faults.contains(ProjectConfinement.FAULT_NO_ARTIFACT_DEFERRAL)) {
-            add(dependency);
         } else {
             add(new PlaceholderNode.OwnedByProject(projectIdentityPath, dependency));
         }
@@ -90,7 +83,7 @@ final class ProjectTaskDependencyResolveContext extends CachingTaskDependencyRes
 
     @Override
     public void addFromCoordinator(TaskDependencyContainer dependencies) {
-        if (projectIdentityPath == null || faults.contains(ProjectConfinement.FAULT_NO_PATH_DEFERRAL)) {
+        if (projectIdentityPath == null) {
             dependencies.visitDependencies(this);
         } else {
             add(new PlaceholderNode.FromCoordinator(dependencies, getTask()));

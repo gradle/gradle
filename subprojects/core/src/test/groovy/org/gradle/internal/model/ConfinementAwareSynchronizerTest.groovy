@@ -42,17 +42,11 @@ class ConfinementAwareSynchronizerTest extends Specification {
     def job = new ProjectConfinement.Phase() {
         Thread getCoordinatingThread() { coordinator }
 
-        boolean isStrict() { true }
-
-        boolean hasFault(String fault) { false }
-
         boolean isProjectOfBuild(Path path) { true }
 
         boolean runWithLockOf(Path path, Runnable action) { false }
 
         boolean holdsLockOf(Path path) { true }
-
-        boolean isFirstReport(String key) { true }
 
         long getStartStamp() { 0 }
 

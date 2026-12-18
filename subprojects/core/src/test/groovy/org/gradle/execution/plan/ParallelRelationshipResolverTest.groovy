@@ -451,8 +451,7 @@ class ParallelRelationshipResolverTest extends AbstractExecutionPlanSpec {
                         throw e.cause
                     }
                 }
-            },
-            true
+            }
         )
         assert resolver.canRun()
         return resolver.computeRelationships(entryNodes, filter)

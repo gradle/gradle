@@ -569,13 +569,6 @@ public abstract class Node {
         return null;
     }
 
-    /**
-     * A label that names this node in the same way in every build, for comparing work graphs.
-     */
-    public String getStableLabel() {
-        return getDisplayName();
-    }
-
     public boolean getDependenciesProcessed() {
         return dependenciesProcessed;
     }

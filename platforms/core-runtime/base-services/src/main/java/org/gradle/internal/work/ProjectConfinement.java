@@ -37,34 +37,15 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class ProjectConfinement {
 
     /**
-     * Fault injection values, see {@link Phase#hasFault}. Each one removes one protection, to show that the checks catch the bug.
-     */
-    public static final String FAULT_NO_ARTIFACT_DEFERRAL = "no-artifact-deferral";
-    public static final String FAULT_NO_PATH_DEFERRAL = "no-path-deferral";
-    public static final String FAULT_NO_PROJECT_LOCK = "no-project-lock";
-    public static final String FAULT_NO_ALL_LOCKS = "no-all-locks";
-    public static final String FAULT_NO_FAILED_CREATION_LOOKUP = "no-failed-creation-lookup";
-    public static final String FAULT_NO_CREATION_RESOLVE_CHECK = "no-creation-resolve-check";
-    public static final String FAULT_NO_CREATION_LOCK_CHECK = "no-creation-lock-check";
-
-    /**
      * The parallel task graph phase.
      */
     public interface Phase {
         /**
          * The thread that started the phase. It holds the locks and synchronizers it took before the phase, and waits for the jobs.
          */
-        Thread getCoordinatingThread();
-
-        /**
-         * Whether a guard of the planner fails the build. Otherwise, it is logged once. Rule violations of the build ignore it, see {@link #violation}.
-         */
-        boolean isStrict();
-
-        /**
-         * Whether the given protection is switched off, for fault injection.
-         */
-        boolean hasFault(String fault);
+        default Thread getCoordinatingThread() {
+            throw new UnsupportedOperationException();
+        }
 
         /**
          * Whether the given project belongs to the build whose task graph the phase resolves. The checks of the phase apply to these projects only.
@@ -77,17 +58,14 @@ public final class ProjectConfinement {
          *
          * @return {@code false} when the project is not a project of the build, without running the action.
          */
-        boolean runWithLockOf(Path projectIdentityPath, Runnable action);
+        default boolean runWithLockOf(Path projectIdentityPath, Runnable action) {
+            throw new UnsupportedOperationException();
+        }
 
         /**
          * Whether the current thread holds the lock of the given project. Returns {@code true} for a project that is not a project of the build.
          */
         boolean holdsLockOf(Path projectIdentityPath);
-
-        /**
-         * @return whether this is the first time that the given key is reported in the phase.
-         */
-        boolean isFirstReport(String key);
 
         /**
          * The stamp of the start of the phase, see {@link ProjectConfinement#startStamp()}.
@@ -303,8 +281,8 @@ public final class ProjectConfinement {
         }
         Path creating = innermostTaskCreation();
         phase.violation("task-change", "Cannot change task " + taskIdentityPath + " with " + change + (creating == null
-            ? " during parallel task graph building. Code that runs while the task graph is built must not change tasks."
-            : " while task " + creating + " is being created during parallel task graph building. A task configuration action must change only its own task."));
+            ? " while the task graph is built. Code that runs while the task graph is built must not change tasks."
+            : " while task " + creating + " is being created while the task graph is built. A task configuration action must change only its own task."));
     }
 
     /**
@@ -334,11 +312,11 @@ public final class ProjectConfinement {
      * Reports when a thread of a phase resolves a configuration while it creates a task. Called where a configuration moves from unresolved to resolved.
      */
     public static void checkResolution(String configurationDisplayName) {
-        Phase phase = phaseCheckedBy(FAULT_NO_CREATION_RESOLVE_CHECK);
+        Phase phase = phaseForRules();
         Deque<TaskCreation> creations = TASK_CREATIONS.get();
         if (phase != null && creations != null) {
             phase.violation("resolve-in-creation", "Cannot resolve " + configurationDisplayName + " while task '" + creations.getLast().taskIdentityPath
-                + "' is being created during parallel task graph building. A task configuration action must not resolve dependencies.");
+                + "' is being created while the task graph is built. A task configuration action must not resolve dependencies.");
         }
     }
 
@@ -346,7 +324,7 @@ public final class ProjectConfinement {
      * Reports when a thread of a phase releases the lock of the project of a task that it creates. Called before any project lock is released.
      */
     public static void checkLockRelease(Iterable<? extends ResourceLock> locks) {
-        Phase phase = phaseCheckedBy(FAULT_NO_CREATION_LOCK_CHECK);
+        Phase phase = phaseForRules();
         Deque<TaskCreation> creations = TASK_CREATIONS.get();
         if (phase == null || creations == null) {
             return;
@@ -355,7 +333,7 @@ public final class ProjectConfinement {
             for (TaskCreation creation : creations) {
                 if (creation.projectLock.equals(lock)) {
                     phase.violation("lock-release-in-creation", "Cannot release the lock of " + creation.projectDisplayName + " while task '" + creation.taskIdentityPath
-                        + "' is being created during parallel task graph building. A task configuration action must not wait for another project.");
+                        + "' is being created while the task graph is built. A task configuration action must not wait for another project.");
                     return;
                 }
             }
@@ -364,10 +342,5 @@ public final class ProjectConfinement {
 
     private static @Nullable Phase phaseForRules() {
         return isAnyPhaseActive() ? current() : null;
-    }
-
-    private static @Nullable Phase phaseCheckedBy(String fault) {
-        Phase phase = phaseForRules();
-        return phase == null || phase.hasFault(fault) ? null : phase;
     }
 }

@@ -16,22 +16,21 @@
 
 package org.gradle.internal.cc.impl.isolated
 
+import org.gradle.integtests.fixtures.BuildOperationsFixture
+import org.gradle.internal.taskgraph.CalculateTaskGraphBuildOperationType
+
 import static org.hamcrest.CoreMatchers.containsString
 
 /**
- * Runs each build twice, with the parallel task graph phase off and on, and compares the work graphs.
+ * Runs each build twice, with the parallel task graph phase off and on, and compares the work graphs that the build operations report.
  * <p>
  * The internal options are not part of the configuration cache key, so the cache is deleted before each run.
  */
 class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedProjectsIntegrationTest {
     private static final String PARALLEL_TASK_GRAPH = "org.gradle.internal.isolated-projects.parallel-task-graph"
-    private static final String GRAPH_DUMP = "org.gradle.internal.tasks.graph-dump"
     private static final String JOB_LOG_LINE = "Resolving task graph relationships of "
-    private static final String STABLE_NODE_ORDER = "-Dorg.gradle.internal.tasks.stable-node-order=true"
-    private static final String NOT_STRICT = "-D${PARALLEL_TASK_GRAPH}.strict=false"
 
-    // Added to the arguments of every run of a test
-    private List<String> extraArguments = []
+    def buildOperations = new BuildOperationsFixture(executer, testDirectoryProvider)
 
     def "same work graph, apart from the order of nodes, for a chain of java libraries"() {
         given:
@@ -264,8 +263,8 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         }
 
         when:
-        def sequential = runWithDump(false, "t", "--max-workers=4")
-        def parallel = runWithDump(true, "t", "--max-workers=4")
+        def sequential = runWithPlans(false, "t", "--max-workers=4")
+        def parallel = runWithPlans(true, "t", "--max-workers=4")
 
         then:
         sequential == parallel
@@ -397,22 +396,10 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         crossProjectLookup()
 
         when:
-        fails(*arguments(true, file("graph-dumps/parallel")), ENABLE_DANGEROUSLY_IGNORE_PROBLEMS, ":b:t")
+        fails(*arguments(true), ENABLE_DANGEROUSLY_IGNORE_PROBLEMS, ":b:t")
 
         then:
         failure.assertThatCause(containsString("Cannot look up task 'x' of project ':a' on thread "))
-    }
-
-    def "takes the lock when a job looks up a task of another project, with problems ignored and strict mode off"() {
-        given:
-        crossProjectLookup()
-
-        when:
-        run(*arguments(true, file("graph-dumps/parallel")), ENABLE_DANGEROUSLY_IGNORE_PROBLEMS, "-D${PARALLEL_TASK_GRAPH}.strict=false", ":b:t")
-
-        then:
-        outputContains("Cannot look up task 'x' of project ':a' on thread ")
-        outputContains("Taking the lock of the project.")
     }
 
     private void crossProjectLookup() {
@@ -432,29 +419,6 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
 
     // region Stage 2
 
-    def "same work graph, with action nodes ordered by label, for an artifact transform between projects"() {
-        given:
-        extraArguments = [STABLE_NODE_ORDER]
-        javaLibraries("a", "b", "c")
-        ["b", "c"].each { transformConsumer(it) }
-
-        expect:
-        sameWorkGraph("sizes")
-    }
-
-    def "same work graph, with action nodes ordered by label, for a diamond of java libraries"() {
-        given:
-        extraArguments = [STABLE_NODE_ORDER]
-        javaLibraries("a", "b", "c", "d")
-        dependsOnProject("b", "a")
-        dependsOnProject("c", "a")
-        dependsOnProject("d", "b")
-        dependsOnProject("d", "c")
-
-        expect:
-        sameWorkGraph("-m", "compileJava")
-    }
-
     def "same failure for any number of workers when the dependencies of tasks of two projects fail"() {
         given:
         settingsFile """
@@ -472,7 +436,7 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         """
 
         when:
-        def failures = [2, 4, 8].collect { failureWithDump(true, "--max-workers=$it", "t") }
+        def failures = [2, 4, 8].collect { failureOf(true, "--max-workers=$it", "t") }
 
         then:
         failures.every { it == failures[0] }
@@ -494,7 +458,7 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         """)
 
         when:
-        def failures = [1, 4].collect { failureWithDump(true, "--max-workers=$it", "t") }
+        def failures = [1, 4].collect { failureOf(true, "--max-workers=$it", "t") }
 
         then:
         failures[0] == failures[1]
@@ -506,28 +470,14 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         resolvesWhileCreated()
 
         when:
-        runWithDump(false, "all", "--dry-run")
-        fails(*arguments(true, prepareRun(true)), "all", "--dry-run")
+        runWithPlans(false, "all", "--dry-run")
+        prepareRun()
+        fails(*arguments(true), "all", "--dry-run")
 
         then:
         failure.assertThatCause(containsString(
-            "Cannot resolve configuration ':q:inc' while task ':q:use' is being created during parallel task graph building. " +
+            "Cannot resolve configuration ':q:inc' while task ':q:use' is being created while the task graph is built. " +
                 "A task configuration action must not resolve dependencies. " +
-                "To build the task graph sequentially, disable 'org.gradle.internal.isolated-projects.parallel-task-graph'."
-        ))
-    }
-
-    def "fails when a task configuration action releases the lock of its project, with the resolution check switched off"() {
-        given:
-        resolvesWhileCreated()
-
-        when:
-        fails(*arguments(true, prepareRun(true)), "-D${PARALLEL_TASK_GRAPH}.fault=no-creation-resolve-check", "all", "--dry-run")
-
-        then:
-        failure.assertThatCause(containsString(
-            "Cannot release the lock of project ':q' while task ':q:use' is being created during parallel task graph building. " +
-                "A task configuration action must not wait for another project. " +
                 "To build the task graph sequentially, disable 'org.gradle.internal.isolated-projects.parallel-task-graph'."
         ))
     }
@@ -577,29 +527,19 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         orderDependentRelationships()
 
         when:
-        runWithDump(false, ":a:all", "--dry-run")
+        runWithPlans(false, ":a:all", "--dry-run")
 
         then:
         outputContains(":a:extra SKIPPED")
 
         when:
-        fails(*arguments(true, prepareRun(true)), ":a:all", "--dry-run")
+        prepareRun()
+        fails(*arguments(true), ":a:all", "--dry-run")
 
         then:
-        failure.assertHasCause("Cannot change task :a:y with Task.dependsOn(Object...) while task :a:x is being created during parallel task graph building. " +
+        failure.assertHasCause("Cannot change task :a:y with Task.dependsOn(Object...) while task :a:x is being created while the task graph is built. " +
             "A task configuration action must change only its own task. " +
             "To build the task graph sequentially, disable 'org.gradle.internal.isolated-projects.parallel-task-graph'.")
-    }
-
-    def "fails when a task changes the relationships of another task while it is created, also with strict mode off"() {
-        given:
-        orderDependentRelationships()
-
-        when:
-        fails(*arguments(true, prepareRun(true)), NOT_STRICT, ":a:all", "--dry-run")
-
-        then:
-        failure.assertThatCause(containsString("Cannot change task :a:y with Task.dependsOn(Object...) while task :a:x is being created"))
     }
 
     def "same work graph for tasks that configure their own relationships"() {
@@ -664,10 +604,10 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         def visits = file("p/visits.log")
 
         when:
-        runWithDump(false, "all", "--dry-run")
+        runWithPlans(false, "all", "--dry-run")
         def sequentialVisits = visits.readLines().size()
         visits.delete()
-        runWithDump(true, "all", "--dry-run")
+        runWithPlans(true, "all", "--dry-run")
         def parallelVisits = visits.readLines().size()
 
         then:
@@ -691,7 +631,8 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         """
 
         when:
-        fails(*arguments(true, prepareRun(true)), ENABLE_DANGEROUSLY_IGNORE_PROBLEMS, ":b:t")
+        prepareRun()
+        fails(*arguments(true), ENABLE_DANGEROUSLY_IGNORE_PROBLEMS, ":b:t")
 
         then:
         failure.assertThatCause(containsString("Cannot iterate over the tasks of project ':a' on thread "))
@@ -713,76 +654,11 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         """
 
         when:
-        fails(*arguments(true, prepareRun(true)), ENABLE_DANGEROUSLY_IGNORE_PROBLEMS, ":b:t")
+        prepareRun()
+        fails(*arguments(true), ENABLE_DANGEROUSLY_IGNORE_PROBLEMS, ":b:t")
 
         then:
         failure.assertThatCause(containsString("Cannot look up task 'x' of project ':a' on thread "))
-    }
-
-    def "a job that looks up a task path of another project inline is caught when path deferral is switched off"() {
-        given:
-        settingsFile """
-            include("a", "b")
-        """
-        buildFile "a/build.gradle", """
-            tasks.register("x")
-        """
-        buildFile "b/build.gradle", """
-            tasks.register("t") {
-                dependsOn(":a:x")
-            }
-        """
-
-        when:
-        fails(*arguments(true, prepareRun(true)), "-D${PARALLEL_TASK_GRAPH}.fault=no-path-deferral", ":b:t")
-
-        then:
-        // The lookup by path goes through the state of the build, which the coordinating thread holds
-        failure.assertThatCause(containsString("Cannot access the state of build ':' on thread "))
-    }
-
-    def "logs the time of task graph discovery in both modes"() {
-        given:
-        settingsFile """
-            include("a", "b")
-        """
-        buildFile "a/build.gradle", """
-            tasks.register("t") { dependsOn(":b:t") }
-        """
-        buildFile "b/build.gradle", """
-            tasks.register("t")
-        """
-        extraArguments = ["-Dorg.gradle.internal.tasks.graph-timing=true"]
-
-        when:
-        runWithDump(false, "t")
-
-        then:
-        output.find(/Task graph discovery: total \d+ ms, nodes \d+/)
-        !output.contains("parallel phase")
-
-        when:
-        runWithDump(true, "t")
-
-        then:
-        output.find(/Task graph discovery: total \d+ ms, parallel phase \d+ ms, rounds \d+, jobs \d+, link \d+ ms, nodes \d+/)
-    }
-
-    /**
-     * Removes the block of the node with the given label, and the references to it.
-     */
-    private static List<String> withoutNode(List<String> lines, String label) {
-        def result = []
-        def inBlock = false
-        lines.each { line ->
-            if (line.startsWith("  ") && !line.startsWith("    ")) {
-                inBlock = line.endsWith(" ${label}") || line.contains(" ${label} of ")
-            }
-            if (!inBlock && !line.startsWith("      ${label}")) {
-                result << line
-            }
-        }
-        return result
     }
 
     private void orderDependentRelationships() {
@@ -903,12 +779,12 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
     }
 
     private void sameWorkGraph(String... args) {
-        def sequential = runWithDump(false, args)
-        def parallel = runWithDump(true, args)
+        def sequential = runWithPlans(false, args)
+        def parallel = runWithPlans(true, args)
         assert !sequential.isEmpty()
         assert sequential == parallel
-        // The dump of the same build is the same
-        assert runWithDump(true, args) == parallel
+        // The plan of the same build is the same
+        assert runWithPlans(true, args) == parallel
     }
 
     /**
@@ -916,29 +792,55 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
      * and transform nodes by the order in which they were created, so the order of nodes differs between any two builds.
      */
     private void sameWorkGraphIgnoringNodeOrder(String... args) {
-        def sequential = runWithDump(false, args)
-        def parallel = runWithDump(true, args)
+        def sequential = runWithPlans(false, args)
+        def parallel = runWithPlans(true, args)
         assert !sequential.isEmpty()
-        assert sequential.collectEntries { name, dump -> [name, sortNodes(dump)] } == parallel.collectEntries { name, dump -> [name, sortNodes(dump)] }
+        assert sequential.collect { it.findAll { key, value -> key != "taskOrder" } } == parallel.collect { it.findAll { key, value -> key != "taskOrder" } }
     }
 
     private void sameFailure(String... args) {
-        def sequential = failureWithDump(false, args)
-        def parallel = failureWithDump(true, args)
+        def sequential = failureOf(false, args)
+        def parallel = failureOf(true, args)
         assert sequential.contains("* What went wrong:")
         assert sequential == parallel
     }
 
-    private Map<String, String> runWithDump(boolean parallel, String... args) {
-        def dumpDir = prepareRun(parallel)
-        run(*arguments(parallel, dumpDir), *args)
+    private List<Map<String, Object>> runWithPlans(boolean parallel, String... args) {
+        prepareRun()
+        run(*arguments(parallel), *args)
         assertPhaseRan(parallel)
-        return readDumps(dumpDir)
+        return plans()
     }
 
-    private String failureWithDump(boolean parallel, String... args) {
-        def dumpDir = prepareRun(parallel)
-        fails(*arguments(parallel, dumpDir), *args)
+    /**
+     * The plans of the build: the nodes with their dependencies, as sets, and the order of the tasks.
+     * Task ids and transform step ids are left out, as they differ between builds.
+     */
+    private List<Map<String, Object>> plans() {
+        return buildOperations.all(CalculateTaskGraphBuildOperationType).collect { op ->
+            def taskPlan = op.result.taskPlan as List<Map<String, ?>>
+            [
+                build: op.details.buildPath,
+                requested: op.result.requestedTaskPaths,
+                excluded: op.result.excludedTaskPaths,
+                nodes: (op.result.executionPlan as List<Map<String, ?>>).collectEntries { [stableId(it.nodeIdentity), stableIds(it.nodeDependencies)] },
+                taskOrdering: taskPlan.collectEntries { [stableId(it.task), [stableIds(it.mustRunAfter), stableIds(it.shouldRunAfter), stableIds(it.finalizedBy)]] },
+                taskOrder: taskPlan.collect { stableId(it.task) }
+            ] as Map<String, Object>
+        }.sort { it.toString() }
+    }
+
+    private static Set<String> stableIds(List<Map<String, ?>> identities) {
+        return identities.collect { stableId(it) } as Set
+    }
+
+    private static String stableId(Map<String, ?> identity) {
+        return new TreeMap(identity.findAll { key, value -> !(key in ["taskId", "transformStepNodeId"]) }).toString()
+    }
+
+    private String failureOf(boolean parallel, String... args) {
+        prepareRun()
+        fails(*arguments(parallel), *args)
         assertPhaseRan(parallel)
         def error = failure.error
         def start = error.indexOf("* What went wrong:")
@@ -947,44 +849,16 @@ class IsolatedProjectsParallelTaskGraphIntegrationTest extends AbstractIsolatedP
         return error.substring(start, end)
     }
 
-    private File prepareRun(boolean parallel) {
+    private void prepareRun() {
         file(".gradle/configuration-cache").deleteDir()
-        def dumpDir = file("graph-dumps/${parallel ? "parallel" : "sequential"}")
-        dumpDir.deleteDir()
-        return dumpDir
     }
 
-    private List<String> arguments(boolean parallel, File dumpDir) {
-        return [ENABLE_CLI, "-D${PARALLEL_TASK_GRAPH}=${parallel}", "-D${GRAPH_DUMP}=${dumpDir.absolutePath}", "--info"] + extraArguments
+    private List<String> arguments(boolean parallel) {
+        return [ENABLE_CLI, "-D${PARALLEL_TASK_GRAPH}=${parallel}", "--info"]
     }
 
     private void assertPhaseRan(boolean parallel) {
         assert output.contains(JOB_LOG_LINE) == parallel
-    }
-
-    private static Map<String, String> readDumps(File dumpDir) {
-        def files = dumpDir.listFiles() ?: [] as File[]
-        return files.sort { it.name }.collectEntries { [it.name, it.text] }
-    }
-
-    /**
-     * Sorts the blocks of the scheduled nodes of a dump, each a node line followed by its indented relationships.
-     */
-    private static String sortNodes(String dump) {
-        def lines = dump.readLines()
-        def start = lines.indexOf("scheduled nodes:")
-        def end = lines.findIndexOf(start + 1) { !it.startsWith("  ") }
-        end = end < 0 ? lines.size() : end
-        def blocks = []
-        lines.subList(start + 1, end).each { line ->
-            if (line.startsWith("    ")) {
-                blocks[-1] << line
-            } else {
-                blocks << [line]
-            }
-        }
-        def sorted = blocks.collect { it.join("\n") }.sort()
-        return (lines.subList(0, start + 1) + sorted + lines.subList(end, lines.size())).join("\n")
     }
 
     // endregion
