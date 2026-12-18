@@ -138,7 +138,7 @@ class RepositoryUrlCredentialsIntegrationTest extends AbstractHttpDependencyReso
         def buildOperations = new BuildOperationsFixture(executer, temporaryFolder)
         def repo = repoType == "maven" ? mavenHttpRepo : ivyHttpRepo
         def module = repo.module('group', 'projectA', '1.2').publish()
-        def extraConfiguration = repoType == "ivy" ? "artifactPattern \"\${url}/extra\"" : ""
+        def extraConfiguration = repoType == "ivy" ? "artifactPattern \"\${url.get()}/extra\"" : ""
         declareRepositoryWithUrlCredentials(repoType, repo.uri, "group:projectA:1.2", extraConfiguration)
 
         when:

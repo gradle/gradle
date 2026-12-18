@@ -364,7 +364,7 @@ class RepoScriptBlockUtil {
     static String mirrorInitScript() {
         def mirrorConditions = MirroredRepository.values().collect { MirroredRepository mirror ->
             """
-                if (normalizeUrl(repo.url) == normalizeUrl('${mirror.originalUrl}')) {
+                if (normalizeUrl(urlOf(repo)) == normalizeUrl('${mirror.originalUrl}')) {
                     repo.url = '${mirror.mirrorUrl}'
                 }
             """
@@ -439,6 +439,13 @@ class RepoScriptBlockUtil {
 
                 static void mirror(IvyArtifactRepository repo) {
                     ${mirrorConditions}
+                }
+
+                // The URL is a Property<URI> since Gradle 10 and a URI before, and this script runs with both.
+                @CompileDynamic
+                static Object urlOf(Object repo) {
+                    def url = repo.url
+                    return url.respondsTo('getOrNull') ? url.getOrNull() : url
                 }
 
                 // We see them as equal:
