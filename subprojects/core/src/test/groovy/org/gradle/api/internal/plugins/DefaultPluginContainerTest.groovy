@@ -283,7 +283,7 @@ class DefaultPluginContainerTest extends Specification {
         container.apply(plugin1Class)
 
         then:
-        1 * target.applyImperative(null, { plugin1Class.isInstance(it) })
+        1 * target.apply(null, { plugin1Class.isInstance(it) })
     }
 
     def "calls apply on target for id"() {
@@ -291,7 +291,7 @@ class DefaultPluginContainerTest extends Specification {
         container.apply("plugin")
 
         then:
-        1 * target.applyImperative("plugin", { plugin1Class.isInstance(it) })
+        1 * target.apply("plugin", { plugin1Class.isInstance(it) })
     }
 
     def "a useful error message is set when a plain rule source type is passed to withType"() {

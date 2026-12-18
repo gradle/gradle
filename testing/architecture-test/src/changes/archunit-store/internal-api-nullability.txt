@@ -2340,7 +2340,6 @@ Class <org.gradle.model.internal.asm.BytecodeFragment> is not annotated (directl
 Class <org.gradle.model.internal.asm.ClassGeneratorSuffixRegistry> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (ClassGeneratorSuffixRegistry.java:0)
 Class <org.gradle.model.internal.asm.ClassVisitorScope> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (ClassVisitorScope.java:0)
 Class <org.gradle.model.internal.asm.MethodVisitorScope> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (MethodVisitorScope.java:0)
-Class <org.gradle.model.internal.core.UnmanagedStruct> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (UnmanagedStruct.java:0)
 Class <org.gradle.model.internal.type.ClassTypeWrapper> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (ClassTypeWrapper.java:0)
 Class <org.gradle.model.internal.type.GenericArrayTypeWrapper> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (GenericArrayTypeWrapper.java:0)
 Class <org.gradle.model.internal.type.ModelType$Builder> is not annotated (directly or via an enclosing element) with @org.jspecify.annotations.NullMarked in (ModelType.java:0)

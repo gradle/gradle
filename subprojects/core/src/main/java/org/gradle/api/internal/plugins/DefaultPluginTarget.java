@@ -28,13 +28,13 @@ import java.lang.reflect.Type;
 
 import static org.gradle.internal.Cast.uncheckedCast;
 
-public class ImperativeOnlyPluginTarget<T extends PluginAwareInternal> implements PluginTarget {
+public class DefaultPluginTarget<T extends PluginAwareInternal> implements PluginTarget {
 
     private final PluginTargetType targetType;
     private final T target;
     private final ProblemsInternal problems;
 
-    public ImperativeOnlyPluginTarget(PluginTargetType targetType, T target, ProblemsInternal problems) {
+    public DefaultPluginTarget(PluginTargetType targetType, T target, ProblemsInternal problems) {
         this.targetType = targetType;
         this.target = target;
         this.problems = problems;
@@ -46,7 +46,7 @@ public class ImperativeOnlyPluginTarget<T extends PluginAwareInternal> implement
     }
 
     @Override
-    public void applyImperative(@Nullable String pluginId, Plugin<?> plugin) {
+    public void apply(@Nullable String pluginId, Plugin<?> plugin) {
         // TODO validate that the plugin accepts this kind of argument
         Plugin<T> cast = uncheckedCast(plugin);
         try {

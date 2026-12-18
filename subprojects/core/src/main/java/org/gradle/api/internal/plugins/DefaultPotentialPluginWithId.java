@@ -53,13 +53,8 @@ public class DefaultPotentialPluginWithId<T> implements PluginImplementation<T> 
     }
 
     @Override
-    public boolean isImperative() {
-        return potentialPlugin.isImperative();
-    }
-
-    @Override
-    public Type getType() {
-        return potentialPlugin.getType();
+    public boolean isPlugin() {
+        return potentialPlugin.isPlugin();
     }
 
     @Override

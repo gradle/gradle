@@ -64,12 +64,12 @@ public class ProjectFeatureDeclarationPluginTarget implements PluginTarget {
     }
 
     @Override
-    public void applyImperative(@Nullable String pluginId, Plugin<?> plugin) {
+    public void apply(@Nullable String pluginId, Plugin<?> plugin) {
         TypeToken<?> pluginType = TypeToken.of(plugin.getClass());
         TypeMetadata typeMetadata = inspectionScheme.getMetadataStore().getTypeMetadata(pluginType.getRawType());
         findAndAddProjectFeatures(pluginId, typeMetadata);
 
-        delegate.applyImperative(pluginId, plugin);
+        delegate.apply(pluginId, plugin);
     }
 
     @Override
