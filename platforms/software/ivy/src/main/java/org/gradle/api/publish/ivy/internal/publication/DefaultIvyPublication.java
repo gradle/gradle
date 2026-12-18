@@ -488,7 +488,7 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
 
     @Override
     public ImmutableAttributes getAttributes() {
-        return attributesFactory.of(ProjectInternal.STATUS_ATTRIBUTE, getDescriptor().getStatus());
+        return attributesFactory.of(ProjectInternal.STATUS_ATTRIBUTE, getDescriptor().getStatus().getOrNull());
     }
 
     private String getPublishedUrl(PublishArtifact source) {

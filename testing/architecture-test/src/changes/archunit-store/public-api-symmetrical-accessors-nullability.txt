@@ -5,6 +5,8 @@ Accessors for org.gradle.api.plugins.quality.Checkstyle.configProperties don't u
 Accessors for org.gradle.api.plugins.quality.Pmd.classpath don't use symmetrical @Nullable
 Accessors for org.gradle.api.publish.ivy.IvyArtifact.classifier don't use symmetrical @Nullable
 Accessors for org.gradle.api.publish.ivy.IvyArtifact.conf don't use symmetrical @Nullable
+Accessors for org.gradle.api.publish.ivy.IvyModuleDescriptorSpec.branch don't use symmetrical @Nullable
+Accessors for org.gradle.api.publish.ivy.IvyModuleDescriptorSpec.status don't use symmetrical @Nullable
 Accessors for org.gradle.api.publish.maven.MavenArtifact.classifier don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.AbstractExecTask.executable don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.JavaExec.defaultCharacterEncoding don't use symmetrical @Nullable

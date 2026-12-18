@@ -83,8 +83,8 @@ public final class IvyDescriptorFileGenerator {
         model.module = coordinates.getModule().get();
         model.revision = coordinates.getRevision().get();
 
-        model.status = descriptor.getStatus();
-        model.branch = descriptor.getBranch();
+        model.status = descriptor.getStatus().getOrNull();
+        model.branch = descriptor.getBranch().getOrNull();
         model.extraInfo = descriptor.getExtraInfo().asMap();
         model.description = descriptor.getDescription();
 
