@@ -26,10 +26,10 @@ class JacocoViolationRuleImplTest extends Specification {
 
     def "provides expected default field values"() {
         expect:
-        rule.enabled
-        rule.element == 'BUNDLE'
-        rule.includes == ['*']
-        rule.excludes == []
+        rule.enabled.get()
+        rule.element.get() == 'BUNDLE'
+        rule.includes.get() == ['*']
+        rule.excludes.get() == []
     }
 
     def "can add limits"() {
@@ -68,19 +68,7 @@ class JacocoViolationRuleImplTest extends Specification {
         rule.limits[1] == limit
     }
 
-    def "returned includes, excludes and limits are unmodifiable"() {
-        when:
-        rule.includes << ['*']
-
-        then:
-        thrown(UnsupportedOperationException)
-
-        when:
-        rule.excludes << ['*']
-
-        then:
-        thrown(UnsupportedOperationException)
-
+    def "returned limits are unmodifiable"() {
         when:
         rule.limits << new JacocoLimitImpl()
 
