@@ -45,13 +45,6 @@ public class WorkValidationUtils {
         return truncate(deduplicateByProperties(problems));
     }
 
-    /**
-     * Deduplicates the given problems by {@code (id, contextual label, details, solutions, locations)}.
-     */
-    public static List<ProblemInternal> deduplicate(List<? extends ProblemInternal> problems) {
-        return deduplicateByProperties(problems);
-    }
-
     public static void reportAsDeprecation(Iterable<? extends ProblemInternal> problems) {
         problems.forEach(warning ->
             withDocumentation(warning, deprecateIndirectBehaviour(singleLineWarning(warning))
@@ -63,10 +56,7 @@ public class WorkValidationUtils {
         );
     }
 
-    /**
-     * Renders the problem as one line: its label, followed by its details.
-     */
-    public static String singleLineWarning(ProblemInternal problem) {
+    private static String singleLineWarning(ProblemInternal problem) {
         String label = problem.getContextualLabel() != null
             ? problem.getContextualLabel()
             : ProblemIdInternal.displayNameOf(problem.getDefinition().getId());
