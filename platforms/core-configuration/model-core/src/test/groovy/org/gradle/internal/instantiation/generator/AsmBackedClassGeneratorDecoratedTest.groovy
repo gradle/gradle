@@ -624,6 +624,24 @@ class AsmBackedClassGeneratorDecoratedTest extends AbstractClassGeneratorSpec {
         bean.prop.get() == "value"
     }
 
+    def "generated Object setter ignores the property itself when the type declares a setter"() {
+        given:
+        def bean = create(LazyPropertyWithNullMappingSetterBean)
+        bean.prop.set("value")
+
+        when:
+        invokeObjectSetter(bean, bean.prop)
+
+        then:
+        bean.prop.get() == "value"
+
+        when:
+        bean.prop = bean.prop
+
+        then:
+        bean.prop.get() == "value"
+    }
+
     def "generated Object setter clears the property on null when #description"() {
         given:
         def bean = create(type)

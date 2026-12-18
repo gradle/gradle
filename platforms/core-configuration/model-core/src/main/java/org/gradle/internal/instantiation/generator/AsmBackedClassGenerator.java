@@ -104,6 +104,7 @@ import static org.objectweb.asm.Opcodes.ACC_PUBLIC;
 import static org.objectweb.asm.Opcodes.ACC_STATIC;
 import static org.objectweb.asm.Opcodes.ACC_SYNTHETIC;
 import static org.objectweb.asm.Opcodes.ACC_TRANSIENT;
+import static org.objectweb.asm.Opcodes.IF_ACMPNE;
 import static org.objectweb.asm.Opcodes.V1_8;
 import static org.objectweb.asm.Type.BOOLEAN_TYPE;
 import static org.objectweb.asm.Type.INT_TYPE;
@@ -953,11 +954,23 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
             Method typedSetter = findTypedSetter(property);
 
             // GENERATE public void set<Name>(Object p) {
+            //    if (p == <getter>()) { return; } // only when the type declares a setter
             //    if (p == null) { this.set<Name>((<T>) null); return; } // only when the type declares one setter set<Name>(T)
             //    if (p instanceof CharSequence) { this.set<Name>((<T>) StringToEnumTransformer.toEnumValue(<T>.class, p)); return; } // only when <T> is an enum
             //    ((LazyGroovySupport)<getter>()).setFromAnyValue(p);
             // }
             addSetter(getSetterName(property.getName()), RETURN_VOID_FROM_OBJECT, methodVisitor -> new MethodVisitorScope(methodVisitor) {{
+                if (!property.getSetters().isEmpty()) {
+                    // Groovy `x = x` was a no-op with the eager getter that the setter belonged to; setFromAnyValue would reject the property as its own value
+                    Label notSelf = new Label();
+                    _ALOAD(1);
+                    _ALOAD(0);
+                    _INVOKEVIRTUAL(generatedType, getter.getName(), getMethodDescriptor(getType(getter.getReturnType())));
+                    visitJumpInsn(IF_ACMPNE, notSelf);
+                    _RETURN();
+                    visitLabel(notSelf);
+                }
+
                 if (typedSetter != null) {
                     // Groovy picks set<Name>(Object) for `x = null`, so null must still reach the setter's own null handling
                     Label notNull = new Label();
