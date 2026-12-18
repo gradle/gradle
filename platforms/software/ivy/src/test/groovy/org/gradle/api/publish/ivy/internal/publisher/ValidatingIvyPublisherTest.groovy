@@ -24,6 +24,7 @@ import org.gradle.api.internal.artifacts.DefaultModuleVersionIdentifier
 import org.gradle.api.internal.artifacts.DependencyManagementTestUtil
 import org.gradle.api.internal.artifacts.repositories.metadata.IvyMutableModuleMetadataFactory
 import org.gradle.api.internal.file.TestFiles
+import org.gradle.api.provider.Property
 import org.gradle.api.publish.ivy.InvalidIvyPublicationException
 import org.gradle.api.publish.ivy.IvyArtifact
 import org.gradle.api.publish.ivy.internal.artifact.FileBasedIvyArtifact
@@ -229,10 +230,10 @@ class ValidatingIvyPublisherTest extends Specification {
         given:
 
         def ivyArtifact = Stub(IvyArtifact) {
-            getName() >> name
-            getType() >> type
-            getExtension() >> extension
-            getClassifier() >> classifier
+            getName() >> prop(name)
+            getType() >> prop(type)
+            getExtension() >> prop(extension)
+            getClassifier() >> prop(classifier)
         }
         def publication = new IvyNormalizedPublication("pub-name", coordinates, ivyFile(), [ivyArtifact] as Set)
 
@@ -268,9 +269,10 @@ class ValidatingIvyPublisherTest extends Specification {
         publisher.publish(publication, repository)
 
         then:
-        ivyArtifact.name >> "name"
-        ivyArtifact.type >> "type"
-        ivyArtifact.extension >> "ext"
+        ivyArtifact.name >> prop("name")
+        ivyArtifact.type >> prop("type")
+        ivyArtifact.extension >> prop("ext")
+        ivyArtifact.classifier >> prop(null)
         ivyArtifact.file >> someDir
 
         and:
@@ -282,17 +284,17 @@ class ValidatingIvyPublisherTest extends Specification {
     def "cannot publish with duplicate artifacts"() {
         given:
         IvyArtifact artifact1 = Stub() {
-            getName() >> "name"
-            getExtension() >> "ext1"
-            getType() >> "type"
-            getClassifier() >> "classified"
+            getName() >> prop("name")
+            getExtension() >> prop("ext1")
+            getType() >> prop("type")
+            getClassifier() >> prop("classified")
             getFile() >> testDirectoryProvider.createFile('artifact1')
         }
         IvyArtifact artifact2 = Stub() {
-            getName() >> "name"
-            getExtension() >> "ext1"
-            getType() >> "type"
-            getClassifier() >> "classified"
+            getName() >> prop("name")
+            getExtension() >> prop("ext1")
+            getType() >> prop("type")
+            getClassifier() >> prop("classified")
             getFile() >> testDirectoryProvider.createFile('artifact2')
         }
         def publication = new IvyNormalizedPublication("pub-name", coordinates, ivyFile(), [artifact1, artifact2] as Set)
@@ -308,10 +310,10 @@ class ValidatingIvyPublisherTest extends Specification {
     def "cannot publish artifact with same attributes as ivy.xml"() {
         given:
         IvyArtifact artifact1 = Stub() {
-            getName() >> "ivy"
-            getExtension() >> "xml"
-            getType() >> "xml"
-            getClassifier() >> null
+            getName() >> prop("ivy")
+            getExtension() >> prop("xml")
+            getType() >> prop("xml")
+            getClassifier() >> prop(null)
             getFile() >> testDirectoryProvider.createFile('artifact1')
         }
         def publication = new IvyNormalizedPublication("pub-name", coordinates, ivyFile(), [artifact1] as Set)
@@ -357,5 +359,9 @@ class ValidatingIvyPublisherTest extends Specification {
         def ivyXmlFile = testDirectoryProvider.file("ivy")
         IvyDescriptorFileGenerator.generateSpec(descriptor).writeTo(ivyXmlFile)
         return ivyXmlFile
+    }
+
+    private static Property<String> prop(String value) {
+        return TestUtil.objectFactory().property(String).value(value)
     }
 }
