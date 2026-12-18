@@ -20,7 +20,8 @@ import org.gradle.api.Incubating;
 import org.gradle.api.provider.Property;
 import org.gradle.api.reporting.DirectoryReport;
 import org.gradle.api.tasks.Input;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.api.tasks.Internal;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 /**
  * The JUnit XML files, commonly used to communicate results to CI servers.
@@ -35,8 +36,19 @@ public interface JUnitXmlReport extends DirectoryReport {
      * @since 1.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    boolean isOutputPerTestCase();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    Property<Boolean> getOutputPerTestCase();
+
+    /**
+     * Same as {@link #getOutputPerTestCase()}. Kept so that Kotlin {@code isOutputPerTestCase = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    default Property<Boolean> getIsOutputPerTestCase() {
+        return getOutputPerTestCase();
+    }
 
     /**
      * Should the output be associated with individual test cases instead of at the suite level.
