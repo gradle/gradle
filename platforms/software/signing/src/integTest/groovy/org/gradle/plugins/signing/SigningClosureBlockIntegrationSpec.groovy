@@ -16,6 +16,8 @@
 
 package org.gradle.plugins.signing
 
+import org.gradle.plugins.signing.signatory.pgp.PgpSignatoryProvider
+
 class SigningClosureBlockIntegrationSpec extends SigningIntegrationSpec {
 
     def "use groovy closure when signing"() {
@@ -75,5 +77,30 @@ class SigningClosureBlockIntegrationSpec extends SigningIntegrationSpec {
         file("build", "libs", "sign-1.0.jar.asc").text
     }
 
+    def "can configure signatory provider with #description"() {
+        given:
+        buildFile << """
+            ${keyInfo.addAsPropertiesScript("project.ext", "custom")}
 
+            signing {
+                signatories = new ${PgpSignatoryProvider.name}()
+                ${configuration}
+                sign(jar)*.signatory = signatories.getSignatory("custom")
+            }
+        """
+
+        when:
+        run "signJar"
+
+        then:
+        executedAndNotSkipped ":signJar"
+
+        and:
+        file("build", "libs", "sign-1.0.jar.asc").text
+
+        where:
+        description       | configuration
+        "an action"       | 'signatories.configure(signing, { provider -> provider.createSignatory(project, "custom", true) } as Action)'
+        "a closure"       | 'signatories.configure(signing) { custom() }'
+    }
 }
