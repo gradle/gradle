@@ -137,7 +137,7 @@ class ScalaBasePluginTest extends AbstractProjectBuilderSpec {
 
         then:
         task.destinationDir == project.java.docsDir.file("scaladoc").get().asFile
-        task.title == "test-project 1.0 API"
+        task.title.get() == "test-project 1.0 API"
         task dependsOn()
     }
 }
