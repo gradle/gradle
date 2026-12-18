@@ -425,11 +425,6 @@ public class DefaultBuildServicesRegistry implements BuildServiceRegistryInterna
         public P getParameters() {
             return parameters;
         }
-
-        @Override
-        public void parameters(Action<? super P> configureAction) {
-            configureAction.execute(parameters);
-        }
     }
 
     private class ServiceCleanupListener extends BuildAdapter {

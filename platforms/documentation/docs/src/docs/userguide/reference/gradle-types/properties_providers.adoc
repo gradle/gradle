@@ -219,6 +219,28 @@ include::{snippetsPath}/reference/plugin-development/readOnlyNestedProperty/groo
 include::{snippetsPath}/reference/plugin-development/readOnlyNestedProperty/groovy/buildSrc/src/main/java/Resource.java[tags=resource]
 ----
 
+[[read_only_property_action_methods]]
+=== Configuration Methods for Read-only Properties
+
+The `Download` type above also declares an abstract `resource(Action<? super Resource>)` method.
+Gradle implements an abstract method like this for a read-only property: the method runs the given action against the value of the property.
+Build scripts written in any DSL, as well as Java and Kotlin code, can then configure the value in a block:
+
+[source,groovy]
+.build.gradle
+----
+include::{snippetsPath}/reference/plugin-development/readOnlyNestedProperty/groovy/build.gradle[]
+----
+
+Gradle implements such a method only when all of the following are true:
+
+* The method has the same name as the property, returns `void` and takes a single `Action` parameter.
+* The property has no setter. Gradle can generate the getter, or the type can implement it.
+* The `Action` accepts the property type, for example `Action<? super Resource>` or `Action<Resource>` in Java, or `Action<in Resource>` in Kotlin.
+
+This works for any read-only property, such as a nested property, a managed `NamedDomainObjectContainer` or an injected service.
+If the type already implements the method, Gradle does not replace it.
+
 [[read_only_managed_name_property]]
 === Read-only Managed "name" Property (Provider)
 

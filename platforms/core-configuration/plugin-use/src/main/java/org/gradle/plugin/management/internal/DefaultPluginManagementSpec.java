@@ -23,7 +23,6 @@ import org.gradle.api.internal.file.FileResolver;
 import org.gradle.initialization.IncludedBuildSpec;
 import org.gradle.internal.Actions;
 import org.gradle.internal.build.BuildIncluder;
-import org.gradle.plugin.management.PluginResolutionStrategy;
 import org.gradle.plugin.use.PluginDependenciesSpec;
 import org.gradle.plugin.use.PluginDependencySpec;
 import org.gradle.plugin.use.PluginId;
@@ -34,7 +33,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
-public class DefaultPluginManagementSpec implements PluginManagementSpecInternal {
+public abstract class DefaultPluginManagementSpec implements PluginManagementSpecInternal {
 
     private final PluginRepositoryHandlerProvider pluginRepositoryHandlerProvider;
     private final PluginResolutionStrategyInternal pluginResolutionStrategy;
@@ -53,28 +52,13 @@ public class DefaultPluginManagementSpec implements PluginManagementSpecInternal
     }
 
     @Override
-    public void repositories(Action<? super RepositoryHandler> repositoriesAction) {
-        repositoriesAction.execute(getRepositories());
-    }
-
-    @Override
     public RepositoryHandler getRepositories() {
         return pluginRepositoryHandlerProvider.getPluginRepositoryHandler();
     }
 
     @Override
-    public void resolutionStrategy(Action<? super PluginResolutionStrategy> action) {
-        action.execute(pluginResolutionStrategy);
-    }
-
-    @Override
     public PluginResolutionStrategyInternal getResolutionStrategy() {
         return pluginResolutionStrategy;
-    }
-
-    @Override
-    public void plugins(Action<? super PluginDependenciesSpec> action) {
-        action.execute(pluginDependenciesSpec);
     }
 
     @Override
