@@ -17,17 +17,15 @@
 package org.gradle.integtests.resolve.transform
 
 import org.gradle.integtests.fixtures.AbstractDependencyResolutionTest
-import org.gradle.integtests.fixtures.UndeclaredArtifactTransformInputDeprecation
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 
-class ReachingAcrossProjectBoundariesIntegrationTest extends AbstractDependencyResolutionTest implements ArtifactTransformTestFixture, UndeclaredArtifactTransformInputDeprecation {
+class ReachingAcrossProjectBoundariesIntegrationTest extends AbstractDependencyResolutionTest implements ArtifactTransformTestFixture {
 
-    // This tests current behaviour, not desired behaviour
     @UnsupportedWithConfigurationCache(because = "Task does not declare that it uses the transform outputs")
-    def "can consume transform outputs produced by another project without declaring this access"() {
+    def "cannot consume transform outputs produced by another project without declaring this access"() {
         createDirs("a", "b", "sneaky")
         settingsFile << """
             include 'a', 'b', 'sneaky'
@@ -58,11 +56,10 @@ class ReachingAcrossProjectBoundariesIntegrationTest extends AbstractDependencyR
         """
 
         when:
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("sneaky:sneaky", "--parallel")
+        fails("sneaky:sneaky", "--parallel")
 
         then:
-        outputContains("result = [b.jar.green]")
+        failure.assertHasCause("Task ':sneaky:sneaky' queried the output of an artifact transform without declaring it as a task input.")
     }
 
     // This tests current behavior, not desired behavior

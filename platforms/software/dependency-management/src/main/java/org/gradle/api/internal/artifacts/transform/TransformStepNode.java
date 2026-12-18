@@ -16,6 +16,7 @@
 package org.gradle.api.internal.artifacts.transform;
 
 import org.gradle.api.Describable;
+import org.gradle.api.InvalidUserCodeException;
 import org.gradle.api.Task;
 import org.gradle.api.attributes.AttributeContainer;
 import org.gradle.api.internal.TaskInternal;
@@ -30,8 +31,7 @@ import org.gradle.execution.plan.TaskDeclarationAware;
 import org.gradle.execution.plan.TaskDependencyResolver;
 import org.gradle.internal.Describables;
 import org.gradle.internal.Try;
-import org.gradle.internal.deprecation.DeprecationLogger;
-import org.gradle.internal.deprecation.DeprecationMessageBuilder;
+import org.gradle.internal.deprecation.Documentation;
 import org.gradle.internal.execution.SafeInternalArtifactTransformAccess;
 import org.gradle.internal.execution.WorkExecutionTracker;
 import org.gradle.internal.model.CalculatedValueContainer;
@@ -72,20 +72,6 @@ public abstract class TransformStepNode extends CreationOrderedNode implements T
     @Nullable
     private PlannedTransformStepIdentity cachedIdentity;
     private final Set<String> declaringTaskPaths = ConcurrentHashMap.newKeySet();
-
-    /**
-     * Per-build set of task paths for which the undeclared-resolution deprecation has already been emitted
-     * by {@link #nagAboutUndeclaredResolution()}.
-     * <p>
-     * Used purely to dedupe warnings: a single task action that queries this node multiple times
-     * (e.g. several {@code view.files} accesses in one {@code doLast}) should only see one warning,
-     * not one per call site.
-     * <p>
-     * This set is intentionally NOT serialized across configuration cache reloads: it is UX-only state,
-     * not correctness state. On CC reload it starts empty and undeclared tasks will warn again on first
-     * query, which is the desired behavior since the user has not yet fixed their build.
-     */
-    private final Set<String> naggedTaskPaths = ConcurrentHashMap.newKeySet();
 
     protected TransformStepNode(
         long transformStepNodeId,
@@ -226,7 +212,7 @@ public abstract class TransformStepNode extends CreationOrderedNode implements T
     /**
      * Restores the declaring task paths after configuration cache deserialization. The dependency
      * resolver does not re-run on CC reload, so without restoration the set would be empty and
-     * every properly-declared task would falsely trip the undeclared-input nag.
+     * every properly-declared task would falsely fail as an undeclared query.
      */
     public void setDeclaringTaskPaths(Set<String> taskPaths) {
         declaringTaskPaths.addAll(taskPaths);
@@ -240,15 +226,13 @@ public abstract class TransformStepNode extends CreationOrderedNode implements T
     public void executeIfNotAlready() {
         // The check is gated on whether the currently-executing task declared this node as an
         // input, not on whether the node has been executed: a properly-declared sibling task that
-        // pre-runs the transform must not silence an undeclared querier later in the build.
-        // naggedTaskPaths.add(...) dedupes multiple query sites within the same task action so
-        // the user sees one warning per (undeclared task, node) per build, not one per call site.
+        // pre-runs the transform must not let an undeclared querier later in the build pass.
         if (!SafeInternalArtifactTransformAccess.isActive()) {
             Optional<TaskInternal> currentTask = workExecutionTracker.getCurrentTask();
             if (currentTask.isPresent()) {
                 String taskPath = currentTask.get().getPath();
-                if (!declaringTaskPaths.contains(taskPath) && naggedTaskPaths.add(taskPath)) {
-                    nagAboutUndeclaredResolution();
+                if (!declaringTaskPaths.contains(taskPath)) {
+                    throw undeclaredResolutionFailure(taskPath);
                 }
             }
         }
@@ -257,25 +241,16 @@ public abstract class TransformStepNode extends CreationOrderedNode implements T
         getTransformedArtifacts().finalizeIfNotAlready();
     }
 
-    private void nagAboutUndeclaredResolution() {
-        String taskPath = workExecutionTracker.getCurrentTask().map(Task::getPath).orElse(null);
+    private InvalidUserCodeException undeclaredResolutionFailure(String taskPath) {
         String configName = configurationNameOf();
-        DeprecationMessageBuilder<?> deprecation = DeprecationLogger.deprecate(
-            "Querying the output of an artifact transform from a task action without declaring it as a task input"
-        );
-        // Only add the contextual line when both task and configuration are known — otherwise the
-        // string would render misleading filler like "Task 'null' queried ...".
-        if (taskPath != null && configName != null) {
-            deprecation = deprecation.withContext(String.format(
-                "Task '%s' queried artifact transform output of configuration '%s' without declaring it as an input.",
-                taskPath, configName
-            ));
-        }
-
-        deprecation.withAdvice("Declare the files or artifacts produced by the configuration using the transform as a task input to properly wire it into the execution plan.")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "undeclared_artifact_transform_input")
-            .nagUser();
+        String queried = configName == null
+            ? "the output of an artifact transform"
+            : String.format("the output of an artifact transform of configuration '%s'", configName);
+        return new InvalidUserCodeException(String.format(
+            "Task '%s' queried %s without declaring it as a task input. " +
+                "Declare the files or artifacts produced by the configuration using the transform as a task input to properly wire it into the execution plan. %s",
+            taskPath, queried, Documentation.upgradeMajorGuide(10, "undeclared_artifact_transform_input_fails").getConsultDocumentationMessage()
+        ));
     }
 
     @Nullable
@@ -391,7 +366,7 @@ public abstract class TransformStepNode extends CreationOrderedNode implements T
             // Propagate the declaration through the chain: declaring an artifact view as a task
             // input implicitly declares every upstream transform step that produces files in
             // that view. Without this, only the final node would be marked and intermediate
-            // nodes would falsely trip the undeclared-input nag when the task action queries
+            // nodes would falsely fail as undeclared queries when the task action queries
             // the view and walks the whole chain.
             super.markDeclaredBy(task);
             previousTransformStepNode.markDeclaredBy(task);

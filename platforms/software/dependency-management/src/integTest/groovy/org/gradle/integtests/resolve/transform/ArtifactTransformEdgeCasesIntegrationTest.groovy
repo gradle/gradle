@@ -17,7 +17,6 @@
 package org.gradle.integtests.resolve.transform
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.UndeclaredArtifactTransformInputDeprecation
 import org.gradle.util.internal.ToBeImplemented
 import spock.lang.Issue
 
@@ -26,7 +25,7 @@ import spock.lang.Issue
  * <p>
  * These tests describe <strong>current</strong> behavior, but not necessarily <strong>desired</strong> behavior.
  */
-class ArtifactTransformEdgeCasesIntegrationTest extends AbstractIntegrationSpec implements ArtifactTransformTestFixture, UndeclaredArtifactTransformInputDeprecation {
+class ArtifactTransformEdgeCasesIntegrationTest extends AbstractIntegrationSpec implements ArtifactTransformTestFixture {
     def "multiple distinct transformation chains fails with a reasonable message"() {
         file("my-initial-file.txt") << "Contents"
         settingsFile << "rootProject.name = 'test'"
@@ -864,12 +863,12 @@ class ArtifactTransformEdgeCasesIntegrationTest extends AbstractIntegrationSpec 
     // endregion Demo Resolving Ambiguity
 
     // region Multi-project undeclared resolution scenarios
-    // These tests exercise the undeclared-resolution deprecation across multiple subprojects.
+    // These tests exercise the undeclared-resolution failure across multiple subprojects.
     // Each subproject configures itself in its own build.gradle (no allprojects from the root),
     // so the tests pass under Isolated Projects.
 
     @Issue("https://github.com/gradle/gradle/issues/37219")
-    def "task A's undeclared query still emits deprecation when triggered as a dependency of task B that correctly declares the same transform output"() {
+    def "task A's undeclared query fails when triggered as a dependency of task B that correctly declares the same transform output"() {
         given:
         setupMultiProjectColorTransform()
         buildFile << """
@@ -894,17 +893,15 @@ class ArtifactTransformEdgeCasesIntegrationTest extends AbstractIntegrationSpec 
         // Running task B triggers task A via dependsOn. The post-graph BFS in DefaultExecutionPlan
         // walks taskB's subgraph and marks the transform nodes as declared by taskB, but stops at
         // the task boundary into taskA's subgraph. taskA is not marked. At execution time, taskA's
-        // inline view query fires the nag.
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("taskB")
+        // inline view query fails.
+        fails("taskB")
 
         then:
-        output.contains("taskA result = [a.jar.green, b.jar.green]")
-        output.contains("taskB result = [a.jar.green, b.jar.green]")
+        failure.assertHasCause(undeclaredBy(":taskA"))
     }
 
     @Issue("https://github.com/gradle/gradle/issues/37219")
-    def "task B's undeclared query emits deprecation when triggered as a downstream of task A that correctly declares the transform output"() {
+    def "task B's undeclared query fails when triggered as a downstream of task A that correctly declares the transform output"() {
         given:
         setupMultiProjectColorTransform()
         buildFile << """
@@ -927,18 +924,16 @@ class ArtifactTransformEdgeCasesIntegrationTest extends AbstractIntegrationSpec 
         when:
         // taskA's declared input puts the transform nodes into A's dependency subgraph, but the
         // post-graph BFS does not propagate that declaration across the task boundary when walking
-        // from taskB. taskB is not in any node's declaringTaskPaths set, so B's doLast query fires
-        // the nag.
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("taskB")
+        // from taskB. taskB is not in any node's declaringTaskPaths set, so B's doLast query fails.
+        fails("taskB")
 
         then:
         output.contains("taskA result = [a.jar.green, b.jar.green]")
-        output.contains("taskB result = [a.jar.green, b.jar.green]")
+        failure.assertHasCause(undeclaredBy(":taskB"))
     }
 
     @Issue("https://github.com/gradle/gradle/issues/37219")
-    def "task A's undeclared query emits deprecation when both A and B (which declares the transform) are invoked, with A requested first"() {
+    def "task A's undeclared query fails when B, which declares the transform, runs first"() {
         given:
         setupMultiProjectColorTransform()
         buildFile << """
@@ -956,47 +951,18 @@ class ArtifactTransformEdgeCasesIntegrationTest extends AbstractIntegrationSpec 
         """
 
         when:
-        // No dependsOn between A and B. taskB's declared input puts taskB into the transform
-        // nodes' declaringTaskPaths set, taskA's lack of declaration leaves taskA out. At
-        // execution time, taskA's inline view query fires the nag. --max-workers=1 only constrains
-        // parallelism; scheduler ordering does not influence declaration attribution.
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("taskA", "taskB", "--max-workers=1")
+        // The per-task declaration check is computed at execution-plan-determination time before
+        // any task runs. taskB is in the transform nodes' declaringTaskPaths set; taskA is not.
+        // taskB already ran the transforms, but taskA's inline view query still fails.
+        fails("taskB", "taskA", "--max-workers=1")
 
         then:
-        output.contains("taskA result = [a.jar.green, b.jar.green]")
         output.contains("taskB result = [a.jar.green, b.jar.green]")
+        failure.assertHasCause(undeclaredBy(":taskA"))
     }
 
-    @Issue("https://github.com/gradle/gradle/issues/37219")
-    def "task A's undeclared query emits deprecation when both A and B (which declares the transform) are invoked, with B requested first"() {
-        given:
-        setupMultiProjectColorTransform()
-        buildFile << """
-            task taskA {
-                doLast {
-                    println "taskA result = " + view.files.name
-                }
-            }
-            task taskB {
-                inputs.files(view)
-                doLast {
-                    println "taskB result = " + view.files.name
-                }
-            }
-        """
-
-        when:
-        // Even with taskB listed first on the command line, the per-task declaration check is
-        // computed at execution-plan-determination time before any task runs. taskB is in the
-        // transform nodes' declaringTaskPaths set; taskA is not. At execution time, taskA's inline
-        // view query fires the nag regardless of which task the scheduler ran first.
-        expectUndeclaredArtifactTransformInputDeprecation()
-        run("taskB", "taskA", "--max-workers=1")
-
-        then:
-        output.contains("taskA result = [a.jar.green, b.jar.green]")
-        output.contains("taskB result = [a.jar.green, b.jar.green]")
+    private static String undeclaredBy(String taskPath) {
+        "Task '${taskPath}' queried the output of an artifact transform without declaring it as a task input."
     }
 
     /**

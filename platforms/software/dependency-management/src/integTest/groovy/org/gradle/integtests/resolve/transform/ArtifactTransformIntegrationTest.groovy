@@ -19,7 +19,6 @@ package org.gradle.integtests.resolve.transform
 
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
 import org.gradle.integtests.fixtures.BuildOperationsFixture
-import org.gradle.integtests.fixtures.UndeclaredArtifactTransformInputDeprecation
 import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
@@ -32,7 +31,7 @@ import spock.lang.Issue
 
 import static org.gradle.util.Matchers.matchesRegexp
 
-class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionTest implements ArtifactTransformTestFixture, UndeclaredArtifactTransformInputDeprecation {
+class ArtifactTransformIntegrationTest extends AbstractHttpDependencyResolutionTest implements ArtifactTransformTestFixture {
     def setup() {
         createDirs("lib", "app")
         settingsFile << """
@@ -2979,15 +2978,7 @@ Found the following transformation chains:
         // The 'resolve' task captures the 'sizes' configuration in a closure and reads its files in
         // doLast without declaring them as a task input. The configuration mixes a project dependency
         // and an external dependency, and the registered transform converts jar -> txt for both.
-        //
-        // Without Configuration Cache, the transforms run and the task succeeds.
-        //
-        // With Configuration Cache, the producer project ':lib' is not part of the execution plan,
-        // so its state is not registered when the task action queries the configuration. The build
-        // fails with a three-tier cause chain:
-        //   1. Could not resolve all files for configuration ':sizes'.
-        //   2. Failed to transform lib.jar (project ':lib') to match attributes {...}.
-        //   3. Could not access project :lib. (Helpful root-cause hint from UnknownProjectStateException.)
+        // The query of the transformed project artifact fails, with and without Configuration Cache.
 
         mavenRepo.module("test", "commons-math", "3.6.1").publish()
 
@@ -3039,26 +3030,11 @@ Found the following transformation chains:
             executer.withArgument("--configuration-cache")
         }
 
-        // The 'resolve' task action queries an undeclared artifact transform output, which fires the
-        // deprecation regardless of whether the build ultimately succeeds (CC=false) or fails (CC=true).
-        expectUndeclaredArtifactTransformInputDeprecation()
-        if (configurationCache) {
-            fails "resolve"
-        } else {
-            succeeds "resolve"
-        }
+        fails "resolve"
 
         then:
-        if (configurationCache) {
-            failure.assertHasCause("Could not resolve all files for configuration ':sizes'.")
-            failure.assertThatCause(matchesRegexp("Failed to transform lib\\.jar \\(project ':lib'\\) to match attributes \\{artifactType=txt, org\\.gradle\\.category=library, org\\.gradle\\.dependency\\.bundling=external, org\\.gradle\\.jvm\\.version=\\d+, org\\.gradle\\.libraryelements=jar, org\\.gradle\\.usage=java-runtime\\}\\."))
-            failure.assertHasCause("Could not access project ':lib'. No task declared this project as part of an input, so it was not scheduled. Properly declare all task inputs (including the result of any dependency resolutions) to ensure this project is scheduled for execution.")
-            failure.assertHasResolution("Declare the files or artifacts produced by the configuration using the transform as a task input to properly wire it into the execution plan.")
-            failure.assertHasResolution("Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#undeclared_artifact_transform_input")
-        } else {
-            outputContains("commons-math-3.6.1.jar.txt")
-            outputContains("lib.jar.txt")
-        }
+        failure.assertHasDescription("Execution failed for task ':resolve' (registered in build file 'build.gradle').")
+        failure.assertHasCause("Task ':resolve' queried the output of an artifact transform without declaring it as a task input.")
 
         where:
         configurationCache << [false, true]
@@ -3068,8 +3044,6 @@ Found the following transformation chains:
     @Issue("https://github.com/gradle/gradle/issues/13567")
     def "task that does not declare dependency resolution queries transform output of included-build project artifact under CC"() {
         // Same shape as the previous test, but the producing project lives in an included build.
-        // Verifies that the new actionable error message uses the full build-tree path (which
-        // includes the included-build segment) so composite-build scenarios are unambiguous.
 
         mavenRepo.module("test", "commons-math", "3.6.1").publish()
 
@@ -3129,16 +3103,11 @@ Found the following transformation chains:
         executer.withArgument("--configuration-cache")
 
         when:
-        // The 'resolve' task action queries an undeclared artifact transform output, which fires
-        // the deprecation before the CC undeclared-project error.
-        expectUndeclaredArtifactTransformInputDeprecation()
         fails "resolve"
 
         then:
-        failure.assertHasCause("Could not resolve all files for configuration ':sizes'.")
-        failure.assertHasCause("Could not access project ':lib-build:producer'. No task declared this project as part of an input, so it was not scheduled. Properly declare all task inputs (including the result of any dependency resolutions) to ensure this project is scheduled for execution.")
-        failure.assertHasResolution("Declare the files or artifacts produced by the configuration using the transform as a task input to properly wire it into the execution plan.")
-        failure.assertHasResolution("Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#undeclared_artifact_transform_input")
+        failure.assertHasDescription("Execution failed for task ':resolve' (registered in build file 'build.gradle').")
+        failure.assertHasCause("Task ':resolve' queried the output of an artifact transform without declaring it as a task input.")
     }
 
     @Issue("https://github.com/gradle/gradle/issues/38831")

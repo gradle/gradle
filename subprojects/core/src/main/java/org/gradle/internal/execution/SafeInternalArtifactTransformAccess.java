@@ -17,12 +17,12 @@ package org.gradle.internal.execution;
 
 /**
  * Lets internal Gradle code query the output of a project-artifact transform from inside a
- * task action without triggering the "undeclared artifact transform input" deprecation
- * emitted by {@code TransformedProjectArtifactSet}.
+ * task action without the "undeclared artifact transform input" failure
+ * thrown by {@code TransformStepNode}.
  * <p>
  * Open a {@link Scope} via {@link #safely()} around the call site whose input-tracking
  * story is owned by Gradle itself and cannot route through a user task's
- * {@code @InputFiles} property; the suppression is per-thread for the duration of the
+ * {@code @InputFiles} property; the exemption is per-thread for the duration of the
  * scope.
  */
 public final class SafeInternalArtifactTransformAccess {

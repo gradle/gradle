@@ -31,13 +31,7 @@ class ArtifactTransformQueriedFromTransformActionIntegrationTest extends Abstrac
         "Declare the output of artifact transform MakeRed as an input of artifact transform MakeGreen, using a parameter annotated with @InputFiles. " +
         "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#querying_transform_output_from_transform_action"
 
-    private static final String UNDECLARED_TRANSFORM_INPUT = "Querying the output of an artifact transform from a task action without declaring it as a task input has been deprecated. " +
-        "This is scheduled to be removed in Gradle 10. " +
-        "Declare the files or artifacts produced by the configuration using the transform as a task input to properly wire it into the execution plan. " +
-        "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#undeclared_artifact_transform_input"
-
     private static final String RED_EXTERNAL = "[second1-1.0.jar.red, second2-1.0.jar.red, second3-1.0.jar.red, second4-1.0.jar.red]"
-    private static final String RED_WITH_PROJECT = "[c.jar.red, second1-1.0.jar.red, second2-1.0.jar.red, second3-1.0.jar.red, second4-1.0.jar.red]"
     private static final String GREEN_RESULT = "result = [first1-1.0.jar.green, first2-1.0.jar.green, first3-1.0.jar.green, first4-1.0.jar.green, first5-1.0.jar.green, first6-1.0.jar.green, first7-1.0.jar.green, first8-1.0.jar.green]"
 
     /**
@@ -252,11 +246,20 @@ class ArtifactTransformQueriedFromTransformActionIntegrationTest extends Abstrac
     }
 
     private void runWithParallel(boolean parallel, String task) {
+        withParallel(parallel)
+        run(task)
+    }
+
+    private void failsWithParallel(boolean parallel, String task) {
+        withParallel(parallel)
+        fails(task)
+    }
+
+    private void withParallel(boolean parallel) {
         if (parallel) {
             executer.withArgument("--parallel")
         }
         runTransformActionsOneAtATime()
-        run(task)
     }
 
     /**
@@ -326,17 +329,8 @@ class ArtifactTransformQueriedFromTransformActionIntegrationTest extends Abstrac
     }
 
     @Requires(value = TestExecutionPreconditions.NotParallelExecutor, reason = "Runs explicitly with and without parallel execution")
-    @UnsupportedWithConfigurationCache(
-        because = "Accessing a project that no task declared as an input fails, as the project is not scheduled",
-        iterationMatchers = [".*project=true.*"]
-    )
-    def "deprecated when a transform action queries the output of a transform through a build service it is given (parallel=#parallel, project=#project)"() {
-        // A transform of a project artifact isolates its parameters through another caller than a transform of an external artifact.
-        // The route the action takes to the files does not depend on the kind of artifact, so only this test covers project artifacts.
+    def "deprecated when a transform action queries the output of a transform through a build service it is given (parallel=#parallel)"() {
         setupBuildWithTransforms()
-        if (project) {
-            addProjectArtifact()
-        }
         transformActionQueries(
             "parameters.service.get().names()",
             """
@@ -349,22 +343,43 @@ class ArtifactTransformQueriedFromTransformActionIntegrationTest extends Abstrac
 
         when:
         executer.expectDocumentedDeprecationWarning(DEPRECATION)
-        if (project) {
-            // The transform of the project artifact is executed outside of the work graph, without being declared as an input of the task
-            executer.expectDocumentedDeprecationWarning(UNDECLARED_TRANSFORM_INPUT)
-        }
         runWithParallel(parallel, "consume")
 
         then:
-        outputContains("transform action saw " + (project ? RED_WITH_PROJECT : RED_EXTERNAL))
+        outputContains("transform action saw " + RED_EXTERNAL)
         outputContains(GREEN_RESULT)
 
         where:
-        parallel | project
-        true     | false
-        false    | false
-        true     | true
-        false    | true
+        parallel << [true, false]
+    }
+
+    @Requires(value = TestExecutionPreconditions.NotParallelExecutor, reason = "Runs explicitly with and without parallel execution")
+    @UnsupportedWithConfigurationCache(because = "Accessing a project that no task declared as an input fails, as the project is not scheduled")
+    def "fails when a transform action queries the output of a transform of a project artifact through a build service it is given (parallel=#parallel)"() {
+        // A transform of a project artifact isolates its parameters through another caller than a transform of an external artifact.
+        // The route the action takes to the files does not depend on the kind of artifact, so only this test covers project artifacts.
+        setupBuildWithTransforms()
+        addProjectArtifact()
+        transformActionQueries(
+            "parameters.service.get().names()",
+            """
+                @Internal
+                Property<FilesService> getService()
+            """,
+            "",
+            "service = filesService"
+        )
+
+        when:
+        executer.expectDocumentedDeprecationWarning(DEPRECATION)
+        failsWithParallel(parallel, "consume")
+
+        then:
+        // The transform of the project artifact is executed outside of the work graph, without being declared as an input of the task
+        failure.assertHasCause("Task ':consume' queried the output of an artifact transform without declaring it as a task input.")
+
+        where:
+        parallel << [true, false]
     }
 
     @Requires(value = TestExecutionPreconditions.NotParallelExecutor, reason = "Runs explicitly with and without parallel execution")

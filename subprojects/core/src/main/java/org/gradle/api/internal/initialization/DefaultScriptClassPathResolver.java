@@ -171,8 +171,8 @@ public class DefaultScriptClassPathResolver implements ScriptClassPathResolver {
      * The visit invokes project-artifact transforms from inside the calling task action.
      * The resolver owns input tracking for these transforms and cannot route their outputs
      * through a user task's {@code @InputFiles} property, so this method enters a
-     * {@link SafeInternalArtifactTransformAccess} scope to suppress the
-     * "undeclared artifact transform input" deprecation that would otherwise fire.
+     * {@link SafeInternalArtifactTransformAccess} scope to skip the
+     * "undeclared artifact transform input" failure that would otherwise be thrown.
      */
     private static Map<FileType, List<File>> mergeInstrumentedClasspath(
         ArtifactView originalDependencies,
