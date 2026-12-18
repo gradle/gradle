@@ -76,8 +76,8 @@ public class MavenLocalPublisher extends AbstractMavenPublisher {
 
         for (MavenArtifact artifact : publication.getAllArtifacts()) {
             SnapshotVersion sv = new SnapshotVersion();
-            sv.setClassifier(artifact.getClassifier());
-            sv.setExtension(artifact.getExtension());
+            sv.setClassifier(artifact.getClassifier().getOrNull());
+            sv.setExtension(artifact.getExtension().getOrNull());
             sv.setVersion(version);
             sv.setUpdated(versioning.getLastUpdated());
 

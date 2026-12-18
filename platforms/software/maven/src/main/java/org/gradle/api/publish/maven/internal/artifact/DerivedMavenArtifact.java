@@ -19,6 +19,7 @@ package org.gradle.api.publish.maven.internal.artifact;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyInternal;
 import org.gradle.api.publish.internal.PublicationInternal;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 
@@ -41,12 +42,12 @@ public class DerivedMavenArtifact extends AbstractMavenArtifact {
 
     @Override
     protected String getDefaultExtension() {
-        return original.getExtension() + "." + getFileExtension(getFile().getName());
+        return original.getExtension().getOrNull() + "." + getFileExtension(getFile().getName());
     }
 
     @Override
-    protected String getDefaultClassifier() {
-        return original.getClassifier();
+    protected @Nullable String getDefaultClassifier() {
+        return original.getClassifier().getOrNull();
     }
 
     @Override

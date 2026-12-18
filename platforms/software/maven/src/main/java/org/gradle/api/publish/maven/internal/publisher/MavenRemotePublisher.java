@@ -88,8 +88,8 @@ public class MavenRemotePublisher extends AbstractMavenPublisher {
         String timestampVersion = version.replace("SNAPSHOT", snapshot.getTimestamp() + "-" + snapshot.getBuildNumber());
         for (MavenArtifact artifact : publication.getAllArtifacts()) {
             SnapshotVersion sv = new SnapshotVersion();
-            sv.setClassifier(artifact.getClassifier());
-            sv.setExtension(artifact.getExtension());
+            sv.setClassifier(artifact.getClassifier().getOrNull());
+            sv.setExtension(artifact.getExtension().getOrNull());
             sv.setVersion(timestampVersion);
             sv.setUpdated(versioning.getLastUpdated());
 

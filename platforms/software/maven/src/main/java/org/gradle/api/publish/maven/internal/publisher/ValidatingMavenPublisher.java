@@ -95,10 +95,10 @@ public class ValidatingMavenPublisher implements MavenPublisher {
 
     private void validateArtifacts(MavenNormalizedPublication publication) {
         for (MavenArtifact artifact : publication.getAllArtifacts()) {
-            field(publication, "artifact extension", artifact.getExtension())
+            field(publication, "artifact extension", artifact.getExtension().getOrNull())
                     .notNull()
                     .validInFileName();
-            field(publication, "artifact classifier", artifact.getClassifier())
+            field(publication, "artifact classifier", artifact.getClassifier().getOrNull())
                     .optionalNotEmpty()
                     .validInFileName();
 
@@ -109,14 +109,14 @@ public class ValidatingMavenPublisher implements MavenPublisher {
     private void checkNoDuplicateArtifacts(MavenNormalizedPublication publication) {
         Set<MavenArtifact> verified = new HashSet<>();
         for (MavenArtifact artifact : publication.getAllArtifacts()) {
-            checkNotDuplicate(publication, verified, artifact.getExtension(), artifact.getClassifier());
+            checkNotDuplicate(publication, verified, artifact.getExtension().getOrNull(), artifact.getClassifier().getOrNull());
             verified.add(artifact);
         }
     }
 
     private void checkNotDuplicate(MavenNormalizedPublication publication, Set<MavenArtifact> artifacts, String extension, String classifier) {
         for (MavenArtifact artifact : artifacts) {
-            if (ObjectUtils.equals(artifact.getExtension(), extension) && ObjectUtils.equals(artifact.getClassifier(), classifier)) {
+            if (ObjectUtils.equals(artifact.getExtension().getOrNull(), extension) && ObjectUtils.equals(artifact.getClassifier().getOrNull(), classifier)) {
                 String message = String.format(
                         "multiple artifacts with the identical extension and classifier ('%s', '%s').", extension, classifier
                 );
