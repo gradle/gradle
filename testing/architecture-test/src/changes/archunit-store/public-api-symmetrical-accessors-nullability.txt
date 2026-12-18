@@ -41,6 +41,7 @@ Accessors for org.gradle.api.tasks.scala.ScalaDocOptions.windowTitle don't use s
 Accessors for org.gradle.api.tasks.testing.Test.defaultCharacterEncoding don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.testing.Test.maxHeapSize don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.testing.Test.minHeapSize don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.testing.testng.TestNGOptions.parallel don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.wrapper.Wrapper.distributionSha256Sum don't use symmetrical @Nullable
 Accessors for org.gradle.buildinit.tasks.InitBuild.testFramework don't use symmetrical @Nullable
 Accessors for org.gradle.caching.http.HttpBuildCache.url don't use symmetrical @Nullable
