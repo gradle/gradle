@@ -63,12 +63,12 @@ class CodeNarcPluginTest extends AbstractProjectBuilderSpec {
         expect:
         task.description == null
         task.source.isEmpty()
-        task.codenarcClasspath == project.configurations.codenarc
+        task.codenarcClasspath.from as List == [project.configurations.codenarc]
         task.config.inputFiles.singleFile == project.file("config/codenarc/codenarc.xml")
         task.configFile == project.file("config/codenarc/codenarc.xml")
-        task.maxPriority1Violations == 0
-        task.maxPriority2Violations == 0
-        task.maxPriority3Violations == 0
+        task.maxPriority1Violations.get() == 0
+        task.maxPriority2Violations.get() == 0
+        task.maxPriority3Violations.get() == 0
         task.reports.enabled*.name == ["html"]
         task.reports.html.outputLocation.asFile.get() == project.file("build/reports/codenarc/custom.html")
         task.ignoreFailures == false
@@ -90,12 +90,12 @@ class CodeNarcPluginTest extends AbstractProjectBuilderSpec {
         expect:
         task.description == null
         task.source.isEmpty()
-        task.codenarcClasspath == project.configurations.codenarc
+        task.codenarcClasspath.from as List == [project.configurations.codenarc]
         task.config.inputFiles.singleFile == project.file("codenarc-config")
         task.configFile == project.file("codenarc-config")
-        task.maxPriority1Violations == 10
-        task.maxPriority2Violations == 50
-        task.maxPriority3Violations == 200
+        task.maxPriority1Violations.get() == 10
+        task.maxPriority2Violations.get() == 50
+        task.maxPriority3Violations.get() == 200
         task.reports.enabled*.name == ["xml"]
         task.reports.xml.outputLocation.asFile.get() == project.file("codenarc-reports/custom.xml")
         task.ignoreFailures == true
