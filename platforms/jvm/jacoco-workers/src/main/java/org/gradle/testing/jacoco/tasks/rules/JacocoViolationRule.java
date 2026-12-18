@@ -18,6 +18,8 @@ package org.gradle.testing.jacoco.tasks.rules;
 
 import org.gradle.api.Action;
 import org.gradle.api.tasks.Input;
+import org.gradle.api.tasks.Nested;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 
 import java.io.Serializable;
@@ -101,8 +103,8 @@ public interface JacocoViolationRule extends Serializable {
      * Gets all limits defined for this rule. Defaults to an empty list.
      * @since 3.4
      */
-    @Input
-    @ToBeReplacedByLazyProperty
+    @Nested
+    @NotToBeReplacedByLazyProperty(because = "Read-only view of the limits added with limit(Action)")
     List<JacocoLimit> getLimits();
 
     /**

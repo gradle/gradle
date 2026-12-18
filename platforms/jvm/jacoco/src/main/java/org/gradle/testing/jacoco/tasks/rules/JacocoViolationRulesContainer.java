@@ -21,6 +21,7 @@ import org.gradle.api.Incubating;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
+import org.gradle.api.tasks.Nested;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
@@ -64,7 +65,7 @@ public interface JacocoViolationRulesContainer {
      * Gets all violation rules. Defaults to an empty list.
      * @since 3.4
      */
-    @Input
+    @Nested
     @NotToBeReplacedByLazyProperty(because = "Read-only view of the rules added with rule(Action)")
     List<JacocoViolationRule> getRules();
 

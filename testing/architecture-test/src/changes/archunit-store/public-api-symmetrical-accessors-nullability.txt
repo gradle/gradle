@@ -56,3 +56,5 @@ Accessors for org.gradle.testing.jacoco.plugins.JacocoTaskExtension.excludeClass
 Accessors for org.gradle.testing.jacoco.plugins.JacocoTaskExtension.excludes don't use symmetrical @Nullable
 Accessors for org.gradle.testing.jacoco.plugins.JacocoTaskExtension.includes don't use symmetrical @Nullable
 Accessors for org.gradle.testing.jacoco.plugins.JacocoTaskExtension.sessionId don't use symmetrical @Nullable
+Accessors for org.gradle.testing.jacoco.tasks.rules.JacocoLimit.maximum don't use symmetrical @Nullable
+Accessors for org.gradle.testing.jacoco.tasks.rules.JacocoLimit.minimum don't use symmetrical @Nullable
