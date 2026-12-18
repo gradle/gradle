@@ -52,6 +52,7 @@ import org.gradle.launcher.bootstrap.CommandLineActionFactory;
 import org.gradle.launcher.bootstrap.ExecutionListener;
 import org.gradle.launcher.cli.converter.AgentModeResolver;
 import org.gradle.launcher.cli.converter.AgentModeResolver.AgentMode;
+import org.gradle.launcher.cli.converter.AgentOutputFiles;
 import org.gradle.launcher.cli.converter.AgentOutputLocation;
 import org.gradle.launcher.cli.converter.BuildLayoutConverter;
 import org.gradle.launcher.cli.converter.BuildOptionBackedConverter;
@@ -67,9 +68,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.io.PrintStream;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.attribute.PosixFilePermission;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -465,7 +463,7 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
 
             WelcomeMessageConfiguration welcomeMessageConfiguration = new WelcomeMessageConfiguration(WelcomeMessageDisplayMode.ONCE);
             AgentMode agentMode = AgentMode.NOT_REQUESTED;
-            File agentOutputFile = null;
+            AgentOutputFiles agentOutputFiles = null;
 
             try {
                 ParsedCommandLine parsedCommandLine = parser.parse(args);
@@ -483,7 +481,7 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
                 }
                 if (agentMode.isEnabled()) {
                     // Resolved ahead of the remaining options, whose conversion can fail, so that such a failure lands in the output file like all other output
-                    agentOutputFile = agentOutputLocation.resolve(parsedCommandLine, properties.getProperties(), buildLayout);
+                    agentOutputFiles = agentOutputLocation.resolve(parsedCommandLine, properties.getProperties(), buildLayout);
                     AgentModeResolver.applyDefaultsTo(loggingConfiguration);
                 }
 
@@ -500,11 +498,11 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
                 // Ignore, deal with this problem later
             }
 
-            OutputStream agentOutput = null;
+            AgentOutput agentOutput = null;
             AgentHeartbeat agentHeartbeat = null;
-            if (agentOutputFile != null) {
+            if (agentOutputFiles != null) {
                 // Only in agent mode. System.out and System.err are replaced once the logging manager starts
-                agentOutput = openAgentOutput(agentOutputFile, System.out);
+                agentOutput = AgentOutput.start(agentOutputFiles, System.out, System.err);
                 agentHeartbeat = AgentHeartbeat.start();
             }
 
@@ -514,15 +512,17 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
             try {
                 Action<ExecutionListener> exceptionReportingAction =
                     new ExceptionReportingAction(reporter, loggingManager,
-                        new NativeServicesInitializingAction(buildLayout, loggingConfiguration, loggingManager, agentOutput,
+                        new NativeServicesInitializingAction(buildLayout, loggingConfiguration, loggingManager, agentOutput == null ? null : agentOutput.getLog(),
                             new WelcomeMessageAction(buildLayout, welcomeMessageConfiguration,
                                 new DebugLoggerWarningAction(loggingConfiguration,
                                     ignoredConsoleOptionWarning(agentMode, action)))));
-                exceptionReportingAction.execute(executionListener);
+                exceptionReportingAction.execute(agentOutput == null ? executionListener : agentOutput.recordingFailures(executionListener));
             } finally {
                 loggingManager.stop();
                 IoActions.closeQuietly(agentHeartbeat);
-                IoActions.closeQuietly(agentOutput);
+                if (agentOutput != null) {
+                    agentOutput.finish();
+                }
             }
         }
 
@@ -535,18 +535,6 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
                 LOGGER.warn("The --console option has been ignored because agent mode is enabled.");
                 action.execute(executionListener);
             };
-        }
-
-        private static OutputStream openAgentOutput(File file, PrintStream stdout) {
-            try {
-                Files.createDirectories(file.getParentFile().toPath());
-                OutputStream output = new LineBufferingOutputStream(Files.newOutputStream(file.toPath()));
-                stdout.println(file.getAbsolutePath());
-                stdout.flush();
-                return output;
-            } catch (IOException e) {
-                throw new UncheckedIOException("Could not open agent output file " + file, e);
-            }
         }
     }
 }
