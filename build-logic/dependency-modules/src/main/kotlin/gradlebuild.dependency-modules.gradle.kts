@@ -342,6 +342,10 @@ abstract class GroovyTargetJvmVersionRule : ComponentMetadataRule {
 abstract class GroovyCallsiteDependencyRule : ComponentMetadataRule {
     override fun execute(context: ComponentMetadataContext) {
         val groovyVersion = context.details.id.version
+        val major = groovyVersion.substringBefore('.').toIntOrNull() ?: return
+        if (major < 6) {
+            return
+        }
         context.details.allVariants {
             withDependencies {
                 add("org.apache.groovy:groovy-callsite:$groovyVersion")
