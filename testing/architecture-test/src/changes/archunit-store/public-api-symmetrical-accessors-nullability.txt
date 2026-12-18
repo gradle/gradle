@@ -16,6 +16,7 @@ Accessors for org.gradle.api.tasks.compile.CompileOptions.bootstrapClasspath don
 Accessors for org.gradle.api.tasks.compile.CompileOptions.encoding don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.CompileOptions.extensionDirs don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.CompileOptions.sourcepath don't use symmetrical @Nullable
+Accessors for org.gradle.api.tasks.compile.DebugOptions.debugLevel don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.ForkOptions.executable don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.ForkOptions.javaHome don't use symmetrical @Nullable
 Accessors for org.gradle.api.tasks.compile.ForkOptions.tempDir don't use symmetrical @Nullable
