@@ -17,6 +17,9 @@
 package org.gradle.internal.jacoco.rules;
 
 import org.gradle.api.Action;
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.PropertyHost;
+import org.gradle.api.provider.Property;
 import org.gradle.internal.reflect.Instantiator;
 import org.gradle.testing.jacoco.tasks.rules.JacocoViolationRule;
 import org.gradle.testing.jacoco.tasks.rules.JacocoViolationRulesContainer;
@@ -28,7 +31,7 @@ import java.util.List;
 public class JacocoViolationRulesContainerImpl implements JacocoViolationRulesContainer {
 
     private final Instantiator instantiator;
-    private boolean failOnViolation = true;
+    private final Property<Boolean> failOnViolation = new DefaultProperty<>(PropertyHost.NO_OP, Boolean.class).convention(true);
     private final List<JacocoViolationRule> rules = new ArrayList<JacocoViolationRule>();
 
     public JacocoViolationRulesContainerImpl(Instantiator instantiator) {
@@ -37,11 +40,11 @@ public class JacocoViolationRulesContainerImpl implements JacocoViolationRulesCo
 
     @Override
     public void setFailOnViolation(boolean failOnViolation) {
-        this.failOnViolation = failOnViolation;
+        this.failOnViolation.set(failOnViolation);
     }
 
     @Override
-    public boolean isFailOnViolation() {
+    public Property<Boolean> getFailOnViolation() {
         return failOnViolation;
     }
 

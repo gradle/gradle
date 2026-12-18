@@ -606,7 +606,6 @@ Method <org.gradle.testing.jacoco.tasks.rules.JacocoViolationRule.getIncludes()>
 Method <org.gradle.testing.jacoco.tasks.rules.JacocoViolationRule.getLimits()> does not have raw return type (java.util.List) assignable to any of [Provider] in (JacocoViolationRule.java:0)
 Method <org.gradle.testing.jacoco.tasks.rules.JacocoViolationRule.isEnabled()> does not have raw return type (boolean) assignable to any of [Property, MapProperty, ListProperty, SetProperty] in (JacocoViolationRule.java:0)
 Method <org.gradle.testing.jacoco.tasks.rules.JacocoViolationRulesContainer.getRules()> does not have raw return type (java.util.List) assignable to any of [Provider] in (JacocoViolationRulesContainer.java:0)
-Method <org.gradle.testing.jacoco.tasks.rules.JacocoViolationRulesContainer.isFailOnViolation()> does not have raw return type (boolean) assignable to any of [Property, MapProperty, ListProperty, SetProperty] in (JacocoViolationRulesContainer.java:0)
 Method <org.gradle.vcs.VersionControlRepository.getRootDir()> does not have raw return type (java.lang.String) assignable to any of [Property, MapProperty, ListProperty, SetProperty] in (VersionControlRepository.java:0)
 Method <org.gradle.vcs.VersionControlSpec.getRepoName()> does not have raw return type (java.lang.String) assignable to any of [Provider] in (VersionControlSpec.java:0)
 Method <org.gradle.vcs.VersionControlSpec.getRootDir()> does not have raw return type (java.lang.String) assignable to any of [Property, MapProperty, ListProperty, SetProperty] in (VersionControlSpec.java:0)

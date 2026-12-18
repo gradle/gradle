@@ -17,8 +17,12 @@
 package org.gradle.testing.jacoco.tasks.rules;
 
 import org.gradle.api.Action;
+import org.gradle.api.Incubating;
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.api.tasks.Internal;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 import java.util.List;
 
@@ -42,15 +46,26 @@ public interface JacocoViolationRulesContainer {
      * @since 3.4
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    boolean isFailOnViolation();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    Property<Boolean> getFailOnViolation();
+
+    /**
+     * Same as {@link #getFailOnViolation()}. Kept so that Kotlin {@code isFailOnViolation = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    default Property<Boolean> getIsFailOnViolation() {
+        return getFailOnViolation();
+    }
 
     /**
      * Gets all violation rules. Defaults to an empty list.
      * @since 3.4
      */
     @Input
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only view of the rules added with rule(Action)")
     List<JacocoViolationRule> getRules();
 
     /**
