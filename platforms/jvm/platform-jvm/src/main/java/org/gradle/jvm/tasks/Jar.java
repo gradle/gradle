@@ -66,7 +66,7 @@ public abstract class Jar extends Zip {
     @Inject
     public Jar() {
         getArchiveExtension().set(DEFAULT_EXTENSION);
-        setMetadataCharset("UTF-8");
+        getMetadataCharset().convention("UTF-8");
 
         this.manifestContentCharset = getObjectFactory().property(String.class).convention(ManifestInternal.DEFAULT_CONTENT_CHARSET);
         manifest = new DefaultManifest(getFileResolver(), manifestContentCharset);
@@ -120,10 +120,7 @@ public abstract class Jar extends Zip {
      * @since 2.14
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public String getMetadataCharset() {
-        return super.getMetadataCharset();
-    }
+    public abstract Property<String> getMetadataCharset();
 
     /**
      * The character set used to encode JAR metadata like file names.
