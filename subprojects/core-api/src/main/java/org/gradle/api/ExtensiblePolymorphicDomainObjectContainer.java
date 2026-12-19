@@ -54,7 +54,9 @@ public interface ExtensiblePolymorphicDomainObjectContainer<T> extends Polymorph
      *
      * @throws IllegalArgumentException if the specified type is not a subtype of the container element type
      * @since 1.6
+     * @deprecated Use {@link #registerBinding(Class, Class)} or {@link #registerFactory(Class, NamedDomainObjectFactory)} instead. This method will be removed in Gradle 10.
      */
+    @Deprecated
     <U extends T> void registerFactory(Class<U> type, final Closure<? extends U> factory);
 
     /**

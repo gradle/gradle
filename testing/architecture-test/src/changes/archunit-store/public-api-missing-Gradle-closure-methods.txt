@@ -1,6 +1,5 @@
 Method <org.gradle.api.DefaultTask.configure(groovy.lang.Closure)> has Closure but does not have equivalent Gradle type method in (DefaultTask.java:0)
 Method <org.gradle.api.DefaultTask.configure(groovy.lang.Closure)> has Closure but does not have equivalent Gradle type method in (DefaultTask.java:0)
-Method <org.gradle.api.ExtensiblePolymorphicDomainObjectContainer.registerFactory(java.lang.Class, groovy.lang.Closure)> has Closure but does not have equivalent Gradle type method in (ExtensiblePolymorphicDomainObjectContainer.java:0)
 Method <org.gradle.api.NamedDomainObjectContainer.configure(groovy.lang.Closure)> has Closure but does not have equivalent Gradle type method in (NamedDomainObjectContainer.java:0)
 Method <org.gradle.api.NamedDomainObjectContainer.configure(groovy.lang.Closure)> has Closure but does not have equivalent Gradle type method in (NamedDomainObjectContainer.java:0)
 Method <org.gradle.api.Project.buildscript(groovy.lang.Closure)> has Closure but does not have equivalent Gradle type method in (Project.java:0)

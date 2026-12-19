@@ -22,6 +22,7 @@ import org.gradle.api.Named;
 import org.gradle.api.NamedDomainObjectFactory;
 import org.gradle.api.Namer;
 import org.gradle.internal.Cast;
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.reflect.Instantiator;
 import org.gradle.model.internal.core.NamedEntityInstantiator;
 
@@ -88,7 +89,13 @@ public class DefaultPolymorphicDomainObjectContainer<T> extends AbstractPolymorp
     }
 
     @Override
+    @Deprecated
     public <U extends T> void registerFactory(Class<U> type, final Closure<? extends U> factory) {
+        DeprecationLogger.deprecateMethod(ExtensiblePolymorphicDomainObjectContainer.class, "registerFactory(Class, Closure)")
+            .replaceWith("registerFactory(Class, NamedDomainObjectFactory)")
+            .willBeRemovedInGradle10()
+            .withUpgradeGuideSection(9, "deprecated_register_factory_closure")
+            .nagUser();
         registerFactory(type, new NamedDomainObjectFactory<U>() {
             @Override
             public U create(String name) {
