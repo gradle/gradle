@@ -32,6 +32,7 @@ import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.Dependen
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.ComponentState;
 import org.gradle.api.internal.artifacts.ivyservice.resolveengine.graph.builder.DependencyGraphBuilder;
 import org.gradle.api.specs.Spec;
+import org.gradle.internal.DisplayName;
 import org.gradle.internal.component.local.model.LocalComponentGraphResolveState;
 import org.gradle.internal.component.local.model.LocalVariantGraphResolveState;
 import org.gradle.internal.component.model.DependencyMetadata;
@@ -93,6 +94,7 @@ public class DependencyGraphResolver {
         ResolutionParameters.SortOrder sortOrder,
         boolean failingOnDynamicVersions,
         boolean failingOnChangingVersions,
+        DisplayName resolution,
         ResolutionParameters.FailureResolutions failureResolutions,
         DependencyGraphVisitor modelVisitor
     ) {
@@ -115,6 +117,7 @@ public class DependencyGraphResolver {
             conflictResolution,
             failingOnDynamicVersions,
             failingOnChangingVersions,
+            resolution,
             failureResolutions,
             modelVisitor
         );
