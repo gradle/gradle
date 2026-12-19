@@ -21,6 +21,7 @@ import org.gradle.api.file.FileTree
 import org.gradle.api.internal.file.FileCollectionStructureVisitor
 import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.file.TestFiles
+import org.gradle.api.internal.provider.ValueSupplier
 import org.gradle.api.internal.tasks.DefaultTaskDependency
 import org.gradle.api.internal.tasks.DefaultTaskDependencyFactory
 import org.gradle.api.internal.tasks.TaskDependencyFactory
@@ -77,6 +78,7 @@ class DefaultConfigurableFileTreeTest extends AbstractTestForPatternSet {
 
         then:
         1 * visitor.startVisit(_, fileTree) >> true
+        1 * visitor.getValueConsumer() >> ValueSupplier.ValueConsumer.IgnoreUnsafeRead
         1 * visitor.startVisit(_, { it instanceof FileTreeAdapter }) >> true
         1 * visitor.visitFileTree(testDir, _, _)
         0 * _

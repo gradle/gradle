@@ -21,7 +21,10 @@ import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.file.CompositeFileCollection;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.file.FileCollectionInternal;
+import org.gradle.api.internal.file.FileCollectionStructureVisitor;
 import org.gradle.api.internal.file.FileResolver;
+import org.gradle.api.internal.provider.ProviderInternal;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.SourceSetOutput;
 import org.gradle.api.tasks.TaskProvider;
@@ -65,6 +68,16 @@ public abstract class DefaultSourceSetOutput extends CompositeFileCollection imp
     @Override
     protected void visitChildren(Consumer<FileCollectionInternal> visitor) {
         visitor.accept((FileCollectionInternal) outputDirectories);
+    }
+
+    @Override
+    protected void visitContents(FileCollectionStructureVisitor visitor) {
+        if (resourcesDir instanceof ProviderInternal && visitor.getValueConsumer() == ValueSupplier.ValueConsumer.DisallowUnsafeRead) {
+            // The value is not used: a strict read finalizes the property behind the resources directory.
+            // The directory itself is resolved later, where the visitor is not available.
+            ((ProviderInternal<?>) resourcesDir).calculateValue(ValueSupplier.ValueConsumer.DisallowUnsafeRead);
+        }
+        super.visitContents(visitor);
     }
 
     @Override

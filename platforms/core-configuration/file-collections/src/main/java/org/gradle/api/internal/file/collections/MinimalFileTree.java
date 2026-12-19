@@ -17,6 +17,7 @@ package org.gradle.api.internal.file.collections;
 
 import org.gradle.api.file.FileVisitor;
 import org.gradle.api.internal.file.FileTreeInternal;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.tasks.util.PatternSet;
 
 import java.io.File;
@@ -38,7 +39,24 @@ public interface MinimalFileTree extends MinimalFileCollection {
 
     void visitStructure(MinimalFileTreeStructureVisitor visitor, FileTreeInternal owner);
 
+    /**
+     * Finalizes the properties this tree is calculated from.
+     *
+     * @see org.gradle.api.internal.file.FileCollectionInternal#finalizeUpstream()
+     */
+    default void finalizeUpstream() {
+    }
+
     interface MinimalFileTreeStructureVisitor {
+
+        /**
+         * How the visited tree should read the lazy values it is calculated from.
+         *
+         * @see org.gradle.api.internal.file.FileCollectionStructureVisitor#getValueConsumer()
+         */
+        default ValueSupplier.ValueConsumer getValueConsumer() {
+            return ValueSupplier.ValueConsumer.IgnoreUnsafeRead;
+        }
 
         /**
          * Visits a file tree at a root file on the file system (potentially filtered).

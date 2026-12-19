@@ -33,6 +33,7 @@ import org.gradle.api.internal.file.collections.MinimalFileTree;
 import org.gradle.api.internal.file.collections.UnpackingVisitor;
 import org.gradle.api.internal.provider.PropertyHost;
 import org.gradle.api.internal.provider.ProviderResolutionStrategy;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
 import org.gradle.api.tasks.TaskDependency;
@@ -311,6 +312,15 @@ public class DefaultFileCollectionFactory implements FileCollectionFactory {
         protected void visitChildren(Consumer<FileCollectionInternal> visitor) {
             UnpackingVisitor nested = new UnpackingVisitor(visitor, resolver, taskDependencyFactory, patternSetFactory, providerResolutionStrategy, true);
             nested.add(source);
+        }
+
+        @Override
+        protected void visitContents(FileCollectionStructureVisitor visitor) {
+            if (resolver instanceof DirectoryProviderPathToFileResolver && visitor.getValueConsumer() == ValueSupplier.ValueConsumer.DisallowUnsafeRead) {
+                // The paths are resolved against the directory later, without the visitor
+                ((DirectoryProviderPathToFileResolver) resolver).finalizeDirectory();
+            }
+            super.visitContents(visitor);
         }
 
         @Override

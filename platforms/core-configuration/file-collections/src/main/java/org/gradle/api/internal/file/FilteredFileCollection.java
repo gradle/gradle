@@ -17,6 +17,7 @@
 package org.gradle.api.internal.file;
 
 import com.google.common.collect.Iterators;
+import org.gradle.api.internal.provider.ValueSupplier;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
 import org.gradle.api.specs.Spec;
 import org.gradle.util.internal.CollectionUtils;
@@ -63,6 +64,20 @@ public class FilteredFileCollection extends AbstractFileCollection {
     @Override
     public void visitDependencies(TaskDependencyResolveContext context) {
         collection.visitDependencies(context);
+    }
+
+    @Override
+    public void finalizeUpstream() {
+        collection.finalizeUpstream();
+    }
+
+    @Override
+    protected void visitContents(FileCollectionStructureVisitor visitor) {
+        if (visitor.getValueConsumer() == ValueSupplier.ValueConsumer.DisallowUnsafeRead) {
+            // The source collection is not visited, the files are calculated from it later
+            finalizeUpstream();
+        }
+        super.visitContents(visitor);
     }
 
     @Override
