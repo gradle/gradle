@@ -587,6 +587,20 @@ public interface Task extends Comparable<Task>, ExtensionAware, Named {
     Task configure(Closure configureClosure);
 
     /**
+     * <p>Applies the given action to this task object.</p>
+     *
+     * @param configureAction The action to be applied.
+     * @return This task
+     * @see #configure(Closure)
+     * @since 9.10.0
+     */
+    @Incubating
+    default Task configure(Action<? super Task> configureAction) {
+        configureAction.execute(this);
+        return this;
+    }
+
+    /**
      * <p>Returns the <code>AntBuilder</code> for this task.  You can use this in your build file to execute ant
      * tasks.</p>
      *
