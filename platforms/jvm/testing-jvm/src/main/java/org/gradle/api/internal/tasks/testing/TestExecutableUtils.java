@@ -26,7 +26,7 @@ public class TestExecutableUtils {
 
     @Nullable
     public static JavaToolchainSpec getExecutableToolchainSpec(Test task, PropertyFactory propertyFactory) {
-        String customExecutable = task.getExecutable();
+        String customExecutable = task.getExecutable().getOrNull();
         if (customExecutable != null) {
             return SpecificInstallationToolchainSpec.fromJavaExecutable(propertyFactory, customExecutable);
         }

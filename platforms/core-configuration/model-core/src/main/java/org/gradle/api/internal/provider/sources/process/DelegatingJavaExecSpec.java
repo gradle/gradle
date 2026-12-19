@@ -17,10 +17,13 @@
 package org.gradle.api.internal.provider.sources.process;
 
 import org.gradle.api.Action;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.JavaDebugOptions;
 import org.gradle.process.JavaExecSpec;
@@ -42,7 +45,7 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default List<String> getArgs() {
+    default ListProperty<String> getArgs() {
         return getDelegate().getArgs();
     }
 
@@ -71,7 +74,7 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default List<CommandLineArgumentProvider> getArgumentProviders() {
+    default ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
         return getDelegate().getArgumentProviders();
     }
 
@@ -82,7 +85,7 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default FileCollection getClasspath() {
+    default ConfigurableFileCollection getClasspath() {
         return getDelegate().getClasspath();
     }
 
@@ -98,7 +101,7 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default Map<String, @Nullable Object> getSystemProperties() {
+    default MapProperty<String, Object> getSystemProperties() {
         return getDelegate().getSystemProperties();
     }
 
@@ -119,9 +122,8 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
         return this;
     }
 
-    @Nullable
     @Override
-    default String getDefaultCharacterEncoding() {
+    default Property<String> getDefaultCharacterEncoding() {
         return getDelegate().getDefaultCharacterEncoding();
     }
 
@@ -130,9 +132,8 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
         getDelegate().setDefaultCharacterEncoding(defaultCharacterEncoding);
     }
 
-    @Nullable
     @Override
-    default String getMinHeapSize() {
+    default Property<String> getMinHeapSize() {
         return getDelegate().getMinHeapSize();
     }
 
@@ -141,9 +142,8 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
         getDelegate().setMinHeapSize(heapSize);
     }
 
-    @Nullable
     @Override
-    default String getMaxHeapSize() {
+    default Property<String> getMaxHeapSize() {
         return getDelegate().getMaxHeapSize();
     }
 
@@ -153,7 +153,7 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default List<String> getJvmArgs() {
+    default ListProperty<String> getJvmArgs() {
         return getDelegate().getJvmArgs();
     }
 
@@ -180,12 +180,12 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default List<CommandLineArgumentProvider> getJvmArgumentProviders() {
+    default ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders() {
         return getDelegate().getJvmArgumentProviders();
     }
 
     @Override
-    default FileCollection getBootstrapClasspath() {
+    default ConfigurableFileCollection getBootstrapClasspath() {
         return getDelegate().getBootstrapClasspath();
     }
 
@@ -201,7 +201,7 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default boolean getEnableAssertions() {
+    default Property<Boolean> getEnableAssertions() {
         return getDelegate().getEnableAssertions();
     }
 
@@ -211,7 +211,7 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default boolean getDebug() {
+    default Property<Boolean> getDebug() {
         return getDelegate().getDebug();
     }
 
@@ -231,7 +231,7 @@ interface DelegatingJavaExecSpec extends DelegatingBaseExecSpec, JavaExecSpec {
     }
 
     @Override
-    default List<String> getAllJvmArgs() {
+    default Provider<List<String>> getAllJvmArgs() {
         return getDelegate().getAllJvmArgs();
     }
 

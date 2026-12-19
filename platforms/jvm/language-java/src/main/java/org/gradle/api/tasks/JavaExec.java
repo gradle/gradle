@@ -19,6 +19,7 @@ package org.gradle.api.tasks;
 import org.codehaus.plexus.util.cli.CommandLineUtils;
 import org.gradle.api.Action;
 import org.gradle.api.JavaVersion;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.ConventionTask;
@@ -26,6 +27,7 @@ import org.gradle.api.internal.provider.PropertyFactory;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
@@ -33,7 +35,7 @@ import org.gradle.api.tasks.internal.JavaExecExecutableUtils;
 import org.gradle.api.tasks.options.Option;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
@@ -51,13 +53,13 @@ import org.gradle.process.internal.JavaExecAction;
 import org.gradle.work.DisableCachingByDefault;
 import org.jspecify.annotations.Nullable;
 
-import javax.inject.Inject;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import javax.inject.Inject;
 
 import static java.util.Collections.emptyList;
 
@@ -170,12 +172,9 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
         validateExecutableMatchesToolchain();
 
         List<String> jvmArgs = javaExecSpec.getJvmArguments().getOrNull();
-        if (jvmArgs != null) {
-            javaExecSpec.setExtraJvmArgs(jvmArgs);
-        }
 
         JavaExecAction javaExecAction = getExecActionFactory().newJavaExecAction();
-        javaExecSpec.copyTo(javaExecAction);
+        javaExecSpec.copyTo(javaExecAction, jvmArgs != null ? jvmArgs : javaExecSpec.getJvmArgs().get());
         String effectiveExecutable = getJavaLauncher().get().getExecutablePath().toString();
         javaExecAction.setExecutable(effectiveExecutable);
 
@@ -184,7 +183,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
 
     private void validateExecutableMatchesToolchain() {
         File toolchainExecutable = getJavaLauncher().get().getExecutablePath().getAsFile();
-        String customExecutable = getExecutable();
+        String customExecutable = getExecutable().getOrNull();
         JavaExecutableUtils.validateExecutable(
             customExecutable, "Toolchain from `executable` property",
             toolchainExecutable, "toolchain from `javaLauncher` property");
@@ -194,8 +193,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<String> getAllJvmArgs() {
+    public Provider<List<String>> getAllJvmArgs() {
         return javaExecSpec.getAllJvmArgs();
     }
 
@@ -219,9 +217,8 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<String> getJvmArgs() {
-        return javaExecSpec.getJvmArguments().get();
+    public ListProperty<String> getJvmArgs() {
+        return javaExecSpec.getJvmArguments();
     }
 
     /**
@@ -271,8 +268,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public Map<String, @Nullable Object> getSystemProperties() {
+    public MapProperty<String, Object> getSystemProperties() {
         return javaExecSpec.getSystemProperties();
     }
 
@@ -306,8 +302,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public FileCollection getBootstrapClasspath() {
+    public ConfigurableFileCollection getBootstrapClasspath() {
         return javaExecSpec.getBootstrapClasspath();
     }
 
@@ -332,9 +327,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    @Nullable
-    public String getMinHeapSize() {
+    public Property<String> getMinHeapSize() {
         return javaExecSpec.getMinHeapSize();
     }
 
@@ -350,9 +343,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    @Nullable
-    public String getDefaultCharacterEncoding() {
+    public Property<String> getDefaultCharacterEncoding() {
         return javaExecSpec.getDefaultCharacterEncoding();
     }
 
@@ -368,9 +359,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    @Nullable
-    public String getMaxHeapSize() {
+    public Property<String> getMaxHeapSize() {
         return javaExecSpec.getMaxHeapSize();
     }
 
@@ -386,8 +375,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public boolean getEnableAssertions() {
+    public Property<Boolean> getEnableAssertions() {
         return javaExecSpec.getEnableAssertions();
     }
 
@@ -403,8 +391,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public boolean getDebug() {
+    public Property<Boolean> getDebug() {
         return javaExecSpec.getDebug();
     }
 
@@ -450,8 +437,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<String> getArgs() {
+    public ListProperty<String> getArgs() {
         return javaExecSpec.getArgs();
     }
 
@@ -521,8 +507,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<CommandLineArgumentProvider> getArgumentProviders() {
+    public ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
         return javaExecSpec.getArgumentProviders();
     }
 
@@ -548,8 +533,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public FileCollection getClasspath() {
+    public ConfigurableFileCollection getClasspath() {
         return javaExecSpec.getClasspath();
     }
 
@@ -576,19 +560,17 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * @since 5.2
      */
     @Internal("covered by getJavaLauncher().getMetadata().getLanguageVersion()")
-    @ToBeReplacedByLazyProperty
-    public JavaVersion getJavaVersion() {
-        return JavaVersion.toVersion(getJavaLauncher().get().getMetadata().getLanguageVersion().asInt());
+    @ReplacesEagerProperty
+    public Provider<JavaVersion> getJavaVersion() {
+        return getJavaLauncher().map(launcher -> JavaVersion.toVersion(launcher.getMetadata().getLanguageVersion().asInt()));
     }
 
     /**
      * {@inheritDoc}
      */
     @Internal("covered by getJavaVersion")
-    @Nullable
     @Override
-    @ToBeReplacedByLazyProperty
-    public String getExecutable() {
+    public Property<String> getExecutable() {
         return javaExecSpec.getExecutable();
     }
 
@@ -666,8 +648,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @Internal
-    @ToBeReplacedByLazyProperty
-    public Map<String, Object> getEnvironment() {
+    public MapProperty<String, Object> getEnvironment() {
         return javaExecSpec.getEnvironment();
     }
 
@@ -720,8 +701,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @Internal
-    @ToBeReplacedByLazyProperty
-    public InputStream getStandardInput() {
+    public Property<InputStream> getStandardInput() {
         return javaExecSpec.getStandardInput();
     }
 
@@ -739,8 +719,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @Internal
-    @ToBeReplacedByLazyProperty
-    public OutputStream getStandardOutput() {
+    public Property<OutputStream> getStandardOutput() {
         return javaExecSpec.getStandardOutput();
     }
 
@@ -758,8 +737,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @Internal
-    @ToBeReplacedByLazyProperty
-    public OutputStream getErrorOutput() {
+    public Property<OutputStream> getErrorOutput() {
         return javaExecSpec.getErrorOutput();
     }
 
@@ -777,9 +755,8 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isIgnoreExitValue() {
-        return javaExecSpec.isIgnoreExitValue();
+    public Property<Boolean> getIgnoreExitValue() {
+        return javaExecSpec.getIgnoreExitValue();
     }
 
     /**
@@ -787,8 +764,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     @Internal
-    @ToBeReplacedByLazyProperty
-    public List<String> getCommandLine() {
+    public Provider<List<String>> getCommandLine() {
         return javaExecSpec.getCommandLine();
     }
 
@@ -796,8 +772,7 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<CommandLineArgumentProvider> getJvmArgumentProviders() {
+    public ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders() {
         return javaExecSpec.getJvmArgumentProviders();
     }
 

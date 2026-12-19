@@ -23,6 +23,7 @@ import org.gradle.api.internal.provider.Collectors.ElementsFromArray;
 import org.gradle.api.internal.provider.Collectors.ElementsFromCollection;
 import org.gradle.api.internal.provider.Collectors.ElementsFromCollectionProvider;
 import org.gradle.api.internal.provider.Collectors.SingleElement;
+import org.gradle.api.internal.provider.views.PropertyView;
 import org.gradle.api.provider.HasMultipleValues;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.Cast;
@@ -249,7 +250,15 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
     }
 
     @Override
-    public void setFromAnyValue(Object object) {
+    public void setFromAnyValue(@Nullable Object object) {
+        if (object instanceof CollectionPropertyCompoundAssignmentResult<?>) {
+            CollectionPropertyCompoundAssignmentResult<?> compoundAssignmentResult = (CollectionPropertyCompoundAssignmentResult<?>) object;
+            if (compoundAssignmentResult.isOwnedBy(this)) {
+                compoundAssignmentResult.assignToOwner();
+                return;
+            }
+        }
+
         if (object instanceof Provider) {
             set(Cast.<Provider<C>>uncheckedCast(object));
         } else if (object == null || object instanceof Iterable) {
@@ -267,6 +276,10 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
     public void set(@Nullable final Iterable<? extends T> elements) {
         if (elements == null) {
             unsetValueAndDefault();
+        } else if (elements instanceof PropertyView && ((PropertyView) elements).isViewOf(this)) {
+            // A plugin compiled against the eager API does `v = getX(); v.add(e); setX(v)`.
+            // The view already wrote through, and storing it would make the value read itself.
+            setToConventionIfUnset();
         } else {
             setSupplier(newSupplierOf(new ElementsFromCollection<>(elements)));
         }
@@ -624,5 +637,12 @@ public abstract class AbstractCollectionProperty<T, C extends Collection<T>> ext
         } else {
             set((Iterable<? extends T>) null);
         }
+    }
+
+    /**
+     * Returns a stand-in that defines {@code +} operations for Groovy's {@code +=} expression.
+     */
+    public CollectionPropertyCompoundAssignmentStandIn<T> forCompoundAssignment() {
+        return new CollectionPropertyCompoundAssignmentStandIn<>(this);
     }
 }

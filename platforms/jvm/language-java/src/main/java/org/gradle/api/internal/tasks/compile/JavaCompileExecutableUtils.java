@@ -29,18 +29,18 @@ public class JavaCompileExecutableUtils {
 
     @Nullable
     public static JavaToolchainSpec getExecutableOverrideToolchainSpec(JavaCompile task, PropertyFactory propertyFactory) {
-        if (!task.getOptions().isFork()) {
+        if (!task.getOptions().getFork().get()) {
             return null;
         }
 
         ForkOptions forkOptions = task.getOptions().getForkOptions();
         @SuppressWarnings("deprecation")
-        File customJavaHome = forkOptions.getJavaHome();
+        File customJavaHome = forkOptions.getJavaHome().getAsFile().getOrNull();
         if (customJavaHome != null) {
             return SpecificInstallationToolchainSpec.fromJavaHome(propertyFactory, customJavaHome);
         }
 
-        String customExecutable = forkOptions.getExecutable();
+        String customExecutable = forkOptions.getExecutable().getOrNull();
         if (customExecutable != null) {
             return SpecificInstallationToolchainSpec.fromJavaExecutable(propertyFactory, customExecutable);
         }

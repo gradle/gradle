@@ -16,7 +16,9 @@
 
 package org.gradle.caching.configuration;
 
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.api.Incubating;
+import org.gradle.api.provider.Property;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 /**
  * Configuration object for a build cache.
@@ -29,8 +31,18 @@ public interface BuildCache {
      * Returns whether the build cache is enabled.
      * @since 3.5
      */
-    @ToBeReplacedByLazyProperty
-    boolean isEnabled();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    Property<Boolean> getEnabled();
+
+    /**
+     * Same as {@link #getEnabled()}. Kept so that Kotlin {@code isEnabled = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    default Property<Boolean> getIsEnabled() {
+        return getEnabled();
+    }
 
     /**
      * Sets whether the build cache is enabled.
@@ -42,8 +54,18 @@ public interface BuildCache {
      * Returns whether a given build can store outputs in the build cache.
      * @since 3.5
      */
-    @ToBeReplacedByLazyProperty
-    boolean isPush();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    Property<Boolean> getPush();
+
+    /**
+     * Same as {@link #getPush()}. Kept so that Kotlin {@code isPush = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    default Property<Boolean> getIsPush() {
+        return getPush();
+    }
 
     /**
      * Sets whether a given build can store outputs in the build cache.

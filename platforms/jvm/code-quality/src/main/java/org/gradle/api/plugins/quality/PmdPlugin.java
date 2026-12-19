@@ -37,6 +37,7 @@ import javax.inject.Inject;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Callable;
 
 import static org.gradle.api.internal.lambdas.SerializableLambdas.action;
 
@@ -86,13 +87,13 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
     @Override
     protected CodeQualityExtension createExtension() {
         extension = project.getExtensions().create("pmd", PmdExtension.class, project);
-        extension.setToolVersion(DEFAULT_PMD_VERSION);
+        extension.getToolVersion().convention(DEFAULT_PMD_VERSION);
         extension.getRulesMinimumPriority().convention(5);
         extension.getIncrementalAnalysis().convention(true);
         extension.getMaxFailures().convention(0);
         extension.getThreads().convention(1);
-        extension.setRuleSetFiles(project.getLayout().files());
-        extension.getRuleSetsProperty().convention(project.getProviders().provider(() -> ruleSetsConvention(extension)));
+        extension.getRuleSetFiles().convention();
+        extension.getRuleSets().convention(project.getProviders().provider(() -> ruleSetsConvention(extension)));
         return extension;
     }
 
@@ -129,7 +130,7 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
 
     private void configureDefaultDependencies(Configuration configuration) {
         configuration.defaultDependencies(dependencies ->
-            calculateDefaultDependencyNotation(extension.getToolVersion())
+            calculateDefaultDependencyNotation(extension.getToolVersion().get())
                 .stream()
                 .map(project.getDependencies()::create)
                 .forEach(dependencies::add)
@@ -138,17 +139,17 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
 
     private void configureTaskConventionMapping(Configuration configuration, final Pmd task) {
         ConventionMapping taskMapping = task.getConventionMapping();
-        taskMapping.map("pmdClasspath", () -> configuration);
-        taskMapping.map("ruleSets", () -> extension.getRuleSets());
+        task.getPmdClasspath().convention(configuration);
+        task.getRuleSets().convention(extension.getRuleSets());
         taskMapping.map("ruleSetConfig", () -> extension.getRuleSetConfig());
-        taskMapping.map("ruleSetFiles", () -> extension.getRuleSetFiles());
-        taskMapping.map("consoleOutput", () -> extension.isConsoleOutput());
+        task.getRuleSetFiles().convention(extension.getRuleSetFiles());
+        task.getConsoleOutput().convention(extension.getConsoleOutput());
 
         task.getRulesMinimumPriority().convention(extension.getRulesMinimumPriority());
         task.getMaxFailures().convention(extension.getMaxFailures());
         task.getIncrementalAnalysis().convention(extension.getIncrementalAnalysis());
         task.getThreads().convention(extension.getThreads());
-        task.getIgnoreFailuresProperty().convention(project.provider(() -> extension.isIgnoreFailures()));
+        task.getIgnoreFailuresProperty().convention(extension.getIgnoreFailures());
     }
 
     private void configureReportsConventionMapping(Pmd task, final String baseName) {
@@ -227,11 +228,9 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
         });
 
         taskProvider.configure(task -> {
-            ConventionMapping taskMapping = task.getConventionMapping();
-
             // We have to explicitly add compileClasspath here because it may contain classes that aren't part of the compileClasspathConfiguration. In particular, compile
             // classpath of the test sourceSet contains output of the main sourceSet.
-            taskMapping.map("classpath", () -> {
+            task.getClasspath().convention((Callable<FileCollection>) () -> {
                 // It is important to subtract compileClasspath and not pmdAuxClasspath here because these configurations are resolved differently (as a compile and as a
                 // runtime classpath). Compile and runtime entries for the same dependency may resolve to different files (e.g. compiled classes directory vs. jar).
                 FileCollection nonConfigurationClasspathEntries = sourceSet.getCompileClasspath().minus(compileClasspath);

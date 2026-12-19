@@ -17,19 +17,24 @@
 package org.gradle.api.publish.maven.internal.artifact;
 
 import com.google.common.base.Strings;
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.DefaultProvider;
+import org.gradle.api.internal.provider.PropertyHost;
 import org.gradle.api.internal.tasks.DefaultTaskDependency;
-import org.gradle.api.publish.internal.PublicationArtifactInternal;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
+import org.gradle.api.provider.Property;
+import org.gradle.api.publish.internal.PublicationArtifactInternal;
 import org.gradle.api.publish.maven.MavenArtifact;
 import org.gradle.api.tasks.TaskDependency;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 
 public abstract class AbstractMavenArtifact implements MavenArtifact, PublicationArtifactInternal {
     private final TaskDependency allBuildDependencies;
     private final DefaultTaskDependency additionalBuildDependencies;
-    private String extension;
-    private String classifier;
+    private final Property<String> extension = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
+    private final Property<String> classifier = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
 
     @SuppressWarnings("this-escape")
     protected AbstractMavenArtifact(TaskDependencyFactory taskDependencyFactory) {
@@ -38,33 +43,39 @@ public abstract class AbstractMavenArtifact implements MavenArtifact, Publicatio
             context.add(getDefaultBuildDependencies());
             additionalBuildDependencies.visitDependencies(context);
         });
+        extension.convention(new DefaultProvider<>(this::getDefaultExtension));
+        classifier.convention(new DefaultProvider<>(() -> Strings.emptyToNull(getDefaultClassifier())));
     }
 
     @Override
     public abstract File getFile();
 
     @Override
-    public final String getExtension() {
-        return extension != null ? extension : getDefaultExtension();
+    public final Property<String> getExtension() {
+        return extension;
     }
 
-    protected abstract String getDefaultExtension();
+    protected abstract @Nullable String getDefaultExtension();
 
     @Override
     public final void setExtension(String extension) {
-        this.extension = Strings.nullToEmpty(extension);
+        this.extension.set(Strings.nullToEmpty(extension));
     }
 
+    /**
+     * An empty value means that the artifact has no classifier. The setter stores {@code null} as an empty value,
+     * so that it does not fall back to the default classifier.
+     */
     @Override
-    public final String getClassifier() {
-        return Strings.emptyToNull(classifier != null ? classifier : getDefaultClassifier());
+    public final Property<String> getClassifier() {
+        return classifier;
     }
 
-    protected abstract String getDefaultClassifier();
+    protected abstract @Nullable String getDefaultClassifier();
 
     @Override
-    public final void setClassifier(String classifier) {
-        this.classifier = Strings.nullToEmpty(classifier);
+    public final void setClassifier(@Nullable String classifier) {
+        this.classifier.set(Strings.nullToEmpty(classifier));
     }
 
     @Override
@@ -81,7 +92,7 @@ public abstract class AbstractMavenArtifact implements MavenArtifact, Publicatio
 
     @Override
     public final String toString() {
-        return getClass().getSimpleName() + " " + getExtension() + ":" + getClassifier();
+        return getClass().getSimpleName() + " " + extension.getOrNull() + ":" + Strings.emptyToNull(classifier.getOrNull());
     }
 
 }

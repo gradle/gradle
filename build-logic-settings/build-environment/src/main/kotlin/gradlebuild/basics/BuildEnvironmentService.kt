@@ -115,10 +115,12 @@ abstract class BuildEnvironmentService : BuildService<BuildEnvironmentService.Pa
         val projectDir = parameters.rootProjectDir.asFile.get()
         val execOutput = providers.exec {
             workingDir = projectDir
-            isIgnoreExitValue = true
-            commandLine = listOf("git", *args)
+            setIgnoreExitValue(true)
+            val gitCommandLine = listOf("git", *args)
             if (OperatingSystem.current().isWindows) {
-                commandLine = listOf("cmd.exe", "/d", "/c") + commandLine
+                setCommandLine(listOf("cmd.exe", "/d", "/c") + gitCommandLine)
+            } else {
+                setCommandLine(gitCommandLine)
             }
         }
         return execOutput.result.zip(execOutput.standardOutput.asText) { result, outputText ->

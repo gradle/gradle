@@ -45,15 +45,15 @@ public abstract class AbstractJavaCompileSpecFactory<T extends JavaCompileSpec> 
             return getCommandLineSpec(Jvm.forHome(toolchainJavaHome).getJavacExecutable());
         }
 
-        if (compileOptions.isFork()) {
+        if (compileOptions.getFork().get()) {
             @SuppressWarnings("deprecation")
-            File forkJavaHome = compileOptions.getForkOptions().getJavaHome();
+            File forkJavaHome = compileOptions.getForkOptions().getJavaHome().getAsFile().getOrNull();
             if (forkJavaHome != null) {
                 LOGGER.info("Compilation mode: command line compilation");
                 return getCommandLineSpec(Jvm.forHome(forkJavaHome).getJavacExecutable());
             }
 
-            String forkExecutable = compileOptions.getForkOptions().getExecutable();
+            String forkExecutable = compileOptions.getForkOptions().getExecutable().getOrNull();
             if (forkExecutable != null) {
                 LOGGER.info("Compilation mode: command line compilation");
                 return getCommandLineSpec(JavaExecutableUtils.resolveExecutable(forkExecutable));

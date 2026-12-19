@@ -21,6 +21,7 @@ import org.gradle.api.Action
 import org.gradle.api.NonExtensible
 import org.gradle.api.internal.IConventionAware
 import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.FileCollection
 import org.gradle.api.logging.LogLevel
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.plugins.ExtensionAware
@@ -32,9 +33,14 @@ import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler
 import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.state.ModelObject
+import org.gradle.test.fixtures.ExpectDeprecation
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.ConfigureUtil
 import org.junit.Rule
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
 import spock.lang.Issue
 
 import java.lang.annotation.Annotation
@@ -42,6 +48,7 @@ import java.lang.annotation.ElementType
 import java.lang.annotation.Retention
 import java.lang.annotation.RetentionPolicy
 import java.lang.annotation.Target
+import java.lang.reflect.InvocationTargetException
 import java.util.function.BiFunction
 
 import static AsmBackedClassGeneratorTest.Bean
@@ -577,6 +584,221 @@ class AsmBackedClassGeneratorDecoratedTest extends AbstractClassGeneratorSpec {
         doubleTester.value == 3.14d
         doubleTester.reference.is(reference)
     }
+
+    def "generated Object setter passes null to the validating typed setter of #type.simpleName"() {
+        given:
+        def bean = create(type)
+
+        when:
+        invokeObjectSetter(bean, null)
+
+        then:
+        def e = thrown(IllegalArgumentException)
+        e.message == "prop must not be null"
+
+        when:
+        bean.prop = null
+
+        then:
+        e = thrown(IllegalArgumentException)
+        e.message == "prop must not be null"
+
+        where:
+        type << [LazyPropertyWithValidatingSetterBean, LazyPropertyWithFinalValidatingSetterBean, LazyPropertyWithValidatingFluentSetterBean, LazyPropertyWithValidatingFluentSetterOverrideBean]
+    }
+
+    def "generated Object setter passes null to the typed setter that maps null"() {
+        given:
+        def bean = create(LazyPropertyWithNullMappingSetterBean)
+
+        when:
+        invokeObjectSetter(bean, null)
+
+        then:
+        bean.prop.get() == "<none>"
+    }
+
+    def "generated Object setter passes a non-null value to the property"() {
+        given:
+        def bean = create(LazyPropertyWithValidatingSetterBean)
+
+        when:
+        invokeObjectSetter(bean, TestUtil.providerFactory().provider { "value" })
+
+        then:
+        bean.prop.get() == "value"
+    }
+
+    def "generated Object setter ignores the property itself when the type declares a setter"() {
+        given:
+        def bean = create(LazyPropertyWithNullMappingSetterBean)
+        bean.prop.set("value")
+
+        when:
+        invokeObjectSetter(bean, bean.prop)
+
+        then:
+        bean.prop.get() == "value"
+
+        when:
+        bean.prop = bean.prop
+
+        then:
+        bean.prop.get() == "value"
+    }
+
+    def "generated Object setter clears the property on null when #description"() {
+        given:
+        def bean = create(type)
+        bean.prop.set(value)
+
+        when:
+        invokeObjectSetter(bean, null)
+
+        then:
+        !bean.prop.present
+
+        where:
+        description              | type                                | value
+        "the setter is primitive" | LazyPropertyWithPrimitiveSetterBean | 1
+        "there is no setter"      | LazyPropertyWithoutSetterBean       | "value"
+    }
+
+    def "generated Object setter converts #value to the enum of the typed setter without deprecation"() {
+        given:
+        def bean = create(LazyEnumPropertyWithSetterBean)
+
+        when:
+        invokeObjectSetter(bean, value)
+
+        then:
+        bean.typedSetterValues == [TestEnum.DEF]
+        bean.prop.get() == TestEnum.DEF
+
+        when:
+        bean.prop = value
+
+        then:
+        bean.typedSetterValues == [TestEnum.DEF, TestEnum.DEF]
+
+        where:
+        value << ["DEF", "def", "${'d'}ef", new StringBuilder("dEf")]
+    }
+
+    def "generated Object setter reports an unknown enum name"() {
+        given:
+        def bean = create(LazyEnumPropertyWithSetterBean)
+
+        when:
+        invokeObjectSetter(bean, "xyz")
+
+        then:
+        def e = thrown(IllegalArgumentException)
+        e.message.startsWith("Cannot convert string value 'xyz' to an enum value of type '${TestEnum.name}'")
+        bean.typedSetterValues.empty
+    }
+
+    def "generated Object setter passes a non-CharSequence value to the enum property"() {
+        given:
+        def bean = create(LazyEnumPropertyWithSetterBean)
+
+        when:
+        invokeObjectSetter(bean, TestUtil.providerFactory().provider { TestEnum.ABC })
+
+        then:
+        bean.typedSetterValues.empty
+        bean.prop.get() == TestEnum.ABC
+    }
+
+    @ExpectDeprecation("Assigning String value 'abc' to property of enum type")
+    def "generated Object setter of an enum property without a typed setter still converts with deprecation"() {
+        given:
+        def bean = create(LazyEnumPropertyWithoutSetterBean)
+
+        when:
+        invokeObjectSetter(bean, "abc")
+
+        then:
+        bean.prop.get() == TestEnum.ABC
+    }
+
+    def "implements the managed getter overloaded by a class compiled against the eager FileCollection getter"() {
+        given:
+        def type = defineSubclassWithEagerGetter(ManagedFilesWithForwardingSetterBean, "getFiles", FileCollection, null)
+
+        when:
+        def bean = create(type)
+        def managed = ManagedFilesWithForwardingSetterBean.getMethod("getFiles").invoke(bean)
+
+        then:
+        managed instanceof ConfigurableFileCollection
+        type.getDeclaredMethod("getFiles").invoke(bean).is(managed)
+    }
+
+    def "implements the managed getter overloaded by a class compiled against the eager String getter"() {
+        given:
+        def type = defineSubclassWithEagerGetter(ManagedPropWithForwardingSetterBean, "getProp", String, "eager")
+
+        when:
+        def bean = create(type)
+        invokeObjectSetter(bean, "value")
+
+        then:
+        ManagedPropWithForwardingSetterBean.getMethod("getProp").invoke(bean).get() == "value"
+        type.getDeclaredMethod("getProp").invoke(bean) == "eager"
+    }
+
+    /**
+     * Defines a subclass of {@code baseType} with a concrete {@code <getterName>()} returning {@code eagerReturnType}, as javac would have compiled it
+     * against the eager base type. The getter returns {@code constant}, or the managed getter's value when {@code constant} is null.
+     */
+    private static Class<?> defineSubclassWithEagerGetter(Class<?> baseType, String getterName, Class<?> eagerReturnType, String constant) {
+        String baseName = Type.getInternalName(baseType)
+        String name = baseName + "\$EagerSubclass"
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS)
+        writer.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, name, null, baseName, null)
+
+        MethodVisitor constructor = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null)
+        constructor.visitCode()
+        constructor.visitVarInsn(Opcodes.ALOAD, 0)
+        constructor.visitMethodInsn(Opcodes.INVOKESPECIAL, baseName, "<init>", "()V", false)
+        constructor.visitInsn(Opcodes.RETURN)
+        constructor.visitMaxs(0, 0)
+        constructor.visitEnd()
+
+        MethodVisitor getter = writer.visitMethod(Opcodes.ACC_PUBLIC, getterName, Type.getMethodDescriptor(Type.getType(eagerReturnType)), null, null)
+        getter.visitCode()
+        if (constant != null) {
+            getter.visitLdcInsn(constant)
+        } else {
+            getter.visitVarInsn(Opcodes.ALOAD, 0)
+            getter.visitMethodInsn(Opcodes.INVOKEVIRTUAL, baseName, getterName, Type.getMethodDescriptor(baseType.getMethod(getterName)), false)
+        }
+        getter.visitInsn(Opcodes.ARETURN)
+        getter.visitMaxs(0, 0)
+        getter.visitEnd()
+        writer.visitEnd()
+
+        return new ByteArrayClassLoader(baseType.classLoader).define(name.replace('/', '.'), writer.toByteArray())
+    }
+
+    private static class ByteArrayClassLoader extends ClassLoader {
+        ByteArrayClassLoader(ClassLoader parent) {
+            super(parent)
+        }
+
+        Class<?> define(String name, byte[] bytes) {
+            return defineClass(name, bytes, 0, bytes.length)
+        }
+    }
+
+    private static void invokeObjectSetter(Object bean, Object value) {
+        try {
+            bean.getClass().getMethod("setProp", Object).invoke(bean, [value] as Object[])
+        } catch (InvocationTargetException e) {
+            throw e.cause
+        }
+    }
 }
 
 enum TestEnum {
@@ -936,5 +1158,98 @@ class HasDoubleConstructor {
     HasDoubleConstructor(double value, Object reference) {
         this.value = value
         this.reference = reference
+    }
+}
+
+abstract class LazyPropertyWithValidatingSetterBean {
+    abstract Property<String> getProp()
+
+    void setProp(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("prop must not be null")
+        }
+        prop.set(value)
+    }
+}
+
+abstract class LazyPropertyWithFinalValidatingSetterBean {
+    abstract Property<String> getProp()
+
+    final void setProp(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("prop must not be null")
+        }
+        prop.set(value)
+    }
+}
+
+abstract class LazyPropertyWithValidatingFluentSetterBean {
+    abstract Property<String> getProp()
+
+    LazyPropertyWithValidatingFluentSetterBean setProp(String value) {
+        if (value == null) {
+            throw new IllegalArgumentException("prop must not be null")
+        }
+        prop.set(value)
+        return this
+    }
+}
+
+abstract class LazyPropertyWithValidatingFluentSetterOverrideBean extends LazyPropertyWithValidatingFluentSetterBean {
+    @Override
+    LazyPropertyWithValidatingFluentSetterOverrideBean setProp(String value) {
+        super.setProp(value)
+        return this
+    }
+}
+
+abstract class LazyPropertyWithNullMappingSetterBean {
+    abstract Property<String> getProp()
+
+    void setProp(String value) {
+        prop.set(value == null ? "<none>" : value)
+    }
+}
+
+abstract class LazyPropertyWithPrimitiveSetterBean {
+    abstract Property<Integer> getProp()
+
+    void setProp(int value) {
+        prop.set(value)
+    }
+}
+
+abstract class LazyPropertyWithoutSetterBean {
+    abstract Property<String> getProp()
+}
+
+abstract class LazyEnumPropertyWithSetterBean {
+    public final List<TestEnum> typedSetterValues = []
+
+    abstract Property<TestEnum> getProp()
+
+    void setProp(TestEnum value) {
+        typedSetterValues.add(value)
+        prop.set(value)
+    }
+}
+
+abstract class LazyEnumPropertyWithoutSetterBean {
+    abstract Property<TestEnum> getProp()
+}
+
+abstract class ManagedFilesWithForwardingSetterBean {
+    abstract ConfigurableFileCollection getFiles()
+
+    void setFiles(FileCollection files) {
+        getFiles().setFrom(files)
+    }
+}
+
+abstract class ManagedPropWithForwardingSetterBean {
+    abstract Property<String> getProp()
+
+    void setProp(String value) {
+        getProp().set(value)
     }
 }

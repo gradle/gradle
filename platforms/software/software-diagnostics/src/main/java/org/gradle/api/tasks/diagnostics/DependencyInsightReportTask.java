@@ -57,7 +57,8 @@ import org.gradle.api.tasks.diagnostics.internal.text.StyledTable;
 import org.gradle.api.tasks.options.Option;
 import org.gradle.initialization.StartParameterBuildOptions;
 import org.gradle.internal.graph.GraphRenderer;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.logging.text.StyledTextOutput;
 import org.gradle.internal.logging.text.StyledTextOutputFactory;
 import org.gradle.internal.typeconversion.NotationParser;
@@ -119,7 +120,6 @@ import static org.gradle.internal.logging.text.StyledTextOutput.Style.UserInput;
 public abstract class DependencyInsightReportTask extends DefaultTask {
 
     private Spec<DependencyResult> dependencySpec;
-    private boolean showSinglePathToDependency;
     private transient Configuration configuration;
     private final Property<ResolvedComponentResult> rootComponentProperty = getProject().getObjects().property(ResolvedComponentResult.class);
 
@@ -130,6 +130,15 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
     private Provider<AttributeContainer> zConfigurationAttributes;
     private String configurationName;
     private String configurationDescription;
+
+    /**
+     * Creates a new {@code DependencyInsightReportTask}.
+     *
+     * @since 1.2
+     */
+    public DependencyInsightReportTask() {
+        getShowSinglePathToDependency().convention(false);
+    }
 
     /**
      * The root component of the dependency graph to be inspected.
@@ -196,7 +205,7 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
      * @since 1.2
      */
     @Internal
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Configuration instances are not compatible with lazy properties")
     public @Nullable Configuration getConfiguration() {
         return configuration;
     }
@@ -231,9 +240,18 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
      * @since 4.9
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    public boolean isShowSinglePathToDependency() {
-        return showSinglePathToDependency;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getShowSinglePathToDependency();
+
+    /**
+     * Same as {@link #getShowSinglePathToDependency()}. Kept so that Kotlin {@code isShowSinglePathToDependency = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsShowSinglePathToDependency() {
+        return getShowSinglePathToDependency();
     }
 
     /**
@@ -249,7 +267,7 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
      */
     @Option(option = "single-path", description = "Show at most one path to each dependency")
     public void setShowSinglePathToDependency(boolean showSinglePathToDependency) {
-        this.showSinglePathToDependency = showSinglePathToDependency;
+        getShowSinglePathToDependency().set(showSinglePathToDependency);
     }
 
     /**
@@ -330,11 +348,11 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
     private void renderSelectedDependencies(StyledTextOutput output, Set<DependencyResult> selectedDependencies) {
         GraphRenderer renderer = new GraphRenderer(output);
         DependencyInsightReporter reporter = new DependencyInsightReporter(getVersionSelectorScheme(), getVersionComparator(), getVersionParser());
-        Collection<RenderableDependency> itemsToRender = reporter.convertToRenderableItems(selectedDependencies, isShowSinglePathToDependency());
+        Collection<RenderableDependency> itemsToRender = reporter.convertToRenderableItems(selectedDependencies, getShowSinglePathToDependency().get());
         RootDependencyRenderer rootRenderer = new RootDependencyRenderer(this, zConfigurationAttributes.get(), getAttributesFactory());
         ReplaceProjectWithConfigurationNameRenderer dependenciesRenderer = new ReplaceProjectWithConfigurationNameRenderer(configurationName);
         DependencyGraphsRenderer dependencyGraphRenderer = new DependencyGraphsRenderer(output, renderer, rootRenderer, dependenciesRenderer);
-        dependencyGraphRenderer.setShowSinglePath(showSinglePathToDependency);
+        dependencyGraphRenderer.setShowSinglePath(getShowSinglePathToDependency().get());
         dependencyGraphRenderer.render(itemsToRender);
         dependencyGraphRenderer.complete();
     }

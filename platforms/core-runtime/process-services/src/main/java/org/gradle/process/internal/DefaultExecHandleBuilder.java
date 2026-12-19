@@ -17,6 +17,9 @@
 package org.gradle.process.internal;
 
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.MapProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.ProcessForkOptions;
 import org.gradle.process.internal.streams.StreamsHandler;
@@ -40,7 +43,7 @@ public class DefaultExecHandleBuilder extends AbstractExecHandleBuilder implemen
     }
 
     @Override
-    public String getExecutable() {
+    public Property<String> getExecutable() {
         return delegate.getExecutable();
     }
 
@@ -138,18 +141,18 @@ public class DefaultExecHandleBuilder extends AbstractExecHandleBuilder implemen
     }
 
     @Override
-    public List<String> getArgs() {
+    public ListProperty<String> getArgs() {
         return delegate.getArgs();
     }
 
     @Override
-    public List<CommandLineArgumentProvider> getArgumentProviders() {
+    public ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
         return delegate.getArgumentProviders();
     }
 
     public List<String> getAllArguments() {
-        List<String> allArguments = new ArrayList<>(getArgs());
-        for (CommandLineArgumentProvider argumentProvider : getArgumentProviders()) {
+        List<String> allArguments = new ArrayList<>(getArgs().get());
+        for (CommandLineArgumentProvider argumentProvider : getArgumentProviders().get()) {
             for (String argument : argumentProvider.asArguments()) {
                 allArguments.add(argument);
             }
@@ -164,7 +167,7 @@ public class DefaultExecHandleBuilder extends AbstractExecHandleBuilder implemen
     }
 
     @Override
-    public Map<String, Object> getEnvironment() {
+    public MapProperty<String, Object> getEnvironment() {
         return delegate.getEnvironment();
     }
 
@@ -222,9 +225,9 @@ public class DefaultExecHandleBuilder extends AbstractExecHandleBuilder implemen
 
     @Override
     public ProcessForkOptions copyTo(ProcessForkOptions options) {
-        options.setExecutable(getExecutable());
+        options.setExecutable(getExecutable().getOrNull());
         options.getWorkingDirectory().set(getWorkingDirectory());
-        options.setEnvironment(getEnvironment());
+        options.setEnvironment(getEnvironment().get());
         return this;
     }
 }

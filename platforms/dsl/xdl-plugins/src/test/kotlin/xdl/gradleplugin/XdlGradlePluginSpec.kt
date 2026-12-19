@@ -54,13 +54,13 @@ class XdlGradlePluginSpec : FunSpec({
     context("encoding defaults") {
         // See `wireJavaProject` in `XdlGradlePlugin.kt` for the reason of the defaults.
         fun encodings(project: Project): Map<String, String?> = mapOf(
-            "compileJava" to (project.tasks.getByName("compileJava") as JavaCompile).options.encoding,
-            "javadoc" to (project.tasks.getByName("javadoc") as Javadoc).options.encoding,
+            "compileJava" to (project.tasks.getByName("compileJava") as JavaCompile).options.encoding.orNull,
+            "javadoc" to (project.tasks.getByName("javadoc") as Javadoc).options.encoding.orNull,
         )
 
         fun setEncodings(project: Project, encoding: String) {
-            project.tasks.withType(JavaCompile::class.java).configureEach { it.options.encoding = encoding }
-            project.tasks.withType(Javadoc::class.java).configureEach { it.options.encoding = encoding }
+            project.tasks.withType(JavaCompile::class.java).configureEach { it.options.encoding.set(encoding) }
+            project.tasks.withType(Javadoc::class.java).configureEach { it.options.encoding.set(encoding) }
         }
 
         test("compileJava and javadoc both default to UTF-8, which is what codegen writes") {
@@ -137,10 +137,10 @@ class XdlGradlePluginSpec : FunSpec({
 
         val gradlePlugin = project.extensions.getByType(GradlePluginDevelopmentExtension::class.java)
         val foo = gradlePlugin.plugins.getByName("com.example.foo")
-        foo.id shouldBe "com.example.foo"
+        foo.id.get() shouldBe "com.example.foo"
         // The class of the carrier, named by `CarrierNaming`.
-        foo.implementationClass shouldBe "xdl.generated.plugins.ComExampleFooPlugin"
-        foo.displayName shouldBe "Foo"
+        foo.implementationClass.get() shouldBe "xdl.generated.plugins.ComExampleFooPlugin"
+        foo.displayName.get() shouldBe "Foo"
     }
 
     test("an explicit implementationClass in the .xdl is used as the plugin's entry point") {
@@ -153,6 +153,6 @@ class XdlGradlePluginSpec : FunSpec({
         project.pluginManager.apply("xdl-gradle-plugin")
 
         val gradlePlugin = project.extensions.getByType(GradlePluginDevelopmentExtension::class.java)
-        gradlePlugin.plugins.getByName("com.example.bar").implementationClass shouldBe "com.example.BarPlugin"
+        gradlePlugin.plugins.getByName("com.example.bar").implementationClass.get() shouldBe "com.example.BarPlugin"
     }
 })

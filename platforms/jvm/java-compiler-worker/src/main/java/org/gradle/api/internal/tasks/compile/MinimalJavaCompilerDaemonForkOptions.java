@@ -31,12 +31,12 @@ public class MinimalJavaCompilerDaemonForkOptions extends MinimalCompilerDaemonF
     @SuppressWarnings("this-escape")
     public MinimalJavaCompilerDaemonForkOptions(ForkOptions forkOptions) {
         super(forkOptions);
-        this.executable = forkOptions.getExecutable();
-        this.tempDir = forkOptions.getTempDir();
+        this.executable = forkOptions.getExecutable().getOrNull();
+        this.tempDir = forkOptions.getTempDir().getOrNull();
         @SuppressWarnings("deprecation")
-        File customJavaHome = forkOptions.getJavaHome();
+        File customJavaHome = forkOptions.getJavaHome().getAsFile().getOrNull();
         this.javaHome = customJavaHome;
-        setJvmArgs(forkOptions.getAllJvmArgs());
+        setJvmArgs(forkOptions.getAllJvmArgs().get());
     }
 
     @Nullable

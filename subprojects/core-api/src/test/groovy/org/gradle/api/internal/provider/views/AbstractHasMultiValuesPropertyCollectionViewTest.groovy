@@ -26,6 +26,20 @@ abstract class AbstractHasMultiValuesPropertyCollectionViewTest extends Specific
     protected abstract <T extends HasMultipleValues<String> & Provider<Collection<String>>> T multiValueProperty()
     protected abstract <T extends Collection<String>> T newCollection(HasMultipleValues<String> multipleValueProperty)
 
+    def "setting a view on its own property keeps the value"() {
+        given:
+        def property = multiValueProperty()
+        property.convention(["first"])
+        Collection<String> collection = newCollection(property)
+
+        when:
+        collection.add("second")
+        property.set(collection)
+
+        then:
+        property.get() == cast(["first", "second"])
+    }
+
     def "modification operations should be visible on a backed property"() {
         given:
         def property = multiValueProperty()
@@ -74,6 +88,28 @@ abstract class AbstractHasMultiValuesPropertyCollectionViewTest extends Specific
         then:
         property.get() == cast(["first", "third", "forth"])
         collection.size() == 3
+    }
+
+    def "#method keeps the convention of the backed property (#state)"() {
+        given:
+        def property = multiValueProperty()
+        initialize(property)
+        Collection<String> collection = newCollection(property)
+
+        when:
+        add(collection)
+
+        then:
+        property.get() == cast(expected)
+
+        where:
+        method   | state            | initialize                                   | add                         | expected
+        "add"    | "no value"       | { HasMultipleValues p -> }                   | { it.add("b") }             | ["b"]
+        "add"    | "convention"     | { HasMultipleValues p -> p.convention(["a"]) } | { it.add("b") }             | ["a", "b"]
+        "add"    | "explicit value" | { HasMultipleValues p -> p.set(["a"]) }        | { it.add("b") }             | ["a", "b"]
+        "addAll" | "no value"       | { HasMultipleValues p -> }                   | { it.addAll(["b", "c"]) }   | ["b", "c"]
+        "addAll" | "convention"     | { HasMultipleValues p -> p.convention(["a"]) } | { it.addAll(["b", "c"]) }   | ["a", "b", "c"]
+        "addAll" | "explicit value" | { HasMultipleValues p -> p.set(["a"]) }        | { it.addAll(["b", "c"]) }   | ["a", "b", "c"]
     }
 
     def "contains operations work"() {

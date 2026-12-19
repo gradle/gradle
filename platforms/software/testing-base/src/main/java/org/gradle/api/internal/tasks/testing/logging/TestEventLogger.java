@@ -45,7 +45,7 @@ public class TestEventLogger extends AbstractTestLogger implements TestListener,
     private final TestLogging testLogging;
 
     public TestEventLogger(StyledTextOutputFactory textOutputFactory, LogLevel logLevel, TestLogging testLogging, TestExceptionFormatter exceptionFormatter) {
-        super(textOutputFactory, logLevel, testLogging.getDisplayGranularity());
+        super(textOutputFactory, logLevel, testLogging.getDisplayGranularity().get());
         this.exceptionFormatter = exceptionFormatter;
         this.testLogging = testLogging;
     }
@@ -152,14 +152,14 @@ public class TestEventLogger extends AbstractTestLogger implements TestListener,
     }
 
     private boolean shouldLogExceptions(TestResult result) {
-        return testLogging.getShowExceptions() && !result.getExceptions().isEmpty();
+        return testLogging.getShowExceptions().get() && !result.getExceptions().isEmpty();
     }
 
     private boolean isLoggedGranularity(TestDescriptor descriptor) {
         int level = getLevel(descriptor);
-        return ((testLogging.getMinGranularity() == -1 && !descriptor.isComposite()) ||
-            (testLogging.getMinGranularity() > -1 && level >= testLogging.getMinGranularity())) &&
-            (testLogging.getMaxGranularity() == -1 || level <= testLogging.getMaxGranularity());
+        return ((testLogging.getMinGranularity().get() == -1 && !descriptor.isComposite()) ||
+            (testLogging.getMinGranularity().get() > -1 && level >= testLogging.getMinGranularity().get())) &&
+            (testLogging.getMaxGranularity().get() == -1 || level <= testLogging.getMaxGranularity().get());
     }
 
     private int getLevel(TestDescriptor descriptor) {
@@ -172,6 +172,6 @@ public class TestEventLogger extends AbstractTestLogger implements TestListener,
     }
 
     private boolean isLoggedEventType(TestLogEvent event) {
-        return testLogging.getEvents().contains(event);
+        return testLogging.getEvents().get().contains(event);
     }
 }

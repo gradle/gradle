@@ -16,22 +16,34 @@
 package org.gradle.api.internal.tasks.testing.filter;
 
 import org.gradle.api.InvalidUserDataException;
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.DefaultSetProperty;
+import org.gradle.api.internal.provider.PropertyHost;
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.SetProperty;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.testing.TestFilter;
 import org.gradle.internal.scan.UsedByScanPlugin;
 
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
 @UsedByScanPlugin("test-retry")
 public class DefaultTestFilter implements TestFilter {
 
-    private final Set<String> includeTestNames = new HashSet<String>();
-    private final Set<String> excludeTestNames = new HashSet<String>();
+    private final DefaultSetProperty<String> includeTestNames = emptyPatterns();
+    private final DefaultSetProperty<String> excludeTestNames = emptyPatterns();
     private final Set<String> commandLineIncludeTestNames = new HashSet<String>();
-    private boolean failOnNoMatching = true;
+    private final Property<Boolean> failOnNoMatching = new DefaultProperty<>(PropertyHost.NO_OP, Boolean.class).convention(true);
+
+    private static DefaultSetProperty<String> emptyPatterns() {
+        DefaultSetProperty<String> patterns = new DefaultSetProperty<>(PropertyHost.NO_OP, String.class);
+        patterns.convention(Collections.emptySet());
+        return patterns;
+    }
 
     private void validateName(String name) {
         if (name == null || name.length() == 0) {
@@ -42,14 +54,14 @@ public class DefaultTestFilter implements TestFilter {
     @Override
     public TestFilter includeTestsMatching(String testNamePattern) {
         validateName(testNamePattern);
-        includeTestNames.add(testNamePattern);
+        includeTestNames.append(testNamePattern);
         return this;
     }
 
     @Override
     public TestFilter excludeTestsMatching(String testNamePattern) {
         validateName(testNamePattern);
-        excludeTestNames.add(testNamePattern);
+        excludeTestNames.append(testNamePattern);
         return this;
     }
 
@@ -63,34 +75,44 @@ public class DefaultTestFilter implements TestFilter {
         return addToFilteringSet(excludeTestNames, className, methodName);
     }
 
+    private TestFilter addToFilteringSet(DefaultSetProperty<String> filter, String className, String methodName) {
+        validateName(className);
+        filter.append(testName(className, methodName));
+        return this;
+    }
+
     private TestFilter addToFilteringSet(Set<String> filter, String className, String methodName) {
         validateName(className);
-        if (methodName == null || methodName.trim().isEmpty()) {
-            filter.add(className);
-        } else {
-            filter.add(className + "." + methodName);
-        }
+        filter.add(testName(className, methodName));
         return this;
+    }
+
+    private static String testName(String className, String methodName) {
+        if (methodName == null || methodName.trim().isEmpty()) {
+            return className;
+        } else {
+            return className + "." + methodName;
+        }
     }
 
     @Override
     public void setFailOnNoMatchingTests(boolean failOnNoMatchingTests) {
-        this.failOnNoMatching = failOnNoMatchingTests;
+        this.failOnNoMatching.set(failOnNoMatchingTests);
     }
 
     @Override
-    public boolean isFailOnNoMatchingTests() {
+    public Property<Boolean> getFailOnNoMatchingTests() {
         return failOnNoMatching;
     }
 
     @Override
     @Input
-    public Set<String> getIncludePatterns() {
+    public SetProperty<String> getIncludePatterns() {
         return includeTestNames;
     }
 
     @Override
-    public Set<String> getExcludePatterns() {
+    public SetProperty<String> getExcludePatterns() {
         return excludeTestNames;
     }
 
@@ -104,12 +126,11 @@ public class DefaultTestFilter implements TestFilter {
         return setFilteringPatterns(excludeTestNames, testNamePatterns);
     }
 
-    private TestFilter setFilteringPatterns(Set<String> filter, String... testNamePatterns) {
+    private TestFilter setFilteringPatterns(SetProperty<String> filter, String... testNamePatterns) {
         for (String name : testNamePatterns) {
             validateName(name);
         }
-        filter.clear();
-        filter.addAll(Arrays.asList(testNamePatterns));
+        filter.set(Arrays.asList(testNamePatterns));
         return this;
     }
 
@@ -132,13 +153,13 @@ public class DefaultTestFilter implements TestFilter {
     }
 
     public TestFilterSpec toSpec() {
-        return new TestFilterSpec(getIncludePatterns(), getExcludePatterns(), getCommandLineIncludePatterns());
+        return new TestFilterSpec(new HashSet<>(getIncludePatterns().get()), new HashSet<>(getExcludePatterns().get()), getCommandLineIncludePatterns());
     }
 
     /**
      * Are there any include or exclude filters at all?
      */
     public boolean hasPatterns() {
-        return !commandLineIncludeTestNames.isEmpty() || !includeTestNames.isEmpty() || !excludeTestNames.isEmpty();
+        return !commandLineIncludeTestNames.isEmpty() || !includeTestNames.get().isEmpty() || !excludeTestNames.get().isEmpty();
     }
 }

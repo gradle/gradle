@@ -18,6 +18,7 @@ package org.gradle.caching.internal.controller
 
 import org.gradle.api.internal.StartParameterInternal
 import org.gradle.api.internal.cache.StringInterner
+import org.gradle.api.internal.file.TestFiles
 import org.gradle.api.internal.file.temp.TemporaryFileProvider
 import org.gradle.caching.BuildCacheEntryReader
 import org.gradle.caching.BuildCacheEntryWriter
@@ -35,6 +36,7 @@ import org.gradle.caching.internal.services.DefaultBuildCacheControllerFactory
 import org.gradle.caching.local.DirectoryBuildCache
 import org.gradle.caching.local.internal.LocalBuildCacheService
 import org.gradle.internal.concurrent.BlockingNotifier
+import org.gradle.internal.file.PathToFileResolver
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.operations.NoOpBuildOperationProgressEventEmitter
 import org.gradle.internal.operations.TestBuildOperationRunner
@@ -49,7 +51,7 @@ class DefaultBuildCacheControllerFactoryTest extends Specification {
     def buildCacheEnabled = true
     def buildOperationRunner = new TestBuildOperationRunner()
     def buildOperationProgressEmitter = new NoOpBuildOperationProgressEventEmitter()
-    def config = new DefaultBuildCacheConfiguration(TestUtil.instantiatorFactory().inject(), [
+    def config = new DefaultBuildCacheConfiguration(TestUtil.instantiatorFactory().inject(TestUtil.createTestServices { it.add(PathToFileResolver, TestFiles.resolver()) }), [
         new DefaultBuildCacheServiceRegistration(DirectoryBuildCache, TestDirectoryBuildCacheServiceFactory),
         new DefaultBuildCacheServiceRegistration(TestOtherRemoteBuildCache, TestOtherRemoteBuildCacheServiceFactory),
         new DefaultBuildCacheServiceRegistration(TestRemoteBuildCache, TestRemoteBuildCacheServiceFactory),
@@ -155,7 +157,7 @@ class DefaultBuildCacheControllerFactoryTest extends Specification {
         }
     }
 
-    static class TestRemoteBuildCache extends AbstractBuildCache {
+    static abstract class TestRemoteBuildCache extends AbstractBuildCache {
         String value
     }
 
@@ -170,7 +172,7 @@ class DefaultBuildCacheControllerFactoryTest extends Specification {
         }
     }
 
-    static class TestOtherRemoteBuildCache extends AbstractBuildCache {
+    static abstract class TestOtherRemoteBuildCache extends AbstractBuildCache {
         String value
     }
 
@@ -207,8 +209,8 @@ class DefaultBuildCacheControllerFactoryTest extends Specification {
         @Override
         BuildCacheService createBuildCacheService(DirectoryBuildCache configuration, Describer describer) {
             def chain = describer.type("directory")
-            if (configuration.directory != null) {
-                chain.config("location", configuration.directory.toString())
+            if (configuration.directory.isPresent()) {
+                chain.config("location", configuration.directory.get().asFile.toString())
             }
 
             new TestLocalBuildCacheService()

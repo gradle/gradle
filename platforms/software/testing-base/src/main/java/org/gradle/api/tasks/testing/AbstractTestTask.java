@@ -85,7 +85,7 @@ import org.gradle.internal.dispatch.Dispatch;
 import org.gradle.internal.dispatch.MethodInvocation;
 import org.gradle.internal.event.ListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.logging.progress.ProgressLogger;
 import org.gradle.internal.logging.progress.ProgressLoggerFactory;
 import org.gradle.internal.logging.text.StyledTextOutputFactory;
@@ -191,7 +191,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     private final TestLoggingContainer testLogging;
     private TestReporter testReporter;
     private boolean ignoreFailures;
-    private boolean failFast;
+    private final Property<Boolean> failFast;
 
     /**
      * Creates a new {@code AbstractTestTask}.
@@ -212,6 +212,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
 
         filter = objectFactory.newInstance(DefaultTestFilter.class);
         getFailOnNoDiscoveredTests().convention(true);
+        failFast = objectFactory.property(Boolean.class).convention(false);
     }
 
     @Inject
@@ -387,7 +388,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Internal
     @Override
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Implements VerificationTask, which third-party tasks implement")
     public boolean getIgnoreFailures() {
         return ignoreFailures;
     }
@@ -401,7 +402,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     }
 
     private TestExceptionFormatter getExceptionFormatter(TestLogging testLogging) {
-        switch (testLogging.getExceptionFormat()) {
+        switch (testLogging.getExceptionFormat().get()) {
             case SHORT:
                 return new ShortExceptionFormatter(testLogging);
             case FULL:
@@ -624,7 +625,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
             // This wrapper does not guarantee correctness from other parts of the system, but it restores previous behavior.
             // It is recommended that plugins handle synchronization themselves and migrate to the new TestEventReporter APIs.
             TestListenerInternal resultProcessorDelegate = new SynchronizedTestListenerInternal(reporterAsListener);
-            if (failFast) {
+            if (failFast.get()) {
                 resultProcessorDelegate = new FailFastTestListenerInternal(testExecuter, resultProcessorDelegate);
             }
 
@@ -682,7 +683,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
         JUnitXmlReport junitXml = reports.getJunitXml();
         if (junitXml.getRequired().get()) {
             JUnitXmlResultOptions xmlResultOptions = new JUnitXmlResultOptions(
-                junitXml.isOutputPerTestCase(),
+                junitXml.getOutputPerTestCase().get(),
                 junitXml.getMergeReruns().get(),
                 junitXml.getIncludeSystemOutLog().get(),
                 junitXml.getIncludeSystemErrLog().get()
@@ -738,7 +739,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     }
 
     private boolean shouldFailOnNoMatchingTests() {
-        return patternFiltersSpecified() && filter.isFailOnNoMatchingTests();
+        return patternFiltersSpecified() && filter.getFailOnNoMatchingTests().get();
     }
 
     boolean testsAreNotFiltered() {
@@ -746,9 +747,9 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     }
 
     private boolean patternFiltersSpecified() {
-        return !filter.getIncludePatterns().isEmpty()
+        return !filter.getIncludePatterns().get().isEmpty()
             || !filter.getCommandLineIncludePatterns().isEmpty()
-            || !filter.getExcludePatterns().isEmpty();
+            || !filter.getExcludePatterns().get().isEmpty();
     }
 
     private String createNoMatchingTestErrorMessage() {
@@ -764,8 +765,8 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     @Internal
     protected List<String> getNoMatchingTestErrorReasons() {
         List<String> reasons = new ArrayList<String>();
-        if (!getFilter().getIncludePatterns().isEmpty()) {
-            reasons.add(getFilter().getIncludePatterns() + "(filter.includeTestsMatching)");
+        if (!getFilter().getIncludePatterns().get().isEmpty()) {
+            reasons.add(getFilter().getIncludePatterns().get() + "(filter.includeTestsMatching)");
         }
         if (!filter.getCommandLineIncludePatterns().isEmpty()) {
             reasons.add(filter.getCommandLineIncludePatterns() + "(--tests filter)");
@@ -787,13 +788,13 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
         return this;
     }
 
-    @Internal
-    boolean getFailFast() {
+    // Not named as a getter: a decorated subclass in another package would call the getter of a lazy property, and it cannot access this method
+    Property<Boolean> failFastProperty() {
         return failFast;
     }
 
     void setFailFast(boolean failFast) {
-        this.failFast = failFast;
+        this.failFast.set(failFast);
     }
 
     /**

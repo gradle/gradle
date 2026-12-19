@@ -68,13 +68,11 @@ public abstract class DefaultMavenPom implements MavenPomInternal, MavenPomLicen
     }
 
     @Override
-    public String getPackaging() {
-        return getPackagingProperty().get();
-    }
+    public abstract Property<String> getPackaging();
 
     @Override
     public void setPackaging(String packaging) {
-        getPackagingProperty().set(packaging);
+        getPackaging().set(packaging);
     }
 
     @Override

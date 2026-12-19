@@ -106,7 +106,7 @@ public class VcsDependencyResolver implements DependencyToComponentIdResolver, C
                     return;
                 }
 
-                File buildRootDir = new File(dependencyWorkingDir, spec.getRootDir());
+                File buildRootDir = new File(dependencyWorkingDir, spec.getRootDir().get());
                 BuildDefinition buildDefinition = toBuildDefinition((AbstractVersionControlSpec) spec, buildRootDir);
                 IncludedBuildState includedBuild = buildRegistry.addImplicitIncludedBuild(buildDefinition);
 

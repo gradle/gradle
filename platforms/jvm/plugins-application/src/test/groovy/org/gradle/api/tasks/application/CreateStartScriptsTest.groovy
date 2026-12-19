@@ -45,18 +45,18 @@ class CreateStartScriptsTest extends AbstractProjectBuilderSpec {
         task.applicationName = null
 
         then:
-        task.optsEnvironmentVar == null
+        task.optsEnvironmentVar.getOrNull() == null
 
         when:
         task.applicationName = "myApp"
 
         then:
-        task.optsEnvironmentVar == 'MY_APP_OPTS'
+        task.optsEnvironmentVar.get() == 'MY_APP_OPTS'
 
         when:
         task.optsEnvironmentVar = 'APP_OPTS'
 
         then:
-        task.optsEnvironmentVar == 'APP_OPTS'
+        task.optsEnvironmentVar.get() == 'APP_OPTS'
     }
 }

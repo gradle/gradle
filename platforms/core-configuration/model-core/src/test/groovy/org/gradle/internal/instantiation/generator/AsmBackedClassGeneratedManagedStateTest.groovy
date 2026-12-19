@@ -16,6 +16,7 @@
 
 package org.gradle.internal.instantiation.generator
 
+import org.gradle.api.provider.Property
 import org.gradle.cache.internal.TestCrossBuildInMemoryCacheFactory
 import org.gradle.internal.Describables
 import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler
@@ -65,6 +66,36 @@ class AsmBackedClassGeneratedManagedStateTest extends AbstractClassGeneratorSpec
         bean.name == null
         bean.setName("name")
         bean.name == "name"
+    }
+
+    def "can construct instance of abstract class with abstract lazy getter and forwarding setter #type.simpleName"() {
+        def bean = create(type)
+
+        when:
+        bean.setProp("value")
+
+        then:
+        bean instanceof Managed
+        bean.prop.get() == "value"
+
+        where:
+        type << [AbstractPropertyWithForwardingSetterBean, AbstractPropertyWithForwardingObjectSetterBean]
+    }
+
+    static abstract class AbstractPropertyWithForwardingSetterBean {
+        abstract Property<String> getProp()
+
+        void setProp(String value) {
+            prop.set(value)
+        }
+    }
+
+    static abstract class AbstractPropertyWithForwardingObjectSetterBean {
+        abstract Property<String> getProp()
+
+        void setProp(Object value) {
+            prop.set(value.toString())
+        }
     }
 
     def canUnpackAndRecreateAbstractClassWithAbstractPropertyGetterAndSetter() {

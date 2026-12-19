@@ -16,8 +16,9 @@
 
 package org.gradle.api.publish.ivy;
 
+import org.gradle.api.provider.Property;
 import org.gradle.api.publish.PublicationArtifact;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -30,8 +31,8 @@ public interface IvyArtifact extends PublicationArtifact {
      * Defaults to the name of the module that this artifact belongs to.
      * @since 1.5
      */
-    @ToBeReplacedByLazyProperty
-    String getName();
+    @ReplacesEagerProperty
+    Property<String> getName();
 
     /**
      * Sets the name used to publish the artifact file.
@@ -44,8 +45,8 @@ public interface IvyArtifact extends PublicationArtifact {
      * The type used to publish the artifact file, never <code>null</code>.
      * @since 1.5
      */
-    @ToBeReplacedByLazyProperty
-    String getType();
+    @ReplacesEagerProperty
+    Property<String> getType();
 
     /**
      * Sets the type used to publish the artifact file.
@@ -59,8 +60,8 @@ public interface IvyArtifact extends PublicationArtifact {
      * For an artifact without an extension, this value will be an empty String.
      * @since 1.5
      */
-    @ToBeReplacedByLazyProperty
-    String getExtension();
+    @ReplacesEagerProperty
+    Property<String> getExtension();
 
     /**
      * Sets the extension used to publish the artifact file.
@@ -74,9 +75,8 @@ public interface IvyArtifact extends PublicationArtifact {
      * A <code>null</code> value (the default) indicates that this artifact will be published without a classifier.
      * @since 1.5
      */
-    @Nullable
-    @ToBeReplacedByLazyProperty
-    String getClassifier();
+    @ReplacesEagerProperty(adapter = IvyArtifactAdapters.ClassifierAdapter.class)
+    Property<String> getClassifier();
 
     /**
      * Sets the classifier used to publish the artifact file.
@@ -92,9 +92,8 @@ public interface IvyArtifact extends PublicationArtifact {
      * @return The value of 'conf' for this artifact.
      * @since 1.5
      */
-    @Nullable
-    @ToBeReplacedByLazyProperty
-    String getConf();
+    @ReplacesEagerProperty(adapter = IvyArtifactAdapters.ConfAdapter.class)
+    Property<String> getConf();
 
     /**
      * Sets a comma separated list of public configurations in which this artifact is published.

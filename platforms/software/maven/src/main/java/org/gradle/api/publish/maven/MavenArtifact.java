@@ -15,8 +15,9 @@
  */
 package org.gradle.api.publish.maven;
 
+import org.gradle.api.provider.Property;
 import org.gradle.api.publish.PublicationArtifact;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -29,8 +30,8 @@ public interface MavenArtifact extends PublicationArtifact {
      * For an artifact without an extension, this value will be an empty String.
      * @since 1.5
      */
-    @ToBeReplacedByLazyProperty
-    String getExtension();
+    @ReplacesEagerProperty
+    Property<String> getExtension();
 
     /**
      * Sets the extension used to publish the artifact file.
@@ -44,9 +45,8 @@ public interface MavenArtifact extends PublicationArtifact {
      * A <code>null</code> value (the default) indicates that this artifact will be published without a classifier.
      * @since 1.5
      */
-    @Nullable
-    @ToBeReplacedByLazyProperty
-    String getClassifier();
+    @ReplacesEagerProperty(adapter = MavenArtifactAdapters.ClassifierAdapter.class)
+    Property<String> getClassifier();
 
     /**
      * Sets the classifier used to publish the artifact file.

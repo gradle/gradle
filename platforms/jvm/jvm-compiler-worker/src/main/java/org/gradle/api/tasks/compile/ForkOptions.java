@@ -16,10 +16,12 @@
 
 package org.gradle.api.tasks.compile;
 
+import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -31,12 +33,6 @@ import java.io.File;
 public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions {
     private static final long serialVersionUID = 0;
 
-    private String executable;
-
-    private String tempDir;
-
-    private File javaHome;
-
     /**
      * Returns the compiler executable to be used.
      * <p>
@@ -45,13 +41,10 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
      * Setting the executable disables task output caching.
      * @since 0.7
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getExecutable() {
-        return executable;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getExecutable();
 
     /**
      * Sets the compiler executable to be used.
@@ -62,7 +55,7 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
      * @since 0.7
      */
     public void setExecutable(@Nullable String executable) {
-        this.executable = executable;
+        getExecutable().set(executable);
     }
 
     /**
@@ -73,11 +66,8 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
      * @since 3.5
      */
     @Internal
-    @Nullable
-    @ToBeReplacedByLazyProperty
-    public File getJavaHome() {
-        return javaHome;
-    }
+    @ReplacesEagerProperty
+    public abstract DirectoryProperty getJavaHome();
 
     /**
      * Sets the Java home which contains the compiler to use.
@@ -87,7 +77,7 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
      * @since 3.5
      */
     public void setJavaHome(@Nullable File javaHome) {
-        this.javaHome = javaHome;
+        getJavaHome().fileValue(javaHome);
     }
 
     /**
@@ -97,11 +87,8 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
      * @since 0.7
      */
     @Internal
-    @Nullable
-    @ToBeReplacedByLazyProperty
-    public String getTempDir() {
-        return tempDir;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getTempDir();
 
     /**
      * Sets the directory used for temporary files that may be created to pass
@@ -110,6 +97,6 @@ public abstract class ForkOptions extends ProviderAwareCompilerDaemonForkOptions
      * @since 0.7
      */
     public void setTempDir(@Nullable String tempDir) {
-        this.tempDir = tempDir;
+        getTempDir().set(tempDir);
     }
 }

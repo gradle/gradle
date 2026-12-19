@@ -19,10 +19,14 @@ package org.gradle.api.tasks.compile;
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.Action;
 import org.gradle.api.Incubating;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.file.UnsetAwareFileCollection;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.Classpath;
 import org.gradle.api.tasks.CompileClasspath;
 import org.gradle.api.tasks.Console;
@@ -35,18 +39,19 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation.RemovedIn;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.util.internal.CollectionUtils;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.Serializable;
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
@@ -59,39 +64,19 @@ import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccess
 public abstract class CompileOptions implements Serializable {
     private static final long serialVersionUID = 0;
 
-    private boolean failOnError = true;
-
-    private boolean verbose;
-
-    private boolean listFiles;
-
-    private boolean deprecation;
-
-    private boolean warnings = true;
-
-    private String encoding;
-
-    private boolean debug = true;
-
-    private boolean fork;
-
-    private FileCollection bootstrapClasspath;
-
-    private String extensionDirs;
-
-    private List<String> compilerArgs = new ArrayList<>();
-    private final List<CommandLineArgumentProvider> compilerArgumentProviders = new ArrayList<>();
-
-    private boolean incremental = true;
-
-    private FileCollection sourcepath;
-
-    private FileCollection annotationProcessorPath;
-
     @Inject
-    @SuppressWarnings("unused")
+    @SuppressWarnings({"unused", "this-escape"})
     public CompileOptions(ObjectFactory objectFactory) {
-
+        getFailOnError().convention(true);
+        getVerbose().convention(false);
+        getListFiles().convention(false);
+        getDeprecation().convention(false);
+        getWarnings().convention(true);
+        getDebug().convention(true);
+        getFork().convention(false);
+        getCompilerArgs().convention(Collections.emptyList());
+        getCompilerArgumentProviders().convention(Collections.emptyList());
+        getIncremental().convention(true);
     }
 
     /**
@@ -99,9 +84,18 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isFailOnError() {
-        return failOnError;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getFailOnError();
+
+    /**
+     * Same as {@link #getFailOnError()}. Kept so that Kotlin {@code isFailOnError = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsFailOnError() {
+        return getFailOnError();
     }
 
     /**
@@ -109,7 +103,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setFailOnError(boolean failOnError) {
-        this.failOnError = failOnError;
+        getFailOnError().set(failOnError);
     }
 
     /**
@@ -117,9 +111,18 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    public boolean isVerbose() {
-        return verbose;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getVerbose();
+
+    /**
+     * Same as {@link #getVerbose()}. Kept so that Kotlin {@code isVerbose = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsVerbose() {
+        return getVerbose();
     }
 
     /**
@@ -127,7 +130,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setVerbose(boolean verbose) {
-        this.verbose = verbose;
+        getVerbose().set(verbose);
     }
 
     /**
@@ -135,9 +138,18 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    public boolean isListFiles() {
-        return listFiles;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getListFiles();
+
+    /**
+     * Same as {@link #getListFiles()}. Kept so that Kotlin {@code isListFiles = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsListFiles() {
+        return getListFiles();
     }
 
     /**
@@ -145,7 +157,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setListFiles(boolean listFiles) {
-        this.listFiles = listFiles;
+        getListFiles().set(listFiles);
     }
 
     /**
@@ -153,9 +165,18 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    public boolean isDeprecation() {
-        return deprecation;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getDeprecation();
+
+    /**
+     * Same as {@link #getDeprecation()}. Kept so that Kotlin {@code isDeprecation = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsDeprecation() {
+        return getDeprecation();
     }
 
     /**
@@ -163,7 +184,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setDeprecation(boolean deprecation) {
-        this.deprecation = deprecation;
+        getDeprecation().set(deprecation);
     }
 
     /**
@@ -171,9 +192,18 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    public boolean isWarnings() {
-        return warnings;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getWarnings();
+
+    /**
+     * Same as {@link #getWarnings()}. Kept so that Kotlin {@code isWarnings = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsWarnings() {
+        return getWarnings();
     }
 
     /**
@@ -181,7 +211,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setWarnings(boolean warnings) {
-        this.warnings = warnings;
+        getWarnings().set(warnings);
     }
 
     /**
@@ -189,13 +219,10 @@ public abstract class CompileOptions implements Serializable {
      * case the platform default encoding will be used.
      * @since 0.7
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getEncoding() {
-        return encoding;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getEncoding();
 
     /**
      * Sets the character encoding to be used when reading source files. Defaults to {@code null}, in which
@@ -203,7 +230,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setEncoding(@Nullable String encoding) {
-        this.encoding = encoding;
+        getEncoding().set(encoding);
     }
 
     /**
@@ -212,9 +239,18 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isDebug() {
-        return debug;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getDebug();
+
+    /**
+     * Same as {@link #getDebug()}. Kept so that Kotlin {@code isDebug = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsDebug() {
+        return getDebug();
     }
 
     /**
@@ -223,7 +259,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setDebug(boolean debug) {
-        this.debug = debug;
+        getDebug().set(debug);
     }
 
     /**
@@ -249,9 +285,18 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isFork() {
-        return fork;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getFork();
+
+    /**
+     * Same as {@link #getFork()}. Kept so that Kotlin {@code isFork = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsFork() {
+        return getFork();
     }
 
     /**
@@ -261,7 +306,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setFork(boolean fork) {
-        this.fork = fork;
+        getFork().set(fork);
     }
 
     /**
@@ -285,12 +330,18 @@ public abstract class CompileOptions implements Serializable {
      *
      * @since 4.3
      */
-    @Nullable
     @Optional
     @CompileClasspath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getBootstrapClasspath() {
-        return bootstrapClasspath;
+    @ReplacesEagerProperty(adapter = BootstrapClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getBootstrapClasspath();
+
+    @NullMarked
+    static class BootstrapClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getBootstrapClasspath(CompileOptions self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getBootstrapClasspath());
+        }
     }
 
     /**
@@ -299,27 +350,28 @@ public abstract class CompileOptions implements Serializable {
      * @since 4.3
      */
     public void setBootstrapClasspath(@Nullable FileCollection bootstrapClasspath) {
-        this.bootstrapClasspath = bootstrapClasspath;
+        if (bootstrapClasspath == null) {
+            getBootstrapClasspath().unset();
+        } else {
+            getBootstrapClasspath().setFrom(bootstrapClasspath);
+        }
     }
 
     /**
      * Returns the extension dirs to be used for the compiler process. Defaults to {@code null}.
      * @since 0.7
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getExtensionDirs() {
-        return extensionDirs;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getExtensionDirs();
 
     /**
      * Sets the extension dirs to be used for the compiler process. Defaults to {@code null}.
      * @since 0.7
      */
     public void setExtensionDirs(@Nullable String extensionDirs) {
-        this.extensionDirs = extensionDirs;
+        getExtensionDirs().set(extensionDirs);
     }
 
     /**
@@ -336,10 +388,8 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public List<String> getCompilerArgs() {
-        return compilerArgs;
-    }
+    @ReplacesEagerProperty
+    public abstract ListProperty<String> getCompilerArgs();
 
     /**
      * Returns all compiler arguments, added to the {@link #getCompilerArgs()} or the {@link #getCompilerArgumentProviders()} property.
@@ -347,14 +397,16 @@ public abstract class CompileOptions implements Serializable {
      * @since 4.5
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    public List<String> getAllCompilerArgs() {
-        ImmutableList.Builder<String> builder = ImmutableList.builder();
-        builder.addAll(CollectionUtils.stringize(getCompilerArgs()));
-        for (CommandLineArgumentProvider compilerArgumentProvider : getCompilerArgumentProviders()) {
-            builder.addAll(CollectionUtils.toStringList(compilerArgumentProvider.asArguments()));
-        }
-        return builder.build();
+    @ReplacesEagerProperty
+    public Provider<List<String>> getAllCompilerArgs() {
+        return getCompilerArgs().zip(getCompilerArgumentProviders(), (compilerArgs, compilerArgumentProviders) -> {
+            ImmutableList.Builder<String> builder = ImmutableList.builder();
+            builder.addAll(CollectionUtils.stringize(compilerArgs));
+            for (CommandLineArgumentProvider compilerArgumentProvider : compilerArgumentProviders) {
+                builder.addAll(CollectionUtils.toStringList(compilerArgumentProvider.asArguments()));
+            }
+            return builder.build();
+        });
     }
 
     /**
@@ -363,10 +415,8 @@ public abstract class CompileOptions implements Serializable {
      * @since 4.5
      */
     @Nested
-    @ToBeReplacedByLazyProperty(comment = "Should this be lazy?")
-    public List<CommandLineArgumentProvider> getCompilerArgumentProviders() {
-        return compilerArgumentProviders;
-    }
+    @ReplacesEagerProperty
+    public abstract ListProperty<CommandLineArgumentProvider> getCompilerArgumentProviders();
 
     /**
      * Sets any additional arguments to be passed to the compiler.
@@ -374,7 +424,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 0.7
      */
     public void setCompilerArgs(List<String> compilerArgs) {
-        this.compilerArgs = compilerArgs;
+        getCompilerArgs().set(compilerArgs);
     }
 
     /**
@@ -382,7 +432,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 1.12
      */
     public CompileOptions setIncremental(boolean incremental) {
-        this.incremental = incremental;
+        getIncremental().set(incremental);
         return this;
     }
 
@@ -391,9 +441,18 @@ public abstract class CompileOptions implements Serializable {
      * @since 1.12
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    public boolean isIncremental() {
-        return incremental;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getIncremental();
+
+    /**
+     * Same as {@link #getIncremental()}. Kept so that Kotlin {@code isIncremental = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsIncremental() {
+        return getIncremental();
     }
 
     /**
@@ -430,13 +489,19 @@ public abstract class CompileOptions implements Serializable {
      * @since 2.4
      */
     @Optional
-    @Nullable
     @IgnoreEmptyDirectories
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
-    @ToBeReplacedByLazyProperty
-    public FileCollection getSourcepath() {
-        return sourcepath;
+    @ReplacesEagerProperty(adapter = SourcepathAdapter.class)
+    public abstract ConfigurableFileCollection getSourcepath();
+
+    @NullMarked
+    static class SourcepathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getSourcepath(CompileOptions self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getSourcepath());
+        }
     }
 
     /**
@@ -446,7 +511,11 @@ public abstract class CompileOptions implements Serializable {
      * @since 2.4
      */
     public void setSourcepath(@Nullable FileCollection sourcepath) {
-        this.sourcepath = sourcepath;
+        if (sourcepath == null) {
+            getSourcepath().setFrom();
+        } else {
+            getSourcepath().setFrom(sourcepath);
+        }
     }
 
     /**
@@ -455,12 +524,18 @@ public abstract class CompileOptions implements Serializable {
      * @return The annotation processor path, or {@code null} if annotation processing is disabled.
      * @since 3.4
      */
-    @Nullable
     @Optional
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getAnnotationProcessorPath() {
-        return annotationProcessorPath;
+    @ReplacesEagerProperty(adapter = AnnotationProcessorPathAdapter.class)
+    public abstract ConfigurableFileCollection getAnnotationProcessorPath();
+
+    @NullMarked
+    static class AnnotationProcessorPathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getAnnotationProcessorPath(CompileOptions self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getAnnotationProcessorPath());
+        }
     }
 
     /**
@@ -470,7 +545,11 @@ public abstract class CompileOptions implements Serializable {
      * @since 3.4
      */
     public void setAnnotationProcessorPath(@Nullable FileCollection annotationProcessorPath) {
-        this.annotationProcessorPath = annotationProcessorPath;
+        if (annotationProcessorPath == null) {
+            getAnnotationProcessorPath().setFrom();
+        } else {
+            getAnnotationProcessorPath().setFrom(annotationProcessorPath);
+        }
     }
 
     /**

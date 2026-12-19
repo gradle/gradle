@@ -18,7 +18,9 @@ package org.gradle.vcs;
 import org.gradle.api.Action;
 import org.gradle.api.Describable;
 import org.gradle.api.initialization.definition.InjectedPluginDependencies;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.api.provider.Property;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 /**
  * Captures user-provided information about a version control repository.
@@ -31,14 +33,14 @@ public interface VersionControlSpec extends Describable {
      * control specification among other version control specifications.
      * @since 4.3
      */
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only computed value")
     String getUniqueId();
 
     /**
      * Returns the name of the repository.
      * @since 4.3
      */
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only computed value")
     String getRepoName();
 
     /**
@@ -49,8 +51,8 @@ public interface VersionControlSpec extends Describable {
      * @return the root directory of the build, relative to the root of this repository.
      * @since 4.5
      */
-    @ToBeReplacedByLazyProperty
-    String getRootDir();
+    @ReplacesEagerProperty
+    Property<String> getRootDir();
 
     /**
      * Sets the relative path to the root of the build within the repository. Use an empty string to refer to the root of the repository.

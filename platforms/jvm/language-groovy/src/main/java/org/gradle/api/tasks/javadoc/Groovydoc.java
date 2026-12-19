@@ -23,11 +23,14 @@ import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.file.FileTree;
+import org.gradle.api.internal.file.UnsetAwareFileCollection;
+import org.gradle.api.internal.provider.views.SetPropertySetView;
 import org.gradle.api.internal.tasks.GroovydocAntAction;
 import org.gradle.api.internal.tasks.GroovydocParameters;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.SetProperty;
 import org.gradle.api.resources.TextResource;
 import org.gradle.api.tasks.CacheableTask;
 import org.gradle.api.tasks.Classpath;
@@ -43,8 +46,9 @@ import org.gradle.api.tasks.SourceTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.file.Deleter;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.jvm.JpmsConfiguration;
 import org.gradle.jvm.toolchain.JavaLanguageVersion;
 import org.gradle.jvm.toolchain.JavaLauncher;
@@ -60,7 +64,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -75,32 +78,16 @@ import java.util.stream.Collectors;
  */
 @CacheableTask
 public abstract class Groovydoc extends SourceTask {
-    private FileCollection groovyClasspath;
-
-    private FileCollection classpath;
-
-    private boolean use;
-
-    private boolean noTimestamp = true;
-
-    private boolean noVersionStamp = true;
-
-    private String windowTitle;
-
-    private String docTitle;
-
-    private String header;
-
-    private String footer;
-
     private TextResource overview;
-
-    private Set<Link> links = new LinkedHashSet<Link>();
 
     @Inject
     @SuppressWarnings("this-escape")
     public Groovydoc() {
         getJavaLauncher().convention(getJavaToolchainService().launcherFor(spec -> {}));
+        getUse().convention(false);
+        getNoTimestamp().convention(true);
+        getNoVersionStamp().convention(true);
+        getLinks().convention(Collections.emptySet());
     }
 
     @Inject
@@ -165,13 +152,13 @@ public abstract class Groovydoc extends SourceTask {
             parameters.getAntLibraryClasspath().from(getGroovyClasspath());
             parameters.getSource().convention(getSource());
             parameters.getDestinationDirectory().fileValue(destinationDir);
-            parameters.getUse().convention(isUse());
-            parameters.getNoTimestamp().convention(isNoTimestamp());
-            parameters.getNoVersionStamp().convention(isNoVersionStamp());
-            parameters.getWindowTitle().convention(getWindowTitle());
-            parameters.getDocTitle().convention(getDocTitle());
-            parameters.getHeader().convention(getHeader());
-            parameters.getFooter().convention(getFooter());
+            parameters.getUse().convention(getUse().get());
+            parameters.getNoTimestamp().convention(getNoTimestamp().get());
+            parameters.getNoVersionStamp().convention(getNoVersionStamp().get());
+            parameters.getWindowTitle().convention(getWindowTitle().getOrNull());
+            parameters.getDocTitle().convention(getDocTitle().getOrNull());
+            parameters.getHeader().convention(getHeader().getOrNull());
+            parameters.getFooter().convention(getFooter().getOrNull());
             parameters.getJavaVersion().convention(getJavaVersion().map(version -> "JAVA_" + version.asInt()));
             parameters.getShowInternal().convention(getShowInternal());
             parameters.getNoIndex().convention(getNoIndex());
@@ -184,7 +171,7 @@ public abstract class Groovydoc extends SourceTask {
             parameters.getOverview().convention(getPathToOverview());
             parameters.getAccess().convention(getAccess());
             parameters.getLinks().convention(
-                getLinks().stream()
+                getLinks().get().stream()
                     .map(link -> new GroovydocParameters.Link(link.getPackages(), link.getUrl()))
                     .collect(Collectors.toList())
             );
@@ -215,7 +202,7 @@ public abstract class Groovydoc extends SourceTask {
      */
     @PathSensitive(PathSensitivity.RELATIVE)
     @Override
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only FileTree view of the source")
     public FileTree getSource() {
         return super.getSource();
     }
@@ -259,9 +246,15 @@ public abstract class Groovydoc extends SourceTask {
      * @since 0.7
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getGroovyClasspath() {
-        return groovyClasspath;
+    @ReplacesEagerProperty(adapter = GroovyClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getGroovyClasspath();
+
+    static class GroovyClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getGroovyClasspath(Groovydoc self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getGroovyClasspath());
+        }
     }
 
     /**
@@ -269,7 +262,11 @@ public abstract class Groovydoc extends SourceTask {
      * @since 0.7
      */
     public void setGroovyClasspath(FileCollection groovyClasspath) {
-        this.groovyClasspath = groovyClasspath;
+        if (groovyClasspath == null) {
+            getGroovyClasspath().setFrom();
+        } else {
+            getGroovyClasspath().setFrom(groovyClasspath);
+        }
     }
 
     /**
@@ -279,9 +276,15 @@ public abstract class Groovydoc extends SourceTask {
      * @since 1.0
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getClasspath() {
-        return classpath;
+    @ReplacesEagerProperty(adapter = ClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getClasspath();
+
+    static class ClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getClasspath(Groovydoc self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getClasspath());
+        }
     }
 
     /**
@@ -289,7 +292,11 @@ public abstract class Groovydoc extends SourceTask {
      * @since 1.0
      */
     public void setClasspath(FileCollection classpath) {
-        this.classpath = classpath;
+        if (classpath == null) {
+            getClasspath().setFrom();
+        } else {
+            getClasspath().setFrom(classpath);
+        }
     }
 
     /**
@@ -297,9 +304,18 @@ public abstract class Groovydoc extends SourceTask {
      * @since 0.8
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isUse() {
-        return use;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getUse();
+
+    /**
+     * Same as {@link #getUse()}. Kept so that Kotlin {@code isUse = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsUse() {
+        return getUse();
     }
 
     /**
@@ -307,7 +323,7 @@ public abstract class Groovydoc extends SourceTask {
      * @since 0.8
      */
     public void setUse(boolean use) {
-        this.use = use;
+        getUse().set(use);
     }
 
     /**
@@ -315,9 +331,18 @@ public abstract class Groovydoc extends SourceTask {
      * @since 2.13
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isNoTimestamp() {
-        return noTimestamp;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getNoTimestamp();
+
+    /**
+     * Same as {@link #getNoTimestamp()}. Kept so that Kotlin {@code isNoTimestamp = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsNoTimestamp() {
+        return getNoTimestamp();
     }
 
     /**
@@ -325,7 +350,7 @@ public abstract class Groovydoc extends SourceTask {
      * @since 2.13
      */
     public void setNoTimestamp(boolean noTimestamp) {
-        this.noTimestamp = noTimestamp;
+        getNoTimestamp().set(noTimestamp);
     }
 
     /**
@@ -333,9 +358,18 @@ public abstract class Groovydoc extends SourceTask {
      * @since 2.13
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isNoVersionStamp() {
-        return noVersionStamp;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getNoVersionStamp();
+
+    /**
+     * Same as {@link #getNoVersionStamp()}. Kept so that Kotlin {@code isNoVersionStamp = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsNoVersionStamp() {
+        return getNoVersionStamp();
     }
 
     /**
@@ -343,20 +377,17 @@ public abstract class Groovydoc extends SourceTask {
      * @since 2.13
      */
     public void setNoVersionStamp(boolean noVersionStamp) {
-        this.noVersionStamp = noVersionStamp;
+        getNoVersionStamp().set(noVersionStamp);
     }
 
     /**
      * Returns the browser window title for the documentation. Set to {@code null} when there is no window title.
      * @since 0.8
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getWindowTitle() {
-        return windowTitle;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getWindowTitle();
 
     /**
      * Sets the browser window title for the documentation.
@@ -365,20 +396,17 @@ public abstract class Groovydoc extends SourceTask {
      * @since 0.8
      */
     public void setWindowTitle(@Nullable String windowTitle) {
-        this.windowTitle = windowTitle;
+        getWindowTitle().set(windowTitle);
     }
 
     /**
      * Returns the title for the package index(first) page. Set to {@code null} when there is no document title.
      * @since 0.8
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getDocTitle() {
-        return docTitle;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getDocTitle();
 
     /**
      * Sets title for the package index(first) page (optional).
@@ -387,20 +415,17 @@ public abstract class Groovydoc extends SourceTask {
      * @since 0.8
      */
     public void setDocTitle(@Nullable String docTitle) {
-        this.docTitle = docTitle;
+        getDocTitle().set(docTitle);
     }
 
     /**
      * Returns the HTML header for each page. Set to {@code null} when there is no header.
      * @since 0.8
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getHeader() {
-        return header;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getHeader();
 
     /**
      * Sets header text for each page (optional).
@@ -409,20 +434,17 @@ public abstract class Groovydoc extends SourceTask {
      * @since 0.8
      */
     public void setHeader(@Nullable String header) {
-        this.header = header;
+        getHeader().set(header);
     }
 
     /**
      * Returns the HTML footer for each page. Set to {@code null} when there is no footer.
      * @since 0.8
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getFooter() {
-        return footer;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getFooter();
 
     /**
      * Sets footer text for each page (optional).
@@ -431,7 +453,7 @@ public abstract class Groovydoc extends SourceTask {
      * @since 0.8
      */
     public void setFooter(@Nullable String footer) {
-        this.footer = footer;
+        getFooter().set(footer);
     }
 
     /**
@@ -619,9 +641,14 @@ public abstract class Groovydoc extends SourceTask {
      * @since 0.9
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public Set<Link> getLinks() {
-        return Collections.unmodifiableSet(links);
+    @ReplacesEagerProperty(adapter = LinksAdapter.class)
+    public abstract SetProperty<Link> getLinks();
+
+    static class LinksAdapter {
+        @BytecodeUpgrade
+        static Set<Link> getLinks(Groovydoc self) {
+            return Collections.unmodifiableSet(new SetPropertySetView<>(self.getLinks()));
+        }
     }
 
     /**
@@ -632,7 +659,7 @@ public abstract class Groovydoc extends SourceTask {
      * @since 0.9
      */
     public void setLinks(Set<Link> links) {
-        this.links = links;
+        getLinks().set(links);
     }
 
     /**
@@ -643,7 +670,7 @@ public abstract class Groovydoc extends SourceTask {
      * @since 0.9
      */
     public void link(String url, String... packages) {
-        links.add(new Link(url, packages));
+        getLinks().add(new Link(url, packages));
     }
 
     /**

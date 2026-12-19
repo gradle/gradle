@@ -68,10 +68,10 @@ public abstract class MavenPublicationErrorChecker extends PublicationErrorCheck
                 differenceSet.add(ArtifactDifference.FILE);
             }
             // Necessary as the classifier can be converted from an empty string to null
-            if (!Strings.nullToEmpty(source.getClassifier()).equals(Strings.nullToEmpty(mavenArtifact.getClassifier()))) {
+            if (!Strings.nullToEmpty(source.getClassifier()).equals(Strings.nullToEmpty(mavenArtifact.getClassifier().getOrNull()))) {
                 differenceSet.add(ArtifactDifference.CLASSIFIER);
             }
-            if (!source.getExtension().equals(mavenArtifact.getExtension())) {
+            if (!source.getExtension().equals(mavenArtifact.getExtension().getOrNull())) {
                 differenceSet.add(ArtifactDifference.EXTENSION);
             }
             // If it's all equal, we found a matching artifact that is being published
@@ -123,9 +123,9 @@ public abstract class MavenPublicationErrorChecker extends PublicationErrorCheck
                     return "\t- file differs (relative to " + projectDisplayName + "): (expected) " + expectedFile + " != (actual) " + actualFile;
                 }
                 case CLASSIFIER:
-                    return "\t- classifier differs: (expected) " + expected.getClassifier() + " != (actual) " + actual.getClassifier();
+                    return "\t- classifier differs: (expected) " + expected.getClassifier() + " != (actual) " + Strings.emptyToNull(actual.getClassifier().getOrNull());
                 case EXTENSION:
-                    return "\t- extension differs: (expected) " + expected.getExtension() + " != (actual) " + actual.getExtension();
+                    return "\t- extension differs: (expected) " + expected.getExtension() + " != (actual) " + actual.getExtension().getOrNull();
                 default:
                     throw new IllegalArgumentException("Unknown difference: " + diff);
             }

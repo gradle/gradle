@@ -20,6 +20,8 @@ import com.google.common.collect.Maps;
 import org.gradle.api.Action;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.SetProperty;
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat;
 import org.gradle.api.tasks.testing.logging.TestLogEvent;
 import org.gradle.api.tasks.testing.logging.TestLogging;
@@ -41,15 +43,15 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
             perLevelTestLogging.put(level, objectFactory.newInstance(DefaultTestLogging.class));
         }
 
-        setEvents(EnumSet.of(TestLogEvent.FAILED));
-        setExceptionFormat(TestExceptionFormat.SHORT);
+        getEvents().convention(EnumSet.of(TestLogEvent.FAILED));
+        getExceptionFormat().convention(TestExceptionFormat.SHORT);
 
-        getInfo().setEvents(EnumSet.of(TestLogEvent.FAILED, TestLogEvent.SKIPPED, TestLogEvent.STANDARD_OUT, TestLogEvent.STANDARD_ERROR));
-        getInfo().setStackTraceFilters(EnumSet.of(TestStackTraceFilter.TRUNCATE));
+        getInfo().getEvents().convention(EnumSet.of(TestLogEvent.FAILED, TestLogEvent.SKIPPED, TestLogEvent.STANDARD_OUT, TestLogEvent.STANDARD_ERROR));
+        getInfo().getStackTraceFilters().convention(EnumSet.of(TestStackTraceFilter.TRUNCATE));
 
-        getDebug().setEvents(EnumSet.allOf(TestLogEvent.class));
-        getDebug().setMinGranularity(0);
-        getDebug().setStackTraceFilters(EnumSet.noneOf(TestStackTraceFilter.class));
+        getDebug().getEvents().convention(EnumSet.allOf(TestLogEvent.class));
+        getDebug().getMinGranularity().convention(0);
+        getDebug().getStackTraceFilters().convention(EnumSet.noneOf(TestStackTraceFilter.class));
     }
 
     @Override
@@ -143,7 +145,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
-    public Set<TestLogEvent> getEvents() {
+    public SetProperty<TestLogEvent> getEvents() {
         return getDefaultTestLogging().getEvents();
     }
 
@@ -163,7 +165,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
-    public int getMinGranularity() {
+    public Property<Integer> getMinGranularity() {
         return getDefaultTestLogging().getMinGranularity();
     }
 
@@ -173,7 +175,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
-    public int getMaxGranularity() {
+    public Property<Integer> getMaxGranularity() {
         return getDefaultTestLogging().getMaxGranularity();
     }
 
@@ -183,7 +185,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
-    public int getDisplayGranularity() {
+    public Property<Integer> getDisplayGranularity() {
         return getDefaultTestLogging().getDisplayGranularity();
     }
 
@@ -193,7 +195,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
-    public boolean getShowExceptions() {
+    public Property<Boolean> getShowExceptions() {
         return getDefaultTestLogging().getShowExceptions();
     }
 
@@ -203,7 +205,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
-    public boolean getShowCauses() {
+    public Property<Boolean> getShowCauses() {
         return getDefaultTestLogging().getShowCauses();
     }
 
@@ -213,7 +215,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
-    public boolean getShowStackTraces() {
+    public Property<Boolean> getShowStackTraces() {
         return getDefaultTestLogging().getShowStackTraces();
     }
 
@@ -223,7 +225,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
-    public TestExceptionFormat getExceptionFormat() {
+    public Property<TestExceptionFormat> getExceptionFormat() {
         return getDefaultTestLogging().getExceptionFormat();
     }
 
@@ -238,7 +240,7 @@ public class DefaultTestLoggingContainer implements TestLoggingContainer {
     }
 
     @Override
-    public Set<TestStackTraceFilter> getStackTraceFilters() {
+    public SetProperty<TestStackTraceFilter> getStackTraceFilters() {
         return getDefaultTestLogging().getStackTraceFilters();
     }
 

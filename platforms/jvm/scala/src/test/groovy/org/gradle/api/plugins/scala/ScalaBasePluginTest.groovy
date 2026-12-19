@@ -51,10 +51,11 @@ class ScalaBasePluginTest extends AbstractProjectBuilderSpec {
         when:
         project.sourceSets.create('custom')
         def task = project.tasks.compileCustomScala
+        def zincClasspath = task.zincClasspath.from.first().call()
 
         then:
-        task.zincClasspath instanceof Configuration
-        task.zincClasspath.incoming.dependencies.find { it.name.contains('zinc') }
+        zincClasspath instanceof Configuration
+        zincClasspath.incoming.dependencies.find { it.name.contains('zinc') }
     }
 
     def "adds scala convention to new source set"() {
@@ -136,7 +137,7 @@ class ScalaBasePluginTest extends AbstractProjectBuilderSpec {
 
         then:
         task.destinationDir == project.java.docsDir.file("scaladoc").get().asFile
-        task.title == "test-project 1.0 API"
+        task.title.get() == "test-project 1.0 API"
         task dependsOn()
     }
 }

@@ -28,7 +28,7 @@ import org.gradle.api.tasks.diagnostics.internal.ProjectDetails;
 import org.gradle.api.tasks.diagnostics.internal.ReportRenderer;
 import org.gradle.api.tasks.diagnostics.internal.dependencies.AsciiDependencyReportRenderer;
 import org.gradle.api.tasks.options.Option;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.work.DisableCachingByDefault;
 
 import java.util.ArrayList;
@@ -53,7 +53,7 @@ public abstract class AbstractDependencyReportTask extends AbstractProjectBasedR
     private transient Set<Configuration> configurations;
 
     @Override
-    @ToBeReplacedByLazyProperty(comment = "Should this be lazy?")
+    @NotToBeReplacedByLazyProperty(because = "Internal renderer object")
     public ReportRenderer getRenderer() {
         return renderer;
     }
@@ -112,7 +112,7 @@ public abstract class AbstractDependencyReportTask extends AbstractProjectBasedR
      * @since 2.10
      */
     @Internal
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Configuration instances are not compatible with lazy properties")
     public Set<Configuration> getConfigurations() {
         return configurations;
     }
@@ -133,7 +133,6 @@ public abstract class AbstractDependencyReportTask extends AbstractProjectBasedR
      * @param configurationName name of the configuration to generate the report for
      * @since 2.10
      */
-    @ToBeReplacedByLazyProperty
     @Option(option = "configuration", description = "The configuration to generate the report for.")
     public void setConfiguration(String configurationName) {
         this.configurations = Collections.singleton(ConfigurationFinder.find(getTaskConfigurations(), configurationName));

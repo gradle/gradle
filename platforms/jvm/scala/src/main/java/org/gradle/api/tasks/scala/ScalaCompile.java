@@ -17,8 +17,10 @@ package org.gradle.api.tasks.scala;
 
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.InvalidUserDataException;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.ClassPathRegistry;
+import org.gradle.api.internal.file.UnsetAwareFileCollection;
 import org.gradle.api.internal.tasks.compile.daemon.ProcessIsolatedCompilerWorkerExecutor;
 import org.gradle.api.internal.tasks.scala.ScalaCompilerFactory;
 import org.gradle.api.internal.tasks.scala.ScalaJavaJointCompileSpec;
@@ -29,12 +31,15 @@ import org.gradle.api.tasks.scala.internal.ScalaCompileOptionsConfigurer;
 import org.gradle.initialization.ClassLoaderRegistry;
 import org.gradle.initialization.layout.ProjectCacheDir;
 import org.gradle.internal.classloader.ClasspathHasher;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.language.scala.tasks.AbstractScalaCompile;
 import org.gradle.process.internal.JavaForkOptionsFactory;
 import org.gradle.process.internal.worker.child.WorkerDirectoryProvider;
 import org.gradle.workers.internal.ActionExecutionSpecFactory;
 import org.gradle.workers.internal.WorkerDaemonFactory;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Compiles Scala source files, and optionally, Java source files.
@@ -43,9 +48,6 @@ import org.gradle.workers.internal.WorkerDaemonFactory;
 @CacheableTask
 public abstract class ScalaCompile extends AbstractScalaCompile {
 
-    private FileCollection scalaClasspath;
-    private FileCollection zincClasspath;
-    private FileCollection scalaCompilerPlugins;
     private org.gradle.language.base.internal.compile.Compiler<ScalaJavaJointCompileSpec> compiler;
 
     @Nested
@@ -59,9 +61,16 @@ public abstract class ScalaCompile extends AbstractScalaCompile {
      * @since 0.9
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getScalaClasspath() {
-        return scalaClasspath;
+    @ReplacesEagerProperty(adapter = ScalaClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getScalaClasspath();
+
+    @NullMarked
+    static class ScalaClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getScalaClasspath(ScalaCompile self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getScalaClasspath());
+        }
     }
 
     /**
@@ -70,7 +79,11 @@ public abstract class ScalaCompile extends AbstractScalaCompile {
      * @since 0.9
      */
     public void setScalaClasspath(FileCollection scalaClasspath) {
-        this.scalaClasspath = scalaClasspath;
+        if (scalaClasspath == null) {
+            getScalaClasspath().setFrom();
+        } else {
+            getScalaClasspath().setFrom(scalaClasspath);
+        }
     }
 
     /**
@@ -79,9 +92,16 @@ public abstract class ScalaCompile extends AbstractScalaCompile {
      * @since 6.4
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getScalaCompilerPlugins() {
-        return scalaCompilerPlugins;
+    @ReplacesEagerProperty(adapter = ScalaCompilerPluginsAdapter.class)
+    public abstract ConfigurableFileCollection getScalaCompilerPlugins();
+
+    @NullMarked
+    static class ScalaCompilerPluginsAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getScalaCompilerPlugins(ScalaCompile self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getScalaCompilerPlugins());
+        }
     }
 
     /**
@@ -91,16 +111,18 @@ public abstract class ScalaCompile extends AbstractScalaCompile {
      * @since 6.4
      */
     public void setScalaCompilerPlugins(FileCollection scalaCompilerPlugins) {
-        this.scalaCompilerPlugins = scalaCompilerPlugins;
+        if (scalaCompilerPlugins == null) {
+            getScalaCompilerPlugins().setFrom();
+        } else {
+            getScalaCompilerPlugins().setFrom(scalaCompilerPlugins);
+        }
     }
 
     @Override
     protected ScalaJavaJointCompileSpec createSpec() {
-        ScalaCompileOptionsConfigurer.configure(getScalaCompileOptions(), getToolchain(), getScalaClasspath().getFiles());
         ScalaJavaJointCompileSpec spec = super.createSpec();
-        if (getScalaCompilerPlugins() != null) {
-            spec.setScalaCompilerPlugins(ImmutableList.copyOf(getScalaCompilerPlugins()));
-        }
+        ScalaCompileOptionsConfigurer.configure(spec.getScalaCompileOptions(), getToolchain(), getScalaClasspath().getFiles());
+        spec.setScalaCompilerPlugins(ImmutableList.copyOf(getScalaCompilerPlugins()));
         return spec;
     }
 
@@ -109,9 +131,16 @@ public abstract class ScalaCompile extends AbstractScalaCompile {
      * @since 1.3
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getZincClasspath() {
-        return zincClasspath;
+    @ReplacesEagerProperty(adapter = ZincClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getZincClasspath();
+
+    @NullMarked
+    static class ZincClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getZincClasspath(ScalaCompile self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getZincClasspath());
+        }
     }
 
     /**
@@ -120,7 +149,11 @@ public abstract class ScalaCompile extends AbstractScalaCompile {
      * @since 1.3
      */
     public void setZincClasspath(FileCollection zincClasspath) {
-        this.zincClasspath = zincClasspath;
+        if (zincClasspath == null) {
+            getZincClasspath().setFrom();
+        } else {
+            getZincClasspath().setFrom(zincClasspath);
+        }
     }
 
     /**

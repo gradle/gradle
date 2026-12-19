@@ -83,7 +83,7 @@ class DependencyInsightReportTaskSpec extends AbstractProjectBuilderSpec {
 
         then:
         task.configuration.name == 'foo'
-        task.showSinglePathToDependency == true
+        task.showSinglePathToDependency.get() == true
     }
 
     def "configuration could be specified by camelCase shortcut"() {

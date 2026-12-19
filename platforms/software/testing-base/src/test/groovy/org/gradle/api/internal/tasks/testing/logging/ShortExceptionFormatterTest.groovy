@@ -16,14 +16,14 @@
 
 package org.gradle.api.internal.tasks.testing.logging
 
-import org.gradle.api.tasks.testing.logging.TestLogging
 import org.gradle.internal.serialize.PlaceholderAssertionError
 import org.gradle.internal.serialize.PlaceholderException
+import org.gradle.util.TestUtil
 import spock.lang.Specification
 
 class ShortExceptionFormatterTest extends Specification {
     def testDescriptor = new SimpleTestDescriptor()
-    def testLogging = Mock(TestLogging)
+    def testLogging = TestUtil.objectFactory().newInstance(DefaultTestLogging).tap { showCauses = false }
     def formatter = new ShortExceptionFormatter(testLogging)
 
     def "shows all exceptions that have occurred for a test"() {
@@ -55,7 +55,7 @@ class ShortExceptionFormatterTest extends Specification {
         def cause = new IllegalArgumentException("ouch", causeCause).tap { stackTrace = createCauseTrace() }
         def exception = new Exception("argh", cause).tap { stackTrace = createStackTrace() }
 
-        testLogging.showCauses >> true
+        testLogging.showCauses = true
 
         expect:
         formatter.format(testDescriptor, [exception]) == """\

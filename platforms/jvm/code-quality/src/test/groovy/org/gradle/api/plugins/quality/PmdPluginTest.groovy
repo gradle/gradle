@@ -82,11 +82,11 @@ class PmdPluginTest extends AbstractProjectBuilderSpec {
     def "configures pmd extension"() {
         expect:
         PmdExtension extension = project.extensions.pmd
-        extension.ruleSets == ["category/java/errorprone.xml"]
+        extension.ruleSets.get() == ["category/java/errorprone.xml"]
         extension.ruleSetConfig == null
         extension.ruleSetFiles.empty
         extension.reportsDirectory.get().asFile == project.file("build/reports/pmd")
-        !extension.ignoreFailures
+        !extension.ignoreFailures.get()
         extension.maxFailures.get() == 0
         extension.rulesMinimumPriority.get() == 5
         extension.threads.get() == 1
@@ -112,8 +112,8 @@ class PmdPluginTest extends AbstractProjectBuilderSpec {
         verifyAll(task) {
             description == "Run PMD analysis for ${sourceSet.name} classes"
             source as List == sourceSet.allJava as List
-            pmdClasspath == project.configurations.pmd
-            ruleSets == ["category/java/errorprone.xml"]
+            pmdClasspath.from as List == [project.configurations.pmd]
+            ruleSets.get() == ["category/java/errorprone.xml"]
             ruleSetConfig == null
             ruleSetFiles.empty
             reports.xml.outputLocation.asFile.get() == project.file("build/reports/pmd/${sourceSet.name}.xml")
@@ -132,8 +132,8 @@ class PmdPluginTest extends AbstractProjectBuilderSpec {
         expect:
         task.description == null
         task.source.empty
-        task.pmdClasspath == project.configurations.pmd
-        task.ruleSets == ["category/java/errorprone.xml"]
+        task.pmdClasspath.from as List == [project.configurations.pmd]
+        task.ruleSets.get() == ["category/java/errorprone.xml"]
         task.ruleSetConfig == null
         task.ruleSetFiles.empty
         task.reports.xml.outputLocation.asFile.get() == project.file("build/reports/pmd/custom.xml")
@@ -191,8 +191,8 @@ class PmdPluginTest extends AbstractProjectBuilderSpec {
         verifyAll(task) {
             description == "Run PMD analysis for ${sourceSet.name} classes"
             source as List == sourceSet.allJava as List
-            pmdClasspath == project.configurations.pmd
-            ruleSets == ["java-braces", "java-unusedcode"]
+            pmdClasspath.from as List == [project.configurations.pmd]
+            ruleSets.get() == ["java-braces", "java-unusedcode"]
             ruleSetConfig.asString() == "ruleset contents"
             ruleSetFiles.singleFile == project.file("my-ruleset.xml")
             reports.xml.outputLocation.asFile.get() == project.file("pmd-reports/${sourceSet.name}.xml")
@@ -220,8 +220,8 @@ class PmdPluginTest extends AbstractProjectBuilderSpec {
         expect:
         task.description == null
         task.source.empty
-        task.pmdClasspath == project.configurations.pmd
-        task.ruleSets == ["java-braces", "java-unusedcode"]
+        task.pmdClasspath.from as List == [project.configurations.pmd]
+        task.ruleSets.get() == ["java-braces", "java-unusedcode"]
         task.ruleSetConfig.asString() == "ruleset contents"
         task.ruleSetFiles.singleFile == project.file("my-ruleset.xml")
         task.reports.xml.outputLocation.asFile.get() == project.file("pmd-reports/custom.xml")

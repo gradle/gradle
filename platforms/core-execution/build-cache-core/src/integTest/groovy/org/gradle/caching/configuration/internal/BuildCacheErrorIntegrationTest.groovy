@@ -21,7 +21,7 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 class BuildCacheErrorIntegrationTest extends AbstractIntegrationSpec {
     def setup() {
         settingsFile << """
-            class TestBuildCache extends AbstractBuildCache {}
+            abstract class TestBuildCache extends AbstractBuildCache {}
             class TestBuildCacheServiceFactory implements BuildCacheServiceFactory<TestBuildCache> {
                 TestBuildCacheService createBuildCacheService(TestBuildCache configuration, Describer describer) {
                     return new TestBuildCacheService(configuration)

@@ -87,9 +87,9 @@ public class IvyArtifactNotationParserFactoryTest extends AbstractProjectBuilder
         def ivyArtifact = parser.parseNotation(publishArtifact)
 
         then:
-        ivyArtifact.name == 'pub-name'
-        ivyArtifact.extension == publishArtifact.extension
-        ivyArtifact.type == publishArtifact.type
+        ivyArtifact.name.getOrNull() == 'pub-name'
+        ivyArtifact.extension.getOrNull() == publishArtifact.extension
+        ivyArtifact.type.getOrNull() == publishArtifact.type
         ivyArtifact.file == publishArtifact.file
         ivyArtifact.buildDependencies.getDependencies(task) == dependencies
     }
@@ -99,9 +99,9 @@ public class IvyArtifactNotationParserFactoryTest extends AbstractProjectBuilder
         IvyArtifact ivyArtifact = parser.parseNotation(source: publishArtifact)
 
         then:
-        ivyArtifact.name == 'pub-name'
-        ivyArtifact.extension == publishArtifact.extension
-        ivyArtifact.type == publishArtifact.type
+        ivyArtifact.name.getOrNull() == 'pub-name'
+        ivyArtifact.extension.getOrNull() == publishArtifact.extension
+        ivyArtifact.type.getOrNull() == publishArtifact.type
         ivyArtifact.file == publishArtifact.file
         ivyArtifact.buildDependencies.getDependencies(task) == dependencies
     }
@@ -117,9 +117,9 @@ public class IvyArtifactNotationParserFactoryTest extends AbstractProjectBuilder
         fileNotationParser.parseNotation('some-file') >> file
 
         and:
-        ivyArtifact.name == 'pub-name'
-        ivyArtifact.extension == "zip"
-        ivyArtifact.type == "zip"
+        ivyArtifact.name.getOrNull() == 'pub-name'
+        ivyArtifact.extension.getOrNull() == "zip"
+        ivyArtifact.type.getOrNull() == "zip"
         ivyArtifact.file == file
     }
 
@@ -130,9 +130,9 @@ public class IvyArtifactNotationParserFactoryTest extends AbstractProjectBuilder
 
         then:
         ivyArtifact.file == publishArtifact.file
-        ivyArtifact.name == "the-name"
-        ivyArtifact.extension == "the-ext"
-        ivyArtifact.type == "the-type"
+        ivyArtifact.name.getOrNull() == "the-name"
+        ivyArtifact.extension.getOrNull() == "the-ext"
+        ivyArtifact.type.getOrNull() == "the-type"
         ivyArtifact.buildDependencies.getDependencies(task) == dependencies
     }
 
@@ -147,9 +147,9 @@ public class IvyArtifactNotationParserFactoryTest extends AbstractProjectBuilder
         IvyArtifact ivyArtifact = parser.parseNotation(archive)
 
         then:
-        ivyArtifact.name == 'pub-name'
-        ivyArtifact.extension == "extension"
-        ivyArtifact.classifier == null
+        ivyArtifact.name.getOrNull() == 'pub-name'
+        ivyArtifact.extension.getOrNull() == "extension"
+        ivyArtifact.classifier.getOrNull() == null
         ivyArtifact.file == archive.archiveFile.get().asFile
         ivyArtifact.buildDependencies.getDependencies(null) == [archive] as Set
     }
@@ -165,10 +165,10 @@ public class IvyArtifactNotationParserFactoryTest extends AbstractProjectBuilder
         fileNotationParser.parseNotation('some-file') >> file
 
         and:
-        ivyArtifact.name == 'pub-name'
-        ivyArtifact.extension == extension
-        ivyArtifact.type == type
-        ivyArtifact.classifier == null
+        ivyArtifact.name.getOrNull() == 'pub-name'
+        ivyArtifact.extension.getOrNull() == extension
+        ivyArtifact.type.getOrNull() == type
+        ivyArtifact.classifier.getOrNull() == null
         ivyArtifact.file == file
 
         where:

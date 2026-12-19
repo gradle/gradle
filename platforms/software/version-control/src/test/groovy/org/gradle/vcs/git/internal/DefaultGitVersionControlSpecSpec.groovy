@@ -17,11 +17,12 @@
 package org.gradle.vcs.git.internal
 
 
+import org.gradle.util.TestUtil
 import org.gradle.vcs.git.GitVersionControlSpec
 import spock.lang.Specification
 
 class DefaultGitVersionControlSpecSpec extends Specification {
-    GitVersionControlSpec spec = new DefaultGitVersionControlSpec()
+    GitVersionControlSpec spec = TestUtil.objectFactory().newInstance(DefaultGitVersionControlSpec)
 
     def 'handles file urls'() {
         given:

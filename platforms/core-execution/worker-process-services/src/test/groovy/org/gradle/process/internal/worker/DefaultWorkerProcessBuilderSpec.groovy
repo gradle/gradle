@@ -27,6 +27,7 @@ import org.gradle.process.internal.JavaExecHandleBuilder
 import org.gradle.process.internal.JavaExecHandleFactory
 import org.gradle.process.internal.health.memory.MemoryManager
 import org.gradle.process.internal.worker.child.ApplicationClassesInSystemClassLoaderWorkerImplementationFactory
+import org.gradle.util.TestUtil
 import spock.lang.Specification
 
 import static org.junit.Assert.assertTrue
@@ -96,7 +97,7 @@ class DefaultWorkerProcessBuilderSpec extends Specification {
         def process = builder.build()
 
         then:
-        2 * javaExecHandleBuilder.getMaxHeapSize() >> "1024m"
+        2 * javaExecHandleBuilder.getMaxHeapSize() >> TestUtil.propertyFactory().property(String).value("1024m")
 
         when:
         process.start()

@@ -46,6 +46,7 @@ import org.gradle.api.internal.component.SoftwareComponentInternal
 import org.gradle.api.internal.project.ProjectIdentity
 import org.gradle.api.internal.provider.Providers
 import org.gradle.api.model.ObjectFactory
+import org.gradle.api.provider.Property
 import org.gradle.api.publish.internal.PublicationArtifactInternal
 import org.gradle.api.publish.internal.PublicationInternal
 import org.gradle.api.publish.internal.mapping.DefaultDependencyCoordinateResolverFactory
@@ -117,23 +118,24 @@ class DefaultMavenPublicationTest extends Specification {
         publication.pom.coordinates.version.get() == "version2"
 
         and:
-        publication.groupId == "group2"
-        publication.artifactId == "name2"
-        publication.version == "version2"
+        publication.groupId.get() == "group2"
+        publication.artifactId.get() == "name2"
+        publication.version.get() == "version2"
     }
 
     def "packaging is taken from first added artifact without extension"() {
         when:
         def mavenArtifact = Mock(MavenArtifact)
         notationParser.parseNotation("artifact") >> mavenArtifact
-        mavenArtifact.extension >> "ext"
+        mavenArtifact.extension >> prop("ext")
+        mavenArtifact.classifier >> prop(null)
 
         and:
         def publication = createPublication()
         publication.artifact "artifact"
 
         then:
-        publication.pom.packaging == "ext"
+        publication.pom.packaging.get() == "ext"
     }
 
     def "packaging determines main artifact"() {
@@ -142,12 +144,14 @@ class DefaultMavenPublicationTest extends Specification {
             shouldBePublished() >> true
         }
         notationParser.parseNotation("artifact") >> mavenArtifact
-        mavenArtifact.extension >> "ext"
+        mavenArtifact.extension >> prop("ext")
+        mavenArtifact.classifier >> prop(null)
         def attachedMavenArtifact = Mock(MavenTestArtifact) {
             shouldBePublished() >> true
         }
         notationParser.parseNotation("attached") >> attachedMavenArtifact
-        attachedMavenArtifact.extension >> "jar"
+        attachedMavenArtifact.extension >> prop("jar")
+        attachedMavenArtifact.classifier >> prop(null)
 
         and:
         def publication = createPublication()
@@ -156,8 +160,8 @@ class DefaultMavenPublicationTest extends Specification {
         publication.pom.packaging = "ext"
 
         then:
-        publication.asNormalisedPublication().mainArtifact.extension == "ext"
-        publication.pom.packaging == "ext"
+        publication.asNormalisedPublication().mainArtifact.extension.get() == "ext"
+        publication.pom.packaging.get() == "ext"
     }
 
     def 'if there is only one artifact it is the main artifact even if packaging is different'() {
@@ -166,7 +170,8 @@ class DefaultMavenPublicationTest extends Specification {
             shouldBePublished() >> true
         }
         notationParser.parseNotation("artifact") >> mavenArtifact
-        mavenArtifact.extension >> "ext"
+        mavenArtifact.extension >> prop("ext")
+        mavenArtifact.classifier >> prop(null)
 
         and:
         def publication = createPublication()
@@ -174,8 +179,8 @@ class DefaultMavenPublicationTest extends Specification {
         publication.pom.packaging = "otherext"
 
         then:
-        publication.asNormalisedPublication().mainArtifact.extension == "ext"
-        publication.pom.packaging == "otherext"
+        publication.asNormalisedPublication().mainArtifact.extension.get() == "ext"
+        publication.pom.packaging.get() == "otherext"
     }
 
     def "empty publishableFiles and artifacts when no component is added"() {
@@ -513,9 +518,9 @@ class DefaultMavenPublicationTest extends Specification {
         when:
         notationParser.parseNotation(notation) >> mavenArtifact
         mavenArtifact.file >> artifactFile
-        mavenArtifact.classifier >> null
+        mavenArtifact.classifier >> prop(null)
         1 * mavenArtifact.setExtension('changed')
-        _ * mavenArtifact.getExtension() >> 'changed'
+        _ * mavenArtifact.getExtension() >> prop('changed')
         0 * mavenArtifact._
 
         and:
@@ -667,6 +672,10 @@ class DefaultMavenPublicationTest extends Specification {
         pub.name >> name
         pub.coordinates >> new DefaultModuleVersionIdentifier(group, artifactId, version)
         return pub
+    }
+
+    static Property<String> prop(String value) {
+        return TestUtil.objectFactory().property(String).value(value)
     }
 
     def platformAttribute() {

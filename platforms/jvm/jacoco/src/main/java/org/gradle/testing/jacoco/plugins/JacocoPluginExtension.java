@@ -24,19 +24,21 @@ import org.gradle.api.Task;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.file.ProjectLayout;
-import org.gradle.api.file.RegularFile;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.TaskCollection;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instantiation.generator.ManagedObjectFactory;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.jacoco.JacocoAgentJar;
+import org.gradle.internal.state.ModelObject;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.JavaForkOptions;
 import org.jspecify.annotations.Nullable;
@@ -68,8 +70,6 @@ public abstract class JacocoPluginExtension {
     private final FileSystemOperations fs;
     private final JacocoAgentJar agent;
 
-    private String toolVersion;
-
     /**
      * Creates a Jacoco plugin extension.
      *
@@ -89,10 +89,8 @@ public abstract class JacocoPluginExtension {
      * Version of Jacoco JARs to use.
      * @since 1.6
      */
-    @ToBeReplacedByLazyProperty
-    public String getToolVersion() {
-        return toolVersion;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getToolVersion();
 
     /**
      * Sets the tool version.
@@ -100,7 +98,7 @@ public abstract class JacocoPluginExtension {
      * @since 1.6
      */
     public void setToolVersion(String toolVersion) {
-        this.toolVersion = toolVersion;
+        getToolVersion().set(toolVersion);
     }
 
     /**
@@ -123,19 +121,23 @@ public abstract class JacocoPluginExtension {
         final String taskName = task.getName();
         LOGGER.debug("Applying Jacoco to " + taskName);
         final JacocoTaskExtension extension = task.getExtensions().create(TASK_EXTENSION_NAME, JacocoTaskExtension.class, objects, agent, task);
-        extension.setDestinationFile(layout.getBuildDirectory().file("jacoco/" + taskName + ".exec").map(RegularFile::getAsFile));
+        if (task instanceof ModelObject) {
+            // The destination file is an output property: its consumers need to find the task that produces it
+            ManagedObjectFactory.attachOwner(extension, (ModelObject) task, TASK_EXTENSION_NAME);
+        }
+        extension.getDestinationFile().convention(layout.getBuildDirectory().file("jacoco/" + taskName + ".exec"));
 
         task.getJvmArgumentProviders().add(new JacocoAgent(extension));
         task.doFirst(new JacocoOutputCleanupTestTaskAction(
             fs,
-            providers.provider(() -> extension.isEnabled() && extension.getOutput() == JacocoTaskExtension.Output.FILE),
-            providers.provider(extension::getDestinationFile)
+            providers.provider(() -> extension.getEnabled().get() && extension.getOutput().get() == JacocoTaskExtension.Output.FILE),
+            providers.provider(() -> extension.getDestinationFile().getAsFile().getOrNull())
         ));
 
         // Do not cache the task if we are not writing execution data to a file
         Provider<Boolean> doNotCachePredicate = providers.provider(() ->
             // Do not cache Test task if Jacoco doesn't produce its output as files
-            extension.isEnabled() && extension.getOutput() != JacocoTaskExtension.Output.FILE
+            extension.getEnabled().get() && extension.getOutput().get() != JacocoTaskExtension.Output.FILE
         );
         task.getOutputs().doNotCacheIf(
             "JaCoCo configured to not produce its output as a file",
@@ -182,12 +184,12 @@ public abstract class JacocoPluginExtension {
         @Nested
         @SuppressWarnings("unused") // public API
         public JacocoTaskExtension getJacoco() {
-            return jacoco.isEnabled() ? jacoco : null;
+            return jacoco.getEnabled().get() ? jacoco : null;
         }
 
         @Override
         public Iterable<String> asArguments() {
-            return jacoco.isEnabled() ? ImmutableList.of(jacoco.getAsJvmArg()) : Collections.emptyList();
+            return jacoco.getEnabled().get() ? ImmutableList.of(jacoco.getAsJvmArg().get()) : Collections.emptyList();
         }
 
         @Internal

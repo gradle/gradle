@@ -16,6 +16,7 @@
 
 package org.gradle.api.publish.ivy.internal.publication;
 
+import com.google.common.base.Strings;
 import com.google.common.collect.Streams;
 import org.gradle.api.Action;
 import org.gradle.api.InvalidUserDataException;
@@ -324,8 +325,8 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
     }
 
     @Override
-    public String getOrganisation() {
-        return descriptor.getCoordinates().getOrganisation().get();
+    public Property<String> getOrganisation() {
+        return descriptor.getCoordinates().getOrganisation();
     }
 
     @Override
@@ -334,8 +335,8 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
     }
 
     @Override
-    public String getModule() {
-        return descriptor.getCoordinates().getModule().get();
+    public Property<String> getModule() {
+        return descriptor.getCoordinates().getModule();
     }
 
     @Override
@@ -344,8 +345,8 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
     }
 
     @Override
-    public String getRevision() {
-        return descriptor.getCoordinates().getRevision().get();
+    public Property<String> getRevision() {
+        return descriptor.getCoordinates().getRevision();
     }
 
     @Override
@@ -423,7 +424,7 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
         }
         if (!((IvyArtifactInternal) artifact).shouldBePublished()) {
             // Fail if it's the main artifact, otherwise simply disable publication
-            if (artifact.getClassifier() == null) {
+            if (Strings.isNullOrEmpty(artifact.getClassifier().getOrNull())) {
                 throw new IllegalStateException("Artifact " + artifact.getFile().getName() + " wasn't produced by this build.");
             }
             return false;
@@ -473,7 +474,7 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
 
     @Override
     public ModuleVersionIdentifier getCoordinates() {
-        return DefaultModuleVersionIdentifier.newId(getOrganisation(), getModule(), getRevision());
+        return DefaultModuleVersionIdentifier.newId(getOrganisation().get(), getModule().get(), getRevision().get());
     }
 
     @Nullable
@@ -487,7 +488,7 @@ public abstract class DefaultIvyPublication implements IvyPublicationInternal {
 
     @Override
     public ImmutableAttributes getAttributes() {
-        return attributesFactory.of(ProjectInternal.STATUS_ATTRIBUTE, getDescriptor().getStatus());
+        return attributesFactory.of(ProjectInternal.STATUS_ATTRIBUTE, getDescriptor().getStatus().getOrNull());
     }
 
     private String getPublishedUrl(PublishArtifact source) {

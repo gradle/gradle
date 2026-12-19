@@ -40,7 +40,7 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.authentication.Authentication;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.serialization.Cached;
 import org.gradle.internal.serialization.Transient;
 import org.gradle.internal.service.ServiceRegistry;
@@ -98,7 +98,7 @@ public abstract class PublishToIvyRepository extends DefaultTask {
      * @since 1.3
      */
     @Internal
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "we need a better way to handle this, see https://github.com/gradle/gradle/pull/30665#pullrequestreview-2329667058")
     public IvyPublication getPublication() {
         return publication.get();
     }
@@ -140,7 +140,7 @@ public abstract class PublishToIvyRepository extends DefaultTask {
      * @since 1.3
      */
     @Internal
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "we need a better way to handle this, see https://github.com/gradle/gradle/pull/30665#pullrequestreview-2329667058")
     public IvyArtifactRepository getRepository() {
         return repository.get();
     }
@@ -170,7 +170,7 @@ public abstract class PublishToIvyRepository extends DefaultTask {
         PublishSpec spec = this.spec.get();
         IvyNormalizedPublication publication = spec.publication;
         IvyArtifactRepository repository = spec.repository.get(getServices());
-        getDuplicatePublicationTracker().checkCanPublish(publication, repository.getUrl(), repository.getName());
+        getDuplicatePublicationTracker().checkCanPublish(publication, repository.getUrl().getOrNull(), repository.getName());
         doPublish(publication, repository);
     }
 
@@ -241,8 +241,8 @@ public abstract class PublishToIvyRepository extends DefaultTask {
             private Object writeReplace() {
                 return new DefaultRepositorySpec(
                     repository.getName(),
-                    repository.getUrl(),
-                    repository.isAllowInsecureProtocol(),
+                    repository.getUrl().getOrNull(),
+                    repository.getAllowInsecureProtocol().get(),
                     credentialsSpec(),
                     repository.getRepositoryLayout(),
                     repository.additionalArtifactPatterns(),

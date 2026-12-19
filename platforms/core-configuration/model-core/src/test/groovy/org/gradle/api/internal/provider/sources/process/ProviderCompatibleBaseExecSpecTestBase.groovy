@@ -43,7 +43,7 @@ abstract class ProviderCompatibleBaseExecSpecTestBase extends Specification {
         specUnderTest.setEnvironment(OTHERVAR: "otherval")
 
         then:
-        specUnderTest.getEnvironment() == [OTHERVAR: "otherval"]
+        specUnderTest.getEnvironment().get() == [OTHERVAR: "otherval"]
     }
 
     def "adding variables after setting environment is working"() {
@@ -55,7 +55,7 @@ abstract class ProviderCompatibleBaseExecSpecTestBase extends Specification {
         specUnderTest.environment("ADDEDVAR", "addedval")
 
         then:
-        specUnderTest.getEnvironment() == [OTHERVAR: "otherval", SOMEVAR: "someval", ADDEDVAR: "addedval"]
+        specUnderTest.getEnvironment().get() == [OTHERVAR: "otherval", SOMEVAR: "someval", ADDEDVAR: "addedval"]
     }
 
     def "spec without environment doesn't set environment properties on parameters"() {

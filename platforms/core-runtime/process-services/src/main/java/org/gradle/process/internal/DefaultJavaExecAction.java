@@ -17,11 +17,19 @@
 package org.gradle.process.internal;
 
 import org.gradle.api.Action;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.file.FileCollectionFactory;
+import org.gradle.api.internal.provider.DefaultListProperty;
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.DefaultProvider;
+import org.gradle.api.internal.provider.PropertyHost;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.process.BaseExecSpec;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.ExecResult;
@@ -34,6 +42,8 @@ import org.jspecify.annotations.Nullable;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -45,20 +55,52 @@ import java.util.Map;
 public class DefaultJavaExecAction implements JavaExecAction {
 
     private final JavaExecHandleBuilder javaExecHandleBuilder;
-    private boolean ignoreExitValue;
+    private final Property<Boolean> ignoreExitValue = new DefaultProperty<>(PropertyHost.NO_OP, Boolean.class).convention(false);
+    private final Property<InputStream> standardInput = new DefaultProperty<>(PropertyHost.NO_OP, InputStream.class);
+    private final Property<OutputStream> standardOutput = new DefaultProperty<>(PropertyHost.NO_OP, OutputStream.class);
+    private final Property<OutputStream> errorOutput = new DefaultProperty<>(PropertyHost.NO_OP, OutputStream.class);
+    private final ListProperty<String> args = new DefaultListProperty<>(PropertyHost.NO_OP, String.class).convention(Collections.emptyList());
+    private final ListProperty<CommandLineArgumentProvider> argumentProviders = new DefaultListProperty<>(PropertyHost.NO_OP, CommandLineArgumentProvider.class).convention(Collections.emptyList());
+    private final ConfigurableFileCollection classpath;
 
-    public DefaultJavaExecAction(JavaExecHandleBuilder javaExecHandleBuilder) {
+    public DefaultJavaExecAction(JavaExecHandleBuilder javaExecHandleBuilder, FileCollectionFactory fileCollectionFactory) {
         this.javaExecHandleBuilder = javaExecHandleBuilder;
+        this.classpath = fileCollectionFactory.configurableFiles("classpath");
+        // The defaults live on the handle builder
+        standardInput.convention(javaExecHandleBuilder.getStandardInput());
+        standardOutput.convention(javaExecHandleBuilder.getStandardOutput());
+        errorOutput.convention(javaExecHandleBuilder.getErrorOutput());
     }
 
     @Override
     public ExecResult execute() {
+        applyStreams();
+        javaExecHandleBuilder.setArgs(ExecArguments.allArguments(args, argumentProviders));
+        javaExecHandleBuilder.setClasspath(classpath);
         ExecHandle execHandle = javaExecHandleBuilder.build();
         ExecResult execResult = execHandle.start().waitForFinish();
-        if (!ignoreExitValue) {
+        if (!ignoreExitValue.get()) {
             execResult.assertNormalExitValue();
         }
         return execResult;
+    }
+
+    /**
+     * Passes only the streams that were set: setting the default standard input on the builder changes how it is handled.
+     */
+    private void applyStreams() {
+        InputStream standardInput = this.standardInput.get();
+        if (standardInput != javaExecHandleBuilder.getStandardInput()) {
+            javaExecHandleBuilder.setStandardInput(standardInput);
+        }
+        OutputStream standardOutput = this.standardOutput.get();
+        if (standardOutput != javaExecHandleBuilder.getStandardOutput()) {
+            javaExecHandleBuilder.setStandardOutput(standardOutput);
+        }
+        OutputStream errorOutput = this.errorOutput.get();
+        if (errorOutput != javaExecHandleBuilder.getErrorOutput()) {
+            javaExecHandleBuilder.setErrorOutput(errorOutput);
+        }
     }
 
     @Override
@@ -77,53 +119,53 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public List<String> getArgs() {
-        return javaExecHandleBuilder.getArgs();
+    public ListProperty<String> getArgs() {
+        return args;
     }
 
     @Override
     public JavaExecSpec args(Object... args) {
-        javaExecHandleBuilder.args(args);
+        ExecArguments.add(this.args, args);
         return this;
     }
 
     @Override
     public JavaExecSpec args(Iterable<?> args) {
-        javaExecHandleBuilder.args(args);
+        ExecArguments.add(this.args, args);
         return this;
     }
 
     @Override
     public JavaExecSpec setArgs(List<String> args) {
-        javaExecHandleBuilder.setArgs(args);
+        ExecArguments.set(this.args, args);
         return this;
     }
 
     @Override
     public JavaExecSpec setArgs(Iterable<?> args) {
-        javaExecHandleBuilder.setArgs(args);
+        ExecArguments.set(this.args, args);
         return this;
     }
 
     @Override
-    public List<CommandLineArgumentProvider> getArgumentProviders() {
-        return javaExecHandleBuilder.getArgumentProviders();
+    public ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
+        return argumentProviders;
     }
 
     @Override
     public JavaExecSpec classpath(Object... paths) {
-        javaExecHandleBuilder.classpath(paths);
+        classpath.from(paths);
         return this;
     }
 
     @Override
-    public FileCollection getClasspath() {
-        return javaExecHandleBuilder.getClasspath();
+    public ConfigurableFileCollection getClasspath() {
+        return classpath;
     }
 
     @Override
     public JavaExecSpec setClasspath(FileCollection classpath) {
-        javaExecHandleBuilder.setClasspath(classpath);
+        this.classpath.setFrom(classpath);
         return this;
     }
 
@@ -134,55 +176,61 @@ public class DefaultJavaExecAction implements JavaExecAction {
 
     @Override
     public BaseExecSpec setIgnoreExitValue(boolean ignoreExitValue) {
-        this.ignoreExitValue = ignoreExitValue;
+        this.ignoreExitValue.set(ignoreExitValue);
         return this;
     }
 
     @Override
-    public boolean isIgnoreExitValue() {
+    public Property<Boolean> getIgnoreExitValue() {
         return ignoreExitValue;
     }
 
     @Override
     public BaseExecSpec setStandardInput(InputStream inputStream) {
-        javaExecHandleBuilder.setStandardInput(inputStream);
+        standardInput.set(DefaultExecSpec.checkStandardInput(inputStream));
         return this;
     }
 
     @Override
-    public InputStream getStandardInput() {
-        return javaExecHandleBuilder.getStandardInput();
+    public Property<InputStream> getStandardInput() {
+        return standardInput;
     }
 
     @Override
     public BaseExecSpec setStandardOutput(OutputStream outputStream) {
-        javaExecHandleBuilder.setStandardOutput(outputStream);
+        standardOutput.set(DefaultExecSpec.checkOutputStream(outputStream));
         return this;
     }
 
     @Override
-    public OutputStream getStandardOutput() {
-        return javaExecHandleBuilder.getStandardOutput();
+    public Property<OutputStream> getStandardOutput() {
+        return standardOutput;
     }
 
     @Override
     public BaseExecSpec setErrorOutput(OutputStream outputStream) {
-        javaExecHandleBuilder.setErrorOutput(outputStream);
+        errorOutput.set(DefaultExecSpec.checkOutputStream(outputStream));
         return this;
     }
 
     @Override
-    public OutputStream getErrorOutput() {
-        return javaExecHandleBuilder.getErrorOutput();
+    public Property<OutputStream> getErrorOutput() {
+        return errorOutput;
     }
 
     @Override
-    public List<String> getCommandLine() {
-        return javaExecHandleBuilder.getCommandLine();
+    public Provider<List<String>> getCommandLine() {
+        return new DefaultProvider<>(() -> {
+            List<String> commandLine = new ArrayList<>();
+            commandLine.add(javaExecHandleBuilder.getExecutable());
+            commandLine.addAll(javaExecHandleBuilder.getAllJvmArgs(classpath));
+            commandLine.addAll(ExecArguments.allArguments(args, argumentProviders));
+            return commandLine;
+        });
     }
 
     @Override
-    public Map<String, @Nullable Object> getSystemProperties() {
+    public MapProperty<String, Object> getSystemProperties() {
         return javaExecHandleBuilder.getSystemProperties();
     }
 
@@ -203,9 +251,8 @@ public class DefaultJavaExecAction implements JavaExecAction {
         return this;
     }
 
-    @Nullable
     @Override
-    public String getDefaultCharacterEncoding() {
+    public Property<String> getDefaultCharacterEncoding() {
         return javaExecHandleBuilder.getDefaultCharacterEncoding();
     }
 
@@ -214,9 +261,8 @@ public class DefaultJavaExecAction implements JavaExecAction {
         javaExecHandleBuilder.setDefaultCharacterEncoding(defaultCharacterEncoding);
     }
 
-    @Nullable
     @Override
-    public String getMinHeapSize() {
+    public Property<String> getMinHeapSize() {
         return javaExecHandleBuilder.getMinHeapSize();
     }
 
@@ -225,9 +271,8 @@ public class DefaultJavaExecAction implements JavaExecAction {
         javaExecHandleBuilder.setMinHeapSize(heapSize);
     }
 
-    @Nullable
     @Override
-    public String getMaxHeapSize() {
+    public Property<String> getMaxHeapSize() {
         return javaExecHandleBuilder.getMaxHeapSize();
     }
 
@@ -237,7 +282,7 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public List<String> getJvmArgs() {
+    public ListProperty<String> getJvmArgs() {
         return javaExecHandleBuilder.getJvmArgs();
     }
 
@@ -264,12 +309,12 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public List<CommandLineArgumentProvider> getJvmArgumentProviders() {
+    public ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders() {
         return javaExecHandleBuilder.getJvmArgumentProviders();
     }
 
     @Override
-    public FileCollection getBootstrapClasspath() {
+    public ConfigurableFileCollection getBootstrapClasspath() {
         return javaExecHandleBuilder.getBootstrapClasspath();
     }
 
@@ -285,7 +330,7 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public boolean getEnableAssertions() {
+    public Property<Boolean> getEnableAssertions() {
         return javaExecHandleBuilder.getEnableAssertions();
     }
 
@@ -295,7 +340,7 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public boolean getDebug() {
+    public Property<Boolean> getDebug() {
         return javaExecHandleBuilder.getDebug();
     }
 
@@ -315,8 +360,8 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public List<String> getAllJvmArgs() {
-        return javaExecHandleBuilder.getAllJvmArgs();
+    public Provider<List<String>> getAllJvmArgs() {
+        return new DefaultProvider<>(javaExecHandleBuilder::getAllJvmArgs);
     }
 
     @Override
@@ -332,8 +377,8 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public String getExecutable() {
-        return javaExecHandleBuilder.getExecutable();
+    public Property<String> getExecutable() {
+        return javaExecHandleBuilder.getExecutableProperty();
     }
 
     @Override
@@ -379,7 +424,7 @@ public class DefaultJavaExecAction implements JavaExecAction {
     }
 
     @Override
-    public Map<String, Object> getEnvironment() {
+    public MapProperty<String, Object> getEnvironment() {
         return javaExecHandleBuilder.getEnvironment();
     }
 

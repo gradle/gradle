@@ -398,7 +398,7 @@ class JavaExecIntegrationTest extends AbstractIntegrationSpec {
             def file = providers.gradleProperty('allJvmArgsFile').map {
                 layout.projectDirectory.file(it)
             }
-            file.get().getAsFile().text = tasks.run.allJvmArgs.join(",")
+            file.get().getAsFile().text = tasks.run.allJvmArgs.get().join(",")
         """
 
         when:
@@ -420,7 +420,7 @@ class JavaExecIntegrationTest extends AbstractIntegrationSpec {
             def file = providers.gradleProperty('allJvmArgsFile').map {
                 layout.projectDirectory.file(it)
             }
-            file.get().getAsFile().text = tasks.run.allJvmArgs.join(",")
+            file.get().getAsFile().text = tasks.run.allJvmArgs.get().join(",")
         """
 
         when:

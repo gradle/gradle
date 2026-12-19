@@ -22,6 +22,7 @@ import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.OutputFile;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.jacoco.AntJacocoCheck;
+import org.gradle.internal.jacoco.SerializableJacocoViolationRule;
 import org.gradle.internal.jacoco.rules.JacocoViolationRulesContainerImpl;
 import org.gradle.internal.reflect.Instantiator;
 import org.gradle.testing.jacoco.tasks.rules.JacocoViolationRulesContainer;
@@ -31,6 +32,7 @@ import org.gradle.workers.WorkerExecutor;
 import javax.inject.Inject;
 import java.io.File;
 import java.io.IOException;
+import java.util.stream.Collectors;
 
 /**
  * Task for verifying code coverage metrics. Fails the task if violations are detected based on specified rules.
@@ -106,8 +108,10 @@ public abstract class JacocoCoverageVerification extends JacocoReportBase {
             parameters.getAllClassesDirs().convention(getAllClassDirs());
             parameters.getExecutionData().convention(getExecutionData());
 
-            parameters.getFailOnViolation().convention(getViolationRules().isFailOnViolation());
-            parameters.getRules().convention(getViolationRules().getRules());
+            parameters.getFailOnViolation().convention(getViolationRules().getFailOnViolation());
+            parameters.getRules().convention(getViolationRules().getRules().stream()
+                .map(SerializableJacocoViolationRule::of)
+                .collect(Collectors.toList()));
 
             parameters.getDummyOutputFile().fileValue(getDummyOutputFile());
         });

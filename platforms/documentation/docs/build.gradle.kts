@@ -157,36 +157,37 @@ tasks.named<Test>("docsTest") {
     }
 
     // 'integTest.samplesdir' and the Gradle installation are passed by installationEnvProvider above
-    systemProperties.clear()
+    setSystemProperties(emptyMap<String, Any>())
 
+    val testJavaVersion = JavaVersion.toVersion(javaLauncher.get().metadata.languageVersion.asInt())
     filter {
-        if (!javaVersion.isJava11Compatible) {
+        if (!testJavaVersion.isJava11Compatible) {
             // This test sets source and target compatibility to 11
             excludeTestsMatching("org.gradle.docs.samples.*.snippet-reference-dsl-apis-accessors_*")
         }
 
-        if (javaVersion.isCompatibleWith(JavaVersion.VERSION_12)) {
+        if (testJavaVersion.isCompatibleWith(JavaVersion.VERSION_12)) {
             excludeTestsMatching("org.gradle.docs.samples.*.snippet-reference-other-topics-gradle-version_*_testKitFunctionalTestSpockGradleDistribution")
         }
 
-        if (!javaVersion.isCompatibleWith(JavaVersion.VERSION_17)) {
+        if (!testJavaVersion.isCompatibleWith(JavaVersion.VERSION_17)) {
             // AGP AND KMP are tested on Java 17 only
             excludeTestsMatching("org.gradle.docs.samples.*.snippet-reference-dependency-management-declaring-dependencies-declaring-configurations-*")
         }
 
-        if (javaVersion.isCompatibleWith(JavaVersion.VERSION_25)) {
+        if (testJavaVersion.isCompatibleWith(JavaVersion.VERSION_25)) {
             // Kotlin does not yet support 25 JDK target
             excludeTestsMatching("org.gradle.docs.samples.*.snippet-best-practices-kotlin-std-lib*")
             excludeTestsMatching("org.gradle.docs.samples.*.snippet-best-practices-use-convention-plugins-do_kotlin*")
         }
 
-        if (javaVersion.isCompatibleWith(JavaVersion.VERSION_26)) {
+        if (testJavaVersion.isCompatibleWith(JavaVersion.VERSION_26)) {
             // There is a bug in either AGP or the JDK which causes JdkImageTransform to fail with Java 26
             // https://issuetracker.google.com/issues/486844145
             excludeTestsMatching("org.gradle.docs.samples.*.snippet-reference-dependency-management-declaring-dependencies-declaring-configurations-kmp*")
         }
 
-        if (javaVersion.isCompatibleWith(JavaVersion.VERSION_27)) {
+        if (testJavaVersion.isCompatibleWith(JavaVersion.VERSION_27)) {
             // PMD doesn't support Java 27
             excludeTestsMatching("org.gradle.docs.samples.*.snippet-reference-core-plugins-code-quality*")
         }

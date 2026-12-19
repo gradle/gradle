@@ -16,60 +16,63 @@
 
 package org.gradle.internal.jacoco.rules;
 
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.PropertyHost;
+import org.gradle.api.provider.Property;
 import org.gradle.testing.jacoco.tasks.rules.JacocoLimit;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 public class JacocoLimitImpl implements JacocoLimit {
 
-    private String counter = "INSTRUCTION";
-    private String value = "COVEREDRATIO";
-    private BigDecimal minimum;
-    private BigDecimal maximum;
+    private final Property<String> counter = new DefaultProperty<>(PropertyHost.NO_OP, String.class).convention("INSTRUCTION");
+    private final Property<String> value = new DefaultProperty<>(PropertyHost.NO_OP, String.class).convention("COVEREDRATIO");
+    private final Property<BigDecimal> minimum = new DefaultProperty<>(PropertyHost.NO_OP, BigDecimal.class);
+    private final Property<BigDecimal> maximum = new DefaultProperty<>(PropertyHost.NO_OP, BigDecimal.class);
 
     @Override
-    public String getCounter() {
+    public Property<String> getCounter() {
         return counter;
     }
 
     @Override
     public void setCounter(String counter) {
-        this.counter = counter;
+        this.counter.set(counter);
     }
 
     @Override
-    public String getValue() {
+    public Property<String> getValue() {
         return value;
     }
 
     @Override
     public void setValue(String value) {
-        this.value = value;
+        this.value.set(value);
     }
 
     @Override
-    public BigDecimal getMinimum() {
+    public Property<BigDecimal> getMinimum() {
         return minimum;
     }
 
     @Override
     public void setMinimum(BigDecimal minimum) {
-        this.minimum = minimum;
+        this.minimum.set(minimum);
     }
 
     @Override
-    public BigDecimal getMaximum() {
+    public Property<BigDecimal> getMaximum() {
         return maximum;
     }
 
     @Override
     public void setMaximum(BigDecimal maximum) {
-        this.maximum = maximum;
+        this.maximum.set(maximum);
     }
 
     @Override
-    @SuppressWarnings("ReferenceEquality") //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
     public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
@@ -79,25 +82,14 @@ public class JacocoLimitImpl implements JacocoLimit {
         }
 
         JacocoLimitImpl that = (JacocoLimitImpl) o;
-
-        if (counter != that.counter) {
-            return false;
-        }
-        if (value != that.value) {
-            return false;
-        }
-        if (minimum != null ? !minimum.equals(that.minimum) : that.minimum != null) {
-            return false;
-        }
-        return maximum != null ? maximum.equals(that.maximum) : that.maximum == null;
+        return Objects.equals(counter.getOrNull(), that.counter.getOrNull())
+            && Objects.equals(value.getOrNull(), that.value.getOrNull())
+            && Objects.equals(minimum.getOrNull(), that.minimum.getOrNull())
+            && Objects.equals(maximum.getOrNull(), that.maximum.getOrNull());
     }
 
     @Override
     public int hashCode() {
-        int result = counter != null ? counter.hashCode() : 0;
-        result = 31 * result + (value != null ? value.hashCode() : 0);
-        result = 31 * result + (minimum != null ? minimum.hashCode() : 0);
-        result = 31 * result + (maximum != null ? maximum.hashCode() : 0);
-        return result;
+        return Objects.hash(counter.getOrNull(), value.getOrNull(), minimum.getOrNull(), maximum.getOrNull());
     }
 }

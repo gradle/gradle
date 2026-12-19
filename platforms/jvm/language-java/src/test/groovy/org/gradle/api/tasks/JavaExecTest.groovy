@@ -30,7 +30,7 @@ class JavaExecTest extends AbstractProjectBuilderSpec {
 
         then:
         task.jvmArgs != null
-        task.jvmArgs.isEmpty()
+        task.jvmArgs.get().isEmpty()
     }
 
     def 'fails if custom executable does not exist'() {

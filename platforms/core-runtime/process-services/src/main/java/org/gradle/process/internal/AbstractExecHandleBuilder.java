@@ -15,6 +15,8 @@
  */
 package org.gradle.process.internal;
 
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.process.BaseExecSpec;
 import org.gradle.process.internal.streams.StreamsHandler;
 
@@ -35,7 +37,7 @@ public abstract class AbstractExecHandleBuilder implements BaseExecSpec {
     }
 
     @Override
-    public List<String> getCommandLine() {
+    public Provider<List<String>> getCommandLine() {
         return delegate.getCommandLine();
     }
 
@@ -46,7 +48,7 @@ public abstract class AbstractExecHandleBuilder implements BaseExecSpec {
     }
 
     @Override
-    public InputStream getStandardInput() {
+    public Property<InputStream> getStandardInput() {
         return delegate.getStandardInput();
     }
 
@@ -57,7 +59,7 @@ public abstract class AbstractExecHandleBuilder implements BaseExecSpec {
     }
 
     @Override
-    public OutputStream getStandardOutput() {
+    public Property<OutputStream> getStandardOutput() {
         return delegate.getStandardOutput();
     }
 
@@ -68,13 +70,13 @@ public abstract class AbstractExecHandleBuilder implements BaseExecSpec {
     }
 
     @Override
-    public OutputStream getErrorOutput() {
+    public Property<OutputStream> getErrorOutput() {
         return delegate.getErrorOutput();
     }
 
     @Override
-    public boolean isIgnoreExitValue() {
-        return delegate.isIgnoreExitValue();
+    public Property<Boolean> getIgnoreExitValue() {
+        return delegate.getIgnoreExitValue();
     }
 
     @Override

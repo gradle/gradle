@@ -30,6 +30,7 @@ public abstract class AbstractResolutionAwareArtifactRepository<T extends Reposi
 
     @Override
     final public T getDescriptor() {
+        invalidateDescriptorIfInputsChanged();
         if (descriptor == null) {
             descriptor = createDescriptor();
         }
@@ -38,6 +39,13 @@ public abstract class AbstractResolutionAwareArtifactRepository<T extends Reposi
 
     protected void invalidateDescriptor() {
         descriptor = null;
+    }
+
+    /**
+     * Invalidates the descriptor when an input held in a lazy property has changed,
+     * since the property can be changed without a setter that invalidates the descriptor.
+     */
+    protected void invalidateDescriptorIfInputsChanged() {
     }
 
     protected abstract T createDescriptor();

@@ -24,6 +24,7 @@ import org.gradle.api.internal.provider.MapCollectors.EntriesFromMap;
 import org.gradle.api.internal.provider.MapCollectors.EntriesFromMapProvider;
 import org.gradle.api.internal.provider.MapCollectors.EntryWithValueFromProvider;
 import org.gradle.api.internal.provider.MapCollectors.SingleEntry;
+import org.gradle.api.internal.provider.views.PropertyView;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.Cast;
@@ -147,6 +148,13 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
     @Override
     @SuppressWarnings("unchecked")
     public void setFromAnyValue(@Nullable Object object) {
+        if (object instanceof CollectionPropertyCompoundAssignmentResult<?>) {
+            CollectionPropertyCompoundAssignmentResult<?> compoundAssignmentResult = (CollectionPropertyCompoundAssignmentResult<?>) object;
+            if (compoundAssignmentResult.isOwnedBy(this)) {
+                compoundAssignmentResult.assignToOwner();
+                return;
+            }
+        }
         if (object == null || object instanceof Map<?, ?>) {
             set((Map) object);
         } else if (object instanceof Provider<?>) {
@@ -162,6 +170,9 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
     public void set(@Nullable Map<? extends K, ? extends V> entries) {
         if (entries == null) {
             unsetValueAndDefault();
+        } else if (entries instanceof PropertyView && ((PropertyView) entries).isViewOf(this)) {
+            // See AbstractCollectionProperty.set(Iterable)
+            setToConventionIfUnset();
         } else {
             setSupplier(newCollectingSupplierOf(new EntriesFromMap<>(entries)));
         }
@@ -702,5 +713,12 @@ public class DefaultMapProperty<K, V> extends AbstractProperty<Map<K, V>, MapSup
         public String toString() {
             return entries.toString();
         }
+    }
+
+    /**
+     * Returns a stand-in that defines {@code +} operations for Groovy's {@code +=} expression.
+     */
+    public MapPropertyCompoundAssignmentStandIn<K, V> forCompoundAssignment() {
+        return new MapPropertyCompoundAssignmentStandIn<>(this);
     }
 }

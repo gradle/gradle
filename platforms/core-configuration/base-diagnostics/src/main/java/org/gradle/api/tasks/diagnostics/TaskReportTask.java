@@ -25,8 +25,10 @@ import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.project.ProjectTaskLister;
 import org.gradle.api.internal.project.taskfactory.TaskIdentity;
+import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Console;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.diagnostics.internal.AggregateMultiProjectTaskReportModel;
 import org.gradle.api.tasks.diagnostics.internal.DefaultGroupTaskReportModel;
@@ -39,13 +41,16 @@ import org.gradle.api.tasks.diagnostics.internal.TaskReportModel;
 import org.gradle.api.tasks.diagnostics.internal.TaskReportRenderer;
 import org.gradle.api.tasks.options.Option;
 import org.gradle.internal.Try;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty.BinaryCompatibility;
 import org.gradle.internal.serialization.Cached;
 import org.gradle.util.Path;
 import org.gradle.work.DisableCachingByDefault;
 
 import javax.inject.Inject;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.TreeSet;
@@ -67,14 +72,21 @@ import static java.util.Collections.emptyList;
 @DisableCachingByDefault(because = "Not worth caching")
 public abstract class TaskReportTask extends ConventionReportTask {
 
-    private boolean detail;
-    private String group;
-    private List<String> groups;
     private final Cached<ComputedTaskReportModel> model = Cached.of(this::computeTaskReportModel);
     private transient TaskReportRenderer renderer;
 
+    /**
+     * Creates a new {@code TaskReportTask}.
+     *
+     * @since 0.7
+     */
+    public TaskReportTask() {
+        getDetail().convention(false);
+        getDisplayGroups().convention(Collections.emptyList());
+    }
+
     @Override
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Internal renderer object")
     public ReportRenderer getRenderer() {
         if (renderer == null) {
             renderer = new TaskReportRenderer(getClientMetaData());
@@ -99,7 +111,7 @@ public abstract class TaskReportTask extends ConventionReportTask {
      */
     @Option(option = "all", description = "Show additional tasks and detail.")
     public void setShowDetail(boolean detail) {
-        this.detail = detail;
+        getDetail().set(detail);
     }
 
     // TODO config-cache - should invalidate the cache or the filtering and merging should be moved to task execution time
@@ -109,9 +121,18 @@ public abstract class TaskReportTask extends ConventionReportTask {
      * @since 0.9
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    public boolean isDetail() {
-        return detail;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getDetail();
+
+    /**
+     * Same as {@link #getDetail()}. Kept so that Kotlin {@code isDetail = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsDetail() {
+        return getDetail();
     }
 
     /**
@@ -121,7 +142,7 @@ public abstract class TaskReportTask extends ConventionReportTask {
      */
     @Option(option = "group", description = "Show tasks for a specific group.")
     public void setDisplayGroup(String group) {
-        this.group = group;
+        getDisplayGroup().set(group);
     }
 
     /**
@@ -132,10 +153,8 @@ public abstract class TaskReportTask extends ConventionReportTask {
      * @since 5.1
      */
     @Console
-    @ToBeReplacedByLazyProperty
-    public String getDisplayGroup() {
-        return group;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getDisplayGroup();
 
     /**
      * Add a specific task group to be displayed.
@@ -146,10 +165,7 @@ public abstract class TaskReportTask extends ConventionReportTask {
     @Incubating
     @Option(option = "groups", description = "Show tasks for specific groups (can be used multiple times to specify multiple groups).")
     public void setDisplayGroups(List<String> groups) {
-        if (this.groups == null) {
-            this.groups = new ArrayList<>();
-        }
-        this.groups.addAll(groups);
+        getDisplayGroups().addAll(groups);
     }
 
     /**
@@ -161,10 +177,9 @@ public abstract class TaskReportTask extends ConventionReportTask {
      */
     @Incubating
     @Console
-    @ToBeReplacedByLazyProperty
-    public List<String> getDisplayGroups() {
-        return groups == null ? new ArrayList<>() : groups;
-    }
+    // Marked as ACCESSORS_KEPT since incubating methods are not reported as removed
+    @ReplacesEagerProperty(binaryCompatibility = BinaryCompatibility.ACCESSORS_KEPT)
+    public abstract ListProperty<String> getDisplayGroups();
 
     /**
      * Whether to show the task types next to their names in the output.
@@ -244,13 +259,13 @@ public abstract class TaskReportTask extends ConventionReportTask {
         return new ProjectReportModel(
             ProjectDetails.of(project),
             project.getDefaultTasks(),
-            taskReportModelFor(project, isDetail()),
-            (Strings.isNullOrEmpty(group) && (groups == null || groups.isEmpty())) ? ruleDetailsFor(project) : emptyList()
+            taskReportModelFor(project, getDetail().get()),
+            (Strings.isNullOrEmpty(getDisplayGroup().getOrNull()) && getDisplayGroups().get().isEmpty()) ? ruleDetailsFor(project) : emptyList()
         );
     }
 
     private void render(ProjectReportModel reportModel) {
-        renderer.showDetail(isDetail());
+        renderer.showDetail(getDetail().get());
         renderer.showTypes(getShowTypes().get());
         renderer.showProvenance(getShowProvenance().get());
         renderer.addDefaultTasks(reportModel.defaultTasks);
@@ -274,7 +289,7 @@ public abstract class TaskReportTask extends ConventionReportTask {
     }
 
     private DefaultGroupTaskReportModel taskReportModelFor(Project project, boolean detail) {
-        final AggregateMultiProjectTaskReportModel aggregateModel = new AggregateMultiProjectTaskReportModel(!detail, detail, getDisplayGroup(), getDisplayGroups());
+        final AggregateMultiProjectTaskReportModel aggregateModel = new AggregateMultiProjectTaskReportModel(!detail, detail, getDisplayGroup().getOrNull(), getDisplayGroups().get());
 
         ProjectIdentity relativeProjectIdentity = ((ProjectInternal) project).getProjectIdentity();
 

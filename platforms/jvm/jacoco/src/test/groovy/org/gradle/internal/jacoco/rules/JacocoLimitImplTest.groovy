@@ -24,9 +24,9 @@ class JacocoLimitImplTest extends Specification {
 
     def "provides expected default field values"() {
         expect:
-        limit.counter == 'INSTRUCTION'
-        limit.value == 'COVEREDRATIO'
-        !limit.minimum
-        !limit.maximum
+        limit.counter.get() == 'INSTRUCTION'
+        limit.value.get() == 'COVEREDRATIO'
+        !limit.minimum.present
+        !limit.maximum.present
     }
 }

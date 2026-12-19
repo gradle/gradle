@@ -28,7 +28,8 @@ val extraRepositories = listOfNotNull(
     if (embeddedKotlinVersion.matches(Regex(".+-\\d+"))) ExtraRepository("Kotlin dev repository", URI("https://packages.jetbrains.team/maven/p/kt/dev"), "org\\.jetbrains\\.kotlin(\\..+)?") else null,
 )
 
-fun normalizeUrl(url: Any) = url.toString().replace("https://", "http://").trimEnd('/') + "/"
+// A repository URL is a Property<URI> on the Gradle under development and a URI on the Gradle of the wrapper.
+fun normalizeUrl(url: Any?) = (if (url is Provider<*>) url.orNull else url).toString().replace("https://", "http://").trimEnd('/') + "/"
 
 fun RepositoryHandler.addExtraRepositories() {
     extraRepositories.forEach { repository ->

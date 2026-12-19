@@ -61,6 +61,6 @@ public class DependencyResolverIvyPublisher implements IvyPublisher {
     }
 
     private IvyArtifactName createIvyArtifact(IvyArtifact artifact) {
-        return new DefaultIvyArtifactName(artifact.getName(), artifact.getType(), artifact.getExtension(), artifact.getClassifier());
+        return new DefaultIvyArtifactName(artifact.getName().get(), artifact.getType().get(), artifact.getExtension().getOrNull(), artifact.getClassifier().getOrNull());
     }
 }

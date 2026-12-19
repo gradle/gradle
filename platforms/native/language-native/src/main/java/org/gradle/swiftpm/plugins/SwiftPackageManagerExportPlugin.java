@@ -274,7 +274,7 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
                 if (externalDependency.getVersion() != null) {
                     throw new InvalidUserDataException(String.format("Cannot map a dependency on %s:%s that defines both a branch (%s) and a version constraint (%s).", externalDependency.getGroup(), externalDependency.getName(), externalDependency.getVersionConstraint().getBranch(), externalDependency.getVersion()));
                 }
-                return new BranchDependency(gitSpec.getUrl(), externalDependency.getVersionConstraint().getBranch());
+                return new BranchDependency(gitSpec.getUrl().get(), externalDependency.getVersionConstraint().getBranch());
             }
 
             String versionSelectorString = externalDependency.getVersion();
@@ -282,14 +282,14 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
             if (versionSelector instanceof LatestVersionSelector) {
                 LatestVersionSelector latestVersionSelector = (LatestVersionSelector) versionSelector;
                 if (latestVersionSelector.getSelectorStatus().equals("integration")) {
-                    return new BranchDependency(gitSpec.getUrl(), "master");
+                    return new BranchDependency(gitSpec.getUrl().get(), "master");
                 }
             } else if (versionSelector instanceof ExactVersionSelector) {
-                return new VersionDependency(gitSpec.getUrl(), versionSelector.getSelector());
+                return new VersionDependency(gitSpec.getUrl().get(), versionSelector.getSelector());
             } else if (versionSelector instanceof VersionRangeSelector) {
                 VersionRangeSelector versionRangeSelector = (VersionRangeSelector) versionSelector;
                 if (versionRangeSelector.isLowerInclusive()) {
-                    return new VersionDependency(gitSpec.getUrl(), versionRangeSelector.getLowerBound(), versionRangeSelector.getUpperBound(), versionRangeSelector.isUpperInclusive());
+                    return new VersionDependency(gitSpec.getUrl().get(), versionRangeSelector.getLowerBound(), versionRangeSelector.getUpperBound(), versionRangeSelector.isUpperInclusive());
                 }
             } else if (versionSelector instanceof SubVersionSelector) {
                 SubVersionSelector subVersionSelector = (SubVersionSelector) versionSelector;
@@ -300,12 +300,12 @@ public abstract class SwiftPackageManagerExportPlugin implements Plugin<Project>
                     Version version = versionParser.transform(versionString);
                     if (version.getNumericParts().length == 1) {
                         Long part1 = version.getNumericParts()[0];
-                        return new VersionDependency(gitSpec.getUrl(), part1 + ".0.0");
+                        return new VersionDependency(gitSpec.getUrl().get(), part1 + ".0.0");
                     }
                     if (version.getNumericParts().length == 2) {
                         Long part1 = version.getNumericParts()[0];
                         Long part2 = version.getNumericParts()[1];
-                        return new VersionDependency(gitSpec.getUrl(), part1 + "." + part2 + ".0", part1 + "." + (part2 + 1) + ".0", false);
+                        return new VersionDependency(gitSpec.getUrl().get(), part1 + "." + part2 + ".0", part1 + "." + (part2 + 1) + ".0", false);
                     }
                 }
             }

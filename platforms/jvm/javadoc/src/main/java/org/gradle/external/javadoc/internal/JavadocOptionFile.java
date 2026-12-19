@@ -23,7 +23,9 @@ import org.gradle.internal.Cast;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,17 +37,24 @@ public class JavadocOptionFile {
 
     private final OptionLessJavadocOptionFileOptionInternal<List<String>> sourceNames;
 
+    /**
+     * Options whose value comes from a property of the Javadoc options when the file is written.
+     * Adding an option with the same name replaces such an option, so the property no longer reaches the file.
+     */
+    private final Set<String> knownOptionNames;
+
     public JavadocOptionFile() {
-        this(new LinkedHashMap<>(), new OptionLessStringsJavadocOptionFileOption(new ArrayList<>()));
+        this(new LinkedHashMap<>(), new OptionLessStringsJavadocOptionFileOption(new ArrayList<>()), new HashSet<>());
     }
 
-    private JavadocOptionFile(Map<String, JavadocOptionFileOptionInternal<?>> options, OptionLessJavadocOptionFileOptionInternal<List<String>> sourceNames) {
+    private JavadocOptionFile(Map<String, JavadocOptionFileOptionInternal<?>> options, OptionLessJavadocOptionFileOptionInternal<List<String>> sourceNames, Set<String> knownOptionNames) {
         this.options = options;
         this.sourceNames = sourceNames;
+        this.knownOptionNames = knownOptionNames;
     }
 
     public JavadocOptionFile(JavadocOptionFile original) {
-        this(duplicateOptions(original.options), original.sourceNames.duplicate());
+        this(duplicateOptions(original.options), original.sourceNames.duplicate(), new HashSet<>(original.knownOptionNames));
     }
 
     private static Map<String, JavadocOptionFileOptionInternal<?>> duplicateOptions(Map<String, JavadocOptionFileOptionInternal<?>> original) {
@@ -69,9 +78,19 @@ public class JavadocOptionFile {
             throw new IllegalArgumentException("option == null!");
         }
 
-        options.put(option.getOption(), option);
+        String name = option.getOption();
+        knownOptionNames.remove(name);
+        options.put(name, option);
 
         return option;
+    }
+
+    public void addKnownOptionNames(Collection<String> names) {
+        knownOptionNames.addAll(names);
+    }
+
+    public boolean isKnownOption(String option) {
+        return knownOptionNames.contains(option);
     }
 
     public JavadocOptionFileOption<String> addStringOption(String option) {

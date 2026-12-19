@@ -16,9 +16,10 @@
 
 package org.gradle.testing.jacoco.tasks.rules;
 
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Optional;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
@@ -38,8 +39,8 @@ public interface JacocoLimit extends Serializable {
      * @since 3.4
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    String getCounter();
+    @ReplacesEagerProperty
+    Property<String> getCounter();
 
     /**
      * Sets the counter that applies to the limit.
@@ -56,8 +57,8 @@ public interface JacocoLimit extends Serializable {
      * @since 3.4
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    String getValue();
+    @ReplacesEagerProperty
+    Property<String> getValue();
 
     /**
      * Sets the value that applies to the limit.
@@ -71,11 +72,10 @@ public interface JacocoLimit extends Serializable {
      * Gets the minimum expected value for limit. Default to null.
      * @since 3.4
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    BigDecimal getMinimum();
+    @ReplacesEagerProperty
+    Property<BigDecimal> getMinimum();
 
     /**
      * Sets the minimum expected value for limit.
@@ -89,11 +89,10 @@ public interface JacocoLimit extends Serializable {
      * Gets the maximum expected value for limit. Default to null.
      * @since 3.4
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    BigDecimal getMaximum();
+    @ReplacesEagerProperty
+    Property<BigDecimal> getMaximum();
 
     /**
      * Sets the maximum expected value for limit.

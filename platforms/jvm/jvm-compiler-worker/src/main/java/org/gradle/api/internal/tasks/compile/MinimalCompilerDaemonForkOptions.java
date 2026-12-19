@@ -16,8 +16,15 @@
 
 package org.gradle.api.internal.tasks.compile;
 
+import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.tasks.compile.BaseForkOptions;
 import org.gradle.api.tasks.compile.ProviderAwareCompilerDaemonForkOptions;
+import org.jspecify.annotations.Nullable;
+
+import java.io.Serializable;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * This class and its subclasses exist so that we have an isolatable instance
@@ -28,14 +35,58 @@ import org.gradle.api.tasks.compile.ProviderAwareCompilerDaemonForkOptions;
  * Gradle model or other non-isolatable objects.
  *
  * Subclasses should be sure to collapse any {@link org.gradle.process.CommandLineArgumentProvider}
- * arguments into {@link #jvmArgs} in order to capture the user-provided
+ * arguments into {@link #setJvmArgs(List)} in order to capture the user-provided
  * command line arguments.
  */
-public class MinimalCompilerDaemonForkOptions extends BaseForkOptions {
+public class MinimalCompilerDaemonForkOptions implements Serializable {
+    private static final long serialVersionUID = 0;
+
+    @Nullable
+    private String memoryInitialSize;
+    @Nullable
+    private String memoryMaximumSize;
+    @Nullable
+    private List<String> jvmArgs;
+
     @SuppressWarnings("this-escape")
     public MinimalCompilerDaemonForkOptions(BaseForkOptions forkOptions) {
-        setJvmArgs(forkOptions.getJvmArgs());
-        setMemoryInitialSize(forkOptions.getMemoryInitialSize());
-        setMemoryMaximumSize(forkOptions.getMemoryMaximumSize());
+        this(forkOptions.getMemoryInitialSize().getOrNull(), forkOptions.getMemoryMaximumSize().getOrNull(), forkOptions.getJvmArgs().getOrNull());
+    }
+
+    @SuppressWarnings("this-escape")
+    public MinimalCompilerDaemonForkOptions(@Nullable String memoryInitialSize, @Nullable String memoryMaximumSize, @Nullable List<String> jvmArgs) {
+        this.memoryInitialSize = memoryInitialSize;
+        this.memoryMaximumSize = memoryMaximumSize;
+        setJvmArgs(jvmArgs);
+    }
+
+    @Nullable
+    public String getMemoryInitialSize() {
+        return memoryInitialSize;
+    }
+
+    public void setMemoryInitialSize(@Nullable String memoryInitialSize) {
+        this.memoryInitialSize = memoryInitialSize;
+    }
+
+    @Nullable
+    public String getMemoryMaximumSize() {
+        return memoryMaximumSize;
+    }
+
+    public void setMemoryMaximumSize(@Nullable String memoryMaximumSize) {
+        this.memoryMaximumSize = memoryMaximumSize;
+    }
+
+    @Nullable
+    public List<String> getJvmArgs() {
+        return jvmArgs;
+    }
+
+    public void setJvmArgs(@Nullable List<String> jvmArgs) {
+        this.jvmArgs = jvmArgs == null ? null : jvmArgs.stream()
+            .filter(Objects::nonNull)
+            .filter(string -> !StringUtils.isBlank(string))
+            .collect(Collectors.toList());
     }
 }

@@ -17,18 +17,26 @@
 package org.gradle.process;
 
 import org.gradle.api.Action;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.MapProperty;
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.Classpath;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
 import org.gradle.internal.HasInternalProtocol;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
+
+import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * <p>Specifies the options to use to fork a Java process.</p>
@@ -43,8 +51,8 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @since 0.9
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    Map<String, @Nullable Object> getSystemProperties();
+    @ReplacesEagerProperty(adapter = JavaForkOptionsAdapters.SystemPropertiesAdapter.class)
+    MapProperty<String, Object> getSystemProperties();
 
     /**
      * Sets the system properties to use for the process.
@@ -79,9 +87,9 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @return The default character encoding. Returns null if the {@link java.nio.charset.Charset#defaultCharset() default character encoding of this JVM} should be used.
      * @since 1.0
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    String getDefaultCharacterEncoding();
+    @ReplacesEagerProperty
+    @Optional @Input
+    Property<String> getDefaultCharacterEncoding();
 
     /**
      * Sets the default character encoding to use.
@@ -101,9 +109,9 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @return The minimum heap size. Returns null if the default minimum heap size should be used.
      * @since 1.0
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    String getMinHeapSize();
+    @ReplacesEagerProperty
+    @Optional @Input
+    Property<String> getMinHeapSize();
 
     /**
      * Sets the minimum heap size for the process.
@@ -120,9 +128,9 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @return The maximum heap size. Returns null if the default maximum heap size should be used.
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    String getMaxHeapSize();
+    @ReplacesEagerProperty
+    @Optional @Input
+    Property<String> getMaxHeapSize();
 
     /**
      * Sets the maximum heap size for the process.
@@ -140,9 +148,9 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @return The immutable list of arguments. Returns an empty list if there are no arguments.
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty
+    @ReplacesEagerProperty(adapter = JavaForkOptionsAdapters.JvmArgsAdapter.class)
     @Optional @Input
-    List<String> getJvmArgs();
+    ListProperty<String> getJvmArgs();
 
     /**
      * Sets the extra arguments to use to launch the JVM for the process. System properties
@@ -186,8 +194,8 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @since 4.6
      */
     @Nested
-    @ToBeReplacedByLazyProperty
-    List<CommandLineArgumentProvider> getJvmArgumentProviders();
+    @ReplacesEagerProperty
+    ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders();
 
     /**
      * Returns the bootstrap classpath to use for the process. The default bootstrap classpath for the JVM is used when
@@ -197,8 +205,8 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @since 0.9
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    FileCollection getBootstrapClasspath();
+    @ReplacesEagerProperty
+    ConfigurableFileCollection getBootstrapClasspath();
 
     /**
      * Sets the bootstrap classpath to use for the process. Set to an empty classpath to use the default bootstrap
@@ -225,8 +233,8 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @since 0.9
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    boolean getEnableAssertions();
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getEnableAssertions", originalType = boolean.class))
+    Property<Boolean> getEnableAssertions();
 
     /**
      * Enable or disable assertions for the process.
@@ -249,8 +257,8 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @since 0.9
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    boolean getDebug();
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDebug", originalType = boolean.class))
+    Property<Boolean> getDebug();
 
     /**
      * Enable or disable debugging for the process. When enabled, the process is started suspended and listening on port
@@ -289,8 +297,8 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @since 0.9
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    List<String> getAllJvmArgs();
+    @ReplacesEagerProperty
+    Provider<List<String>> getAllJvmArgs();
 
     /**
      * Sets the full set of arguments to use to launch the JVM for the process. Overwrites any previously set system

@@ -20,10 +20,12 @@ import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
 import org.gradle.api.Action;
 import org.gradle.api.Incubating;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
 import org.gradle.api.file.ProjectLayout;
+import org.gradle.api.file.RegularFile;
 import org.gradle.api.internal.file.FileTreeInternal;
 import org.gradle.api.internal.provider.PropertyFactory;
 import org.gradle.api.internal.tasks.compile.CompilationSourceDirs;
@@ -47,12 +49,13 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.javadoc.internal.JavadocExecutableUtils;
 import org.gradle.api.tasks.javadoc.internal.JavadocSpec;
 import org.gradle.api.tasks.javadoc.internal.JavadocToolAdapter;
+import org.gradle.api.tasks.javadoc.internal.StandardJavadocDocletOptionsCopy;
 import org.gradle.external.javadoc.MinimalJavadocOptions;
 import org.gradle.external.javadoc.StandardJavadocDocletOptions;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.file.Deleter;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.internal.jvm.JavaModuleDetector;
 import org.gradle.jvm.toolchain.JavaToolchainService;
@@ -113,21 +116,9 @@ import static org.gradle.util.internal.GUtil.isTrue;
 @CacheableTask
 public abstract class Javadoc extends SourceTask {
 
-    private boolean failOnError = true;
+    private final StandardJavadocDocletOptions options = getObjectFactory().newInstance(StandardJavadocDocletOptions.class);
 
-    @Nullable
-    private String title;
-
-    @Nullable
-    private String maxMemory;
-
-    private final StandardJavadocDocletOptions options = new StandardJavadocDocletOptions();
-
-    private FileCollection classpath = getObjectFactory().fileCollection();
     private final ModularitySpec modularity;
-
-    @Nullable
-    private String executable;
 
     /**
      * Creates a new {@code Javadoc}.
@@ -139,6 +130,7 @@ public abstract class Javadoc extends SourceTask {
         ObjectFactory objectFactory = getObjectFactory();
         PropertyFactory propertyFactory = getPropertyFactory();
         this.modularity = objectFactory.newInstance(DefaultModularitySpec.class);
+        getFailOnError().convention(true);
         JavaToolchainService javaToolchainService = getJavaToolchainService();
         Provider<JavadocTool> javadocToolConvention = getProviderFactory()
             .provider(() -> JavadocExecutableUtils.getExecutableOverrideToolchainSpec(this, propertyFactory))
@@ -162,9 +154,9 @@ public abstract class Javadoc extends SourceTask {
             throw UncheckedException.throwAsUncheckedException(ex);
         }
 
-        StandardJavadocDocletOptions options = new StandardJavadocDocletOptions((StandardJavadocDocletOptions) getOptions());
+        StandardJavadocDocletOptions options = getObjectFactory().newInstance(StandardJavadocDocletOptionsCopy.class, getOptions());
 
-        if (options.getDestinationDirectory() == null) {
+        if (!options.getDestinationDirectory().isPresent()) {
             options.destinationDirectory(destinationDir);
         }
 
@@ -172,20 +164,21 @@ public abstract class Javadoc extends SourceTask {
         JavaModuleDetector javaModuleDetector = getJavaModuleDetector();
         options.classpath(new ArrayList<>(javaModuleDetector.inferClasspath(isModule, getClasspath()).getFiles()));
         options.modulePath(new ArrayList<>(javaModuleDetector.inferModulePath(isModule, getClasspath()).getFiles()));
-        if (options.getBootClasspath() != null && !options.getBootClasspath().isEmpty()) {
+        if (!options.getBootClasspath().isEmpty()) {
             // Added so JavaDoc has the same behavior as JavaCompile regarding the bootClasspath
             getProjectLayout().files(options.getBootClasspath()).getAsPath();
         }
 
-        if (!isTrue(options.getWindowTitle()) && isTrue(getTitle())) {
-            options.windowTitle(getTitle());
+        String title = getTitle().getOrNull();
+        if (!isTrue(options.getWindowTitle().getOrNull()) && isTrue(title)) {
+            options.windowTitle(title);
         }
-        if (!isTrue(options.getDocTitle()) && isTrue(getTitle())) {
-            options.setDocTitle(getTitle());
+        if (!isTrue(options.getDocTitle().getOrNull()) && isTrue(title)) {
+            options.setDocTitle(title);
         }
 
-        String maxMemory = getMaxMemory();
-        if (maxMemory != null && options.getJFlags().stream().noneMatch(flag -> flag.startsWith("-Xmx"))) {
+        String maxMemory = getMaxMemory().getOrNull();
+        if (maxMemory != null && options.getJFlags().get().stream().noneMatch(flag -> flag.startsWith("-Xmx"))) {
             options.jFlags("-Xmx" + maxMemory);
         }
 
@@ -197,7 +190,7 @@ public abstract class Javadoc extends SourceTask {
 
     private void validateExecutableMatchesToolchain() {
         File toolchainExecutable = getJavadocTool().get().getExecutablePath().getAsFile();
-        String customExecutable = getExecutable();
+        String customExecutable = getExecutable().getOrNull();
         JavaExecutableUtils.validateExecutable(
             customExecutable, "Toolchain from `executable` property",
             toolchainExecutable, "toolchain from `javadocTool` property");
@@ -221,9 +214,9 @@ public abstract class Javadoc extends SourceTask {
 
         JavadocSpec spec = new JavadocSpec();
         spec.setOptions(options);
-        spec.setIgnoreFailures(!isFailOnError());
+        spec.setIgnoreFailures(!getFailOnError().get());
         spec.setWorkingDir(getProjectLayout().getProjectDirectory().getAsFile());
-        spec.setOptionsFile(getOptionsFile());
+        spec.setOptionsFile(getOptionsFile().get().getAsFile());
 
         JavadocToolAdapter javadocToolAdapter = getJavadocToolAdapter();
         spec.setExecutable(javadocToolAdapter.getExecutablePath().toString());
@@ -240,7 +233,7 @@ public abstract class Javadoc extends SourceTask {
      */
     @PathSensitive(PathSensitivity.RELATIVE)
     @Override
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only FileTree view of the source")
     public FileTree getSource() {
         return super.getSource();
     }
@@ -285,7 +278,7 @@ public abstract class Javadoc extends SourceTask {
     protected File getOutputDirectory() {
         File destinationDir = getDestinationDirectory().getAsFile().getOrNull();
         if (destinationDir == null) {
-            destinationDir = options.getDestinationDirectory();
+            destinationDir = options.getDestinationDirectory().getAsFile().getOrNull();
         }
         return destinationDir;
     }
@@ -304,11 +297,8 @@ public abstract class Javadoc extends SourceTask {
      * @since 0.7
      */
     @Internal
-    @Nullable
-    @ToBeReplacedByLazyProperty
-    public String getMaxMemory() {
-        return maxMemory;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getMaxMemory();
 
     /**
      * Sets the amount of memory allocated to this task.
@@ -317,7 +307,7 @@ public abstract class Javadoc extends SourceTask {
      * @since 0.7
      */
     public void setMaxMemory(@Nullable String maxMemory) {
-        this.maxMemory = maxMemory;
+        getMaxMemory().set(maxMemory);
     }
 
     /**
@@ -326,20 +316,17 @@ public abstract class Javadoc extends SourceTask {
      * @return The title, possibly null.
      * @since 0.7
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getTitle() {
-        return title;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getTitle();
 
     /**
      * <p>Sets the title for the generated documentation.</p>
      * @since 0.7
      */
     public void setTitle(@Nullable String title) {
-        this.title = title;
+        getTitle().set(title);
     }
 
     /**
@@ -349,10 +336,8 @@ public abstract class Javadoc extends SourceTask {
      * @since 0.7
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getClasspath() {
-        return classpath;
-    }
+    @ReplacesEagerProperty
+    public abstract ConfigurableFileCollection getClasspath();
 
     /**
      * Sets the classpath to use to resolve type references in this source code.
@@ -361,7 +346,7 @@ public abstract class Javadoc extends SourceTask {
      * @since 0.8
      */
     public void setClasspath(FileCollection classpath) {
-        this.classpath = classpath;
+        getClasspath().setFrom(classpath);
     }
 
     /**
@@ -411,9 +396,18 @@ public abstract class Javadoc extends SourceTask {
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isFailOnError() {
-        return failOnError;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getFailOnError();
+
+    /**
+     * Same as {@link #getFailOnError()}. Kept so that Kotlin {@code isFailOnError = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsFailOnError() {
+        return getFailOnError();
     }
 
     /**
@@ -422,7 +416,7 @@ public abstract class Javadoc extends SourceTask {
      * @since 0.7
      */
     public void setFailOnError(boolean failOnError) {
-        this.failOnError = failOnError;
+        getFailOnError().set(failOnError);
     }
 
     /**
@@ -431,9 +425,10 @@ public abstract class Javadoc extends SourceTask {
      * @since 0.8
      */
     @Internal
-    @ToBeReplacedByLazyProperty
-    public File getOptionsFile() {
-        return new File(getTemporaryDir(), "javadoc.options");
+    @ReplacesEagerProperty
+    public Provider<RegularFile> getOptionsFile() {
+        // The provider defers getTemporaryDir(), which creates the directory
+        return getProjectLayout().file(getProviderFactory().provider(() -> new File(getTemporaryDir(), "javadoc.options")));
     }
 
     /**
@@ -444,13 +439,10 @@ public abstract class Javadoc extends SourceTask {
      * @see #getJavadocTool()
      * @since 0.9
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getExecutable() {
-        return executable;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getExecutable();
 
     /**
      * Sets the executable.
@@ -458,7 +450,7 @@ public abstract class Javadoc extends SourceTask {
      * @since 0.9
      */
     public void setExecutable(@Nullable String executable) {
-        this.executable = executable;
+        getExecutable().set(executable);
     }
 
     @Inject

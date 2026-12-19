@@ -86,9 +86,9 @@ abstract class DistributionToolsExtension @Inject constructor(
         }
         val scripts = tasks.register<CreateStartScripts>("${baseName}StartScripts") {
             description = "Generates the start scripts of the '$name' program of tools/"
-            applicationName = name
+            setApplicationName(name)
             this.mainClass.set(mainClass)
-            this.classpath = classpath.get()
+            setClasspath(classpath.get())
             outputDirectory.set(layout.buildDirectory.dir("tools-start-scripts/$name"))
         }
         startScripts.from(scripts)

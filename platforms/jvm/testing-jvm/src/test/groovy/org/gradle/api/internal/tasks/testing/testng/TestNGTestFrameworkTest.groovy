@@ -51,7 +51,7 @@ class TestNGTestFrameworkTest extends Specification {
         }
 
         then:
-        testTask.options.suiteName == 'Custom Suite'
+        testTask.options.suiteName.get() == 'Custom Suite'
     }
 
     private TestNGTestFramework createFramework() {

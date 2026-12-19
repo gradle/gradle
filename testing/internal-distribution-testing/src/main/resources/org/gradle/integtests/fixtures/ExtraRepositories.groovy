@@ -101,7 +101,13 @@ class ExtraRepositories {
     }
 
     static boolean isDeclared(RepositoryHandler repos, String url) {
-        repos.any { it instanceof MavenArtifactRepository && normalizeUrl(it.url) == normalizeUrl(url) }
+        repos.any { it instanceof MavenArtifactRepository && normalizeUrl(urlOf(it)) == normalizeUrl(url) }
+    }
+
+    // The URL is a Property<URI> since Gradle 10 and a URI before, and this script runs with both.
+    static Object urlOf(MavenArtifactRepository repository) {
+        def url = repository.url
+        return url.respondsTo('getOrNull') ? url.getOrNull() : url
     }
 
     static String normalizeUrl(Object url) {

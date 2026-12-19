@@ -16,6 +16,7 @@
 
 package org.gradle.vcs.git.internal;
 
+import org.gradle.api.provider.Property;
 import org.gradle.internal.UncheckedException;
 import org.gradle.vcs.git.GitVersionControlSpec;
 import org.gradle.vcs.internal.spec.AbstractVersionControlSpec;
@@ -23,18 +24,15 @@ import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Objects;
 
-public class DefaultGitVersionControlSpec extends AbstractVersionControlSpec implements GitVersionControlSpec {
-    private URI url;
-
+public abstract class DefaultGitVersionControlSpec extends AbstractVersionControlSpec implements GitVersionControlSpec {
     @Override
-    public URI getUrl() {
-        return url;
-    }
+    public abstract Property<URI> getUrl();
 
     @Override
     public void setUrl(URI url) {
-        this.url = url;
+        getUrl().set(url);
     }
 
     @Override
@@ -49,17 +47,17 @@ public class DefaultGitVersionControlSpec extends AbstractVersionControlSpec imp
 
     @Override
     public String getDisplayName() {
-        return "Git repository at " + getUrl();
+        return "Git repository at " + getUrl().getOrNull();
     }
 
     @Override
     public String getUniqueId() {
-        return "git-repo:" + getUrl().toASCIIString();
+        return "git-repo:" + getUrl().get().toASCIIString();
     }
 
     @Override
     public String getRepoName() {
-        String[] pathParts = url.getPath().split("/");
+        String[] pathParts = getUrl().get().getPath().split("/");
         String repoPart = pathParts[pathParts.length-1];
         if (repoPart.endsWith(".git")) {
             repoPart = repoPart.substring(0, repoPart.indexOf(".git"));
@@ -78,18 +76,18 @@ public class DefaultGitVersionControlSpec extends AbstractVersionControlSpec imp
 
         DefaultGitVersionControlSpec that = (DefaultGitVersionControlSpec) o;
 
-        return url != null ? url.equals(that.url) : that.url == null;
+        return Objects.equals(getUrl().getOrNull(), that.getUrl().getOrNull());
     }
 
     @Override
     public int hashCode() {
-        return url != null ? url.hashCode() : 0;
+        return Objects.hashCode(getUrl().getOrNull());
     }
 
     @Override
     public String toString() {
         return "GitVersionControlSpec{"
-            + "url=" + url
+            + "url=" + getUrl().getOrNull()
             + '}';
     }
 }

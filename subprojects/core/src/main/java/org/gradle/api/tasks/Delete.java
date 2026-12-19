@@ -16,14 +16,15 @@
 
 package org.gradle.api.tasks;
 
+import org.gradle.api.Incubating;
 import org.gradle.api.Project;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DeleteSpec;
-import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.ConventionTask;
+import org.gradle.api.provider.Property;
 import org.gradle.internal.file.Deleter;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.work.DisableCachingByDefault;
 import org.jspecify.annotations.Nullable;
 
@@ -51,7 +52,14 @@ import java.util.Set;
 public abstract class Delete extends ConventionTask implements DeleteSpec {
     private ConfigurableFileCollection paths = getProject().getObjects().fileCollection();
 
-    private boolean followSymlinks;
+    /**
+     * Creates a new {@code Delete} task.
+     *
+     * @since 0.9
+     */
+    public Delete() {
+        getFollowSymlinks().convention(false);
+    }
 
     /**
      * Clean.
@@ -61,6 +69,7 @@ public abstract class Delete extends ConventionTask implements DeleteSpec {
     @TaskAction
     protected void clean() throws IOException {
         boolean didWork = false;
+        boolean followSymlinks = getFollowSymlinks().get();
         for (File path : paths) {
             didWork |= getDeleter().deleteRecursively(path, followSymlinks);
         }
@@ -74,8 +83,8 @@ public abstract class Delete extends ConventionTask implements DeleteSpec {
      * @since 0.9
      */
     @Destroys
-    @ToBeReplacedByLazyProperty
-    public FileCollection getTargetFiles() {
+    @ReplacesEagerProperty
+    public ConfigurableFileCollection getTargetFiles() {
         return paths;
     }
 
@@ -118,9 +127,18 @@ public abstract class Delete extends ConventionTask implements DeleteSpec {
      * @since 2.13
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isFollowSymlinks() {
-        return followSymlinks;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getFollowSymlinks();
+
+    /**
+     * Same as {@link #getFollowSymlinks()}. Kept so that Kotlin {@code isFollowSymlinks = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsFollowSymlinks() {
+        return getFollowSymlinks();
     }
 
     /**
@@ -130,7 +148,7 @@ public abstract class Delete extends ConventionTask implements DeleteSpec {
      */
     @Override
     public void setFollowSymlinks(boolean followSymlinks) {
-        this.followSymlinks = followSymlinks;
+        getFollowSymlinks().set(followSymlinks);
     }
 
     /**

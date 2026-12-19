@@ -17,6 +17,7 @@
 package org.gradle.internal.instrumentation.extensions.property;
 
 import com.squareup.javapoet.AnnotationSpec;
+import com.squareup.javapoet.ClassName;
 import com.squareup.javapoet.CodeBlock;
 import com.squareup.javapoet.MethodSpec;
 import com.squareup.javapoet.ParameterSpec;
@@ -63,11 +64,13 @@ import static org.gradle.internal.instrumentation.processor.codegen.TypeUtils.nu
 import static org.gradle.internal.instrumentation.processor.codegen.TypeUtils.typeName;
 
 import static java.util.Objects.requireNonNull;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrumentationClassSourceGenerator {
 
     private static final String SELF_PARAMETER_NAME = "self";
+    private static final ClassName NULL_MARKED = ClassName.get(NullMarked.class);
 
     @Override
     @Nullable
@@ -89,12 +92,28 @@ public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrume
             .map(request -> mapToMethodSpec(request, onProcessedRequest, onFailure))
             .collect(Collectors.toList());
 
-        return builder -> builder
-            .addAnnotation(GENERATED_ANNOTATION.asClassName())
-            .addAnnotation(SUPPRESS_DEPRECATIONS)
-            .addModifiers(Modifier.PUBLIC, Modifier.FINAL)
-            .addJavadoc("Auto generated class. Should not be used directly.")
-            .addMethods(methods);
+        boolean isAdapterBridgeClass = requestsClassGroup.stream().anyMatch(PropertyUpgradeClassSourceGenerator::isAdapterMethodBridge);
+        return builder -> {
+            builder.addAnnotation(GENERATED_ANNOTATION.asClassName());
+            // Bridge classes live in the package of the upgraded type, which might not be null-marked
+            if (isAdapterBridgeClass) {
+                builder.addAnnotation(NULL_MARKED);
+            }
+            builder
+                .addAnnotation(SUPPRESS_DEPRECATIONS)
+                .addModifiers(Modifier.PUBLIC, Modifier.FINAL)
+                .addJavadoc("Auto generated class. Should not be used directly.")
+                .addMethods(methods);
+        };
+    }
+
+    private static boolean isAdapterMethodBridge(CallInterceptionRequest request) {
+        return request.getRequestExtras().getByType(PropertyUpgradeRequestExtra.class)
+            .map(extra -> {
+                BridgedMethodInfo info = extra.getBridgedMethodInfo();
+                return info != null && info.getBridgeType() == BridgedMethodInfo.BridgeType.ADAPTER_METHOD_BRIDGE;
+            })
+            .orElse(false);
     }
 
     private static MethodSpec mapToMethodSpec(CallInterceptionRequest request, Consumer<? super CallInterceptionRequest> onProcessedRequest, Consumer<? super HasFailures.FailureInfo> onFailure) {
