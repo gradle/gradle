@@ -298,6 +298,22 @@ getTestEventReporterFactory().createTestEventReporter("root", resultsDir, report
 getTestEventReporterFactory().createTestEventReporter("root", resultsDir, reportDir, spec -> spec.getCloseThrowsOnTestFailures().set(false));
 ----
 
+[[null_closure_selects_action_overload]]
+==== Passing `null` to some configuration methods in Groovy fails
+
+The following methods gained an overload that takes an `Action` next to the existing overload that takes a `Closure`:
+
+* link:{javadocPath}/org/gradle/api/Task.html#configure(org.gradle.api.Action)[`Task.configure(Action)`]
+* link:{javadocPath}/org/gradle/api/Script.html[`Script`]: `buildscript(Action)`, `copySpec(Action)`, `fileTree(Object, Action)` and `files(Object, Action)`
+* link:{javadocPath}/org/gradle/plugins/signing/signatory/SignatoryProvider.html#configure(org.gradle.plugins.signing.SigningExtension,org.gradle.api.Action)[`SignatoryProvider.configure(SigningExtension, Action)`]
+
+When Groovy code passes `null` to one of these methods, Groovy now selects the `Action` overload, which fails with a `NullPointerException`.
+The `Closure` overload ignored a `null` argument.
+For example, `myTask.configure(null)` or `fileTree("src", null)` in a Groovy build script now fails.
+
+A closure literal still selects the `Closure` overload, so `myTask.configure { ... }` is unaffected.
+If your build passes a closure that might be `null`, only call the method when the closure is not `null`.
+
 === Deprecations
 
 [[module_identity_for_root_component_9_10]]
