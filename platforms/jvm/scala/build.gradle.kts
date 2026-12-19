@@ -39,7 +39,6 @@ dependencies {
     implementation(projects.logging)
     implementation(projects.pluginsJava)
     implementation(projects.pluginsJavaBase)
-    implementation(projects.reporting)
     implementation(projects.scaladocWorker)
     implementation(projects.scopedPersistentCache)
     implementation(projects.serviceLookup)
