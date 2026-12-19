@@ -42,6 +42,7 @@ import org.gradle.internal.properties.annotations.TestPropertyTypeResolver
 import org.gradle.internal.properties.bean.DefaultPropertyWalker
 import org.gradle.internal.reflect.DirectInstantiator
 import org.gradle.internal.reflect.annotations.AnnotationCategory
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting
 import org.gradle.internal.reflect.annotations.impl.DefaultTypeAnnotationMetadataStore
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.internal.service.ServiceRegistryBuilder
@@ -119,6 +120,7 @@ class AnnotationProcessingTaskFactoryTest extends AbstractProjectBuilderSpec imp
         IGNORED_METHOD_ANNOTATIONS,
         IGNORED_METHOD_ANNOTATIONS_ALLOWED_MODIFIERS,
         { false },
+        TypeAnnotationDeprecationReporting.VALIDATION_WARNING,
         cacheFactory
     )
     def propertyHandlers = services.getAll(PropertyAnnotationHandler)

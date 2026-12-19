@@ -148,7 +148,7 @@ class PropertyAccessorTypeTest extends Specification {
     /**
      * See <a href="https://issues.apache.org/jira/browse/GROOVY-10708">GROOVY-10708</a>
      */
-    def "is methods with non-primitive boolean return type are not considered properties by Gradle but not Groovy or Java"() {
+    def "is methods with non-primitive boolean return type are not considered properties by Gradle, Groovy and Java"() {
         given:
         def bean = new DeviantBean()
 
@@ -164,7 +164,7 @@ class PropertyAccessorTypeTest extends Specification {
 
         expect:
         PropertyAccessorType.fromName('isNotBoolean') == PropertyAccessorType.IS_GETTER
-        PropertyAccessorType.of(DeviantBean.class.getMethod("isNotBoolean")) == PropertyAccessorType.IS_GETTER
+        PropertyAccessorType.of(DeviantBean.class.getMethod("isNotBoolean")) == null
         PropertyAccessorType.fromName('isNotString') == PropertyAccessorType.IS_GETTER
         PropertyAccessorType.of(DeviantBean.class.getMethod("isNotString")) == null
 

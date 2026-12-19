@@ -30,11 +30,13 @@ import org.gradle.api.Action;
 import org.gradle.cache.Cache;
 import org.gradle.cache.internal.ClassCacheFactory;
 import org.gradle.internal.deprecation.DeprecationLogger;
+import org.gradle.internal.deprecation.Documentation;
 import org.gradle.internal.reflect.PropertyAccessorType;
 import org.gradle.internal.reflect.annotations.AnnotationCategory;
 import org.gradle.internal.reflect.annotations.FunctionAnnotationMetadata;
 import org.gradle.internal.reflect.annotations.HasAnnotationMetadata;
 import org.gradle.internal.reflect.annotations.PropertyAnnotationMetadata;
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting;
 import org.gradle.internal.reflect.annotations.TypeAnnotationMetadata;
 import org.gradle.internal.reflect.annotations.TypeAnnotationMetadataStore;
 import org.gradle.internal.reflect.validation.ReplayingTypeValidationContext;
@@ -112,6 +114,7 @@ public class DefaultTypeAnnotationMetadataStore implements TypeAnnotationMetadat
     private final ImmutableSet<Class<? extends Annotation>> ignoredMethodAnnotations;
     private final ImmutableSet<Class<? extends Annotation>> ignoredMethodAnnotationsAllowedModifiers;
     private final Predicate<? super Method> generatedMethodDetector;
+    private final TypeAnnotationDeprecationReporting deprecationReporting;
 
     /**
      * Constructs the store.
@@ -126,6 +129,7 @@ public class DefaultTypeAnnotationMetadataStore implements TypeAnnotationMetadat
      * @param ignoredMethodAnnotationsAllowedModifiers Annotations allowed to be used with the ignore annotations.
      * @param generatedMethodDetector Predicate to test if a method was generated (vs. being provided explicitly by the user).
      * @param mutableNonFinalClasses Mutable classes that shouldn't need explicit setters
+     * @param deprecationReporting How to report deprecated annotation usage.
      * @param cacheFactory A factory to create cross-build in-memory caches.
      */
     public DefaultTypeAnnotationMetadataStore(
@@ -139,6 +143,7 @@ public class DefaultTypeAnnotationMetadataStore implements TypeAnnotationMetadat
         Collection<Class<? extends Annotation>> ignoredMethodAnnotations,
         Collection<Class<? extends Annotation>> ignoredMethodAnnotationsAllowedModifiers,
         Predicate<? super Method> generatedMethodDetector,
+        TypeAnnotationDeprecationReporting deprecationReporting,
         ClassCacheFactory cacheFactory
     ) {
         this.recordedTypeAnnotations = ImmutableSet.copyOf(recordedTypeAnnotations);
@@ -152,6 +157,7 @@ public class DefaultTypeAnnotationMetadataStore implements TypeAnnotationMetadat
         this.ignoredMethodAnnotations = ImmutableSet.copyOf(ignoredMethodAnnotations);
         this.ignoredMethodAnnotationsAllowedModifiers = ImmutableSet.copyOf(ignoredMethodAnnotationsAllowedModifiers);
         this.generatedMethodDetector = generatedMethodDetector;
+        this.deprecationReporting = deprecationReporting;
     }
 
     private static ImmutableSet<String> collectIgnoredPackagePrefixes(Collection<String> ignoredPackagePrefixes) {
@@ -360,22 +366,6 @@ public class DefaultTypeAnnotationMetadataStore implements TypeAnnotationMetadat
                         .solution("Remove one of the getters")
                         .solution("Annotate one of the getters with @Internal")
                 );
-            } else {
-                // Warn on Boolean is-getters that are not ignored and do not have a corresponding get-getter
-                Method method = metadataBuilder.getMethod();
-                if (PropertyAccessorType.of(method) == PropertyAccessorType.IS_GETTER && method.getReturnType() == Boolean.class && ignoredMethodAnnotations.stream().noneMatch(metadataBuilder::hasAnnotation)) {
-                    DeprecationLogger.deprecateAction("Declaring '" + propertyName + "' as a property using an 'is-' method with a Boolean type on " + method.getDeclaringClass().getCanonicalName())
-                        .withProblemName("Boolean property declared with an 'is-' method")
-                        .withContext("The combination of method name and return type is not consistent with Java Bean property rules.")
-                        .withAdvice(String.format(
-                            "Add a method named '%s' with the same behavior and mark the old one with @Deprecated and @ReplacedBy, or change the type of '%s.%s' (and the setter) to 'boolean'.",
-                            method.getName().replace("is", "get"),
-                            method.getDeclaringClass().getCanonicalName(), method.getName()
-                        ))
-                        .startingWithGradle10("this property will no longer be treated like a property")
-                        .withUpgradeGuideSection(8, "groovy_boolean_properties")
-                        .nagUser();
-                }
             }
         }
         return ImmutableList.copyOf(propertyBuilders.values());
@@ -513,6 +503,10 @@ public class DefaultTypeAnnotationMetadataStore implements TypeAnnotationMetadat
 
         PropertyAccessorType accessorType = PropertyAccessorType.of(method);
         if (accessorType == null) {
+            if (isBoxedBooleanIsMethodWithOnlyIgnoredAnnotations(method, annotations.keySet())) {
+                reportIgnoredAnnotationsOnBoxedBooleanIsMethod(method, annotations.keySet(), validationContext);
+                return;
+            }
             validateNotAnnotatedForProperty(MethodKind.FUNCTION, method, annotations.keySet(), validationContext);
             return;
         }
@@ -551,6 +545,56 @@ public class DefaultTypeAnnotationMetadataStore implements TypeAnnotationMetadat
 
         for (Annotation annotation : annotations.values()) {
             metadataBuilder.declareAnnotation(annotation);
+        }
+    }
+
+    private boolean isBoxedBooleanIsMethodWithOnlyIgnoredAnnotations(Method method, Set<Class<? extends Annotation>> annotationTypes) {
+        return method.getName().startsWith("is")
+            && method.getName().length() > 2
+            && method.getReturnType().equals(Boolean.class)
+            && PropertyAccessorType.takesNoParameter(method)
+            && !annotationTypes.isEmpty()
+            && ignoredMethodAnnotations.containsAll(annotationTypes);
+    }
+
+    // The 8.x upgrade guide tells plugin authors to annotate Boolean is-methods with @ReplacedBy,
+    // so these are deprecated until Gradle 11 instead of failing validation like other non-property methods.
+    private void reportIgnoredAnnotationsOnBoxedBooleanIsMethod(Method method, Set<Class<? extends Annotation>> annotationTypes, TypeValidationContext validationContext) {
+        String annotationNames = simpleAnnotationNames(annotationTypes.stream());
+        String context = "Methods with an 'is' prefix and a Boolean return type are not properties, so these annotations have no effect.";
+        String advice = "Remove the annotations.";
+        Documentation documentation = Documentation.upgradeMajorGuide(10, "removal_of_boolean_is_getter_properties");
+        switch (deprecationReporting) {
+            case DEPRECATION_LOGGER:
+                DeprecationLogger.deprecateAction(String.format(
+                        "Annotating method '%s()' of type '%s' with %s",
+                        method.getName(),
+                        method.getDeclaringClass().getCanonicalName(),
+                        annotationNames
+                    ))
+                    .withProblemName("Ignored annotations on Boolean 'is-' method")
+                    .withContext(context)
+                    .withAdvice(advice)
+                    .willBecomeAnErrorInGradle11()
+                    .withDocumentation(documentation)
+                    .nagUser();
+                break;
+            case VALIDATION_WARNING:
+                validationContext.visitTypeWarning(problem ->
+                    problem.withAnnotationType(method.getDeclaringClass())
+                        .id(problem.getGradleGroup().getPluginValidation().problemId("Ignored annotations on Boolean 'is-' method"))
+                        .contextualLabel(String.format(
+                            "function '%s()' should not be annotated with: %s",
+                            method.getName(),
+                            annotationNames
+                        ))
+                        .documentedAt(documentation)
+                        .details(context + " This will fail with an error in Gradle 11.")
+                        .solution(advice)
+                );
+                break;
+            default:
+                throw new AssertionError(deprecationReporting);
         }
     }
 

@@ -27,7 +27,7 @@ import java.util.Collection;
 /**
  * Distinguishes "get" getters, "is" getters and setters from non-property methods.
  *
- * Generally follows the JavaBean conventions, with 2 exceptions: is methods can return `Boolean` (in addition to `boolean`) and setter methods can return non-void values.
+ * Generally follows the JavaBean conventions, with 1 exception: setter methods can return non-void values.
  *
  * This is essentially a superset of the conventions supported by Java, Groovy and Kotlin.
  */
@@ -105,16 +105,8 @@ public enum PropertyAccessorType {
             if (isGetGetterName(methodName)) {
                 return GET_GETTER;
             }
-            if (isIsGetterName(methodName)) {
-                if (method.getReturnType().equals(Boolean.TYPE)) {
-                    return IS_GETTER;
-                } else if (method.getReturnType().equals(Boolean.class)) {
-                    // TODO: This should be removed in Gradle 10 along with special handling in
-                    // BeanDynamicObject and AbstractClassGenerator
-                    // is method that returns Boolean is not a getter according to JavaBeans,
-                    // but Gradle includes it for compatibility with previously released plugins
-                    return IS_GETTER;
-                }
+            if (isIsGetterName(methodName) && method.getReturnType().equals(Boolean.TYPE)) {
+                return IS_GETTER;
             }
         }
         if (takesSingleParameter(method) && isSetterName(methodName)) {

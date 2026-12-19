@@ -746,7 +746,7 @@ public class AsmBackedClassGeneratorTest {
         });
 
         assertThat(bean.getMixedB(), equalTo(true));
-        assertThat(bean.isMixedB(), equalTo(Boolean.TRUE));
+        assertThat(bean.isMixedB(), nullValue());
     }
 
     @Test

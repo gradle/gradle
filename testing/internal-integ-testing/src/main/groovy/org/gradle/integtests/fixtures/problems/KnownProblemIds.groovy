@@ -193,6 +193,7 @@ class KnownProblemIds {
         'Gradle:Plugin Validation:@ServiceReference property is not a build service': ['@ServiceReference property is not a build service'],
         'Gradle:Plugin Validation:Artifact transform should not declare output': ['Artifact transform should not declare output'],
         'Gradle:Plugin Validation:Conflicting annotations': ['Conflicting annotations'],
+        "Gradle:Plugin Validation:Ignored annotations on Boolean 'is-' method": ["Ignored annotations on Boolean 'is-' method"],
         'Gradle:Plugin Validation:Ignored annotations on method': ['Ignored annotations on method'],
         'Gradle:Plugin Validation:Ignored annotations on property': ['Ignored annotations on property'],
         'Gradle:Plugin Validation:Ignored property has other annotations': ['Ignored property has other annotations'],

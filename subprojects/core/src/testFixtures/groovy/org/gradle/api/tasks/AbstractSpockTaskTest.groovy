@@ -42,6 +42,7 @@ import org.gradle.internal.properties.annotations.NoOpPropertyAnnotationHandler
 import org.gradle.internal.properties.annotations.PropertyTypeResolver
 import org.gradle.internal.reflect.DirectInstantiator
 import org.gradle.internal.reflect.annotations.AnnotationCategory
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting
 import org.gradle.internal.reflect.annotations.impl.DefaultTypeAnnotationMetadataStore
 import org.gradle.test.fixtures.AbstractProjectBuilderSpec
 import org.gradle.util.TestUtil
@@ -66,6 +67,7 @@ abstract class AbstractSpockTaskTest extends AbstractProjectBuilderSpec {
         [Internal],
         [],
         { false },
+        TypeAnnotationDeprecationReporting.VALIDATION_WARNING,
         cacheFactory
     )
     def propertyHandlers = [new NoOpPropertyAnnotationHandler(Internal)]

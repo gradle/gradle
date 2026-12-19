@@ -22,6 +22,7 @@ import org.gradle.cache.internal.TestCrossBuildInMemoryCacheFactory
 import org.gradle.internal.properties.PropertyValue
 import org.gradle.internal.properties.PropertyVisitor
 import org.gradle.internal.reflect.annotations.AnnotationCategory
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting
 import org.gradle.internal.reflect.annotations.TypeAnnotationMetadataStore
 import org.gradle.internal.reflect.annotations.impl.DefaultTypeAnnotationMetadataStore
 import org.gradle.internal.reflect.validation.TypeValidationContext
@@ -58,6 +59,7 @@ trait TestAnnotationHandlingSupport {
         [Ignored, AlsoIgnored],
         [],
         { Method method -> method.isAnnotationPresent(Generated) },
+        TypeAnnotationDeprecationReporting.VALIDATION_WARNING,
         TestCrossBuildInMemoryCacheFactory.instance()
     )
 
