@@ -18,6 +18,7 @@ package org.gradle.integtests.fixtures
 
 import groovy.transform.CompileStatic
 import org.gradle.integtests.fixtures.executer.IntegrationTestBuildContext
+import org.gradle.integtests.fixtures.versions.EmbeddedKotlinVersions
 import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
 import org.gradle.test.fixtures.dsl.GradleDsl
 
@@ -153,7 +154,8 @@ class RepoScriptBlockUtil {
     ].findAll() as List<ExtraRepository>).asImmutable()
 
     private static boolean kotlinDevVersionTested() {
-        new KotlinGradlePluginVersions().latests.any { KotlinGradlePluginVersions.isKotlinDevVersion(it) }
+        KotlinGradlePluginVersions.isKotlinDevVersion(EmbeddedKotlinVersions.current()) ||
+            new KotlinGradlePluginVersions().latests.any { KotlinGradlePluginVersions.isKotlinDevVersion(it) }
     }
 
     /**

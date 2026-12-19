@@ -28,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Properties;
 
 /**
  * The Kotlin version embedded in each Gradle version, and the Kotlin language version that Gradle's Kotlin DSL targets.
@@ -37,11 +38,34 @@ import java.util.List;
 public class EmbeddedKotlinVersions {
 
     private static final String RESOURCE_NAME = "embedded-kotlin-versions.csv";
+    private static final String CURRENT_RESOURCE_NAME = "embedded-kotlin-version.properties";
 
     private final List<Entry> entries;
 
     public EmbeddedKotlinVersions() {
         this.entries = Collections.unmodifiableList(load());
+    }
+
+    /**
+     * The Kotlin version that the distribution under test embeds, from the version catalog.
+     * The CSV can lag behind it: a bump to a Kotlin dev build does not add a row.
+     */
+    public static String current() {
+        URL resource = EmbeddedKotlinVersions.class.getClassLoader().getResource(CURRENT_RESOURCE_NAME);
+        if (resource == null) {
+            throw new IllegalStateException("The resource '" + CURRENT_RESOURCE_NAME + "' was not found. Most likely, you haven't run the 'writeEmbeddedKotlinVersion' task.");
+        }
+        Properties properties = new Properties();
+        try (InputStream stream = resource.openStream()) {
+            properties.load(stream);
+        } catch (IOException e) {
+            throw UncheckedException.throwAsUncheckedException(e);
+        }
+        String version = properties.getProperty("version");
+        if (version == null) {
+            throw new IllegalStateException("'" + CURRENT_RESOURCE_NAME + "' has no 'version'.");
+        }
+        return version;
     }
 
     public String kotlinLanguageVersionOf(GradleVersion gradleVersion) {

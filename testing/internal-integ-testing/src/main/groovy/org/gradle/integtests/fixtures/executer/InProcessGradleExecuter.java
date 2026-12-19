@@ -57,6 +57,7 @@ import org.gradle.internal.logging.services.LoggingServiceRegistry;
 import org.gradle.internal.nativeintegration.ProcessEnvironment;
 import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.time.Time;
+import org.gradle.launcher.bootstrap.KotlinReflectWorkarounds;
 import org.gradle.launcher.cli.BuildEnvironmentConfigurationConverter;
 import org.gradle.launcher.cli.Parameters;
 import org.gradle.launcher.daemon.configuration.DaemonBuildOptions;
@@ -110,6 +111,10 @@ import static org.junit.Assert.assertNull;
  * are correctly in place.
  */
 public class InProcessGradleExecuter extends DaemonGradleExecuter {
+
+    static {
+        KotlinReflectWorkarounds.useK1Implementation();
+    }
 
     protected static final ServiceRegistry GLOBAL_SERVICES = new BuildProcessState(
         true,

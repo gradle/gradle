@@ -35,7 +35,6 @@ import org.gradle.internal.declarativedsl.language.UnsupportedLanguageFeature.Un
 import org.gradle.internal.declarativedsl.language.UnsupportedLanguageFeature.InvalidImportValue
 import org.gradle.internal.declarativedsl.parsing.FailureCollectorContext.CheckedResult
 import org.jetbrains.kotlin.ElementTypeUtils.getOperationSymbol
-import org.jetbrains.kotlin.ElementTypeUtils.isExpression
 import org.jetbrains.kotlin.KtNodeTypes
 import org.jetbrains.kotlin.KtNodeTypes.ANNOTATED_EXPRESSION
 import org.jetbrains.kotlin.KtNodeTypes.ANNOTATION_ENTRY
@@ -83,6 +82,7 @@ import org.jetbrains.kotlin.com.intellij.lang.impl.PsiBuilderImpl
 import org.jetbrains.kotlin.com.intellij.psi.TokenType.ERROR_ELEMENT
 import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType
 import org.jetbrains.kotlin.com.intellij.psi.tree.TokenSet
+import org.jetbrains.kotlin.diagnostics.isExpression
 import org.jetbrains.kotlin.lexer.KtSingleValueToken
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.lexer.KtTokens.ARROW
@@ -105,7 +105,7 @@ import org.jetbrains.kotlin.parsing.hasLongSuffix
 import org.jetbrains.kotlin.parsing.hasUnsignedLongSuffix
 import org.jetbrains.kotlin.parsing.hasUnsignedSuffix
 import org.jetbrains.kotlin.parsing.parseBoolean
-import org.jetbrains.kotlin.parsing.parseNumericLiteral
+import org.jetbrains.kotlin.psi.utils.parseNumericLiteral
 import org.jetbrains.kotlin.util.getChildren
 import org.jetbrains.kotlin.utils.doNothing
 

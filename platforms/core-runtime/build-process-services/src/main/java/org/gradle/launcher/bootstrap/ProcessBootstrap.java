@@ -45,6 +45,7 @@ public class ProcessBootstrap {
     }
 
     private static void runNoExit(String bootstrapName, String moduleName, String mainClassName, String[] args) throws Exception {
+        KotlinReflectWorkarounds.useK1Implementation();
         ClassLoader runtimeClassLoader;
         ClassLoader antClassLoader;
 
