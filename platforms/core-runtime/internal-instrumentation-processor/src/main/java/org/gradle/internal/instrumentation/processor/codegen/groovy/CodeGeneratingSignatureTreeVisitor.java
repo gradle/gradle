@@ -16,8 +16,9 @@
 
 package org.gradle.internal.instrumentation.processor.codegen.groovy;
 
-import com.squareup.javapoet.CodeBlock;
-import com.squareup.javapoet.TypeName;
+import com.palantir.javapoet.ClassName;
+import com.palantir.javapoet.CodeBlock;
+import com.palantir.javapoet.TypeName;
 import org.gradle.internal.instrumentation.model.CallInterceptionRequest;
 import org.gradle.internal.instrumentation.model.CallableInfo;
 import org.gradle.internal.instrumentation.model.CallableKindInfo;
@@ -125,7 +126,7 @@ class CodeGeneratingSignatureTreeVisitor {
         CodeBlock nextArg = CodeBlock.of("nextArg");
         result.addStatement("Object $L = invocation.getArgument(argIndex)", nextArg);
         result.beginControlFlow("if ($1L == null || $1L instanceof $2T)", nextArg, entryParamType);
-        if (entryParamType.equals(TypeName.OBJECT)) {
+        if (entryParamType.equals(ClassName.OBJECT)) {
             result.addStatement("$1L[argIndex - $2L] = $3L", varargVariable, paramIndex, nextArg);
         } else {
             result.addStatement("$1L[argIndex - $2L] = ($3T) $4L", varargVariable, paramIndex, entryParamType, nextArg);
@@ -160,7 +161,7 @@ class CodeGeneratingSignatureTreeVisitor {
         if (entry.kind != RECEIVER_AS_CLASS) {
             shouldPopParameter = true;
             CodeBlock paramVariable = CodeBlock.of("$LTyped", argExpr);
-            if (!entryChildType.equals(TypeName.OBJECT)) {
+            if (!entryChildType.equals(ClassName.OBJECT)) {
                 result.addStatement("$2T $1L = ($2T) $3L", paramVariable, entryChildType, argExpr);
             } else {
                 result.addStatement("$2T $1L = $3L", paramVariable, entryChildType, argExpr);
