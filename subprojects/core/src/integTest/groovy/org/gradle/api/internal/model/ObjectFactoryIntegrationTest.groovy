@@ -793,6 +793,56 @@ class ObjectFactoryIntegrationTest extends AbstractIntegrationSpec {
         succeeds()
     }
 
+    def "registering a Closure factory on ExtensiblePolymorphicDomainObjectContainer is deprecated"() {
+        given:
+        buildFile """
+            class NamedThing implements Named {
+                final String name
+                NamedThing(String name) {
+                    this.name = name
+                }
+            }
+
+            def container = project.objects.polymorphicDomainObjectContainer(Named)
+            container.registerFactory(Named) { name -> new NamedThing(name) }
+            container.register("a", Named)
+            container.all { println("created \${it.name} of type \${it.class.simpleName}") }
+        """
+
+        when:
+        executer.expectDocumentedDeprecationWarning("The ExtensiblePolymorphicDomainObjectContainer.registerFactory(Class, Closure) method has been deprecated. " +
+            "This is scheduled to be removed in Gradle 10. " +
+            "Please use the registerFactory(Class, NamedDomainObjectFactory) method instead. " +
+            "Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_register_factory_closure")
+        succeeds()
+
+        then:
+        outputContains("created a of type NamedThing")
+    }
+
+    def "registering a NamedDomainObjectFactory on ExtensiblePolymorphicDomainObjectContainer is not deprecated"() {
+        given:
+        buildFile """
+            class NamedThing implements Named {
+                final String name
+                NamedThing(String name) {
+                    this.name = name
+                }
+            }
+
+            def container = project.objects.polymorphicDomainObjectContainer(Named)
+            container.registerFactory(Named, { name -> new NamedThing(name) } as NamedDomainObjectFactory)
+            container.register("a", Named)
+            container.all { println("created \${it.name} of type \${it.class.simpleName}") }
+        """
+
+        when:
+        succeeds()
+
+        then:
+        outputContains("created a of type NamedThing")
+    }
+
     def "plugin can create ExtensiblePolymorphicDomainObjectContainer instances using named managed types"() {
         given:
         buildFile """

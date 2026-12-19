@@ -439,6 +439,32 @@ tasks.validatePlugins {
 If you cannot fix the problems yet, set `ignoreFailures = true` on the `validatePlugins` task.
 The task then logs all validation problems, including these, instead of failing.
 
+[[deprecated_register_factory_closure]]
+==== Deprecation of `ExtensiblePolymorphicDomainObjectContainer.registerFactory(Class, Closure)`
+
+The link:{javadocPath}/org/gradle/api/ExtensiblePolymorphicDomainObjectContainer.html#registerFactory(java.lang.Class,groovy.lang.Closure)[`registerFactory(Class, Closure)`] method is now deprecated and will be removed in Gradle 10.
+
+This method relies on Groovy types.
+Use link:{javadocPath}/org/gradle/api/ExtensiblePolymorphicDomainObjectContainer.html#registerBinding(java.lang.Class,java.lang.Class)[`registerBinding(Class, Class)`] instead, which lets Gradle create and inject the elements.
+If you need custom creation logic, use link:{javadocPath}/org/gradle/api/ExtensiblePolymorphicDomainObjectContainer.html#registerFactory(java.lang.Class,org.gradle.api.NamedDomainObjectFactory)[`registerFactory(Class, NamedDomainObjectFactory)`].
+
+In Groovy build scripts and plugins, a closure passed to `registerFactory` calls the deprecated method.
+Convert the closure to a `NamedDomainObjectFactory` to call the replacement:
+
+[source,groovy]
+----
+// Deprecated:
+container.registerFactory(MyType) { name -> new MyTypeImpl(name) }
+
+// Recommended:
+container.registerBinding(MyType, MyTypeImpl)
+
+// Or, for custom creation logic:
+container.registerFactory(MyType, { name -> new MyTypeImpl(name) } as NamedDomainObjectFactory)
+----
+
+A lambda passed from Kotlin or Java already calls `registerFactory(Class, NamedDomainObjectFactory)`, so Kotlin DSL builds and most Java or Kotlin plugins are not affected.
+
 [[changes_9.9.0]]
 == Upgrading from 9.8.0 and earlier
 
