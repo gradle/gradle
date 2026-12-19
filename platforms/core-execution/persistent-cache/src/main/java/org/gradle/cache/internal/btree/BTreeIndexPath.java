@@ -28,9 +28,14 @@ final class BTreeIndexPath {
 
     private final BTreeIndexNode[] nodes = new BTreeIndexNode[MAX_DEPTH + 1];
     private final int[] indexInParent = new int[MAX_DEPTH + 1];
+    private final long positionMask;
     private int depth;
     // As Arrays.binarySearch returns it: the index of the hash, or -(insertion point) - 1
     private int searchResult;
+
+    BTreeIndexPath(long positionMask) {
+        this.positionMask = positionMask;
+    }
 
     void start(BTreeIndexNode root) {
         depth = 0;
@@ -76,10 +81,17 @@ final class BTreeIndexPath {
     }
 
     /**
-     * The data of the entry found.
+     * The data block position of the entry found.
      */
-    long data() {
-        return node().data(searchResult);
+    long dataPos() {
+        return node().data(searchResult) & positionMask;
+    }
+
+    /**
+     * The stamp of the entry found, 0 if it has none.
+     */
+    int stamp() {
+        return BTreeIndexNode.stamp(node().data(searchResult));
     }
 
     /**

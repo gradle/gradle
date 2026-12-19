@@ -21,6 +21,7 @@ import net.rubygrapefruit.platform.NativeIntegrationUnavailableException;
 import net.rubygrapefruit.platform.file.FileSystems;
 import org.apache.tools.ant.DirectoryScanner;
 import org.gradle.api.internal.DocumentationRegistry;
+import org.gradle.api.internal.cache.CacheConfigurationsInternal;
 import org.gradle.api.internal.cache.StringInterner;
 import org.gradle.api.internal.changedetection.state.BuildSessionScopeFileTimeStampInspector;
 import org.gradle.api.internal.changedetection.state.CachingFileHasher;
@@ -36,6 +37,9 @@ import org.gradle.api.internal.changedetection.state.SplitFileHasher;
 import org.gradle.api.internal.changedetection.state.SplitResourceSnapshotterCacheService;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.initialization.loadercache.DefaultClasspathHasher;
+import org.gradle.cache.CacheCleanupStrategy;
+import org.gradle.cache.CacheCleanupStrategyFactory;
+import org.gradle.cache.CleanupAction;
 import org.gradle.cache.GlobalCacheLocations;
 import org.gradle.cache.IndexedCache;
 import org.gradle.cache.IndexedCacheParameters;
@@ -118,6 +122,13 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
     public static final InternalOption<Integer> MAX_HIERARCHIES_TO_WATCH_PROPERTY = InternalOptions.ofInt("org.gradle.internal.vfs.watch.hierarchies.max", 50);
     private static final int FILE_HASHER_MEMORY_CACHE_SIZE = 300000;
 
+    /**
+     * Expires unused entries of the file hash caches and compacts them with the regular cache cleanup.
+     */
+    public static CacheCleanupStrategy fileHashesCleanupStrategy(CacheCleanupStrategyFactory cacheCleanupStrategyFactory, CacheConfigurationsInternal cacheConfigurations) {
+        return cacheCleanupStrategyFactory.create(CleanupAction.NO_OP, cacheConfigurations.getCleanupFrequency()::get);
+    }
+
     public static boolean isDropVfs(InternalOptions options) {
         return options.getBoolean(VFS_DROP_PROPERTY);
     }
@@ -158,8 +169,13 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
 
         @Provides
         @PrivateService
-        CrossBuildFileHashCache createCrossBuildFileHashCache(GlobalScopedCacheBuilderFactory cacheBuilderFactory, InMemoryCacheDecoratorFactory inMemoryCacheDecoratorFactory) {
-            return new CrossBuildFileHashCache(cacheBuilderFactory, inMemoryCacheDecoratorFactory, CrossBuildFileHashCache.Kind.FILE_HASHES);
+        CrossBuildFileHashCache createCrossBuildFileHashCache(
+            GlobalScopedCacheBuilderFactory cacheBuilderFactory,
+            InMemoryCacheDecoratorFactory inMemoryCacheDecoratorFactory,
+            CacheCleanupStrategyFactory cacheCleanupStrategyFactory,
+            CacheConfigurationsInternal cacheConfigurations
+        ) {
+            return new CrossBuildFileHashCache(cacheBuilderFactory, inMemoryCacheDecoratorFactory, CrossBuildFileHashCache.Kind.FILE_HASHES, fileHashesCleanupStrategy(cacheCleanupStrategyFactory, cacheConfigurations));
         }
 
         @Provides
@@ -171,7 +187,7 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
             StreamHasher streamHasher,
             StringInterner stringInterner
         ) {
-            CachingFileHasher fileHasher = new CachingFileHasher(new DefaultFileHasher(streamHasher), fileStore, stringInterner, fileTimeStampInspector, "fileHashes", fileSystem, FILE_HASHER_MEMORY_CACHE_SIZE, statisticsCollector);
+            CachingFileHasher fileHasher = new CachingFileHasher(new DefaultFileHasher(streamHasher), fileStore, stringInterner, fileTimeStampInspector, "fileHashes", true, fileSystem, FILE_HASHER_MEMORY_CACHE_SIZE, statisticsCollector);
             fileTimeStampInspector.attach(fileHasher);
             return fileHasher;
         }
@@ -323,8 +339,13 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
 
         @Provides
         @PrivateService
-        CrossBuildFileHashCache createCrossBuildFileHashCache(BuildTreeScopedCacheBuilderFactory cacheBuilderFactory, InMemoryCacheDecoratorFactory inMemoryCacheDecoratorFactory) {
-            return new CrossBuildFileHashCache(cacheBuilderFactory, inMemoryCacheDecoratorFactory, CrossBuildFileHashCache.Kind.FILE_HASHES);
+        CrossBuildFileHashCache createCrossBuildFileHashCache(
+            BuildTreeScopedCacheBuilderFactory cacheBuilderFactory,
+            InMemoryCacheDecoratorFactory inMemoryCacheDecoratorFactory,
+            CacheCleanupStrategyFactory cacheCleanupStrategyFactory,
+            CacheConfigurationsInternal cacheConfigurations
+        ) {
+            return new CrossBuildFileHashCache(cacheBuilderFactory, inMemoryCacheDecoratorFactory, CrossBuildFileHashCache.Kind.FILE_HASHES, fileHashesCleanupStrategy(cacheCleanupStrategyFactory, cacheConfigurations));
         }
 
         @Provides
@@ -338,7 +359,7 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
             StringInterner stringInterner,
             FileHasherStatistics.Collector statisticsCollector
         ) {
-            CachingFileHasher localHasher = new CachingFileHasher(new DefaultFileHasher(streamHasher), cacheAccess, stringInterner, fileTimeStampInspector, "fileHashes", fileSystem, FILE_HASHER_MEMORY_CACHE_SIZE, statisticsCollector);
+            CachingFileHasher localHasher = new CachingFileHasher(new DefaultFileHasher(streamHasher), cacheAccess, stringInterner, fileTimeStampInspector, "fileHashes", true, fileSystem, FILE_HASHER_MEMORY_CACHE_SIZE, statisticsCollector);
             return new SplitFileHasher(globalHasher, localHasher, globalCacheLocations);
         }
 

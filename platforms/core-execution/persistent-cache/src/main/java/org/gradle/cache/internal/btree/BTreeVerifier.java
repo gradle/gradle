@@ -28,6 +28,7 @@ import static org.gradle.cache.internal.btree.BTreeBlockImage.NO_BLOCK;
 final class BTreeVerifier {
     private final BTreeIndexNodeStore nodes;
     private final BTreeDataBlocks<?> dataBlocks;
+    private final BTreeIndex tree;
     private final short maxEntries;
     private final int minEntries;
     // Position and size of every block found
@@ -36,6 +37,7 @@ final class BTreeVerifier {
     BTreeVerifier(BTreeIndexNodeStore nodes, BTreeDataBlocks<?> dataBlocks, BTreeIndex tree) {
         this.nodes = nodes;
         this.dataBlocks = dataBlocks;
+        this.tree = tree;
         this.maxEntries = tree.maxEntries();
         this.minEntries = tree.minEntries();
     }
@@ -83,7 +85,7 @@ final class BTreeVerifier {
             if (child != NO_BLOCK) {
                 verifyTree(nodes.load(child), level + 1, hash);
             }
-            long dataPos = node.data(i);
+            long dataPos = tree.dataPos(node.data(i));
             blocks.add(new long[]{dataPos, dataBlocks.blockSize(dataPos)});
         }
         if (node.tail() != NO_BLOCK) {

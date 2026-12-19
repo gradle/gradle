@@ -38,6 +38,7 @@ import static com.google.common.collect.ImmutableSortedMap.copyOfSorted;
 import static com.google.common.collect.Maps.transformValues;
 
 public class DefaultExecutionHistoryStore implements ExecutionHistoryStore {
+    private static final int UNUSED_ENTRY_EXPIRY_DAYS = 30;
 
     private final IndexedCache<String, PreviousExecutionState> store;
 
@@ -58,6 +59,8 @@ public class DefaultExecutionHistoryStore implements ExecutionHistoryStore {
         this.store = cache.get().createIndexedCache(
             IndexedCacheParameters.of("executionHistory", String.class, serializer)
             .withCacheDecorator(inMemoryCacheDecorator)
+            // Allowed because the execution history cache directory is version-specific
+            .withUnusedEntryExpiry(UNUSED_ENTRY_EXPIRY_DAYS)
         );
     }
 

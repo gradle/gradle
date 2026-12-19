@@ -24,9 +24,13 @@ import java.util.Arrays;
  * An index block of the tree, kept as its file image. See {@link BTreeIndex} for the shape of the tree.
  * Payload: int count, count entries of (long key hash, long data, long child position), long tail position.
  * Entries are sorted by hash. Children are numbered 0 to count: child i is the one of entry i, child count is the tail.
+ * Data is the position of the entry's data block. With entry expiry, the position is in the low 48 bits
+ * and the cache day of the entry's last use, its stamp, in the top 16 bits.
  */
 final class BTreeIndexNode extends BTreeBlockImage {
     static final String NAME = "IndexBlock";
+    private static final int STAMP_SHIFT = 48;
+    static final long STAMPED_POSITION_MASK = (1L << STAMP_SHIFT) - 1;
     private static final byte TYPE = 0x77;
     private static final int COUNT_OFFSET = HEADER_SIZE;
     private static final int ENTRIES_OFFSET = COUNT_OFFSET + 4;
@@ -143,6 +147,14 @@ final class BTreeIndexNode extends BTreeBlockImage {
         return getLong(bytes, offset(index) + DATA);
     }
 
+    static int stamp(long data) {
+        return (int) (data >>> STAMP_SHIFT);
+    }
+
+    static long data(long dataPos, int stamp) {
+        return dataPos | (long) stamp << STAMP_SHIFT;
+    }
+
     long child(int index) {
         return getLong(bytes, offset(index) + CHILD);
     }
@@ -174,6 +186,15 @@ final class BTreeIndexNode extends BTreeBlockImage {
         int at = offset(index) + DATA;
         putLong(bytes, at, pos);
         changed(at, at + 8);
+    }
+
+    /**
+     * Sets the stamp of an entry's data without marking the node changed, and returns the offset of its two bytes in the image.
+     */
+    int setStampUnchanged(int index, int stamp) {
+        int at = offset(index) + DATA;
+        putShort(bytes, at, (short) stamp);
+        return at;
     }
 
     void setChild(int index, long pos) {
