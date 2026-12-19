@@ -22,6 +22,7 @@ import org.gradle.api.InvalidUserDataException
 import org.gradle.api.Named
 import org.gradle.api.NamedDomainObjectFactory
 import org.gradle.api.PolymorphicDomainObjectContainer
+import org.gradle.test.fixtures.ExpectDeprecation
 import org.gradle.util.TestUtil
 
 class DefaultPolymorphicDomainObjectContainerTest extends AbstractPolymorphicDomainObjectContainerSpec<Person> {
@@ -174,6 +175,7 @@ class DefaultPolymorphicDomainObjectContainerTest extends AbstractPolymorphicDom
         container.elementsAsDynamicObject.getProperty("barney") == agedBarney
     }
 
+    @ExpectDeprecation("The ExtensiblePolymorphicDomainObjectContainer.registerFactory(Class, Closure) method has been deprecated.")
     def "create elements with specified type based on closure-based factory"() {
         container.registerFactory(Person, { new DefaultPerson(name: it) })
         container.registerFactory(AgeAwarePerson, { new DefaultAgeAwarePerson(name: it, age: 42) })
@@ -278,9 +280,9 @@ class DefaultPolymorphicDomainObjectContainerTest extends AbstractPolymorphicDom
 
     def "cannot register factory for already registered type"() {
         given:
-        container.registerFactory(Person, { new DefaultPerson(name: it) })
+        container.registerFactory(Person, { new DefaultPerson(name: it) } as NamedDomainObjectFactory)
         when:
-        container.registerFactory(Person, { new DefaultPerson(name: it) })
+        container.registerFactory(Person, { new DefaultPerson(name: it) } as NamedDomainObjectFactory)
 
         then:
         def e = thrown(GradleException)

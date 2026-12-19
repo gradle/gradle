@@ -18,6 +18,7 @@ package org.gradle.api.internal
 
 import org.gradle.api.Action
 import org.gradle.api.Named
+import org.gradle.api.NamedDomainObjectFactory
 import org.gradle.util.TestUtil
 import spock.lang.Specification
 
@@ -34,7 +35,7 @@ class TypedDomainObjectContainerWrapperTest extends Specification {
 
         parent.registerFactory(CreatedSubType, { String name ->
             return new DefaultCreatedSubType(name)
-        })
+        } as NamedDomainObjectFactory)
     }
 
     def "test returns subtype elements"() {
