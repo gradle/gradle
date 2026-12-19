@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import gradlebuild.basics.DistributionArtifactScope
 import gradlebuild.basics.GradleModuleApiAttribute
 import gradlebuild.basics.PublicApi
 import gradlebuild.basics.PublicApiVariants
@@ -25,6 +26,7 @@ import gradlebuild.configureAsApiElements
 import gradlebuild.configureAsRuntimeElements
 import gradlebuild.docs.GradleUserManualPlugin
 import gradlebuild.docs.dsl.source.ExtractDslMetaDataTask
+import gradlebuild.identity.registerPomPropertiesTask
 import gradlebuild.docs.dsl.source.GenerateApiMapping
 import gradlebuild.docs.dsl.source.GenerateDefaultImports
 import gradlebuild.instrumentation.extensions.InstrumentationMetadataExtension
@@ -32,20 +34,25 @@ import gradlebuild.instrumentation.extensions.InstrumentationMetadataExtension.C
 import gradlebuild.instrumentation.extensions.InstrumentationMetadataExtension.Companion.INSTRUMENTED_SUPER_TYPES_MERGE_TASK
 import gradlebuild.instrumentation.extensions.InstrumentationMetadataExtension.Companion.UPGRADED_PROPERTIES_MERGE_TASK
 import gradlebuild.kotlindsl.generator.tasks.GenerateKotlinExtensionsForGradleApi
+import java.util.jar.JarFile
 import gradlebuild.packaging.GradleDistributionSpecs.allDistributionSpec
 import gradlebuild.packaging.GradleDistributionSpecs.binDistributionSpec
 import gradlebuild.packaging.GradleDistributionSpecs.docsDistributionSpec
 import gradlebuild.packaging.GradleDistributionSpecs.srcDistributionSpec
+import gradlebuild.packaging.DistributionToolsExtension
+import gradlebuild.packaging.configureAsDistributionToolClasspath
 import gradlebuild.packaging.tasks.GenerateClasspathModuleProperties
 import gradlebuild.packaging.tasks.GenerateSingleModuleProperties
 import gradlebuild.packaging.support.PomLicenseUtils
 import gradlebuild.packaging.tasks.GenerateLicenseFile
+import gradlebuild.packaging.tasks.MergeDistributionCompanionModules
 import gradlebuild.packaging.tasks.PluginsManifest
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.attributes.AttributeDisambiguationRule
+import org.gradle.api.attributes.MultipleCandidatesDetails
 import org.jetbrains.kotlin.gradle.plugin.KotlinBaseApiPlugin
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-import java.util.jar.Attributes
 
 /**
  * Apply this plugin to let a project build 'Gradle distributions'.
@@ -92,9 +99,20 @@ val agentsRuntimeOnly = bucket("agentsRuntimeOnly")
 agentsRuntimeOnly.description = "To define dependencies to the Gradle modules that represent Java agents packaged in the distribution (lib/agents/*.jar)"
 val publicAbiOnly = bucket("publicAbiOnly")
 publicAbiOnly.description = "To define dependencies to the public API ABI jar (lib/api/*.jar)"
+val distributionRepositoryOnly = bucket("distributionRepositoryOnly")
+distributionRepositoryOnly.description = "To define modules whose per-project Maven repository slices merge into the distribution's embedded repository (repo/)"
+val toolsRuntimeOnly = bucket("toolsRuntimeOnly")
+toolsRuntimeOnly.description = "To define dependencies that the classpath of every program of the distribution's tools directory (tools/) takes"
+val distributionSkillsOnly = bucket("distributionSkillsOnly")
+distributionSkillsOnly.description = "To define projects whose agent skills merge into the distribution's tools directory (tools/skills)"
+val distributionCompanionModulesOnly = bucket("distributionCompanionModulesOnly")
+distributionCompanionModulesOnly.description = "To define projects whose plugins' companion modules merge into the companion modules manifest of 'gradle-runtime-api-info'"
 
 // Use lazy API to not attempt to find platform project during script compilation
 coreRuntimeOnly.dependencies.addLater(provider {
+    dependencies.platform(dependencies.create(project(":distributions-dependencies")))
+})
+toolsRuntimeOnly.dependencies.addLater(provider {
     dependencies.platform(dependencies.create(project(":distributions-dependencies")))
 })
 publicAbiOnly.dependencies.addLater(provider {
@@ -113,6 +131,49 @@ gradlePublicAbiClasspath.description = "Resolves the public API ABI jar (signatu
 gradlePublicAbiClasspath.isTransitive = false // Transitives must already be part of the distribution
 val gradlePublicAbiRuntimeClasspath = apiLibraryResolver("gradlePublicAbiRuntimeClasspath", listOf(publicAbiOnly))
 gradlePublicAbiRuntimeClasspath.description = "Resolves the public API ABI jar and its transitive dependencies (used to populate the module registry's dependency list for that jar)"
+val distributionRepositoryPath = configurations.create("distributionRepositoryPath") {
+    attributes {
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named("gradle-distribution-repository"))
+    }
+    isCanBeResolved = true
+    isCanBeConsumed = false
+    // Each declared module contributes exactly its own slice variant; a slice has no repo-slice
+    // dependencies of its own, and walking the java-component graph here would demand the
+    // repo-slice variant of modules that legitimately do not publish one.
+    isTransitive = false
+    extendsFrom(distributionRepositoryOnly)
+}
+distributionRepositoryPath.description = "Resolves the per-project Maven repository slices merged into the distribution's embedded repository (repo/)"
+val distributionSkillsPath = configurations.create("distributionSkillsPath") {
+    attributes {
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named("gradle-distribution-skills"))
+    }
+    isCanBeResolved = true
+    isCanBeConsumed = false
+    // Each declared project contributes its directory of skills, and nothing it depends on.
+    isTransitive = false
+    extendsFrom(distributionSkillsOnly)
+}
+distributionSkillsPath.description = "Resolves the directories of agent skills merged into the distribution's tools directory (tools/skills)"
+val distributionCompanionModulesPath = configurations.create("distributionCompanionModulesPath") {
+    attributes {
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named("gradle-distribution-companion-modules"))
+    }
+    isCanBeResolved = true
+    isCanBeConsumed = false
+    // Each declared project contributes its own companion modules file, and nothing it depends on.
+    isTransitive = false
+    extendsFrom(distributionCompanionModulesOnly)
+}
+distributionCompanionModulesPath.description = "Resolves the companion modules files merged into the companion modules manifest of 'gradle-runtime-api-info'"
+val toolsRuntimeClasspath = configurations.create("toolsRuntimeClasspath") {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+    extendsFrom(toolsRuntimeOnly)
+    configureAsDistributionToolClasspath(objects)
+}
+toolsRuntimeClasspath.description = "Resolves the jars of the programs of the distribution's tools directory, each once (tools/lib)"
+extensions.create<DistributionToolsExtension>("distributionTools", toolsRuntimeOnly, toolsRuntimeClasspath)
 val gradleScriptPath = startScriptResolver("gradleScriptPath", ":gradle-cli-main")
 gradleScriptPath.description = "Resolves to the Gradle start scripts (bin/*) - automatically adds dependency to the :launcher project"
 val sourcesPath = sourcesResolver("sourcesPath", listOf(coreRuntimeOnly, pluginsRuntimeOnly))
@@ -158,6 +219,12 @@ val apiMapping = tasks.register<GenerateApiMapping>("apiMapping") {
 val pluginsManifest = pluginsManifestTask("pluginsManifest", runtimeClasspath, coreRuntimeClasspath, GradleModuleApiAttribute.API)
 val implementationPluginsManifest = pluginsManifestTask("implementationPluginsManifest", runtimeClasspath, coreRuntimeClasspath, GradleModuleApiAttribute.IMPLEMENTATION)
 
+// Which modules join the script classpath of a build that requests a plugin of the distribution? Read once per daemon by core plugin resolution
+val distributionCompanionModulesManifest = tasks.register<MergeDistributionCompanionModules>("distributionCompanionModulesManifest") {
+    companionModulesFiles.from(distributionCompanionModulesPath)
+    manifestFile = generatedPropertiesFileFor("distribution-companion-modules")
+}
+
 // At runtime, Gradle expects to have instrumentation metadata
 val instrumentedSuperTypesMergeTask = tasks.named(INSTRUMENTED_SUPER_TYPES_MERGE_TASK)
 val upgradedPropertiesMergeTask = tasks.named(UPGRADED_PROPERTIES_MERGE_TASK)
@@ -168,14 +235,9 @@ extensions.configure<InstrumentationMetadataExtension>(INSTRUMENTED_METADATA_EXT
 }
 
 // Jar task to package all metadata in 'gradle-runtime-api-info.jar'
+val runtimeApiInfoPomProperties = registerPomPropertiesTask("generateRuntimeApiInfoPomProperties", runtimeApiJarName)
 val runtimeApiInfoJar = tasks.register<Jar>("runtimeApiInfoJar") {
     archiveVersion = gradleModule.identity.version.map { it.baseVersion.version }
-    manifest.attributes(
-        mapOf(
-            Attributes.Name.IMPLEMENTATION_TITLE.toString() to "Gradle",
-            Attributes.Name.IMPLEMENTATION_VERSION.toString() to gradleModule.identity.version.map { it.baseVersion.version }
-        )
-    )
     archiveBaseName = runtimeApiJarName
     into("org/gradle/api/internal/runtimeshaded") {
         from(generateRelocatedPackageList)
@@ -184,13 +246,15 @@ val runtimeApiInfoJar = tasks.register<Jar>("runtimeApiInfoJar") {
     from(defaultImports)
     from(pluginsManifest)
     from(implementationPluginsManifest)
+    from(distributionCompanionModulesManifest)
     from(instrumentedSuperTypesMergeTask)
     from(upgradedPropertiesMergeTask)
+    from(runtimeApiInfoPomProperties)
 }
 
 val kotlinDslSharedRuntime = configurations.dependencyScope("kotlinDslSharedRuntime")
 val kotlinDslSharedRuntimeClasspath = configurations.resolvable("kotlinDslSharedRuntimeClasspath") {
-    extendsFrom(kotlinDslSharedRuntime.get())
+    extendsFrom(kotlinDslSharedRuntime)
 }
 val libs = project.versionCatalogs.named("libs")
 dependencies {
@@ -203,7 +267,14 @@ dependencies {
 }
 val gradleApiKotlinExtensions = tasks.register<GenerateKotlinExtensionsForGradleApi>("gradleApiKotlinExtensions") {
     sharedRuntimeClasspath.from(kotlinDslSharedRuntimeClasspath)
-    classpath.from(runtimeClasspath)
+    classpath.from(
+        runtimeClasspath.filter { jar ->
+            // A jar carrying the opt-out marker contributes neither plugin-id accessors nor API type
+            // extensions — the XDL ecosystem carriers and schema libraries, whose ids/facades must
+            // not become generated public API yet (they are meant to be used from XDL), and the XDL
+            // code generator, whose id `xdl-gradle-plugin` must not either.
+            !(jar.name.endsWith(".jar") && jar.isFile && JarFile(jar).use { opened -> opened.getEntry(gradlebuild.packaging.NO_KOTLIN_DSL_EXTENSIONS_MARKER) != null })
+    })
     sources.from(gradleApiSources)
     destinationDirectory = layout.buildDirectory.dir("generated-sources/kotlin-dsl-extensions")
 }
@@ -230,6 +301,13 @@ tasks.register<GenerateClasspathModuleProperties>("generateRuntimeModuleProperti
 
 tasks.register<GenerateClasspathModuleProperties>("generateAgentsRuntimeModuleProperties") {
     configureFrom(agentsRuntimeClasspath)
+    outputDir = layout.buildDirectory.dir("classpathProperties/$name")
+}
+
+// Not packaged, since the programs of tools/ are not modules of the distribution: the license file reads the external
+// components of their classpaths from these.
+tasks.register<GenerateClasspathModuleProperties>("generateToolsRuntimeModuleProperties") {
+    configureFrom(toolsRuntimeClasspath)
     outputDir = layout.buildDirectory.dir("classpathProperties/$name")
 }
 
@@ -270,7 +348,7 @@ val generateLicenseFile = tasks.register<GenerateLicenseFile>("generateLicenseFi
     // The provider is evaluated at configuration-cache fingerprinting time (part of the
     // configuration phase), where project.configurations access is permitted.
     pomFiles.from(provider {
-        collectExternalPomFiles(listOf(runtimeClasspath, agentsRuntimeClasspath))
+        collectExternalPomFiles(listOf(runtimeClasspath, agentsRuntimeClasspath, toolsRuntimeClasspath))
     })
 
     // Use the module properties output to get the authoritative list of components
@@ -281,6 +359,10 @@ val generateLicenseFile = tasks.register<GenerateLicenseFile>("generateLicenseFi
     )
     modulePropertiesFiles.from(
         tasks.named("generateAgentsRuntimeModuleProperties", GenerateClasspathModuleProperties::class)
+            .map { it.outputDir.asFileTree }
+    )
+    modulePropertiesFiles.from(
+        tasks.named("generateToolsRuntimeModuleProperties", GenerateClasspathModuleProperties::class)
             .map { it.outputDir.asFileTree }
     )
 
@@ -295,17 +377,13 @@ val compileGradleApiKotlinExtensions = tasks.named("compileGradleApiKotlinExtens
     destinationDirectory = layout.buildDirectory.dir("classes/kotlin-dsl-extensions")
 }
 
+val gradleApiKotlinExtensionsPomProperties = registerPomPropertiesTask("generateGradleApiKotlinExtensionsPomProperties", "gradle-kotlin-dsl-extensions")
 val gradleApiKotlinExtensionsJar = tasks.register<Jar>("gradleApiKotlinExtensionsJar") {
     archiveVersion = gradleModule.identity.version.map { it.baseVersion.version }
-    manifest.attributes(
-        mapOf(
-            Attributes.Name.IMPLEMENTATION_TITLE.toString() to "Gradle",
-            Attributes.Name.IMPLEMENTATION_VERSION.toString() to gradleModule.identity.version.map { it.baseVersion.version }
-        )
-    )
     archiveBaseName = "gradle-kotlin-dsl-extensions"
     from(gradleApiKotlinExtensions)
     from(compileGradleApiKotlinExtensions.flatMap { it.destinationDirectory })
+    from(gradleApiKotlinExtensionsPomProperties)
 }
 
 fun generateModulePropertiesFor(moduleJar: TaskProvider<Jar>, registryModuleName: String): TaskProvider<GenerateSingleModuleProperties> {
@@ -321,9 +399,14 @@ fun generateModulePropertiesFor(moduleJar: TaskProvider<Jar>, registryModuleName
 generateModulePropertiesFor(runtimeApiInfoJar, runtimeApiJarName)
 generateModulePropertiesFor(gradleApiKotlinExtensionsJar, "gradle-kotlin-dsl-extensions")
 
-// A standard Java runtime variant for embedded integration testing
+// A standard Java runtime variant for embedded integration testing.
+// Declares DistributionArtifactScope.STANDARD so it can be disambiguated from the `runtimeJarsOnly`
+// variant below when a consumer requests JAVA_RUNTIME without specifying a scope.
 consumableVariant("runtime", listOf(coreRuntimeOnly, pluginsRuntimeOnly), listOf(runtimeApiInfoJar, gradleApiKotlinExtensionsJar)) {
     configureAsRuntimeElements(objects)
+    attributes {
+        attribute(DistributionArtifactScope.attribute, DistributionArtifactScope.STANDARD)
+    }
 }
 
 consumableVariant("api", listOf(coreRuntimeOnly, pluginsRuntimeOnly), listOf(runtimeApiInfoJar, gradleApiKotlinExtensionsJar)) {
@@ -334,6 +417,44 @@ consumableVariant("api", listOf(coreRuntimeOnly, pluginsRuntimeOnly), listOf(run
 consumableSourcesVariant("transitiveSources", listOf(coreRuntimeOnly, pluginsRuntimeOnly), gradleApiKotlinExtensions.map { it.destinationDirectory })
 // A platform variant without 'runtime-api-info' artifact such that distributions can depend on each other
 consumablePlatformVariant("runtimePlatform", listOf(coreRuntimeOnly, pluginsRuntimeOnly))
+
+// A runtime variant exposing just the module JARs of this distribution — the transitively-resolved
+// core + plugin module JARs plus the Kotlin DSL extensions jar — WITHOUT the runtime-api-info jar
+// and its metadata-derivation task subtree (relocated package list, plugins manifest,
+// instrumented super-types merge, upgraded properties merge, DSL meta, api mapping, default imports).
+//
+// Consumers that only need module bytecode for classpath scanning (e.g. architecture-test)
+// should select this variant to keep the packaging metadata pipeline off their critical path.
+//
+// Distinguished from the standard `runtime` variant by DistributionArtifactScope. Consumers that
+// do not declare a scope fall back to `STANDARD` via the disambiguation rule registered below.
+// Transitive projects like :daemon-server do not declare this attribute at all and remain
+// compatible with any scoped request via Gradle's "producer-missing attribute = compatible" default.
+consumableVariant("runtimeJarsOnly", listOf(coreRuntimeOnly, pluginsRuntimeOnly), listOf(gradleApiKotlinExtensionsJar)) {
+    configureAsRuntimeElements(objects)
+    attributes {
+        attribute(DistributionArtifactScope.attribute, DistributionArtifactScope.RUNTIME_ONLY)
+    }
+}
+
+// When a consumer resolves a distribution collector (e.g. via `testRuntimeOnly(projects.distributionsFull)`)
+// without declaring a `DistributionArtifactScope`, both the `runtime` and `runtimeJarsOnly` variants
+// are compatible on all requested attributes. This rule selects `STANDARD` in that case so existing
+// consumers keep getting the standard runtime variant they always did — only consumers explicitly
+// requesting `RUNTIME_ONLY` see the leaner variant.
+abstract class DistributionArtifactScopeDisambiguationRule : AttributeDisambiguationRule<DistributionArtifactScope> {
+    override fun execute(details: MultipleCandidatesDetails<DistributionArtifactScope>) {
+        if (details.consumerValue == null) {
+            details.candidateValues.firstOrNull { it == DistributionArtifactScope.STANDARD }?.let(details::closestMatch)
+        }
+    }
+}
+
+dependencies.attributesSchema {
+    attribute(DistributionArtifactScope.attribute) {
+        disambiguationRules.add(DistributionArtifactScopeDisambiguationRule::class.java)
+    }
+}
 
 // A lifecycle task to build all the distribution zips for publishing
 val buildDists = tasks.register("buildDists")

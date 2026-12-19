@@ -17,15 +17,18 @@
 package org.gradle.internal.serialize;
 
 import com.google.common.base.Objects;
+import org.jetbrains.annotations.Contract;
+import org.jspecify.annotations.Nullable;
 
 /**
  * This abstract class provide a sensible default implementation for {@code Serializer} equality. This equality
  * implementation is required to enable cache instance reuse within the same Gradle runtime. Serializers are used
  * as cache parameter which need to be compared to determine compatible cache.
  */
-public abstract class AbstractSerializer<T> implements Serializer<T> {
+public abstract class AbstractSerializer<T extends @Nullable Object> implements Serializer<T> {
     @Override
-    public boolean equals(Object obj) {
+    @Contract("null -> false")
+    public boolean equals(@Nullable Object obj) {
         if (obj == null) {
             return false;
         }

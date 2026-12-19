@@ -17,7 +17,6 @@
 package org.gradle.api.internal.project
 
 import org.gradle.api.Action
-import org.gradle.api.AntBuilder
 import org.gradle.api.artifacts.dsl.ArtifactHandler
 import org.gradle.api.attributes.AttributesSchema
 import org.gradle.api.component.SoftwareComponentContainer
@@ -40,12 +39,14 @@ import org.gradle.api.internal.tasks.TaskContainerInternal
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.tasks.util.internal.PatternSets
 import org.gradle.configuration.internal.ListenerBuildOperationDecorator
+import org.gradle.features.internal.binding.ProjectFeatureApplicator
+import org.gradle.features.internal.binding.ProjectFeatureDeclarations
+import org.gradle.features.internal.binding.ProjectFeaturesDynamicObject
 import org.gradle.internal.Describables
+import org.gradle.internal.build.BuildState
 import org.gradle.internal.buildoption.DefaultInternalOptions
 import org.gradle.internal.buildoption.FeatureFlags
 import org.gradle.internal.buildoption.InternalOptions
-import org.gradle.internal.configuration.problems.IsolatedProjectsProblemsReporter
-import org.gradle.internal.configuration.problems.NoOpIsolatedProjectsProblemsReporter
 import org.gradle.internal.instantiation.InstantiatorFactory
 import org.gradle.internal.management.DependencyResolutionManagementInternal
 import org.gradle.internal.project.ImmutableProjectDescriptor
@@ -54,12 +55,9 @@ import org.gradle.internal.scripts.ProjectScopedScriptResolution
 import org.gradle.internal.service.DefaultServiceRegistry
 import org.gradle.internal.service.Provides
 import org.gradle.internal.service.ServiceRegistrationProvider
+import org.gradle.internal.service.ServiceRegistry
 import org.gradle.internal.service.scopes.ServiceRegistryFactory
 import org.gradle.invocation.GradleLifecycleActionExecutor
-import org.gradle.model.internal.registry.ModelRegistry
-import org.gradle.features.internal.binding.ProjectFeatureApplicator
-import org.gradle.features.internal.binding.ProjectFeaturesDynamicObject
-import org.gradle.features.internal.binding.ProjectFeatureDeclarations
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
@@ -71,12 +69,13 @@ import javax.annotation.Nullable
 
 @UsesNativeServices
 class DefaultProjectSpec extends Specification {
+
     @Rule
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def "can create file collection configured with an Action"() {
         given:
-        def project = project('root', null, Stub(GradleInternal))
+        def project = project('root', null, build(Path.ROOT))
         def action = { files -> files.builtBy('something') } as Action<ConfigurableFileCollection>
 
         when:
@@ -88,7 +87,7 @@ class DefaultProjectSpec extends Specification {
 
     def "can create file tree configured with an Action"() {
         given:
-        def project = project('root', null, Stub(GradleInternal))
+        def project = project('root', null, build(Path.ROOT))
         def action = { fileTree -> fileTree.builtBy('something') } as Action<ConfigurableFileTree>
 
         when:
@@ -98,20 +97,9 @@ class DefaultProjectSpec extends Specification {
         fileTree.builtBy == ['something'] as Set
     }
 
-    def "can configure ant tasks with an Action"() {
-        given:
-        def project = project('root', null, Stub(GradleInternal))
-
-        when:
-        project.ant({ AntBuilder ant -> ant.importBuild('someAntBuild') } as Action<AntBuilder>)
-
-        then:
-        1 * project.ant.importBuild('someAntBuild')
-    }
-
     def "can configure artifacts with an Action"() {
         given:
-        def project = project('root', null, Stub(GradleInternal))
+        def project = project('root', null, build(Path.ROOT))
 
         when:
         project.artifacts({ artifacts -> artifacts.add('foo', 'bar') } as Action<ArtifactHandler>)
@@ -122,8 +110,7 @@ class DefaultProjectSpec extends Specification {
 
     def "can view as an IsolatedProject"() {
         given:
-        def rootBuild = Stub(GradleInternal)
-        rootBuild.identityPath >> Path.ROOT
+        def rootBuild = build(Path.ROOT)
         def project = project('root', null, rootBuild)
 
         when:
@@ -138,20 +125,12 @@ class DefaultProjectSpec extends Specification {
     }
 
     def "has useful toString and displayName and paths"() {
-        def rootBuild = Stub(GradleInternal)
-        rootBuild.isRootBuild() >> true
-        rootBuild.parent >> null
-        rootBuild.identityPath >> Path.ROOT
-
-        def nestedBuild = Stub(GradleInternal)
-        rootBuild.isRootBuild() >> false
-        nestedBuild.parent >> rootBuild
-        nestedBuild.identityPath >> Path.path(":nested")
-
+        def rootBuild = build(Path.ROOT)
         def rootProject = project("root", null, rootBuild)
         def child1 = project("child1", rootProject, rootBuild)
         def child2 = project("child2", child1, rootBuild)
 
+        def nestedBuild = build(Path.path(":nested"), rootBuild)
         def nestedRootProject = project("root", null, nestedBuild)
         def nestedChild1 = project("child1", nestedRootProject, nestedBuild)
         def nestedChild2 = project("child2", nestedChild1, nestedBuild)
@@ -201,20 +180,12 @@ class DefaultProjectSpec extends Specification {
     }
 
     def "isolated project view preserves the path and build tree path"() {
-        def rootBuild = Stub(GradleInternal)
-        rootBuild.isRootBuild() >> true
-        rootBuild.parent >> null
-        rootBuild.identityPath >> Path.ROOT
-
-        def nestedBuild = Stub(GradleInternal)
-        rootBuild.isRootBuild() >> false
-        nestedBuild.parent >> rootBuild
-        nestedBuild.identityPath >> Path.path(":nested")
-
+        def rootBuild = build(Path.ROOT)
         def rootProject = project("root", null, rootBuild)
         def child1 = project("child1", rootProject, rootBuild)
         def child2 = project("child2", child1, rootBuild)
 
+        def nestedBuild = build(Path.path(":nested"), rootBuild)
         def nestedRootProject = project("root", null, nestedBuild)
         def nestedChild1 = project("child1", nestedRootProject, nestedBuild)
         def nestedChild2 = project("child2", nestedChild1, nestedBuild)
@@ -239,7 +210,26 @@ class DefaultProjectSpec extends Specification {
         nestedChild2.isolated.buildTreePath == ":nested:child1:child2"
     }
 
-    ProjectInternal project(String name, @Nullable ProjectInternal parent, GradleInternal build) {
+    BuildState build(Path path, BuildState parent = null) {
+        ServiceRegistry services = Mock(ServiceRegistry) {
+            get(DependencyResolutionManagementInternal) >> Mock(DependencyResolutionManagementInternal)
+        }
+        GradleInternal build = Mock(GradleInternal) {
+            isRootBuild() >> (path == Path.ROOT)
+            getParent() >> parent?.mutableModel
+            getIdentityPath() >> path
+            getServices() >> services
+        }
+        BuildState state = Mock(BuildState) {
+            getMutableModel() >> build
+            getParent() >> parent
+            getIdentityPath() >> path
+        }
+        build.getOwner() >> state
+        state
+    }
+
+    ProjectInternal project(String name, @Nullable ProjectInternal parent, BuildState buildState) {
         def fileOperations = Stub(FileOperations) {
             fileTree(_) >> TestFiles.fileOperations(tmpDir.testDirectory, new DefaultTemporaryFileProvider(() -> new File(tmpDir.testDirectory, "cache"))).fileTree('tree')
         }
@@ -257,9 +247,7 @@ class DefaultProjectSpec extends Specification {
         serviceRegistry.add(TaskContainerInternal, Stub(TaskContainerInternal))
         serviceRegistry.add(InstantiatorFactory, Stub(InstantiatorFactory))
         serviceRegistry.add(AttributesSchema, Stub(AttributesSchema))
-        serviceRegistry.add(ModelRegistry, Stub(ModelRegistry))
         serviceRegistry.add(CrossProjectModelAccess, Stub(CrossProjectModelAccess))
-        serviceRegistry.add(IsolatedProjectsProblemsReporter, new NoOpIsolatedProjectsProblemsReporter())
         serviceRegistry.add(DependencyResolutionManagementInternal, Stub(DependencyResolutionManagementInternal))
         serviceRegistry.add(SoftwareComponentContainer, Mock(SoftwareComponentContainer))
         serviceRegistry.add(CrossProjectConfigurator, Mock(CrossProjectConfigurator) {
@@ -274,11 +262,6 @@ class DefaultProjectSpec extends Specification {
         serviceRegistry.add(ProjectFeatureApplicator, Stub(ProjectFeatureApplicator))
         serviceRegistry.add(InternalOptions, new DefaultInternalOptions([:]))
         serviceRegistry.add(FeatureFlags, Stub(FeatureFlags))
-
-        def antBuilder = Mock(AntBuilder)
-        serviceRegistry.add(AntBuilderFactory, Mock(AntBuilderFactory) {
-            createAntBuilder() >> antBuilder
-        })
 
         serviceRegistry.addProvider(new ServiceRegistrationProvider() {
             @Provides
@@ -301,6 +284,7 @@ class DefaultProjectSpec extends Specification {
             createFor(_) >> serviceRegistry
         }
 
+        def build = buildState.mutableModel
         build.services >> serviceRegistry
 
         def projectPath = parent == null ? Path.ROOT : parent.projectPath.child(name)
@@ -319,6 +303,12 @@ class DefaultProjectSpec extends Specification {
             identity = ProjectIdentity.forSubproject(buildPath, projectPath)
         }
 
+        def descriptor = Mock(ImmutableProjectDescriptor) {
+            getIdentity() >> identity
+            getProjectDir() >> new File("project")
+            getBuildFile() >> new File("build file")
+        }
+
         def container = Mock(ProjectState)
         _ * container.name >> name
         _ * container.projectPath >> identity.projectPath
@@ -328,12 +318,7 @@ class DefaultProjectSpec extends Specification {
         _ * container.identity >> identity
         _ * container.isolated >> { new DefaultIsolatedProject(container) }
         _ * container.rootProject >> { parent == null }
-
-        def descriptor = Mock(ImmutableProjectDescriptor) {
-            getIdentity() >> identity
-            getProjectDir() >> new File("project")
-            getBuildFile() >> new File("build file")
-        }
+        _ * container.projectDir >> descriptor.projectDir
 
         def scriptResolution = Stub(ProjectScopedScriptResolution) {
             resolveScriptsForProject(_, _) >> { project, action -> action.get() }
@@ -341,8 +326,9 @@ class DefaultProjectSpec extends Specification {
 
         def instantiator = TestUtil.instantiatorFactory().decorateLenient(serviceRegistry)
         def factory = new ProjectFactory(instantiator, new DefaultTextFileResourceLoader(null), scriptResolution)
-        def project = factory.createProject(build, descriptor, container, parent, serviceRegistryFactory, Stub(ClassLoaderScope), Stub(ClassLoaderScope))
+        def project = factory.createProject(buildState, descriptor, container, serviceRegistryFactory, Stub(ClassLoaderScope), Stub(ClassLoaderScope))
         _ * container.mutableModel >> project
         return project
     }
+
 }

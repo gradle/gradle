@@ -22,7 +22,7 @@ import org.gradle.initialization.StartParameterBuildOptions
 
 class ConfigurationCacheProblemsServiceIntegTest extends AbstractConfigurationCacheIntegrationTest {
 
-    public static final String REGISTRATION_UNSUPPORTED = 'validation:configuration-cache:registration-of-listener-on-gradle-buildfinished-is-unsupported'
+    public static final String REGISTRATION_UNSUPPORTED = "Gradle:Configuration Cache:Unsupported build listener registration"
 
     @Override
     def setup() {
@@ -49,9 +49,8 @@ class ConfigurationCacheProblemsServiceIntegTest extends AbstractConfigurationCa
         }
 
         and:
-        verifyAll(receivedProblem(0)) {
-            fqid == REGISTRATION_UNSUPPORTED
-            contextualLabel == "registration of listener on 'Gradle.buildFinished' is unsupported"
+        verifyAll(findReceivedProblem { it.fqid == REGISTRATION_UNSUPPORTED }) {
+            contextualLabel == "Registration of listener on 'Gradle.buildFinished' is unsupported"
             definition.severity == Severity.WARNING
             definition.documentationLink.url.endsWith("/userguide/configuration_cache_requirements.html#config_cache:requirements:build_listeners")
             originLocations.size() == 1
@@ -65,9 +64,9 @@ class ConfigurationCacheProblemsServiceIntegTest extends AbstractConfigurationCa
         configurationCacheRunLenient 'run', "-D${StartParameterBuildOptions.ConfigurationCacheRecreateOption.PROPERTY_NAME}=true"
 
         then:
-        verifyAll(receivedProblem) {
+        verifyAll(findReceivedProblem { it.fqid == REGISTRATION_UNSUPPORTED }) {
             fqid == REGISTRATION_UNSUPPORTED
-            contextualLabel == "registration of listener on 'Gradle.buildFinished' is unsupported"
+            contextualLabel == "Registration of listener on 'Gradle.buildFinished' is unsupported"
             definition.severity == Severity.WARNING
             definition.documentationLink.url.endsWith("/userguide/configuration_cache_requirements.html#config_cache:requirements:build_listeners")
             originLocations[0].path == "build file 'build.gradle'"
@@ -88,11 +87,11 @@ class ConfigurationCacheProblemsServiceIntegTest extends AbstractConfigurationCa
 
         when:
         configurationCacheFails WARN_PROBLEMS_CLI_OPT, "-D$MAX_PROBLEMS_GRADLE_PROP=0", 'run'
+        consumeWarnModeProblem()
 
         then:
-        verifyAll(receivedProblem) {
-            fqid == REGISTRATION_UNSUPPORTED
-            contextualLabel == "registration of listener on 'Gradle.buildFinished' is unsupported"
+        verifyAll(findReceivedProblem { it.fqid == REGISTRATION_UNSUPPORTED }) {
+            contextualLabel == "Registration of listener on 'Gradle.buildFinished' is unsupported"
             definition.severity == Severity.WARNING
         }
     }
@@ -113,8 +112,8 @@ class ConfigurationCacheProblemsServiceIntegTest extends AbstractConfigurationCa
 
         then:
         verifyAll(receivedProblem) {
-            fqid == 'validation:configuration-cache:invocation-of-task-project-at-execution-time-is-unsupported-with-the-configuration-cache'
-            contextualLabel == "invocation of 'Task.project' at execution time is unsupported with the configuration cache."
+            fqid == "Gradle:Configuration Cache:Project accessed at execution time"
+            contextualLabel == "Invocation of 'Task.project' at execution time is unsupported with the configuration cache."
             definition.severity == Severity.WARNING
         }
     }

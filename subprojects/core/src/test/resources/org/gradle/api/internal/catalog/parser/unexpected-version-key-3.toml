@@ -3,6 +3,6 @@ group = "com.google.guava"
 name = "guava"
 
 [libraries.guava.version]
-prefer = "18.0-jre"
+prefer = "33.8.0-jre"
 invalid = "nope"
-rejette = "18.0-android"
+rejette = "33.8.0-android"

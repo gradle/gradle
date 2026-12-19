@@ -16,8 +16,11 @@
 
 package org.gradle.internal.resource.transport.http;
 
+import com.google.common.collect.ImmutableMap;
 import org.gradle.internal.resource.ExternalResourceName;
+import org.gradle.internal.resource.HttpErrorStatusCodeException;
 import org.gradle.internal.resource.ReadableContent;
+import org.gradle.internal.uri.UriDisplay;
 import org.gradle.internal.resource.transfer.ExternalResourceUploader;
 
 import java.io.IOException;
@@ -33,10 +36,11 @@ public class HttpResourceUploader implements ExternalResourceUploader {
 
     @Override
     public void upload(ReadableContent resource, ExternalResourceName destination) throws IOException {
-        try (HttpClient.Response response = http.performRawPut(destination.getUri(), resource)) {
+        try (HttpClient.Response response = http.performRawPut(destination.getUri(), ImmutableMap.of(), resource)) {
             if (!response.isSuccessful()) {
                 URI effectiveUri = response.getEffectiveUri();
-                throw new HttpErrorStatusCodeException(response.getMethod(), effectiveUri.toString(), response.getStatusCode(), response.getStatusReason());
+                HttpErrorStatusCodeException statusCause = new HttpErrorStatusCodeException(response.getStatusCode(), response.getStatusReason());
+                throw new HttpRequestException(String.format("Could not %s '%s'.", response.getMethod(), UriDisplay.maskUserInfo(effectiveUri)), statusCause);
             }
         }
     }

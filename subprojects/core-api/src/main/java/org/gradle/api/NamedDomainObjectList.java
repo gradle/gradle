@@ -33,6 +33,7 @@ import java.util.List;
  *
  * @see ManagedType Create an instance of this as a managed property (preferred).
  * @see org.gradle.api.model.ObjectFactory#namedDomainObjectList(Class) Create an instance of this manually.
+ * @since 1.0
  */
 @ManagedType
 public interface NamedDomainObjectList<T> extends NamedDomainObjectCollection<T>, List<T> {
@@ -61,11 +62,4 @@ public interface NamedDomainObjectList<T> extends NamedDomainObjectCollection<T>
     @Override
     @HiddenInDefinition
     NamedDomainObjectList<T> matching(Closure spec);
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    @Deprecated
-    List<T> findAll(Closure spec);
 }

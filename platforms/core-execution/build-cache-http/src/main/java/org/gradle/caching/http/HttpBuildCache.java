@@ -46,8 +46,9 @@ import java.net.URL;
  * <p>
  * When credentials are configured (see {@link #getCredentials()}), they are sent using HTTP Basic Auth.
  * <p>
- * Requests that fail during request transmission, after having established a TCP connection, will automatically be retried.
- * This includes dropped connections, read or write timeouts, and low level network failures such as a connection resets.
+ * {@literal GET} requests are retried automatically when the connection drops or is reset.
+ * {@literal PUT} requests are retried only if the connection fails before the whole entry is sent.
+ * Timeouts, failures to connect, and error responses are not retried.
  *
  * @since 3.5
  */
@@ -58,12 +59,18 @@ public abstract class HttpBuildCache extends AbstractBuildCache {
     private boolean allowInsecureProtocol;
     private boolean useExpectContinue;
 
+    /**
+     * Creates a new {@code HttpBuildCache}.
+     *
+     * @since 3.5
+     */
     public HttpBuildCache() {
         this.credentials = new HttpBuildCacheCredentials();
     }
 
     /**
      * Returns the URI to the cache.
+     * @since 3.5
      */
     @Nullable
     @ToBeReplacedByLazyProperty
@@ -73,6 +80,7 @@ public abstract class HttpBuildCache extends AbstractBuildCache {
 
     /**
      * Sets the URL of the cache. The URL must end in a '/'.
+     * @since 3.5
      */
     public void setUrl(String url) {
         setUrl(URI.create(url));
@@ -80,6 +88,7 @@ public abstract class HttpBuildCache extends AbstractBuildCache {
 
     /**
      * Sets the URL of the cache. The URL must end in a '/'.
+     * @since 3.5
      */
     public void setUrl(URL url) throws URISyntaxException {
         setUrl(url.toURI());
@@ -87,6 +96,7 @@ public abstract class HttpBuildCache extends AbstractBuildCache {
 
     /**
      * Sets the URL of the cache. The URL must end in a '/'.
+     * @since 3.5
      */
     public void setUrl(@Nullable URI url) {
         this.url = url;
@@ -94,6 +104,7 @@ public abstract class HttpBuildCache extends AbstractBuildCache {
 
     /**
      * Returns the credentials used to access the HTTP cache backend.
+     * @since 3.5
      */
     @Nested
     public HttpBuildCacheCredentials getCredentials() {
@@ -102,6 +113,7 @@ public abstract class HttpBuildCache extends AbstractBuildCache {
 
     /**
      * Configures the credentials used to access the HTTP cache backend.
+     * @since 3.5
      */
     public void credentials(Action<? super HttpBuildCacheCredentials> configuration) {
         configuration.execute(credentials);

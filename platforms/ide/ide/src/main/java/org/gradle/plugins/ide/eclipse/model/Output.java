@@ -20,30 +20,52 @@ import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import groovy.util.Node;
 import org.gradle.plugins.ide.eclipse.model.internal.PathUtil;
+import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
  * A classpath entry representing an output folder.
+ * @since 1.0
  */
 public class Output implements ClasspathEntry {
 
     private String path;
 
+    /**
+     * Creates a new {@code Output}.
+     *
+     * @since 1.0
+     */
     public Output(Node node) {
         this((String)node.attribute("path"));
     }
 
+    /**
+     * Creates a new {@code Output}.
+     *
+     * @since 1.0
+     */
     public Output(String path) {
         Preconditions.checkNotNull(path);
         this.path = PathUtil.normalizePath(path);
     }
 
+    /**
+     * Returns the path.
+     *
+     * @since 1.0
+     */
     public String getPath() {
         return path;
     }
 
+    /**
+     * Sets the path.
+     *
+     * @since 1.0
+     */
     public void setPath(String path) {
         this.path = path;
     }
@@ -62,7 +84,7 @@ public class Output implements ClasspathEntry {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

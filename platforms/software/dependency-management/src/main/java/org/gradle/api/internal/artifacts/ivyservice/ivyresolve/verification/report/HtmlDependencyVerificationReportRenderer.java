@@ -202,7 +202,7 @@ class HtmlDependencyVerificationReportRenderer implements DependencyVerification
             }
 
             contents.append("            <p>In any case you <b>must review the result</b> of this operation.")
-            .append("            <p>Please refer to the <a href=\"").append(documentationRegistry.getDocumentationFor("dependency_verification")).append("\" target=\"_blank\">documentation</a> for more information.</p>\n")
+            .append("            <p>Please refer to the <a href=\"").append(documentationRegistry.getDocumentationFor("securing_dependencies")).append("\" target=\"_blank\">documentation</a> for more information.</p>\n")
             .append("        </div>\n")
             .append("    </div>\n");
     }
@@ -224,7 +224,7 @@ class HtmlDependencyVerificationReportRenderer implements DependencyVerification
         for (String line : lines) {
             contents.append(line).append("\n");
         }
-        contents.append("        <p>See the <a href=\"").append(documentationRegistry.getDocumentationFor("dependency_verification", "sec:^")).append("\" target=\"_blank\">documentation</a> to get more information.</p>\n")
+        contents.append("        <p>See the <a href=\"").append(documentationRegistry.getDocumentationFor("securing_dependencies", "sec:dealing-verification-failure")).append("\" target=\"_blank\">documentation</a> to get more information.</p>\n")
             .append("        <button class=\"uk-button uk-button-primary uk-modal-close\" type=\"button\">Ok</button>\n")
             .append("    </div>\n")
             .append("</div>\n");
@@ -324,7 +324,7 @@ class HtmlDependencyVerificationReportRenderer implements DependencyVerification
 
     private String createFileLink(ModuleComponentArtifactIdentifier key, VerificationFailure vf, String repositoryName) {
         String fileLink = "<div uk-tooltip=\"title: From repository '" + repositoryName + "'\">";
-        fileLink += "<a href=\"" + vf.getFilePath().toURI().toASCIIString() + "\">" + key.getFileName() + "</a>";
+        fileLink += "<a href=\"" + vf.getFilePath().toURI().toASCIIString() + "\">" + key.getDestinationFileName() + "</a>";
         File signatureFile = vf.getSignatureFile();
         if (signatureFile != null) {
             fileLink += "&nbsp;<a href=\"" + signatureFile.toURI().toASCIIString() + "\">(.asc)</a>";
@@ -409,10 +409,12 @@ class HtmlDependencyVerificationReportRenderer implements DependencyVerification
                         reportItem(reason, "ignored-key", "info");
                         break;
                     case MISSING_KEY:
+                        // Coordinates aren't HTML-significant, so the note is embedded like the surrounding text.
+                        String otherTrustedKeysNote = svf.otherTrustedKeysNote();
                         if (useKeyServers) {
-                            reason = warning("Key " + keyInfo + " couldn't be found in local key file or remote key servers so verification couldn't be performed.");
+                            reason = warning("Key " + keyInfo + " couldn't be found in local key file or remote key servers so verification couldn't be performed." + otherTrustedKeysNote);
                         } else {
-                            reason = warning("Key " + keyInfo + " couldn't be found in local key file so verification couldn't be performed. Enable key resolution with --export-keys.");
+                            reason = warning("Key " + keyInfo + " couldn't be found in local key file so verification couldn't be performed. Enable key resolution with --export-keys." + otherTrustedKeysNote);
                         }
                         reportItem(reason, "missing-key", "warning");
                         hasMissingKeys = true;

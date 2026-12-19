@@ -27,7 +27,7 @@ import org.gradle.api.testing.toolchains.internal.TestNGTestToolchain
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.JUnitXmlTestExecutionResult
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 
 class TestSuitesIntegrationTest extends AbstractIntegrationSpec {
     def "new test suites adds appropriate test tasks"() {
@@ -710,7 +710,7 @@ class TestSuitesIntegrationTest extends AbstractIntegrationSpec {
             ${mavenCentralRepository()}
 
             dependencies {
-                implementation 'com.google.guava:guava:30.1.1-jre'
+                implementation 'com.google.guava:guava:33.8.0-jre'
             }
 
             tasks.withType(Test).configureEach {
@@ -773,7 +773,7 @@ class TestSuitesIntegrationTest extends AbstractIntegrationSpec {
             }
 
             dependencies {
-                integrationTestImplementation 'com.google.guava:guava:30.1.1-jre'
+                integrationTestImplementation 'com.google.guava:guava:33.8.0-jre'
             }
         """
 
@@ -1000,7 +1000,7 @@ class TestSuitesIntegrationTest extends AbstractIntegrationSpec {
         """
 
         expect: "should be able to reference the project without failing"
-        executer.expectDocumentedDeprecationWarning("Depending on the resolving project's module coordinates has been deprecated. This will fail with an error in Gradle 10. Use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
+        executer.expectDocumentedDeprecationWarning("Depending on the current project by its module coordinates has been deprecated. Starting with Gradle 10, this dependency will be resolved from repositories instead. To continue resolving to the current project, use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
         succeeds ':app:assemble', ':app:integrationTest'
 
         def unitTestResults = new JUnitXmlTestExecutionResult(testDirectory, 'app/build/test-results/integrationTest')
@@ -1089,7 +1089,7 @@ This method is only meant to be called on configurations which allow the (non-de
     }
 
     @Issue("https://github.com/gradle/gradle/issues/36428")
-    @ToBeFixedForIsolatedProjects(because = "test suites cross-project")
+    @UnsupportedWithIsolatedProjects(because = "Tests the reported regression for subprojects {} configuration in the root project, which Isolated Projects does not allow")
     def "cross-project dependency manipulation with allDependencies.configureEach does not break test suite creation"() {
         given: "a multi-project build with cross-project configuration accessing allDependencies"
         settingsFile << """

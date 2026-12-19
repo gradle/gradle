@@ -74,6 +74,7 @@ public class UnknownImplementationSnapshot extends ImplementationSnapshot {
     }
 
     @Override
+    @Nullable
     public HashCode getClassLoaderHash() {
         return null;
     }
@@ -95,7 +96,7 @@ public class UnknownImplementationSnapshot extends ImplementationSnapshot {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         return false;
     }
 

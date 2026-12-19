@@ -323,7 +323,7 @@ include::{snippetsPath}/reference/plugin-development/customPluginWithAdvancedCon
 
 [.multi-language-text.lang-kotlin]
 In this example, several settings can be grouped within the `configure<GreetingPluginExtension>` block.
-The link:{javadocPath}/org/gradle/api/Project.html#configure-java.lang.Object-groovy.lang.Closure-[`configure`] function is used to configure an extension object.
+The link:{javadocPath}/org/gradle/api/Project.html#configure(java.lang.Object,groovy.lang.Closure)[`configure`] function is used to configure an extension object.
 It provides a convenient way to set properties or apply configurations to these objects.
 The type used in the build script's `configure` function (`GreetingPluginExtension`) must match the extension type.
 Then, when the block is executed, the receiver of the block is the extension.
@@ -363,7 +363,7 @@ include::{snippetsPath}/reference/plugin-development/namedDomainObjectContainer/
 ----
 
 Gradle exposes the factory method
-link:{javadocPath}/org/gradle/api/model/ObjectFactory.html#domainObjectContainer-java.lang.Class-org.gradle.api.NamedDomainObjectFactory-[ObjectFactory.domainObjectContainer(Class, NamedDomainObjectFactory)]
+link:{javadocPath}/org/gradle/api/model/ObjectFactory.html#domainObjectContainer(java.lang.Class,org.gradle.api.NamedDomainObjectFactory)[ObjectFactory.domainObjectContainer(Class, NamedDomainObjectFactory)]
 to create a container of data objects.
 The parameter the method takes is the class representing the data.
 The created instance of type link:{javadocPath}/org/gradle/api/NamedDomainObjectContainer.html[NamedDomainObjectContainer] can be exposed to the end user by adding it to the extension container with a specific name.
@@ -588,12 +588,19 @@ include::{snippetsPath}/reference/plugin-development/reactingToBuildFeatures/gro
 <2> Accessing the `requested` status of a feature for reporting.
 <3> Using the `active` status of a feature to disable incompatible functionality.
 
+[WARNING]
+====
+Disabling functionality based on a feature's `active` status makes the plugin behave differently depending on whether the feature is enabled, which raises complexity and can lead to divergent build results.
+Treat such conditionals as a last resort, and prefer making the functionality compatible with the feature instead.
+For the <<isolated_projects.adoc#isolated_projects,Isolated Projects>> feature specifically, see <<isolated_projects.adoc#sec:guarding_build_logic,Guard incompatible build logic as a last resort>>.
+====
+
 [[build_feature_properties]]
 === Build feature properties
 
 A `BuildFeature` status properties are represented with `Provider<Boolean>` types.
 
-The link:{javadocPath}/org/gradle/api/configuration/BuildFeature.html#getRequested--[`BuildFeature.getRequested()`] status of a build feature determines if the user requested to enable or disable the feature.
+The link:{javadocPath}/org/gradle/api/configuration/BuildFeature.html#getRequested()[`BuildFeature.getRequested()`] status of a build feature determines if the user requested to enable or disable the feature.
 
 When the `requested` provider value is:
 
@@ -601,7 +608,7 @@ When the `requested` provider value is:
 - `false` -- the user opted out from using the feature
 - `undefined` -- the user neither opted in nor opted out from using the feature
 
-The link:{javadocPath}/org/gradle/api/configuration/BuildFeature.html#getActive--[`BuildFeature.getActive()`] status of a build feature is always defined.
+The link:{javadocPath}/org/gradle/api/configuration/BuildFeature.html#getActive()[`BuildFeature.getActive()`] status of a build feature is always defined.
 It represents the effective state of the feature in the build.
 
 When the `active` provider value is:
@@ -811,8 +818,8 @@ The most convenient way to configure additional plugin variants is to use <<how_
 [source,kotlin]
 ----
 dependencies {
-    implementation 'com.google.guava:guava:30.1-jre'        // Regular dependency
-    featureVariant 'com.google.guava:guava-gwt:30.1-jre'    // Feature variant dependency
+    implementation 'com.google.guava:guava:33.8.0-jre'        // Regular dependency
+    featureVariant 'com.google.guava:guava-gwt:33.8.0-jre'    // Feature variant dependency
 }
 ----
 
@@ -825,16 +832,14 @@ The following sample demonstrates how to add a variant that is compatible with G
 include::sample[dir="snippets/reference/plugin-development/pluginWithVariants/kotlin",files="build.gradle.kts[tags=add-plugin-variant]"]
 include::sample[dir="snippets/reference/plugin-development/pluginWithVariants/groovy",files="build.gradle[tags=add-plugin-variant]"]
 ====
-
-NOTE: Only Gradle versions 7 or higher can be explicitly targeted by a variant, as support for this was only added in Gradle 7.
-
-First, we declare a separate _source set_ and a _feature variant_ for our Gradle 7 plugin variant.
-Then, we do some specific wiring to turn the feature into a proper Gradle plugin variant:
-
 <1> Assign the <<component_capabilities.adoc#sec:declaring-component-capabilities,implicit capability that corresponds to the components GAV>> to the variant.
 <2> Assign the <<variant_attributes.adoc#sec:gradle-plugins-default-attributes,Gradle API version attribute>> to all <<declaring_configurations.adoc#sec:resolvable-consumable-configs,consumable configurations>> of our Gradle7 variant. Gradle uses this information to determine which variant to select during plugin resolution.
 <3> Configure the `processGradle7Resources` task to ensure the plugin descriptor file is added to the Gradle7 variant Jar.
 <4> Add a dependency to the `gradleApi()` for our new variant so that the API is visible during compilation time.
+
+The sample declares a separate _source set_ and a _feature variant_ for our Gradle 7 plugin variant, then wires the feature into a proper Gradle plugin variant.
+
+NOTE: Only Gradle versions 7 or higher can be explicitly targeted by a variant, as support for this was only added in Gradle 7.
 
 Note that there is currently no convenient way to access the API of other Gradle versions as the one you are building the plugin with.
 Ideally, every variant should be able to declare a dependency on the API of the minimal Gradle version it supports.
@@ -893,7 +898,7 @@ Because `compileOnly` dependencies are not available at runtime, plugin authors 
 
 1. **Document** that the plugin requires the other plugin to be explicitly applied by the user.
 2. **Implement the plugin defensively** to avoid throwing `NoClassDefFoundError` when the dependency is missing.
-Use link:{javadocPath}/org/gradle/api/plugins/PluginManager.html#withPlugin-java.lang.String-org.gradle.api.Action-[`PluginManager.withPlugin(String, Action)`] to guard code that references classes from the `compileOnly` dependency:
+Use link:{javadocPath}/org/gradle/api/plugins/PluginManager.html#withPlugin(java.lang.String,org.gradle.api.Action)[`PluginManager.withPlugin(String, Action)`] to guard code that references classes from the `compileOnly` dependency:
 +
 [source,kotlin]
 ----

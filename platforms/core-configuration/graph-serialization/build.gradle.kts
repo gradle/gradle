@@ -28,14 +28,15 @@ dependencies {
     api(projects.loggingApi)
     api(projects.serialization)
 
-    api(libs.guava)
     api(libs.kotlinStdlib)
 
     implementation(projects.baseServices)
+    implementation(projects.logging)
     implementation(projects.problemsApi)
     implementation(projects.stdlibKotlinExtensions)
 
     implementation(libs.fastutil)
+    implementation(libs.guava)
 
     compileOnly(libs.jspecify)
 }

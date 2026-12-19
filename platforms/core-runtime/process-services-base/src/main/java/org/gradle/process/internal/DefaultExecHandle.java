@@ -17,6 +17,7 @@
 package org.gradle.process.internal;
 
 import com.google.common.base.Joiner;
+import com.google.common.collect.ImmutableList;
 import jnr.constants.platform.Signal;
 import net.rubygrapefruit.platform.ProcessLauncher;
 import org.gradle.api.logging.Logger;
@@ -30,6 +31,7 @@ import org.gradle.internal.os.OperatingSystem;
 import org.gradle.process.ExecResult;
 import org.gradle.process.ProcessExecutionException;
 import org.gradle.process.internal.shutdown.ShutdownHooks;
+import org.gradle.process.internal.streams.FinishNotifyingStreamsHandler;
 import org.gradle.process.internal.streams.StreamsHandler;
 import org.jspecify.annotations.Nullable;
 
@@ -38,6 +40,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.Lock;
@@ -47,6 +50,7 @@ import java.util.stream.Stream;
 import static java.lang.String.format;
 import static org.gradle.process.internal.util.LongCommandLineDetectionUtil.hasCommandLineExceedMaxLength;
 import static org.gradle.process.internal.util.LongCommandLineDetectionUtil.hasCommandLineExceedMaxLengthException;
+import static java.util.Objects.requireNonNull;
 
 /**
  * Default implementation for the ExecHandle interface.
@@ -86,7 +90,7 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
     /**
      * Arguments to pass to the executable.
      */
-    private final List<String> arguments;
+    private final ImmutableList<String> arguments;
 
     /**
      * The variables to set in the environment the executable is run in.
@@ -115,9 +119,9 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
     /**
      * When not null, the runnable that is waiting
      */
-    private ExecHandleRunner execHandleRunner;
+    private @Nullable ExecHandleRunner execHandleRunner;
 
-    private ExecResultImpl execResult;
+    private @Nullable ExecResultImpl execResult;
 
     private final ListenerBroadcast<ExecHandleListener> broadcast;
 
@@ -132,7 +136,8 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
         this.displayName = displayName;
         this.directory = directory;
         this.command = command;
-        this.arguments = arguments;
+        // Defensive copy and null-check arguments.
+        this.arguments = ImmutableList.copyOf(arguments);
         this.environment = environment;
         this.outputHandler = outputHandler;
         this.inputHandler = inputHandler;
@@ -171,7 +176,7 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
 
     @Override
     public List<String> getArguments() {
-        return Collections.unmodifiableList(arguments);
+        return arguments;
     }
 
     @Override
@@ -209,49 +214,68 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
         }
     }
 
-    private void setEndStateInfo(ExecHandleState newState, int exitValue, Throwable failureCause) {
-        ShutdownHooks.removeShutdownHook(shutdownHookAction);
-        buildCancellationToken.removeCallback(shutdownHookAction);
-        ExecHandleState currentState;
-        lock.lock();
+    private void setEndStateInfo(ExecHandleState newState, int exitValue, @Nullable Throwable failureCause) {
+        ExecHandleState currentState = getState();
+        ExecResultImpl newResult = null;
         try {
-            currentState = this.state;
-        } finally {
-            lock.unlock();
-        }
+            newResult = new ExecResultImpl(exitValue, execExceptionFor(failureCause, currentState), displayName);
 
-        ExecResultImpl newResult = new ExecResultImpl(exitValue, execExceptionFor(failureCause, currentState), displayName);
-        if (!currentState.isTerminal() && newState != ExecHandleState.DETACHED) {
-            try {
-                broadcast.getSource().executionFinished(this, newResult);
-            } catch (Exception e) {
-                newResult = new ExecResultImpl(exitValue, execExceptionFor(e, currentState), displayName);
+            ShutdownHooks.removeShutdownHook(shutdownHookAction);
+            buildCancellationToken.removeCallback(shutdownHookAction);
+
+            if (!currentState.isTerminal() && newState != ExecHandleState.DETACHED) {
+                try {
+                    broadcast.getSource().executionFinished(this, newResult);
+                } catch (Exception e) {
+                    newResult = new ExecResultImpl(exitValue, execExceptionFor(e, currentState), displayName);
+                }
             }
-        }
-
-        lock.lock();
-        try {
-            setState(newState);
-            this.execResult = newResult;
+        } catch (Throwable t) {
+            LOGGER.debug("Failed to finalize state for process '{}'; recording terminal state anyway.", displayName, t);
+            if (newResult == null) {
+                if (failureCause != null) {
+                    failureCause.addSuppressed(t);
+                } else {
+                    failureCause = t;
+                }
+                newResult = new ExecResultImpl(exitValue, new ProcessExecutionException(basicFailureMessageFor(currentState), failureCause), displayName);
+            }
         } finally {
-            lock.unlock();
+            lock.lock();
+            try {
+                setState(newState);
+                this.execResult = newResult;
+            } finally {
+                lock.unlock();
+            }
         }
 
         LOGGER.debug("Process '{}' finished with exit value {} (state: {})", displayName, exitValue, newState);
     }
 
     @Nullable
-    private ProcessExecutionException execExceptionFor(Throwable failureCause, ExecHandleState currentState) {
+    private ProcessExecutionException execExceptionFor(@Nullable Throwable failureCause, ExecHandleState currentState) {
         return failureCause != null
             ? new ProcessExecutionException(failureMessageFor(failureCause, currentState), failureCause)
             : null;
     }
 
     private String failureMessageFor(Throwable failureCause, ExecHandleState currentState) {
+        if (currentState == ExecHandleState.STARTING
+            && hasCommandLineExceedMaxLength(command, arguments)
+            && hasCommandLineExceedMaxLengthException(failureCause)) {
+            return format("Process '%s' could not be started because the command line exceed operating system limits.", displayName);
+        }
+        return basicFailureMessageFor(currentState);
+    }
+
+    /**
+     * Builds a failure message without inspecting the command line or the failure cause.
+     * <p>
+     * This is used as the last resort when {@link #failureMessageFor} itself throws, so it must stay simple and not throw.
+     */
+    private String basicFailureMessageFor(ExecHandleState currentState) {
         if (currentState == ExecHandleState.STARTING) {
-            if (hasCommandLineExceedMaxLength(command, arguments) && hasCommandLineExceedMaxLengthException(failureCause)) {
-                return format("Process '%s' could not be started because the command line exceed operating system limits.", displayName);
-            }
             return format("A problem occurred starting process '%s'", displayName);
         }
         return format("A problem occurred waiting for process '%s' to complete.", displayName);
@@ -260,7 +284,7 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
     @Override
     public ExecHandle start() {
         LOGGER.info("Starting process '{}'. Working directory: {} Command: {} {}",
-                displayName, directory, command, ARGUMENT_JOINER.join(arguments));
+                displayName, String.valueOf(directory), command, ARGUMENT_JOINER.join(arguments));
         lock.lock();
         try {
             if (!stateIn(ExecHandleState.INIT)) {
@@ -304,7 +328,7 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
 
     @Override
     public void sendSignal(int signal) {
-        execHandleRunner.sendSignal(signal);
+        runner().sendSignal(signal);
     }
 
     @Override
@@ -315,7 +339,7 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
                 throw new IllegalStateException(
                     format("Cannot remove start context of process '%s' because it is not in started state", displayName));
             }
-            execHandleRunner.removeStartupContext();
+            runner().removeStartupContext();
         } finally {
             lock.unlock();
         }
@@ -332,7 +356,7 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
                 throw new IllegalStateException(
                     format("Cannot abort process '%s' because it is not in started or detached state", displayName));
             }
-            this.execHandleRunner.abortProcess();
+            runner().abortProcess();
             this.waitForFinish();
         } finally {
             lock.unlock();
@@ -347,7 +371,7 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
                 try {
                     stateChanged.await();
                 } catch (InterruptedException e) {
-                    execHandleRunner.abortProcess();
+                    runner().abortProcess();
                     throw UncheckedException.throwAsUncheckedException(e);
                 }
             }
@@ -363,6 +387,7 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
         return result();
     }
 
+    @Nullable
     @Override
     public ExecResult getExecResult() {
         lock.lock();
@@ -373,13 +398,28 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
         }
     }
 
-    private ExecResult result() {
+    @Override
+    public Optional<Integer> getProcessExitValue() {
         lock.lock();
         try {
-            return execResult.rethrowFailure();
+            return execHandleRunner == null ? Optional.empty() : execHandleRunner.getProcessExitValue();
         } finally {
             lock.unlock();
         }
+    }
+
+    private ExecResult result() {
+        lock.lock();
+        try {
+            //TODO IllegalStateException might be the better option here. In the interest of not changing the behavior, we keep this
+            return requireNonNull(execResult, "Process has not finished").rethrowFailure();
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private ExecHandleRunner runner() {
+        return requireNonNull(execHandleRunner, "Process has not been started");
     }
 
     void detached() {
@@ -439,10 +479,10 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
 
     private static class ExecResultImpl implements ExecResult {
         private final int exitValue;
-        private final ProcessExecutionException failure;
+        private final @Nullable ProcessExecutionException failure;
         private final String displayName;
 
-        ExecResultImpl(int exitValue, ProcessExecutionException failure, String displayName) {
+        ExecResultImpl(int exitValue, @Nullable ProcessExecutionException failure, String displayName) {
             this.exitValue = exitValue;
             this.failure = failure;
             this.displayName = displayName;
@@ -503,11 +543,20 @@ public class DefaultExecHandle implements ExecHandle, ProcessSettings {
         }
     }
 
-    private class CompositeStreamsHandler implements StreamsHandler {
+    private class CompositeStreamsHandler implements FinishNotifyingStreamsHandler {
         @Override
         public void connectStreams(Process process, String processName, Executor executor) {
             inputHandler.connectStreams(process, processName, executor);
             outputHandler.connectStreams(process, processName, executor);
+        }
+
+        @Override
+        public void whenStreamsFinished(Runnable callback) {
+            if (outputHandler instanceof FinishNotifyingStreamsHandler) {
+                ((FinishNotifyingStreamsHandler) outputHandler).whenStreamsFinished(callback);
+            } else {
+                throw new IllegalStateException("Output handler does not support whenStreamsFinished callback");
+            }
         }
 
         @Override

@@ -17,6 +17,7 @@ package org.gradle.internal.resolve;
 
 import com.google.common.base.Objects;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
+import org.jspecify.annotations.Nullable;
 
 public class RejectedByRuleVersion extends RejectedVersion {
     private final String reason;
@@ -36,7 +37,7 @@ public class RejectedByRuleVersion extends RejectedVersion {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

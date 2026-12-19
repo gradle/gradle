@@ -19,6 +19,7 @@ package org.gradle.api.project;
 import org.gradle.api.Incubating;
 import org.gradle.api.Project;
 import org.gradle.api.file.Directory;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An isolated view of {@link Project} that exposes only those properties that are safe to access from outside of
@@ -78,5 +79,5 @@ public interface IsolatedProject {
     int hashCode();
 
     @Override
-    boolean equals(Object obj);
+    boolean equals(@Nullable Object obj);
 }

@@ -17,15 +17,15 @@
 package org.gradle.initialization
 
 import org.gradle.StartParameter
+import org.gradle.api.internal.StartParameterInternal
 import org.gradle.api.initialization.ProjectDescriptor
 import org.gradle.api.internal.GradleInternal
 import org.gradle.api.internal.SettingsInternal
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.api.internal.initialization.ClassLoaderScope
-import org.gradle.api.internal.project.IProjectFactory
 import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.internal.project.ProjectState
-import org.gradle.api.problems.ProblemReporter
+import org.gradle.api.problems.Problems
 import org.gradle.internal.build.BuildProjectRegistry
 import org.gradle.internal.build.BuildState
 import org.gradle.internal.service.DefaultServiceRegistry
@@ -38,12 +38,11 @@ import spock.lang.Specification
 class InstantiatingBuildLoaderTest extends Specification {
 
     InstantiatingBuildLoader buildLoader
-    IProjectFactory projectFactory
     File testDir
     File rootProjectDir
     File childProjectDir
     ProjectDescriptorRegistry projectDescriptorRegistry = new DefaultProjectDescriptorRegistry()
-    StartParameter startParameter = new StartParameter()
+    StartParameter startParameter = new StartParameterInternal()
     ProjectDescriptorInternal rootDescriptor
     ProjectInternal rootProject
     ProjectDescriptorInternal childDescriptor
@@ -63,7 +62,6 @@ class InstantiatingBuildLoaderTest extends Specification {
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def setup() {
-        projectFactory = Mock(IProjectFactory)
         buildLoader = new InstantiatingBuildLoader()
         testDir = tmpDir.testDirectory
         (rootProjectDir = new File(testDir, 'root')).mkdirs()
@@ -130,7 +128,7 @@ class InstantiatingBuildLoaderTest extends Specification {
     }
 
     ProjectDescriptorInternal descriptor(String name, ProjectDescriptorInternal parent, File projectDir) {
-        new DefaultProjectDescriptor(parent, name, projectDir, projectDescriptorRegistry, TestFiles.resolver(rootProjectDir), Stub(ProblemReporter))
+        new DefaultProjectDescriptor(parent, name, projectDir, projectDescriptorRegistry, TestFiles.resolver(rootProjectDir), Stub(Problems))
     }
 
     ProjectInternal project(ProjectDescriptor descriptor, ProjectInternal parent) {

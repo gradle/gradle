@@ -17,6 +17,7 @@
 package org.gradle.tooling.internal.provider.serialization;
 
 import org.gradle.internal.classloader.ClassLoaderSpec;
+import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
 import java.util.List;
@@ -38,7 +39,7 @@ public class ClientOwnedClassLoaderSpec extends ClassLoaderSpec {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

@@ -21,7 +21,6 @@ import org.gradle.api.internal.artifacts.mvnsettings.MavenSettingsProvider;
 import org.gradle.buildinit.plugins.internal.BasicBuildGenerator;
 import org.gradle.buildinit.plugins.internal.BuildContentGenerator;
 import org.gradle.buildinit.plugins.internal.BuildGenerator;
-import org.gradle.buildinit.plugins.internal.BuildInitializer;
 import org.gradle.buildinit.plugins.internal.BuildScriptBuilderFactory;
 import org.gradle.buildinit.plugins.internal.CppApplicationProjectInitDescriptor;
 import org.gradle.buildinit.plugins.internal.CppLibraryProjectInitDescriptor;
@@ -45,6 +44,8 @@ import org.gradle.buildinit.plugins.internal.SwiftApplicationProjectInitDescript
 import org.gradle.buildinit.plugins.internal.SwiftLibraryProjectInitDescriptor;
 import org.gradle.buildinit.plugins.internal.TemplateLibraryVersionProvider;
 import org.gradle.buildinit.plugins.internal.TemplateOperationFactory;
+import org.gradle.buildinit.plugins.internal.xdl.XdlBuildGenerator;
+import org.gradle.buildinit.plugins.internal.xdl.XdlCapableBuildGenerator;
 import org.gradle.unexported.buildinit.plugins.internal.maven.PomProjectInitDescriptor;
 import org.gradle.buildinit.plugins.internal.model.Description;
 import org.gradle.workers.WorkerExecutor;
@@ -54,12 +55,14 @@ import java.util.List;
 public class ProjectLayoutSetupRegistryFactory {
     private final DocumentationRegistry documentationRegistry;
     private final MavenSettingsProvider mavenSettingsProvider;
+    private final boolean reuseMavenMirrorSettings;
     private final BuildScriptBuilderFactory scriptBuilderFactory;
     private final TemplateOperationFactory templateOperationBuilder;
     private final WorkerExecutor workerExecutor;
 
-    public ProjectLayoutSetupRegistryFactory(MavenSettingsProvider mavenSettingsProvider, DocumentationRegistry documentationRegistry, WorkerExecutor workerExecutor) {
+    public ProjectLayoutSetupRegistryFactory(MavenSettingsProvider mavenSettingsProvider, boolean reuseMavenMirrorSettings, DocumentationRegistry documentationRegistry, WorkerExecutor workerExecutor) {
         this.mavenSettingsProvider = mavenSettingsProvider;
+        this.reuseMavenMirrorSettings = reuseMavenMirrorSettings;
         this.documentationRegistry = documentationRegistry;
         this.workerExecutor = workerExecutor;
         this.scriptBuilderFactory = new BuildScriptBuilderFactory(documentationRegistry);
@@ -76,8 +79,10 @@ public class ProjectLayoutSetupRegistryFactory {
         BuildContentGenerator gradlePropertiesGenerator = new GradlePropertiesGenerator();
         List<BuildContentGenerator> jvmProjectGenerators = ImmutableList.of(settingsDescriptor, gitIgnoreGenerator, gitAttributesGenerator, gradlePropertiesGenerator, resourcesGenerator);
         List<BuildContentGenerator> commonGenerators = ImmutableList.of(settingsDescriptor, gitIgnoreGenerator, gitAttributesGenerator, gradlePropertiesGenerator);
-        BuildGenerator basicType = new BasicBuildGenerator(scriptBuilderFactory, documentationRegistry, commonGenerators);
-        PomProjectInitDescriptor mavenBuildConverter = new PomProjectInitDescriptor(mavenSettingsProvider, documentationRegistry, workerExecutor);
+        List<BuildContentGenerator> xdlGenerators = ImmutableList.of(gitIgnoreGenerator, gitAttributesGenerator, gradlePropertiesGenerator);
+
+        BuildGenerator basicType = withXdl(new BasicBuildGenerator(scriptBuilderFactory, documentationRegistry, commonGenerators), XdlBuildGenerator.Layout.STARTER, xdlGenerators);
+        PomProjectInitDescriptor mavenBuildConverter = new PomProjectInitDescriptor(mavenSettingsProvider, reuseMavenMirrorSettings, documentationRegistry, workerExecutor);
         ProjectLayoutSetupRegistry registry = new ProjectLayoutSetupRegistry(basicType, mavenBuildConverter, templateOperationBuilder);
         registry.add(of(new JvmApplicationProjectInitDescriptor(Description.JAVA, libraryVersionProvider, documentationRegistry), jvmProjectGenerators, libraryVersionProvider));
         registry.add(of(new JvmLibraryProjectInitDescriptor(Description.JAVA, libraryVersionProvider, documentationRegistry), jvmProjectGenerators, libraryVersionProvider));
@@ -89,9 +94,9 @@ public class ProjectLayoutSetupRegistryFactory {
         registry.add(of(new JvmLibraryProjectInitDescriptor(Description.KOTLIN, libraryVersionProvider, documentationRegistry), jvmProjectGenerators, libraryVersionProvider));
         registry.add(of(new CppApplicationProjectInitDescriptor(templateOperationBuilder, documentationRegistry), commonGenerators, libraryVersionProvider));
         registry.add(of(new CppLibraryProjectInitDescriptor(templateOperationBuilder, documentationRegistry), commonGenerators, libraryVersionProvider));
-        registry.add(of(new JavaGradlePluginProjectInitDescriptor(libraryVersionProvider, documentationRegistry), jvmProjectGenerators, libraryVersionProvider));
+        registry.add(withXdl(of(new JavaGradlePluginProjectInitDescriptor(libraryVersionProvider, documentationRegistry), jvmProjectGenerators, libraryVersionProvider), XdlBuildGenerator.Layout.JAVA_PLUGIN, xdlGenerators));
         registry.add(of(new GroovyGradlePluginProjectInitDescriptor(libraryVersionProvider, documentationRegistry), jvmProjectGenerators, libraryVersionProvider));
-        registry.add(of(new KotlinGradlePluginProjectInitDescriptor(libraryVersionProvider, documentationRegistry), jvmProjectGenerators, libraryVersionProvider));
+        registry.add(withXdl(of(new KotlinGradlePluginProjectInitDescriptor(libraryVersionProvider, documentationRegistry), jvmProjectGenerators, libraryVersionProvider), XdlBuildGenerator.Layout.KOTLIN_PLUGIN, xdlGenerators));
         registry.add(of(new SwiftApplicationProjectInitDescriptor(templateOperationBuilder, documentationRegistry), commonGenerators, libraryVersionProvider));
         registry.add(of(new SwiftLibraryProjectInitDescriptor(templateOperationBuilder, documentationRegistry), commonGenerators, libraryVersionProvider));
         return registry;
@@ -101,7 +106,11 @@ public class ProjectLayoutSetupRegistryFactory {
         return new SourceGeneratingBuildGenerator(projectGenerator, generators);
     }
 
-    private BuildInitializer of(LanguageSpecificProjectGenerator projectGenerator, List<BuildContentGenerator> generators, TemplateLibraryVersionProvider libraryVersionProvider) {
+    private BuildGenerator withXdl(BuildGenerator generator, XdlBuildGenerator.Layout layout, List<BuildContentGenerator> xdlGenerators) {
+        return new XdlCapableBuildGenerator(generator, new XdlBuildGenerator(generator.getId(), generator.getComponentType(), layout, templateOperationBuilder, xdlGenerators));
+    }
+
+    private BuildGenerator of(LanguageSpecificProjectGenerator projectGenerator, List<BuildContentGenerator> generators, TemplateLibraryVersionProvider libraryVersionProvider) {
         return of(new LanguageSpecificAdaptor(projectGenerator, scriptBuilderFactory, templateOperationBuilder, libraryVersionProvider), generators);
     }
 

@@ -16,30 +16,26 @@
 package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class MixedWarAndEjbProjectIntegrationTest extends AbstractIntegrationSpec {
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     def "project can use compiled classes from an EAR project"() {
         given:
         file("settings.gradle") << 'include "a", "b"'
 
         and:
-        buildFile << """
-project(":a") {
-    apply plugin: 'ear'
-    apply plugin: 'java'
-}
-project(":b") {
-    apply plugin: 'war'
-    dependencies {
-        implementation project(":a")
-    }
-    compileJava.doFirst {
-        assert classpath.collect { it.name } == ['a.jar']
-    }
-}
-"""
+        buildFile "a/build.gradle", """
+            apply plugin: 'ear'
+            apply plugin: 'java'
+        """
+        buildFile "b/build.gradle", """
+            apply plugin: 'war'
+            dependencies {
+                implementation project(":a")
+            }
+            compileJava.doFirst {
+                assert classpath.collect { it.name } == ['a.jar']
+            }
+        """
 
         and:
         file("a/src/main/java/org/gradle/test/Person.java") << """

@@ -24,6 +24,8 @@ import org.gradle.api.artifacts.component.ComponentArtifactIdentifier;
 import org.gradle.api.artifacts.result.ResolvedArtifactResult;
 import org.gradle.api.artifacts.result.ResolvedVariantResult;
 import org.gradle.api.artifacts.verification.DependencyVerificationMode;
+import org.gradle.api.attributes.AttributeContainer;
+import org.gradle.api.capabilities.Capability;
 import org.gradle.api.component.Artifact;
 import org.gradle.api.internal.DocumentationRegistry;
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.DependencyVerifyingModuleComponentRepository;
@@ -224,6 +226,16 @@ public class ChecksumAndSignatureVerificationOverride implements DependencyVerif
             }
 
             @Override
+            public AttributeContainer getAttributes() {
+                return artifact.getAttributes();
+            }
+
+            @Override
+            public Collection<? extends Capability> getCapabilities() {
+                return artifact.getCapabilities();
+            }
+
+            @Override
             public Class<? extends Artifact> getType() {
                 return artifact.getType();
             }
@@ -244,50 +256,7 @@ public class ChecksumAndSignatureVerificationOverride implements DependencyVerif
         signatureVerificationService.stop();
     }
 
-    private static class VerificationQuery {
-        private final ModuleComponentArtifactIdentifier artifact;
-        private final String repositoryId;
-        private final int hashCode;
-
-        public VerificationQuery(ModuleComponentArtifactIdentifier artifact, String repositoryId) {
-            this.artifact = artifact;
-            this.repositoryId = repositoryId;
-            this.hashCode = precomputeHashCode(artifact, repositoryId);
-        }
-
-        private int precomputeHashCode(ModuleComponentArtifactIdentifier artifact, String repositoryId) {
-            int hashCode = artifact.getComponentIdentifier().hashCode();
-            hashCode = 31 * hashCode + artifact.getFileName().hashCode();
-            hashCode = 31 * hashCode + repositoryId.hashCode();
-            return hashCode;
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) {
-                return true;
-            }
-            if (o == null || getClass() != o.getClass()) {
-                return false;
-            }
-
-            VerificationQuery that = (VerificationQuery) o;
-            if (hashCode != that.hashCode) {
-                return false;
-            }
-            if (!artifact.getComponentIdentifier().equals(that.artifact.getComponentIdentifier())) {
-                return false;
-            }
-            if (!artifact.getFileName().equals(that.artifact.getFileName())) {
-                return false;
-            }
-            return repositoryId.equals(that.repositoryId);
-        }
-
-        @Override
-        public int hashCode() {
-            return hashCode;
-        }
+    private record VerificationQuery(ModuleComponentArtifactIdentifier artifact, String repositoryId) {
     }
 
     private static class VerificationEvent {

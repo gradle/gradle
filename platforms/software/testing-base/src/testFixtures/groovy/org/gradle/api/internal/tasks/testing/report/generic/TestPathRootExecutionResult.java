@@ -56,6 +56,11 @@ public interface TestPathRootExecutionResult {
     TestPathRootExecutionResult assertChildCount(int tests, int failures);
 
     /**
+     * Asserts that the details tabs shown below the summary are exactly the given tabs, in order.
+     */
+    TestPathRootExecutionResult assertTabs(String... tabNames);
+
+    /**
      * Returns the number of child tests that were executed for the current test path.
      *
      * @return the number of executed child tests
@@ -80,6 +85,19 @@ public interface TestPathRootExecutionResult {
      * @return the number of failed child tests
      */
     int getFailedChildCount();
+
+    /**
+     * Asserts the number of tests, failures and skipped tests shown in the summary of the current test path.
+     */
+    TestPathRootExecutionResult assertSummaryCounts(int tests, int failures, int skipped);
+
+    /**
+     * Asserts the children listed in the given tab of the current test path's summary, e.g. "Failed" or "Skipped".
+     * A tab that isn't rendered is treated as empty.
+     * <p>
+     * This method only works on direct children of the current test path.
+     */
+    TestPathRootExecutionResult assertChildrenInTab(String tabName, String... testNames);
 
     TestPathRootExecutionResult assertStdout(Matcher<? super String> matcher);
 

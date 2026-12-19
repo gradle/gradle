@@ -46,8 +46,6 @@ class ServiceScopeValidatorWorkarounds {
         // Configuration Cache service Codec fails to get an instance of this service, due to multiple being available
         "org.gradle.caching.configuration.internal.BuildCacheServiceRegistration",
 
-        "org.gradle.nativeplatform.platform.internal.NativePlatforms",
-        "org.gradle.nativeplatform.internal.NativePlatformResolver",
         "org.gradle.nativeplatform.internal.DefaultTargetMachineFactory",
 
         // Build init feature of converting Maven to Gradle build stops working with CC

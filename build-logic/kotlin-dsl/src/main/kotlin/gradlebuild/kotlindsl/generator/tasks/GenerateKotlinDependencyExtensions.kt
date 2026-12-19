@@ -53,7 +53,14 @@ package org.gradle.kotlin.dsl.support
  */
 @Suppress("unused")
 val expectedKotlinDslPluginsVersion: String
-    get() = "$kotlinDslPluginsVersion"
+    get() = System.getProperty(KOTLIN_DSL_PLUGINS_VERSION_OVERRIDE_PROPERTY)?.takeIf { it.isNotBlank() } ?: "$kotlinDslPluginsVersion"
+
+
+/**
+ * A system property for the tests of a Gradle whose Kotlin DSL plugins are not published yet.
+ * The tests publish the plugins built from source to a local repository, and set this property to their version.
+ */
+const val KOTLIN_DSL_PLUGINS_VERSION_OVERRIDE_PROPERTY = "org.gradle.internal.kotlin.dsl.plugins.version.override"
 """
         )
 
@@ -64,6 +71,7 @@ val expectedKotlinDslPluginsVersion: String
 package org.gradle.kotlin.dsl
 
 import org.gradle.api.artifacts.dsl.DependencyHandler
+import org.gradle.kotlin.dsl.support.expectedKotlinDslPluginsVersion
 
 import org.gradle.plugin.use.PluginDependenciesSpec
 import org.gradle.plugin.use.PluginDependencySpec
@@ -80,8 +88,17 @@ val embeddedKotlinVersion = "$embeddedKotlinVersion"
  *
  * @param module simple name of the Kotlin module, for example "reflect".
  */
-fun DependencyHandler.embeddedKotlin(module: String): Any =
+fun DependencyHandler.embeddedKotlin(module: String): String =
     kotlin(module, embeddedKotlinVersion)
+
+
+/**
+ * Keeps plugins that were compiled against Gradle 9 or earlier working, where this function returned `Any`.
+ */
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+@JvmName("embeddedKotlin")
+fun DependencyHandler.embeddedKotlinNotation(module: String): Any =
+    embeddedKotlin(module)
 
 
 /**
@@ -90,8 +107,17 @@ fun DependencyHandler.embeddedKotlin(module: String): Any =
  * @param module simple name of the Kotlin module, for example "reflect".
  * @param version optional desired version, unspecified if null.
  */
-fun DependencyHandler.kotlin(module: String, version: String? = null): Any =
+fun DependencyHandler.kotlin(module: String, version: String? = null): String =
     "org.jetbrains.kotlin:kotlin-${'$'}module${'$'}{version?.let { ":${'$'}version" } ?: ""}"
+
+
+/**
+ * Keeps plugins that were compiled against Gradle 9 or earlier working, where this function returned `Any`.
+ */
+@Deprecated("Kept for binary compatibility", level = DeprecationLevel.HIDDEN)
+@JvmName("kotlin")
+fun DependencyHandler.kotlinNotation(module: String, version: String? = null): Any =
+    kotlin(module, version)
 
 
 /**
@@ -129,7 +155,7 @@ fun PluginDependenciesSpec.kotlin(module: String): PluginDependencySpec =
  * @see org.gradle.kotlin.dsl.plugins.embedded.EmbeddedKotlinPlugin
  */
 val PluginDependenciesSpec.`embedded-kotlin`: PluginDependencySpec
-    get() = id("org.gradle.kotlin.embedded-kotlin") version "$kotlinDslPluginsVersion"
+    get() = id("org.gradle.kotlin.embedded-kotlin") version expectedKotlinDslPluginsVersion
 
 
 /**
@@ -140,7 +166,7 @@ val PluginDependenciesSpec.`embedded-kotlin`: PluginDependencySpec
  * @see org.gradle.kotlin.dsl.plugins.dsl.KotlinDslPlugin
  */
 val PluginDependenciesSpec.`kotlin-dsl`: PluginDependencySpec
-    get() = id("org.gradle.kotlin.kotlin-dsl") version "$kotlinDslPluginsVersion"
+    get() = id("org.gradle.kotlin.kotlin-dsl") version expectedKotlinDslPluginsVersion
 
 
 /**
@@ -151,7 +177,7 @@ val PluginDependenciesSpec.`kotlin-dsl`: PluginDependencySpec
  * @see org.gradle.kotlin.dsl.plugins.base.KotlinDslBasePlugin
  */
 val PluginDependenciesSpec.`kotlin-dsl-base`: PluginDependencySpec
-    get() = id("org.gradle.kotlin.kotlin-dsl.base") version "$kotlinDslPluginsVersion"
+    get() = id("org.gradle.kotlin.kotlin-dsl.base") version expectedKotlinDslPluginsVersion
 
 
 /**
@@ -162,7 +188,7 @@ val PluginDependenciesSpec.`kotlin-dsl-base`: PluginDependencySpec
  * @see org.gradle.kotlin.dsl.plugins.precompiled.PrecompiledScriptPlugins
  */
 val PluginDependenciesSpec.`kotlin-dsl-precompiled-script-plugins`: PluginDependencySpec
-    get() = id("org.gradle.kotlin.kotlin-dsl.precompiled-script-plugins") version "$kotlinDslPluginsVersion"
+    get() = id("org.gradle.kotlin.kotlin-dsl.precompiled-script-plugins") version expectedKotlinDslPluginsVersion
 """
         )
     }

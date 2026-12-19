@@ -24,10 +24,6 @@ strictCompile {
     ignoreRawTypes() // some raw types remain, but must be cleaned up
 }
 
-packageCycles {
-    excludePatterns.add("org/gradle/api/internal/**")
-}
-
 dependencies {
     api(projects.baseServices)
     api(projects.coreApi)
@@ -49,7 +45,6 @@ dependencies {
     api(libs.inject)
     api(libs.jspecify)
 
-    implementation(libs.ant)
     implementation(libs.commonsIo)
     implementation(libs.groovyTemplates)
     implementation(libs.slf4jApi)

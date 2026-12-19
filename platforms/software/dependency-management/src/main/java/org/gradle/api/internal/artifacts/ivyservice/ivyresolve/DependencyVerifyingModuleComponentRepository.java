@@ -26,8 +26,7 @@ import org.gradle.api.internal.artifacts.ivyservice.resolveengine.artifact.Resol
 import org.gradle.api.internal.artifacts.repositories.metadata.DefaultMetadataFileSource;
 import org.gradle.api.internal.artifacts.repositories.resolver.MetadataFetchingCost;
 import org.gradle.api.internal.component.ArtifactType;
-import org.gradle.api.internal.tasks.DefaultTaskDependency;
-import org.gradle.api.tasks.TaskDependency;
+import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.internal.Factory;
 import org.gradle.internal.action.InstantiatingAction;
 import org.gradle.internal.component.external.model.DefaultModuleComponentArtifactIdentifier;
@@ -35,6 +34,7 @@ import org.gradle.internal.component.external.model.ExternalModuleComponentGraph
 import org.gradle.internal.component.external.model.ModuleComponentArtifactIdentifier;
 import org.gradle.internal.component.external.model.ModuleComponentArtifactMetadata;
 import org.gradle.internal.component.external.model.ModuleComponentFileArtifactIdentifier;
+import org.gradle.internal.component.external.model.UrlBackedArtifactMetadata;
 import org.gradle.internal.component.model.ComponentArtifactMetadata;
 import org.gradle.internal.component.model.ComponentArtifactResolveMetadata;
 import org.gradle.internal.component.model.ComponentOverrideMetadata;
@@ -142,16 +142,13 @@ public class DependencyVerifyingModuleComponentRepository implements ModuleCompo
                     if (isExternalArtifactId(artifact)) {
                         sources.withSource(ModuleDescriptorHashModuleSource.class, hashSource -> {
                             if (hashSource.isPresent()) {
-                                boolean changingModule = requestMetaData.isChanging() || hashSource.get().isChangingModule();
-                                if (!changingModule) {
-                                    File artifactFile = metadataFileSource.getArtifactFile();
-                                    if (artifactFile != null && artifactFile.exists()) {
-                                        // it's possible that the file is null if it has been removed from the cache for example
-                                        Factory<File> signatureFileFactory = () -> maybeFetchComponentMetadataSignatureFile(sources, artifact);
-                                        operation.onArtifact(ArtifactVerificationOperation.ArtifactKind.METADATA, artifact, artifactFile, signatureFileFactory, getName(), getId());
-                                    } else {
-                                        ignore.set(true);
-                                    }
+                                File artifactFile = metadataFileSource.getArtifactFile();
+                                if (artifactFile != null && artifactFile.exists()) {
+                                    // it's possible that the file is null if it has been removed from the cache for example
+                                    Factory<File> signatureFileFactory = () -> maybeFetchComponentMetadataSignatureFile(sources, artifact);
+                                    operation.onArtifact(ArtifactVerificationOperation.ArtifactKind.METADATA, artifact, artifactFile, signatureFileFactory, getName(), getId());
+                                } else {
+                                    ignore.set(true);
                                 }
                             }
                             return null;
@@ -171,16 +168,30 @@ public class DependencyVerifyingModuleComponentRepository implements ModuleCompo
             if (artifact instanceof DefaultModuleComponentArtifactIdentifier) {
                 signatureArtifactId = createSignatureArtifactIdFromIvyArtifactName(artifact.getComponentIdentifier(), ((DefaultModuleComponentArtifactIdentifier) artifact).getName());
             } else {
-                signatureArtifactId = new ModuleComponentFileArtifactIdentifier(artifact.getComponentIdentifier(), artifact.getFileName() + ".asc");
+                signatureArtifactId = new ModuleComponentFileArtifactIdentifier(
+                    artifact.getComponentIdentifier(),
+                    artifact.getDestinationFileName() + ".asc",
+                    artifact.getFilePath() + ".asc"
+                );
             }
             SignatureArtifactMetadata signatureArtifactMetadata = new SignatureArtifactMetadata(signatureArtifactId);
             return maybeFetchSignatureFile(moduleSources, signatureArtifactMetadata);
         }
 
         @Nullable
-        private File maybeFetchArtifactSignatureFile(ModuleSources moduleSources, ModuleComponentArtifactIdentifier artifact, IvyArtifactName ivyArtifactName) {
-            ModuleComponentArtifactIdentifier signatureArtifactId = createSignatureArtifactIdFromIvyArtifactName(artifact.getComponentIdentifier(), ivyArtifactName);
-            SignatureArtifactMetadata signatureArtifactMetadata = new SignatureArtifactMetadata(signatureArtifactId);
+        private File maybeFetchArtifactSignatureFile(ModuleSources moduleSources, ComponentArtifactMetadata artifact, ModuleComponentArtifactIdentifier artifactId) {
+            ModuleComponentArtifactMetadata signatureArtifactMetadata;
+            if (artifact instanceof UrlBackedArtifactMetadata urlArtifact) {
+                // Resolve the signature using the URL instead of rebuilding it from the parsed filename
+                signatureArtifactMetadata = new UrlBackedArtifactMetadata(
+                    urlArtifact.getComponentId(),
+                    urlArtifact.getFileName() + ".asc",
+                    urlArtifact.getRelativeUrl() + ".asc"
+                );
+            } else {
+                ModuleComponentArtifactIdentifier signatureArtifactId = createSignatureArtifactIdFromIvyArtifactName(artifactId.getComponentIdentifier(), artifact.getName());
+                signatureArtifactMetadata = new SignatureArtifactMetadata(signatureArtifactId);
+            }
             return maybeFetchSignatureFile(moduleSources, signatureArtifactMetadata);
         }
 
@@ -190,7 +201,7 @@ public class DependencyVerifyingModuleComponentRepository implements ModuleCompo
         }
 
         @Nullable
-        private File maybeFetchSignatureFile(ModuleSources moduleSources, SignatureArtifactMetadata signatureArtifactMetadata) {
+        private File maybeFetchSignatureFile(ModuleSources moduleSources, ModuleComponentArtifactMetadata signatureArtifactMetadata) {
             if (!verifySignatures) {
                 return null;
             }
@@ -220,12 +231,12 @@ public class DependencyVerifyingModuleComponentRepository implements ModuleCompo
             delegate.resolveArtifact(artifact, moduleSources, result);
             if (result.hasResult() && result.isSuccessful()) {
                 ComponentArtifactIdentifier id = artifact.getId();
-                if (isExternalArtifactId(id) && isNotChanging(moduleSources)) {
+                if (isExternalArtifactId(id)) {
                     ModuleComponentArtifactIdentifier mcai = (ModuleComponentArtifactIdentifier) id;
                     ArtifactVerificationOperation.ArtifactKind artifactKind = determineArtifactKind(artifact);
                     if (!(result instanceof SignatureFileDefaultBuildableArtifactResolveResult)) {
                         // signature files are fetched using resolveArtifact, but are checked alongside the main artifact
-                        Factory<File> signatureFileFactory = () -> maybeFetchArtifactSignatureFile(moduleSources, mcai, artifact.getName());
+                        Factory<File> signatureFileFactory = () -> maybeFetchArtifactSignatureFile(moduleSources, artifact, mcai);
                         operation.onArtifact(artifactKind, mcai, result.getResult(), signatureFileFactory, getName(), getId());
                     }
                 }
@@ -238,11 +249,6 @@ public class DependencyVerifyingModuleComponentRepository implements ModuleCompo
                 artifactKind = ArtifactVerificationOperation.ArtifactKind.METADATA;
             }
             return artifactKind;
-        }
-
-        private boolean isNotChanging(ModuleSources moduleSources) {
-            return moduleSources.withSource(ModuleDescriptorHashModuleSource.class, source ->
-                source.map(cachingModuleSource -> !cachingModuleSource.isChangingModule()).orElse(true));
         }
 
         private boolean isExternalArtifactId(ComponentArtifactIdentifier id) {
@@ -280,7 +286,7 @@ public class DependencyVerifyingModuleComponentRepository implements ModuleCompo
                     return ((DefaultModuleComponentArtifactIdentifier) artifactIdentifier).getName();
                 }
                 // This is a bit hackish but the mapping from file names to ivy artifact names is completely broken
-                String fileName = artifactIdentifier.getFileName().replace("-" + artifactIdentifier.getComponentIdentifier().getVersion(), "");
+                String fileName = artifactIdentifier.getDestinationFileName().replace("-" + artifactIdentifier.getComponentIdentifier().getVersion(), "");
                 fileName = Files.getNameWithoutExtension(fileName); // removes the .asc
                 IvyArtifactName base = DefaultIvyArtifactName.forFileName(fileName, null);
                 return new DefaultIvyArtifactName(
@@ -291,8 +297,8 @@ public class DependencyVerifyingModuleComponentRepository implements ModuleCompo
             }
 
             @Override
-            public TaskDependency getBuildDependencies() {
-                return new DefaultTaskDependency();
+            public TaskDependencyContainer getBuildDependencies() {
+                return TaskDependencyContainer.EMPTY;
             }
         }
     }

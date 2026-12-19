@@ -17,10 +17,6 @@
 package org.gradle.plugins.ide.idea
 
 import groovy.xml.XmlSlurper
-import junit.framework.AssertionFailedError
-import org.custommonkey.xmlunit.Diff
-import org.custommonkey.xmlunit.ElementNameAndAttributeQualifier
-import org.custommonkey.xmlunit.XMLAssert
 import org.gradle.api.internal.artifacts.ivyservice.CacheLayout
 import org.gradle.integtests.fixtures.StableConfigurationCacheDeprecations
 import org.gradle.integtests.fixtures.TestResources
@@ -31,6 +27,10 @@ import org.gradle.test.fixtures.file.TestFile
 import org.junit.ComparisonFailure
 import org.junit.Rule
 import org.junit.Test
+import org.xmlunit.builder.DiffBuilder
+import org.xmlunit.diff.DefaultNodeMatcher
+import org.xmlunit.diff.Diff
+import org.xmlunit.diff.ElementSelectors
 
 import java.util.regex.Pattern
 
@@ -119,6 +119,9 @@ class IdeaIntegrationTest extends AbstractIdeIntegrationTest implements StableCo
     @Test
     void overwritesExistingDependencies() {
         expectTaskDeprecations("idea", "ideaModule", "ideaProject", "ideaWorkspace")
+        expectTaskTypeDeprecations(
+                ("org.gradle.plugins.ide.idea.model.IdeaModel.pathVariables"): 1,
+        )
         executer.withTasks('idea').run()
 
         assertHasExpectedContents('root.iml')
@@ -155,6 +158,9 @@ class IdeaIntegrationTest extends AbstractIdeIntegrationTest implements StableCo
     @Test
     void addsScalaFacetAndCompilerLibraries() {
         expectTaskDeprecations("idea", "ideaModule", "ideaProject", "ideaWorkspace")
+        expectTaskTypeDeprecations(
+                ("org.gradle.plugins.ide.idea.model.IdeaModel.targetVersion"): 1,
+        )
         executer.withTasks('idea').run()
 
         hasProjectLibrary('root.ipr', 'scala-compiler-2.10.0', ['compiler-bridge_2.10', 'scala-compiler-2.10.0', 'scala-library-2.10.0', 'scala-reflect-2.10.0', 'compiler-interface', 'util-interface'], [], [], [])
@@ -219,6 +225,9 @@ class IdeaIntegrationTest extends AbstractIdeIntegrationTest implements StableCo
         def artifact1 = maven(repoDir).module("myGroup", "myArtifact1").publish().artifactFile
 
         expectTaskDeprecations("idea", "ideaModule", "ideaProject", "ideaWorkspace")
+        expectTaskTypeDeprecations(
+                ("org.gradle.plugins.ide.idea.model.IdeaModel.pathVariables"): 1,
+        )
         runIdeaTask """
             apply plugin: "java"
             apply plugin: "idea"
@@ -275,6 +284,7 @@ class IdeaIntegrationTest extends AbstractIdeIntegrationTest implements StableCo
         expectTaskDeprecations("idea", "ideaModule", "ideaProject", "ideaWorkspace")
         expectTaskTypeDeprecations(
                 ("org.gradle.plugins.ide.idea.model.IdeaModuleIml"): 1,
+                ("org.gradle.plugins.ide.api.XmlFileContentMerger.withXml"): 1,
         )
         runIdeaTask '''
             apply plugin: 'java'
@@ -460,6 +470,9 @@ class IdeaIntegrationTest extends AbstractIdeIntegrationTest implements StableCo
     @Test
     void canAddProjectLibraries() {
         expectTaskDeprecations("idea", "ideaModule", "ideaProject", "ideaWorkspace")
+        expectTaskTypeDeprecations(
+                ("org.gradle.plugins.ide.idea.model.IdeaProject.projectLibraries"): 1,
+        )
         runTask("idea", """
             apply plugin: 'idea'
 
@@ -486,15 +499,15 @@ class IdeaIntegrationTest extends AbstractIdeIntegrationTest implements StableCo
         def pattern = Pattern.compile(Pattern.quote(homeDir) + "/caches/${CacheLayout.MODULES.getKey()}/${CacheLayout.FILE_STORE.getKey()}/([^/]+/[^/]+/[^/]+)/[a-z0-9]+/")
         def actualXml = actualFile.text.replaceAll(pattern, '@CACHE_DIR@/$1/@SHA1@/')
 
-        Diff diff = new Diff(expectedXml, actualXml)
-        diff.overrideElementQualifier(new ElementNameAndAttributeQualifier())
-        try {
-            XMLAssert.assertXMLEqual(diff, true)
-        } catch (AssertionFailedError error) {
+        Diff diff = DiffBuilder.compare(expectedXml).withTest(actualXml)
+            .withNodeMatcher(new DefaultNodeMatcher(ElementSelectors.byNameAndAllAttributes))
+            .checkForSimilar()
+            .build()
+        if (diff.hasDifferences()) {
             println "EXPECTED:\n${expectedXml}"
             println "ACTUAL:\n${actualXml}"
             throw new ComparisonFailure("Comparison failure: expected: $expectedFile, actual: $actualFile"
-                + "\nUnexpected content for generated actualFile: ${error.message}", expectedXml, actualXml).initCause(error)
+                + "\nUnexpected content for generated actualFile: ${diff}", expectedXml, actualXml)
         }
     }
 

@@ -42,6 +42,7 @@ import java.util.Set;
 
 /**
  * {@code DefaultTask} is the standard {@link Task} implementation. You can extend this to implement your own task types.
+ * @since 0.7
  */
 @NoConventionMapping
 @SuppressWarnings("deprecation")
@@ -49,11 +50,6 @@ import java.util.Set;
 public abstract class DefaultTask extends org.gradle.api.internal.AbstractTask implements Task {
     // NOTE: These methods are duplicated here because Eclipse treats methods implemented in the deprecated
     // AbstractTask as also deprecated in DefaultTask.
-
-    @Override
-    public AntBuilder getAnt() {
-        return super.getAnt();
-    }
 
     @Override
     public Project getProject() {

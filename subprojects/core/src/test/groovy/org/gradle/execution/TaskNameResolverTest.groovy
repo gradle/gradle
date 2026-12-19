@@ -35,7 +35,6 @@ class TaskNameResolverTest extends Specification {
         def candidates = resolver.selectWithName('task', projectState, false)
 
         then:
-        1 * tasks.discoverTasks()
         1 * tasks.names >> (['task'] as SortedSet)
         0 * tasks._
 
@@ -74,8 +73,6 @@ class TaskNameResolverTest extends Specification {
         def results = resolver.selectWithName('task', projectState, true)
 
         then:
-        1 * tasks.discoverTasks()
-        1 * childTasks.discoverTasks()
         1 * tasks.names >> (['task'] as SortedSet)
         1 * childTasks.names >> (['task'] as SortedSet)
         1 * tasks.getByName('task') >> task1
@@ -108,7 +105,6 @@ class TaskNameResolverTest extends Specification {
         def results = resolver.selectWithName('task', projectState, true)
 
         then:
-        1 * tasks.discoverTasks()
         1 * tasks.names >> (['task'] as SortedSet)
         1 * tasks.getByName('task') >> task1
         0 * tasks._
@@ -138,8 +134,6 @@ class TaskNameResolverTest extends Specification {
         def results = resolver.selectWithName('task', projectState, true)
 
         then:
-        1 * tasks.discoverTasks()
-        1 * childTasks.discoverTasks()
         1 * tasks.names >> (['not-a-task'] as SortedSet)
         1 * tasks.findByName('task') >> null
         1 * childTasks.names >> (['task'] as SortedSet)
@@ -171,7 +165,6 @@ class TaskNameResolverTest extends Specification {
         result.keySet() == ['task1', 'task2'] as Set
 
         and:
-        1 * tasks.discoverTasks()
         1 * tasks.names >> (['task1', 'task2'] as SortedSet)
         0 * tasks._
 
@@ -203,10 +196,8 @@ class TaskNameResolverTest extends Specification {
         result.keySet() == ['task1', 'task2', 'task3'] as Set
 
         and:
-        1 * tasks.discoverTasks()
         1 * tasks.names >> (['task1', 'task2'] as SortedSet)
         0 * tasks._
-        1 * childTasks.discoverTasks()
         1 * childTasks.names >> (['task1', 'task3'] as SortedSet)
         0 * childTasks._
 
@@ -242,10 +233,8 @@ class TaskNameResolverTest extends Specification {
         result.keySet() == ['task1', 'task2', 'task3'] as Set
 
         and:
-        1 * tasks.discoverTasks()
         1 * tasks.names >> (['task1', 'task2'] as SortedSet)
         0 * tasks._
-        1 * childTasks.discoverTasks()
         1 * childTasks.names >> (['task1', 'task3'] as SortedSet)
         0 * childTasks._
 
@@ -268,7 +257,7 @@ class TaskNameResolverTest extends Specification {
         def tasks = projectState.getMutableModel().getTasks()
 
         when:
-        def result = resolver.tryFindUnqualifiedTaskCheaply('task', projectState)
+        def result = resolver.findFirstTaskWithName('task', projectState)
 
         then:
         result
@@ -284,7 +273,7 @@ class TaskNameResolverTest extends Specification {
         def tasks = projectState.getMutableModel().getTasks()
 
         when:
-        def result = resolver.tryFindUnqualifiedTaskCheaply('task', projectState)
+        def result = resolver.findFirstTaskWithName('task', projectState)
 
         then:
         result
@@ -301,7 +290,7 @@ class TaskNameResolverTest extends Specification {
         def tasks = projectState.getMutableModel().getTasks()
 
         when:
-        def result = resolver.tryFindUnqualifiedTaskCheaply('task', projectState)
+        def result = resolver.findFirstTaskWithName('task', projectState)
 
         then:
         !result
@@ -333,18 +322,7 @@ class TaskNameResolverTest extends Specification {
         }
         _ * state.getMutableModel() >> project
         _ * state.fromMutableState(_) >> { args -> args[0].apply(project) }
-        _ * state.getAllProjects() >> {
-            def result = new LinkedHashSet<ProjectState>()
-            collectAll(state, result)
-            result
-        }
         state
     }
 
-    private static void collectAll(ProjectState project, Set<ProjectState> result) {
-        result.add(project)
-        for (ProjectState child : project.getUnorderedChildProjects()) {
-            collectAll(child, result)
-        }
-    }
 }

@@ -1,0 +1,6 @@
+each-dependency: org.software:managed-library -> org.software:managed-library:1.0 (runtime)
+each-dependency: org.software:some-library:1.2 -> org.software:some-library:1.2.1 (runtime)
+substitution: org.example:platform:1.0 -> com.company.forks:platform:1.0 (platform-runtime)
+substitution: org.example:lib:1.0 -> com.company.forks:lib:1.0 (testFixturesRuntimeElements)
+substitution: org.software:managed-library -> org.software:managed-library:1.0 (runtime)
+substitution: org.software:some-library:1.2 -> org.software:some-library:1.2.1 (runtime)

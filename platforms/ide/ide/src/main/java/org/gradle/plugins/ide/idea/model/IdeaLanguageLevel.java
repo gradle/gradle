@@ -17,14 +17,21 @@ package org.gradle.plugins.ide.idea.model;
 
 import com.google.common.base.Objects;
 import org.gradle.api.JavaVersion;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Java language level used by IDEA projects.
+ * @since 1.0
  */
 public class IdeaLanguageLevel {
 
     private String level;
 
+    /**
+     * Creates a new {@code IdeaLanguageLevel}.
+     *
+     * @since 1.0
+     */
     public IdeaLanguageLevel(Object version) {
         if (version != null && version instanceof String && ((String) version).startsWith("JDK_")) {
             level = (String) version;
@@ -33,20 +40,30 @@ public class IdeaLanguageLevel {
         level = JavaVersion.toVersion(version).name().replaceFirst("VERSION", "JDK");
     }
 
+    /**
+     * Returns the level.
+     *
+     * @since 1.0
+     */
     public String getLevel() {
         return level;
     }
 
+    /**
+     * Sets the level.
+     *
+     * @since 1.0
+     */
     public void setLevel(String level) {
         this.level = level;
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
-        if (!getClass().equals(o.getClass())) {
+        if (o == null || !getClass().equals(o.getClass())) {
             return false;
         }
         IdeaLanguageLevel that = (IdeaLanguageLevel) o;

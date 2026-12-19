@@ -26,6 +26,8 @@ import java.lang.annotation.Target;
  * value specified must meet the validation constraints for the property.</p>
  *
  * <p>This annotation should be attached to the getter method in Java or the property in Groovy.
+ * In Kotlin, use the {@code get:} use-site target to attach it to the property getter, for example {@code @get:Optional}.
+ * This also works on abstract properties, where the annotation without a use-site target does not compile.
  * Annotations on setters or just the field in Java are ignored.</p>
  *
  * <p><strong>This annotation must be combined with one of the following annotations.</strong>
@@ -45,6 +47,7 @@ import java.lang.annotation.Target;
  * <p>
  * Using {@code @Optional} alone, without an accompanying input or output annotation, is a validation error.
  * If you want to express that the property should not be an input or output, you should mark it with {@link Internal} which implies optionality.
+ * @since 0.8
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)

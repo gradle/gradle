@@ -18,6 +18,7 @@ package org.gradle.api.internal.artifacts.dependencies;
 import org.gradle.api.artifacts.MutableVersionConstraint;
 import org.gradle.api.artifacts.VersionConstraint;
 import org.gradle.plugin.use.PluginDependency;
+import org.jspecify.annotations.Nullable;
 
 public class DefaultPluginDependency implements PluginDependency {
     private final String pluginId;
@@ -39,7 +40,7 @@ public class DefaultPluginDependency implements PluginDependency {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

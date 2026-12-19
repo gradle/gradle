@@ -35,6 +35,8 @@ import org.gradle.cache.internal.locklistener.FileLockContentionHandler;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.concurrent.CompositeStoppable;
 import org.gradle.internal.concurrent.Stoppable;
+import org.gradle.internal.nullability.EnsuresNonNull;
+import org.gradle.internal.nullability.RequiresNonNull;
 import org.gradle.internal.os.OperatingSystem;
 import org.gradle.internal.time.ExponentialBackoff;
 import org.jspecify.annotations.Nullable;
@@ -58,6 +60,7 @@ import java.util.function.Supplier;
 
 import static java.util.concurrent.TimeUnit.MILLISECONDS;
 import static org.gradle.internal.UncheckedException.throwAsUncheckedException;
+import static java.util.Objects.requireNonNull;
 
 /**
  * Uses file system locks on a lock file per target file.
@@ -179,8 +182,8 @@ public class DefaultFileLockManager implements FileLockManager {
         private final String displayName;
         private final String operationDisplayName;
         private final LockStateAccess lockStateAccess;
-        private java.nio.channels.FileLock lock;
-        private LockFileAccess lockFileAccess;
+        private java.nio.channels.@Nullable FileLock lock;
+        private @Nullable LockFileAccess lockFileAccess;
         private LockState lockState;
         private final int port;
         private final long lockId;
@@ -223,7 +226,7 @@ public class DefaultFileLockManager implements FileLockManager {
                 throw t;
             }
 
-            this.mode = lock.isShared() ? LockMode.Shared : LockMode.Exclusive;
+            this.mode = requireNonNull(lock).isShared() ? LockMode.Shared : LockMode.Exclusive;
             this.isUseCrossVersionImplementation = options.isUseCrossVersionImplementation();
         }
 
@@ -245,7 +248,7 @@ public class DefaultFileLockManager implements FileLockManager {
         }
 
         @Override
-        public <T> T readFile(Supplier<? extends T> action) throws LockTimeoutException, FileIntegrityViolationException {
+        public <T extends @Nullable Object> T readFile(Supplier<? extends T> action) throws LockTimeoutException, FileIntegrityViolationException {
             assertOpenAndIntegral();
             return action.get();
         }
@@ -262,7 +265,9 @@ public class DefaultFileLockManager implements FileLockManager {
             doWriteAction(action);
         }
 
+        @RequiresNonNull("lockFileAccess")
         private void doWriteAction(Runnable action) {
+            assert lockFileAccess != null; // TODO(IDEA-396334): this suppresses the IDE false positive until the bug is fixed upstream
             if (mode != LockMode.Exclusive) {
                 throw new InsufficientLockModeException("An exclusive lock is required for this operation");
             }
@@ -276,12 +281,14 @@ public class DefaultFileLockManager implements FileLockManager {
             }
         }
 
+        @EnsuresNonNull("lockFileAccess")
         private void assertOpen() {
-            if (lock == null) {
+            if (lock == null || lockFileAccess == null) {
                 throw new IllegalStateException("This lock has been closed.");
             }
         }
 
+        @EnsuresNonNull("lockFileAccess")
         private void assertOpenAndIntegral() {
             assertOpen();
             if (lockState.isDirty()) {
@@ -303,7 +310,7 @@ public class DefaultFileLockManager implements FileLockManager {
                             // Discard information region
                             FileLockOutcome lockOutcome;
                             try {
-                                lockOutcome = lockInformationRegion(LockMode.Exclusive, newExponentialBackoff(shortTimeoutMs));
+                                lockOutcome = lockInformationRegion(lockFileAccess, LockMode.Exclusive, newExponentialBackoff(shortTimeoutMs));
                             } catch (InterruptedException e) {
                                 throw throwAsUncheckedException(e);
                             }
@@ -393,13 +400,15 @@ public class DefaultFileLockManager implements FileLockManager {
          *
          * Note: In the implementation we use {@link java.nio.channels.FileLock} that is tight to a JVM process, not a thread.
          */
+        @RequiresNonNull("lockFileAccess")
         private LockState lock(LockMode lockMode) throws Throwable {
+            assert lockFileAccess != null; // TODO(IDEA-396334): this suppresses the IDE false positive until the bug is fixed upstream
             LOGGER.debug("Waiting to acquire {} lock on {}.", lockMode.toString().toLowerCase(Locale.ROOT), displayName);
 
             // Lock the state region, with the requested mode
             FileLockOutcome lockOutcome = lockStateRegion(lockMode);
             if (!lockOutcome.isLockWasAcquired()) {
-                LockInfo lockInfo = readInformationRegion(newExponentialBackoff(shortTimeoutMs));
+                LockInfo lockInfo = readInformationRegion(lockFileAccess, newExponentialBackoff(shortTimeoutMs));
                 throw timeoutException(displayName, operationDisplayName, lockFile, metaDataProvider.getProcessIdentifier(), lockOutcome, lockInfo);
             }
 
@@ -413,7 +422,7 @@ public class DefaultFileLockManager implements FileLockManager {
                     lockState = lockFileAccess.ensureLockState();
 
                     // Acquire an exclusive lock on the information region and write our details there
-                    FileLockOutcome informationRegionLockOutcome = lockInformationRegion(LockMode.Exclusive, newExponentialBackoff(shortTimeoutMs));
+                    FileLockOutcome informationRegionLockOutcome = lockInformationRegion(lockFileAccess, LockMode.Exclusive, newExponentialBackoff(shortTimeoutMs));
                     if (!informationRegionLockOutcome.isLockWasAcquired()) {
                         throw new IllegalStateException(String.format("Unable to lock the information region for %s", displayName));
                     }
@@ -448,10 +457,10 @@ public class DefaultFileLockManager implements FileLockManager {
             }
         }
 
-        private LockInfo readInformationRegion(ExponentialBackoff<AwaitableFileLockReleasedSignal> backoff) throws IOException, InterruptedException {
+        private LockInfo readInformationRegion(LockFileAccess lockFileAccess, ExponentialBackoff<AwaitableFileLockReleasedSignal> backoff) throws IOException, InterruptedException {
             // Can't acquire lock, get details of owner to include in the error message
             LockInfo out = new LockInfo();
-            FileLockOutcome lockOutcome = lockInformationRegion(LockMode.Shared, backoff);
+            FileLockOutcome lockOutcome = lockInformationRegion(lockFileAccess, LockMode.Shared, backoff);
             if (!lockOutcome.isLockWasAcquired()) {
                 LOGGER.debug("Could not lock information region for {}. Ignoring.", displayName);
             } else {
@@ -472,7 +481,12 @@ public class DefaultFileLockManager implements FileLockManager {
          * (see {@link FileLockContentionHandler#maybePingOwner(int, long, String, long, FileLockReleasedSignal)} how ping algorithm is done).
          * We then repeat the process with exponential backoff, till we finally acquire the lock or timeout (by default in {@link DefaultFileLockManager#DEFAULT_LOCK_TIMEOUT}).
          */
+        @RequiresNonNull("lockFileAccess")
         private FileLockOutcome lockStateRegion(final LockMode lockMode) throws IOException, InterruptedException {
+            assert lockFileAccess != null; // TODO(IDEA-396334): this suppresses the IDE false positive until the bug is fixed upstream
+
+            // NullAway doesn't propagate field nullness into anonymous classes, so capture the field
+            LockFileAccess lockFileAccess = this.lockFileAccess;
             final ExponentialBackoff<AwaitableFileLockReleasedSignal> backoff = newExponentialBackoff(lockTimeoutMs);
             return backoff.retryUntil(new ExponentialBackoff.Query<FileLockOutcome>() {
                 private long lastPingTime;
@@ -485,7 +499,7 @@ public class DefaultFileLockManager implements FileLockManager {
                         return ExponentialBackoff.Result.successful(lockOutcome);
                     }
                     if (port != FileLockContentionHandler.INVALID_PORT) { //we don't like the assumption about the port very much
-                        LockInfo lockInfo = readInformationRegion(backoff);
+                        LockInfo lockInfo = readInformationRegion(lockFileAccess, backoff);
                         if (lockInfo.port != FileLockContentionHandler.INVALID_PORT) {
                             if (lockInfo.port != lastLockHolderPort) {
                                 backoff.restartTimer();
@@ -505,7 +519,7 @@ public class DefaultFileLockManager implements FileLockManager {
             });
         }
 
-        private FileLockOutcome lockInformationRegion(final LockMode lockMode, ExponentialBackoff<AwaitableFileLockReleasedSignal> backoff) throws IOException, InterruptedException {
+        private FileLockOutcome lockInformationRegion(LockFileAccess lockFileAccess, final LockMode lockMode, ExponentialBackoff<AwaitableFileLockReleasedSignal> backoff) throws IOException, InterruptedException {
             return backoff.retryUntil(() -> {
                 FileLockOutcome lockOutcome = lockFileAccess.tryLockInfo(lockMode == LockMode.Shared);
                 if (lockOutcome.isLockWasAcquired()) {

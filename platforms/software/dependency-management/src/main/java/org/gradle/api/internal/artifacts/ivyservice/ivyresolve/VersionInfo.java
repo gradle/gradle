@@ -16,6 +16,7 @@
 package org.gradle.api.internal.artifacts.ivyservice.ivyresolve;
 
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.Version;
+import org.jspecify.annotations.Nullable;
 
 public class VersionInfo implements Versioned {
     private final Version version;
@@ -30,7 +31,7 @@ public class VersionInfo implements Versioned {
     }
 
     @Override
-    public boolean equals(Object other) {
+    public boolean equals(@Nullable Object other) {
         return other instanceof VersionInfo && version.equals(((VersionInfo) other).getVersion());
     }
 

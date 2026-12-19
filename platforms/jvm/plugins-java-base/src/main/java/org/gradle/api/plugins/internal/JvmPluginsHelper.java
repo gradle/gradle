@@ -29,9 +29,9 @@ import org.gradle.api.capabilities.Capability;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.SourceDirectorySet;
 import org.gradle.api.internal.ConventionMapping;
-import org.gradle.api.internal.artifacts.dsl.LazyPublishArtifact;
 import org.gradle.api.internal.plugins.DslObject;
 import org.gradle.api.internal.project.ProjectInternal;
+import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.internal.tasks.DefaultSourceSetOutput;
 import org.gradle.api.internal.tasks.JvmConstants;
 import org.gradle.api.model.ObjectFactory;
@@ -46,13 +46,16 @@ import org.gradle.api.tasks.compile.AbstractCompile;
 import org.gradle.api.tasks.compile.CompileOptions;
 import org.gradle.api.tasks.javadoc.Javadoc;
 import org.gradle.internal.Cast;
+import org.gradle.internal.component.external.model.DefaultImmutableCapability;
 import org.gradle.language.base.plugins.LifecycleBasePlugin;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import static org.gradle.util.internal.TextUtil.camelToKebabCase;
 
@@ -103,18 +106,26 @@ public class JvmPluginsHelper {
                 javadoc.setClasspath(sourceSet.getOutput().plus(sourceSet.getCompileClasspath()));
                 javadoc.setSource(sourceSet.getAllJava());
                 if (javaPluginExtension != null) {
-                    javadoc.getConventionMapping().map("destinationDir", () -> javaPluginExtension.getDocsDir().dir(javadocTaskName).get().getAsFile());
+                    javadoc.getDestinationDirectory().convention(javaPluginExtension.getDocsDir().dir(javadocTaskName));
                     javadoc.getModularity().getInferModulePath().convention(javaPluginExtension.getModularity().getInferModulePath());
                 }
             });
         }
     }
 
+    /**
+     * Returns the capability of a feature of a project, with the group and version of the project, and the name of the project followed by a dash and the name of the feature.
+     * The capability is computed when it is queried, so it uses the group and version that the project has then.
+     */
+    public static Provider<Capability> featureCapability(Project project, String featureName) {
+        return project.provider(() -> new DefaultImmutableCapability(project.getGroup().toString(), project.getName() + "-" + featureName, project.getVersion().toString()));
+    }
+
     public static NamedDomainObjectProvider<ConsumableConfiguration> createInternalDocumentationVariantWithArtifact(
         String variantName,
         @Nullable String featureName,
         String docsType,
-        Set<Capability> capabilities,
+        List<Provider<Capability>> capabilities,
         String jarTaskName,
         Object artifactSource,
         ProjectInternal project
@@ -130,13 +141,13 @@ public class JvmPluginsHelper {
             attributes.attribute(DocsType.DOCS_TYPE_ATTRIBUTE, attributes.named(DocsType.class, docsType));
             capabilities.forEach(variant.getOutgoing()::capability);
 
-            variant.getOutgoing().artifact(new LazyPublishArtifact(jar, project.getFileResolver(), project.getTaskDependencyFactory()));
+            variant.getOutgoing().artifact(jar);
         });
     }
 
-    /**
-     * This was kept for backwards compatibility with https://github.com/vanniktech/gradle-maven-publish-plugin
-     */
+    // Used by third-party plugin:
+    // https://github.com/vanniktech/gradle-maven-publish-plugin/blob/8c6a683a2111d9a67d79e39be010635f94345fea/plugin/src/main/kotlin/com/vanniktech/maven/publish/workaround/TestFixtures.kt#L27
+    @Deprecated
     public static Configuration createDocumentationVariantWithArtifact(
         String variantName,
         @Nullable String featureName,
@@ -146,7 +157,10 @@ public class JvmPluginsHelper {
         Object artifactSource,
         ProjectInternal project
     ) {
-        return createInternalDocumentationVariantWithArtifact(variantName, featureName, docsType, capabilities, jarTaskName, artifactSource, project).get();
+        // Callers may pass a feature name in camel case, such as "testFixtures"
+        String kebabCaseFeatureName = featureName == null ? null : camelToKebabCase(featureName);
+        List<Provider<Capability>> capabilityProviders = capabilities.stream().<Provider<Capability>>map(Providers::of).collect(Collectors.toList());
+        return createInternalDocumentationVariantWithArtifact(variantName, kebabCaseFeatureName, docsType, capabilityProviders, jarTaskName, artifactSource, project).get();
     }
 
     private static TaskProvider<Jar> maybeRegisterDocumentationJarTask(
@@ -165,7 +179,7 @@ public class JvmPluginsHelper {
             jar.setDescription("Assembles a jar archive containing the " + (featureName == null ? "main " + docsType + "." : (docsType + " of the '" + featureName + "' feature.")));
             jar.setGroup(BasePlugin.BUILD_GROUP);
             jar.from(artifactSource);
-            jar.getArchiveClassifier().set(camelToKebabCase(featureName == null ? docsType : (featureName + "-" + docsType)));
+            jar.getArchiveClassifier().set(featureName == null ? docsType : (featureName + "-" + docsType));
         });
 
         if (tasks.getNames().contains(LifecycleBasePlugin.ASSEMBLE_TASK_NAME)) {

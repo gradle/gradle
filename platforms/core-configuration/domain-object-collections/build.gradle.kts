@@ -22,9 +22,12 @@ dependencies {
     implementation(projects.baseServicesGroovy)
     implementation(projects.enterpriseOperations)
     implementation(projects.functional)
-    implementation(projects.logging)
 
     implementation(libs.fastutil)
+
+    runtimeOnly(projects.logging)
+
+    testFixturesApi(testFixtures(projects.modelCore))
 
     testFixturesImplementation(projects.internalIntegTesting)
     testFixturesImplementation(projects.internalTesting)
@@ -46,10 +49,6 @@ gradleModule {
         daemon = true
         worker = true
     }
-}
-
-packageCycles {
-    excludePatterns.add("org/gradle/api/internal/**")
 }
 
 strictCompile {

@@ -413,7 +413,7 @@ public class ResolutionBackedPublicationDependencyResolver implements VariantDep
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -440,7 +440,7 @@ public class ResolutionBackedPublicationDependencyResolver implements VariantDep
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -470,7 +470,7 @@ public class ResolutionBackedPublicationDependencyResolver implements VariantDep
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }

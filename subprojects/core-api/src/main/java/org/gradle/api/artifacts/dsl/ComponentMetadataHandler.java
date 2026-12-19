@@ -72,6 +72,7 @@ public interface ComponentMetadataHandler {
      *
      * @param rule the rule to be added
      * @return this
+     * @since 2.3
      */
     ComponentMetadataHandler all(Action<? super ComponentMetadataDetails> rule);
 
@@ -94,27 +95,9 @@ public interface ComponentMetadataHandler {
      *
      * @param rule the rule to be added
      * @return this
+     * @since 2.3
      */
     ComponentMetadataHandler all(@DelegatesTo(ComponentMetadataDetails.class) Closure<?> rule);
-
-    /**
-     * Adds a rule that may modify the metadata of any resolved software component.
-     *
-     * <p>The ruleSource is an Object that has a single rule method annotated with {@link org.gradle.model.Mutate}.
-     *
-     * <p>This rule method:
-     * <ul>
-     *     <li>must return void.</li>
-     *     <li>must have {@link ComponentMetadataDetails} as the first parameter.</li>
-     *     <li>may have an additional parameter of type {@link org.gradle.api.artifacts.ivy.IvyModuleDescriptor} or {@link org.gradle.api.artifacts.maven.PomModuleDescriptor}.</li>
-     * </ul>
-     *
-     * @param ruleSource the rule source object to be added
-     * @return this
-     * @deprecated Use {@link #all(Action)} or {@link #all(Class)} instead.
-     */
-    @Deprecated
-    ComponentMetadataHandler all(Object ruleSource);
 
     /**
      * Adds a class based rule that may modify the metadata of any resolved software component.
@@ -144,6 +127,7 @@ public interface ComponentMetadataHandler {
      * @param id the module to apply this rule to in "group:module" format or as a {@link org.gradle.api.artifacts.ModuleIdentifier}
      * @param rule the rule to be added
      * @return this
+     * @since 2.3
      */
     ComponentMetadataHandler withModule(Object id, Action<? super ComponentMetadataDetails> rule);
 
@@ -155,21 +139,9 @@ public interface ComponentMetadataHandler {
      * @param id the module to apply this rule to in "group:module" format or as a {@link org.gradle.api.artifacts.ModuleIdentifier}
      * @param rule the rule to be added
      * @return this
+     * @since 2.3
      */
     ComponentMetadataHandler withModule(Object id, @DelegatesTo(ComponentMetadataDetails.class) Closure<?> rule);
-
-    /**
-     * Adds a rule that may modify the metadata of any resolved software component belonging to the specified module.
-     *
-     * <p>The rule source parameter is subject to the same requirements as {@link #all(Object)}.
-     *
-     * @param id the module to apply this rule to in "group:module" format or as a {@link org.gradle.api.artifacts.ModuleIdentifier}
-     * @param ruleSource the rule source object to be added
-     * @return this
-     * @deprecated Use {@link #withModule(Object, Action)} or {@link #withModule(Object, Class)} instead.
-     */
-    @Deprecated
-    ComponentMetadataHandler withModule(Object id, Object ruleSource);
 
     /**
      * Adds a class based rule that may modify the metadata of any resolved software component belonging to the specified module.

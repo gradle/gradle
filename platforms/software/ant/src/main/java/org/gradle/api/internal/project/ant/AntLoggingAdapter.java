@@ -17,7 +17,6 @@ package org.gradle.api.internal.project.ant;
 
 import org.apache.tools.ant.BuildEvent;
 import org.apache.tools.ant.BuildLogger;
-import org.gradle.api.AntBuilder.AntMessagePriority;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
@@ -99,16 +98,9 @@ public class AntLoggingAdapter implements BuildLogger {
         }
     }
 
+    @SuppressWarnings("unused") // Called reflectively by CodeNarcInvoker
     public void setLifecycleLogLevel(String lifecycleLogLevel) {
-        setLifecycleLogLevel(lifecycleLogLevel == null ? null : AntMessagePriority.valueOf(lifecycleLogLevel));
-    }
-
-    public void setLifecycleLogLevel(AntMessagePriority lifecycleLogLevel) {
-        this.lifecycleLogLevel = lifecycleLogLevel;
-    }
-
-    public AntMessagePriority getLifecycleLogLevel() {
-        return lifecycleLogLevel;
+        this.lifecycleLogLevel = lifecycleLogLevel == null ? null : AntMessagePriority.valueOf(lifecycleLogLevel);
     }
 
     private LogLevel getLogLevelForMessagePriority(int messagePriority) {

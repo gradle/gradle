@@ -18,6 +18,7 @@ package org.gradle.internal.snapshot.impl;
 
 import org.gradle.internal.hash.Hashable;
 import org.gradle.internal.hash.Hasher;
+import org.jspecify.annotations.Nullable;
 
 class AbstractManagedValueSnapshot<T extends Hashable> implements Hashable {
     protected final T state;
@@ -31,7 +32,7 @@ class AbstractManagedValueSnapshot<T extends Hashable> implements Hashable {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

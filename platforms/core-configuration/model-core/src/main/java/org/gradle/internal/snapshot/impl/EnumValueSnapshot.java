@@ -67,7 +67,7 @@ public class EnumValueSnapshot implements ValueSnapshot {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

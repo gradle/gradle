@@ -26,23 +26,22 @@ import org.gradle.api.artifacts.PublishArtifact;
 import org.gradle.api.artifacts.type.ArtifactTypeDefinition;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.internal.artifacts.configurations.RoleBasedConfigurationContainerInternal;
-import org.gradle.api.internal.artifacts.dsl.LazyPublishArtifact;
+import org.gradle.api.internal.artifacts.dsl.PublishArtifactNotationParser;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.tasks.DefaultSourceSet;
 import org.gradle.api.internal.tasks.JvmConstants;
 import org.gradle.api.plugins.BasePlugin;
 import org.gradle.api.plugins.JavaPluginExtension;
 import org.gradle.api.plugins.internal.JvmPluginsHelper;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.TaskContainer;
 import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.bundling.Jar;
 import org.gradle.api.tasks.compile.JavaCompile;
-import org.gradle.internal.component.external.model.ImmutableCapabilities;
-import org.gradle.util.internal.TextUtil;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Set;
+import java.util.List;
 
 import static org.gradle.api.attributes.DocsType.JAVADOC;
 import static org.gradle.api.attributes.DocsType.SOURCES;
@@ -78,15 +77,26 @@ public class DefaultJvmFeature implements JvmFeatureInternal {
 
     private static final String SOURCE_ELEMENTS_VARIANT_NAME_SUFFIX = "SourceElements";
 
+    /**
+     * The name of this feature as used in dependency resolution and artifact files.
+     */
     private final String name;
+
+    /**
+     * The name of this feature in the DSL, like in configuration names and domain
+     * object container elements.
+     */
+    private final String dslName;
+
     private final SourceSet sourceSet;
-    private final Set<Capability> capabilities;
+    private final List<Provider<Capability>> capabilities;
     private final boolean extendProductionCode;
 
     // Services
     private final ProjectInternal project;
     private final JvmPluginServices jvmPluginServices;
     private final JvmLanguageUtilities jvmLanguageUtilities;
+    private final PublishArtifactNotationParser publishArtifactNotationParser;
 
     // Tasks
     private final TaskProvider<Jar> jar;
@@ -115,14 +125,17 @@ public class DefaultJvmFeature implements JvmFeatureInternal {
 
     public DefaultJvmFeature(
         String name,
+        String dslName,
         // Should features just create the sourcesets they are going to use?  How can we ensure the same sourceset isn't used
         // by multiple features (and that the same feature isn't used by multiple components)?
         SourceSet sourceSet,
-        Set<Capability> capabilities,
+        // Empty for the main feature, which has the implicit capability of the component
+        List<Provider<Capability>> capabilities,
         ProjectInternal project,
         boolean extendProductionCode
     ) {
         this.name = name;
+        this.dslName = dslName;
         this.sourceSet = sourceSet;
         this.capabilities = capabilities;
         this.project = project;
@@ -135,6 +148,7 @@ public class DefaultJvmFeature implements JvmFeatureInternal {
 
         this.jvmPluginServices = project.getServices().get(JvmPluginServices.class);
         this.jvmLanguageUtilities = project.getServices().get(JvmLanguageUtilities.class);
+        this.publishArtifactNotationParser = project.getServices().get(PublishArtifactNotationParser.class);
 
         RoleBasedConfigurationContainerInternal configurations = project.getConfigurations();
         TaskContainer tasks = project.getTasks();
@@ -152,7 +166,7 @@ public class DefaultJvmFeature implements JvmFeatureInternal {
         this.runtimeClasspath = configurations.getByName(sourceSet.getRuntimeClasspathConfigurationName());
         this.compileClasspath = configurations.getByName(sourceSet.getCompileClasspathConfigurationName());
 
-        PublishArtifact jarArtifact = new LazyPublishArtifact(jar, project.getFileResolver(), project.getTaskDependencyFactory());
+        PublishArtifact jarArtifact = publishArtifactNotationParser.parseNotation(jar);
         this.apiElements = createApiElements(configurations, jarArtifact, compileJava);
         this.runtimeElements = createRuntimeElements(configurations, jarArtifact, compileJava);
 
@@ -203,7 +217,7 @@ public class DefaultJvmFeature implements JvmFeatureInternal {
      */
     private String getConfigurationName(String suffix) {
         if (extendProductionCode) {
-            return name + StringUtils.capitalize(suffix);
+            return dslName + StringUtils.capitalize(suffix);
         } else {
             return ((DefaultSourceSet) sourceSet).configurationNameOf(suffix);
         }
@@ -315,8 +329,8 @@ public class DefaultJvmFeature implements JvmFeatureInternal {
                 jar.setDescription("Assembles a jar archive containing the classes of the '" + name + "' feature.");
                 jar.setGroup(BasePlugin.BUILD_GROUP);
                 jar.from(sourceSet.getOutput());
-                if (!capabilities.isEmpty()) {
-                    jar.getArchiveClassifier().set(TextUtil.camelToKebabCase(name));
+                if (!SourceSet.isMain(sourceSet)) {
+                    jar.getArchiveClassifier().set(name);
                 }
             });
         }
@@ -325,12 +339,13 @@ public class DefaultJvmFeature implements JvmFeatureInternal {
 
     @Override
     public String getName() {
-        return name;
+        // This is the name used in domain object containers
+        return dslName;
     }
 
     @Override
-    public ImmutableCapabilities getCapabilities() {
-        return ImmutableCapabilities.of(capabilities);
+    public String getFeatureName() {
+        return name;
     }
 
     @Override

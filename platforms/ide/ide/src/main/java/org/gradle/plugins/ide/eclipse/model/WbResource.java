@@ -20,21 +20,33 @@ import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import groovy.util.Node;
 import org.gradle.plugins.ide.eclipse.model.internal.PathUtil;
+import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
  * A wtp descriptor resource entry.
+ * @since 1.0
  */
 public class WbResource implements WbModuleEntry {
     private String deployPath;
     private String sourcePath;
 
+    /**
+     * Creates a new {@code WbResource}.
+     *
+     * @since 2.14
+     */
     public WbResource(Node node) {
         this((String) node.attribute("deploy-path"), (String) node.attribute("source-path"));
     }
 
+    /**
+     * Creates a new {@code WbResource}.
+     *
+     * @since 1.0
+     */
     public WbResource(String deployPath, String sourcePath) {
         Preconditions.checkNotNull(deployPath);
         Preconditions.checkNotNull(sourcePath);
@@ -42,18 +54,38 @@ public class WbResource implements WbModuleEntry {
         this.sourcePath = PathUtil.normalizePath(sourcePath);
     }
 
+    /**
+     * Returns the deploy path.
+     *
+     * @since 1.0
+     */
     public String getDeployPath() {
         return deployPath;
     }
 
+    /**
+     * Sets the deploy path.
+     *
+     * @since 1.0
+     */
     public void setDeployPath(String deployPath) {
         this.deployPath = deployPath;
     }
 
+    /**
+     * Returns the source path.
+     *
+     * @since 1.0
+     */
     public String getSourcePath() {
         return sourcePath;
     }
 
+    /**
+     * Sets the source path.
+     *
+     * @since 1.0
+     */
     public void setSourcePath(String sourcePath) {
         this.sourcePath = sourcePath;
     }
@@ -67,7 +99,7 @@ public class WbResource implements WbModuleEntry {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

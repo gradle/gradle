@@ -33,12 +33,13 @@ import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.OutputFiles
 import org.gradle.api.tasks.TaskAction
 import org.gradle.composite.internal.BuildTreeWorkGraphController
+import org.gradle.internal.build.BuildIdentity
+import org.gradle.internal.build.BuildStateRegistry
 import org.gradle.internal.file.Stat
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
-
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.ToBeImplemented
@@ -54,11 +55,15 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
     DefaultFinalizedExecutionPlan finalizedPlan
 
     def accessHierarchies = new ExecutionNodeAccessHierarchies(CASE_SENSITIVE, Stub(Stat))
-    def taskNodeFactory = new TaskNodeFactory(project.gradle, Stub(BuildTreeWorkGraphController), nodeValidator, new TestBuildOperationRunner(), accessHierarchies, TestUtil.problemsService())
+    def taskNodeFactory = new TaskNodeFactory(new BuildIdentity(Path.ROOT), Stub(BuildTreeWorkGraphController), Stub(BuildStateRegistry), nodeValidator, new TestBuildOperationRunner(), accessHierarchies, TestUtil.problemsService())
 
     def setup() {
+        executionPlan = newExecutionPlan()
+    }
+
+    private DefaultExecutionPlan newExecutionPlan() {
         def dependencyResolver = new TaskDependencyResolver([new TaskNodeDependencyResolver(taskNodeFactory)])
-        executionPlan = new DefaultExecutionPlan(Path.ROOT.toString(), taskNodeFactory, new OrdinalGroupFactory(), dependencyResolver, accessHierarchies.outputHierarchy, accessHierarchies.destroyableHierarchy, coordinator)
+        return new DefaultExecutionPlan(Path.ROOT.toString(), taskNodeFactory, new OrdinalGroupFactory(), dependencyResolver, accessHierarchies.outputHierarchy, accessHierarchies.destroyableHierarchy, coordinator)
     }
 
     Node priorityNode(Map<String, ?> options = [:]) {
@@ -134,8 +139,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task task = task("task", type: Async, dependsOn: [finalized])
 
         when:
-        executionPlan.setContinueOnFailure(continueOnFailure)
-        addToGraphAndPopulate(task)
+        addToGraph(task)
+        populateGraph(continueOnFailure)
 
         then:
         executionPlan.tasks as List == [broken, finalized, finalizerDepDep, finalizerDep, finalizer, task]
@@ -154,8 +159,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task task = task("task", dependsOn: [broken])
 
         when:
-        executionPlan.setContinueOnFailure(continueOnFailure)
-        addToGraphAndPopulate(task)
+        addToGraph(task)
+        populateGraph(continueOnFailure)
 
         then:
         executionPlan.tasks as List == [broken, finalizerDepDep, finalizerDep, finalizer, task]
@@ -178,8 +183,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task task = task("task", type: Async, dependsOn: [finalized])
 
         when:
-        executionPlan.setContinueOnFailure(continueOnFailure)
-        addToGraphAndPopulate(task)
+        addToGraph(task)
+        populateGraph(continueOnFailure)
 
         then:
         executionPlan.tasks as List == [finalized, broken, finalizerDep, finalizer, task]
@@ -219,8 +224,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task unrelated = task("unrelated", type: Async, finalizedBy: [finalizer2])
 
         when:
-        executionPlan.setContinueOnFailure(true)
-        addToGraphAndPopulate(broken, unrelated)
+        addToGraph(broken, unrelated)
+        populateGraph(true)
 
         then:
         executionPlan.tasks as List == [broken, finalizerDep1, finalizer1, unrelated, finalizerDep2, finalizer2]
@@ -260,8 +265,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task b = task("b", type: Async, finalizedBy: [finalizer])
 
         when:
-        executionPlan.setContinueOnFailure(true)
-        addToGraphAndPopulate(a, b)
+        addToGraph(a, b)
+        populateGraph(true)
 
         then:
         executionPlan.tasks as List == [broken, a, b, finalizerDep, finalizer]
@@ -325,8 +330,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task b = task("b", type: Async, finalizedBy: [finalizer2])
 
         when:
-        executionPlan.setContinueOnFailure(true)
-        addToGraphAndPopulate(a, b)
+        addToGraph(a, b)
+        populateGraph(true)
 
         then:
         executionPlan.tasks as List == [broken, a, finalizerDepDep, finalizerDep1, finalizer1, b, finalizerDep2, finalizer2]
@@ -350,8 +355,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task b = task("b", type: Async, finalizedBy: [finalizer2], dependsOn: [a])
 
         when:
-        executionPlan.setContinueOnFailure(continueOnFailure)
-        addToGraphAndPopulate(a, b)
+        addToGraph(a, b)
+        populateGraph(continueOnFailure)
 
         then:
         executionPlan.tasks as List == [broken, a, finalizerDepDep, finalizerDep1, finalizer1, b, finalizerDep2, finalizer2]
@@ -373,8 +378,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task b = task("b", type: Async, finalizedBy: [finalizer2])
 
         when:
-        executionPlan.setContinueOnFailure(continueOnFailure)
-        addToGraphAndPopulate(a, b)
+        addToGraph(a, b)
+        populateGraph(continueOnFailure)
 
         then:
         executionPlan.tasks as List == [a, broken, finalizerDep1, finalizer1, b, finalizerDep2, finalizer2]
@@ -421,8 +426,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task b = task("b", type: Async, finalizedBy: [finalizer2])
 
         when:
-        executionPlan.setContinueOnFailure(true)
-        addToGraphAndPopulate(a, b)
+        addToGraph(a, b)
+        populateGraph(true)
 
         then:
         executionPlan.tasks as List == [broken, a, finalizerDep1, finalizer1, b, finalizerDep2, finalizer2]
@@ -446,8 +451,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task b = task("b", type: Async, finalizedBy: [finalizer2], dependsOn: [a])
 
         when:
-        executionPlan.setContinueOnFailure(continueOnFailure)
-        addToGraphAndPopulate(a, b)
+        addToGraph(a, b)
+        populateGraph(continueOnFailure)
 
         then:
         executionPlan.tasks as List == [broken, a, finalizerDep1, finalizer1, b, finalizerDep2, finalizer2]
@@ -494,8 +499,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task task = task("task", type: Async, finalizedBy: [finalizer2], dependsOn: [dep])
 
         when:
-        executionPlan.setContinueOnFailure(continueOnFailure)
-        addToGraphAndPopulate(task)
+        addToGraph(task)
+        populateGraph(continueOnFailure)
 
         then:
         executionPlan.tasks as List == [broken, dep, task, finalizerDep2, finalizer2, finalizerDep1, finalizer1]
@@ -576,8 +581,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task a = task("a", type: Async, finalizedBy: [finalizer], dependsOn: [broken])
 
         when:
-        executionPlan.setContinueOnFailure(true)
-        addToGraphAndPopulate(finalizerDep, a)
+        addToGraph(finalizerDep, a)
+        populateGraph(true)
 
         then:
         executionPlan.tasks as List == [finalizerDepDep, finalizerDep, broken, a, finalizer]
@@ -593,8 +598,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         Task finalized = task("finalized", type: Async, dependsOn: [broken], finalizedBy: [finalizer])
 
         when:
-        executionPlan.setContinueOnFailure(true)
-        addToGraphAndPopulate(finalizer, finalized)
+        addToGraph(finalizer, finalized)
+        populateGraph(true)
 
         then:
         executionPlan.tasks as List == [broken, finalized, finalizerDependency, finalizer]
@@ -638,8 +643,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         relationships(finalizer, dependsOn: [finalizerDep])
 
         when:
-        executionPlan.continueOnFailure = continueOnFailure
-        addToGraphAndPopulate(entryPoint)
+        addToGraph(entryPoint)
+        populateGraph(continueOnFailure)
 
         then:
         executionPlan.tasks as List == [entryPoint, finalizerDep, finalizer]
@@ -678,8 +683,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         relationships(finalizer, dependsOn: [entryPoint, finalizerDep])
 
         when:
-        executionPlan.continueOnFailure = true
-        addToGraphAndPopulate(entryPoint)
+        addToGraph(entryPoint)
+        populateGraph(true)
 
         then:
         executionPlan.tasks as List == [entryPoint, finalizerDepDep, finalizerDep, finalizer]
@@ -1216,6 +1221,68 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
 
         expect:
         tasksAreNotExecutedInParallel(a, b)
+    }
+
+    def "plan stays selectable while a node is blocked by a node in another plan"() {
+        given:
+        def sharedFile = file("output")
+
+        // A second plan, as if for another build of the same build tree. It shares the node access hierarchies, so
+        // its nodes are visible to the mutation conflict checks of the plan under test. The two tasks are in
+        // different projects, so only their outputs conflict, not their project locks.
+        def otherPlan = newExecutionPlan()
+        Task inOtherPlan = task("inOtherPlan", project: project(project, "a"), type: AsyncWithOutputFile)
+        _ * inOtherPlan.outputFile >> sharedFile
+        otherPlan.addEntryTask(inOtherPlan)
+        otherPlan.determineExecutionPlan()
+        WorkSource<?> otherFinalizedPlan = otherPlan.finalizePlan(false, true).asWorkSource()
+
+        Task inThisPlan = task("inThisPlan", project: project(project, "b"), type: AsyncWithOutputFile)
+        _ * inThisPlan.outputFile >> sharedFile
+        addToGraphAndPopulate(inThisPlan)
+
+        // Start the task of the other plan and leave it executing, so that its output location is recorded. The node
+        // that resolves its mutations is selected first, so run everything up to the task itself.
+        def nodeOfOtherPlan = null
+        coordinator.withStateLock {
+            while (nodeOfOtherPlan == null) {
+                def node = otherFinalizedPlan.selectNext().item
+                if (node instanceof LocalTaskNode) {
+                    nodeOfOtherPlan = node
+                } else {
+                    node.execute(null)
+                    otherFinalizedPlan.finishedExecuting(node, null)
+                }
+            }
+        }
+
+        expect:
+        // The task of this plan conflicts with the executing task of the other plan. Nothing this plan can observe
+        // happens when that task completes, so the plan has to stay selectable and re-attempt the blocked task on the
+        // next scan. Compare tasksAreNotExecutedInParallel(), where the same conflict within a single plan leaves the
+        // plan not selectable.
+        coordinator.withStateLock {
+            while (finalizedPlan.executionState() == WorkSource.State.MaybeWorkReadyToStart) {
+                def selection = finalizedPlan.selectNext()
+                if (selection.noWorkReadyToStart) {
+                    break
+                }
+                def node = selection.item
+                assert !(node instanceof LocalTaskNode)
+                node.execute(null)
+                finalizedPlan.finishedExecuting(node, null)
+            }
+            assert finalizedPlan.selectNext().noWorkReadyToStart
+            assert finalizedPlan.executionState() == WorkSource.State.MaybeWorkReadyToStart
+        }
+
+        when:
+        coordinator.withStateLock {
+            otherFinalizedPlan.finishedExecuting(nodeOfOtherPlan, null)
+        }
+
+        then:
+        selectNextTask() == inThisPlan
     }
 
     def "a task that destroys a directory that is an output of a currently running task is not started"() {
@@ -1951,9 +2018,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         def entry = node("entry", dependsOn: target)
 
         when:
-        executionPlan.continueOnFailure = continueOnFailure
         addToGraph(dep, target, entry)
-        populateGraph()
+        populateGraph(continueOnFailure)
 
         then:
         scheduledNodes == [dep, target, entry]
@@ -1973,9 +2039,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         def entry = node("entry", dependsOn: target)
 
         when:
-        executionPlan.continueOnFailure = continueOnFailure
         addToGraph(dep, target, entry)
-        populateGraph()
+        populateGraph(continueOnFailure)
 
         then:
         scheduledNodes == [dep, target, entry]
@@ -2029,9 +2094,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         def entry = node("entry", dependsOn: target)
 
         when:
-        executionPlan.continueOnFailure = continueOnFailure
         addToGraph(target, entry)
-        populateGraph()
+        populateGraph(continueOnFailure)
 
         then:
         scheduledNodes == [target, entry]
@@ -2050,9 +2114,8 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         def entry = node("entry", dependsOn: target)
 
         when:
-        executionPlan.continueOnFailure = continueOnFailure
         addToGraph(target, entry)
-        populateGraph()
+        populateGraph(continueOnFailure)
 
         then:
         scheduledNodes == [target, entry]
@@ -2102,9 +2165,9 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         populateGraph()
     }
 
-    private void populateGraph() {
+    private void populateGraph(boolean continueOnFailure = false) {
         executionPlan.determineExecutionPlan()
-        finalizedPlan = executionPlan.finalizePlan()
+        finalizedPlan = executionPlan.finalizePlan(continueOnFailure, true)
     }
 
     TestFile file(String path) {
@@ -2310,9 +2373,7 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
             def node = selectNextNode()
             // ignore nodes that aren't tasks
             if (!(node instanceof LocalTaskNode)) {
-                if (node instanceof SelfExecutingNode) {
-                    node.execute(null)
-                }
+                node.execute(null)
                 finalizedPlan.finishedExecuting(node, null)
                 result = selectNextTaskNode()
                 return
@@ -2335,7 +2396,7 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
             assert !finalizedPlan.allExecutionComplete()
             def nextNode = selection.item
             if (nextNode instanceof LocalTaskNode && nextNode.task instanceof Async) {
-                nextNode.projectToLock.unlock()
+                nextNode.resourceToLock.unlock()
             }
             result = nextNode
         }
@@ -2352,9 +2413,7 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
                 assert !selection.noMoreWorkToStart
                 def node = selection.item
                 assert !(node instanceof LocalTaskNode)
-                if (node instanceof SelfExecutingNode) {
-                    node.execute(null)
-                }
+                node.execute(null)
                 finalizedPlan.finishedExecuting(node, null)
             }
             assert finalizedPlan.executionState() == WorkSource.State.NoWorkReadyToStart
@@ -2413,12 +2472,10 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
     }
 
     List<Node> getScheduledNodes() {
-        def result = []
-        executionPlan.scheduledNodes.visitNodes { nodes, entryNodes -> result.addAll(nodes) }
-        return result
+        return executionPlan.scheduledNodes.scheduledNodes
     }
 
-    private static class TestNode extends CreationOrderedNode implements SelfExecutingNode {
+    private static class TestNode extends CreationOrderedNode {
         final Throwable failure
         final String name
         final List<Node> preExecuteNodes
@@ -2464,7 +2521,7 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         }
 
         @Override
-        String toString() {
+        String getDisplayName() {
             return name
         }
 
@@ -2473,7 +2530,7 @@ class DefaultExecutionPlanParallelTest extends AbstractExecutionPlanSpec {
         }
     }
 
-    private static class TestPriorityNode extends TestNode implements SelfExecutingNode {
+    private static class TestPriorityNode extends TestNode {
         TestPriorityNode(@Nullable Throwable failure) {
             super("test node", [], [], [], failure)
         }

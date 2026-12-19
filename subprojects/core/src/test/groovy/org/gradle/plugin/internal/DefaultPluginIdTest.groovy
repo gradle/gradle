@@ -17,6 +17,7 @@
 package org.gradle.plugin.internal
 
 import org.gradle.plugin.use.internal.DefaultPluginId
+import org.gradle.plugin.use.internal.PluginRequestCollector
 import org.gradle.util.Matchers
 import spock.lang.Specification
 
@@ -51,6 +52,15 @@ class DefaultPluginIdTest extends Specification {
 
         then:
         noExceptionThrown()
+    }
+
+    def "validate rejects an empty id"() {
+        when:
+        validate("")
+
+        then:
+        def e = thrown(InvalidPluginIdException)
+        e.reason == PluginRequestCollector.EMPTY_VALUE
     }
 
     def "is qualified"() {

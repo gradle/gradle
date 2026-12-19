@@ -24,6 +24,7 @@ import org.gradle.internal.xml.XmlTransformer;
 import org.gradle.plugins.ide.eclipse.internal.EclipsePluginConstants;
 import org.gradle.plugins.ide.eclipse.model.internal.FileReferenceFactory;
 import org.gradle.plugins.ide.internal.generator.XmlPersistableConfigurationObject;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -37,28 +38,54 @@ import static java.util.stream.Collectors.toList;
 
 /**
  * Represents the customizable elements of an eclipse classpath file. (via XML hooks everything is customizable).
+ * @since 1.0
  */
 public class Classpath extends XmlPersistableConfigurationObject {
     private final FileReferenceFactory fileReferenceFactory;
     private List<ClasspathEntry> entries = new ArrayList<>();
 
+    /**
+     * Creates a new {@code Classpath}.
+     *
+     * @since 1.0
+     */
     public Classpath(XmlTransformer xmlTransformer, FileReferenceFactory fileReferenceFactory) {
         super(xmlTransformer);
         this.fileReferenceFactory = fileReferenceFactory;
     }
 
+    /**
+     * Creates a new {@code Classpath}.
+     *
+     * @since 3.0
+     */
     public Classpath(FileReferenceFactory fileReferenceFactory) {
         this(new XmlTransformer(), fileReferenceFactory);
     }
 
+    /**
+     * Creates a new {@code Classpath}.
+     *
+     * @since 1.0
+     */
     public Classpath() {
         this(new FileReferenceFactory());
     }
 
+    /**
+     * Returns the entries.
+     *
+     * @since 1.0
+     */
     public List<ClasspathEntry> getEntries() {
         return entries;
     }
 
+    /**
+     * Sets the entries.
+     *
+     * @since 1.0
+     */
     public void setEntries(List<ClasspathEntry> entries) {
         this.entries = entries;
     }
@@ -88,6 +115,11 @@ public class Classpath extends XmlPersistableConfigurationObject {
         }
     }
 
+    /**
+     * Configure.
+     *
+     * @since 1.0
+     */
     @SuppressWarnings({"unchecked"}) // TODO: Change this signature once we can break compatibility
     public Object configure(List<?> newEntries) {
         List<SourceFolder> newSourceFolders = newEntries.stream()
@@ -182,7 +214,7 @@ public class Classpath extends XmlPersistableConfigurationObject {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
@@ -226,6 +258,7 @@ public class Classpath extends XmlPersistableConfigurationObject {
      * @return The new file reference.
      * @see AbstractLibrary#setJavadocPath(FileReference)
      * @see AbstractLibrary#setSourcePath(FileReference)
+     * @since 3.0
      */
     public FileReference fileReference(Object reference) {
         if (reference instanceof File) {

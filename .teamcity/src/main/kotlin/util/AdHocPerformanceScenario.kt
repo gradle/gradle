@@ -7,7 +7,6 @@ import common.KillProcessMode.KILL_ALL_GRADLE_PROCESSES
 import common.Os
 import common.applyPerformanceTestSettings
 import common.buildToolGradleParameters
-import common.checkCleanM2AndAndroidUserHome
 import common.gradleWrapper
 import common.killProcessStep
 import common.performanceTestCommandLine
@@ -68,10 +67,10 @@ abstract class AdHocPerformanceScenario(
             )
             text(
                 "testJavaVersion",
-                "17",
+                "25",
                 display = ParameterDisplay.PROMPT,
                 allowEmpty = false,
-                description = "The java version to run the performance tests, e.g. 8/11/17",
+                description = "The java version to run the performance tests, e.g. 8/11/25",
             )
             select(
                 "testJavaVendor",
@@ -117,7 +116,6 @@ abstract class AdHocPerformanceScenario(
                         ) + buildToolGradleParameters(isContinue = false)
                     ).joinToString(separator = " ")
             }
-            checkCleanM2AndAndroidUserHome(os)
         }
     })
 

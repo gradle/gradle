@@ -21,6 +21,7 @@ import com.google.common.base.Splitter;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Ref;
 import org.gradle.vcs.internal.VersionRef;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -53,7 +54,7 @@ public class GitVersionRef implements VersionRef {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == null || obj.getClass() != this.getClass()) {
             return false;
         }

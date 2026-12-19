@@ -17,8 +17,6 @@
 package org.gradle.internal.reflect;
 
 import com.google.common.collect.ImmutableList;
-import org.gradle.api.problems.ProblemId;
-import org.gradle.api.problems.internal.GradleCoreProblemGroup;
 import org.gradle.api.problems.internal.ProblemInternal;
 import org.gradle.api.problems.internal.ProblemsInternal;
 import org.jspecify.annotations.Nullable;
@@ -30,6 +28,7 @@ public class DefaultTypeValidationContext extends ProblemRecordingTypeValidation
     private final boolean reportCacheabilityProblems;
     private final ImmutableList.Builder<ProblemInternal> errors = ImmutableList.builder();
     private final ImmutableList.Builder<ProblemInternal> warnings = ImmutableList.builder();
+    private final ImmutableList.Builder<ProblemInternal> skippedCacheabilityErrors = ImmutableList.builder();
 
     public static DefaultTypeValidationContext withRootType(Class<?> rootType, boolean cacheable, ProblemsInternal problems) {
         return new DefaultTypeValidationContext(rootType, cacheable, problems);
@@ -44,16 +43,10 @@ public class DefaultTypeValidationContext extends ProblemRecordingTypeValidation
         this.reportCacheabilityProblems = reportCacheabilityProblems;
     }
 
-    public static final ProblemId MISSING_NORMALIZATION_ID = ProblemId.create("missing-normalization-annotation", "Missing normalization", GradleCoreProblemGroup.validation().property());
-
-    public static boolean onlyAffectsCacheableWork(ProblemId id) {
-        return MISSING_NORMALIZATION_ID.equals(id);
-    }
-
-
     @Override
     protected void recordError(ProblemInternal problem) {
-        if (onlyAffectsCacheableWork(problem.getDefinition().getId()) && !reportCacheabilityProblems) {
+        if (onlyAffectsCacheableWork(problem) && !reportCacheabilityProblems) {
+            skippedCacheabilityErrors.add(problem);
             return;
         }
         errors.add(problem);
@@ -70,5 +63,12 @@ public class DefaultTypeValidationContext extends ProblemRecordingTypeValidation
 
     public ImmutableList<ProblemInternal> getWarnings() {
         return warnings.build();
+    }
+
+    /**
+     * The errors left out of {@link #getErrors()} because cacheability problems are not reported.
+     */
+    public ImmutableList<ProblemInternal> getSkippedCacheabilityErrors() {
+        return skippedCacheabilityErrors.build();
     }
 }

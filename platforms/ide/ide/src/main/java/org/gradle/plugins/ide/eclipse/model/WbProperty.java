@@ -19,38 +19,70 @@ package org.gradle.plugins.ide.eclipse.model;
 import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import groovy.util.Node;
+import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
  * A wtp descriptor property entry.
+ * @since 1.0
  */
 public class WbProperty implements WbModuleEntry {
     private String name;
     private String value;
 
+    /**
+     * Creates a new {@code WbProperty}.
+     *
+     * @since 2.14
+     */
     public WbProperty(Node node) {
         this((String) node.attribute("name"), (String) node.attribute("value"));
     }
 
+    /**
+     * Creates a new {@code WbProperty}.
+     *
+     * @since 1.0
+     */
     public WbProperty(String name, String value) {
         this.name = Preconditions.checkNotNull(name);
         this.value = Preconditions.checkNotNull(value);
     }
 
+    /**
+     * Returns the name.
+     *
+     * @since 1.0
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Sets the name.
+     *
+     * @since 1.0
+     */
     public void setName(String name) {
         this.name = name;
     }
 
+    /**
+     * Returns the value.
+     *
+     * @since 1.0
+     */
     public String getValue() {
         return value;
     }
 
+    /**
+     * Sets the value.
+     *
+     * @since 1.0
+     */
     public void setValue(String value) {
         this.value = value;
     }
@@ -64,7 +96,7 @@ public class WbProperty implements WbModuleEntry {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

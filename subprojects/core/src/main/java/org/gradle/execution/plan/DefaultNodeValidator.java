@@ -20,7 +20,9 @@ import org.gradle.api.internal.GeneratedSubclasses;
 import org.gradle.api.internal.TaskInternal;
 import org.gradle.api.problems.ProblemReporter;
 import org.gradle.api.problems.internal.ProblemInternal;
+import org.gradle.api.problems.internal.ProblemTaskIdentityTracker;
 import org.gradle.api.problems.internal.ProblemsInternal;
+import org.gradle.api.problems.internal.TaskIdentity;
 import org.gradle.internal.execution.WorkValidationContext;
 import org.gradle.internal.execution.WorkValidationException;
 import org.gradle.internal.execution.WorkValidationUtils;
@@ -45,8 +47,7 @@ public class DefaultNodeValidator implements NodeValidator {
         WorkValidationContext validationContext = validateNode(node);
         List<? extends ProblemInternal> warnings = validationContext.getWarnings();
         List<? extends ProblemInternal> errors = validationContext.getErrors();
-        WorkValidationUtils.reportAsDeprecation(warnings);
-        reportErrors(warnings, errors, node.getTask(), validationContext);
+        reportTrackingTaskIdentity(warnings, errors, node.getTask(), validationContext);
         return !warnings.isEmpty() || !errors.isEmpty();
     }
 
@@ -59,7 +60,26 @@ public class DefaultNodeValidator implements NodeValidator {
         return validationContext;
     }
 
-    private void reportErrors(List<? extends ProblemInternal> warnings, List<? extends ProblemInternal> errors, TaskInternal task, WorkValidationContext validationContext) {
+    /**
+     * Attributes the problems and their deprecations to the validated task,
+     * so they match the ones reported again when the task executes and are summarized once.
+     */
+    private void reportTrackingTaskIdentity(List<? extends ProblemInternal> warnings, List<? extends ProblemInternal> errors, TaskInternal task, WorkValidationContext validationContext) {
+        TaskIdentity previous = ProblemTaskIdentityTracker.getTaskIdentity();
+        try {
+            ProblemTaskIdentityTracker.setTaskIdentity(new TaskIdentity(task.getTaskIdentity().getBuildTreePath().asString()));
+            report(warnings, errors, task, validationContext);
+        } finally {
+            if (previous == null) {
+                ProblemTaskIdentityTracker.clear();
+            } else {
+                ProblemTaskIdentityTracker.setTaskIdentity(previous);
+            }
+        }
+    }
+
+    private void report(List<? extends ProblemInternal> warnings, List<? extends ProblemInternal> errors, TaskInternal task, WorkValidationContext validationContext) {
+        WorkValidationUtils.reportAsDeprecation(warnings);
         ProblemReporter reporter = problemsService.getReporter();
         reporter.report(warnings);
         if (errors.isEmpty()) {

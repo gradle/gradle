@@ -38,6 +38,9 @@ import org.gradle.internal.instrumentation.processor.codegen.TypeUtils;
 
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.TypeMirror;
 import javax.lang.model.type.TypeVariable;
 import java.util.Collections;
 import java.util.List;
@@ -56,13 +59,18 @@ import static org.gradle.internal.instrumentation.processor.codegen.GradleRefere
 import static org.gradle.internal.instrumentation.processor.codegen.GradleReferencedType.LIST_PROPERTY_LIST_VIEW;
 import static org.gradle.internal.instrumentation.processor.codegen.GradleReferencedType.MAP_PROPERTY_MAP_VIEW;
 import static org.gradle.internal.instrumentation.processor.codegen.GradleReferencedType.SET_PROPERTY_SET_VIEW;
+import static org.gradle.internal.instrumentation.processor.codegen.TypeUtils.nullable;
 import static org.gradle.internal.instrumentation.processor.codegen.TypeUtils.typeName;
+
+import static java.util.Objects.requireNonNull;
+import org.jspecify.annotations.Nullable;
 
 public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrumentationClassSourceGenerator {
 
     private static final String SELF_PARAMETER_NAME = "self";
 
     @Override
+    @Nullable
     protected String classNameForRequest(CallInterceptionRequest request) {
         return request.getRequestExtras().getByType(PropertyUpgradeRequestExtra.class)
             .map(PropertyUpgradeRequestExtra::getImplementationClassName)
@@ -118,19 +126,20 @@ public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrume
             onProcessedRequest.accept(request);
             return spec;
         } catch (Exception e) {
-            onFailure.accept(new HasFailures.FailureInfo(request, e.getMessage()));
+            onFailure.accept(new HasFailures.FailureInfo(request, e.toString()));
             throw e;
         }
     }
 
     private static MethodSpec mapToBridgedMethod(String methodName, PropertyUpgradeRequestExtra implementationExtra, CallableInfo callable) {
-        BridgedMethodInfo bridgedMethodInfo = implementationExtra.getBridgedMethodInfo();
+        // Only called for requests that carry a bridged method (checked by the caller).
+        BridgedMethodInfo bridgedMethodInfo = requireNonNull(implementationExtra.getBridgedMethodInfo());
         ExecutableElement bridgedMethod = bridgedMethodInfo.getBridgedMethod();
         List<TypeVariableName> typeVariables = bridgedMethod.getTypeParameters().stream()
             .map(element -> TypeVariableName.get((TypeVariable) element.asType()))
             .collect(Collectors.toList());
         List<ParameterSpec> parameters = bridgedMethod.getParameters().stream()
-            .map(ParameterSpec::get)
+            .map(PropertyUpgradeClassSourceGenerator::parameterSpecWithNullability)
             .collect(Collectors.toList());
         List<TypeName> exceptions = bridgedMethod.getThrownTypes().stream()
             .map(TypeName::get)
@@ -147,7 +156,7 @@ public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrume
         CodeBlock bridgeCall;
         List<AnnotationSpec> annotationSpecs = Collections.emptyList();
         if (bridgedMethodInfo.getBridgeType() == INSTANCE_METHOD_BRIDGE) {
-            TypeName type = TypeName.get(bridgedMethod.getEnclosingElement().asType());
+            TypeName type = TypeName.get(requireNonNull(bridgedMethod.getEnclosingElement()).asType());
             if (type instanceof ParameterizedTypeName) {
                 // To simplify code generation we remove type parameters from the instance type, e.g.:
                 // if we have AbstractExecTask<T>, method parameter has type `AbstractExecTask` without generics
@@ -160,8 +169,8 @@ public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrume
                 : CodeBlock.of("return $L.$N($L)", SELF_PARAMETER_NAME, bridgedMethod.getSimpleName(), passedParameters);
         } else {
             bridgeCall = TypeName.get(bridgedMethod.getReturnType()).equals(TypeName.VOID)
-                ? CodeBlock.of("$T.$N($L)", TypeName.get(bridgedMethod.getEnclosingElement().asType()), bridgedMethod.getSimpleName(), passedParameters)
-                : CodeBlock.of("return $T.$N($L)", TypeName.get(bridgedMethod.getEnclosingElement().asType()), bridgedMethod.getSimpleName(), passedParameters);
+                ? CodeBlock.of("$T.$N($L)", TypeName.get(requireNonNull(bridgedMethod.getEnclosingElement()).asType()), bridgedMethod.getSimpleName(), passedParameters)
+                : CodeBlock.of("return $T.$N($L)", TypeName.get(requireNonNull(bridgedMethod.getEnclosingElement()).asType()), bridgedMethod.getSimpleName(), passedParameters);
         }
         bodyBuilder.addStatement(bridgeCall);
 
@@ -170,11 +179,34 @@ public class PropertyUpgradeClassSourceGenerator extends RequestGroupingInstrume
             .addAnnotations(annotationSpecs)
             .addTypeVariables(typeVariables)
             .addParameters(parameters)
-            .returns(TypeName.get(bridgedMethod.getReturnType()))
+            .returns(typeNameWithNullability(bridgedMethod.getReturnType()))
             .varargs(bridgedMethod.isVarArgs())
             .addExceptions(exceptions)
             .addCode(bodyBuilder.build())
             .build();
+    }
+
+    /**
+     * Like {@link ParameterSpec#get(VariableElement)}, but keeps the {@link Nullable} type annotation of the parameter.
+     */
+    private static ParameterSpec parameterSpecWithNullability(VariableElement parameter) {
+        return ParameterSpec.builder(typeNameWithNullability(parameter.asType()), parameter.getSimpleName().toString())
+            .addModifiers(parameter.getModifiers())
+            .build();
+    }
+
+    /**
+     * Like {@link TypeName#get(TypeMirror)}, but keeps the top-level {@link Nullable} type annotation.
+     * JavaPoet drops type annotations when converting a {@link TypeMirror}.
+     */
+    private static TypeName typeNameWithNullability(TypeMirror type) {
+        TypeName typeName = TypeName.get(type);
+        return isNullable(type) ? nullable(typeName) : typeName;
+    }
+
+    private static boolean isNullable(TypeMirror type) {
+        return type.getAnnotationMirrors().stream()
+            .anyMatch(annotation -> ((TypeElement) annotation.getAnnotationType().asElement()).getQualifiedName().contentEquals(Nullable.class.getName()));
     }
 
     private static List<AnnotationSpec> getAnnotations(PropertyUpgradeRequestExtra implementationExtra) {

@@ -25,11 +25,11 @@
         {
           "name": "catalog-1.0.toml",
           "url": "catalog-1.0.toml",
-          "size": 258,
-          "sha512": "49a192a3bada4380f5365103538cf63cfafd50d8f8e2024df6c84dae8e6026d2ea534b5bf922b3ec89ae3d3ce7d0a01313476f9af6bfb7cd7d716cdd0bb929e5",
-          "sha256": "8714e12574d4cbd0261fb4c1d7568bba0f506e81cb4f70b6e882f25bd59713b5",
-          "sha1": "b43256a629b711b25e84e6ac82e78f92d1a57ba1",
-          "md5": "697a11b524b4d6c66ed81a94824a6a01"
+          "size": 257,
+          "sha512": "6f50c92aa0a083591bb6eaf95b6114aec790316e133e9d0a40b5fbcf9eb6f78541992bd8eb80cf6df589cb98cb1bbabf137eccc23f69f69f5db5b24565bfef46",
+          "sha256": "84551741bb5f43450cb555f3a3ee15872e39d14597c8ff3e7d1b36b83a7c5c69",
+          "sha1": "9eca1f85c2c8dc3e248d7763d26407e44ea1c6d5",
+          "md5": "ba6dbbe97a5834046543b298b863420e"
         }
       ]
     }

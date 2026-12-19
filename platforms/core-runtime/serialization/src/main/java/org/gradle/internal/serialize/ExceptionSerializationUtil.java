@@ -19,8 +19,8 @@ package org.gradle.internal.serialize;
 import org.gradle.internal.Cast;
 import org.gradle.internal.exceptions.DefaultMultiCauseException;
 import org.gradle.internal.exceptions.MultiCauseException;
+import org.jspecify.annotations.Nullable;
 
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,7 +46,7 @@ public final class ExceptionSerializationUtil {
             return ((MultiCauseException) throwable).getCauses();
         } else {
             List<? extends Throwable> causes = tryExtractMultiCauses(throwable);
-            if (causes != null) {
+            if (!causes.isEmpty()) {
                 return causes;
             }
             Throwable causeTmp;
@@ -68,32 +68,31 @@ public final class ExceptionSerializationUtil {
      * It is, in particular, the case for opentest4j.
      */
     private static List<? extends Throwable> tryExtractMultiCauses(Throwable throwable) {
-        Method causesMethod = findCandidateGetCausesMethod(throwable);
-        if (causesMethod != null) {
-            Collection<?> causes;
-            try {
-                causes = Cast.uncheckedCast(causesMethod.invoke(throwable));
-            } catch (IllegalAccessException | InvocationTargetException e) {
-                return null;
-            }
-            if (causes == null || causes.isEmpty()) {
-                return null;
-            }
-            for (Object cause : causes) {
-                if (!(cause instanceof Throwable)) {
-                    return null;
+        try {
+            Method causesMethod = findCandidateGetCausesMethod(throwable);
+            if (causesMethod != null) {
+                Collection<?> causes = Cast.uncheckedCast(causesMethod.invoke(throwable));
+                if (causes == null || causes.isEmpty()) {
+                    return Collections.emptyList();
                 }
+                for (Object cause : causes) {
+                    if (!(cause instanceof Throwable)) {
+                        return Collections.emptyList();
+                    }
+                }
+                List<Throwable> result = new ArrayList<Throwable>(causes.size());
+                for (Object cause : causes) {
+                    result.add(Cast.<Throwable>uncheckedCast(cause));
+                }
+                return Collections.unmodifiableList(result);
             }
-            List<Throwable> result = new ArrayList<Throwable>(causes.size());
-            for (Object cause : causes) {
-                result.add(Cast.<Throwable>uncheckedCast(cause));
-            }
-            return result;
+        } catch (Throwable ignored) {
+            return Collections.emptyList();
         }
-        return null;
+        return Collections.emptyList();
     }
 
-    private static Method findCandidateGetCausesMethod(Throwable throwable) {
+    private static @Nullable Method findCandidateGetCausesMethod(Throwable throwable) {
         Method[] declaredMethods = throwable.getClass().getDeclaredMethods();
         for (Method method : declaredMethods) {
             if (CANDIDATE_GET_CAUSES.contains(method.getName())) {

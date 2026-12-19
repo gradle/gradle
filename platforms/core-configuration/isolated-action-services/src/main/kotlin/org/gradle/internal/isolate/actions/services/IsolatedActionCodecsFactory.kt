@@ -23,6 +23,7 @@ import org.gradle.api.internal.provider.DefaultValueSourceProviderFactory
 import org.gradle.api.internal.provider.PropertyFactory
 import org.gradle.api.services.internal.BuildServiceProvider
 import org.gradle.internal.isolate.graph.IsolationCodecsProvider
+import org.gradle.internal.reflection.access.ObjectOpener
 import org.gradle.internal.serialize.codecs.core.DirectoryCodec
 import org.gradle.internal.serialize.codecs.core.DirectoryPropertyCodec
 import org.gradle.internal.serialize.codecs.core.FixedValueReplacingProviderCodec
@@ -38,12 +39,11 @@ import org.gradle.internal.serialize.codecs.core.baseTypes
 import org.gradle.internal.serialize.codecs.core.groovyCodecs
 import org.gradle.internal.serialize.codecs.core.jos.ExternalizableCodec
 import org.gradle.internal.serialize.codecs.core.jos.JavaObjectSerializationCodec
-import org.gradle.internal.serialize.codecs.core.jos.JavaSerializationEncodingLookup
 import org.gradle.internal.serialize.codecs.core.unsupportedTypes
 import org.gradle.internal.serialize.codecs.stdlib.ProxyCodec
 import org.gradle.internal.serialize.graph.Codec
 import org.gradle.internal.serialize.graph.codecs.BeanCodec
-import org.gradle.internal.serialize.graph.codecs.Bindings
+import org.gradle.internal.serialize.graph.codecs.BindingsBlueprint
 import org.gradle.internal.serialize.graph.codecs.BindingsBuilder
 import org.gradle.internal.serialize.graph.codecs.ServicesCodec
 import org.gradle.internal.serialize.graph.unsupported
@@ -55,7 +55,7 @@ internal
 class IsolatedActionCodecsFactory(
 
     private
-    val javaSerializationEncodingLookup: JavaSerializationEncodingLookup,
+    val javaObjectSerializationCodec: JavaObjectSerializationCodec,
 
     private
     val propertyFactory: PropertyFactory,
@@ -64,28 +64,36 @@ class IsolatedActionCodecsFactory(
     val filePropertyFactory: FilePropertyFactory,
 
     private
-    val fileFactory: FileFactory
+    val fileFactory: FileFactory,
+
+    private
+    val objectOpener: ObjectOpener
 
 ) : IsolationCodecsProvider {
 
-    override fun isolationCodecs(): Codec<Any?> = Bindings.of {
-        allUnsupportedTypes()
-        baseTypes()
-        supportedPropertyTypes()
-        groovyCodecs()
-        bind(ExternalizableCodec)
+    override fun isolationCodecs(): Codec<Any?> = isolationCodecs
 
-        bind(RegularFileCodec(fileFactory))
-        bind(DirectoryCodec(fileFactory))
+    private val isolationCodecs by lazy {
+        // Isolation Codecs don't depend on a particular project or have internal encoding/decoding state, so they can be shared.
+        BindingsBlueprint.of {
+            allUnsupportedTypes()
+            baseTypes(objectOpener)
+            supportedPropertyTypes()
+            groovyCodecs()
+            bind(ExternalizableCodec)
 
-        bind(LoggerCodec)
-        bind(ProxyCodec)
+            bind(RegularFileCodec(fileFactory))
+            bind(DirectoryCodec(fileFactory))
 
-        bind(ServicesCodec)
+            bind(LoggerCodec)
+            bind(ProxyCodec)
 
-        bind(JavaObjectSerializationCodec(javaSerializationEncodingLookup))
-        bind(BeanCodec)
-    }.build()
+            bind(ServicesCodec)
+
+            bind(javaObjectSerializationCodec)
+            bind(BeanCodec)
+        }.build()
+    }
 
     private
     fun BindingsBuilder.allUnsupportedTypes() {
@@ -109,7 +117,7 @@ class IsolatedActionCodecsFactory(
     private
     fun fixedValueReplacingProviderCodec() =
         FixedValueReplacingProviderCodec(
-            Bindings.of {
+            BindingsBlueprint.of {
                 unsupportedProviderTypes()
                 bind(BeanCodec)
             }.build()

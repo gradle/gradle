@@ -21,12 +21,15 @@ import java.lang.annotation.*;
  * <p>Marks a property as specifying an output directory for a task.</p>
  *
  * <p>This annotation should be attached to the getter method in Java or the property in Groovy.
+ * In Kotlin, use the {@code get:} use-site target to attach it to the property getter, for example {@code @get:OutputDirectory}.
+ * This also works on abstract properties, where the annotation without a use-site target does not compile.
  * Annotations on setters or just the field in Java are ignored.</p>
  *
  * <p>The directory will be created before the task is executed if it does not exist already.</p>
  *
  * <p>This will cause the task to be considered out-of-date when the directory path or task
  * output to that directory has been modified since the task was last run.</p>
+ * @since 0.8
  */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)

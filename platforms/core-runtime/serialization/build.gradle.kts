@@ -39,6 +39,7 @@ dependencies {
     implementation(libs.slf4jApi)
 
     compileOnly(libs.errorProneAnnotations)
+    compileOnly(libs.jetbrainsAnnotations)
 }
 
 gradleModule {
@@ -62,4 +63,8 @@ jvmCompile {
             usesFutureStdlib = true
         }
     }
+}
+
+errorprone {
+    nullawayEnabled = true
 }

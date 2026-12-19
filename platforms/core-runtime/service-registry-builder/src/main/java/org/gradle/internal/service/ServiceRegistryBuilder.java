@@ -17,12 +17,13 @@
 package org.gradle.internal.service;
 
 import org.gradle.internal.service.scopes.Scope;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A builder for a {@link ServiceRegistry}.
+ * A builder for a {@link ManagedServiceRegistry}.
  *
  * <h2>Service lookup order</h2>
  *
@@ -51,7 +52,9 @@ public class ServiceRegistryBuilder {
 
     private final List<ServiceRegistry> parents = new ArrayList<ServiceRegistry>();
     private final List<ServiceRegistrationProvider> providers = new ArrayList<ServiceRegistrationProvider>();
+    @Nullable
     private String displayName;
+    @Nullable
     private Class<? extends Scope> scope;
     private boolean strict;
 
@@ -158,12 +161,10 @@ public class ServiceRegistryBuilder {
     /**
      * Creates a service registry with the provided configuration.
      * <p>
-     * The registry <b>should be {@link CloseableServiceRegistry#close() closed}</b> when it is no longer required
-     * to cleanly dispose of the resources potentially held by created services.
-     *
-     * @see CloseableServiceRegistry
+     * The caller is responsible for
+     * the {@link ManagedServiceRegistry lifecycle} of the returned registry.
      */
-    public CloseableServiceRegistry build() {
+    public ManagedServiceRegistry build() {
         ServiceRegistry[] parents = this.parents.toArray(new ServiceRegistry[0]);
 
         DefaultServiceRegistry registry = scope != null

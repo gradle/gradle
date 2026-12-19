@@ -23,7 +23,7 @@ import org.gradle.internal.HasInternalProtocol;
 /**
  * Allows replacing dependencies with other dependencies.
  *
- * @since 2.5
+ * @since 2.4
  */
 @HasInternalProtocol
 public interface DependencySubstitutions {
@@ -39,16 +39,17 @@ public interface DependencySubstitutions {
      * configurations.main.resolutionStrategy.dependencySubstitution {
      *   // Use a rule to change the dependency module while leaving group + version intact
      *   all { DependencySubstitution dependency -&gt;
-     *     if (dependency.requested instanceof ModuleComponentSelector &amp;&amp; dependency.requested.module == 'groovy-all') {
-     *       dependency.useTarget dependency.requested.group + ':groovy:' + dependency.requested.version
+     *     if (dependency.requested instanceof ModuleComponentSelector &amp;&amp; dependency.requested.module == "groovy-all") {
+     *       dependency.useModule(dependency.requested.group, "groovy", dependency.requested.versionConstraint)
      *     }
      *   }
-     *   // Use a rule to replace all missing projects with module dependencies
+     *   // Use a rule to replace modules with projects of this build
+     *   def projectPathsByModule = ["api": ":api", "util-core": ":util:core"]
      *   all { DependencySubstitution dependency -&gt;
-     *    if (dependency.requested instanceof ProjectComponentSelector) {
-     *       def targetProject = findProject(":${dependency.requested.path}")
-     *       if (targetProject == null) {
-     *         dependency.useTarget "org.myorg:" + dependency.requested.path + ":+"
+     *     if (dependency.requested instanceof ModuleComponentSelector &amp;&amp; dependency.requested.group == "org.myorg") {
+     *       def projectPath = projectPathsByModule[dependency.requested.module]
+     *       if (projectPath != null) {
+     *         dependency.useProject(projectPath)
      *       }
      *     }
      *   }
@@ -58,16 +59,19 @@ public interface DependencySubstitutions {
      * The rules are evaluated in order they are declared. Rules are evaluated after forced modules are applied (see {@link ResolutionStrategy#force(Object...)}
      *
      * @return this
+     * @since 2.4
      */
     DependencySubstitutions all(Action<? super DependencySubstitution> rule);
 
     /**
      * Create a ModuleComponentSelector from the provided input string. Strings must be in the format "{group}:{module}:{version}".
+     * @since 2.5
      */
     ComponentSelector module(String notation);
 
     /**
      * Create a ProjectComponentSelector from the provided input string. Strings must be in the format ":path".
+     * @since 2.5
      */
     ComponentSelector project(String path);
 
@@ -103,11 +107,13 @@ public interface DependencySubstitutions {
      *   substitute module('org.gradle:api:2.0') using module('org.gradle:api:2.1')
      * }
      * </pre>
+     * @since 2.5
      */
     Substitution substitute(ComponentSelector substitutedDependency);
 
     /**
      * Provides a DSL-friendly mechanism for specifying the target of a substitution.
+     * @since 2.5
      */
     interface Substitution {
         /**

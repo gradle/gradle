@@ -18,6 +18,9 @@
 
 If all you want to do is run an existing Gradle project, then you don't need to install Gradle if the build uses the <<gradle_wrapper#gradle_wrapper,Gradle Wrapper>>.
 
+If you're **starting a new project from scratch** (especially as a CLI user without an IDE), you'll need to install Gradle first, then use `gradle init` to bootstrap your project with the Gradle Wrapper.
+Once the Wrapper is set up, you and your team can use `./gradlew` instead of the installed Gradle version.
+
 [[gs:installation]]
 == Gradle Installation
 
@@ -39,7 +42,7 @@ The Gradle Wrapper is identifiable by the presence of the `gradlew` or `gradlew.
 If the `gradlew` or `gradlew.bat` files are already present in your project, *you do not need to install Gradle*.
 But you need to make sure your system <<installation#sec:prerequisites,satisfies Gradle's prerequisites>>.
 
-You can follow the steps in the <<upgrading_version_9.adoc#upgrading_version_9,Upgrading Gradle section>> if you want to update the Gradle version for your project.
+You can follow the steps in the <<upgrading_major_version_10.adoc#upgrading_major_version_10,Upgrading Gradle section>> if you want to update the Gradle version for your project.
 Please use the <<gradle_wrapper.adoc#sec:upgrading_wrapper,Gradle Wrapper>> to upgrade Gradle.
 
 Android Studio comes with a working installation of Gradle, so you *don't need to install Gradle separately when only working within that IDE*.
@@ -270,6 +273,35 @@ $ export PATH=$GRADLE_HOME/bin:$PATH
 [[windows_installation]]
 == Windows installation
 
+.Installing with a package manager
+[%collapsible]
+=====
+
+link:http://sdkman.io[SDKMAN!] is available for Windows through WSL (Windows Subsystem for Linux):
+
+[source,bash]
+----
+$ sdk install gradle
+----
+
+Using link:https://chocolatey.org/[Chocolatey]:
+
+[source,powershell]
+----
+> choco install gradle
+----
+
+Using link:https://scoop.sh/[Scoop]:
+
+[source,powershell]
+----
+> scoop install gradle
+----
+
+Other package managers are available, but the version of Gradle distributed by them is not controlled by Gradle, Inc.
+
+=====
+
 .Installing manually
 [%collapsible]
 =====
@@ -326,6 +358,7 @@ Gradle 9.0.0
 Build time:    2025-07-17 12:48:00 UTC
 Revision:      2db9560bb68c367a265b10516c856c840f9bed8d
 
+XDL:           0.2.0
 Kotlin:        2.2.0
 Groovy:        4.0.28
 Ant:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024
@@ -335,3 +368,30 @@ OS:            Mac OS X 14.7.4 aarch64
 ----
 
 You can verify the integrity of the Gradle distribution by downloading the SHA-256 file (available from the link:{website}/releases[releases page]) and following these <<gradle_wrapper.adoc#sec:verification,verification instructions>>.
+
+[[sec:bootstrapping_new_gradle_projects]]
+== Bootstrapping new projects
+
+Once Gradle is installed, run `gradle init` to bootstrap a new Gradle project.
+This is particularly useful for CLI users starting a project from scratch without an IDE.
+
+The `init` task generates a build script, a settings file, the <<gradle_wrapper.adoc#gradle_wrapper,Gradle Wrapper>> files, and (for non-`basic` project types) sample source code.
+Once the Wrapper is committed, you and your team can build the project with `./gradlew` (or `gradlew.bat` on Windows).
+
+For an interactive walkthrough, run:
+
+[source,bash]
+----
+$ gradle init
+----
+
+Gradle asks you to pick a project type (Application, Library, Gradle plugin, or a basic build structure), a build script DSL (Kotlin or Groovy), a test framework, and project and package names.
+
+For non-interactive use, pass the options directly:
+
+[source,bash]
+----
+$ gradle init --type java-application --dsl kotlin --test-framework junit-jupiter --package com.example --project-name my-app
+----
+
+See the <<build_init_plugin.adoc#build_init_plugin,Build Init Plugin>> documentation for the full list of project types, flags, and options.

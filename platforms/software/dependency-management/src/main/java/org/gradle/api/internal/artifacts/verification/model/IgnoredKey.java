@@ -21,7 +21,7 @@ import java.util.Locale;
 
 public class IgnoredKey implements Comparable<IgnoredKey> {
     private final String keyId;
-    private final String reason;
+    private final @Nullable String reason;
 
     public IgnoredKey(String keyId, @Nullable String reason) {
         this.keyId = keyId.toUpperCase(Locale.ROOT);
@@ -38,7 +38,7 @@ public class IgnoredKey implements Comparable<IgnoredKey> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

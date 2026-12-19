@@ -23,7 +23,7 @@ import org.gradle.internal.logging.LoggingManagerFactory;
 import org.gradle.internal.model.StateTransitionController;
 import org.gradle.internal.model.StateTransitionControllerFactory;
 import org.gradle.internal.project.ImmutableProjectDescriptor;
-import org.gradle.internal.service.CloseableServiceRegistry;
+import org.gradle.internal.service.ManagedServiceRegistry;
 import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.service.scopes.ProjectScopeServices;
 import org.gradle.internal.service.scopes.Scope;
@@ -44,7 +44,7 @@ public class ProjectLifecycleController implements Closeable {
     @Nullable
     private ProjectInternal project;
     @Nullable
-    private CloseableServiceRegistry projectScopeServices;
+    private ManagedServiceRegistry projectScopeServices;
 
     private enum State implements StateTransitionController.State {
         NotCreated, Created, Configured
@@ -73,14 +73,12 @@ public class ProjectLifecycleController implements Closeable {
         IProjectFactory projectFactory
     ) {
         controller.transition(State.NotCreated, State.Created, () -> {
-            ProjectState parent = owner.getParent();
-            ProjectInternal parentModel = parent == null ? null : parent.getMutableModel();
             ServiceRegistryFactory serviceRegistryFactory = domainObject -> {
                 LoggingManagerFactory loggingManagerFactory = buildServices.get(LoggingManagerFactory.class);
                 projectScopeServices = ProjectScopeServices.create(buildServices, (ProjectInternal) domainObject, loggingManagerFactory);
                 return projectScopeServices;
             };
-            project = projectFactory.createProject(build.getMutableModel(), descriptor, owner, parentModel, serviceRegistryFactory, selfClassLoaderScope, baseClassLoaderScope);
+            project = projectFactory.createProject(build, descriptor, owner, serviceRegistryFactory, selfClassLoaderScope, baseClassLoaderScope);
         });
     }
 
@@ -96,14 +94,6 @@ public class ProjectLifecycleController implements Closeable {
 
     public void ensureSelfConfigured() {
         controller.maybeTransitionIfNotCurrentlyTransitioning(State.Created, State.Configured, () -> lockGuard.withProjectLock(() -> project.evaluateUnchecked()));
-    }
-
-    public void ensureTasksDiscovered() {
-        ensureSelfConfigured();
-        lockGuard.withProjectLock(() -> {
-            project.getTasks().discoverTasks();
-            project.bindAllModelRules();
-        });
     }
 
     @Override

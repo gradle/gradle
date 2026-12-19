@@ -23,6 +23,7 @@ plugins {
 includeBuild("build-logic-commons")
 includeBuild("build-logic")
 
+apply(from = "gradle/shared-with-buildSrc/embedded-kotlin.settings.gradle.kts")
 apply(from = "gradle/shared-with-buildSrc/mirrors.settings.gradle.kts")
 
 // If you include a new subproject here, consult internal documentation "Adding a new Build Tool subproject" page
@@ -45,18 +46,16 @@ val core = platform("core") {
         subproject("build-discovery")
         subproject("build-discovery-impl")
         subproject("build-discovery-reporting")
-        subproject("build-operations")
-        subproject("build-operations-trace")
         subproject("build-option")
         subproject("build-process-services")
         subproject("build-profile")
         subproject("build-state")
         subproject("classpath")
         subproject("classloaders")
-        subproject("cli")
         subproject("client-services")
         subproject("collections")
         subproject("concurrent")
+        subproject("daemon-main")
         subproject("daemon-messaging")
         subproject("daemon-protocol")
         subproject("daemon-services")
@@ -65,7 +64,6 @@ val core = platform("core") {
         subproject("file-temp")
         subproject("files")
         subproject("functional")
-        subproject("gradle-cli-main")
         subproject("gradle-cli")
         subproject("groovy-loader")
         subproject("installation-beacon")
@@ -78,15 +76,13 @@ val core = platform("core") {
         subproject("io")
         subproject("stdlib-java-extensions")
         subproject("launcher")
-        subproject("logging")
-        subproject("logging-api")
         subproject("messaging")
         subproject("native")
         subproject("process-memory-services")
         subproject("process-services")
         subproject("process-services-base")
         subproject("process-services-api")
-        subproject("report-rendering")
+        subproject("reflection-services")
         subproject("serialization")
         subproject("service-lookup")
         subproject("service-provider")
@@ -94,8 +90,15 @@ val core = platform("core") {
         subproject("service-registry-impl")
         subproject("start-parameter")
         subproject("time")
-        subproject("tooling-api-provider")
         subproject("versioned-cache")
+    }
+
+    // Entry Points Module
+    module("entry-points") {
+        subproject("cli")
+        subproject("gradle-cli-main")
+        subproject("tooling-api")
+        subproject("tooling-api-provider")
         subproject("wrapper-main")
         subproject("wrapper-shared")
     }
@@ -112,12 +115,6 @@ val core = platform("core") {
         subproject("core-flow-services-api")
         subproject("core-kotlin-extensions")
         subproject("core-serialization-codecs")
-        subproject("declarative-dsl-api")
-        subproject("declarative-dsl-core")
-        subproject("declarative-dsl-evaluator")
-        subproject("declarative-dsl-provider")
-        subproject("declarative-dsl-tooling-models")
-        subproject("declarative-dsl-tooling-builders")
         subproject("dependency-management-serialization-codecs")
         subproject("domain-object-collections")
         subproject("encryption-services")
@@ -130,18 +127,11 @@ val core = platform("core") {
         subproject("input-tracking")
         subproject("isolated-action-services")
         subproject("java-api-extractor")
-        subproject("kotlin-dsl")
-        subproject("kotlin-dsl-provider-plugins")
-        subproject("kotlin-dsl-tooling-builders")
-        subproject("kotlin-dsl-tooling-model-impls")
-        subproject("kotlin-dsl-tooling-models")
-        subproject("kotlin-dsl-plugins")
-        subproject("kotlin-dsl-integ-tests")
         subproject("stdlib-kotlin-extensions")
         subproject("stdlib-serialization-codecs")
         subproject("model-core")
         subproject("model-reflect")
-        subproject("model-groovy")
+        subproject("plugin-use")
         subproject("project-features")
         subproject("project-features-api")
         subproject("project-features-demos")
@@ -167,11 +157,12 @@ val core = platform("core") {
         subproject("normalization-api")
         subproject("normalization-java")
         subproject("persistent-cache")
-        subproject("worker-process-services")
         subproject("request-handler-worker")
         subproject("scoped-persistent-cache")
         subproject("snapshots")
         subproject("worker-main")
+        subproject("worker-process-services")
+        subproject("worker-shared")
         subproject("workers")
     }
 }
@@ -191,20 +182,43 @@ module("ide") {
     subproject("ide-model-impls")
     subproject("ide-native")
     subproject("ide-plugins")
+    subproject("tooling-api-builders")
+}
+
+// Observability Module
+module("observability") {
+    subproject("build-operations")
+    subproject("build-operations-trace")
+    subproject("logging")
+    subproject("logging-api")
     subproject("problems")
     subproject("problems-api")
     subproject("problems-impl")
     subproject("problems-rendering")
-    subproject("tooling-api")
-    subproject("tooling-api-builders")
+    subproject("problems-report-html")
+    subproject("problems-reporting")
+    subproject("report-rendering")
+}
+
+// Reporting Plugins Platform
+val reportingPlugins = platform("reporting-plugins") {
+    uses(core)
+    subproject("reporting")
+}
+
+// Essential Plugins Platform
+val essentialPlugins = platform("essential-plugins") {
+    uses(core)
+    subproject("help-plugin")
+    subproject("wrapper-plugin")
 }
 
 // Software Platform
 val software = platform("software") {
     uses(core)
-    subproject("ant-api")
+    uses(reportingPlugins)
+    uses(essentialPlugins)
     subproject("ant")
-    subproject("ant-impl")
     subproject("ant-worker")
     subproject("base-compiler-worker")
     subproject("build-init")
@@ -214,8 +228,10 @@ val software = platform("software") {
     subproject("credentials")
     subproject("credentials-impl")
     subproject("dependency-management")
+    subproject("dependency-management-resources")
     subproject("plugins-distribution")
     subproject("distributions-publishing")
+    subproject("isolated-ant-builder")
     subproject("ivy")
     subproject("maven")
     subproject("platform-base")
@@ -226,7 +242,6 @@ val software = platform("software") {
     subproject("resources-gcs")
     subproject("resources-s3")
     subproject("resources-sftp")
-    subproject("reporting")
     subproject("security")
     subproject("signing")
     subproject("software-diagnostics")
@@ -239,6 +254,7 @@ val software = platform("software") {
 // JVM Platform
 val jvm = platform("jvm") {
     uses(core)
+    uses(reportingPlugins)
     uses(software)
     subproject("antlr")
     subproject("code-quality")
@@ -277,14 +293,50 @@ val jvm = platform("jvm") {
     subproject("war")
 }
 
-// Extensibility Platform
-platform("extensibility") {
+// Plugin Development Platform
+val pluginDev = platform("plugin-dev") {
     uses(core)
     uses(jvm)
-    subproject("plugin-use")
     subproject("plugin-development")
     subproject("unit-test-fixtures")
     subproject("test-kit")
+}
+
+// DSL Platform
+platform("dsl") {
+    uses(core)
+    uses(software)
+    uses(jvm)
+    uses(pluginDev)
+    subproject("declarative-dsl-api")
+    subproject("declarative-dsl-core")
+    subproject("declarative-dsl-evaluator")
+    subproject("declarative-dsl-provider")
+    subproject("declarative-dsl-tooling-builders")
+    subproject("declarative-dsl-tooling-models")
+    subproject("groovy-dsl")
+    subproject("groovy-dsl-plugins")
+    subproject("kotlin-dsl")
+    subproject("kotlin-dsl-integ-tests")
+    subproject("kotlin-dsl-plugins")
+    subproject("kotlin-dsl-provider-plugins")
+    subproject("kotlin-dsl-tooling-builders")
+    subproject("kotlin-dsl-tooling-model-impls")
+    subproject("kotlin-dsl-tooling-models")
+    subproject("xdl-api")
+    subproject("xdl-benchmark")
+    subproject("xdl-common-ecosystem")
+    subproject("xdl-integ-tests")
+    subproject("xdl-lsp-extension")
+    subproject("xdl-plugin-development")
+    subproject("xdl-plugin-development-plugin")
+    subproject("xdl-plugins")
+    subproject("xdl-provider")
+    subproject("xdl-runtime")
+    subproject("xdl-skills")
+    subproject("xdl-sync")
+    subproject("xdl-tooling-builders")
+    subproject("xdl-tooling-models")
 }
 
 // Native Platform
@@ -297,7 +349,6 @@ platform("native") {
     subproject("tooling-native")
     subproject("tooling-native-model-impls")
     subproject("testing-native")
-    subproject("plugins-model-native")
 }
 
 
@@ -324,7 +375,6 @@ testing {
     subproject("distributions-core")
     subproject("distributions-integ-tests")
     subproject("integ-test")
-    subproject("internal-architecture-testing")
     subproject("internal-distribution-testing")
     subproject("internal-integ-testing")
     subproject("internal-performance-testing")
@@ -344,4 +394,3 @@ FeaturePreviews.Feature.entries.forEach { feature ->
         enableFeaturePreview(feature.name)
     }
 }
-

@@ -121,6 +121,13 @@ div.metadata td {
     color: darkred;
 }
 
+.clipboard-copy-btn-container {
+    position: sticky;
+    top: 0;
+    height: 0;
+    z-index: 1;
+}
+
 .clipboard-copy-btn {
     position: absolute;
     top: 8px;
@@ -147,4 +154,11 @@ div.metadata td {
     margin-right: 8px;
     color: #c09853;
     display: inline-block;
+}
+
+.custom-entry {
+    /* Keep the layout and paint of custom entries from leaking into the page, without size containment so it keeps its natural size */
+    contain: content;
+    /* Paint containment clips overflow, ensure it scrolls instead */
+    overflow: auto;
 }

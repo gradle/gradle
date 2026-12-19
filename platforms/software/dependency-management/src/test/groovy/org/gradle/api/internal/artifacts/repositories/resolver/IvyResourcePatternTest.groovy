@@ -25,6 +25,14 @@ import org.gradle.internal.component.model.DefaultIvyArtifactName
 import spock.lang.Specification
 
 class IvyResourcePatternTest extends Specification {
+    def "description does not include the user info of the URI"() {
+        def pattern = new IvyResourcePattern(new URI("http://user:secret@host/repo"), "[organisation]/[module]/[revision]")
+
+        expect:
+        pattern.toString() == "Ivy pattern 'http://***@host/repo/[organisation]/[module]/[revision]'"
+        pattern.pattern == "http://user:secret@host/repo/[organisation]/[module]/[revision]"
+    }
+
     def "can construct from URI and pattern"() {
         expect:
         new IvyResourcePattern(new URI(uri), pattern).pattern == expectedPattern
@@ -80,6 +88,24 @@ class IvyResourcePatternTest extends Specification {
         group       | module     | expectedPath
         "group"     | "projectA" | 'prefix/group-projectA/[revision]/ivys/[revision]/ivy.xml'
         "org.group" | "projectA" | 'prefix/org.group-projectA/[revision]/ivys/[revision]/ivy.xml'
+    }
+
+    def "computes root path"() {
+        expect:
+        new IvyResourcePattern(pattern).toRootPath().path == expectedPath
+
+        where:
+        pattern                                                                 | expectedPath
+        'prefix/[organisation]/[module]/[revision]/[artifact]-[revision].[ext]' | 'prefix/'
+        'prefix/dir/lib-[module]/[artifact]-[revision].[ext]'                   | 'prefix/dir/'
+        '/prefix/(lib-[module]/)[artifact]-[revision].[ext]'                    | '/prefix/'
+        '[organisation]/[module]/[artifact]-[revision].[ext]'                   | ''
+        'prefix/dir/file.txt'                                                   | 'prefix/dir/'
+        '/work (old)/repo/[module]/[artifact]-[revision].[ext]'                 | '/work (old)/repo/'
+        '/a(b)/(lib-[module]/)[artifact]-[revision].[ext]'                      | '/a(b)/'
+        '/a(b)/repo/file.txt'                                                   | '/a(b)/repo/'
+        '/prefix/(opt/[module]/)[artifact]-[revision].[ext]'                    | '/prefix/'
+        '/a(b)/(opt/dir/[module]/)[artifact]-[revision].[ext]'                  | '/a(b)/'
     }
 
     def "computes module version path"() {

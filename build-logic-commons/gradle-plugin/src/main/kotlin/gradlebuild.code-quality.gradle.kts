@@ -1,7 +1,9 @@
 import gradlebuild.nullaway.NullawayAttributes
 import gradlebuild.nullaway.NullawayCompatibilityRule
 import gradlebuild.nullaway.NullawayState
-import gradlebuild.nullaway.NullawayStatusTask
+import gradlebuild.nullaway.NullawayStatusDataTask
+import gradlebuild.nullaway.collectNullawayAwareProjects
+import gradlebuild.nullaway.nullawayStatusDataVariant
 import net.ltgt.gradle.errorprone.CheckSeverity
 import net.ltgt.gradle.errorprone.errorprone
 import net.ltgt.gradle.nullaway.nullaway
@@ -32,6 +34,7 @@ plugins {
 
 open class ErrorProneProjectExtension(
     val disabledChecks: ListProperty<String>,
+    val extraChecks: ListProperty<String>,
     val nullawayEnabled: Property<Boolean>
 )
 
@@ -41,6 +44,7 @@ open class ErrorProneSourceSetExtension(
 
 val errorproneExtension = project.extensions.create<ErrorProneProjectExtension>(
     "errorprone",
+    objects.listProperty<String>(),
     objects.listProperty<String>(),
     objects.property<Boolean>()
 ).apply {
@@ -55,6 +59,7 @@ val errorproneExtension = project.extensions.create<ErrorProneProjectExtension>(
         "EnumOrdinal", // This violation is ubiquitous, though most are benign.
         "EqualsGetClass", // Let's agree if we want to adopt Error Prone's idea of valid equals()
         "JdkObsolete", // Most of the checks are good, but we do not want to replace all LinkedLists without a good reason
+        "ReferenceEquality", // evaluate again in future EP versions https://github.com/gradle/gradle/pull/38269#pullrequestreview-4568989259
 
         // NEVER
         "AssignmentExpression", // Not using it is more a matter of taste.
@@ -64,7 +69,14 @@ val errorproneExtension = project.extensions.create<ErrorProneProjectExtension>(
         "JavaUtilDate", // We are fine with using Date
         "JavaxInjectOnAbstractMethod", // We use abstract injection as a pattern
         "MissingSummary", // We have another mechanism to check Javadocs on public API
+        "NullArgumentForNonNullParameter", // NullAway covers this where enabled, and nullness annotations elsewhere are not reliable enough
         "StringSplitter", // We are fine with using String.split() as is
+    )
+
+    // These checks are disabled by default, but we find them useful.
+    extraChecks.addAll(
+        "EqualsBrokenForNull",
+        "EqualsMissingNullable",
     )
 
     nullawayEnabled.convention(false)
@@ -104,16 +116,28 @@ project.plugins.withType<JavaBasePlugin> {
             NullawayAttributes.addToConfiguration(configurations.named(compileClasspathConfigurationName), nullawayAttributeValue)
 
             project.plugins.withType<JavaLibraryPlugin> {
-                // Kotlin-only projects do not hit this, so they don't have nullaway attributes on the outgoing variants.
-                // Java project can in turn depend on Kotlin projects even if they have nullaway enabled.
+                // Only java-library projects get NullAway attributes on their outgoing variants. In this build this includes
+                // Kotlin-only projects, which apply java-library through convention plugins, so they block their Java dependents
+                // until they set nullawayEnabled too. Projects without the attribute (e.g. external modules) never block.
                 NullawayAttributes.addToConfiguration(configurations.named(apiElementsConfigurationName), nullawayAttributeValue)
                 NullawayAttributes.addToConfiguration(configurations.named(runtimeElementsConfigurationName), nullawayAttributeValue)
 
-                tasks.register<NullawayStatusTask>("nullawayStatus") {
+                val collectNullawayStatus = tasks.register<NullawayStatusDataTask>("collectNullawayStatus") {
+                    projectPath = project.buildTreePath
+                    projectDir = layout.projectDirectory.asFile.relativeTo(layout.settingsDirectory.asFile).invariantSeparatorsPath
                     nullawayEnabled = errorproneExtension.nullawayEnabled
-                    nullawayAwareDeps = configurations.named(compileClasspathConfigurationName).map {
-                        it.incoming.artifacts
+                    compileDependencies = configurations.named(compileClasspathConfigurationName).flatMap {
+                        it.incoming.resolutionResult.run {
+                            rootComponent.zip(rootVariant, ::collectNullawayAwareProjects)
+                        }
                     }
+                    outputFile = layout.buildDirectory.file("nullaway/nullaway-status.json")
+                }
+
+                // Aggregated by gradlebuild.nullaway-status-report in the root project.
+                configurations.consumable("nullawayStatusData") {
+                    attributes { nullawayStatusDataVariant(objects) }
+                    outgoing.artifact(collectNullawayStatus.flatMap { it.outputFile })
                 }
             }
         }
@@ -138,10 +162,18 @@ project.plugins.withType<JavaBasePlugin> {
                 checks = errorproneExtension.disabledChecks.map {
                     it.associateWith { CheckSeverity.OFF }
                 }
+                checks.putAll(errorproneExtension.extraChecks.map {
+                    it.associateWith { CheckSeverity.WARN }
+                })
+
+                // Suggested fixes of nullness checks should use JSpecify annotations
+                option("Nullness:DefaultNullnessAnnotation", "org.jspecify.annotations.Nullable")
+                // Apply nullness checks like EqualsMissingNullable outside @NullMarked packages too
+                option("Nullness:Conservative", "false")
 
                 nullaway {
                     checkContracts = true
-                    isJSpecifyMode = true
+                    jspecifyMode = true
                     severity = errorproneExtension.nullawayEnabled.map { if (it) CheckSeverity.ERROR else CheckSeverity.OFF }
                 }
             }
@@ -193,6 +225,14 @@ dependencies {
     buildLibs?.let {
         codenarc(buildLibs.findLibrary("codenarc").get())
         codenarc(buildLibs.findLibrary("kotlinCompilerEmbeddable").get())
+        constraints {
+            checkstyle(buildLibs.findLibrary("commonsLang3").get()) {
+                because("Bump version brought in transitively by Checkstyle, to resolve CVE-2025-48924")
+            }
+            checkstyle(buildLibs.findLibrary("plexusUtils").get()) {
+                because("Checkstyle transitively pulls plexus-utils 3.3.0 which is vulnerable to CVE-2025-67030")
+            }
+        }
     }
 }
 
@@ -229,6 +269,7 @@ tasks.withType<CodeNarc>().configureEach {
     if (name.contains("IntegTest")) {
         config = configFile("codenarc-integtests.xml")
     }
+    logging.captureStandardOutput(LogLevel.INFO)
 }
 
 val SourceSet.allGroovy: SourceDirectorySet

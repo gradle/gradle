@@ -25,11 +25,6 @@ import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.PublishArtifact;
-import org.gradle.api.internal.ConventionMapping;
-import org.gradle.api.internal.IConventionAware;
-import org.gradle.api.internal.artifacts.configurations.RoleBasedConfigurationContainerInternal;
-import org.gradle.api.internal.project.ProjectInternal;
-import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.publish.Publication;
 import org.gradle.api.publish.PublicationArtifact;
 import org.gradle.api.publish.internal.PublicationInternal;
@@ -45,6 +40,7 @@ import org.gradle.plugins.signing.signatory.pgp.PgpSignatoryProvider;
 import org.gradle.plugins.signing.type.DefaultSignatureTypeProvider;
 import org.gradle.plugins.signing.type.SignatureType;
 import org.gradle.plugins.signing.type.SignatureTypeProvider;
+import org.gradle.util.internal.ConfigureUtil;
 import org.gradle.util.internal.DeferredUtil;
 import org.jspecify.annotations.Nullable;
 
@@ -60,25 +56,14 @@ import static org.codehaus.groovy.runtime.typehandling.DefaultTypeTransformation
 
 /**
  * The global signing configuration for a project.
+ * @since 1.0
  */
 public abstract class SigningExtension {
-
-    /**
-     * The name of the configuration that all signature artifacts will be placed into ("signatures")
-     */
-    public static final String DEFAULT_CONFIGURATION_NAME = "signatures";
 
     /**
      * The project that the settings are for
      */
     private final Project project;
-
-    /**
-     * The configuration that signature artifacts will be placed into.
-     *
-     * <p>Changing this will not affect any signing already configured.</p>
-     */
-    private Configuration configuration;
 
     private Object required = true;
 
@@ -94,16 +79,20 @@ public abstract class SigningExtension {
 
     /**
      * Configures the signing settings for the given project.
+     * @since 1.0
      */
     @SuppressWarnings("this-escape")
     public SigningExtension(Project project) {
         this.project = project;
-        this.configuration = getDefaultConfiguration();
         this.signatureTypes = createSignatureTypeProvider();
         this.signatories = createSignatoryProvider();
-        project.getTasks().withType(Sign.class, this::addSignatureSpecConventions);
     }
 
+    /**
+     * Returns the project.
+     *
+     * @since 1.0
+     */
     public final Project getProject() {
         return project;
     }
@@ -138,6 +127,7 @@ public abstract class SigningExtension {
      *   required = false
      * }
      * </pre>
+     * @since 1.0
      */
     public void setRequired(Object required) {
         this.required = required;
@@ -149,25 +139,16 @@ public abstract class SigningExtension {
      * <p>Defaults to {@code true}.</p>
      *
      * @see #setRequired(Object)
+     * @since 1.0
      */
     @ToBeReplacedByLazyProperty
     public boolean isRequired() {
-        return castToBoolean(force(required));
-    }
-
-    /**
-     * Provides the configuration that signature artifacts are added to. Called once during construction.
-     */
-    protected Configuration getDefaultConfiguration() {
-        final RoleBasedConfigurationContainerInternal configurations = ((ProjectInternal) project).getConfigurations();
-        final Configuration configuration = configurations.findByName(DEFAULT_CONFIGURATION_NAME);
-        return configuration != null
-            ? configuration
-            : configurations.consumable(DEFAULT_CONFIGURATION_NAME).get();
+        return castToBoolean(DeferredUtil.unpack(required));
     }
 
     /**
      * Provides the signature type provider. Called once during construction.
+     * @since 1.0
      */
     protected SignatureTypeProvider createSignatureTypeProvider() {
         return new DefaultSignatureTypeProvider();
@@ -175,6 +156,7 @@ public abstract class SigningExtension {
 
     /**
      * Provides the signatory provider. Called once during construction.
+     * @since 1.0
      */
     protected SignatoryProvider<?> createSignatoryProvider() {
         return new PgpSignatoryProvider();
@@ -185,6 +167,7 @@ public abstract class SigningExtension {
      *
      * @param closure the signatory provider configuration DSL
      * @return the configured signatory provider
+     * @since 1.0
      */
     @SuppressWarnings("unused")
     public SignatoryProvider<?> signatories(Closure<?> closure) {
@@ -207,6 +190,7 @@ public abstract class SigningExtension {
      * The signatory that will be used for signing when an explicit signatory has not been specified.
      *
      * <p>Delegates to the signatory provider's default signatory.</p>
+     * @since 1.0
      */
     @ToBeReplacedByLazyProperty
     public Signatory getSignatory() {
@@ -217,29 +201,41 @@ public abstract class SigningExtension {
      * The signature type that will be used for signing files when an explicit signature type has not been specified.
      *
      * <p>Delegates to the signature type provider's default type.</p>
+     * @since 1.0
      */
     @ToBeReplacedByLazyProperty
     public SignatureType getSignatureType() {
         return signatureTypes.getDefaultType();
     }
 
+    /**
+     * Sets the signature types.
+     *
+     * @since 1.0
+     */
     @SuppressWarnings("unused")
     public void setSignatureTypes(SignatureTypeProvider signatureTypes) {
         this.signatureTypes = signatureTypes;
     }
 
+    /**
+     * Returns the signature types.
+     *
+     * @since 1.0
+     */
     @SuppressWarnings("unused")
     @ToBeReplacedByLazyProperty
     public SignatureTypeProvider getSignatureTypes() {
         return signatureTypes;
     }
 
+    /**
+     * Sets the signatories.
+     *
+     * @since 1.0
+     */
     public void setSignatories(SignatoryProvider<?> signatories) {
         this.signatories = signatories;
-    }
-
-    public void setConfiguration(Configuration configuration) {
-        this.configuration = configuration;
     }
 
     /**
@@ -293,36 +289,14 @@ public abstract class SigningExtension {
     }
 
     /**
-     * The configuration that signature artifacts are added to.
-     */
-    @ToBeReplacedByLazyProperty
-    public Configuration getConfiguration() {
-        return configuration;
-    }
-
-    /**
-     * Adds conventions to the given spec, using this settings object's default signatory and signature type as the default signatory and signature type for the spec.
-     */
-    protected void addSignatureSpecConventions(SignatureSpec spec) {
-        if (!(spec instanceof IConventionAware)) {
-            throw new InvalidUserDataException("Cannot add conventions to signature spec '" + spec + "' as it is not convention aware");
-        }
-
-        ConventionMapping conventionMapping = ((IConventionAware) spec).getConventionMapping();
-        conventionMapping.map("signatory", this::getSignatory);
-        conventionMapping.map("signatureType", this::getSignatureType);
-        conventionMapping.map("required", this::isRequired);
-    }
-
-    /**
      * Creates signing tasks that depend on and sign the "archive" produced by the given tasks.
      *
      * <p>The created tasks will be named "sign<i>&lt;input task name capitalized&gt;</i>". That is, given a task with the name "jar" the created task will be named "signJar". <p> If the task is not
-     * an {@link org.gradle.api.tasks.bundling.AbstractArchiveTask}, an {@link InvalidUserDataException} will be thrown.</p> <p> The signature artifact for the created task is added to the {@link
-     * #getConfiguration() for this settings object}.
+     * an {@link org.gradle.api.tasks.bundling.AbstractArchiveTask}, an {@link InvalidUserDataException} will be thrown.</p>
      *
      * @param tasks The tasks whose archives are to be signed
      * @return the created tasks.
+     * @since 1.0
      */
     public List<Sign> sign(Task... tasks) {
         final List<Sign> result = new ArrayList<>(tasks.length);
@@ -342,10 +316,9 @@ public abstract class SigningExtension {
      *
      * <p>The created tasks will be named "sign<i>&lt;configuration name capitalized&gt;</i>". That is, given a configuration with the name "conf" the created task will be named "signConf".
      *
-     * The signature artifacts for the created tasks are added to the {@link #getConfiguration() configuration} for this settings object.
-     *
      * @param configurations The configurations whose archives are to be signed
      * @return the created tasks.
+     * @since 1.0
      */
     public List<Sign> sign(Configuration... configurations) {
         final List<Sign> result = new ArrayList<>(configurations.length);
@@ -441,13 +414,7 @@ public abstract class SigningExtension {
         }
         @SuppressWarnings("deprecation")
         final Sign signTask = project.getTasks().create(signTaskName, Sign.class, taskConfiguration);
-        addSignaturesToConfiguration(signTask, getConfiguration());
         return signTask;
-    }
-
-    protected Object addSignaturesToConfiguration(Sign task, final Configuration configuration) {
-        task.getSignatures().all(sig -> configuration.getArtifacts().add(sig));
-        return task.getSignatures().whenObjectRemoved(sig -> configuration.getArtifacts().remove(sig));
     }
 
     /**
@@ -459,9 +426,10 @@ public abstract class SigningExtension {
      *
      * @param publishArtifacts The publish artifacts to sign
      * @return The executed {@link SignOperation sign operation}
+     * @since 1.0
      */
     public SignOperation sign(final PublishArtifact... publishArtifacts) {
-        return doSignOperation(operation -> operation.sign(publishArtifacts));
+        return sign(operation -> operation.sign(publishArtifacts));
     }
 
     /**
@@ -473,25 +441,10 @@ public abstract class SigningExtension {
      *
      * @param files The files to sign.
      * @return The executed {@link SignOperation sign operation}.
+     * @since 1.0
      */
     public SignOperation sign(final File... files) {
-        return doSignOperation(operation -> operation.sign(files));
-    }
-
-    /**
-     * Digitally signs the files, generating signature files alongside them.
-     *
-     * <p>The project's default signatory and default signature type from the {@link SigningExtension signing settings} will be used to generate the signature.
-     * The returned {@link SignOperation sign
-     * operation} gives access to the created signature files.
-     * <p>If there is no configured default signatory available, the sign operation will fail.
-     *
-     * @param classifier The classifier to assign to the created signature artifacts.
-     * @param files The publish artifacts to sign.
-     * @return The executed {@link SignOperation sign operation}.
-     */
-    public SignOperation sign(final String classifier, final File... files) {
-        return doSignOperation(operation -> operation.sign(classifier, files));
+        return sign(operation -> operation.sign(files));
     }
 
     /**
@@ -504,9 +457,10 @@ public abstract class SigningExtension {
      *
      * @param closure The configuration of the {@link SignOperation sign operation}.
      * @return The executed {@link SignOperation sign operation}.
+     * @since 1.0
      */
     public SignOperation sign(@DelegatesTo(SignOperation.class) Closure<?> closure) {
-        return doSignOperation(closure);
+        return sign(ConfigureUtil.configureUsing(closure));
     }
 
     /**
@@ -523,35 +477,27 @@ public abstract class SigningExtension {
      */
     @Incubating
     public SignOperation sign(Action<SignOperation> setup) {
-        return doSignOperation(setup);
-    }
-
-    protected SignOperation doSignOperation(@DelegatesTo(SignOperation.class) final Closure<?> setup) {
-        return doSignOperation(operation -> operation.configure(setup));
-    }
-
-    protected SignOperation doSignOperation(Action<SignOperation> setup) {
-        final SignOperation operation = objectFactory().newInstance(SignOperationInternal.class);
-        addSignatureSpecConventions(operation);
+        SignOperation operation = project.getObjects().newInstance(SignOperationInternal.class);
+        operation.setSignatory(getSignatory());
+        operation.setSignatureType(getSignatureType());
+        operation.setRequired(isRequired());
         setup.execute(operation);
         operation.execute();
         return operation;
     }
 
-    private ObjectFactory objectFactory() {
-        return project.getObjects();
-    }
-
+    /**
+     * Returns the signatories.
+     *
+     * @since 1.0
+     */
     @ToBeReplacedByLazyProperty
     public SignatoryProvider<?> getSignatories() {
         return signatories;
     }
 
-    private Object force(Object maybeCallable) {
-        return DeferredUtil.unpack(maybeCallable);
-    }
-
     private static class DefaultDerivedArtifactFile implements PublicationInternal.DerivedArtifact {
+
         private final Signature signature;
         private final Sign signTask;
 
@@ -570,5 +516,7 @@ public abstract class SigningExtension {
             return signTask.isEnabled()
                 && signTask.getOnlyIf().isSatisfiedBy(signTask);
         }
+
     }
+
 }

@@ -15,10 +15,6 @@
  */
 package org.gradle.plugins.ide.eclipse
 
-import junit.framework.AssertionFailedError
-import org.custommonkey.xmlunit.Diff
-import org.custommonkey.xmlunit.ElementNameAndAttributeQualifier
-import org.custommonkey.xmlunit.XMLAssert
 import org.gradle.api.JavaVersion
 import org.gradle.api.internal.artifacts.ivyservice.CacheLayout
 import org.gradle.integtests.fixtures.TestResources
@@ -29,6 +25,10 @@ import org.gradle.util.internal.TextUtil
 import org.junit.ComparisonFailure
 import org.junit.Rule
 import org.junit.Test
+import org.xmlunit.builder.DiffBuilder
+import org.xmlunit.diff.DefaultNodeMatcher
+import org.xmlunit.diff.Diff
+import org.xmlunit.diff.ElementSelectors
 import spock.lang.Issue
 
 import java.util.regex.Pattern
@@ -44,10 +44,6 @@ class EclipseIntegrationTest extends AbstractEclipseIntegrationTest {
     void canCreateAndDeleteMetaData() {
         when:
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject", "eclipseWtp", "eclipseWtpComponent", "eclipseWtpFacet")
-        expectTaskTypeDeprecations(
-                ("org.gradle.plugins.ide.eclipse.model.EclipseJdt.javaRuntimeName"): 1,
-                ("org.gradle.plugins.ide.eclipse.model.EclipseWtp"): 1,
-        )
         executer.withTasks("eclipse").run()
 
         assertHasExpectedContents(getClasspathFile(project:"api"), "apiClasspath.xml")
@@ -91,10 +87,6 @@ class EclipseIntegrationTest extends AbstractEclipseIntegrationTest {
         assertHasExpectedProperties(getJdtPropertiesFile(project:"webservice"), "webserviceJdt.properties")
 
         expectTaskDeprecations("cleanEclipse", "cleanEclipseClasspath", "cleanEclipseJdt", "cleanEclipseProject", "cleanEclipseWtp", "cleanEclipseWtpComponent", "cleanEclipseWtpFacet")
-        expectTaskTypeDeprecations(
-                ("org.gradle.plugins.ide.eclipse.model.EclipseJdt.javaRuntimeName"): 1,
-                ("org.gradle.plugins.ide.eclipse.model.EclipseWtp"): 1,
-        )
         executer.withTasks("cleanEclipse").run()
     }
 
@@ -174,9 +166,6 @@ class EclipseIntegrationTest extends AbstractEclipseIntegrationTest {
     void canConfigureTargetRuntimeName() {
 
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
-        expectTaskTypeDeprecations(
-                ("org.gradle.plugins.ide.eclipse.model.EclipseJdt.javaRuntimeName"): 1,
-        )
         runEclipseTask """
             apply plugin: "java"
             apply plugin: "eclipse"
@@ -199,7 +188,7 @@ class EclipseIntegrationTest extends AbstractEclipseIntegrationTest {
     void eclipseFilesAreWrittenWithUtf8Encoding() {
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject", "eclipseWtp", "eclipseWtpComponent", "eclipseWtpFacet")
         expectTaskTypeDeprecations(
-                ("org.gradle.plugins.ide.eclipse.model.EclipseWtp"): 1,
+                ("org.gradle.plugins.ide.eclipse.model.EclipseWtp.facet"): 1,
         )
         runEclipseTask """
             apply plugin: "war"
@@ -235,6 +224,10 @@ class EclipseIntegrationTest extends AbstractEclipseIntegrationTest {
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject", "eclipseWtp", "eclipseWtpComponent", "eclipseWtpFacet")
         expectTaskTypeDeprecations(
                 ("org.gradle.plugins.ide.eclipse.model.EclipseJdt.file"): 1,
+                ("org.gradle.plugins.ide.eclipse.model.EclipseWtp.facet"): 1,
+                ("org.gradle.plugins.ide.eclipse.model.EclipseWtpComponent.file"): 1,
+                ("org.gradle.plugins.ide.api.PropertiesFileContentMerger.beforeMerged"): 1,
+                ("org.gradle.plugins.ide.api.PropertiesFileContentMerger.whenMerged"): 1,
         )
         runEclipseTask('''
             apply plugin: 'java'
@@ -466,6 +459,9 @@ class EclipseIntegrationTest extends AbstractEclipseIntegrationTest {
     @Test
     void dslAllowsShortForms() {
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
+        expectTaskTypeDeprecations(
+                ("org.gradle.plugins.ide.api.XmlFileContentMerger.withXml"): 3,
+        )
         runEclipseTask '''
             apply plugin: 'java'
             apply plugin: 'eclipse'
@@ -529,16 +525,15 @@ class EclipseIntegrationTest extends AbstractEclipseIntegrationTest {
         TestFile expectedFile = testDirectory.file("expectedFiles/$expectedFileName").assertIsFile()
         String expectedXml = expectedFile.text
         String actualXml = getActualXml(actualFile)
-        Diff diff = new Diff(expectedXml, actualXml)
-
-        diff.overrideElementQualifier(new ElementNameAndAttributeQualifier())
-        try {
-            XMLAssert.assertXMLEqual(diff, true)
-        } catch (AssertionFailedError error) {
+        Diff diff = DiffBuilder.compare(expectedXml).withTest(actualXml)
+            .withNodeMatcher(new DefaultNodeMatcher(ElementSelectors.byNameAndAllAttributes))
+            .checkForSimilar()
+            .build()
+        if (diff.hasDifferences()) {
             println "EXPECTED:\n${expectedXml}"
             println "ACTUAL:\n${actualXml}"
             throw new ComparisonFailure("Comparison failure: expected: $expectedFile, actual: $actualFile"
-                + "\nUnexpected content for generated actualFile: ${error.message}", expectedXml, actualXml).initCause(error)
+                + "\nUnexpected content for generated actualFile: ${diff}", expectedXml, actualXml)
         }
     }
 

@@ -18,6 +18,7 @@ package org.gradle.internal.serialize;
 
 import com.google.common.base.Objects;
 import org.gradle.internal.Cast;
+import org.jspecify.annotations.Nullable;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.util.Arrays;
@@ -133,7 +134,9 @@ public class DefaultSerializerRegistry implements SerializerRegistry {
 
         TaggedTypeSerializer(Map<Class<?>, SerializerFactory<?>> serializerMap, Set<Class<?>> javaSerialization) {
             serializersByTag = new TypeInfo[2 + serializerMap.size()];
-            serializersByTag[JAVA_TYPE] = JAVA_SERIALIZATION;
+            if (!javaSerialization.isEmpty()) {
+                serializersByTag[JAVA_TYPE] = JAVA_SERIALIZATION;
+            }
             int nextTag = 2;
             for (Map.Entry<Class<?>, SerializerFactory<?>> entry : serializerMap.entrySet()) {
                 add(nextTag, entry.getKey(), entry.getValue().serializerInstance());
@@ -172,7 +175,7 @@ public class DefaultSerializerRegistry implements SerializerRegistry {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (!super.equals(obj)) {
                 return false;
             }

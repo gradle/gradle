@@ -19,6 +19,7 @@ package org.gradle.internal.execution.history;
 import com.google.common.collect.ImmutableListMultimap;
 import org.gradle.caching.internal.origin.OriginMetadata;
 import org.gradle.internal.hash.HashCode;
+import org.jspecify.annotations.Nullable;
 
 public class ImmutableWorkspaceMetadata {
     private final OriginMetadata originMetadata;
@@ -38,7 +39,7 @@ public class ImmutableWorkspaceMetadata {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

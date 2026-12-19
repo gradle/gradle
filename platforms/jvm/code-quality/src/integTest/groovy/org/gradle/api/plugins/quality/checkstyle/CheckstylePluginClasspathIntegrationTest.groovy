@@ -19,7 +19,6 @@ import org.gradle.integtests.fixtures.MultiVersionIntegrationSpec
 import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.quality.integtest.fixtures.CheckstyleCoverage
 import spock.lang.Issue
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 @Issue("gradle/gradle#855")
 @TargetCoverage({ CheckstyleCoverage.getSupportedVersionsByJdk() })
@@ -30,36 +29,34 @@ class CheckstylePluginClasspathIntegrationTest extends MultiVersionIntegrationSp
         goodCode()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "checkstyle plugin uses cross-project configuration")
     def "accepts throwing exception from other project"() {
         expect:
         succeeds("checkstyleMain")
     }
 
     private void writeBuildFiles() {
-        file("settings.gradle") << """
-include "api"
-include "client"
+        settingsFile """
+            include "api"
+            include "client"
         """
 
-        file("build.gradle") << """
-subprojects {
-    apply plugin: "java"
-    apply plugin: "checkstyle"
+        ["api", "client"].each {
+            buildFile "$it/build.gradle", """
+                apply plugin: "java"
+                apply plugin: "checkstyle"
 
-    ${mavenCentralRepository()}
+                ${mavenCentralRepository()}
 
-    checkstyle {
-        toolVersion = '$version'
-        configFile = rootProject.file("checkstyle.xml")
-    }
-}
-
-project("client") {
-    dependencies {
-        implementation project(":api")
-    }
-}
+                checkstyle {
+                    toolVersion = '$version'
+                    configFile = layout.settingsDirectory.file("checkstyle.xml").asFile
+                }
+            """
+        }
+        buildFile "client/build.gradle", """
+            dependencies {
+                implementation project(":api")
+            }
         """
     }
 

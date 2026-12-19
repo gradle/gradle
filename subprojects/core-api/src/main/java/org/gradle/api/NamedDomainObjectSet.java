@@ -33,6 +33,7 @@ import java.util.Set;
  *
  * @see ManagedType Create an instance of this as a managed property (preferred).
  * @see org.gradle.api.model.ObjectFactory#namedDomainObjectSet(Class) Create an instance of this manually.
+ * @since 1.0
  */
 @ManagedType
 @HiddenInDefinition
@@ -61,11 +62,4 @@ public interface NamedDomainObjectSet<T> extends NamedDomainObjectCollection<T>,
      */
     @Override
     NamedDomainObjectSet<T> matching(Closure spec);
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    @Deprecated
-    Set<T> findAll(Closure spec);
 }

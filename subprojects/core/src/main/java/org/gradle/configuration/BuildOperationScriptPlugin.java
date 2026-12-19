@@ -16,6 +16,7 @@
 
 package org.gradle.configuration;
 
+import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.groovy.scripts.ScriptSource;
 import org.gradle.internal.code.UserCodeApplicationContext;
 import org.gradle.internal.code.UserCodeApplicationId;
@@ -26,6 +27,8 @@ import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.operations.RunnableBuildOperation;
 import org.gradle.internal.resource.ResourceLocation;
 import org.gradle.internal.resource.TextResource;
+import org.gradle.internal.uri.UriDisplay;
+import org.gradle.util.Path;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -61,8 +64,9 @@ public class BuildOperationScriptPlugin implements ScriptPlugin {
             decorated.apply(target);
         } else {
             URI uri = resource.getFile() != null ? resource.getFile().toURI() : resource.getLocation().getURI();
-            UserCodeSource source = new UserCodeSource.Script(getSource().getShortDisplayName(), uri);
-            userCodeApplicationContext.apply(source, userCodeApplicationId -> buildOperationRunner.run(new RunnableBuildOperation() {
+            UserCodeSource source = new UserCodeSource.Script(getSource().getShortDisplayName(), uri == null ? null : UriDisplay.maskUserInfo(uri));
+            UserCodeApplicationContext.Target appTarget = getApplicationTargetFor(target);
+            userCodeApplicationContext.apply(source, appTarget, userCodeApplicationId -> buildOperationRunner.run(new RunnableBuildOperation() {
                 @Override
                 public void run(BuildOperationContext context) {
                     decorated.apply(target);
@@ -83,6 +87,14 @@ public class BuildOperationScriptPlugin implements ScriptPlugin {
                 }
             }));
         }
+    }
+
+    private static UserCodeApplicationContext.Target getApplicationTargetFor(Object target) {
+        if (target instanceof ProjectInternal) {
+            Path projectIdentityPath = ((ProjectInternal) target).getProjectIdentity().getBuildTreePath();
+            return new UserCodeApplicationContext.Target.Project(projectIdentityPath);
+        }
+        return UserCodeApplicationContext.Target.Other.INSTANCE;
     }
 
     private static class OperationDetails implements ApplyScriptPluginBuildOperationType.Details {
@@ -110,7 +122,7 @@ public class BuildOperationScriptPlugin implements ScriptPlugin {
         public String getUri() {
             if (file == null) {
                 URI uri = resourceLocation.getURI();
-                return uri == null ? null : uri.toASCIIString();
+                return uri == null ? null : UriDisplay.maskUserInfo(uri).toASCIIString();
             } else {
                 return null;
             }

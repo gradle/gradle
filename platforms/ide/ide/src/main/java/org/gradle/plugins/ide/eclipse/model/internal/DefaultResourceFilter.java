@@ -25,6 +25,7 @@ import org.gradle.plugins.ide.eclipse.model.ResourceFilterAppliesTo;
 import org.gradle.plugins.ide.eclipse.model.ResourceFilterMatcher;
 import org.gradle.plugins.ide.eclipse.model.ResourceFilterType;
 import org.gradle.util.internal.ClosureBackedAction;
+import org.jspecify.annotations.Nullable;
 
 public final class DefaultResourceFilter implements ResourceFilter {
     private ResourceFilterAppliesTo appliesTo = ResourceFilterAppliesTo.FILES_AND_FOLDERS;
@@ -102,7 +103,7 @@ public final class DefaultResourceFilter implements ResourceFilter {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

@@ -49,8 +49,7 @@ class SigningConfigurationsSpec extends SigningProjectSpec {
         //        but we can't because of https://issues.gradle.org/browse/GRADLE-1608
 
         and:
-        configurations.signatures.artifacts.size() == 3
-        signingTasks.every { it.signatures.every { it in configurations.signatures.artifacts } }
+        signingTasks.sum { it.signatures.size() } == 3
     }
 
     def "sign configuration with inherited artifacts"() {
@@ -60,8 +59,7 @@ class SigningConfigurationsSpec extends SigningProjectSpec {
         }
 
         then:
-        configurations.signatures.artifacts.size() == 3
-        project.signProduced.signatures.every { it in configurations.signatures.artifacts }
+        project.tasks.signProduced.signatures.size() == 3
     }
 
     def "sign configuration with custom type"() {

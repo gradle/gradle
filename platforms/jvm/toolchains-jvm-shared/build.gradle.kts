@@ -39,6 +39,7 @@ dependencies {
 
     implementation(projects.credentials)
     implementation(projects.functional)
+    implementation(projects.hashing)
     implementation(projects.logging)
 
     implementation(libs.guava)
@@ -62,10 +63,4 @@ gradleModule {
         client = true
         daemon = true
     }
-}
-
-packageCycles {
-    // Needed for the factory methods in the interface since the implementation is in an internal package
-    // which in turn references the interface.
-    excludePatterns.add("org/gradle/jvm/toolchain/JavaToolchainDownload**")
 }

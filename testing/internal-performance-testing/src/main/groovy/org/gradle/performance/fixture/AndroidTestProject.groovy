@@ -82,11 +82,18 @@ class AndroidTestProject implements TestProject {
         version
     }
 
+    static String useAgpLatestStableVersion(CrossVersionPerformanceTestRunner runner) {
+        def version = AGP_VERSIONS.latestStable
+        configureForAgpVersion(runner, version)
+        version
+    }
+
     static void configureForAgpVersion(CrossVersionPerformanceTestRunner runner, String agpVersion) {
         runner.args.add("-DagpVersion=${agpVersion}")
 
         def javaVersion = AGP_VERSIONS.getMinimumJavaVersionFor(agpVersion)
         def buildJavaHome = AvailableJavaHomes.getJdk(javaVersion).javaHome
+        runner.buildJvmMajorVersion = Integer.parseInt(javaVersion.majorVersion)
         runner.addBuildMutator { invocation -> new JavaVersionMutator(invocation, javaVersion, buildJavaHome) }
 
         def minimumGradle = AGP_VERSIONS.getMinimumGradleBaseVersionFor(agpVersion)

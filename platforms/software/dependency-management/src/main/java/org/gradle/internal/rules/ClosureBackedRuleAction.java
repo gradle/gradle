@@ -17,6 +17,7 @@
 package org.gradle.internal.rules;
 
 import groovy.lang.Closure;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -73,7 +74,7 @@ public class ClosureBackedRuleAction<T> implements RuleAction<T> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

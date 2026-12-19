@@ -25,19 +25,11 @@ package org.gradle.api.internal.plugins;
  */
 public interface PotentialPlugin<T> {
 
-    enum Type {
-        UNKNOWN,
-        IMPERATIVE_CLASS,
-        PURE_RULE_SOURCE_CLASS,
-        HYBRID_IMPERATIVE_AND_RULES_CLASS
-    }
-
     Class<? extends T> asClass();
 
-    boolean isImperative();
-
-    boolean isHasRules();
-
-    Type getType();
+    /**
+     * Returns true when the class implements {@link org.gradle.api.Plugin} and so can be applied.
+     */
+    boolean isPlugin();
 
 }

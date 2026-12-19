@@ -50,7 +50,7 @@ public abstract class AbstractAttributeContainer implements AttributeContainerIn
     }
 
     @Override
-    public abstract boolean equals(Object o);
+    public abstract boolean equals(@Nullable Object o);
     @Override
     public abstract int hashCode();
 

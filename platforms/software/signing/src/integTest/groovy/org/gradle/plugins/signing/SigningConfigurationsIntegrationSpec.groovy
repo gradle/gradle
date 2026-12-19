@@ -39,12 +39,9 @@ class SigningConfigurationsIntegrationSpec extends SigningIntegrationSpec {
         """
 
         when:
-        run "buildSignatures"
+        succeeds(":signArchives", ":signMeta")
 
         then:
-        executedAndNotSkipped ":signArchives", ":signMeta"
-
-        and:
         file("build", "libs", "sign-1.0.jar.asc").text
         file("build", "libs", "sign-1.0-javadoc.jar.asc").text
         file("build", "libs", "sign-1.0-sources.jar.asc").text
@@ -71,12 +68,9 @@ class SigningConfigurationsIntegrationSpec extends SigningIntegrationSpec {
         """
 
         when:
-        run "buildSignatures"
+        succeeds("signArchives")
 
         then:
-        executedAndNotSkipped ":signArchives"
-
-        and:
         file("build", "libs", "sign-1.0.jar.asc").text
     }
 
@@ -130,39 +124,10 @@ class SigningConfigurationsIntegrationSpec extends SigningIntegrationSpec {
         """
 
         when:
-        run "buildSignatures"
+        succeeds("signJars")
 
         then:
-        executedAndNotSkipped ":signJars"
-
-        and:
         file("build", "libs", "sign-1.0.jar.asc").text
     }
 
-    def "signatures configuration cannot be #description"() {
-        buildFile.text = """
-            plugins {
-                id 'signing'
-            }
-
-            ${mavenCentralRepository()}
-
-            assert !configurations.signatures.canBeResolved
-            assert !configurations.signatures.canBeDeclared
-
-            $action
-        """
-
-        when:
-        fails("help")
-
-        then:
-        failure.assertHasDescription("A problem occurred evaluating root project '${buildFile.parentFile.name}'.")
-        failure.assertHasCause(failureCause)
-
-        where:
-        description         | action                                                                | failureCause
-        "resolved"          | "configurations.signatures.files "                                    | "Resolving dependency configuration 'signatures' is not allowed as it is defined as 'canBeResolved=false'."
-        "declared against"  | "dependencies { signatures 'org.apache.commons:commons-lang3:3.9' }"  | "Dependencies can not be declared against the `signatures` configuration."
-    }
 }

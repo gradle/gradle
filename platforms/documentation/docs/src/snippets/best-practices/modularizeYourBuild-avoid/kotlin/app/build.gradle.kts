@@ -4,7 +4,7 @@ plugins {
 }
 
 dependencies {
-    implementation("com.google.guava:guava:31.1-jre") // <3>
+    implementation("com.google.guava:guava:33.8.0-jre") // <3>
     implementation("commons-lang:commons-lang:2.6")
 }
 

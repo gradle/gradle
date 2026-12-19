@@ -15,12 +15,11 @@
  */
 package org.gradle.launcher.daemon.bootstrap;
 
-import com.google.common.io.Files;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
-import org.gradle.internal.UncheckedException;
 import org.gradle.internal.concurrent.CompositeStoppable;
+import org.gradle.internal.file.nio.OwnerOnlyFiles;
 import org.gradle.internal.instrumentation.agent.AgentInitializer;
 import org.gradle.internal.logging.LoggingManagerFactory;
 import org.gradle.internal.logging.LoggingManagerInternal;
@@ -29,15 +28,11 @@ import org.gradle.internal.nativeintegration.ProcessEnvironment;
 import org.gradle.internal.nativeintegration.services.NativeServices;
 import org.gradle.internal.nativeintegration.services.NativeServices.NativeServicesMode;
 import org.gradle.internal.remote.Address;
-import org.gradle.internal.serialize.kryo.KryoBackedDecoder;
 import org.gradle.internal.service.ServiceRegistry;
-import org.gradle.internal.stream.EncodedStream;
 import org.gradle.launcher.bootstrap.EntryPoint;
 import org.gradle.launcher.bootstrap.ExecutionListener;
-import org.gradle.launcher.daemon.configuration.DaemonPriority;
-import org.gradle.launcher.daemon.configuration.DaemonServerConfiguration;
-import org.gradle.launcher.daemon.configuration.DefaultDaemonServerConfiguration;
 import org.gradle.launcher.daemon.context.DaemonContext;
+import org.gradle.launcher.daemon.diagnostics.DaemonDiagnostics;
 import org.gradle.launcher.daemon.logging.DaemonMessages;
 import org.gradle.launcher.daemon.server.Daemon;
 import org.gradle.launcher.daemon.server.DaemonLogFile;
@@ -45,16 +40,14 @@ import org.gradle.launcher.daemon.server.DaemonProcessState;
 import org.gradle.launcher.daemon.server.DaemonStopState;
 import org.gradle.launcher.daemon.server.MasterExpirationStrategy;
 import org.gradle.launcher.daemon.server.expiry.DaemonExpirationStrategy;
+import org.gradle.launcher.daemon.startup.DaemonServerConfiguration;
+import org.gradle.launcher.daemon.startup.DaemonStartupCommunication;
+import org.gradle.launcher.daemon.startup.DaemonStartupInfo;
 import org.gradle.process.internal.shutdown.ShutdownHooks;
 
 import java.io.ByteArrayInputStream;
-import java.io.EOFException;
 import java.io.File;
 import java.io.PrintStream;
-import java.util.ArrayList;
-import java.util.List;
-
-import static java.nio.file.Files.newOutputStream;
 
 /**
  * The entry point for a daemon process.
@@ -76,18 +69,8 @@ public class DaemonMain extends EntryPoint {
         }
 
         // Read configuration from stdin
-        File gradleHomeDir;
-        DaemonServerConfiguration parameters;
-
-        try {
-            KryoBackedDecoder decoder = new KryoBackedDecoder(new EncodedStream.EncodedInput(System.in));
-            gradleHomeDir = new File(decoder.readString());
-            parameters = readDaemonServerConfiguration(decoder);
-        } catch (EOFException e) {
-            throw UncheckedException.throwAsUncheckedException(e);
-        }
-
-        NativeServices.initializeOnDaemon(gradleHomeDir, NativeServicesMode.fromSystemProperties());
+        DaemonServerConfiguration parameters = DaemonStartupCommunication.readDaemonServerConfiguration(System.in);
+        NativeServices.initializeOnDaemon(parameters.getGradleUserHomeDir(), NativeServicesMode.fromSystemProperties());
         ServiceRegistry loggingRegistry = LoggingServiceRegistry.newCommandLineProcessLogging();
         LoggingManagerInternal loggingManager = loggingRegistry.get(LoggingManagerFactory.class).createLoggingManager();
 
@@ -121,22 +104,6 @@ public class DaemonMain extends EntryPoint {
         }
     }
 
-    private static DaemonServerConfiguration readDaemonServerConfiguration(KryoBackedDecoder decoder) throws EOFException {
-        File daemonBaseDir = new File(decoder.readString());
-        int idleTimeoutMs = decoder.readSmallInt();
-        int periodicCheckIntervalMs = decoder.readSmallInt();
-        boolean singleUse = decoder.readBoolean();
-        NativeServicesMode nativeServicesMode = NativeServicesMode.values()[decoder.readSmallInt()];
-        String daemonUid = decoder.readString();
-        DaemonPriority priority = DaemonPriority.values()[decoder.readSmallInt()];
-        int argCount = decoder.readSmallInt();
-        List<String> startupJvmOpts = new ArrayList<>(argCount);
-        for (int i = 0; i < argCount; i++) {
-            startupJvmOpts.add(decoder.readString());
-        }
-        return new DefaultDaemonServerConfiguration(daemonUid, daemonBaseDir, idleTimeoutMs, periodicCheckIntervalMs, singleUse, priority, startupJvmOpts, nativeServicesMode);
-    }
-
     private static void invalidArgs() {
         System.out.println("USAGE: <gradle version>");
         System.out.println("Following arguments are required: <gradle-version>");
@@ -145,7 +112,7 @@ public class DaemonMain extends EntryPoint {
 
     protected void daemonStarted(Long pid, String uid, Address address, File daemonLog) {
         // directly printing to the stream to avoid log level filtering.
-        new DaemonStartupCommunication().printDaemonStarted(originalOut, pid, uid, address, daemonLog);
+        DaemonStartupCommunication.writeDaemonStartupInfo(originalOut, new DaemonStartupInfo(uid, address, new DaemonDiagnostics(daemonLog, pid)));
         try {
             originalOut.close();
             originalErr.close();
@@ -157,7 +124,6 @@ public class DaemonMain extends EntryPoint {
 
     protected void initialiseLogging(LoggingManagerInternal loggingManager, File daemonLog) {
         PrintStream log = createLogFile(daemonLog);
-        reducePermissionsOnDaemonLog(daemonLog);
 
         ShutdownHooks.addShutdownHook(new Runnable() {
             @Override
@@ -184,24 +150,12 @@ public class DaemonMain extends EntryPoint {
 
     private static PrintStream createLogFile(File daemonLog) {
         try {
-            Files.createParentDirs(daemonLog);
+            OwnerOnlyFiles.createDirectory(daemonLog.getParentFile());
             // Note that DaemonDiagnostics class reads this log.
-            return new PrintStream(newOutputStream(daemonLog.toPath()), true, "UTF-8");
+            return new PrintStream(OwnerOnlyFiles.newOutputStream(daemonLog), true, "UTF-8");
         } catch (Exception e) {
             throw new RuntimeException("Unable to create daemon log file", e);
         }
-    }
-
-    /**
-     * Set the permissions for the daemon log to be only readable/writable by the current user.
-     */
-    private static void reducePermissionsOnDaemonLog(File daemonLog) {
-        //noinspection ResultOfMethodCallIgnored
-        daemonLog.setReadable(false, false);
-        //noinspection ResultOfMethodCallIgnored
-        daemonLog.setReadable(true);
-        //noinspection ResultOfMethodCallIgnored
-        daemonLog.setExecutable(false);
     }
 
     private void redirectOutputsAndInput(PrintStream printStream) {

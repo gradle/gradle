@@ -22,7 +22,7 @@ configurations.create("customConfiguration")
 // tag::basics[]
 // Type-safe accessors for 'customConfiguration' will NOT be available because it was created after the plugins block
 dependencies {
-    customConfiguration("com.google.guava:guava:32.1.2-jre") // ❌ Error: No type-safe accessor for 'customConfiguration'
+    customConfiguration("com.google.guava:guava:33.8.0-jre") // ❌ Error: No type-safe accessor for 'customConfiguration'
 }
 // end::basics[]
 */

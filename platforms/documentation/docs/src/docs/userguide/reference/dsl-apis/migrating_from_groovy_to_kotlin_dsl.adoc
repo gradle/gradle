@@ -18,7 +18,7 @@
 :example-caption!:
 :plugin-portal: https://plugins.gradle.org/
 :kotlin-reference: https://kotlinlang.org/docs/reference/
-:kotlin-tutorials: https://kotlinlang.org/tutorials/
+:kotlin-tutorials: https://kotlinlang.org/education/
 :gradle-issues: https://github.com/gradle/gradle/issues/
 
 This section will walk you through converting your Groovy-based Gradle build scripts to Kotlin.
@@ -158,6 +158,10 @@ Kotlin DSL script files use the `.gradle.kts` file name extension.
 To use the Kotlin DSL, simply name your files `build.gradle.kts` instead of `build.gradle`.
 
 The <<settings_file_basics.adoc#sec:settings_file_script,settings file>>, `settings.gradle`, can also be renamed `settings.gradle.kts`.
+
+NOTE: If a directory contains both `build.gradle` and `build.gradle.kts`, Gradle 9 runs `build.gradle` and emits a deprecation warning.
+Starting with Gradle 10, Gradle runs `build.gradle.kts`.
+See <<upgrading_version_9.adoc#kotlin_dsl_script_precedence,the upgrade guide>> for your options.
 
 In a multi-project build, you can have some modules using the Groovy DSL (with `build.gradle`) and others using the Kotlin DSL (with `build.gradle.kts`).
 

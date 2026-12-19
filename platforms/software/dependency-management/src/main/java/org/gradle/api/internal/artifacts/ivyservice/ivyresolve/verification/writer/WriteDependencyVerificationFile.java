@@ -34,6 +34,7 @@ import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.verification.Depe
 import org.gradle.api.internal.artifacts.verification.exceptions.DependencyVerificationException;
 import org.gradle.api.internal.artifacts.verification.model.ChecksumKind;
 import org.gradle.api.internal.artifacts.verification.model.IgnoredKey;
+import org.gradle.api.internal.artifacts.verification.model.TrustedPgpKey;
 import org.gradle.api.internal.artifacts.verification.serializer.DependencyVerificationsXmlReader;
 import org.gradle.api.internal.artifacts.verification.serializer.DependencyVerificationsXmlWriter;
 import org.gradle.api.internal.artifacts.verification.signatures.BuildTreeDefinedKeys;
@@ -56,6 +57,7 @@ import org.gradle.internal.operations.BuildOperationContext;
 import org.gradle.internal.operations.BuildOperationDescriptor;
 import org.gradle.internal.operations.BuildOperationExecutor;
 import org.gradle.internal.operations.BuildOperationQueue;
+import org.gradle.internal.operations.BuildOperationRunner;
 import org.gradle.internal.operations.RunnableBuildOperation;
 import org.gradle.security.internal.Fingerprint;
 import org.gradle.security.internal.PGPUtils;
@@ -105,6 +107,7 @@ public class WriteDependencyVerificationFile implements DependencyVerificationOv
 
     private final DependencyVerifierBuilder verificationsBuilder = new DependencyVerifierBuilder();
     private final BuildOperationExecutor buildOperationExecutor;
+    private final BuildOperationRunner buildOperationRunner;
     private final List<String> checksums;
     private final Set<VerificationEntry> entriesToBeWritten = Sets.newLinkedHashSetWithExpectedSize(512);
     private final ChecksumService checksumService;
@@ -121,6 +124,7 @@ public class WriteDependencyVerificationFile implements DependencyVerificationOv
     public WriteDependencyVerificationFile(
         File verificationFile,
         BuildOperationExecutor buildOperationExecutor,
+        BuildOperationRunner buildOperationRunner,
         List<String> checksums,
         ChecksumService checksumService,
         SignatureVerificationServiceFactory signatureVerificationServiceFactory,
@@ -128,6 +132,7 @@ public class WriteDependencyVerificationFile implements DependencyVerificationOv
         boolean exportKeyRing
     ) {
         this.buildOperationExecutor = buildOperationExecutor;
+        this.buildOperationRunner = buildOperationRunner;
         this.checksums = checksums;
         this.checksumService = checksumService;
         this.verificationFile = verificationFile;
@@ -194,6 +199,23 @@ public class WriteDependencyVerificationFile implements DependencyVerificationOv
 
     @Override
     public void buildFinished(GradleInternal gradle) {
+        String description = "Write dependency verification metadata";
+        buildOperationRunner.run(new RunnableBuildOperation() {
+            @Override
+            public void run(BuildOperationContext context) {
+                writeVerificationMetadata(gradle);
+            }
+
+            @Override
+            public BuildOperationDescriptor.Builder description() {
+                return BuildOperationDescriptor.displayName(description)
+                    .progressDisplayName(description)
+                    .owner(gradle.getOwner());
+            }
+        });
+    }
+
+    private void writeVerificationMetadata(GradleInternal gradle) {
         ensureOutputDirCreated();
         maybeReadExistingFile();
         // when we generate the verification file, we intentionally ignore if the "use key servers" flag is false
@@ -265,7 +287,7 @@ public class WriteDependencyVerificationFile implements DependencyVerificationOv
         verifier.getVerificationMetadata()
             .stream()
             .flatMap(md -> md.getArtifactVerifications().stream())
-            .flatMap(avm -> Stream.concat(avm.getTrustedPgpKeys().stream(), avm.getIgnoredPgpKeys().stream().map(IgnoredKey::getKeyId)))
+            .flatMap(avm -> Stream.concat(avm.getTrustedPgpKeys().stream().map(TrustedPgpKey::getKeyId), avm.getIgnoredPgpKeys().stream().map(IgnoredKey::getKeyId)))
             .forEach(keysToExport::add);
 
         exportKeyRingCollection(
@@ -369,7 +391,7 @@ public class WriteDependencyVerificationFile implements DependencyVerificationOv
             if (pgp.hasArtifactLevelKeys()) {
                 for (String key : pgp.getArtifactLevelKeys()) {
                     if (!failedKeys.contains(key)) {
-                        verificationsBuilder.addTrustedKey(pgp.id, key);
+                        verificationsBuilder.addTrustedKey(pgp.id, key, null, null);
                     }
                 }
             }

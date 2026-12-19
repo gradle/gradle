@@ -52,7 +52,7 @@ class ForcingUsingStrictlyPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         expectAlignment {
@@ -114,7 +114,7 @@ class ForcingUsingStrictlyPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -155,7 +155,7 @@ class ForcingUsingStrictlyPlatformAlignmentTest extends AbstractAlignmentSpec {
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -163,8 +163,8 @@ class ForcingUsingStrictlyPlatformAlignmentTest extends AbstractAlignmentSpec {
 
         then:
         failure.assertHasCause """Cannot find a version of 'org:databind' that satisfies the version constraints:
-   Dependency path: 'root project 'test'' (conf) --> 'org:databind:{strictly 2.7.9}'
-   Constraint path: 'root project 'test'' (conf) --> 'org:core:2.9.4' ($coreVariant) --> 'org:platform:2.9.4' (default) --> 'org:databind:2.9.4' because of the following reason: belongs to platform org:platform:2.9.4"""
+   Dependency path: root project 'test' (conf) --> 'org:databind:{strictly 2.7.9}'
+   Constraint path: root project 'test' (conf) --> org:core:2.9.4 ($coreVariant) --> org:platform:2.9.4 (default) --> 'org:databind:2.9.4' because of the following reason: belongs to platform org:platform:2.9.4"""
     }
 
     def "fails if forcing a virtual platform version by forcing multiple leaves with different versions, including transitively"() {
@@ -206,7 +206,7 @@ include 'other'
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         when:
         allowAllRepositoryInteractions()
@@ -214,8 +214,8 @@ include 'other'
 
         then:
         failure.assertHasCause """Cannot find a version of 'org:databind' that satisfies the version constraints:
-   Dependency path: 'root project 'test'' (conf) --> 'org:databind:{strictly 2.7.9}'
-   Constraint path: 'root project 'test'' (conf) --> 'project ':other'' (conf) --> 'org:core:2.9.4' ($coreVariant) --> 'org:platform:2.9.4' (default) --> 'org:databind:2.9.4' because of the following reason: belongs to platform org:platform:2.9.4"""
+   Dependency path: root project 'test' (conf) --> 'org:databind:{strictly 2.7.9}'
+   Constraint path: root project 'test' (conf) --> project ':other' (conf) --> org:core:2.9.4 ($coreVariant) --> org:platform:2.9.4 (default) --> 'org:databind:2.9.4' because of the following reason: belongs to platform org:platform:2.9.4"""
     }
 
     String getCoreVariant() {
@@ -247,7 +247,7 @@ include 'other'
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         expect:
         allowAllRepositoryInteractions()
@@ -280,7 +280,7 @@ include 'other'
         """
 
         and:
-        "a rule which infers module set from group and version"()
+        alignAllModulesToGroupPlatform()
 
         expect:
         allowAllRepositoryInteractions()

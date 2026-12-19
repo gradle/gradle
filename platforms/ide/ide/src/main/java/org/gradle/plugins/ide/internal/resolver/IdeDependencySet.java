@@ -29,24 +29,36 @@ import org.gradle.api.artifacts.component.ComponentIdentifier;
 import org.gradle.api.artifacts.component.ComponentSelector;
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier;
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier;
-import org.gradle.api.artifacts.dsl.DependencyHandler;
 import org.gradle.api.artifacts.result.ArtifactResolutionResult;
 import org.gradle.api.artifacts.result.ArtifactResult;
 import org.gradle.api.artifacts.result.ComponentArtifactsResult;
 import org.gradle.api.artifacts.result.ResolvedArtifactResult;
 import org.gradle.api.artifacts.result.UnresolvedDependencyResult;
+import org.gradle.api.attributes.LibraryElements;
+import org.gradle.api.capabilities.Capability;
 import org.gradle.api.component.Artifact;
+import org.gradle.api.internal.artifacts.DependencyManagementParameters;
+import org.gradle.api.internal.artifacts.DependencyManagementServices;
+import org.gradle.api.internal.artifacts.query.ArtifactResolutionQueryFactory;
+import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
+import org.gradle.internal.Describables;
 import org.gradle.internal.jvm.JavaModuleDetector;
+import org.gradle.internal.service.scopes.Scope;
+import org.gradle.internal.service.scopes.ServiceScope;
 import org.gradle.jvm.JvmLibrary;
 import org.gradle.language.base.artifact.SourcesArtifact;
 import org.gradle.language.java.artifact.JavadocArtifact;
+import org.jspecify.annotations.NullMarked;
 
+import javax.inject.Inject;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -61,34 +73,48 @@ import static org.gradle.api.internal.artifacts.dsl.dependencies.DependencyFacto
  * Adapts Gradle's dependency resolution engine to the special needs of the IDE plugins.
  * Allows adding and subtracting {@link Configuration}s, working in offline mode and downloading sources/javadoc.
  */
+@NullMarked
+@ServiceScope(Scope.Project.class)
 public class IdeDependencySet {
-    private final DependencyHandler dependencyHandler;
+
     private final JavaModuleDetector javaModuleDetector;
-    private final Collection<Configuration> plusConfigurations;
-    private final Collection<Configuration> minusConfigurations;
-    private final boolean inferModulePath;
+    private final ArtifactResolutionQueryFactory resolutionQueryFactory;
     private final GradleApiSourcesResolver gradleApiSourcesResolver;
-    private final Collection<Configuration> testConfigurations;
+    private final LibraryElements jarElements;
 
-    public IdeDependencySet(DependencyHandler dependencyHandler, JavaModuleDetector javaModuleDetector, Collection<Configuration> plusConfigurations, Collection<Configuration> minusConfigurations, boolean inferModulePath, GradleApiSourcesResolver gradleApiSourcesResolver) {
-        this(dependencyHandler, javaModuleDetector, plusConfigurations, minusConfigurations, inferModulePath, gradleApiSourcesResolver, Collections.emptySet());
-    }
-
-    public IdeDependencySet(DependencyHandler dependencyHandler, JavaModuleDetector javaModuleDetector, Collection<Configuration> plusConfigurations, Collection<Configuration> minusConfigurations, boolean inferModulePath, GradleApiSourcesResolver gradleApiSourcesResolver, Collection<Configuration> testConfigurations) {
-        this.dependencyHandler = dependencyHandler;
+    @Inject
+    public IdeDependencySet(
+        JavaModuleDetector javaModuleDetector,
+        ArtifactResolutionQueryFactory resolutionQueryFactory,
+        DependencyManagementServices dependencyManagementServices,
+        ObjectFactory objectFactory
+    ) {
         this.javaModuleDetector = javaModuleDetector;
-        this.plusConfigurations = plusConfigurations;
-        this.minusConfigurations = minusConfigurations;
-        this.inferModulePath = inferModulePath;
-        this.gradleApiSourcesResolver = gradleApiSourcesResolver;
-        this.testConfigurations = testConfigurations;
+        this.resolutionQueryFactory = resolutionQueryFactory;
+        this.jarElements = objectFactory.named(LibraryElements.class, LibraryElements.JAR);
+        this.gradleApiSourcesResolver = new GradleApiSourcesResolver(
+            dependencyManagementServices.newDetachedResolver(DependencyManagementParameters.forDetachedJvmEnvironment(Describables.of("Gradle API Sources")))
+        );
     }
 
-    public void visit(IdeDependencyVisitor visitor) {
+    /**
+     * Visits the resolved artifacts of the given plus configurations, without artifacts
+     * present in the given minus configurations. Artifacts resolved only from test
+     * configurations are marked as test-only. Class directories of a project variant
+     * stand for the jar of that variant: they are subtracted with the jar and are
+     * visited only when the jar is not.
+     */
+    public void visit(
+        Collection<Configuration> plusConfigurations,
+        Collection<Configuration> minusConfigurations,
+        Collection<Configuration> testConfigurations,
+        boolean inferModulePath,
+        IdeDependencyVisitor visitor
+    ) {
         if (plusConfigurations.isEmpty()) {
             return;
         }
-        new IdeDependencyResult().visit(visitor);
+        new IdeDependencyResult(plusConfigurations, minusConfigurations, testConfigurations, inferModulePath).visit(visitor);
     }
 
     /*
@@ -100,10 +126,24 @@ public class IdeDependencySet {
      * We should fix this, as other IDE vendors will face the same problem.
      */
     private class IdeDependencyResult {
+
+        private final Collection<Configuration> plusConfigurations;
+        private final Collection<Configuration> minusConfigurations;
+        private final Collection<Configuration> testConfigurations;
+        private final boolean inferModulePath;
+
         private final Map<ComponentArtifactIdentifier, ResolvedArtifactResult> resolvedArtifacts = new LinkedHashMap<>();
         private final SetMultimap<ComponentArtifactIdentifier, Configuration> configurations = MultimapBuilder.hashKeys().linkedHashSetValues().build();
+        private final SetMultimap<ComponentArtifactIdentifier, ComponentArtifactIdentifier> classesOfJars = MultimapBuilder.hashKeys().linkedHashSetValues().build();
         private final Map<ComponentSelector, UnresolvedDependencyResult> unresolvedDependencies = new LinkedHashMap<>();
         private final Table<ModuleComponentIdentifier, Class<? extends Artifact>, Set<ResolvedArtifactResult>> auxiliaryArtifacts = HashBasedTable.create();
+
+        private IdeDependencyResult(Collection<Configuration> plusConfigurations, Collection<Configuration> minusConfigurations, Collection<Configuration> testConfigurations, boolean inferModulePath) {
+            this.plusConfigurations = plusConfigurations;
+            this.minusConfigurations = minusConfigurations;
+            this.testConfigurations = testConfigurations;
+            this.inferModulePath = inferModulePath;
+        }
 
         public void visit(IdeDependencyVisitor visitor) {
             resolvePlusConfigurations(visitor);
@@ -120,6 +160,7 @@ public class IdeDependencySet {
                     resolvedArtifacts.put(resolvedArtifact.getId(), resolvedArtifact);
                     configurations.put(resolvedArtifact.getId(), configuration);
                 }
+                collectClassesOfJars(configuration, artifacts);
                 if (artifacts.getFailures().isEmpty()) {
                     continue;
                 }
@@ -133,8 +174,10 @@ public class IdeDependencySet {
             for (Configuration configuration : minusConfigurations) {
                 ArtifactCollection artifacts = getResolvedArtifacts(configuration, visitor);
                 for (ResolvedArtifactResult resolvedArtifact : artifacts) {
-                    resolvedArtifacts.remove(resolvedArtifact.getId());
-                    configurations.removeAll(resolvedArtifact.getId());
+                    remove(resolvedArtifact.getId());
+                    for (ComponentArtifactIdentifier classes : classesOfJars.get(resolvedArtifact.getId())) {
+                        remove(classes);
+                    }
                 }
                 if (artifacts.getFailures().isEmpty()) {
                     continue;
@@ -143,6 +186,44 @@ public class IdeDependencySet {
                     unresolvedDependencies.remove(unresolvedDependency.getAttempted());
                 }
             }
+        }
+
+        private void remove(ComponentArtifactIdentifier id) {
+            resolvedArtifacts.remove(id);
+            configurations.removeAll(id);
+        }
+
+        private void collectClassesOfJars(Configuration configuration, ArtifactCollection artifacts) {
+            SetMultimap<List<Object>, ComponentArtifactIdentifier> classDirectoriesByVariant = getClassDirectoriesByVariant(artifacts);
+            if (classDirectoriesByVariant.isEmpty()) {
+                return;
+            }
+            ArtifactCollection jars = configuration.getIncoming().artifactView(viewConfiguration -> {
+                viewConfiguration.lenient(true);
+                viewConfiguration.componentFilter(id -> id instanceof ProjectComponentIdentifier);
+                viewConfiguration.attributes(attributes -> attributes.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, jarElements));
+            }).getArtifacts();
+            Set<ComponentArtifactIdentifier> resolved = new HashSet<>();
+            for (ResolvedArtifactResult artifact : artifacts) {
+                resolved.add(artifact.getId());
+            }
+            for (ResolvedArtifactResult jar : jars) {
+                // A jar that the configuration resolves on its own, such as a test jar published
+                // without a class directories variant, does not stand for any class directories.
+                if (isJar(jar) && !resolved.contains(jar.getId())) {
+                    classesOfJars.putAll(jar.getId(), classDirectoriesByVariant.get(variantOf(jar)));
+                }
+            }
+        }
+
+        private static SetMultimap<List<Object>, ComponentArtifactIdentifier> getClassDirectoriesByVariant(ArtifactCollection artifacts) {
+            SetMultimap<List<Object>, ComponentArtifactIdentifier> classDirectoriesByVariant = MultimapBuilder.hashKeys().linkedHashSetValues().build();
+            for (ResolvedArtifactResult artifact : artifacts) {
+                if (artifact.getId().getComponentIdentifier() instanceof ProjectComponentIdentifier && isClassesDirectory(artifact)) {
+                    classDirectoriesByVariant.put(variantOf(artifact), artifact.getId());
+                }
+            }
+            return classDirectoriesByVariant;
         }
 
         private ArtifactCollection getResolvedArtifacts(Configuration configuration, final IdeDependencyVisitor visitor) {
@@ -181,7 +262,7 @@ public class IdeDependencySet {
                 return;
             }
 
-            ArtifactResolutionResult result = dependencyHandler.createArtifactResolutionQuery()
+            ArtifactResolutionResult result = resolutionQueryFactory.createArtifactResolutionQuery()
                 .forComponents(componentIdentifiers)
                 .withArtifacts(JvmLibrary.class, types)
                 .execute();
@@ -223,10 +304,23 @@ public class IdeDependencySet {
         }
 
         private void visitArtifacts(IdeDependencyVisitor visitor) {
+            Set<ComponentArtifactIdentifier> classesOfVisitedJars = new HashSet<>();
+            for (ComponentArtifactIdentifier jar : classesOfJars.keySet()) {
+                if (resolvedArtifacts.containsKey(jar)) {
+                    classesOfVisitedJars.addAll(classesOfJars.get(jar));
+                }
+            }
             for (ResolvedArtifactResult artifact : resolvedArtifacts.values()) {
+                if (classesOfVisitedJars.contains(artifact.getId())) {
+                    continue;
+                }
                 ComponentIdentifier componentIdentifier = artifact.getId().getComponentIdentifier();
-                boolean testOnly = isTestConfiguration(configurations.get(artifact.getId()));
-                boolean asModule = isModule(testOnly, artifact.getFile());
+                Set<Configuration> artifactConfigurations = new HashSet<>(configurations.get(artifact.getId()));
+                for (ComponentArtifactIdentifier classes : classesOfJars.get(artifact.getId())) {
+                    artifactConfigurations.addAll(configurations.get(classes));
+                }
+                boolean testOnly = isTestConfiguration(artifactConfigurations);
+                boolean asModule = isModule(testOnly, artifact.getFile(), inferModulePath);
                 if (componentIdentifier instanceof ProjectComponentIdentifier) {
                     visitor.visitProjectDependency(artifact, testOnly, asModule);
                 } else {
@@ -246,37 +340,57 @@ public class IdeDependencySet {
             }
         }
 
-        private boolean isModule(boolean testOnly, File artifact) {
-            // Test code is not treated as modules, as Eclipse does not support compiling two modules in one project anyway.
-            // See also: https://bugs.eclipse.org/bugs/show_bug.cgi?id=520667
-            //
-            // We assume that a test-only dependency is not a module, which corresponds to how Eclipse does test running for modules:
-            // It patches the main module with the tests and expects test dependencies to be part of the unnamed module (classpath).
-            return javaModuleDetector.isModule(inferModulePath && !testOnly, artifact);
-        }
-
-        private boolean isLocalGroovyDependency(ResolvedArtifactResult artifact) {
-            String artifactFileName = artifact.getFile().getName();
-            String componentIdentifier = artifact.getId().getComponentIdentifier().getDisplayName();
-            return (componentIdentifier.equals(GRADLE_API.displayName)
-                    || componentIdentifier.equals(GRADLE_TEST_KIT.displayName)
-                    || componentIdentifier.equals(LOCAL_GROOVY.displayName))
-                && artifactFileName.startsWith("groovy-");
-        }
-
-        private boolean shouldDownloadSources(IdeDependencyVisitor visitor) {
-            return !visitor.isOffline() && visitor.downloadSources();
-        }
-
         private boolean isTestConfiguration(Set<Configuration> configurations) {
             return testConfigurations.containsAll(configurations);
         }
 
         private void visitUnresolvedDependencies(IdeDependencyVisitor visitor) {
             for (UnresolvedDependencyResult unresolvedDependency : unresolvedDependencies.values()) {
-                visitor.visitUnresolvedDependency(unresolvedDependency);
+                visitor.visitUnresolvedDependency(unresolvedDependency.getAttempted(), unresolvedDependency.getFailure());
             }
         }
+
+    }
+
+    private boolean isModule(boolean testOnly, File artifact, boolean inferModulePath) {
+        // Test code is not treated as modules, as Eclipse does not support compiling two modules in one project anyway.
+        // See also: https://bugs.eclipse.org/bugs/show_bug.cgi?id=520667
+        //
+        // We assume that a test-only dependency is not a module, which corresponds to how Eclipse does test running for modules:
+        // It patches the main module with the tests and expects test dependencies to be part of the unnamed module (classpath).
+        return javaModuleDetector.isModule(inferModulePath && !testOnly, artifact);
+    }
+
+    private static List<Object> variantOf(ResolvedArtifactResult artifact) {
+        Set<String> capabilities = new HashSet<>();
+        for (Capability capability : artifact.getVariant().getCapabilities()) {
+            capabilities.add(capability.getGroup() + ":" + capability.getName());
+        }
+        return Arrays.asList(artifact.getId().getComponentIdentifier(), capabilities);
+    }
+
+    public static boolean isJar(ResolvedArtifactResult artifact) {
+        LibraryElements libraryElements = artifact.getVariant().getAttributes().getAttribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE);
+        return libraryElements != null && libraryElements.getName().equals(LibraryElements.JAR);
+    }
+
+    public static boolean isClassesDirectory(ResolvedArtifactResult artifact) {
+        LibraryElements libraryElements = artifact.getVariant().getAttributes().getAttribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE);
+        return libraryElements != null
+            && (libraryElements.getName().equals(LibraryElements.CLASSES) || libraryElements.getName().equals(LibraryElements.CLASSES_AND_RESOURCES));
+    }
+
+    private static boolean isLocalGroovyDependency(ResolvedArtifactResult artifact) {
+        String artifactFileName = artifact.getFile().getName();
+        String componentIdentifier = artifact.getId().getComponentIdentifier().getDisplayName();
+        return (componentIdentifier.equals(GRADLE_API.displayName)
+            || componentIdentifier.equals(GRADLE_TEST_KIT.displayName)
+            || componentIdentifier.equals(LOCAL_GROOVY.displayName))
+            && artifactFileName.startsWith("groovy-");
+    }
+
+    private static boolean shouldDownloadSources(IdeDependencyVisitor visitor) {
+        return !visitor.isOffline() && visitor.downloadSources();
     }
 
     private static final Spec<ComponentIdentifier> NOT_A_MODULE = new Spec<ComponentIdentifier>() {

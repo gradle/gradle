@@ -51,7 +51,7 @@ public class DefaultFailure implements Serializable, InternalFailure {
         this(message, description, description, causes, problems);
     }
 
-    private DefaultFailure(String message, @Nullable String fullDescription, String ownDescription, List<? extends InternalFailure> causes, List<InternalBasicProblemDetailsVersion3> problems) {
+    DefaultFailure(String message, @Nullable String fullDescription, String ownDescription, List<? extends InternalFailure> causes, List<InternalBasicProblemDetailsVersion3> problems) {
         this.message = message;
         this.fullDescription = fullDescription;
         this.ownDescription = ownDescription;
@@ -102,13 +102,30 @@ public class DefaultFailure implements Serializable, InternalFailure {
         return ownDescription;
     }
 
+    @Nullable
+    String getFullDescription() {
+        return fullDescription;
+    }
+
     public static InternalFailure fromThrowable(Throwable throwable) {
         return fromThrowable(throwable, p -> null);
     }
 
     public static InternalFailure fromThrowable(Throwable t, Function<ProblemInternal, InternalBasicProblemDetailsVersion3> mapper) {
+        return fromThrowable(t, mapper, FailureCache.NONE);
+    }
+
+    public static InternalFailure fromThrowable(
+        Throwable t,
+        Function<ProblemInternal, InternalBasicProblemDetailsVersion3> mapper,
+        FailureCache cache
+    ) {
+        InternalFailure cached = cache.get(t);
+        if (cached != null) {
+            return cached;
+        }
         Failure failure = DefaultFailureFactory.withDefaultClassifier().create(t);
-        return fromFailure(failure, mapper);
+        return fromFailure(failure, mapper, cache);
     }
 
     public static InternalFailure fromFailure(Failure buildFailure, Function<ProblemInternal, InternalBasicProblemDetailsVersion3> mapper) {

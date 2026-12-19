@@ -20,7 +20,6 @@ import org.gradle.api.ProjectEvaluationListener;
 import org.gradle.api.internal.initialization.ClassLoaderScope;
 import org.gradle.api.internal.plugins.PluginAwareInternal;
 import org.gradle.api.internal.project.ProjectInternal;
-import org.gradle.api.internal.project.ProjectRegistry;
 import org.gradle.api.internal.project.ProjectState;
 import org.gradle.api.invocation.Gradle;
 import org.gradle.execution.taskgraph.TaskExecutionGraphInternal;
@@ -44,7 +43,8 @@ import java.util.function.Supplier;
  * consumption.
  */
 @UsedByScanPlugin
-@ServiceScope(Scope.Build.class)
+// Public `Gradle` service shadowed at the project scope by the IP reporting wrapper
+@ServiceScope({Scope.Build.class, Scope.Project.class})
 public interface GradleInternal extends Gradle, PluginAwareInternal {
 
     @Override
@@ -107,6 +107,16 @@ public interface GradleInternal extends Gradle, PluginAwareInternal {
      */
     BuildListener getBuildListenerBroadcaster();
 
+    /**
+     * Fires {@link BuildListener#settingsEvaluated(org.gradle.api.initialization.Settings)} for this build.
+     *
+     * <p>Callbacks registered via {@link Gradle#settingsEvaluated(org.gradle.api.Action)} or
+     * {@link Gradle#settingsEvaluated(groovy.lang.Closure)} while the notification is in progress are also fired
+     * before this method returns, so a {@code settingsEvaluated} callback can register further
+     * {@code settingsEvaluated} callbacks, similar to nested {@link org.gradle.api.Project#afterEvaluate(org.gradle.api.Action)}.</p>
+     */
+    void notifySettingsEvaluated(SettingsInternal settings);
+
     @UsedByScanPlugin
     ServiceRegistry getServices();
 
@@ -122,8 +132,6 @@ public interface GradleInternal extends Gradle, PluginAwareInternal {
      * Prefer {@link BuildState#getIdentityPath()}.
      */
     Path getIdentityPath();
-
-    String contextualize(String description);
 
     PublicBuildPath getPublicBuildPath();
 
@@ -150,8 +158,6 @@ public interface GradleInternal extends Gradle, PluginAwareInternal {
 
     @Override
     StartParameterInternal getStartParameter();
-
-    ProjectRegistry getProjectRegistry();
 
     // A separate property, as the public getter does not use a wildcard type and cannot be overridden
     List<? extends IncludedBuildInternal> includedBuilds();

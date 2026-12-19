@@ -359,6 +359,21 @@ text2
 text3</para></section>'''
     }
 
+    def "heading with an id is the target of a link to that id"() {
+        _ * classMetaData.rawCommentText >> '''
+<h2 id="anchor">section1</h2>
+See <a href="#anchor">here</a>
+'''
+        _ * classMetaData.className >> 'org.gradle.Class'
+
+        when:
+        def result = parser.parse(classMetaData, listener)
+
+        then:
+        format(result.docbook) == '''<section id="org.gradle.Class.anchor"><title>section1</title><para>
+See <link linkend="org.gradle.Class.anchor">here</link></para></section>'''
+    }
+
     def convertsTable() {
         _ * classMetaData.rawCommentText >> '''
 <table>
@@ -372,6 +387,22 @@ text3</para></section>'''
 
         then:
         format(result.docbook) == '''<table><thead><tr><td>column1</td><td>column2</td></tr></thead><tr><td>cell1</td><td>cell2</td></tr></table>'''
+    }
+
+    def convertsTableWithCaption() {
+        _ * classMetaData.rawCommentText >> '''
+<table>
+    <caption>a caption</caption>
+    <tr><th>column1</th><th>column2</th></tr>
+    <tr><td>cell1</td><td>cell2</td></tr>
+</table>
+'''
+
+        when:
+        def result = parser.parse(classMetaData, listener)
+
+        then:
+        format(result.docbook) == '''<table><caption>a caption</caption><thead><tr><td>column1</td><td>column2</td></tr></thead><tr><td>cell1</td><td>cell2</td></tr></table>'''
     }
 
     def convertsPropertyGetterMethodCommentToPropertyComment() {

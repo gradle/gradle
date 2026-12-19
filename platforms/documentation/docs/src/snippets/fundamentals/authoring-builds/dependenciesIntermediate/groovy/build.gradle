@@ -10,9 +10,9 @@ repositories {
 // tag::string-notation[]
 dependencies {
     // GOOD: single-string notation
-    implementation 'com.google.guava:guava:32.1.2-jre'
+    implementation 'com.google.guava:guava:33.8.0-jre'
     // BAD: map notation (deprecated, triggers --warning-mode=fail)
-    implementation group: 'com.google.guava', name: 'guava', version: '32.1.2-jre'
+    implementation group: 'com.google.guava', name: 'guava', version: '33.8.0-jre'
 }
 // end::string-notation[]
 */

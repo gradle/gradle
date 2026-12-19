@@ -17,6 +17,8 @@
 package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.dsl.GradleDsl
+import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.fixtures.DirectoryBuildCacheFixture
 import org.gradle.integtests.fixtures.KotlinDslTestUtil
 import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
@@ -29,20 +31,15 @@ import spock.lang.Issue
 @LeaksFileHandles
 class NestedInputKotlinImplementationTrackingIntegrationTest extends AbstractIntegrationSpec implements DirectoryBuildCacheFixture {
 
-    @Override
-    TestFile getBuildFile() {
-        return super.getBuildKotlinFile()
-    }
-
     def "implementations in nested Action property in Kotlin build script is tracked"() {
         setupTaskWithNestedAction('org.gradle.api.Action<File>', '.execute')
-        buildFile << """
+        buildKotlinFile << """
             tasks.create<TaskWithNestedAction>("myTask") {
                 action = Action { writeText("original") }
             }
         """
 
-        buildFile.makeOlder()
+        buildKotlinFile.makeOlder()
 
         when:
         run 'myTask'
@@ -55,7 +52,7 @@ class NestedInputKotlinImplementationTrackingIntegrationTest extends AbstractInt
         skipped(':myTask')
 
         when:
-        buildFile.text = """
+        buildKotlinFile.text = """
             tasks.create<TaskWithNestedAction>("myTask") {
                 action = Action { writeText("changed") }
             }
@@ -69,13 +66,13 @@ class NestedInputKotlinImplementationTrackingIntegrationTest extends AbstractInt
 
     def "implementations in nested lambda property in Kotlin build script is tracked"() {
         setupTaskWithNestedAction('(File) -> Unit', '')
-        buildFile << """
+        buildKotlinFile << """
             tasks.create<TaskWithNestedAction>("myTask") {
                 action = { it.writeText("original") }
             }
         """
 
-        buildFile.makeOlder()
+        buildKotlinFile.makeOlder()
 
         when:
         run 'myTask'
@@ -88,7 +85,7 @@ class NestedInputKotlinImplementationTrackingIntegrationTest extends AbstractInt
         skipped(':myTask')
 
         when:
-        buildFile.text = """
+        buildKotlinFile.text = """
             tasks.create<TaskWithNestedAction>("myTask") {
                 action = { it.writeText("changed") }
             }
@@ -104,7 +101,7 @@ class NestedInputKotlinImplementationTrackingIntegrationTest extends AbstractInt
     def "task action defined in latest Kotlin can be tracked when using language version #kotlinLanguageVersion"() {
         file("buildSrc/build.gradle.kts") << """
             plugins {
-                kotlin("jvm") version("${new KotlinGradlePluginVersions().latestStableOrRC}")
+                kotlin("jvm") version("${new KotlinGradlePluginVersions().latest}")
                 `java-gradle-plugin`
             }
 
@@ -112,7 +109,7 @@ class NestedInputKotlinImplementationTrackingIntegrationTest extends AbstractInt
             import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
             repositories {
-                mavenCentral()
+                ${RepoScriptBlockUtil.mavenCentralRepositoryDefinition(GradleDsl.KOTLIN)}
             }
 
             gradlePlugin {
@@ -148,15 +145,15 @@ class NestedInputKotlinImplementationTrackingIntegrationTest extends AbstractInt
             }
         """
 
-        buildFile << """
+        buildKotlinFile << """
             plugins {
                 `my-plugin`
             }
         """
 
         when:
-        if (['2.0', '2.1'].contains(kotlinLanguageVersion)) {
-            executer.expectExternalDeprecatedMessage("    Language version $kotlinLanguageVersion is deprecated and its support will be removed in a future version of Kotlin. Update the version to 2.2.")
+        if (kotlinLanguageVersion == '2.2') {
+            executer.expectExternalDeprecatedMessage("    Language version $kotlinLanguageVersion is deprecated and its support will be removed in a future version of Kotlin. Update the version to 2.3.")
         }
         run "myTask"
 
@@ -164,7 +161,7 @@ class NestedInputKotlinImplementationTrackingIntegrationTest extends AbstractInt
         executedAndNotSkipped(":myTask")
 
         where:
-        kotlinLanguageVersion << new KotlinGradlePluginVersions().languageVersionsSupportedByLatestStableOrRc()
+        kotlinLanguageVersion << new KotlinGradlePluginVersions().languageVersionsSupportedByLatest()
     }
 
     @Issue("https://github.com/gradle/gradle/issues/11703")

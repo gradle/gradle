@@ -26,6 +26,7 @@ import org.gradle.api.internal.TaskInternal
 import org.gradle.api.internal.provider.ConfigurationTimeBarrier
 import org.gradle.api.internal.tasks.execution.TaskExecutionAccessListener
 import org.gradle.execution.ExecutionAccessListener
+import org.gradle.internal.buildtree.BuildModelParameters
 import org.gradle.internal.cc.impl.InputTrackingState
 import org.gradle.internal.cc.impl.Workarounds.canAccessTaskExtensions
 import org.gradle.internal.cc.impl.isSupportedListener
@@ -37,6 +38,7 @@ import org.gradle.internal.configuration.problems.ProblemFactory
 import org.gradle.internal.configuration.problems.ProblemsListener
 import org.gradle.internal.configuration.problems.PropertyTrace
 import org.gradle.internal.configuration.problems.StructuredMessage
+import org.gradle.internal.deprecation.DeprecationLogger
 import org.gradle.internal.execution.WorkExecutionTracker
 import org.gradle.internal.service.scopes.ListenerService
 import org.gradle.internal.service.scopes.Scope
@@ -53,53 +55,62 @@ class DefaultConfigurationCacheProblemsListener internal constructor(
     private val problemFactory: ProblemFactory,
     private val configurationTimeBarrier: ConfigurationTimeBarrier,
     private val workExecutionTracker: WorkExecutionTracker,
-    private val inputTrackingState: InputTrackingState
+    private val inputTrackingState: InputTrackingState,
+    private val buildModelParameters: BuildModelParameters
 ) : ConfigurationCacheProblemsListener {
 
     override fun disallowedAtExecutionInjectedServiceAccessed(injectedServiceType: Class<*>, getterName: String, consumer: String) {
-        val problem = problemFactory.problem(consumer) {
+        val problem = problemFactory.problem("Non-serializable service accessed at execution time", consumer) {
             text("accessing non-serializable type ")
             reference(injectedServiceType)
             text(" caused by invocation ")
             reference(getterName)
         }
-            .exception("Accessing non-serializable type '$injectedServiceType' during execution time is unsupported.")
             .documentationSection(DocumentationSection.RequirementsDisallowedTypes)
             .build()
         problems.onExecutionTimeProblem(problem)
     }
 
     override fun onProjectAccess(invocationDescription: String, task: TaskInternal, runningTask: TaskInternal?) {
-        onTaskExecutionAccessProblem(invocationDescription, task, runningTask)
+        onTaskExecutionAccessProblem("Project", invocationDescription, task, runningTask)
     }
 
     override fun onTaskExtensionAccess(invocationDescription: String, task: TaskInternal, runningTask: TaskInternal?) {
         if (canAccessTaskExtensions(task.javaClass.name, invocationDescription)) {
             return
         }
-        onTaskExecutionAccessProblem(invocationDescription, task, runningTask)
+        onTaskExecutionAccessProblem("Task extensions", invocationDescription, task, runningTask)
     }
 
     override fun onTaskDependenciesAccess(invocationDescription: String, task: TaskInternal, runningTask: TaskInternal?) {
-        onTaskExecutionAccessProblem(invocationDescription, task, runningTask)
+        onTaskExecutionAccessProblem("Task dependencies", invocationDescription, task, runningTask)
     }
 
     override fun onExternalProcessStarted(command: String, consumer: String?) {
         if (!atConfigurationTime() || isExecutingWork() || isInputTrackingDisabled()) {
             return
         }
-        val problem = problemFactory.problem(consumer) {
+        val problem = problemFactory.problem("External process started at configuration time", consumer) {
             text("external process started ")
             reference(command)
         }
-            .exception("Starting an external process '$command' during configuration time is unsupported.")
             .documentationSection(RequirementsExternalProcess)
             .build()
         problems.onProblem(problem)
+
+        // The configuration cache (implied by Isolated Projects) already reports the problem above as an
+        // error. When it is off the process runs silently, so deprecate it here to warn ahead of time.
+        if (!buildModelParameters.isConfigurationCache) {
+            DeprecationLogger.deprecateAction("Starting an external process at configuration time")
+                .withAdvice("Use ProviderFactory.exec/javaexec or a ValueSource to obtain the process output, or move the process execution into a task.")
+                .willBecomeAnErrorInGradle11()
+                .withUpgradeGuideSection(9, "config_time_external_processes")
+                .nagUser()
+        }
     }
 
     private
-    fun onTaskExecutionAccessProblem(invocationDescription: String, task: TaskInternal, runningTask: TaskInternal?) {
+    fun onTaskExecutionAccessProblem(accessed: String, invocationDescription: String, task: TaskInternal, runningTask: TaskInternal?) {
         // It is possible that another task is being executed now and causes `task` to be configured.
         // In this case, we shouldn't attribute the error to the `task` alone, as it can be misleading,
         // and that usage can be benign. This is especially important when the currently running task is
@@ -108,7 +119,7 @@ class DefaultConfigurationCacheProblemsListener internal constructor(
         val contextTask = runningTask ?: task
         val isExecutingOtherTask = contextTask != task
         problemsListenerFor(contextTask).onExecutionTimeProblem(
-            problemFactory.problem {
+            problemFactory.problem("$accessed accessed at execution time") {
                 if (isExecutingOtherTask) {
                     text("execution of task ")
                     reference(contextTask.path)
@@ -121,13 +132,14 @@ class DefaultConfigurationCacheProblemsListener internal constructor(
                     text(" at execution time is unsupported with the configuration cache.")
                 }
             }
-                .exception(
+                .exceptionMessage {
+                    // The exception message is not used for grouping, so it can name the accessing task:
                     if (isExecutingOtherTask) {
                         "Execution of $runningTask caused invocation of '$invocationDescription' by $task at execution time which is unsupported with the configuration cache."
                     } else {
                         "Invocation of '$invocationDescription' by $task at execution time is unsupported with the configuration cache."
                     }
-                )
+                }
                 .documentationSection(RequirementsUseProjectDuringExecution)
                 .mapLocation { locationForTask(it, contextTask) }
                 .build()
@@ -173,6 +185,7 @@ class DefaultConfigurationCacheProblemsListener internal constructor(
         invocationDescription: String,
         exception: InvalidUserCodeException
     ) = problemFactory.problem(
+        "Unsupported build listener registration",
         StructuredMessage.build {
             text("registration of listener on ")
             reference(invocationDescription)

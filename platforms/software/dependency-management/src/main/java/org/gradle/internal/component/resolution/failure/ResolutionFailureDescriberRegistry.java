@@ -19,12 +19,13 @@ package org.gradle.internal.component.resolution.failure;
 import org.gradle.internal.component.resolution.failure.describer.AmbiguousArtifactTransformsFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.AmbiguousArtifactsFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.AmbiguousVariantsFailureDescriber;
+import org.gradle.internal.component.resolution.failure.describer.ChangingVersionsDisallowedFailureDescriber;
+import org.gradle.internal.component.resolution.failure.describer.DynamicVersionsDisallowedFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.ModuleRejectedFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.ModuleRejectedIncompatibleConstraintsFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.NoCompatibleArtifactFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.NoCompatibleVariantsFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.ConfigurationNotCompatibleFailureDescriber;
-import org.gradle.internal.component.resolution.failure.describer.IncompatibleMultipleNodesValidationFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.MissingAttributeAmbiguousVariantsFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.NoVariantsWithMatchingCapabilitiesFailureDescriber;
 import org.gradle.internal.component.resolution.failure.describer.ConfigurationDoesNotExistFailureDescriber;
@@ -32,10 +33,11 @@ import org.gradle.internal.component.resolution.failure.describer.ResolutionFail
 import org.gradle.internal.component.resolution.failure.describer.UnknownArtifactSelectionFailureDescriber;
 import org.gradle.internal.component.resolution.failure.type.AmbiguousArtifactTransformsFailure;
 import org.gradle.internal.component.resolution.failure.type.AmbiguousArtifactsFailure;
+import org.gradle.internal.component.resolution.failure.type.ChangingVersionsDisallowedFailure;
+import org.gradle.internal.component.resolution.failure.type.DynamicVersionsDisallowedFailure;
 import org.gradle.internal.component.resolution.failure.type.ModuleRejectedFailure;
 import org.gradle.internal.component.resolution.failure.type.NoCompatibleArtifactFailure;
 import org.gradle.internal.component.resolution.failure.type.NoCompatibleVariantsFailure;
-import org.gradle.internal.component.resolution.failure.type.IncompatibleMultipleNodesValidationFailure;
 import org.gradle.internal.component.resolution.failure.type.ConfigurationNotCompatibleFailure;
 import org.gradle.internal.component.resolution.failure.type.NoVariantsWithMatchingCapabilitiesFailure;
 import org.gradle.internal.component.resolution.failure.type.ConfigurationDoesNotExistFailure;
@@ -97,11 +99,12 @@ public final class ResolutionFailureDescriberRegistry {
 
         // Graph Validation failures
         registry.registerDescriber(NoVariantsWithMatchingCapabilitiesFailure.class, NoVariantsWithMatchingCapabilitiesFailureDescriber.class);
+        registry.registerDescriber(DynamicVersionsDisallowedFailure.class, DynamicVersionsDisallowedFailureDescriber.class);
+        registry.registerDescriber(ChangingVersionsDisallowedFailure.class, ChangingVersionsDisallowedFailureDescriber.class);
 
         // Artifact Selection failures
         registry.registerDescriber(AmbiguousArtifactsFailure.class, AmbiguousArtifactsFailureDescriber.class);
         registry.registerDescriber(NoCompatibleArtifactFailure.class, NoCompatibleArtifactFailureDescriber.class);
-        registry.registerDescriber(IncompatibleMultipleNodesValidationFailure.class, IncompatibleMultipleNodesValidationFailureDescriber.class);
         registry.registerDescriber(AmbiguousArtifactTransformsFailure.class, AmbiguousArtifactTransformsFailureDescriber.class);
         registry.registerDescriber(UnknownArtifactSelectionFailure.class, UnknownArtifactSelectionFailureDescriber.class);
 

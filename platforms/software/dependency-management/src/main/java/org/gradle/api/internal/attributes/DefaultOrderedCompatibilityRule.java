@@ -17,6 +17,7 @@ package org.gradle.api.internal.attributes;
 
 import org.gradle.api.Action;
 import org.gradle.api.attributes.CompatibilityCheckDetails;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Comparator;
 
@@ -45,7 +46,7 @@ public class DefaultOrderedCompatibilityRule<T> implements Action<CompatibilityC
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

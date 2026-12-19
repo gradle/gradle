@@ -5,17 +5,16 @@ import gradlebuild.basics.util.getSingleFileProvider
 import gradlebuild.integrationtests.androidhomewarmup.SdkVersion
 import gradlebuild.integrationtests.configureTestSourceSetInIde
 import gradlebuild.integrationtests.model.GradleDistribution
+import gradlebuild.integrationtests.tasks.LocalRepositoryEnvironmentProvider
 import java.io.FileFilter
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter
-import org.gradle.docs.internal.tasks.CheckLinks
-import org.gradle.docs.samples.internal.tasks.InstallSample
 import org.gradle.internal.os.OperatingSystem
 
 plugins {
     id("java-library") // Needed for the dependency-analysis plugin. However, we should not need this. This is not a real library.
     id("gradlebuild.internal.java")
     id("gradlebuild.documentation")
-    id("org.gradle.samples")
+    id("gradlebuild.docs-snippets-testing")
     id("gradlebuild.android-home-warmup")
 }
 
@@ -37,9 +36,9 @@ androidHomeWarmup {
 configurations {
     consumable("gradleFullDocsElements") {
         attributes {
-            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.DOCUMENTATION))
-            attribute(DocsType.DOCS_TYPE_ATTRIBUTE, objects.named("gradle-documentation"))
+            attribute(Usage.USAGE_ATTRIBUTE, named(Usage.JAVA_RUNTIME))
+            attribute(Category.CATEGORY_ATTRIBUTE, named(Category.DOCUMENTATION))
+            attribute(DocsType.DOCS_TYPE_ATTRIBUTE, named("gradle-documentation"))
         }
     }
 }
@@ -48,12 +47,6 @@ configurations {
     named("docsTestRuntimeClasspath") {
         extendsFrom(configurations.getByName("integTestDistributionRuntimeOnly"))
     }
-}
-
-configurations.docsTestImplementation {
-    // The 'org.gradle.samples' plugin from the old gradle/guides build pulls in slf4j-simple, which we don't want.
-    // See: https://github.com/gradle/guides/blob/ba018cec535d90f75876bfcca29381d213a956cc/subprojects/gradle-guides-plugin/src/main/java/org/gradle/docs/samples/internal/SamplesDocumentationPlugin.java#L335
-    exclude("org.slf4j", "slf4j-simple")
 }
 
 dependencyAnalysis {
@@ -67,6 +60,7 @@ dependencies {
     runtimeOnly(project(":distributions-full"))
 
     userGuideTask(buildLibs.xalan)
+    userGuideTask(buildLibs.xalanSerializer)
     userGuideTask(buildLibs.xerces)
     userGuideTask(buildLibs.xslthl)
 
@@ -75,9 +69,6 @@ dependencies {
     testImplementation(project(":base-services"))
     testImplementation(project(":core"))
     testImplementation(libs.jsoup)
-    testImplementation(testLibs.selenium)
-    testImplementation(libs.commonsHttpclient)
-    testImplementation(testLibs.httpmime)
 
     docsTestImplementation(platform(project(":distributions-dependencies")))
     docsTestImplementation(project(":internal-integ-testing"))
@@ -87,9 +78,12 @@ dependencies {
     docsTestRuntimeOnly(testLibs.junitPlatform)
 
     integTestDistributionRuntimeOnly(project(":distributions-full"))
+    integTestLocalRepository(project(":kotlin-dsl-plugins"))
 
     constraints {
-        testImplementation(testLibs.jettyWebsocket)
+        docsTestImplementation(libs.commonsLang) {
+            because("Bump version brought in transitively by Exemplar, to resolve CVE-2025-48924")
+        }
     }
 }
 
@@ -108,45 +102,15 @@ gradleDocumentation {
         groovyApi = libs.versions.groovy.map { v -> project.uri("https://docs.groovy-lang.org/docs/groovy-$v/html/gapi") }
         groovyPackageListSrc = libs.versions.groovy.map { v -> "org.apache.groovy:groovy-all:$v:groovydoc" }
     }
-}
-
-tasks.named<Sync>("stageDocs") {
-    // Add samples to generated documentation
-    from(samples.distribution.renderedDocumentation) {
-        into("samples")
+    userManual {
+        resources.from(repoRoot().file("gradle/dependency-management/embedded-kotlin-versions.csv"))
     }
 }
 
-samples {
-    // TODO: Do this lazily so we don't need to walk the filesystem during configuration
-    // iterate through each snippets and record their names and locations
-    val directoriesOnly = FileFilter { it.isDirectory }
-    val snippetsRoot = file("src/snippets")
-    val variantDirNames = setOf("groovy", "kotlin", "common", "tests", "tests-groovy", "tests-kotlin", "tests-common")
-
-    // Recursively find snippet directories (those containing a groovy/ or kotlin/ variant subdirectory)
-    val snippetDirs = mutableListOf<File>()
-    fun findSnippets(dir: File) {
-        for (child in dir.listFiles(directoriesOnly).orEmpty()) {
-            if (child.name in variantDirNames || child.name == "integration-tests" || child.name == "unused") continue
-            if (File(child, "kotlin").exists() || File(child, "groovy").exists()) {
-                snippetDirs.add(child)
-            } else {
-                findSnippets(child)
-            }
-        }
-    }
-    findSnippets(snippetsRoot)
-
-    snippetDirs.forEach { snippetDir ->
-        val relativePath = snippetsRoot.toPath().relativize(snippetDir.toPath()).toString()
-        val id = org.gradle.docs.internal.StringUtils.toLowerCamelCase("snippet-${relativePath.replace(File.separatorChar, '-')}")
-        publishedSamples.create(id) {
-            description = "Snippet from $snippetDir"
-            category = "Other"
-            readmeFile = file("src/snippets/default-readme.adoc")
-            sampleDirectory = snippetDir
-            promoted = false
+dokka {
+    dokkaSourceSets {
+        named("javaMain") {
+            suppress = true
         }
     }
 }
@@ -156,19 +120,6 @@ samples {
 tasks.named<Wrapper>("generateWrapperForSamples") {
     gradleVersion = project.version.toString()
     validateDistributionUrl = false
-}
-
-// TODO: The rich console to plain text is flaky
-tasks.named("checkAsciidoctorSampleContents") {
-    enabled = false
-}
-
-// exclude (unused and non-existing) wrapper of development Gradle version, as well as README, because the timestamp in the Gradle version break the cache
-tasks.withType<InstallSample>().configureEach {
-    if (name.contains("ForTest")) {
-        excludes.add("gradle/wrapper/**")
-        excludes.add("README")
-    }
 }
 
 tasks.named("quickTest") {
@@ -181,20 +132,31 @@ tasks.named<Test>("docsTest") {
 
     dependsOn("androidHomeWarmup")
 
-    // The org.gradle.samples plugin uses Exemplar to execute integration tests on the samples.
+    // docsTest uses Exemplar to execute the snippets installed by 'installSnippetsForTest'.
     // Exemplar doesn't know about that it's running in the context of the gradle/gradle build
     // so it uses the Gradle distribution from the running build. This is not correct, because
     // we want to verify that the samples work with the Gradle distribution being built.
     val installationEnvProvider = objects.newInstance<GradleInstallationForTestEnvironmentProvider>().apply {
         gradleDistribution.homeDir.fileProvider(configurations.integTestDistributionRuntimeClasspath.getSingleFileProvider())
-        samplesdir = project.layout.buildDirectory.dir("working/samples/testing")
+        samplesdir.fileProvider(tasks.named<Sync>("installSnippetsForTest").map { it.destinationDir })
         repoRoot = project.repoRoot()
     }
     jvmArgumentProviders.add(installationEnvProvider)
+    jvmArgumentProviders.add(LocalRepositoryEnvironmentProvider(project).apply {
+        localRepo.from(configurations.integTestLocalRepositoryPath)
+    })
 
-    // For unknown reason, this is set to 'sourceSet.getRuntimeClasspath()' in the 'org.gradle.samples' plugin
-    testClassesDirs = sourceSets.docsTest.get().output.classesDirs
-    // 'integTest.samplesdir' is set to an absolute path by the 'org.gradle.samples' plugin
+    // IntegrationTestSamplesExecutor gives each docsTest worker its own Gradle user home next to the shared one, so
+    // that the sample daemons of parallel workers never share - and deadlock on - a cache. Delete those homes before
+    // the run: they live in intTestHomeDir, which is not wiped by `clean`, so leftovers of an earlier (possibly
+    // crashed) build would otherwise pile up on long-lived CI checkouts.
+    val intTestHomeDir = repoRoot().dir("intTestHomeDir").asFile
+    doFirst {
+        intTestHomeDir.listFiles(FileFilter { it.isDirectory && it.name.contains("-sample-worker-") })
+            ?.forEach { it.deleteRecursively() }
+    }
+
+    // 'integTest.samplesdir' and the Gradle installation are passed by installationEnvProvider above
     systemProperties.clear()
 
     filter {
@@ -219,11 +181,19 @@ tasks.named<Test>("docsTest") {
         }
 
         if (javaVersion.isCompatibleWith(JavaVersion.VERSION_26)) {
-            // PMD doesn't support Java 26
-            excludeTestsMatching("org.gradle.docs.samples.*.snippet-reference-core-plugins-code-quality*")
             // There is a bug in either AGP or the JDK which causes JdkImageTransform to fail with Java 26
             // https://issuetracker.google.com/issues/486844145
             excludeTestsMatching("org.gradle.docs.samples.*.snippet-reference-dependency-management-declaring-dependencies-declaring-configurations-kmp*")
+        }
+
+        if (javaVersion.isCompatibleWith(JavaVersion.VERSION_27)) {
+            // PMD doesn't support Java 27
+            excludeTestsMatching("org.gradle.docs.samples.*.snippet-reference-core-plugins-code-quality*")
+        }
+
+        if (libs.versions.kotlin.get().matches(Regex(".+-\\d+"))) {
+            // The init script of the sample resolves the embedded Kotlin from repositories that do not have dev builds
+            excludeTestsMatching("org.gradle.docs.samples.*.snippet-reference-plugin-development-init-kotlin_*")
         }
 
         if (OperatingSystem.current().isMacOsX && System.getProperty("os.arch") == "aarch64") {
@@ -267,58 +237,21 @@ tasks.named<Test>("docsTest") {
             }
         }
 
+        // Individual snippets excluded when docsTest runs with the configCache executer.
+        // The categories (unsupported / third-party / not-yet-supported / to-be-fixed) are
+        // documented as comment headers in the file. All entries are treated identically here.
+        // Opt in to run them with -PrunBrokenConfigurationCacheDocsTests=true.
+        val brokenTests = providers.fileContents(
+            layout.projectDirectory.file("src/main/resources/broken-config-cache-snippets.txt")
+        ).asText.map { text ->
+            text.lines()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") }
+        }.get()
+
         filter {
             configCacheExcludedTestGroups.forEach { excludeTestsMatching("*${it}*") }
 
-            // These tests cover features that are not planned to be supported in the first stable release of the configuration cache.
-            val testsForUnsupportedFeatures = listOf(
-                "snippet-reference-other-topics-add-behaviour-to-ant-target_groovy_addBehaviourToAntTarget",
-                "snippet-reference-other-topics-add-behaviour-to-ant-target_kotlin_addBehaviourToAntTarget",
-                "snippet-reference-other-topics-depends-on-ant-target_groovy_dependsOnAntTarget",
-                "snippet-reference-other-topics-depends-on-ant-target_kotlin_dependsOnAntTarget",
-                "snippet-reference-other-topics-depends-on-task_groovy_dependsOnTask",
-                "snippet-reference-other-topics-depends-on-task_kotlin_dependsOnTask",
-                "snippet-reference-other-topics-hello_groovy_antHello",
-                "snippet-reference-other-topics-hello_kotlin_antHello",
-                "snippet-reference-other-topics-rename-task_groovy_renameAntDelegate",
-                "snippet-reference-other-topics-rename-task_kotlin_renameAntDelegate",
-                "snippet-reference-other-topics-use-external-ant-task-with-config_groovy_useExternalAntTaskWithConfig",
-                "snippet-reference-other-topics-use-external-ant-task-with-config_kotlin_useExternalAntTaskWithConfig",
-                "snippet-reference-other-topics-ant-logging_groovy_antLogging",
-                "snippet-reference-other-topics-ant-logging_kotlin_antLogging",
-                "snippet-reference-runtime-configuration-custom-logger_groovy_customLogger.groovy",
-                "snippet-reference-runtime-configuration-custom-logger_kotlin_customLogger.kotlin",
-                "snippet-reference-platforms-native-cpp_groovy_nativeComponentReport",
-                "snippet-reference-platforms-native-cunit_groovy_assembleDependentComponents",
-                "snippet-reference-platforms-native-cunit_groovy_assembleDependentComponentsReport",
-                "snippet-reference-platforms-native-cunit_groovy_buildDependentComponents",
-                "snippet-reference-platforms-native-cunit_groovy_buildDependentComponentsReport",
-                "snippet-reference-platforms-native-cunit_groovy_completeCUnitExample",
-                "snippet-reference-platforms-native-cunit_groovy_dependentComponentsReport",
-                "snippet-reference-platforms-native-cunit_groovy_dependentComponentsReportAll",
-            )
-
-            // These tests use third-party plugins at versions that may not support the configuration cache properly.
-            // The tests should be removed from this list when the plugin is updated to the version that works with the configuration cache properly.
-            val testsWithThirdPartyFailures = listOf<String>(
-            )
-
-            // These tests cover features that the configuration cache doesn't support yet, but we plan to do that before hitting stable.
-            // The tests should be removed from this list when the feature becomes supported.
-            val testsForNotYetSupportedFeatures = listOf(
-                // TODO(https://github.com/gradle/gradle/issues/22879) The snippet extracts build logic into a method and calls the method at execution time
-                "snippet-tutorial-ant-loadfile-with-method_groovy_antLoadfileWithMethod",
-                "snippet-tutorial-ant-loadfile-with-method_kotlin_antLoadfileWithMethod",
-            )
-
-            // Tests that can and has to be fixed to run with the configuration cache enabled.
-            // Set the Gradle property runBrokenConfigurationCacheDocsTests=true to run tests from this list or any of the lists above.
-            val testsToBeFixedForConfigurationCache = listOf(
-                "snippet-optimizing-builds-build-cache-configure-task_groovy_configureTask",
-                "snippet-optimizing-builds-build-cache-configure-task_kotlin_configureTask",
-            )
-
-            val brokenTests = testsForUnsupportedFeatures + testsWithThirdPartyFailures + testsForNotYetSupportedFeatures + testsToBeFixedForConfigurationCache
             brokenTests.forEach { testName ->
                 val testMask = "org.gradle.docs.samples.*.$testName"
                 if (project.runBrokenForConfigurationCacheDocsTests) {
@@ -371,12 +304,11 @@ abstract class GradleInstallationForTestEnvironmentProvider : CommandLineArgumen
     }
 }
 
-tasks.withType<CheckLinks>().configureEach {
-    enabled = !gradle.startParameter.taskNames.contains("docs:docsTest")
-}
-
 tasks.register("checkLinks") {
-    dependsOn(tasks.withType<CheckLinks>())
+    group = "verification"
+    description = "Checks the user manual for dead internal and external links."
+    dependsOn("checkDeadInternalLinks")
+    dependsOn("checkDeadExternalLinks")
 }
 
 errorprone {

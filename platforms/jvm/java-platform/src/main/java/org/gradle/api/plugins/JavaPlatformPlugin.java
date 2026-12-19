@@ -39,12 +39,13 @@ import org.gradle.api.publish.internal.versionmapping.VersionMappingStrategyInte
 import org.gradle.api.publish.ivy.IvyPublication;
 import org.gradle.api.publish.maven.MavenPublication;
 import org.gradle.api.publish.plugins.PublishingPlugin;
-import org.gradle.internal.component.external.model.ProjectDerivedCapability;
+import org.gradle.internal.component.external.model.DefaultImmutableCapability;
 import org.gradle.internal.component.external.model.ShadowedImmutableCapability;
 
 import javax.inject.Inject;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -57,16 +58,51 @@ import java.util.Set;
  */
 public abstract class JavaPlatformPlugin implements Plugin<Project> {
     // Dependency scopes
+    /**
+     * The api configuration name.
+     *
+     * @since 5.2
+     */
     public static final String API_CONFIGURATION_NAME = "api";
+    /**
+     * The runtime configuration name.
+     *
+     * @since 5.2
+     */
     public static final String RUNTIME_CONFIGURATION_NAME = "runtime";
 
     // Consumable configurations
+    /**
+     * The api elements configuration name.
+     *
+     * @since 5.2
+     */
     public static final String API_ELEMENTS_CONFIGURATION_NAME = "apiElements";
+    /**
+     * The runtime elements configuration name.
+     *
+     * @since 5.2
+     */
     public static final String RUNTIME_ELEMENTS_CONFIGURATION_NAME = "runtimeElements";
+    /**
+     * The enforced api elements configuration name.
+     *
+     * @since 5.2
+     */
     public static final String ENFORCED_API_ELEMENTS_CONFIGURATION_NAME = "enforcedApiElements";
+    /**
+     * The enforced runtime elements configuration name.
+     *
+     * @since 5.2
+     */
     public static final String ENFORCED_RUNTIME_ELEMENTS_CONFIGURATION_NAME = "enforcedRuntimeElements";
 
     // Resolvable configurations
+    /**
+     * The classpath configuration name.
+     *
+     * @since 5.2
+     */
     public static final String CLASSPATH_CONFIGURATION_NAME = "classpath";
 
     private final SoftwareComponentFactory softwareComponentFactory;
@@ -101,21 +137,24 @@ public abstract class JavaPlatformPlugin implements Plugin<Project> {
 
     private void createConfigurations(ProjectInternal project) {
         RoleBasedConfigurationContainerInternal configurations = project.getConfigurations();
-        Capability enforcedCapability = new ShadowedImmutableCapability(new ProjectDerivedCapability(project), "-derived-enforced-platform");
+        Provider<Capability> enforcedCapability = project.provider(() -> new ShadowedImmutableCapability(
+            new DefaultImmutableCapability(project.getGroup().toString(), project.getName(), project.getVersion().toString()),
+            "-derived-enforced-platform"
+        ));
 
         // API
         Configuration api = configurations.dependencyScopeLocked(API_CONFIGURATION_NAME);
 
-        Provider<ConsumableConfiguration> apiElements = createConsumableApi(project, api, API_ELEMENTS_CONFIGURATION_NAME, Category.REGULAR_PLATFORM, Collections.emptySet());
-        createConsumableApi(project, api, ENFORCED_API_ELEMENTS_CONFIGURATION_NAME, Category.ENFORCED_PLATFORM, Collections.singleton(enforcedCapability));
+        Provider<ConsumableConfiguration> apiElements = createConsumableApi(project, api, API_ELEMENTS_CONFIGURATION_NAME, Category.REGULAR_PLATFORM, Collections.emptyList());
+        createConsumableApi(project, api, ENFORCED_API_ELEMENTS_CONFIGURATION_NAME, Category.ENFORCED_PLATFORM, Collections.singletonList(enforcedCapability));
 
         // Runtime
         Configuration runtime = project.getConfigurations().dependencyScopeLocked(RUNTIME_CONFIGURATION_NAME, conf -> {
             conf.extendsFrom(api);
         });
 
-        Provider<ConsumableConfiguration> runtimeElements = createConsumableRuntime(project, runtime, RUNTIME_ELEMENTS_CONFIGURATION_NAME, Category.REGULAR_PLATFORM, Collections.emptySet());
-        createConsumableRuntime(project, runtime, ENFORCED_RUNTIME_ELEMENTS_CONFIGURATION_NAME, Category.ENFORCED_PLATFORM, Collections.singleton(enforcedCapability));
+        Provider<ConsumableConfiguration> runtimeElements = createConsumableRuntime(project, runtime, RUNTIME_ELEMENTS_CONFIGURATION_NAME, Category.REGULAR_PLATFORM, Collections.emptyList());
+        createConsumableRuntime(project, runtime, ENFORCED_RUNTIME_ELEMENTS_CONFIGURATION_NAME, Category.ENFORCED_PLATFORM, Collections.singletonList(enforcedCapability));
 
         // Resolvable configuration used for publishing resolved versions.
         configurations.resolvableLocked(CLASSPATH_CONFIGURATION_NAME, conf -> {
@@ -128,7 +167,7 @@ public abstract class JavaPlatformPlugin implements Plugin<Project> {
         createSoftwareComponent(project, apiElements, runtimeElements);
     }
 
-    private Provider<ConsumableConfiguration> createConsumableRuntime(ProjectInternal project, Configuration runtime, String name, String platformKind, Set<Capability> capabilities) {
+    private Provider<ConsumableConfiguration> createConsumableRuntime(ProjectInternal project, Configuration runtime, String name, String platformKind, List<Provider<Capability>> capabilities) {
         return project.getConfigurations().consumable(name, runtimeElements -> {
             runtimeElements.extendsFrom(runtime);
 
@@ -140,7 +179,7 @@ public abstract class JavaPlatformPlugin implements Plugin<Project> {
         });
     }
 
-    private Provider<ConsumableConfiguration> createConsumableApi(ProjectInternal project, Configuration api, String name, String platformKind, Set<Capability> capabilities) {
+    private Provider<ConsumableConfiguration> createConsumableApi(ProjectInternal project, Configuration api, String name, String platformKind, List<Provider<Capability>> capabilities) {
         return project.getConfigurations().consumable(name, apiElements -> {
             apiElements.extendsFrom(api);
 

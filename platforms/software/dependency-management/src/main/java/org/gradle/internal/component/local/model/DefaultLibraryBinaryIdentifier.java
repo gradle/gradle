@@ -16,9 +16,10 @@
 package org.gradle.internal.component.local.model;
 
 import com.google.common.base.Objects;
-import org.gradle.api.artifacts.component.LibraryBinaryIdentifier;
+import org.jspecify.annotations.Nullable;
 
-public class DefaultLibraryBinaryIdentifier implements LibraryBinaryIdentifier {
+@SuppressWarnings("deprecation")
+public class DefaultLibraryBinaryIdentifier implements org.gradle.api.artifacts.component.LibraryBinaryIdentifier {
 
     private final String projectPath;
     private final String libraryName;
@@ -56,7 +57,7 @@ public class DefaultLibraryBinaryIdentifier implements LibraryBinaryIdentifier {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

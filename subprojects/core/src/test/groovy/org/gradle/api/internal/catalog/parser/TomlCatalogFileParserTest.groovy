@@ -71,7 +71,7 @@ class TomlCatalogFileParserTest extends Specification {
             withGroup 'com.google.guava'
             withName 'guava'
             withVersion {
-                require '18.0-jre'
+                require '33.8.0-jre'
             }
         }
     }
@@ -85,8 +85,8 @@ class TomlCatalogFileParserTest extends Specification {
 
         then:
         thrown(InvalidUserDataException)
-        problems.assertProblemEmittedOnce() {
-            it.definition.id.displayName == "Bundle declares dependency on non-existent alias"
+        verifyAll(problems.singleEmittedProblem()) {
+            it.definition.id == problems.groups.dependencies.declaration.problemId("Version catalog bundle declares dependency on non-existent alias")
             it.contextualLabel == "In version catalog libs, a bundle with name 'guava' declares a dependency on 'hello' which doesn't exist"
             it.details == "Bundles can only contain references to existing library aliases."
             it.solutions == ["Make sure that the library alias 'hello' is declared", "Remove 'hello' from bundle 'guava'."]
@@ -99,7 +99,7 @@ class TomlCatalogFileParserTest extends Specification {
         parse('one-version')
 
         then:
-        hasVersion('guava', '17')
+        hasVersion('guava', '33.8.0-jre')
     }
 
     def "parses a file with a single plugin and nothing else"() {
@@ -237,41 +237,10 @@ class TomlCatalogFileParserTest extends Specification {
                 require '1.6'
             }
         }
-        hasPlugin('with-rich1') {
-            withId 'org.example'
-            withVersion {
-                prefer '1.0'
-            }
-        }
-        hasPlugin('with-rich2') {
-            withId 'org.example'
-            withVersion {
-                prefer '1.0'
-            }
-        }
-        hasPlugin('with-rich3') {
+        hasPlugin('with-require') {
             withId 'org.example'
             withVersion {
                 require '1.0'
-            }
-        }
-        hasPlugin('with-rich4') {
-            withId 'org.example'
-            withVersion {
-                strictly '1.0'
-            }
-        }
-        hasPlugin('with-rich5') {
-            withId 'org.example'
-            withVersion {
-                rejectAll()
-            }
-        }
-        hasPlugin('with-rich6') {
-            withId 'org.example'
-            withVersion {
-                require '1.0'
-                reject '1.1', '1.2'
             }
         }
         hasPlugin('indirect') {
@@ -311,7 +280,7 @@ class TomlCatalogFileParserTest extends Specification {
 
         then:
         thrown(InvalidUserDataException)
-        problems.assertProblemEmittedOnce {
+        verifyAll(problems.singleEmittedProblem()) {
             it.contextualLabel == label
             it.details == details
         }
@@ -380,8 +349,8 @@ class TomlCatalogFileParserTest extends Specification {
 
         then:
         thrown(InvalidUserDataException)
-        problems.assertProblemEmittedOnce {
-            it.definition.id.displayName == "Unsupported format version"
+        verifyAll(problems.singleEmittedProblem()) {
+            it.definition.id == problems.groups.dependencies.declaration.problemId("Unsupported version catalog format version")
             it.contextualLabel == "In version catalog libs, unsupported version catalog format 999.999"
             it.details == "This version of Gradle only supports format version 1.1"
             it.solutions == ["Try to upgrade to a newer version of Gradle which supports the catalog format version 999.999."]
@@ -395,8 +364,8 @@ class TomlCatalogFileParserTest extends Specification {
 
         then:
         thrown(InvalidUserDataException)
-        problems.assertProblemEmittedOnce {
-            it.definition.id.displayName == "Invalid TOML definition"
+        verifyAll(problems.singleEmittedProblem()) {
+            it.definition.id == problems.groups.dependencies.declaration.problemId("Invalid version catalog TOML definition")
             it.contextualLabel == "On library declaration 'guava' expected to find any of 'group', 'module', 'name', or 'version' but found unexpected ${error}"
             it.details == "TOML file contains an unexpected key in a known table"
             it.solutions == ["Remove the unexpected key, or use one of 'group', 'module', 'name', or 'version'"]
@@ -416,8 +385,8 @@ class TomlCatalogFileParserTest extends Specification {
 
         then:
         thrown(InvalidUserDataException)
-        problems.assertProblemEmittedOnce {
-            it.definition.id.displayName == "Invalid TOML definition"
+        verifyAll(problems.singleEmittedProblem()) {
+            it.definition.id == problems.groups.dependencies.declaration.problemId("Invalid version catalog TOML definition")
             it.contextualLabel == "On version declaration of alias 'guava' expected to find any of 'prefer', 'ref', 'reject', 'rejectAll', 'require', or 'strictly' but found unexpected ${error}"
             it.details == "TOML file contains an unexpected key in a known table"
             it.solutions == ["Remove the unexpected key, or use one of 'prefer', 'ref', 'reject', 'rejectAll', 'require', or 'strictly'"]

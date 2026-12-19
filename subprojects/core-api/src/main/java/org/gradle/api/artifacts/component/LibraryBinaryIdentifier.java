@@ -17,24 +17,31 @@ package org.gradle.api.artifacts.component;
 
 /**
  * An identifier for a library instance that is built as part of the current build.
+ *
+ * @deprecated The Gradle software model is deprecated and will be removed in Gradle 10. Use the new component model (e.g. {@code cpp-application}, {@code cpp-library}, {@code swift-application}, {@code swift-library}, {@code xctest}) instead.
+ * @since 2.6
  */
+@Deprecated
 public interface LibraryBinaryIdentifier extends ComponentIdentifier {
 
     /**
      * The project path of the library.
      * @return The project path of the library.
+     * @since 2.6
      */
     String getProjectPath();
 
     /**
      * The name of the library
      * @return the name of the library
+     * @since 2.6
      */
     String getLibraryName();
 
     /**
      * The variant of the library.
      * @return the variant identifier of the library.
+     * @since 2.6
      */
     String getVariant();
 }

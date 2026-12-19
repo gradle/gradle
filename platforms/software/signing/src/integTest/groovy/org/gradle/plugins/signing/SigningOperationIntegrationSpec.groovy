@@ -18,16 +18,13 @@ package org.gradle.plugins.signing
 
 class SigningOperationIntegrationSpec extends SigningIntegrationSpec {
 
-    def setup() {
-        enableProblemsApiCheck()
-    }
-
     def "direct creation of SignOperation fails"() {
         buildFile << """
             new SignOperation()
         """
 
         when:
+        enableProblemsApiCheck()
         fails()
 
         then:
@@ -35,7 +32,7 @@ class SigningOperationIntegrationSpec extends SigningIntegrationSpec {
 
         and:
         verifyAll(receivedProblem) {
-            fqid == 'compilation:groovy-dsl:compilation-failed'
+            fqid == 'Gradle:DSL Evaluation:Script compilation failed'
             contextualLabel == "Could not compile build file '${buildFile.absolutePath}'."
         }
     }

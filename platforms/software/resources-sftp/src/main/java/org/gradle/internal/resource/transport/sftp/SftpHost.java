@@ -17,6 +17,7 @@
 package org.gradle.internal.resource.transport.sftp;
 
 import org.gradle.api.credentials.PasswordCredentials;
+import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
 
@@ -50,7 +51,7 @@ public class SftpHost {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

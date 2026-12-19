@@ -61,20 +61,20 @@ public class DefaultPluginContainer extends DefaultPluginCollection<Plugin> impl
     public Plugin apply(String id) {
         PluginImplementation<?> plugin = pluginRegistry.lookup(DefaultPluginId.unvalidated(id));
         if (plugin == null) {
-            throw new UnknownPluginException("Plugin with id '" + id + "' not found.");
+            throw new UnknownPluginException("Plugin with id '" + id + "' not found.", id);
         }
 
         if (!Plugin.class.isAssignableFrom(plugin.asClass())) {
             throw new IllegalArgumentException("Plugin implementation '" + plugin.asClass().getName() + "' does not implement the Plugin interface. This plugin cannot be applied directly via the PluginContainer.");
         } else {
-            return pluginManager.addImperativePlugin(Cast.<PluginImplementation<Plugin<?>>>uncheckedNonnullCast(plugin));
+            return pluginManager.addPlugin(Cast.<PluginImplementation<Plugin<?>>>uncheckedNonnullCast(plugin));
         }
     }
 
     @Override
     @SuppressWarnings("rawtypes")
     public <P extends Plugin> P apply(Class<P> type) {
-        return pluginManager.addImperativePlugin(type);
+        return pluginManager.addPlugin(type);
     }
 
     @Override
@@ -125,7 +125,7 @@ public class DefaultPluginContainer extends DefaultPluginCollection<Plugin> impl
     public Plugin getPlugin(String id) {
         Plugin<?> plugin = findPlugin(id);
         if (plugin == null) {
-            throw new UnknownPluginException("Plugin with id " + id + " has not been used.");
+            throw new UnknownPluginException("Plugin with id " + id + " has not been used.", id);
         }
         return plugin;
     }

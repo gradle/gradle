@@ -25,11 +25,12 @@ import org.gradle.nativeplatform.toolchain.internal.swift.metadata.SwiftcMetadat
 import org.gradle.nativeplatform.toolchain.internal.swift.metadata.SwiftcMetadataProvider;
 import org.gradle.platform.base.internal.toolchain.SearchResult;
 import org.gradle.process.internal.ExecActionFactory;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @ServiceScope(Scope.Build.class)
 public class CompilerMetaDataProviderFactory {
@@ -57,7 +58,12 @@ public class CompilerMetaDataProviderFactory {
 
     private static class CachingCompilerMetaDataProvider<T extends CompilerMetadata> implements CompilerMetaDataProvider<T> {
         private final CompilerMetaDataProvider<T> delegate;
-        private final Map<Key, SearchResult<T>> resultMap = new HashMap<Key, SearchResult<T>>();
+        /**
+         * Shared by all projects of the build, which can be configured in parallel.
+         * The map is the only mutable state here, so its own synchronization is enough:
+         * {@code computeIfAbsent} probes each compiler at most once, and the delegate is stateless.
+         */
+        private final Map<Key, SearchResult<T>> resultMap = new ConcurrentHashMap<>();
 
         private CachingCompilerMetaDataProvider(CompilerMetaDataProvider<T> delegate) {
             this.delegate = delegate;
@@ -69,12 +75,7 @@ public class CompilerMetaDataProviderFactory {
             configureAction.execute(execSpec);
 
             Key key = new Key(execSpec.executable, execSpec.args, path, execSpec.environments);
-            SearchResult<T> result = resultMap.get(key);
-            if (result == null) {
-                result = delegate.getCompilerMetaData(path, configureAction);
-                resultMap.put(key, result);
-            }
-            return result;
+            return resultMap.computeIfAbsent(key, k -> delegate.getCompilerMetaData(path, configureAction));
         }
 
         @Override
@@ -97,7 +98,7 @@ public class CompilerMetaDataProviderFactory {
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (!(obj instanceof Key)) {
                 return false;
             }

@@ -200,11 +200,11 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
         resolve.expectGraph(":tool") {
             root(":tool", "test:tool:") {
                 project(":api", "test:api:") {
-                    configuration = "runtimeElements"
+                    variant("runtimeElements")
                     edge("org:foo:1.3.3", "org:foo:1.4.4").byConflictResolution("between versions 1.4.4 and 1.3.3")
                 }
                 project(":impl", "test:impl:") {
-                    configuration = "runtimeElements"
+                    variant("runtimeElements")
                     module("org:foo:1.4.4").byConflictResolution("between versions 1.4.4 and 1.3.3")
                 }
             }
@@ -550,6 +550,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
                 project(":api", "test:api:") {
                     edge("org:foo:1.4.4", "org:foo:1.4.9") {
                         forced()
+                        notRequested() // Forcing substitutes the original requested dependency
                         byReason("didn't match version 1.6.0")
                     }
                 }
@@ -656,7 +657,7 @@ class VersionConflictResolutionIntegrationTest extends AbstractIntegrationSpec {
             root(":", ":test:") {
                 edge("org:a:1.0", "org:a:2.0")
                 module("org:a:2.0") {
-                    configuration = "default"
+                    variant("default")
                     byConflictResolution("between versions 2.0 and 1.0")
                     module("org:b:2.0") {
                         edge("org:a:1.0", "org:a:2.0")
@@ -835,13 +836,17 @@ parentFirst
         """
 
         when:
+        executer.expectDocumentedDeprecationWarning("Depending on the current project by its module coordinates has been deprecated. Starting with Gradle 10, this dependency will be resolved from repositories instead. To continue resolving to the current project, use a project dependency instead. Consult the upgrading guide for further information: https://docs.gradle.org/current/userguide/upgrading_version_9.html#module_identity_for_root_component")
         succeeds("checkDeps")
 
         then:
         resolve.expectGraph {
             root(":", "org:test:1.3") {
                 module("org:other:1.7") {
-                    edge("org:test:1.2", "org:test:1.3")
+                    edge("org:test:1.2", ":", "org:test:1.3") {
+                        variant("runtimeElements")
+                        module("org:other:1.7")
+                    }
                 }
             }
         }

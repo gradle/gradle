@@ -17,12 +17,11 @@
 package org.gradle.internal.serialize.codecs.core
 
 import org.gradle.internal.configuration.problems.PropertyKind
+import org.gradle.internal.reflection.access.ObjectOpener
 import org.gradle.internal.serialize.beans.services.unsupportedFieldTypeFor
 import org.gradle.internal.serialize.graph.ReadContext
 import org.gradle.internal.serialize.graph.WriteContext
-import org.gradle.internal.serialize.graph.codecs.Decoding
-import org.gradle.internal.serialize.graph.codecs.Encoding
-import org.gradle.internal.serialize.graph.codecs.EncodingProducer
+import org.gradle.internal.serialize.graph.codecs.SelectiveCodec
 import org.gradle.internal.serialize.graph.logPropertyProblem
 import org.gradle.internal.serialize.graph.readPropertyValue
 import org.gradle.internal.serialize.graph.reportUnsupportedFieldType
@@ -32,11 +31,29 @@ import java.lang.reflect.Field
 import java.lang.reflect.Modifier.isStatic
 
 
-object JavaRecordCodec : EncodingProducer, Decoding {
+class JavaRecordCodec(
+    private val objectOpener: ObjectOpener
+) : SelectiveCodec {
 
-    override fun encodingForType(type: Class<*>): Encoding? =
+    override fun accepts(type: Class<*>): Boolean =
         // need to check by name because it's only present in Java 14+
-        JavaRecordEncoding.takeIf { type.superclass?.canonicalName == "java.lang.Record" }
+        type.superclass?.canonicalName == "java.lang.Record"
+
+    override suspend fun WriteContext.encode(value: Any) {
+        val recordType = value::class.java
+        writeClass(recordType)
+        for (field in recordType.relevantFields) {
+            objectOpener.makeAccessible(field)
+            val fieldName = field.name
+            val fieldValue = field.get(value)
+            unsupportedFieldTypeFor(field)?.let {
+                reportUnsupportedFieldType(it, "serialize", fieldName, fieldValue)
+            }
+            withDebugFrame({ "${recordType.typeName}.$fieldName" }) {
+                writePropertyValue(PropertyKind.Field, fieldName, fieldValue)
+            }
+        }
+    }
 
     @Suppress("SpreadOperator")
     override suspend fun ReadContext.decode(): Any? {
@@ -46,7 +63,7 @@ object JavaRecordCodec : EncodingProducer, Decoding {
         val args = readFields(fields)
         val types = fields.map { it.type }.toTypedArray()
         return try {
-            recordType.getDeclaredConstructor(*types).apply { isAccessible = true }.newInstance(*args.toTypedArray())
+            recordType.getDeclaredConstructor(*types).apply { objectOpener.makeAccessible(this) }.newInstance(*args.toTypedArray())
         } catch (ex: Exception) {
             throw IllegalStateException("Failed to create instance of ${recordType.name} with args $args", ex)
         }
@@ -64,7 +81,7 @@ object JavaRecordCodec : EncodingProducer, Decoding {
                 if (fieldValue == null || field.type.isInstance(fieldValue) || field.type.isPrimitive) {
                     args.add(fieldValue)
                 } else {
-                    logPropertyProblem("deserialize") {
+                    logPropertyProblem("deserialize", "Value not assignable to field") {
                         text("value ")
                         reference(fieldValue.toString())
                         text(" is not assignable to ")
@@ -75,26 +92,6 @@ object JavaRecordCodec : EncodingProducer, Decoding {
             }
         }
         return args
-    }
-}
-
-
-private
-object JavaRecordEncoding : Encoding {
-    override suspend fun WriteContext.encode(value: Any) {
-        val recordType = value::class.java
-        writeClass(recordType)
-        for (field in recordType.relevantFields) {
-            field.isAccessible = true
-            val fieldName = field.name
-            val fieldValue = field.get(value)
-            unsupportedFieldTypeFor(field)?.let {
-                reportUnsupportedFieldType(it, "serialize", fieldName, fieldValue)
-            }
-            withDebugFrame({ "${recordType.typeName}.$fieldName" }) {
-                writePropertyValue(PropertyKind.Field, fieldName, fieldValue)
-            }
-        }
     }
 }
 

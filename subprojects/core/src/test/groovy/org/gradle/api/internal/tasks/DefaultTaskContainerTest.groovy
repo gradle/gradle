@@ -62,23 +62,17 @@ class DefaultTaskContainerTest extends AbstractPolymorphicDomainObjectContainerS
     private buildState = Stub(BuildState) {
         getIdentityPath() >> Path.ROOT
     }
-    private projectIdentity = ProjectIdentity.forRootProject(
+    private projectIdentity = ProjectIdentity.forSubproject(
         Path.ROOT,
-        "project"
+        Path.path(":project")
     )
     private project = Mock(ProjectInternal, name: "<project>") {
-        identityPath(_) >> { String name ->
-            Path.path(":project").child(name)
-        }
-        projectPath(_) >> { String name ->
-            Path.path(":project").child(name)
-        }
+        getIdentityPath() >> projectIdentity.buildTreePath
         getGradle() >> Mock(GradleInternal) {
-            getIdentityPath() >> Path.path(":")
+            getIdentityPath() >> projectIdentity.buildPath
         }
         getOwner() >> Mock(ProjectState) {
-            getDepth() >> 0
-            getProjectPath() >> Path.path(":project")
+            getProjectPath() >> projectIdentity.projectPath
             getOwner() >> buildState
             getIdentity() >> projectIdentity
         }
@@ -489,7 +483,7 @@ class DefaultTaskContainerTest extends AbstractPolymorphicDomainObjectContainerS
     void "finds task by relative path"() {
         when:
         Task task = task("task")
-        expectTaskLookupInOtherProject(":sub", "task", task)
+        expectTaskLookupInOtherProject("::project:sub", "task", task)
 
         then:
         container.findByPath("sub:task") == task
@@ -500,7 +494,7 @@ class DefaultTaskContainerTest extends AbstractPolymorphicDomainObjectContainerS
         Task task = addTask("task")
 
         then:
-        container.findByPath(":task") == task
+        container.findByPath(":project:task") == task
     }
 
     void "finds tasks by absolute path in different project"() {
@@ -559,21 +553,7 @@ class DefaultTaskContainerTest extends AbstractPolymorphicDomainObjectContainerS
         Task task = addTask("task")
 
         then:
-        container.getByPath(":task") == task
-    }
-
-    void "realizes task graph"() {
-        given:
-        def aTask = addTask("a")
-        def bTask = addTask("b")
-        aTask.dependsOn(bTask)
-
-        when:
-        container.realize()
-
-        then:
-        0 * aTask.getTaskDependencies()
-        0 * bTask.getTaskDependencies()
+        container.getByPath(":project:task") == task
     }
 
     void "invokes rule at most once when locating a task"() {
@@ -1641,7 +1621,7 @@ class DefaultTaskContainerTest extends AbstractPolymorphicDomainObjectContainerS
 
         otherProject.owner >> otherProjectState
         otherProjectState.owner >> buildState
-        1 * otherProjectState.ensureTasksDiscovered()
+        1 * otherProjectState.ensureConfigured()
         otherProject.tasks >> otherTaskContainer
 
         otherTaskContainer.findByName(taskName) >> task

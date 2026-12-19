@@ -18,9 +18,10 @@ package org.gradle.api.internal.artifacts.transform;
 
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.Describable;
-import org.gradle.api.internal.DomainObjectContext;
 import org.gradle.api.internal.attributes.ImmutableAttributes;
+import org.gradle.api.internal.project.ProjectDomainObjectContext;
 import org.gradle.api.internal.project.ProjectInternal;
+import org.gradle.api.internal.project.ProjectState;
 import org.gradle.api.internal.tasks.NodeExecutionContext;
 import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext;
@@ -28,6 +29,7 @@ import org.gradle.internal.Cast;
 import org.gradle.internal.Deferrable;
 import org.gradle.internal.Try;
 import org.gradle.internal.execution.InputFingerprinter;
+import org.gradle.internal.model.DomainObjectContext;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
@@ -42,23 +44,32 @@ import java.io.File;
 public class TransformStep implements TaskDependencyContainer, Describable {
     private final Transform transform;
     private final TransformInvocationFactory transformInvocationFactory;
-    private final ProjectInternal owningProject;
+    private final DomainObjectContext owner;
+    private final @Nullable ProjectState owningProject;
     private final InputFingerprinter globalInputFingerprinter;
 
     public TransformStep(Transform transform, TransformInvocationFactory transformInvocationFactory, DomainObjectContext owner, InputFingerprinter globalInputFingerprinter) {
         this.transform = transform;
         this.transformInvocationFactory = transformInvocationFactory;
         this.globalInputFingerprinter = globalInputFingerprinter;
-        this.owningProject = owner.getProject();
+        this.owner = owner;
+        this.owningProject = owner instanceof ProjectDomainObjectContext pdoc ? pdoc.getModel() : null;
     }
 
     public Transform getTransform() {
         return transform;
     }
 
+    public void deprecateIfQueriedFromTransformAction() {
+        UndeclaredTransformQueryDeprecation.deprecateIfFromTransformAction(transform.getImplementationClass(), owner);
+    }
+
     @Nullable
     public ProjectInternal getOwningProject() {
-        return owningProject;
+        if (owningProject != null) {
+            return owningProject.getMutableModel();
+        }
+        return null;
     }
 
     public Deferrable<Try<TransformStepSubject>> createInvocation(TransformStepSubject subjectToTransform, TransformUpstreamDependencies upstreamDependencies, @Nullable NodeExecutionContext context) {

@@ -19,8 +19,8 @@ package org.gradle.internal.classloader;
 import org.apache.commons.io.IOUtils;
 import org.gradle.internal.Cast;
 import org.gradle.internal.Factory;
-import org.gradle.internal.classpath.ClassPath;
 import org.gradle.internal.classpath.ClassLoadTimeTransform;
+import org.gradle.internal.classpath.ClassPath;
 import org.gradle.internal.classpath.TransformedClassPath;
 import org.jspecify.annotations.Nullable;
 
@@ -64,25 +64,27 @@ public class VisitableURLClassLoader extends URLClassLoader implements ClassLoad
     }
 
     // TODO:lptr When we drop Java 8 support we can switch to using ClassLoader.getName() instead of storing our own
+    @Nullable
     private final String name;
 
-    public VisitableURLClassLoader(String name, ClassLoader parent, Collection<URL> urls) {
+    public VisitableURLClassLoader(@Nullable String name, ClassLoader parent, Collection<URL> urls) {
         this(name, urls.toArray(new URL[0]), parent);
     }
 
-    protected VisitableURLClassLoader(String name, ClassLoader parent, ClassPath classPath) {
+    protected VisitableURLClassLoader(@Nullable String name, ClassLoader parent, ClassPath classPath) {
         this(name, classPath.getAsURLArray(), parent);
         if (classPath instanceof TransformedClassPath && !(this instanceof InstrumentingClassLoader)) {
             throw new IllegalArgumentException("Cannot build a non-instrumenting class loader " + name + " out of transformed class path");
         }
     }
 
-    private VisitableURLClassLoader(String name, URL[] classpath, ClassLoader parent) {
+    private VisitableURLClassLoader(@Nullable String name, URL[] classpath, ClassLoader parent) {
         super(classpath, parent);
         this.name = name;
     }
 
     @Override
+    @Nullable
     public String getName() {
         return name;
     }
@@ -106,14 +108,16 @@ public class VisitableURLClassLoader extends URLClassLoader implements ClassLoad
     }
 
     public static class Spec extends ClassLoaderSpec {
+        @Nullable
         final String name;
         final List<URL> classpath;
 
+        @Nullable
         public String getName() {
             return name;
         }
 
-        public Spec(String name, List<URL> classpath) {
+        public Spec(@Nullable String name, List<URL> classpath) {
             this.name = name;
             this.classpath = classpath;
         }
@@ -128,7 +132,7 @@ public class VisitableURLClassLoader extends URLClassLoader implements ClassLoad
         }
 
         @Override
-        public boolean equals(Object obj) {
+        public boolean equals(@Nullable Object obj) {
             if (obj == this) {
                 return true;
             }
@@ -184,6 +188,14 @@ public class VisitableURLClassLoader extends URLClassLoader implements ClassLoad
             }
             // No third-party agent to compose with; substitute the bytes Gradle rewrote during artifact transform.
             return replacer.getInstrumentedClass(className, protectionDomain);
+        }
+
+        @Override
+        public boolean canReinstrumentClasses() {
+            // The compose path re-instruments whatever bytecode the JVM supplies, so redefined (hot-swapped)
+            // bytes are picked up. The substitution path serves bytecode captured during the artifact transform
+            // and ignores the supplied buffer, so redefinition has no effect.
+            return classLoadTimeTransform != null;
         }
 
         @Override

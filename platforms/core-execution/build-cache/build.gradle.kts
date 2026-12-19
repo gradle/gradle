@@ -30,7 +30,6 @@ dependencies {
     jmhImplementation(testLibs.aircompressor)
     jmhImplementation(libs.commonsCompress)
     jmhImplementation(libs.commonsIo)
-    jmhImplementation(testLibs.jtar)
     jmhImplementation(testLibs.snappy)
 
     testImplementation(testFixtures(projects.baseServices))
@@ -53,3 +52,7 @@ gradleModule {
 }
 
 
+
+errorprone {
+    nullawayEnabled = true
+}

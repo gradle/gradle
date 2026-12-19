@@ -43,7 +43,10 @@ import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.logging.configuration.LoggingConfiguration;
 import org.gradle.api.logging.configuration.ShowStacktrace;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.problems.internal.ProblemsInstantiator;
 import org.gradle.api.problems.internal.ProblemsInternal;
+import org.gradle.api.problems.internal.RootBuildDisplayNameProvider;
+import org.gradle.api.problems.internal.TaskIdentityProvider;
 import org.gradle.api.tasks.util.internal.PatternSetFactory;
 import org.gradle.configuration.project.BuiltInCommand;
 import org.gradle.execution.DefaultTaskSelector;
@@ -51,6 +54,9 @@ import org.gradle.execution.ProjectConfigurer;
 import org.gradle.execution.TaskNameResolver;
 import org.gradle.execution.TaskPathProjectEvaluator;
 import org.gradle.execution.TaskSelector;
+import org.gradle.execution.plan.DefaultNodeValidator;
+import org.gradle.execution.plan.ExecutionNodeAccessHierarchies;
+import org.gradle.execution.plan.NodeValidator;
 import org.gradle.execution.selection.BuildTaskSelector;
 import org.gradle.execution.selection.DefaultBuildTaskSelector;
 import org.gradle.initialization.BuildOptionBuildOperationProgressEventsEmitter;
@@ -72,6 +78,7 @@ import org.gradle.internal.buildoption.InternalOptions;
 import org.gradle.internal.enterprise.core.GradleEnterprisePluginManager;
 import org.gradle.internal.event.ScopedListenerManager;
 import org.gradle.internal.exception.ExceptionAnalyser;
+import org.gradle.internal.file.Stat;
 import org.gradle.internal.id.ConfigurationCacheableIdFactory;
 import org.gradle.internal.initialization.layout.BuildTreeLocations;
 import org.gradle.internal.instantiation.InstantiatorFactory;
@@ -80,7 +87,11 @@ import org.gradle.internal.instrumentation.reporting.DefaultMethodInterceptionRe
 import org.gradle.internal.instrumentation.reporting.ErrorReportingMethodInterceptionReportCollector;
 import org.gradle.internal.instrumentation.reporting.MethodInterceptionReportCollector;
 import org.gradle.internal.instrumentation.reporting.PropertyUpgradeReportConfig;
+import org.gradle.internal.nativeintegration.filesystem.FileSystem;
 import org.gradle.internal.problems.DefaultProblemDiagnosticsFactory;
+import org.gradle.internal.problems.services.DefaultProblemsInstantiator;
+import org.gradle.internal.problems.services.DefaultRootBuildDisplayNameProvider;
+import org.gradle.internal.problems.services.DefaultTaskIdentityProvider;
 import org.gradle.internal.scopeids.id.BuildInvocationScopeId;
 import org.gradle.internal.service.PrivateService;
 import org.gradle.internal.service.Provides;
@@ -89,6 +100,7 @@ import org.gradle.internal.service.ServiceRegistrationProvider;
 import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.service.scopes.GradleModuleServices;
 import org.gradle.internal.service.scopes.Scope;
+import org.gradle.internal.snapshot.CaseSensitivity;
 import org.gradle.problems.buildtree.ProblemDiagnosticsFactory;
 import org.gradle.problems.buildtree.ProblemReporter;
 
@@ -137,6 +149,9 @@ public class BuildTreeScopeServices implements ServiceRegistrationProvider {
         registration.add(ConfigurationCacheableIdFactory.class);
         registration.add(TaskIdentityFactory.class);
         registration.add(BuildLogicBuildQueue.class, DefaultBuildLogicBuildQueue.class);
+        registration.add(NodeValidator.class, DefaultNodeValidator.class);
+        registration.add(TaskIdentityProvider.class, DefaultTaskIdentityProvider.class);
+        registration.add(RootBuildDisplayNameProvider.class, DefaultRootBuildDisplayNameProvider.class);
     }
 
     @Provides
@@ -179,6 +194,11 @@ public class BuildTreeScopeServices implements ServiceRegistrationProvider {
     }
 
     @Provides
+    ExecutionNodeAccessHierarchies createExecutionNodeAccessHierarchies(FileSystem fileSystem, Stat stat) {
+        return new ExecutionNodeAccessHierarchies(fileSystem.isCaseSensitive() ? CaseSensitivity.CASE_SENSITIVE : CaseSensitivity.CASE_INSENSITIVE, stat);
+    }
+
+    @Provides
     protected TaskSelector createTaskSelector(ObjectFactory objectFactory) {
         return objectFactory.newInstance(DefaultTaskSelector.class, new TaskNameResolver());
     }
@@ -186,6 +206,11 @@ public class BuildTreeScopeServices implements ServiceRegistrationProvider {
     @Provides
     protected BuildTaskSelector createBuildTaskSelector(BuildStateRegistry buildRegistry, TaskSelector taskSelector, List<BuiltInCommand> commands, ProblemsInternal problemsService) {
         return new DefaultBuildTaskSelector(buildRegistry, taskSelector, commands, problemsService);
+    }
+
+    @Provides
+    protected ProblemsInstantiator createProblemsInstantiator(InstantiatorFactory instantiatorFactory, ServiceRegistry serviceRegistry) {
+        return new DefaultProblemsInstantiator(instantiatorFactory.decorateLenient(serviceRegistry));
     }
 
     @Provides

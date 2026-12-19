@@ -56,11 +56,13 @@ dependencies {
     implementation(projects.serviceProvider)
     implementation(projects.serviceRegistryBuilder)
     implementation(projects.stdlibJavaExtensions)
+    implementation(projects.workerShared)
 
     runtimeOnly(libs.groovy)
 
     testImplementation(libs.ant)
     testImplementation(projects.kotlinDsl)
+    testImplementation(projects.xdlProvider)
     testImplementation(testFixtures(projects.logging))
     testRuntimeOnly(projects.distributionsCore) {
         because("Tests instantiate DefaultClassLoaderRegistry which requires a 'gradle-plugins.properties' through DefaultPluginModuleRegistry")

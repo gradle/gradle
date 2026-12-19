@@ -18,6 +18,7 @@ package org.gradle.jvm.toolchain.internal;
 
 import org.gradle.api.internal.jvm.JavaVersionParser;
 import org.gradle.jvm.toolchain.JavaLanguageVersion;
+import org.jspecify.annotations.Nullable;
 
 import java.io.Serializable;
 
@@ -109,7 +110,7 @@ public class DefaultJavaLanguageVersion implements JavaLanguageVersion, Serializ
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

@@ -1,9 +1,10 @@
 plugins {
     id("gradlebuild.distribution.api-java")
     id("gradlebuild.jmh")
+    id("gradlebuild.kotlin-dsl-plugin-bundle-integ-tests")
 }
 
-description = "Implementation of configuration model types and annotation metadata handling (Providers, software model, conventions)"
+description = "Implementation of configuration model types and annotation metadata handling (Providers, conventions)"
 
 dependencies {
     api(projects.baseServices)
@@ -57,6 +58,7 @@ dependencies {
     testImplementation(projects.resources)
     testImplementation(testFixtures(projects.coreApi))
     testImplementation(testFixtures(projects.languageGroovy))
+    testImplementation(testFixtures(projects.logging))
     testImplementation(testFixtures(projects.modelReflect))
 
     integTestImplementation(projects.platformBase)
@@ -70,6 +72,9 @@ dependencies {
     }
 
     jmhImplementation(platform(projects.distributionsDependencies))
+
+    // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
+    javadocReferences(projects.core)
 }
 
 gradleModule {
@@ -92,16 +97,3 @@ jvmCompile {
 strictCompile {
     ignoreRawTypes() // raw types used in public API
 }
-
-packageCycles {
-    excludePatterns.add("org/gradle/model/internal/core/**")
-    excludePatterns.add("org/gradle/model/internal/inspect/**")
-    excludePatterns.add("org/gradle/api/internal/tasks/**")
-    excludePatterns.add("org/gradle/model/internal/manage/schema/**")
-    excludePatterns.add("org/gradle/model/internal/type/**")
-    excludePatterns.add("org/gradle/api/internal/plugins/*")
-    // cycle between org.gradle.api.internal.provider and org.gradle.util.internal
-    // (api.internal.provider -> ConfigureUtil, DeferredUtil -> api.internal.provider)
-    excludePatterns.add("org/gradle/util/internal/*")
-}
-

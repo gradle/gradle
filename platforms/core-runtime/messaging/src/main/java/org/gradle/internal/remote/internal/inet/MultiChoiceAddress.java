@@ -17,6 +17,7 @@ package org.gradle.internal.remote.internal.inet;
 
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
+import org.jspecify.annotations.Nullable;
 
 import java.net.InetAddress;
 import java.util.ArrayList;
@@ -59,7 +60,7 @@ public class MultiChoiceAddress implements InetEndpoint {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (o == this) {
             return true;
         }

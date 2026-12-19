@@ -49,13 +49,16 @@ dependencies {
         lockfileFixture.createLockfile('lockedConf',['org:foo:1.0'], unique)
 
         when:
+        if (!unique) {
+            executer.expectDocumentedDeprecationWarning(lockfileFixture.legacyLockfileDeprecation("configuration ':lockedConf'", 'lockedConf'))
+        }
         fails 'checkDeps'
 
         then:
         failure.assertHasCause """Cannot find a version of 'org:foo' that satisfies the version constraints:
-   Dependency path: 'root project 'depLock'' (lockedConf) --> 'org:foo:1.+'
-   Dependency path: 'root project 'depLock'' (lockedConf) --> 'org:foo:{strictly 1.1}'
-   Constraint path: 'root project 'depLock'' (lockedConf) --> 'org:foo:{strictly 1.0}' because of the following reason: Dependency version enforced by Dependency Locking"""
+   Dependency path: root project 'depLock' (lockedConf) --> 'org:foo:1.+'
+   Dependency path: root project 'depLock' (lockedConf) --> 'org:foo:{strictly 1.1}'
+   Constraint path: root project 'depLock' (lockedConf) --> 'org:foo:{strictly 1.0}' because of the following reason: Dependency version enforced by Dependency Locking"""
 
         where:
         unique << [true, false]
@@ -90,13 +93,16 @@ dependencies {
         lockfileFixture.createLockfile('lockedConf',['org:foo:1.0'], unique)
 
         when:
+        if (!unique) {
+            executer.expectDocumentedDeprecationWarning(lockfileFixture.legacyLockfileDeprecation("configuration ':lockedConf'", 'lockedConf'))
+        }
         fails 'checkDeps'
 
         then:
         failure.assertHasCause """Cannot find a version of 'org:foo' that satisfies the version constraints:
-   Dependency path: 'root project 'depLock'' (lockedConf) --> 'org:foo:1.+'
-   Dependency path: 'root project 'depLock'' (lockedConf) --> 'org:foo:1.1'
-   Constraint path: 'root project 'depLock'' (lockedConf) --> 'org:foo:{strictly 1.0}' because of the following reason: Dependency version enforced by Dependency Locking"""
+   Dependency path: root project 'depLock' (lockedConf) --> 'org:foo:1.+'
+   Dependency path: root project 'depLock' (lockedConf) --> 'org:foo:1.1'
+   Constraint path: root project 'depLock' (lockedConf) --> 'org:foo:{strictly 1.0}' because of the following reason: Dependency version enforced by Dependency Locking"""
 
         where:
         unique << [true, false]
@@ -130,6 +136,9 @@ dependencies {
         lockfileFixture.createLockfile('lockedConf',['org:bar:1.0', 'org:foo:1.0', 'org:baz:1.0'], unique)
 
         when:
+        if (!unique) {
+            executer.expectDocumentedDeprecationWarning(lockfileFixture.legacyLockfileDeprecation("configuration ':lockedConf'", 'lockedConf'))
+        }
         fails 'checkDeps'
 
         then:
@@ -170,6 +179,9 @@ dependencies {
         lockfileFixture.createLockfile('lockedConf', ['org:foo:1.0'], unique)
 
         when:
+        if (!unique) {
+            executer.expectDocumentedDeprecationWarning(lockfileFixture.legacyLockfileDeprecation("configuration ':lockedConf'", 'lockedConf'))
+        }
         fails 'checkDeps'
 
         then:
@@ -202,6 +214,9 @@ configurations {
         lockfileFixture.createLockfile('lockedConf', ['org:foo:1.0'], unique)
 
         when:
+        if (!unique) {
+            executer.expectDocumentedDeprecationWarning(lockfileFixture.legacyLockfileDeprecation("configuration ':lockedConf'", 'lockedConf'))
+        }
         fails 'checkDeps'
 
         then:
@@ -243,11 +258,14 @@ dependencies {
         lockfileFixture.createLockfile('lockedConf',['org:foo:1.0'], unique)
 
         when:
+        if (!unique) {
+            executer.expectDocumentedDeprecationWarning(lockfileFixture.legacyLockfileDeprecation("configuration ':lockedConf'", 'lockedConf'))
+        }
         run 'dependencies'
 
         then:
-        outputContains """lockedConf
-+--- org:foo:1.+ FAILED
+        outputContains 'lockedConf'
+        outputContains """+--- org:foo:1.+ FAILED
 +--- org:foo:1.1 FAILED
 \\--- org:foo:{strictly 1.0} FAILED"""
 
@@ -287,11 +305,14 @@ dependencies {
         lockfileFixture.createLockfile('lockedConf',['org:bar:1.0', 'org:foo:1.0'], unique)
 
         when:
+        if (!unique) {
+            executer.expectDocumentedDeprecationWarning(lockfileFixture.legacyLockfileDeprecation("configuration ':lockedConf'", 'lockedConf'))
+        }
         run 'dependencies'
 
         then:
-        outputContains """lockedConf
-+--- org:foo:[1.0, 1.1] FAILED
+        outputContains 'lockedConf'
+        outputContains """+--- org:foo:[1.0, 1.1] FAILED
 +--- org:foo:1.1 FAILED
 +--- org:foo:{strictly 1.0} FAILED
 \\--- org:bar:1.0 FAILED
@@ -328,6 +349,10 @@ dependencies {
 """
 
         lockfileFixture.createLockfile('lockedConf',['org:bar:1.0', 'org:foo:1.0'], unique)
+
+        if (!unique) {
+            executer.expectDocumentedDeprecationWarning(lockfileFixture.legacyLockfileDeprecation("configuration ':lockedConf'", 'lockedConf'))
+        }
 
         expect:
         succeeds 'checkDeps'
@@ -366,6 +391,10 @@ dependencies {
 """
 
         lockfileFixture.createLockfile('lockedConf', ['org:foo:1.0'], unique)
+
+        if (!unique) {
+            executer.expectDocumentedDeprecationWarning(lockfileFixture.legacyLockfileDeprecation("configuration ':lockedConf'", 'lockedConf'))
+        }
 
         expect:
         succeeds 'checkDeps'

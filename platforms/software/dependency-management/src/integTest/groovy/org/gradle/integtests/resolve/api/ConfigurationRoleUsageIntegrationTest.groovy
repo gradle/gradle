@@ -21,6 +21,7 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.ConfigurationUsageChangingFixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
+import org.gradle.util.GradleVersion
 import spock.lang.Issue
 
 class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec implements ConfigurationUsageChangingFixture {
@@ -37,7 +38,7 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
             assert configurations.custom.canBeDeclared
             assert !configurations.custom.deprecatedForConsumption
             assert !configurations.custom.deprecatedForResolution
-            assert !configurations.custom.deprecatedForDeclarationAgainst
+            assert !configurations.custom.deprecatedForDeclaration
         """
 
         expect:
@@ -54,7 +55,7 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
                     assert canBeDeclared
                     assert !deprecatedForConsumption
                     assert !deprecatedForResolution
-                    assert !deprecatedForDeclarationAgainst
+                    assert !deprecatedForDeclaration
                 }
             }
         """
@@ -130,7 +131,7 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
         """
 
         expect:
-        executer.expectDocumentedDeprecationWarning("The testConf configuration has been deprecated for resolution. This will fail with an error in Gradle 10. Please resolve the anotherConf configuration instead. For more information, please refer to https://docs.gradle.org/current/userguide/declaring_dependencies.html#sec:deprecated-configurations in the Gradle documentation.")
+        executer.expectDocumentedDeprecationWarning("The testConf configuration has been deprecated for resolution. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Please resolve the anotherConf configuration instead. For more information, please refer to https://docs.gradle.org/current/userguide/declaring_configurations.html#sec:deprecated-configurations in the Gradle documentation.")
         succeeds 'resolve'
     }
 
@@ -548,7 +549,7 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
                 assert configurations.custom.canBeDeclared == $declarable
                 assert configurations.custom.deprecatedForConsumption == $consumptionDeprecated
                 assert configurations.custom.deprecatedForResolution == $resolutionDeprecated
-                assert configurations.custom.deprecatedForDeclarationAgainst == $declarationAgainstDeprecated
+                assert configurations.custom.deprecatedForDeclaration == $declarationAgainstDeprecated
             }
         """
 
@@ -706,7 +707,7 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
             }
         """
         expect:
-        executer.expectDocumentedDeprecationWarning("The testConf configuration has been deprecated for dependency declaration. This will fail with an error in Gradle 10. Please use the anotherConf configuration instead. For more information, please refer to https://docs.gradle.org/current/userguide/declaring_dependencies.html#sec:deprecated-configurations in the Gradle documentation.")
+        executer.expectDocumentedDeprecationWarning("The testConf configuration has been deprecated for dependency declaration. This will fail with an error in Gradle ${GradleVersion.current().majorVersion + 1}. Please use the anotherConf configuration instead. For more information, please refer to https://docs.gradle.org/current/userguide/declaring_configurations.html#sec:deprecated-configurations in the Gradle documentation.")
         succeeds 'help'
     }
     // endregion Migrating configurations
@@ -737,6 +738,7 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
 
     def "changing usage #property = #change (change property to true) on detached configurations fails"() {
         given:
+        enableProblemsApiCheck()
         buildFile << """
             def detached = project.configurations.detachedConfiguration()
 
@@ -750,8 +752,9 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
 
         then:
         failure.assertHasDescription("A problem occurred evaluating root project '${buildFile.parentFile.name}'.")
-        failure.assertHasCause("""Method call not allowed
+        failure.assertHasCause("""Configuration method call not allowed
   Calling $property($change) on configuration ':detachedConfiguration1' is not allowed.  This configuration's role was set upon creation and its usage should not be changed.""")
+        receivedProblem.fqid == 'Gradle:Build Logic:Configuration method call not allowed'
 
         where:
         property | change

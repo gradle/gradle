@@ -23,6 +23,7 @@ import org.gradle.api.artifacts.ComponentMetadataSupplier
 import org.gradle.api.artifacts.ComponentMetadataSupplierDetails
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.attributes.Attribute
+import org.gradle.api.attributes.Usage
 import org.gradle.api.internal.artifacts.ComponentMetadataProcessor
 import org.gradle.api.internal.artifacts.ComponentMetadataProcessorFactory
 import org.gradle.api.internal.artifacts.ivyservice.CacheExpirationControl
@@ -241,6 +242,7 @@ class DefaultMetadataProviderTest extends Specification {
         def attributes = componentMetadata.attributes
         attributes.getAttribute(TestSupplier.STRING_ATTRIBUTE) == 'test value'
         attributes.getAttribute(TestSupplier.BOOLEAN_ATTRIBUTE) == true
+        attributes.getAttribute(TestSupplier.INTEGER_ATTRIBUTE) == 42
         attributes.getAttribute(TestSupplier.UNSET_ATTRIBUTE) == null
     }
 
@@ -261,14 +263,14 @@ class DefaultMetadataProviderTest extends Specification {
 
         then:
         InvalidUserDataException ex = thrown()
-        ex.message == toPlatformLineSeparators("""Invalid attributes types have been provider by component metadata supplier. Attributes must either be strings or booleans:
-  - Attribute 'integer' has type class java.lang.Integer
-  - Attribute 'long' has type class java.lang.Long""")
+        ex.message == toPlatformLineSeparators("""Invalid attributes types have been provided by component metadata supplier. Attributes must be strings, booleans, or integers:
+  - Attribute 'usage' has type interface org.gradle.api.attributes.Usage""")
     }
 
     static class TestSupplier implements ComponentMetadataSupplier {
         final static Attribute<String> STRING_ATTRIBUTE = Attribute.of("test", String)
         final static Attribute<Boolean> BOOLEAN_ATTRIBUTE = Attribute.of("bool", Boolean)
+        final static Attribute<Integer> INTEGER_ATTRIBUTE = Attribute.of("int", Integer)
         final static Attribute<String> UNSET_ATTRIBUTE = Attribute.of("unset", String)
 
         @Override
@@ -279,22 +281,20 @@ class DefaultMetadataProviderTest extends Specification {
             builder.attributes {
                 it.attribute(STRING_ATTRIBUTE, "test value")
                 it.attribute(BOOLEAN_ATTRIBUTE, true)
+                it.attribute(INTEGER_ATTRIBUTE, 42)
             }
         }
     }
 
     static class TestSupplierWithInvalidAttributes extends TestSupplier {
-        final static Attribute<Integer> INVALID_ATTRIBUTE1 = Attribute.of("integer", Integer)
-        final static Attribute<Long> INVALID_ATTRIBUTE2 = Attribute.of("long", Long)
+        final static Attribute<Usage> INVALID_ATTRIBUTE = Attribute.of("usage", Usage)
 
         @Override
         void execute(ComponentMetadataSupplierDetails details) {
             super.execute(details)
-            def builder = details.result
-            builder.attributes {
-                it.attribute(INVALID_ATTRIBUTE1, 123)
+            details.result.attributes {
+                it.attribute(INVALID_ATTRIBUTE, TestUtil.objectInstantiator().named(Usage, "api"))
             }
-            builder.attributes.attribute(INVALID_ATTRIBUTE2, 456L)
         }
     }
 

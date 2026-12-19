@@ -1,0 +1,184 @@
+# See `docs/specs/xdls-doc-references.md` §10.2 and §10.3.
+#
+# Each scenario declares the trait `Doc`. A trait's doc comments reach its interface and its accessors as those of
+# any declaration do. Its interface has no `from` and no `Impl$` to lengthen the expected Java.
+
+- name: an eligible `\u` is defused, in prose and inside a code span alike
+  schema: |
+    /// Home lives under \usr/local
+    /// A path such as `C:\users\dev` is left as written.
+    trait Doc {
+      /// Matches \u000A followed by more prose.
+      a: String
+    }
+  java:
+    Doc.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      /// Home lives under \u005cusr/local
+      /// A path such as `C:\u005cusers\dev` is left as written.
+      public interface Doc extends Facade {
+          /// Matches \u005cu000A followed by more prose.
+          Provider<String> a();
+      }
+
+- name: a backslash javac would not read as an escape is left alone
+  # In `\\usr`, an escaped backslash comes before the `u`, and `\n` has no `u`.
+  schema: |
+    /// A code span holding `\\usr` and a `\n` reaches javac unchanged.
+    trait Doc {
+      a: String
+    }
+  java:
+    Doc.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      /// A code span holding `\\usr` and a `\n` reaches javac unchanged.
+      public interface Doc extends Facade {
+          Provider<String> a();
+      }
+
+- name: CRLF source does not leave a stray line terminator in the doc text
+  # A double-quoted scalar, since YAML reads each line break of a block scalar as `\n`.
+  schema: "/// Line one\r\n/// Line two\r\ntrait Doc {\r\n  a: String\r\n}\r\n"
+  java:
+    Doc.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      /// Line one
+      /// Line two
+      public interface Doc extends Facade {
+          Provider<String> a();
+      }
+
+- name: a glob and a bare `*/` are emitted verbatim
+  # A bare `*/`, which would end a `/** */` comment; see `docs/specs/xdls-doc-references.md` §10.1.
+  schema: |
+    /// Globs such as `src/**/*.kt` and a bare */ are emitted verbatim.
+    trait Doc {
+      a: String
+    }
+  java:
+    Doc.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      /// Globs such as `src/**/*.kt` and a bare */ are emitted verbatim.
+      public interface Doc extends Facade {
+          Provider<String> a();
+      }
+
+- name: javadoc's additions to markdown are escaped; CommonMark is the author's
+  schema: |
+    /// Takes a [Dependency] and yields a Provider<T>.
+    /// An author's own \[Foo] escape is left alone.
+    trait Doc {
+      /// # a heading, and it stays one
+      /// > so does the blockquote
+      /// @param is a javadoc tag, though
+      /// Prefer a & b over {@code a && b}.
+      a: String
+    }
+  java:
+    Doc.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      /// Takes a \[Dependency] and yields a Provider<T>.
+      /// An author's own \[Foo] escape is left alone.
+      public interface Doc extends Facade {
+          /// # a heading, and it stays one
+          /// > so does the blockquote
+          /// &#64;param is a javadoc tag, though
+          /// Prefer a & b over {&#64;code a && b}.
+          Provider<String> a();
+      }
+
+- name: "`*`, `_` and `-` keep their meaning — CommonMark is carried over, not escaped"
+  schema: |
+    /// **Strong**, *em* and a list:
+    ///
+    /// - first_item
+    /// - second_item
+    trait Doc {
+      a: String
+    }
+  java:
+    Doc.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      /// **Strong**, *em* and a list:
+      ///
+      /// - first_item
+      /// - second_item
+      public interface Doc extends Facade {
+          Provider<String> a();
+      }
+
+- name: code spans and fenced blocks are exempt from markdown escaping
+  schema: |
+    /// Prose [T] but a span `[T]` and ``a ` b``.
+    /// An unmatched ` opener leaves [T] escaped.
+    ///
+    /// ```java
+    /// List<String> xs = deps[0];   // {@code} and \usr survive
+    /// ```
+    trait Doc {
+      a: String
+    }
+  java:
+    Doc.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      /// Prose \[T] but a span `[T]` and ``a ` b``.
+      /// An unmatched ` opener leaves \[T] escaped.
+      ///
+      /// ```java
+      /// List<String> xs = deps[0];   // {@code} and \u005cusr survive
+      /// ```
+      public interface Doc extends Facade {
+          Provider<String> a();
+      }
+
+- name: a `~~~` fence is a fence, so its content is exempt
+  schema: |
+    /// ~~~
+    /// a fence, so [x] is exempt
+    /// ~~~
+    /// but [y] out here is escaped
+    trait Doc {
+      a: String
+    }
+  java:
+    Doc.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      /// ~~~
+      /// a fence, so [x] is exempt
+      /// ~~~
+      /// but \[y] out here is escaped
+      public interface Doc extends Facade {
+          Provider<String> a();
+      }
+
+- name: an inline link survives; a shortcut reference on the same line is escaped
+  schema: |
+    /// See [the docs](https://example.com/deps) about a [Dependency].
+    trait Doc {
+      a: String
+    }
+  java:
+    Doc.java: |
+      import org.gradle.api.provider.Provider;
+      import org.gradle.api.xdl.Facade;
+
+      /// See [the docs](https://example.com/deps) about a \[Dependency].
+      public interface Doc extends Facade {
+          Provider<String> a();
+      }

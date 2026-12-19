@@ -18,12 +18,14 @@ package org.gradle.plugins.ide.eclipse.model;
 import com.google.common.base.Objects;
 import com.google.common.base.Preconditions;
 import org.gradle.plugins.ide.eclipse.model.internal.PathUtil;
+import org.jspecify.annotations.Nullable;
 
 import static com.google.common.base.Strings.emptyToNull;
 import static com.google.common.base.Strings.isNullOrEmpty;
 
 /**
  * Link.
+ * @since 1.0
  */
 public class Link {
 
@@ -32,6 +34,11 @@ public class Link {
     private String location;
     private String locationUri;
 
+    /**
+     * Creates a new {@code Link}.
+     *
+     * @since 1.0
+     */
     public Link(String name, String type, String location, String locationUri) {
         Preconditions.checkArgument(!isNullOrEmpty(name));
         Preconditions.checkArgument(!isNullOrEmpty(type));
@@ -43,44 +50,84 @@ public class Link {
         this.locationUri = emptyToNull(locationUri);
     }
 
+    /**
+     * Returns the name.
+     *
+     * @since 1.0
+     */
     public String getName() {
         return name;
     }
 
+    /**
+     * Sets the name.
+     *
+     * @since 1.0
+     */
     public void setName(String name) {
         this.name = name;
     }
 
+    /**
+     * Returns the type.
+     *
+     * @since 1.0
+     */
     public String getType() {
         return type;
     }
 
+    /**
+     * Sets the type.
+     *
+     * @since 1.0
+     */
     public void setType(String type) {
         this.type = type;
     }
 
+    /**
+     * Returns the location.
+     *
+     * @since 1.0
+     */
     public String getLocation() {
         return location;
     }
 
+    /**
+     * Sets the location.
+     *
+     * @since 1.0
+     */
     public void setLocation(String location) {
         this.location = location;
     }
 
+    /**
+     * Returns the location uri.
+     *
+     * @since 1.0
+     */
     public String getLocationUri() {
         return locationUri;
     }
 
+    /**
+     * Sets the location uri.
+     *
+     * @since 1.0
+     */
     public void setLocationUri(String locationUri) {
         this.locationUri = locationUri;
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
-        if (!getClass().equals(o.getClass())) {
+        if (o == null || !getClass().equals(o.getClass())) {
             return false;
         }
         Link link = (Link) o;

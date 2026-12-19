@@ -17,6 +17,7 @@
 package org.gradle.internal.jacoco.rules;
 
 import org.gradle.testing.jacoco.tasks.rules.JacocoLimit;
+import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
 
@@ -69,7 +70,7 @@ public class JacocoLimitImpl implements JacocoLimit {
 
     @Override
     @SuppressWarnings("ReferenceEquality") //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

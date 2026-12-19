@@ -19,7 +19,6 @@ import groovy.lang.Closure;
 import org.gradle.api.Buildable;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.specs.Spec;
-import org.gradle.api.tasks.AntBuilderAware;
 import org.gradle.declarative.dsl.model.annotations.HiddenInDefinition;
 import org.gradle.internal.HasInternalProtocol;
 
@@ -37,15 +36,17 @@ import java.util.Set;
  * property, Gradle will take care of automatically adding dependencies between the consuming task and the producing tasks.</p>
  *
  * <p>You can obtain a {@code FileCollection} instance using {@link org.gradle.api.Project#files}.</p>
+ * @since 0.8
  */
 @HasInternalProtocol
 @HiddenInDefinition
-public interface FileCollection extends Iterable<File>, AntBuilderAware, Buildable {
+public interface FileCollection extends Iterable<File>, Buildable {
     /**
      * Returns the content of this collection, asserting it contains exactly one file.
      *
      * @return The file.
      * @throws IllegalStateException when this collection does not contain exactly one file.
+     * @since 0.8
      */
     File getSingleFile() throws IllegalStateException;
 
@@ -58,6 +59,7 @@ public interface FileCollection extends Iterable<File>, AntBuilderAware, Buildab
      * </p>
      *
      * @return The files. Returns an empty set if this collection is empty.
+     * @since 0.8
      */
     Set<File> getFiles();
 
@@ -67,6 +69,7 @@ public interface FileCollection extends Iterable<File>, AntBuilderAware, Buildab
      *
      * @param file The file to check for.
      * @return true if this collection contains the given file, false otherwise.
+     * @since 0.9
      */
     boolean contains(File file);
 
@@ -75,6 +78,7 @@ public interface FileCollection extends Iterable<File>, AntBuilderAware, Buildab
      * &lt;path&gt; element.
      *
      * @return The path. Returns an empty string if this collection is empty.
+     * @since 0.8
      */
     String getAsPath();
 
@@ -86,6 +90,7 @@ public interface FileCollection extends Iterable<File>, AntBuilderAware, Buildab
      *
      * @param collection The other collection. Should not be null.
      * @return A new collection containing the union.
+     * @since 0.8
      */
     FileCollection plus(FileCollection collection);
 
@@ -97,6 +102,7 @@ public interface FileCollection extends Iterable<File>, AntBuilderAware, Buildab
      *
      * @param collection The other collection. Should not be null.
      * @return A new collection containing the difference.
+     * @since 0.9
      */
     FileCollection minus(FileCollection collection);
 
@@ -109,6 +115,7 @@ public interface FileCollection extends Iterable<File>, AntBuilderAware, Buildab
      *
      * @param filterClosure The closure to use to select the contents of the filtered collection.
      * @return The filtered collection.
+     * @since 0.9
      */
     FileCollection filter(Closure filterClosure);
 
@@ -118,6 +125,7 @@ public interface FileCollection extends Iterable<File>, AntBuilderAware, Buildab
      *
      * @param filterSpec The criteria to use to select the contents of the filtered collection.
      * @return The filtered collection.
+     * @since 0.9
      */
     FileCollection filter(Spec<? super File> filterSpec);
 
@@ -126,6 +134,7 @@ public interface FileCollection extends Iterable<File>, AntBuilderAware, Buildab
      * getFiles().isEmpty()}.
      *
      * @return true if this collection is empty, false otherwise.
+     * @since 0.9
      */
     boolean isEmpty();
 
@@ -137,6 +146,7 @@ public interface FileCollection extends Iterable<File>, AntBuilderAware, Buildab
      * <p>The returned {@link FileTree} is live, and tracks changes to this file collection and the producer tasks of this file collection.</p>
      *
      * @return this collection as a {@link FileTree}. Never returns null.
+     * @since 0.8
      */
     FileTree getAsFileTree();
 
@@ -148,44 +158,4 @@ public interface FileCollection extends Iterable<File>, AntBuilderAware, Buildab
      * @since 5.6
      */
     Provider<Set<FileSystemLocation>> getElements();
-
-    /**
-     * Ant types which a {@code FileCollection} can be mapped to.
-     */
-    enum AntType {
-        MatchingTask, FileSet, ResourceCollection
-    }
-
-    /**
-     * Adds this collection to an Ant task as a nested node. The given type determines how this collection is added:
-     *
-     * <ul>
-     *
-     * <li>{@link AntType#MatchingTask}: adds this collection to an Ant MatchingTask. The collection is converted to a
-     * set of source directories and include and exclude patterns. The source directories as added as an Ant Path with
-     * the given node name. The patterns are added using 'include' and 'exclude' nodes.</li>
-     *
-     * <li>{@link AntType#FileSet}: adds this collection as zero or more Ant FileSets with the given node name.</li>
-     *
-     * <li>{@link AntType#ResourceCollection}: adds this collection as zero or more Ant ResourceCollections with the
-     * given node name.</li>
-     *
-     * </ul>
-     *
-     * You should prefer using {@link AntType#ResourceCollection}, if the target Ant task supports it, as this is
-     * generally the most efficient. Using the other types may involve copying the contents of this collection to a
-     * temporary directory.
-     *
-     * @param builder The builder to add this collection to.
-     * @param nodeName The target node name.
-     * @param type The target Ant type
-     */
-    void addToAntBuilder(Object builder, String nodeName, AntType type);
-
-    /**
-     * Adds this collection to an Ant task as a nested node. Equivalent to calling {@code addToAntBuilder(builder,
-     * nodeName,AntType.ResourceCollection)}.
-     */
-    @Override
-    Object addToAntBuilder(Object builder, String nodeName);
 }

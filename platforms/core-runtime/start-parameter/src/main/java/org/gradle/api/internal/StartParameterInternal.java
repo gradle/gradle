@@ -23,16 +23,22 @@ import org.gradle.initialization.layout.BuildLayoutConfiguration;
 import org.gradle.internal.buildoption.Option;
 import org.gradle.internal.buildtree.BuildModelParameters;
 import org.gradle.internal.configuration.inputs.InstrumentedInputs;
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.deprecation.StartParameterDeprecations;
+import org.gradle.internal.initialization.scripts.InitScripts;
+import org.gradle.internal.scripts.ScriptResolutionResult;
 import org.gradle.internal.watch.registry.WatchMode;
 import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
 public class StartParameterInternal extends StartParameter {
+    private static final ThreadLocal<Boolean> LISTENER_SUPPRESSED = new ThreadLocal<>();
+
     private WatchMode watchFileSystemMode = WatchMode.DEFAULT;
     private boolean vfsVerboseLogging;
 
@@ -40,8 +46,9 @@ public class StartParameterInternal extends StartParameter {
     private Option.Value<Boolean> isolatedProjects = Option.Value.defaultValue(false);
     private ConfigurationCacheProblemsOption.Value configurationCacheProblems = ConfigurationCacheProblemsOption.Value.FAIL;
     private boolean configurationCacheDebug;
-    private boolean configurationCacheIgnoreInputsDuringStore = false;
-    private boolean configurationCacheIgnoreUnsupportedBuildEventsListeners = false;
+    private Option.Value<Boolean> configurationCacheIgnoreInputsDuringStore = Option.Value.defaultValue(false);
+    private Option.Value<Boolean> configurationCacheIgnoreUnsupportedBuildEventsListeners = Option.Value.defaultValue(false);
+    private Option.Value<Boolean> configurationCacheSkipTaskLoggingListenersSerialization = Option.Value.defaultValue(false);
     private int configurationCacheMaxProblems = 512;
     private @Nullable String configurationCacheIgnoredFileSystemCheckInputs = null;
     private boolean configurationCacheParallel;
@@ -63,11 +70,16 @@ public class StartParameterInternal extends StartParameter {
     private Option.Value<Boolean> parallelToolingModelBuilding = Option.Value.defaultValue(false);
     private @Nullable String develocityUrl;
     private @Nullable String develocityPluginVersion;
+    private boolean sharedMavenMirrorSettings = false;
+    private boolean continueOnVerificationFailure = true;
     // Runtime-only wiring, deliberately transient: a StartParameter captured in task state must be
     // serializable to the configuration cache without dragging the listener (and its services) along.
     private transient @Nullable Consumer<String> mutationListener;
+    private boolean buildCacheEnabledConfiguredByBuildLogic = false;
 
     public StartParameterInternal() {
+        // Delegate to the protected constructor rather than the deprecated no-arg super().
+        this(new BuildLayoutParameters());
     }
 
     protected StartParameterInternal(BuildLayoutParameters layoutParameters) {
@@ -98,24 +110,87 @@ public class StartParameterInternal extends StartParameter {
     @Override
     protected void onMutableCall(String methodSignature) {
         Consumer<String> listener = this.mutationListener;
-        if (listener != null) {
+        if (listener != null && LISTENER_SUPPRESSED.get() == null) {
             listener.accept(methodSignature);
         }
     }
 
-    @Override
-    public StartParameterInternal newInstance() {
-        return (StartParameterInternal) prepareNewInstance(new StartParameterInternal());
+    /**
+     * Runs the action without notifying the mutation listener, so internal machinery can go through the
+     * public setters without its own mutations being reported as violations.
+     */
+    private static void withoutMutationListener(Runnable action) {
+        LISTENER_SUPPRESSED.set(Boolean.TRUE);
+        try {
+            action.run();
+        } finally {
+            LISTENER_SUPPRESSED.remove();
+        }
+    }
+
+    /**
+     * Sets build cache enablement from a source other than user build logic
+     */
+    public void setBuildCacheEnabledInternal(boolean buildCacheEnabled, boolean configuredByBuildLogic) {
+        withoutMutationListener(() -> super.setBuildCacheEnabled(buildCacheEnabled));
+        this.buildCacheEnabledConfiguredByBuildLogic = configuredByBuildLogic;
     }
 
     @Override
+    public void setBuildCacheEnabled(boolean buildCacheEnabled) {
+        super.setBuildCacheEnabled(buildCacheEnabled);
+        this.buildCacheEnabledConfiguredByBuildLogic = true;
+        StartParameterDeprecations.nagOnSetBuildCacheEnabled();
+    }
+
+    /**
+     * Is build cache flag set by build logic?
+     */
+    public boolean isBuildCacheEnabledConfiguredByBuildLogic() {
+        return buildCacheEnabledConfiguredByBuildLogic;
+    }
+
+    // The public copy methods are deprecated. They are still reached at runtime via a StartParameter
+    // reference to the (internal) running build's start parameter, so the overrides must nag too;
+    // internal code calls newInstanceInternal()/newBuildInternal() instead, which do not nag.
+    @Override
+    @SuppressWarnings("deprecation")
+    public StartParameterInternal newInstance() {
+        StartParameterDeprecations.nagOnStartParameterCopy("newInstance()");
+        return newInstanceInternal();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
     public StartParameterInternal newBuild() {
+        StartParameterDeprecations.nagOnStartParameterCopy("newBuild()");
+        return newBuildInternal();
+    }
+
+    public StartParameterInternal newInstanceInternal() {
+        return (StartParameterInternal) prepareNewInstance(new StartParameterInternal());
+    }
+
+    public StartParameterInternal newBuildInternal() {
         return prepareNewBuild(new StartParameterInternal());
+    }
+
+    public StartParameterInternal newNestedBuildInternal() {
+        return prepareNewBuild(new NestedBuildStartParameter());
+    }
+
+    private static class NestedBuildStartParameter extends StartParameterInternal {
+        @Override
+        public void setBuildCacheEnabled(boolean buildCacheEnabled) {
+            DeprecationLogger.whileDisabled(() -> super.setBuildCacheEnabled(buildCacheEnabled));
+        }
     }
 
     @Override
     protected StartParameterInternal prepareNewBuild(StartParameter startParameter) {
         StartParameterInternal p = (StartParameterInternal) super.prepareNewBuild(startParameter);
+        // super copies the buildCacheEnabled value; carry over its provenance too so a copy equals the original.
+        p.buildCacheEnabledConfiguredByBuildLogic = buildCacheEnabledConfiguredByBuildLogic;
         p.watchFileSystemMode = watchFileSystemMode;
         p.vfsVerboseLogging = vfsVerboseLogging;
         p.configurationCache = configurationCache;
@@ -123,7 +198,9 @@ public class StartParameterInternal extends StartParameter {
         p.configurationCacheProblems = configurationCacheProblems;
         p.configurationCacheMaxProblems = configurationCacheMaxProblems;
         p.configurationCacheIgnoredFileSystemCheckInputs = configurationCacheIgnoredFileSystemCheckInputs;
+        p.configurationCacheIgnoreInputsDuringStore = configurationCacheIgnoreInputsDuringStore;
         p.configurationCacheIgnoreUnsupportedBuildEventsListeners = configurationCacheIgnoreUnsupportedBuildEventsListeners;
+        p.configurationCacheSkipTaskLoggingListenersSerialization = configurationCacheSkipTaskLoggingListenersSerialization;
         p.configurationCacheDebug = configurationCacheDebug;
         p.configurationCacheParallel = configurationCacheParallel;
         p.configurationCacheReadOnly = configurationCacheReadOnly;
@@ -140,6 +217,8 @@ public class StartParameterInternal extends StartParameter {
         p.enableProblemReportGeneration = enableProblemReportGeneration;
         p.daemonJvmCriteriaConfigured = daemonJvmCriteriaConfigured;
         p.parallelToolingModelBuilding = parallelToolingModelBuilding;
+        p.sharedMavenMirrorSettings = sharedMavenMirrorSettings;
+        p.continueOnVerificationFailure = continueOnVerificationFailure;
         return p;
     }
 
@@ -253,22 +332,31 @@ public class StartParameterInternal extends StartParameter {
         this.configurationCacheDebug = configurationCacheDebug;
     }
 
-    public boolean isConfigurationCacheIgnoreInputsDuringStore() {
+    public Option.Value<Boolean> getConfigurationCacheIgnoreInputsDuringStore() {
         return configurationCacheIgnoreInputsDuringStore;
     }
 
-    public void setConfigurationCacheIgnoreInputsDuringStore(boolean ignoreInputsDuringStore) {
-        onMutableCall("setConfigurationCacheIgnoreInputsDuringStore(boolean)");
+    public void setConfigurationCacheIgnoreInputsDuringStore(Option.Value<Boolean> ignoreInputsDuringStore) {
+        onMutableCall("setConfigurationCacheIgnoreInputsDuringStore(Option.Value)");
         configurationCacheIgnoreInputsDuringStore = ignoreInputsDuringStore;
     }
 
-    public void setConfigurationCacheIgnoreUnsupportedBuildEventsListeners(boolean configurationCacheIgnoreUnsupportedBuildEventsListeners) {
-        onMutableCall("setConfigurationCacheIgnoreUnsupportedBuildEventsListeners(boolean)");
+    public void setConfigurationCacheIgnoreUnsupportedBuildEventsListeners(Option.Value<Boolean> configurationCacheIgnoreUnsupportedBuildEventsListeners) {
+        onMutableCall("setConfigurationCacheIgnoreUnsupportedBuildEventsListeners(Option.Value)");
         this.configurationCacheIgnoreUnsupportedBuildEventsListeners = configurationCacheIgnoreUnsupportedBuildEventsListeners;
     }
 
-    public boolean isConfigurationCacheIgnoreUnsupportedBuildEventsListeners() {
+    public Option.Value<Boolean> getConfigurationCacheIgnoreUnsupportedBuildEventsListeners() {
         return configurationCacheIgnoreUnsupportedBuildEventsListeners;
+    }
+
+    public void setConfigurationCacheSkipTaskLoggingListenersSerialization(Option.Value<Boolean> configurationCacheSkipTaskLoggingListenersSerialization) {
+        onMutableCall("setConfigurationCacheSkipTaskLoggingListenersSerialization(Option.Value)");
+        this.configurationCacheSkipTaskLoggingListenersSerialization = configurationCacheSkipTaskLoggingListenersSerialization;
+    }
+
+    public Option.Value<Boolean> getConfigurationCacheSkipTaskLoggingListenersSerialization() {
+        return configurationCacheSkipTaskLoggingListenersSerialization;
     }
 
     public boolean isConfigurationCacheParallel() {
@@ -389,6 +477,18 @@ public class StartParameterInternal extends StartParameter {
         return continuousBuildQuietPeriod;
     }
 
+    /**
+     * Whether task execution continues after a verification failure.
+     */
+    public boolean isContinueOnVerificationFailure() {
+        return continueOnVerificationFailure;
+    }
+
+    public void setContinueOnVerificationFailure(boolean continueOnVerificationFailure) {
+        onMutableCall("setContinueOnVerificationFailure(boolean)");
+        this.continueOnVerificationFailure = continueOnVerificationFailure;
+    }
+
     public boolean isPropertyUpgradeReportEnabled() {
         return propertyUpgradeReportEnabled;
     }
@@ -414,6 +514,18 @@ public class StartParameterInternal extends StartParameter {
     public void setDaemonJvmCriteriaConfigured(boolean daemonJvmCriteriaConfigured) {
         onMutableCall("setDaemonJvmCriteriaConfigured(boolean)");
         this.daemonJvmCriteriaConfigured = daemonJvmCriteriaConfigured;
+    }
+
+    /**
+     * Whether the mirrors and server entries of the local Maven settings.xml apply to this build's Maven repositories.
+     */
+    public boolean isSharedMavenMirrorSettings() {
+        return sharedMavenMirrorSettings;
+    }
+
+    public void setSharedMavenMirrorSettings(boolean sharedMavenMirrorSettings) {
+        onMutableCall("setSharedMavenMirrorSettings(boolean)");
+        this.sharedMavenMirrorSettings = sharedMavenMirrorSettings;
     }
 
     public Option.Value<Boolean> getParallelToolingModelBuilding() {
@@ -447,5 +559,12 @@ public class StartParameterInternal extends StartParameter {
 
     public BuildLayoutConfiguration toBuildLayoutConfiguration() {
         return new BuildLayoutConfiguration(getCurrentDir(), isSearchUpwards(), isUseEmptySettings());
+    }
+
+    /**
+     * Returns all init scripts, like {@link #getAllInitScripts()}, and passes the resolution of the {@code init} script in the Gradle User Home to the given consumer.
+     */
+    public List<File> getAllInitScripts(Consumer<ScriptResolutionResult> userInitScriptResolutionConsumer) {
+        return InitScripts.findAll(getInitScripts(), getGradleUserHomeDir(), gradleHomeDir, userInitScriptResolutionConsumer);
     }
 }

@@ -35,14 +35,24 @@ import static org.hamcrest.MatcherAssert.assertThat
 abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
 
     protected static final NATIVE_PLATFORM_BINARIES = 16
-    protected static final THIRD_PARTY_LIB_COUNT = 116
+    protected static final THIRD_PARTY_LIB_COUNT = 148
 
     @Shared
     String baseVersion = GradleVersion.current().baseVersion.version
 
+    /**
+     * The version recorded in the metadata of a Gradle jar - the manifest's
+     * {@code Implementation-Version} and the Maven {@code pom.properties}. This is the full
+     * Gradle version, so permanently published milestones and RCs stay identifiable, except that
+     * the per-build timestamp of nightly/snapshot builds is replaced with "SNAPSHOT" to keep the
+     * jars reproducible. Jar file names use {@link #baseVersion} instead.
+     */
+    @Shared
+    String jarMetadataVersion = GradleVersion.current().snapshot
+        ? GradleVersion.current().version.replaceFirst(/\d{14}([-+]\d{4})?/, "SNAPSHOT")
+        : GradleVersion.current().version
+
     def coreLibsModules = [
-        "ant",
-        "ant-api",
         "base-asm",
         "base-diagnostics",
         "base-services",
@@ -78,6 +88,7 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "credentials",
         "credentials-api",
         "daemon-logging",
+        "daemon-main",
         "daemon-messaging",
         "daemon-protocol",
         "daemon-server",
@@ -100,9 +111,11 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "functional",
         "gradle-cli",
         "gradle-cli-main",
+        "groovy-dsl",
         "groovy-loader",
         "hashing",
         "hashing-services",
+        "help-plugin",
         "input-tracking",
         "installation-beacon",
         "instrumentation-agent-services",
@@ -116,7 +129,6 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "logging-api",
         "messaging",
         "model-core",
-        "model-groovy",
         "model-reflect",
         "native",
         "normalization",
@@ -126,6 +138,8 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "problems",
         "problems-api",
         "problems-rendering",
+        "problems-report-html",
+        "problems-reporting",
         "process-memory-services",
         "process-services",
         "process-services-api",
@@ -154,7 +168,41 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         "versioned-cache",
         "worker-main",
         "worker-process-services",
+        "worker-shared",
         "wrapper-shared",
+        "xdl-api",
+        "xdl-provider",
+        "xdl-runtime",
+    ]
+
+    /**
+     * The programs in tools/bin, each with a start script for Unix and one for Windows.
+     */
+    def toolsPrograms = [
+        "xdl-fmt",
+        "xdl-gradle-sync",
+        "xdl-lsp",
+        "xdl-lsp-client",
+    ]
+
+    /**
+     * The jars in tools/lib that this build produces, by module name.
+     */
+    def toolsGradleModules = [
+        "gradle-tooling-api-shaded",
+        "gradle-xdl-lsp-extension",
+        "gradle-xdl-sync",
+        "gradle-xdl-tooling-models",
+    ]
+
+    /**
+     * The flat raw agent skills in tools/skills, each a directory of its name: the base xdl-authoring skill and the two
+     * Gradle skills that layer on it. No marketplace or plugin manifests.
+     */
+    def toolsSkills = [
+        "xdl-authoring",
+        "xdl-gradle-authoring",
+        "xdl-gradle-plugin-authoring",
     ]
 
     def forbiddenLibraries = [
@@ -185,7 +233,7 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
      * Change this whenever you add or remove subprojects for distribution-packaged plugins (lib/plugins).
      */
     int getPackagedPluginsJarCount() {
-        96
+        106
     }
 
     /**
@@ -213,12 +261,26 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         coreLibJarsCount + packagedPluginsJarCount + agentJarsCount + apiJarsCount + thirdPartyLibJarsCount + NATIVE_PLATFORM_BINARIES
     }
 
+    /**
+     * Change this whenever the modules of the XDL toolkit on the classpaths of the programs of tools/ change.
+     */
+    int getToolsXdlLibJarsCount() {
+        17
+    }
+
+    /**
+     * Change this whenever the third-party libraries on the classpaths of the programs of tools/ change.
+     */
+    int getToolsThirdPartyLibJarsCount() {
+        8
+    }
+
     def "distribution size should not change too much"() {
         expect:
         def actualKB = (int) Math.ceil((double) getZip().size() / 1024)
         def expectedKB = getDistributionSizeMiB() * 1024
 
-        int margin = buildContext.version.isSnapshot() ? 1024 : 2048 // Allow 1 MiB margin for current dev, 2 MiB for more stable releases (promotion builds)
+        int margin = buildContext.version.isSnapshot() ? 1024 : 4096 // Allow 1 MiB margin for current dev, 4 MiB for more stable releases (promotion builds)
         def message = "content needs to be verified. Current size: ${(int) (actualKB / 1024)} MiB (${actualKB} KiB). Expected size: ${getDistributionSizeMiB()} ± ${margin / 1024} MiB."
 
         assert actualKB <= expectedKB + margin: "Distribution is unexpectedly larger, $message"
@@ -274,7 +336,7 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         //accept my sincere apologies that you have to manually bump the numbers here.
         assert jarLibEntries.size() == libJarsCount, """
             Expected ${libJarsCount} jars in lib directory but found ${jarLibEntries.size()}.
-            Please review the jar entries and update the expectation in the getPackagedPluginsJarCount() method.
+            Please review the jar entries and update the expectation.
             Jar entries found:
             ${jarLibEntries.collect { it.name }}
         """
@@ -373,7 +435,7 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
 
         def toolingApiJar = contentsDir.file("lib/gradle-tooling-api-${baseVersion}.jar")
         toolingApiJar.assertIsFile()
-        assert toolingApiJar.length() < 603 * 1024 // tooling api jar is the small plain tooling api jar version and not the fat jar.
+        assert toolingApiJar.length() < 610 * 1024 // tooling api jar is the small plain tooling api jar version and not the fat jar.
 
         // Kotlin DSL
         assertIsGradleJar(contentsDir.file("lib/gradle-kotlin-dsl-${baseVersion}.jar"))
@@ -382,6 +444,10 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         assertIsGradleJar(contentsDir.file("lib/gradle-kotlin-dsl-tooling-models-${baseVersion}.jar"))
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-kotlin-dsl-provider-plugins-${baseVersion}.jar"))
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-kotlin-dsl-tooling-builders-${baseVersion}.jar"))
+
+        // XDL sync
+        assertIsGradleJar(contentsDir.file("lib/plugins/gradle-xdl-tooling-models-${baseVersion}.jar"))
+        assertIsGradleJar(contentsDir.file("lib/plugins/gradle-xdl-tooling-builders-${baseVersion}.jar"))
 
         // Plugins
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-dependency-management-${baseVersion}.jar"))
@@ -401,7 +467,7 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-language-java-${baseVersion}.jar"))
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-language-groovy-${baseVersion}.jar"))
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-enterprise-${baseVersion}.jar"))
-        assertIsGradleJar(contentsDir.file("lib/plugins/gradle-ant-impl-${baseVersion}.jar"))
+        assertIsGradleJar(contentsDir.file("lib/plugins/gradle-ant-${baseVersion}.jar"))
         assertIsGradleJar(contentsDir.file("lib/plugins/gradle-ant-worker-${baseVersion}.jar"))
 
         // Agents
@@ -419,12 +485,118 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         // Jars that must not be shipped
         assert !contentsDir.file("lib/tools.jar").exists()
         assert !contentsDir.file("lib/plugins/tools.jar").exists()
+
+        checkToolsContents(contentsDir)
+    }
+
+    /**
+     * Checks tools/, the programs that editors and agents run outside Gradle: their start scripts in tools/bin, executable
+     * in the zip, and their classpaths in tools/lib, which the programs share and where each jar is once.
+     */
+    protected void checkToolsContents(TestFile contentsDir) {
+        def binDir = contentsDir.file("tools/bin")
+        def libDir = contentsDir.file("tools/lib")
+
+        // Start scripts
+        assert binDir.list().toList().sort() == toolsPrograms.collectMany { [it, "${it}.bat".toString()] }.sort()
+        def rootFolder = contentsDir.name
+        def zipModes = unixModesOfZipEntries()
+        toolsPrograms.each { program ->
+            ["tools/bin/$program", "tools/bin/${program}.bat"].each { path ->
+                def mode = zipModes["$rootFolder/$path".toString()]
+                assert mode != null && (mode & 0111) == 0111: "$path is not executable in the zip (mode ${mode == null ? 'none' : Integer.toOctalString(mode)})"
+            }
+        }
+
+        // Jars
+        def jarNames = libDir.list().toList()
+        assert jarNames.every { it.endsWith(".jar") }
+        def gradleJarNames = jarNames.findAll { it.startsWith("gradle-") }
+        def xdlJarNames = (jarNames - gradleJarNames).findAll { isXdlToolkitJar(libDir.file(it)) }
+        def thirdPartyJarNames = jarNames - gradleJarNames - xdlJarNames
+        verifyAll {
+            gradleJarNames.collect { it - "-${baseVersion}.jar" }.sort() == toolsGradleModules
+            xdlJarNames.size() == toolsXdlLibJarsCount
+            thirdPartyJarNames.size() == toolsThirdPartyLibJarsCount
+        }
+        gradleJarNames.each { assertIsGradleJar(libDir.file(it)) }
+
+        // Each program's start scripts list jars of tools/lib, and every jar of tools/lib is on a program's classpath
+        Map<String, List<String>> classpaths = toolsPrograms.collectEntries { program ->
+            def unixClasspath = startScriptClasspath(binDir.file(program), 'CLASSPATH=', ':', '$APP_HOME/lib/')
+            def windowsClasspath = startScriptClasspath(binDir.file("${program}.bat"), 'set CLASSPATH=', ';', '%APP_HOME%\\lib\\')
+            assert unixClasspath == windowsClasspath
+            [program, unixClasspath]
+        }
+        assert classpaths.values().flatten().toSet() == jarNames.toSet()
+
+        // The language server finds its extensions on its classpath with ServiceLoader
+        def serverExtensions = ["xdl-lsp-planner", "xdl-lsp-editor", "gradle-xdl-lsp-extension"]
+        assert serverExtensions.every { extension -> classpaths["xdl-lsp"].any { it.startsWith("${extension}-") } }
+        // Only the sync takes the Tooling API, as its shaded jar, and binds slf4j
+        assert classpaths.findAll { program, jars -> jars.any { it.startsWith("gradle-tooling-api") } }.keySet() == ["xdl-gradle-sync"] as Set
+        assert classpaths.findAll { program, jars -> jars.any { it.startsWith("slf4j-nop-") } }.keySet() == ["xdl-gradle-sync"] as Set
+
+        checkToolsSkills(contentsDir, zipModes)
+    }
+
+    /**
+     * Checks tools/skills, the agent skills that use the programs of tools/: flat raw skill directories, each with a
+     * SKILL.md, no marketplace or plugin manifests, and no evals, which hold the expected answers of the skills' evals.
+     */
+    protected void checkToolsSkills(TestFile contentsDir, Map<String, Integer> zipModes) {
+        def skillsDir = contentsDir.file("tools/skills")
+
+        // Exactly the flat raw skills, one directory each — no marketplace file, no grouping directory
+        assert skillsDir.list().toList().sort() == toolsSkills.sort()
+        toolsSkills.each { skill ->
+            skillsDir.file("$skill/SKILL.md").assertIsFile()
+        }
+
+        // No marketplace/plugin manifests anywhere, and no evals (they hold the skills' expected answers)
+        def manifestPaths = skillsDir.allDescendants().findAll {
+            def last = it.tokenize("/").last()
+            last == "marketplace.json" || last == "plugin.json" || it.tokenize("/").contains(".claude-plugin")
+        }
+        assert manifestPaths.isEmpty(): "tools/skills ships marketplace/plugin manifests: $manifestPaths"
+        def evalsPaths = skillsDir.allDescendants().findAll { it.tokenize("/").contains("evals") }
+        assert evalsPaths.isEmpty()
+
+        // The base skill carries the license of the xdl-lang archive it was lifted from
+        skillsDir.file("xdl-authoring/LICENSE").assertIsFile()
+    }
+
+    protected static List<String> startScriptClasspath(TestFile script, String prefix, String separator, String libDirPrefix) {
+        def line = script.readLines().find { it.startsWith(prefix) }
+        assert line != null: "no classpath in $script"
+        (line - prefix).split(separator).collect { entry ->
+            assert entry.startsWith(libDirPrefix): "$script lists $entry outside tools/lib"
+            entry - libDirPrefix
+        }
+    }
+
+    /**
+     * A jar of the XDL toolkit, whose classes are in the package {@code xdl} or below it.
+     */
+    protected static boolean isXdlToolkitJar(File jar) {
+        new ZipFile(jar).withCloseable { zip ->
+            zip.entries().toList().any { it.name.startsWith("xdl/") && it.name.endsWith(".class") }
+        }
+    }
+
+    protected Map<String, Integer> unixModesOfZipEntries() {
+        def zipFile = new org.apache.tools.zip.ZipFile(zip)
+        try {
+            zipFile.entries.toList().collectEntries { [it.name, it.unixMode] }
+        } finally {
+            zipFile.close()
+        }
     }
 
     protected static void assertDocsExist(TestFile contentsDir, String version) {
         // Javadoc
         contentsDir.file('docs/javadoc/index.html').assertIsFile()
-        contentsDir.file('docs/javadoc/index.html').assertContents(containsString("Gradle API ${version}"))
+        contentsDir.file('docs/javadoc/index.html').assertContents(containsString("Gradle API ${GradleVersion.version(version).baseVersion.version}"))
         contentsDir.file('docs/javadoc/org/gradle/api/Project.html').assertIsFile()
 
         // Userguide
@@ -438,10 +610,24 @@ abstract class DistributionIntegrationSpec extends AbstractIntegrationSpec {
         contentsDir.file('docs/dsl/index.html').assertContents(containsString("<title>Gradle DSL Version ${version}</title>"))
     }
 
+    /**
+     * The Maven groupId a distribution jar declares, in both its manifest and its pom.properties.
+     * Almost every jar is built by a project under {@code org.gradle}. The public API ABI jar is
+     * the exception: {@code :distributions-full} takes it from {@code :public-api}, which uses
+     * {@code org.gradle.experimental} - the group naming the capability that dependency requests.
+     */
+    protected static String expectedGroupFor(String artifactId) {
+        artifactId == 'gradle-public-api-legacy' ? 'org.gradle.experimental' : 'org.gradle'
+    }
+
     protected void assertIsGradleJar(TestFile jar) {
         jar.assertIsFile()
-        assertThat(jar.name, jar.manifest.mainAttributes.getValue('Implementation-Version'), equalTo(baseVersion))
+        def artifactId = jar.name - "-${baseVersion}.jar"
+        assertThat(jar.name, jar.manifest.mainAttributes.getValue('Implementation-Version'), equalTo(jarMetadataVersion))
         assertThat(jar.name, jar.manifest.mainAttributes.getValue('Implementation-Title'), equalTo('Gradle'))
+        // Vendor evidence, so scanners reading only the manifest can identify the artifact.
+        assertThat(jar.name, jar.manifest.mainAttributes.getValue('Implementation-Vendor'), equalTo('Gradle, Inc.'))
+        assertThat(jar.name, jar.manifest.mainAttributes.getValue('Implementation-Vendor-Id'), equalTo(expectedGroupFor(artifactId)))
     }
 
     private static void assertIsGradleApiMetadataJar(TestFile jar) {

@@ -35,7 +35,7 @@ enum class Os(
     val perfTestWorkingDir: String = "%teamcity.build.checkoutDir%",
     val perfTestJavaVendor: JvmVendor = JvmVendor.OPENJDK,
     val buildJavaVersion: JvmVersion = BuildToolBuildJvm.version,
-    val perfTestJavaVersion: JvmVersion = JvmVersion.JAVA_17,
+    val perfTestJavaVersion: JvmVersion = JvmVersion.JAVA_25,
     val defaultArch: Arch = Arch.AMD64,
 ) {
     LINUX(
@@ -78,7 +78,7 @@ enum class Os(
                         DefaultJvm(JvmVersion.JAVA_17, JvmVendor.OPENJDK),
                         DefaultJvm(JvmVersion.JAVA_21, JvmVendor.OPENJDK),
                         DefaultJvm(JvmVersion.JAVA_25, JvmVendor.OPENJDK),
-                        DefaultJvm(JvmVersion.JAVA_26, JvmVendor.OPENJDK),
+                        DefaultJvm(JvmVersion.JAVA_27, JvmVendor.OPENJDK),
                     )
                 }
 
@@ -89,18 +89,19 @@ enum class Os(
                         DefaultJvm(JvmVersion.JAVA_17, JvmVendor.OPENJDK),
                         DefaultJvm(JvmVersion.JAVA_21, JvmVendor.OPENJDK),
                         DefaultJvm(JvmVersion.JAVA_25, JvmVendor.OPENJDK),
-                        DefaultJvm(JvmVersion.JAVA_26, JvmVendor.OPENJDK),
+                        DefaultJvm(JvmVersion.JAVA_27, JvmVendor.OPENJDK),
                     )
                 }
 
                 else -> {
-                    listOf(
+                    listOfNotNull(
                         DefaultJvm(JvmVersion.JAVA_8, JvmVendor.OPENJDK),
                         DefaultJvm(JvmVersion.JAVA_11, JvmVendor.OPENJDK),
                         DefaultJvm(JvmVersion.JAVA_17, JvmVendor.OPENJDK),
                         DefaultJvm(JvmVersion.JAVA_21, JvmVendor.OPENJDK),
                         DefaultJvm(JvmVersion.JAVA_25, JvmVendor.OPENJDK),
-                        DefaultJvm(JvmVersion.JAVA_26, JvmVendor.OPENJDK),
+                        // Temurin ships no macOS AMD64 build of Java 27
+                        if (this == MACOS) null else DefaultJvm(JvmVersion.JAVA_27, JvmVendor.OPENJDK),
                     )
                 }
             }.joinToString(",") { javaHome(it, this, arch) }

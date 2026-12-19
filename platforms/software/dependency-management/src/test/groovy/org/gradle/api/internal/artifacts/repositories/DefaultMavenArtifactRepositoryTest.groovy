@@ -27,10 +27,9 @@ import org.gradle.api.internal.artifacts.DependencyManagementTestUtil
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.parser.GradleModuleMetadataParser
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.parser.MetaDataParser
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionParser
+import org.gradle.api.internal.artifacts.mvnsettings.MavenMirrorResolver
 import org.gradle.api.internal.artifacts.repositories.metadata.MavenMutableModuleMetadataFactory
 import org.gradle.api.internal.artifacts.repositories.resolver.MavenResolver
-import org.gradle.api.internal.artifacts.repositories.transport.RepositoryTransport
-import org.gradle.api.internal.artifacts.repositories.transport.RepositoryTransportFactory
 import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.filestore.DefaultArtifactIdentifierFileStore
 import org.gradle.api.provider.ProviderFactory
@@ -38,7 +37,8 @@ import org.gradle.internal.resource.ExternalResourceRepository
 import org.gradle.internal.resource.cached.DefaultExternalResourceFileStore
 import org.gradle.internal.resource.local.FileResourceRepository
 import org.gradle.internal.resource.local.LocallyAvailableResourceFinder
-import org.gradle.test.fixtures.ExpectDeprecation
+import org.gradle.internal.resource.transport.RepositoryTransport
+import org.gradle.internal.resource.transport.RepositoryTransportFactory
 import org.gradle.util.SnapshotTestUtil
 import org.gradle.util.TestUtil
 import spock.lang.Specification
@@ -66,7 +66,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         def file = new File('repo')
         def uri = file.toURI()
         _ * resolver.resolveUri('repo-dir') >> uri
-        transportFactory.createTransport('file', 'repo', _, _) >> transport()
+        transportFactory.createTransport({ it == ['file'] as Set }, 'repo', _, _, _) >> transport()
 
         and:
         repository.name = 'repo'
@@ -84,7 +84,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         given:
         def uri = new URI("https://localhost:9090/repo")
         _ * resolver.resolveUri('repo-dir') >> uri
-        transportFactory.createTransport('https', 'repo', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'repo', _, _, _) >> transport()
 
         and:
         repository.name = 'repo'
@@ -96,89 +96,13 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         then:
         repo instanceof MavenResolver
         repo.root == uri
-    }
-
-    @ExpectDeprecation("The MavenArtifactRepository.artifactUrls(Object...) method has been deprecated.")
-    def "creates repository with additional artifact URLs"() {
-        given:
-        def uri = new URI("https://localhost:9090/repo")
-        def uri1 = new URI("https://localhost:9090/repo1")
-        def uri2 = new URI("https://localhost:9090/repo2")
-        _ * resolver.resolveUri('repo-dir') >> uri
-        _ * resolver.resolveUri('repo1') >> uri1
-        _ * resolver.resolveUri('repo2') >> uri2
-        transportFactory.createTransport('https', 'repo', _, _) >> transport()
-
-        and:
-        repository.name = 'repo'
-        repository.url = 'repo-dir'
-        repository.artifactUrls('repo1', 'repo2')
-
-        when:
-        def repo = repository.createResolver()
-
-        then:
-        repo instanceof MavenResolver
-        repo.root == uri
-        repo.artifactPatterns.size() == 3
-        repo.artifactPatterns.any { it.startsWith uri.toString() }
-        repo.artifactPatterns.any { it.startsWith uri1.toString() }
-        repo.artifactPatterns.any { it.startsWith uri2.toString() }
-    }
-
-    @ExpectDeprecation("The MavenArtifactRepository.setArtifactUrls(Set) method has been deprecated.")
-    def "setArtifactUrls(Set) replaces additional artifact URLs"() {
-        given:
-        def uri = new URI("https://localhost:9090/repo")
-        def uri1 = new URI("https://localhost:9090/repo1")
-        _ * resolver.resolveUri('repo-dir') >> uri
-        _ * resolver.resolveUri(uri1) >> uri1
-        transportFactory.createTransport('https', 'repo', _, _) >> transport()
-
-        and:
-        repository.name = 'repo'
-        repository.url = 'repo-dir'
-        repository.setArtifactUrls([uri1] as Set)
-
-        when:
-        def repo = repository.createResolver()
-
-        then:
-        repo instanceof MavenResolver
-        repo.artifactPatterns.size() == 2
-        repo.artifactPatterns.any { it.startsWith uri.toString() }
-        repo.artifactPatterns.any { it.startsWith uri1.toString() }
-    }
-
-    @ExpectDeprecation("The MavenArtifactRepository.setArtifactUrls(Iterable) method has been deprecated.")
-    def "setArtifactUrls(Iterable) replaces additional artifact URLs"() {
-        given:
-        def uri = new URI("https://localhost:9090/repo")
-        def uri1 = new URI("https://localhost:9090/repo1")
-        _ * resolver.resolveUri('repo-dir') >> uri
-        _ * resolver.resolveUri('repo1') >> uri1
-        transportFactory.createTransport('https', 'repo', _, _) >> transport()
-
-        and:
-        repository.name = 'repo'
-        repository.url = 'repo-dir'
-        repository.setArtifactUrls(['repo1'])
-
-        when:
-        def repo = repository.createResolver()
-
-        then:
-        repo instanceof MavenResolver
-        repo.artifactPatterns.size() == 2
-        repo.artifactPatterns.any { it.startsWith uri.toString() }
-        repo.artifactPatterns.any { it.startsWith uri1.toString() }
     }
 
     def "creates s3 repository"() {
         given:
         def uri = new URI("s3://localhost:9090/repo")
         _ * resolver.resolveUri(_) >> uri
-        transportFactory.createTransport(_, 'repo', _, _) >> transport()
+        transportFactory.createTransport(_, 'repo', _, _, _) >> transport()
 
         and:
         repository.name = 'repo'
@@ -206,7 +130,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         given:
         def uri = new URI("https://localhost:9090/repo")
         _ * resolver.resolveUri(_) >> uri
-        transportFactory.createTransport(_, 'repo', _, _) >> transport()
+        transportFactory.createTransport(_, 'repo', _, _, _) >> transport()
 
         and:
         repository.name = 'repo'
@@ -224,7 +148,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         repository.name = 'name'
         repository.url = 'https://host'
         resolver.resolveUri('https://host') >> new URI('https://host/')
-        transportFactory.createTransport('https', 'name', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'name', _, _, _) >> transport()
 
         given:
         repository.setMetadataSupplier(CustomMetadataSupplier)
@@ -242,7 +166,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         repository.name = 'name'
         repository.url = 'https://host'
         resolver.resolveUri('https://host') >> new URI('https://host/')
-        transportFactory.createTransport('https', 'name', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'name', _, _, _) >> transport()
 
         given:
         repository.setMetadataSupplier(CustomMetadataSupplierWithParams) { it.params("a", 12, [1, 2, 3]) }
@@ -260,7 +184,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         repository.name = 'name'
         repository.url = 'https://host'
         resolver.resolveUri('https://host') >> new URI('https://host/')
-        transportFactory.createTransport('https', 'name', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'name', _, _, _) >> transport()
 
         given:
         repository.setComponentVersionsLister(CustomVersionLister)
@@ -277,7 +201,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         repository.name = 'name'
         repository.url = 'https://host'
         resolver.resolveUri('https://host') >> new URI('https://host/')
-        transportFactory.createTransport('https', 'name', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'name', _, _, _) >> transport()
 
         given:
         repository.setComponentVersionsLister(CustomVersionListerWithParams) { it.params("a", 12, [1, 2, 3]) }
@@ -294,7 +218,7 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         repository.name = 'name'
         repository.url = 'https://host'
         resolver.resolveUri('https://host') >> new URI('https://host/')
-        transportFactory.createTransport('https', 'name', _, _) >> transport()
+        transportFactory.createTransport({ it == ['https'] as Set }, 'name', _, _, _) >> transport()
 
         given:
         repository.metadataSources(new Action<MavenArtifactRepository.MetadataSources>() {
@@ -341,33 +265,6 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
         different.descriptor.id == repo.descriptor.id
     }
 
-    @ExpectDeprecation("The MavenArtifactRepository.artifactUrls(Object...) method has been deprecated.")
-    def "repositories have the same id when artifact urls and other configuration is the same"() {
-        def repo = newRepo()
-        def same = newRepo()
-        def different = newRepo()
-
-        given:
-        repo.url = new URI("http://localhost")
-        repo.artifactUrls(new URI("http://localhost/dir"))
-        same.url = new URI("http://localhost")
-        same.artifactUrls(new URI("http://localhost/dir"))
-        different.url = new URI("http://localhost")
-
-        and:
-        _ * resolver.resolveUri(_) >> { URI uri -> uri }
-
-        expect:
-        same.descriptor.id == repo.descriptor.id
-        different.descriptor.id != repo.descriptor.id
-
-        when:
-        different.artifactUrls(new URI("http://localhost/dir"))
-
-        then:
-        different.descriptor.id == repo.descriptor.id
-    }
-
     def "repositories have the same id when metadata sources and other configuration is the same"() {
         def repo = newRepo()
         def same = newRepo()
@@ -406,10 +303,11 @@ class DefaultMavenArtifactRepositoryTest extends Specification {
 
     private DefaultMavenArtifactRepository newRepo() {
         def repo = TestUtil.objectFactory().newInstance(DefaultMavenArtifactRepository, new DefaultMavenArtifactRepository.DefaultDescriber(),
-            resolver, transportFactory, locallyAvailableResourceFinder, TestUtil.instantiatorFactory(),
+            transportFactory, locallyAvailableResourceFinder, TestUtil.instantiatorFactory(),
             artifactIdentifierFileStore, pomParser, metadataParser, authenticationContainer, externalResourceFileStore,
             Mock(FileResourceRepository), mavenMetadataFactory, SnapshotTestUtil.isolatableFactory(),
-            TestUtil.objectFactory(), urlArtifactRepositoryFactory, TestUtil.checksumService, providerFactory, new VersionParser())
+            TestUtil.objectFactory(), urlArtifactRepositoryFactory, TestUtil.checksumService, providerFactory, new VersionParser(),
+            Mock(MavenMirrorResolver) { mirrorFor(_, _) >> Optional.empty() })
         repo.name = 'repo'
         repo.allowInsecureContinueWhenDisabled.convention(false)
         return repo

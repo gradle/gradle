@@ -19,19 +19,18 @@ dependencies {
     performanceTestImplementation(libs.commonsLang)
     performanceTestImplementation(libs.commonsIo)
     performanceTestImplementation(testLibs.gradleProfiler)
-    performanceTestImplementation(testLibs.jettyServer)
-    performanceTestImplementation(testLibs.jettyWebApp)
     performanceTestImplementation(testLibs.junit)
-    performanceTestImplementation(testLibs.servletApi)
 
     performanceTestRuntimeOnly(projects.coreApi)
-    performanceTestRuntimeOnly(testLibs.jetty)
 
     performanceTestDistributionRuntimeOnly(projects.distributionsFull) {
         because("All Gradle features have to be available.")
     }
     performanceTestLocalRepository(projects.toolingApi) {
         because("IDE tests use the Tooling API.")
+    }
+    performanceTestLocalRepository(projects.kotlinDslPlugins) {
+        because("Builds that apply kotlin-dsl need the plugins built against the Kotlin under test.")
     }
 }
 

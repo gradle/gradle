@@ -16,6 +16,7 @@
 package org.gradle.api.specs;
 
 import com.google.common.collect.Iterators;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -27,16 +28,27 @@ import java.util.List;
  * A {@link org.gradle.api.specs.Spec} which aggregates a sequence of other {@code Spec} instances.
  *
  * @param <T> The target type for this Spec
+ * @since 0.7
  */
 public abstract class CompositeSpec<T> implements Spec<T> {
     private static final Spec<?>[] EMPTY = new Spec<?>[0];
 
     private final Spec<? super T>[] specs;
 
+    /**
+     * Creates a spec with no member specs.
+     *
+     * @since 3.0
+     */
     protected CompositeSpec() {
         this.specs = uncheckedCast(EMPTY);
     }
 
+    /**
+     * Creates a spec with the given member specs, in order.
+     *
+     * @since 0.7
+     */
     @SuppressWarnings("unchecked")
     protected CompositeSpec(Spec<? super T>... specs) {
         if (specs.length == 0) {
@@ -46,6 +58,11 @@ public abstract class CompositeSpec<T> implements Spec<T> {
         }
     }
 
+    /**
+     * Creates a spec with the member specs of the given iterable, in iteration order.
+     *
+     * @since 0.9
+     */
     protected CompositeSpec(Iterable<? extends Spec<? super T>> specs) {
         if (specs instanceof Collection) {
             Collection<Spec<? super T>> specCollection = uncheckedCast(specs);
@@ -74,16 +91,26 @@ public abstract class CompositeSpec<T> implements Spec<T> {
         return specs;
     }
 
+    /**
+     * Returns an unmodifiable view of the member specs, in order.
+     *
+     * @since 0.7
+     */
     public List<Spec<? super T>> getSpecs() {
         return Collections.unmodifiableList(Arrays.asList(specs));
     }
 
+    /**
+     * Returns whether this spec has no member specs.
+     *
+     * @since 3.0
+     */
     public boolean isEmpty() {
         return specs.length == 0;
     }
 
     @Override
-    public final boolean equals(Object o) {
+    public final boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
@@ -100,5 +127,10 @@ public abstract class CompositeSpec<T> implements Spec<T> {
         int result = getClass().hashCode();
         result = 31 * result + Arrays.hashCode(specs);
         return result;
+    }
+
+    @Override
+    public String toString() {
+        return getClass().getSimpleName() + Arrays.toString(specs);
     }
 }

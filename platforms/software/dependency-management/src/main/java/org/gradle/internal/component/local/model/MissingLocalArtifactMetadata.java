@@ -18,9 +18,9 @@ package org.gradle.internal.component.local.model;
 
 import org.gradle.api.artifacts.component.ComponentArtifactIdentifier;
 import org.gradle.api.artifacts.component.ComponentIdentifier;
-import org.gradle.api.internal.tasks.TaskDependencyInternal;
-import org.gradle.api.tasks.TaskDependency;
+import org.gradle.api.internal.tasks.TaskDependencyContainer;
 import org.gradle.internal.component.model.IvyArtifactName;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 
@@ -77,8 +77,8 @@ public class MissingLocalArtifactMetadata implements LocalComponentArtifactMetad
     }
 
     @Override
-    public TaskDependency getBuildDependencies() {
-        return TaskDependencyInternal.EMPTY;
+    public TaskDependencyContainer getBuildDependencies() {
+        return TaskDependencyContainer.EMPTY;
     }
 
     @Override
@@ -87,7 +87,7 @@ public class MissingLocalArtifactMetadata implements LocalComponentArtifactMetad
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (obj == this) {
             return true;
         }

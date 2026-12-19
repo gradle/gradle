@@ -23,18 +23,21 @@ import org.apache.http.HttpStatus;
 import org.apache.http.client.ClientProtocolException;
 import org.apache.http.client.utils.URIBuilder;
 import org.apache.http.protocol.HTTP;
+import org.gradle.api.resources.ResourceException;
 import org.gradle.caching.BuildCacheEntryReader;
 import org.gradle.caching.BuildCacheEntryWriter;
 import org.gradle.caching.BuildCacheException;
 import org.gradle.caching.BuildCacheKey;
 import org.gradle.caching.BuildCacheService;
 import org.gradle.internal.UncheckedException;
+import org.gradle.internal.resource.ReadableContent;
 import org.gradle.internal.resource.transport.http.HttpClient;
+import org.gradle.internal.uri.UriDisplay;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.io.OutputStream;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Set;
@@ -100,7 +103,7 @@ public class HttpBuildCacheService implements BuildCacheService {
         try (HttpClient.Response response = client.performRawGet(uri, defaultLoadHeaders)) {
             int statusCode = response.getStatusCode();
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Response for GET {}: {}", safeUri(uri), statusCode);
+                LOGGER.debug("Response for GET {}: {}", UriDisplay.maskUserInfo(uri), statusCode);
             }
             if (isHttpSuccess(statusCode)) {
                 reader.readFrom(response.getContent());
@@ -108,7 +111,7 @@ public class HttpBuildCacheService implements BuildCacheService {
             } else if (response.isMissing()) {
                 return false;
             } else {
-                String defaultMessage = String.format("Loading entry from '%s' response status %d: %s", safeUri(uri), statusCode, response.getStatusReason());
+                String defaultMessage = String.format("Loading entry from '%s' response status %d: %s", UriDisplay.maskUserInfo(uri), statusCode, response.getStatusReason());
                 return throwHttpStatusCodeException(statusCode, defaultMessage);
             }
         } catch (IOException e) {
@@ -119,14 +122,18 @@ public class HttpBuildCacheService implements BuildCacheService {
     @Override
     public void store(BuildCacheKey key, BuildCacheEntryWriter writer) throws BuildCacheException {
         final URI uri = root.resolve(key.getHashCode());
-        HttpClient.WritableContent putResource = new HttpClient.WritableContent() {
+        ReadableContent putResource = new ReadableContent() {
             @Override
-            public void writeTo(OutputStream outputStream) throws IOException {
-                writer.writeTo(outputStream);
+            public InputStream open() throws ResourceException {
+                try {
+                    return writer.getInputStream();
+                } catch (IOException e) {
+                    throw new ResourceException("Failed to open build cache entry stream", e);
+                }
             }
 
             @Override
-            public long getSize() {
+            public long getContentLength() {
                 return writer.getSize();
             }
         };
@@ -134,10 +141,10 @@ public class HttpBuildCacheService implements BuildCacheService {
         try (HttpClient.Response response = client.performRawPut(uri, defaultStoreHeaders, putResource)) {
             int statusCode = response.getStatusCode();
             if (LOGGER.isDebugEnabled()) {
-                LOGGER.debug("Response for PUT {}: {}", safeUri(uri), statusCode);
+                LOGGER.debug("Response for PUT {}: {}", UriDisplay.maskUserInfo(uri), statusCode);
             }
             if (!isHttpSuccess(statusCode)) {
-                String defaultMessage = String.format("Storing entry at '%s' response status %d: %s", safeUri(uri), statusCode, response.getStatusReason());
+                String defaultMessage = String.format("Storing entry at '%s' response status %d: %s", UriDisplay.maskUserInfo(uri), statusCode, response.getStatusReason());
                 throwHttpStatusCodeException(statusCode, defaultMessage);
             }
         } catch (ClientProtocolException e) {
@@ -170,20 +177,6 @@ public class HttpBuildCacheService implements BuildCacheService {
     @Override
     public void close() throws IOException {
         client.close();
-    }
-
-    /**
-     * Create a safe URI from the given one by stripping out user info.
-     *
-     * @param uri Original URI
-     * @return a new URI with no user info
-     */
-    private static URI safeUri(URI uri) {
-        try {
-            return new URI(uri.getScheme(), null, uri.getHost(), uri.getPort(), uri.getPath(), uri.getQuery(), uri.getFragment());
-        } catch (URISyntaxException e) {
-            throw UncheckedException.throwAsUncheckedException(e);
-        }
     }
 
     /**

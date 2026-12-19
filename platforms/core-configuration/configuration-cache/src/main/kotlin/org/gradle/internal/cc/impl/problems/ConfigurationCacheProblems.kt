@@ -18,13 +18,12 @@ package org.gradle.internal.cc.impl.problems
 
 import com.google.common.annotations.VisibleForTesting
 import com.google.common.collect.Sets.newConcurrentHashSet
+import org.gradle.api.InvalidUserCodeException
 import org.gradle.api.Task
 import org.gradle.api.internal.TaskInternal
 import org.gradle.api.internal.project.taskfactory.TaskIdentity
 import org.gradle.api.logging.Logging
-import org.gradle.api.problems.ProblemGroup
 import org.gradle.api.problems.ProblemSpec
-import org.gradle.api.problems.internal.GradleCoreProblemGroup
 import org.gradle.api.problems.internal.ProblemsInternal
 import org.gradle.api.problems.internal.PropertyTraceDataSpec
 import org.gradle.initialization.RootBuildLifecycleListener
@@ -47,13 +46,12 @@ import org.gradle.internal.configuration.problems.DocumentationSection
 import org.gradle.internal.configuration.problems.IsolatedProjectsProblemsListener
 import org.gradle.internal.configuration.problems.ProblemFactory
 import org.gradle.internal.configuration.problems.ProblemReportDetails
-import org.gradle.internal.configuration.problems.ProblemReportDetailsJsonSource
+import org.gradle.internal.configuration.problems.toJsSummary
 import org.gradle.internal.configuration.problems.ProblemsListener
 import org.gradle.internal.configuration.problems.PropertyProblem
 import org.gradle.internal.configuration.problems.PropertyTrace
 import org.gradle.internal.configuration.problems.StructuredMessage
 import org.gradle.internal.configuration.problems.StructuredMessageBuilder
-import org.gradle.internal.deprecation.DeprecationMessageBuilder
 import org.gradle.internal.deprecation.Documentation
 import org.gradle.internal.event.ListenerManager
 import org.gradle.internal.extensions.stdlib.maybeUnwrapInvocationTargetException
@@ -78,6 +76,14 @@ val isolatedProjectsDangerouslyIgnoreProblemsSentences = listOf(
     "Isolated Projects violations are being ignored.",
     "Build outputs may be incorrect and the build may crash unexpectedly.",
     "Use this only to evaluate performance.",
+    "Do not use this to produce artifacts."
+)
+
+val configurationCacheWarnModeSentences = listOf(
+    "Configuration Cache warn mode is ENABLED.",
+    "Configuration Cache constraint violations are being ignored.",
+    "Build outputs may be incorrect and the build may crash unexpectedly.",
+    "Use this only to discover configuration cache incompatibilities.",
     "Do not use this to produce artifacts."
 )
 
@@ -126,7 +132,7 @@ class ConfigurationCacheProblems(
 
     private
     val degradationController: DefaultConfigurationCacheDegradationController
-) : AbstractProblemsListener(), IsolatedProjectsProblemsListener, ProblemReporter, AutoCloseable {
+) : AbstractProblemsListener(), IsolatedProjectsProblemsListener, ProblemReporter {
 
     private
     val summarizer = ConfigurationCacheProblemsSummary()
@@ -183,10 +189,6 @@ class ConfigurationCacheProblems(
         listenerManager.addListener(postBuildHandler)
     }
 
-    override fun close() {
-        listenerManager.removeListener(postBuildHandler)
-    }
-
     fun action(action: ConfigurationCacheAction, actionDescription: StructuredMessage) {
         cacheAction = action
         cacheActionDescription = actionDescription
@@ -201,7 +203,7 @@ class ConfigurationCacheProblems(
         this.updatedProjects = updatedProjects
     }
 
-    override fun onError(trace: PropertyTrace, error: Exception, message: StructuredMessageBuilder) {
+    override fun onError(trace: PropertyTrace, name: String, error: Exception, message: StructuredMessageBuilder) {
         // Let IO and configuration cache exceptions surface to the top.
         if (error is IOException || error is ConfigurationCacheThrowable) {
             throw error
@@ -214,7 +216,7 @@ class ConfigurationCacheProblems(
             "Configuration cache state could not be cached: $trace: ${wrappedMessage.render()}",
             originalError
         )
-        val problem = PropertyProblem(trace, wrappedMessage, wrappedError, failureFactory.create(originalError))
+        val problem = PropertyProblem(trace, name, wrappedMessage, wrappedError, failureFactory.create(originalError))
         onProblem(problem, ProblemSeverity.Interrupting)
     }
 
@@ -262,29 +264,17 @@ class ConfigurationCacheProblems(
     private
     fun reportIncompatibleTask(trace: PropertyTrace, reason: String) {
         val problem = problemFactory
-            .problem {
+            .problem("Task incompatible with the configuration cache") {
                 message(trace.containingUserCodeMessage)
                 text(" is incompatible with the configuration cache. Reason: $reason.")
             }
             .mapLocation {
                 trace
             }
+            .informational()
             .documentationSection(DocumentationSection.TaskOptOut).build()
         report.onIncompatibleTask(problem)
         summarizer.onIncompatibleTask()
-    }
-
-    private
-    fun reportDegradingFeature(feature: String) {
-        // we report degrading features as problems
-        val problem = problemFactory
-            .problem {
-                // for now, we don't expect interesting information from degrading features, so only the feature name is displayed
-                text("Feature '$feature' is incompatible with the configuration cache.")
-            }
-            .build()
-        summarizer.onIncompatibleFeature(problem)
-        report.onProblem(problem)
     }
 
     override fun onIsolatedProjectsProblem(problem: PropertyProblem) {
@@ -313,24 +303,19 @@ class ConfigurationCacheProblems(
         }
 
         if (severity == ProblemSeverity.Interrupting) {
-            val exception = problem.exception ?: error("Interrupting problems must have an associated exception. Got: $problem")
+            // The exception is missing once the full stack-capture budget is spent, which is unlikely
+            // for an interrupting problem, since the build stops at the first one.
+            val exception = problem.exception ?: InvalidUserCodeException(problem.message.renderCapitalized())
             throw exception
         }
     }
 
     private
-    val configCacheValidation: ProblemGroup = ProblemGroup.create("configuration-cache", "configuration cache validation", GradleCoreProblemGroup.validation().thisGroup())
-
-    private
     fun ProblemsInternal.onProblem(problem: PropertyProblem, severity: ProblemSeverity, forIsolatedProjects: Boolean) {
-        val message = problem.message.render()
+        val group = if (forIsolatedProjects) groups.gradle.isolatedProjects else groups.gradle.configurationCache
         internalReporter.internalCreate {
-            id(
-                DeprecationMessageBuilder.createDefaultDeprecationId(message),
-                message,
-                configCacheValidation
-            )
-            contextualLabel(message)
+            id(group.problemId(problem.name))
+            contextualLabel(problem.message.renderCapitalized())
             documentOfProblem(problem)
             locationOfProblem(problem)
             additionalDataInternal(PropertyTraceDataSpec::class.java) {
@@ -351,13 +336,20 @@ class ConfigurationCacheProblems(
     fun reportDangerouslyIgnoringProblems() {
         val message = isolatedProjectsDangerouslyIgnoreProblemsSentences.joinToString(" ")
         problemsService.internalReporter.internalCreate {
-            id(
-                "isolated-projects-dangerously-ignoring-problems",
-                "Isolated Projects problems are dangerously ignored",
-                configCacheValidation
-            )
+            id(problemsService.groups.gradle.isolatedProjects.problemId("Isolated Projects problems are dangerously ignored"))
             contextualLabel(message)
             documentedAt(isolatedProjectsDangerouslyIgnoreProblemsDocumentation.url)
+        }.also {
+            problemsService.internalReporter.report(it)
+        }
+    }
+
+    private
+    fun reportConfigurationCacheWarnMode() {
+        val message = configurationCacheWarnModeSentences.joinToString(" ")
+        problemsService.internalReporter.internalCreate {
+            id(problemsService.groups.gradle.configurationCache.problemId("Configuration Cache warn mode is enabled"))
+            contextualLabel(message)
         }.also {
             problemsService.internalReporter.report(it)
         }
@@ -410,12 +402,11 @@ class ConfigurationCacheProblems(
      */
     override fun report(reportDir: File, validationFailures: ProblemConsumer) {
         addNotReportedDegradingTasks()
-        addDegradingFeatures()
         val summary = summarizer.get()
         val hasNoProblemsForConsole = summary.consoleProblemCount == 0
         val outputDirectory = outputDirectoryFor(reportDir)
         val details = detailsFor(summary)
-        val htmlReportFile = report.writeReportFileTo(outputDirectory, ProblemReportDetailsJsonSource(details))
+        val htmlReportFile = report.writeReportFileTo(outputDirectory, details.toJsSummary())
         val areTaskDegradationReasonsPresent = degradationDecision.degradedTaskCount > 0
         if (htmlReportFile == null) {
             // there was nothing to report (no problems, no build configuration inputs)
@@ -445,14 +436,6 @@ class ConfigurationCacheProblems(
             if (!incompatibleTasks.contains(trace)) {
                 reportIncompatibleTask(trace, reasons.joinToString())
             }
-        }
-    }
-
-    private
-    fun addDegradingFeatures() {
-        degradationDecision.onDegradedFeature { feature, _ ->
-            // TODO:configuration-cache consider collecting location information (trace)
-            reportDegradingFeature(feature)
         }
     }
 
@@ -497,6 +480,10 @@ class ConfigurationCacheProblems(
                 logger.warn(isolatedProjectsDangerouslyIgnoreProblemsBanner())
                 reportDangerouslyIgnoringProblems()
             }
+
+            if (isWarningMode) {
+                reportConfigurationCacheWarnMode()
+            }
         }
 
         @Suppress("CyclomaticComplexMethod")
@@ -536,28 +523,21 @@ class ConfigurationCacheProblems(
 
     private
     fun degradationSummary(): String {
-        val degradingFeatures = buildList {
-            degradationDecision.onDegradedFeature { feature, _ -> add(feature) }
-        }
-        return DegradationSummary(degradingFeatures, degradationDecision.degradedTaskCount).render()
+        return DegradationSummary(degradationDecision.degradedTaskCount).render()
     }
 
     @VisibleForTesting
     internal
-    class DegradationSummary(private val degradingFeatures: List<String>, private val degradingTaskCount: Int) {
+    class DegradationSummary(private val degradingTaskCount: Int) {
         init {
-            require(degradingFeatures.isNotEmpty() || degradingTaskCount > 0)
+            require(degradingTaskCount > 0)
         }
 
         fun render(): String {
-            val featuresAsString = degradingFeatures.joinToString().let { "($it)" }
             return " because incompatible " +
                 when {
-                    degradingTaskCount == 1 && degradingFeatures.isEmpty() -> "task was"
-                    degradingTaskCount > 1 && degradingFeatures.isEmpty() -> "tasks were"
-                    degradingTaskCount == 0 && degradingFeatures.isNotEmpty() -> "feature usage $featuresAsString was"
-                    degradingTaskCount == 1 -> "task and feature usage $featuresAsString were"
-                    else -> "tasks and feature usage $featuresAsString were"
+                    degradingTaskCount == 1 -> "task was"
+                    else -> "tasks were"
                 } + " found."
         }
     }
@@ -611,9 +591,9 @@ class ConfigurationCacheProblems(
             onProblem(problem, problemSeverity)
         }
 
-        override fun onError(trace: PropertyTrace, error: Exception, message: StructuredMessageBuilder) {
+        override fun onError(trace: PropertyTrace, name: String, error: Exception, message: StructuredMessageBuilder) {
             val failure = failureFactory.create(error)
-            onProblem(PropertyProblem(trace, StructuredMessage.build(message), error, failure))
+            onProblem(PropertyProblem(trace, name, StructuredMessage.build(message), error, failure))
         }
 
         override fun onExecutionTimeProblem(problem: PropertyProblem) {

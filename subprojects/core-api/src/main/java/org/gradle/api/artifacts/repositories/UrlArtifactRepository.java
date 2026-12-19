@@ -32,6 +32,7 @@ public interface UrlArtifactRepository {
      * The base URL of this repository.
      *
      * @return The URL.
+     * @since 6.0
      */
     @ToBeReplacedByLazyProperty
     URI getUrl();
@@ -40,6 +41,7 @@ public interface UrlArtifactRepository {
      * Sets the base URL of this repository.
      *
      * @param url The base URL.
+     * @since 6.0
      */
     void setUrl(URI url);
 
@@ -47,11 +49,15 @@ public interface UrlArtifactRepository {
      * Sets the base URL of this repository.
      *
      * @param url The base URL.
+     * @since 6.0
      */
     void setUrl(Object url);
 
     /**
      * Specifies whether it is acceptable to communicate with a repository over an insecure HTTP connection.
+     * <p>
+     * For an SFTP repository, specifies whether it is acceptable to communicate with a server whose host key is not listed,
+     * or does not match the key listed, in {@code ~/.ssh/known_hosts} or {@code /etc/ssh/ssh_known_hosts} ({@code %ProgramData%\ssh\ssh_known_hosts} on Windows).
      * <p>
      * For security purposes this intentionally requires a user to opt-in to using insecure protocols on case by case basis.
      * <p>
@@ -64,14 +70,17 @@ public interface UrlArtifactRepository {
      * <p>
      * See also:
      * <a href="https://medium.com/bugbountywriteup/want-to-take-over-the-java-ecosystem-all-you-need-is-a-mitm-1fc329d898fb">Want to take over the Java ecosystem? All you need is a MITM!</a>
+     * @since 6.0
      */
     @ToBeReplacedByLazyProperty
     boolean isAllowInsecureProtocol();
 
     /**
-     * Specifies whether it is acceptable to communicate with a repository over an insecure HTTP connection.
+     * Specifies whether it is acceptable to communicate with a repository over an insecure HTTP connection,
+     * or with an SFTP server whose host key cannot be verified.
      *
      * @see #isAllowInsecureProtocol()
+     * @since 6.0
      */
     void setAllowInsecureProtocol(boolean allowInsecureProtocol);
 

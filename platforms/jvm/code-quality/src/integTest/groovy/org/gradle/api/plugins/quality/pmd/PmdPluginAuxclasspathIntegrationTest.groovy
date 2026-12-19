@@ -22,7 +22,6 @@ import org.junit.Assume
 import static org.gradle.util.Matchers.containsLine
 import static org.gradle.util.Matchers.containsText
 import static org.hamcrest.CoreMatchers.containsString
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionIntegrationTest {
     private static final String ASSERTJ_STR = "'org.assertj:assertj-core:3.23.1'" // Some arbitrary dependency which is not already on the worker classpath.
@@ -35,20 +34,19 @@ class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionInteg
     }
 
     def setup() {
-        includeProject("pmd-rule")
-        buildFile << """
-            allprojects {
+        settingsFile """
+            gradle.lifecycle.beforeProject {
                 ${mavenCentralRepository()}
 
                 apply plugin: 'java'
             }
-
-            project("pmd-rule") {
-                dependencies {
-                    ${calculateDefaultDependencyNotation().collect { dependency -> """implementation("$dependency")""" }.join('\n')}
-                }
+        """
+        includeProject("pmd-rule")
+        buildFile "pmd-rule/build.gradle", """
+            dependencies {
+                ${calculateDefaultDependencyNotation().collect { dependency -> """implementation("$dependency")""" }.join('\n')}
             }
-        """.stripIndent()
+        """
 
         file("pmd-rule/src/main/resources/rulesets/java/auxclasspath.xml") << rulesetXml()
         file("pmd-rule/src/main/java/org/gradle/pmd/rules/AuxclasspathRule.java") << ruleCode()
@@ -58,36 +56,32 @@ class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionInteg
         includeProject("rule-using")
 
         String dependenciesString = dependencies.join('\n')
-        buildFile << """
-            project("rule-using") {
-                apply plugin: 'pmd'
+        buildFile "rule-using/build.gradle", """
+            apply plugin: 'pmd'
 
-                dependencies {
-                    $dependenciesString
+            dependencies {
+                $dependenciesString
 
-                    pmd project(":pmd-rule")
-                }
-
-                pmd {
-                    ruleSets = ["rulesets/java/auxclasspath.xml"]
-                    ${supportIncrementalAnalysis() ? "" : "incrementalAnalysis = false"}
-                    toolVersion = '$version'
-                }
+                pmd project(":pmd-rule")
             }
-        """.stripIndent()
+
+            pmd {
+                ruleSets = ["rulesets/java/auxclasspath.xml"]
+                ${supportIncrementalAnalysis() ? "" : "incrementalAnalysis = false"}
+                toolVersion = '$version'
+            }
+        """
 
         file("rule-using/src/main/java/org/gradle/ruleusing/Class1.java") << analyzedCode
     }
 
     private void setupIntermediateProject(String dependency) {
         includeProject("intermediate")
-        buildFile << """
-            project("intermediate") {
-                dependencies {
-                    $dependency
-                }
+        buildFile "intermediate/build.gradle", """
+            dependencies {
+                $dependency
             }
-        """.stripIndent()
+        """
 
         file("intermediate/src/main/java/org/gradle/intermediate/IntermediateClass.java") << """
         package org.gradle.intermediate;
@@ -98,7 +92,6 @@ class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionInteg
         """.stripIndent()
     }
 
-    @ToBeFixedForIsolatedProjects(because = "pmd plugin uses cross-project configuration")
     def "auxclasspath configured for rule-using project"() {
         Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 
@@ -113,7 +106,6 @@ class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionInteg
             assertContents(containsText("auxclasspath configured"))
     }
 
-    @ToBeFixedForIsolatedProjects(because = "pmd plugin uses cross-project configuration")
     def "auxclasspath configured for test sourceset of rule-using project"() {
         Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 
@@ -130,21 +122,18 @@ class PmdPluginAuxclasspathIntegrationTest extends AbstractPmdPluginVersionInteg
             assertContents(containsText("auxclasspath configured"))
     }
 
-    @ToBeFixedForIsolatedProjects(because = "pmd plugin uses cross-project configuration")
     def "auxclasspath not configured properly for rule-using project"() {
         Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 
         given:
         setupRuleUsingProject(classExtendingAssertj(), ASSERTJ_IMPL_DEPENDENCY)
 
-        buildFile << """
-project("rule-using") {
-    tasks.withType(Pmd) {
-        // clear the classpath
-        classpath = files()
-    }
-}
-"""
+        buildFile "rule-using/build.gradle", """
+            tasks.withType(Pmd) {
+                // clear the classpath
+                classpath = files()
+            }
+        """
         expect:
         fails ":rule-using:pmdMain"
 
@@ -153,7 +142,6 @@ project("rule-using") {
             assertContents(containsText("auxclasspath not configured"))
     }
 
-    @ToBeFixedForIsolatedProjects(because = "pmd plugin uses cross-project configuration")
     def "auxclasspath contains transitive implementation dependencies"() {
         Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 
@@ -168,7 +156,6 @@ project("rule-using") {
             assertContents(containsText("auxclasspath configured"))
     }
 
-    @ToBeFixedForIsolatedProjects(because = "pmd plugin uses cross-project configuration")
     def "auxclasspath does not contain transitive compileOnly dependencies"() {
         Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 
@@ -183,7 +170,6 @@ project("rule-using") {
             assertContents(containsText("auxclasspath not configured"))
     }
 
-    @ToBeFixedForIsolatedProjects(because = "pmd plugin uses cross-project configuration")
     def "auxclasspath contains pmdAux dependencies"() {
         Assume.assumeTrue(supportsAuxclasspath() && fileLockingIssuesSolved())
 

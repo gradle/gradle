@@ -1,6 +1,7 @@
 plugins {
     id("gradlebuild.distribution.implementation-java")
     id("gradlebuild.cross-version-tests")
+    id("gradlebuild.kotlin-dsl-plugin-bundle-integ-tests")
 }
 
 description = """This project contains most of the dependency management logic of Gradle:
@@ -23,6 +24,7 @@ dependencies {
     api(projects.coreApi)
     api(projects.credentialsApi)
     api(projects.credentials)
+    api(projects.daemonServices)
     api(projects.domainObjectCollections)
     api(projects.enterpriseLogging)
     api(projects.enterpriseOperations)
@@ -49,6 +51,7 @@ dependencies {
     api(projects.startParameter)
     api(projects.stdlibJavaExtensions)
     api(projects.versionedCache)
+    api(projects.dependencyManagementResources)
 
     api(libs.bouncycastlePgp)
     api(libs.fastutil)
@@ -60,7 +63,6 @@ dependencies {
     api(libs.jsr305)
     api(libs.maven3Settings)
     api(libs.maven3SettingsBuilder)
-    api(libs.slf4jApi)
 
     implementation(projects.buildDiscoveryImpl)
     implementation(projects.credentialsImpl)
@@ -77,6 +79,10 @@ dependencies {
     implementation(libs.commonsLang)
     implementation(libs.gson)
     implementation(libs.httpcore)
+    implementation(libs.plexusCipher)
+    implementation(libs.plexusSecDispatcher)
+    implementation(libs.plexusUtils)
+    implementation(libs.slf4jApi)
 
     testImplementation(projects.buildCachePackaging)
     testImplementation(projects.softwareDiagnostics)
@@ -91,7 +97,9 @@ dependencies {
     testImplementation(testFixtures(projects.baseServices))
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.coreApi))
+    testImplementation(testFixtures(projects.dependencyManagementResources))
     testImplementation(testFixtures(projects.execution))
+    testImplementation(testFixtures(projects.logging))
     testImplementation(testFixtures(projects.messaging))
     testImplementation(testFixtures(projects.resourcesHttp))
     testImplementation(testFixtures(projects.snapshots))
@@ -120,7 +128,6 @@ dependencies {
         because("Test fixtures export the CacheAccess class")
     }
 
-    testFixturesApi(testLibs.jetty)
     testFixturesImplementation(projects.core)
     testFixturesImplementation(testFixtures(projects.core))
     testFixturesImplementation(testFixtures(projects.resourcesHttp))
@@ -140,9 +147,6 @@ dependencies {
     testFixturesImplementation(projects.jvmServices) {
         because("Groovy compiler bug leaks internals")
     }
-    testFixturesImplementation(testLibs.jettyWebApp) {
-        because("Groovy compiler bug leaks internals")
-    }
 
     integTestImplementation(projects.launcher) {
         because("Daemon fixtures need DaemonRegistry")
@@ -151,10 +155,12 @@ dependencies {
         because("Need access to java platforms")
     }
 
-    crossVersionTestImplementation(testLibs.jettyWebApp)
     crossVersionTestImplementation(projects.internalIntegTesting)
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsCore)
+
+    // Javadoc-only: downstream modules whose types are referenced by {@link ...} in this module's docs.
+    javadocReferences(projects.coreApi)
 }
 
 gradleModule {
@@ -164,11 +170,9 @@ gradleModule {
     }
 }
 
-packageCycles {
-    excludePatterns.add("org/gradle/**")
-}
-
 testFilesCleanup.reportOnly = true
+
+integTest.testJvmXmx = "1g"
 
 tasks.clean {
     val testFiles = layout.buildDirectory.dir("tmp/teŝt files")

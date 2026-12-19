@@ -17,23 +17,21 @@
 package org.gradle.java
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.resolve.ResolveTestFixture
 
-@ToBeFixedForIsolatedProjects(because = "allprojects")
 class JavaLibraryCrossProjectTargetJvmVersionIntegrationTest extends AbstractIntegrationSpec {
     ResolveTestFixture resolve = new ResolveTestFixture(testDirectory)
 
     def setup() {
-        settingsFile << """
+        settingsFile """
             rootProject.name = 'test'
             include 'producer'
-        """
-        buildFile << """
-            allprojects {
+
+            gradle.lifecycle.beforeProject {
                 apply plugin: 'java-library'
             }
-
+        """
+        buildFile """
             ${resolve.configureProject("compileClasspath")}
 
             dependencies {
@@ -102,7 +100,7 @@ class JavaLibraryCrossProjectTargetJvmVersionIntegrationTest extends AbstractInt
                 project(':producer', 'test:producer:') {
                     variant(expected, [
                             'org.gradle.dependency.bundling': 'external',
-                            'org.gradle.jvm.version': selected,
+                            'org.gradle.jvm.version': Integer.toString(selected),
                             'org.gradle.usage':'java-api',
                             'org.gradle.libraryelements': 'jar'
                     ])
@@ -161,7 +159,7 @@ class JavaLibraryCrossProjectTargetJvmVersionIntegrationTest extends AbstractInt
                     variant("apiElements", [
                             'org.gradle.category': 'library',
                             'org.gradle.dependency.bundling': 'external',
-                            'org.gradle.jvm.version': 7,
+                            'org.gradle.jvm.version': "7",
                             'org.gradle.usage':'java-api',
                             'org.gradle.libraryelements': 'jar'
                     ])

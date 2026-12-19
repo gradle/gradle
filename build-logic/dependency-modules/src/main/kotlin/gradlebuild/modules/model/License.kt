@@ -83,7 +83,7 @@ enum class License(
     EPL2(
         "Eclipse Public License 2.0",
         "https://www.eclipse.org/legal/epl-v20.html",
-        listOf("EPL-2.0", "Eclipse Public License v2.0"),
+        listOf("EPL-2.0", "Eclipse Public License v2.0", "Eclipse Public License, Version 2.0"),
     ),
     LGPL21(
         "LGPL 2.1",
@@ -99,6 +99,11 @@ enum class License(
         "MIT License",
         "https://opensource.org/licenses/MIT",
         listOf("The MIT License", "MIT License", "MIT"),
+    ),
+    MIT0(
+        "MIT No Attribution",
+        "https://spdx.org/licenses/MIT-0.html",
+        listOf("MIT-0", "MIT No Attribution"),
     );
 
     companion object {

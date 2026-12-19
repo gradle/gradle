@@ -1,0 +1,31 @@
+# Snippets excluded when docsTest runs with the configuration cache executer
+# (i.e. when enableConfigurationCacheForDocsTests=true).
+#
+# All entries listed here are treated identically by the build:
+#   - excluded by default
+#   - opt in with -PrunBrokenConfigurationCacheDocsTests=true to run them
+#
+# Category headers exist so reviewers can tell which entries are permanent
+# vs. temporary. The parser ignores blank lines and lines starting with '#'.
+
+# --- Unsupported features ---
+# Features not planned to support CC in the first stable release
+# (custom-logger snippet).
+snippet-reference-runtime-configuration-custom-logger_groovy_customLogger.groovy
+snippet-reference-runtime-configuration-custom-logger_kotlin_customLogger.kotlin
+
+# --- Third-party failures ---
+# Add entries when a third-party plugin version blocks CC.
+# Remove the entry when the plugin updates to a CC-compatible version.
+# (currently empty)
+
+# --- Not yet supported ---
+# Features the CC will support eventually. Each entry should link to a tracking issue.
+# https://github.com/gradle/gradle/issues/22879 — extracts build logic into a method called at execution time
+snippet-tutorial-ant-loadfile-with-method_groovy_antLoadfileWithMethod
+snippet-tutorial-ant-loadfile-with-method_kotlin_antLoadfileWithMethod
+
+# --- To be fixed ---
+# These should be made CC-compatible. Tracked separately from the categories above.
+snippet-optimizing-builds-build-cache-configure-task_groovy_configureTask
+snippet-optimizing-builds-build-cache-configure-task_kotlin_configureTask

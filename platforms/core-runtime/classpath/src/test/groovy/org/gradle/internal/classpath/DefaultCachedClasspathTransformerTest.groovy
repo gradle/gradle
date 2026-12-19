@@ -47,9 +47,9 @@ import spock.lang.Subject
 import java.util.zip.ZipEntry
 
 class DefaultCachedClasspathTransformerTest extends ConcurrentSpec {
-    private static final String HASH_JAR = "6ba9833c4754af6aa96aadf278e1238d"
-    private static final String HASH_JAR_WITH_STORED_RESOURCE = "ee7f96984f55556280370ac4efa84278"
-    private static final String HASH_DIR = "2787f09c9cb02cf94cb732195cb527f5"
+    private static final String HASH_JAR = "c92cdaa446968920b28b42e670148538"
+    private static final String HASH_JAR_WITH_STORED_RESOURCE = "200ac77fef4831a108181bbe98dbb405"
+    private static final String HASH_DIR = "ab79dd9299030c40a02ea93d20b84eb8"
     private static final String HASH_COPYING_TRANSFORM_ON_JAR = "o_1f5b1eae547bef94b883b9b49cacc47c"
 
     @Rule
@@ -406,7 +406,7 @@ class DefaultCachedClasspathTransformerTest extends ConcurrentSpec {
         def file = testDir.file("thing.jar")
         jar(file)
         def classpath = DefaultClassPath.of(file)
-        def cachedFile = testDir.file("cached/4acd541ac6dd8ce7ab6de4133c1ac30f/thing.jar")
+        def cachedFile = testDir.file("cached/8e4c7b1a8688140491e1b4cebf68144d/thing.jar")
 
         when:
         def cachedClasspath = transformer.transform(classpath, transform)

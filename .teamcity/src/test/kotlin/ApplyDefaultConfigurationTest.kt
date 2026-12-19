@@ -79,7 +79,6 @@ class ApplyDefaultConfigurationTest {
                 "KILL_LEAKED_PROCESSES_FROM_PREVIOUS_BUILDS",
                 "GRADLE_RUNNER",
                 "KILL_PROCESSES_STARTED_BY_GRADLE",
-                "CHECK_CLEAN_M2_ANDROID_USER_HOME",
             ),
             steps.items.map(BuildStep::name),
         )
@@ -102,12 +101,12 @@ class ApplyDefaultConfigurationTest {
             listOf(
                 "KILL_LEAKED_PROCESSES_FROM_PREVIOUS_BUILDS",
                 "GRADLE_RUNNER",
+                "RETRY_DECISION",
                 "KILL_ALL_GRADLE_PROCESSES",
                 "CLEAN_UP_GIT_UNTRACKED_FILES_AND_DIRECTORIES",
                 "GRADLE_RETRY_RUNNER",
                 "MARK_BUILD_SUCCESSFUL_ON_RETRY_SUCCESS",
                 "KILL_PROCESSES_STARTED_BY_GRADLE",
-                "CHECK_CLEAN_M2_ANDROID_USER_HOME",
             ),
             steps.items.map(BuildStep::name),
         )
@@ -136,12 +135,12 @@ class ApplyDefaultConfigurationTest {
             listOf(
                 "KILL_LEAKED_PROCESSES_FROM_PREVIOUS_BUILDS",
                 "GRADLE_RUNNER",
+                "RETRY_DECISION",
                 "KILL_ALL_GRADLE_PROCESSES",
                 "CLEAN_UP_GIT_UNTRACKED_FILES_AND_DIRECTORIES",
                 "GRADLE_RETRY_RUNNER",
                 "MARK_BUILD_SUCCESSFUL_ON_RETRY_SUCCESS",
                 "KILL_PROCESSES_STARTED_BY_GRADLE",
-                "CHECK_CLEAN_M2_ANDROID_USER_HOME",
             ),
             steps.items.map(BuildStep::name),
         )
@@ -172,7 +171,7 @@ class ApplyDefaultConfigurationTest {
                 "%linux.java17.openjdk.64bit%",
                 "%linux.java21.openjdk.64bit%",
                 "%linux.java25.openjdk.64bit%",
-                "%linux.java26.openjdk.64bit%",
+                "%linux.java27.openjdk.64bit%",
             )
         val windowsPaths =
             listOf(
@@ -181,7 +180,7 @@ class ApplyDefaultConfigurationTest {
                 "%windows.java17.openjdk.64bit%",
                 "%windows.java21.openjdk.64bit%",
                 "%windows.java25.openjdk.64bit%",
-                "%windows.java26.openjdk.64bit%",
+                "%windows.java27.openjdk.64bit%",
             )
         val expectedInstallationPaths = (if (os == Os.WINDOWS) windowsPaths else linuxPaths).joinToString(",")
         return listOf(

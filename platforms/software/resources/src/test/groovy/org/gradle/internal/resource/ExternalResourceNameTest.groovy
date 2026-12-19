@@ -120,18 +120,38 @@ class ExternalResourceNameTest extends Specification {
         ""       | ""          | ""
     }
 
-    def "displayable name is base uri plus the encoded path"() {
+    def "cache key is base uri plus the encoded path"() {
         expect:
         def name = new ExternalResourceName(URI.create(uri))
-        name.displayable == expectedDisplayable
+        name.cacheKey == expectedCacheKey
 
         where:
-        uri                          | expectedDisplayable
-        "http://host:80/a/%5B123%5D" | "http://host:80/a/%5B123%5D"
-        "http://host/a/b"            | "http://host/a/b"
-        "http://host"                | "http://host"
-        "a/b/c"                      | "a/b/c"
-        "file:/a/b/c"                | "file:/a/b/c"
+        uri                              | expectedCacheKey
+        "http://host:80/a/%5B123%5D"     | "http://host:80/a/%5B123%5D"
+        "http://host/a/b"                | "http://host/a/b"
+        "http://host"                    | "http://host"
+        "http://user:secret@host:80/a/b" | "http://user:secret@host:80/a/b"
+        "a/b/c"                          | "a/b/c"
+        "file:/a/b/c"                    | "file:/a/b/c"
+    }
+
+    def "display name does not include the user info"() {
+        expect:
+        def name = new ExternalResourceName(URI.create(uri))
+        name.displayName == expectedDisplayName
+        name.toString() == expectedDisplayName
+        name.resolve("c@d").displayName == expectedDisplayName + "/c@d"
+        name.root.displayName == expectedRoot
+        name.uri == URI.create(uri)
+
+        where:
+        uri                                    | expectedDisplayName            | expectedRoot
+        "http://user:secret@host:80/a/b"       | "http://***@host:80/a/b"       | "http://***@host:80/"
+        "http://user:se%40cr%2Fet@host/a/b"    | "http://***@host/a/b"          | "http://***@host/"
+        "http://user@host/a/%5B123%5D"         | "http://***@host/a/%5B123%5D"  | "http://***@host/"
+        "http://host/a/b"                      | "http://host/a/b"              | "http://host/"
+        "file:/a/b"                            | "file:/a/b"                    | "file:/"
+        "a/b"                                  | "a/b"                          | ""
     }
 
     def "short display name is last element of the path if present"() {
@@ -144,6 +164,7 @@ class ExternalResourceNameTest extends Specification {
         "http://host:80"  | "http://host:80"
         "http://host/a/b" | "b"
         "http://host"     | "http://host"
+        "http://u:p@host" | "http://***@host"
         "a/b/c"           | "c"
         "file:/a/b/c"     | "c"
     }
@@ -152,8 +173,8 @@ class ExternalResourceNameTest extends Specification {
     def "can handle UNC paths"() {
         expect:
         def name = new ExternalResourceName(uri)
-        name.displayable == expectedDecoded
-        name.resolve("").displayable == expectedDecoded
+        name.cacheKey == expectedDecoded
+        name.resolve("").cacheKey == expectedDecoded
 
         where:
         uri                              | expectedDecoded
@@ -229,5 +250,50 @@ class ExternalResourceNameTest extends Specification {
         "//host/a//b"            | "z"                   | "//host/a/b/z"
         "file:////host/a/b"      | "z"                   | "file:////host/a/b/z"
         "file:////host//a//b"    | "z"                   | "file:////host/a/b/z"
+    }
+
+    def "cannot resolve a path that designates a location above the root"() {
+        when:
+        new ExternalResourceName(URI.create(uri)).resolve(path)
+
+        then:
+        def e = thrown(IllegalArgumentException)
+        e.message == "Cannot resolve path '$path' relative to '$uri' as it designates a location above the root."
+
+        where:
+        uri                 | path
+        "http://host/a/b/c" | "../../../.."
+        "http://host/a/b/c" | "../../../../z"
+        "http://host/a/b/c" | "/.."
+        "http://host/a/b/c" | "/z/../../y"
+        "http://host"       | ".."
+        "/a"                | "../.."
+        "a"                 | "../.."
+    }
+
+    def "can check whether a name is located in another"() {
+        expect:
+        new ExternalResourceName(URI.create(uri)).isSameOrDescendantOf(new ExternalResourceName(URI.create(ancestor))) == expected
+
+        where:
+        uri                         | ancestor               | expected
+        "http://host/a/b/c"         | "http://host/a/b"      | true
+        "http://host/a/b/c"         | "http://host/a/b/"     | true
+        "http://host/a/b/c"         | "http://host/a/b/c"    | true
+        "http://host/a/b/c"         | "http://host/"         | true
+        "http://host/a/b/c"         | "http://host"          | false
+        "http://host/a/./b//c"      | "http://host/a/x/../b" | true
+        "http://host/a/b"           | "http://host/a/b/c"    | false
+        "http://host/a/bc"          | "http://host/a/b"      | false
+        "http://host/a/b/../c"      | "http://host/a/b"      | false
+        "http://host/a/b/c"         | "http://other/a/b"     | false
+        "http://host/a/b/c"         | "https://host/a/b"     | false
+        "http://host:8080/a/b/c"    | "http://host/a/b"      | false
+        "file:/a/b/c"               | "file:/a/b"            | true
+        "file:////host/a/b/c"       | "file:////host/a"      | true
+        "file:////host/a/b/c"       | "file:////other/a"     | false
+        "a/b/c"                     | "a/b"                  | true
+        "a/b/c"                     | "/a/b"                 | false
+        "/a/b/c"                    | "a/b"                  | false
     }
 }

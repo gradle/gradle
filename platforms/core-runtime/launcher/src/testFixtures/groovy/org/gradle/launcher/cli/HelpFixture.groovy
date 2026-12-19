@@ -31,6 +31,7 @@ USAGE: gradle [option...] [task...]
 
 Help:
   --help, -?, -h                     Shows this help message.
+  --print-tools-path                 Prints the path of the tools directory of the Gradle installation and exits. [incubating]
   --show-version, -V                 Prints version information and continues.
   --version, -v                      Prints version information and exits.
 
@@ -45,8 +46,7 @@ Logging:
 Console:
   --console                          Specifies which type of console output to generate. Supported values are 'plain', 'colored', 'auto' (default), 'rich', or 'verbose'.
   --console-unicode                  Specifies which character types are allowed in the console output. Supported values are 'auto' (default), 'disable', or 'enable'.
-  --interactive                      Allow Gradle to prompt the user for input on the console. [incubating]
-  --no-interactive                   Do not do interactive prompting. [incubating]
+  --non-interactive                  Do not do interactive prompting. [incubating]
 
 Configuration:
   --gradle-user-home, -g             Specifies the Gradle user home directory. Default is ~/.gradle.
@@ -60,8 +60,8 @@ Configuration:
   --system-prop, -D                  Sets a JVM system property (for example, -Dmyprop=myvalue).
 
 Execution:
-  --continue                         Continues task execution after a task failure.
-  --no-continue                      Stops task execution after a task failure.
+  --continue                         Continues task execution after any task failure.
+  --no-continue                      Stops task execution after any task failure, including failing tests.
   --continuous, -t                   Enables continuous build. Gradle does not exit and will re-execute tasks when task file inputs change.
   --dry-run, -m                      Runs the build with all task actions disabled.
   --exclude-task, -x                 Specifies a task to exclude from execution.

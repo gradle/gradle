@@ -25,6 +25,8 @@ import org.gradle.api.internal.changedetection.state.FileHasherStatistics;
 import org.gradle.api.internal.file.FileLookup;
 import org.gradle.api.internal.file.FileResolver;
 import org.gradle.api.internal.file.archive.DecompressionCoordinator;
+import org.gradle.api.internal.initialization.transform.ClassLoadTimeInstrumentationComposer;
+import org.gradle.api.internal.initialization.transform.DefaultClassLoadTimeInstrumentationComposer;
 import org.gradle.api.internal.file.archive.DefaultDecompressionCoordinator;
 import org.gradle.api.internal.project.BuildOperationCrossProjectConfigurator;
 import org.gradle.api.internal.project.CrossProjectConfigurator;
@@ -37,6 +39,7 @@ import org.gradle.cache.scopes.BuildTreeScopedCacheBuilderFactory;
 import org.gradle.deployment.internal.DefaultDeploymentRegistry;
 import org.gradle.deployment.internal.PendingChangesManager;
 import org.gradle.initialization.BuildRequestMetaData;
+import org.gradle.initialization.ClassLoaderScopeRegistryListenerManager;
 import org.gradle.initialization.GradleUserHomeDirProvider;
 import org.gradle.initialization.layout.BuildLayout;
 import org.gradle.initialization.layout.BuildLayoutFactory;
@@ -48,11 +51,15 @@ import org.gradle.internal.file.Deleter;
 import org.gradle.internal.hash.ChecksumService;
 import org.gradle.internal.hash.DefaultChecksumService;
 import org.gradle.internal.initialization.layout.BuildTreeLocations;
+import org.gradle.internal.instrumentation.agent.AgentStatus;
+import org.gradle.internal.instrumentation.agent.ThirdPartyAgentDetection;
 import org.gradle.internal.model.CalculatedValueContainerFactory;
 import org.gradle.internal.model.InMemoryCacheFactory;
 import org.gradle.internal.model.StateTransitionControllerFactory;
 import org.gradle.internal.nativeintegration.filesystem.FileSystem;
 import org.gradle.internal.operations.BuildOperationRunner;
+import org.gradle.internal.problems.RegisteredScripts;
+import org.gradle.internal.problems.services.DefaultRegisteredScripts;
 import org.gradle.internal.scopeids.PersistentScopeIdLoader;
 import org.gradle.internal.scopeids.ScopeIdsServices;
 import org.gradle.internal.scopeids.id.UserScopeId;
@@ -78,6 +85,11 @@ public class CoreBuildSessionServices implements ServiceRegistrationProvider {
 
         // Must be no higher than this scope as needs cache repository services.
         registration.addProvider(new ScopeIdsServices());
+    }
+
+    @Provides
+    RegisteredScripts createRegisteredScripts(ClassLoaderScopeRegistryListenerManager listenerManager) {
+        return new DefaultRegisteredScripts(listenerManager);
     }
 
     @Provides
@@ -154,6 +166,14 @@ public class CoreBuildSessionServices implements ServiceRegistrationProvider {
     @PrivateService
     CrossBuildFileHashCache createCrossBuildChecksumCache(BuildTreeScopedCacheBuilderFactory cacheBuilderFactory, InMemoryCacheDecoratorFactory inMemoryCacheDecoratorFactory) {
         return new CrossBuildFileHashCache(cacheBuilderFactory, inMemoryCacheDecoratorFactory, CrossBuildFileHashCache.Kind.CHECKSUMS);
+    }
+
+    @Provides
+    ClassLoadTimeInstrumentationComposer createClassLoadTimeInstrumentationComposer(AgentStatus agentStatus, StringInterner stringInterner) {
+        if (agentStatus.isAgentInstrumentationEnabled() && ThirdPartyAgentDetection.isThirdPartyAgentPresent()) {
+            return new DefaultClassLoadTimeInstrumentationComposer(agentStatus, stringInterner);
+        }
+        return ClassLoadTimeInstrumentationComposer.empty();
     }
 
     @Provides

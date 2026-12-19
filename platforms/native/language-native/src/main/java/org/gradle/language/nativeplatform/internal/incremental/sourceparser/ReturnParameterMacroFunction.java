@@ -17,6 +17,7 @@
 package org.gradle.language.nativeplatform.internal.incremental.sourceparser;
 
 import org.gradle.language.nativeplatform.internal.Expression;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -46,7 +47,7 @@ public class ReturnParameterMacroFunction extends AbstractMacroFunction {
     }
 
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (!super.equals(obj)) {
             return false;
         }

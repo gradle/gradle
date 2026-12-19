@@ -18,6 +18,7 @@ package org.gradle.api.internal.tasks.testing;
 import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.internal.tasks.testing.filter.TestSelectionMatcher;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A test definition which denotes a single test class.
@@ -58,7 +59,7 @@ public final class ClassTestDefinition implements TestDefinition {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

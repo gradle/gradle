@@ -16,8 +16,10 @@
 
 package org.gradle.api.tasks.diagnostics.internal.configurations.model;
 
+import com.google.common.collect.ImmutableList;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
+import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.ConfigurationVariant;
 import org.gradle.api.artifacts.PublishArtifact;
 import org.gradle.api.attributes.Attribute;
@@ -31,6 +33,8 @@ import org.gradle.api.internal.artifacts.configurations.VariantIdentityUniquenes
 import org.gradle.api.internal.attributes.DefaultCompatibilityRuleChain;
 import org.gradle.api.internal.attributes.DefaultDisambiguationRuleChain;
 import org.gradle.api.internal.file.FileResolver;
+import org.gradle.internal.component.external.model.DefaultImmutableCapability;
+import org.gradle.internal.component.external.model.ImmutableCapabilities;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -61,29 +65,31 @@ public final class ConfigurationReportModelFactory {
         ConfigurationContainerInternal configurations = (ConfigurationContainerInternal) project.getConfigurations();
         final Map<String, ReportConfiguration> convertedConfigurations = new HashMap<>(configurations.size());
 
-        VariantIdentityUniquenessVerifier.VerificationReport uniquenessReport = VariantIdentityUniquenessVerifier.buildReport(configurations);
-        configurations.stream()
-            .map(ConfigurationInternal.class::cast)
-            .forEach(configuration -> getOrConvert(configuration, uniquenessReport, project, convertedConfigurations));
+        ImmutableCapabilities defaultCapabilities = ImmutableCapabilities.of(new DefaultImmutableCapability(project.getGroup().toString(), project.getName(), project.getVersion().toString()));
+        VariantIdentityUniquenessVerifier.VerificationReport uniquenessReport = VariantIdentityUniquenessVerifier.buildReport(configurations, defaultCapabilities);
+        // Converting a configuration can realize artifact tasks that reentrantly add configurations.
+        for (Configuration configuration : ImmutableList.copyOf(configurations)) {
+            getOrConvert((ConfigurationInternal) configuration, uniquenessReport, project, convertedConfigurations, defaultCapabilities);
+        }
 
         return new ConfigurationReportModel(project.getName(),
             convertedConfigurations.values().stream().sorted(Comparator.comparing(ReportConfiguration::getName)).collect(Collectors.toList()),
             attributesWithCompatibilityRules, attributesWithDisambiguationRules);
     }
 
-    private ReportConfiguration getOrConvert(ConfigurationInternal configuration, VariantIdentityUniquenessVerifier.VerificationReport uniquenessReport, Project project, Map<String, ReportConfiguration> convertedConfigurations) {
+    private ReportConfiguration getOrConvert(ConfigurationInternal configuration, VariantIdentityUniquenessVerifier.VerificationReport uniquenessReport, Project project, Map<String, ReportConfiguration> convertedConfigurations, ImmutableCapabilities defaultCapabilities) {
         return computeIfAbsentExternal(convertedConfigurations, configuration.getName(), name -> {
             final List<ReportConfiguration> extendedConfigurations = new ArrayList<>(configuration.getExtendsFrom().size());
             configuration.getExtendsFrom().stream()
                 .map(ConfigurationInternal.class::cast)
-                .forEach(c -> extendedConfigurations.add(getOrConvert(c, uniquenessReport, project, convertedConfigurations)));
+                .forEach(c -> extendedConfigurations.add(getOrConvert(c, uniquenessReport, project, convertedConfigurations, defaultCapabilities)));
 
-            return convertConfiguration(configuration, uniquenessReport, project, fileResolver, extendedConfigurations);
+            return convertConfiguration(configuration, uniquenessReport, project, fileResolver, extendedConfigurations, defaultCapabilities);
         });
     }
 
-    private ReportConfiguration convertConfiguration(ConfigurationInternal configuration, VariantIdentityUniquenessVerifier.VerificationReport uniquenessReport, Project project, FileResolver fileResolver, List<ReportConfiguration> extendedConfigurations) {
-        GradleException duplicateFailure = uniquenessReport.failureFor(configuration, false);
+    private ReportConfiguration convertConfiguration(ConfigurationInternal configuration, VariantIdentityUniquenessVerifier.VerificationReport uniquenessReport, Project project, FileResolver fileResolver, List<ReportConfiguration> extendedConfigurations, ImmutableCapabilities defaultCapabilities) {
+        GradleException duplicateFailure = uniquenessReport.failureFor(configuration, defaultCapabilities, false);
         List<? extends GradleException> lenientErrors = duplicateFailure != null ? Collections.singletonList(duplicateFailure) : Collections.emptyList();
 
         final List<ReportAttribute> attributes = configuration.getAttributes().keySet().stream()

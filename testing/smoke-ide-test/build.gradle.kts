@@ -6,6 +6,7 @@ import gradlebuild.integrationtests.ide.androidStudioSystemProperties
 import gradlebuild.integrationtests.ide.ideaSystemProperties
 import gradlebuild.integrationtests.tasks.SmokeIdeTest
 import gradlebuild.performance.generator.tasks.RemoteProject
+import gradlebuild.testing.skipWhenNoFlakyTests
 
 plugins {
     id("gradlebuild.internal.java")
@@ -15,8 +16,8 @@ plugins {
 description = "Tests are checking Gradle behavior during IDE synchronization process"
 
 val smokeIdeTestSourceSet = sourceSets.create("smokeIdeTest") {
-    compileClasspath += sourceSets.main.get().output
-    runtimeClasspath += sourceSets.main.get().output
+    compileClasspath += files(sourceSets.main.map { it.output })
+    runtimeClasspath += files(sourceSets.main.map { it.output })
 }
 
 configureTestSourceSetInIde(smokeIdeTestSourceSet)
@@ -79,6 +80,7 @@ tasks {
         environment("JAVA_HOME", javaLauncher.get().metadata.installationPath.asFile.absolutePath)
         testClassesDirs = smokeIdeTestSourceSet.output.classesDirs
         classpath = smokeIdeTestSourceSet.runtimeClasspath
+        skipWhenNoFlakyTests(smokeIdeTestSourceSet)
         jvmArgumentProviders.add(ideaSystemProperties())
         jvmArgumentProviders.add(androidStudioSystemProperties())
     }

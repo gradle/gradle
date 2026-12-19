@@ -71,7 +71,6 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
         resolve.expectGraph {
             root(":", ":test:") {
                 edge("org:platform:{strictly 1.0}", "org:platform:1.0") {
-                    configuration = "enforcedApi"
                     variant("enforcedApi", [
                         'org.gradle.usage': 'java-api',
                         'org.gradle.category': 'enforced-platform',
@@ -82,7 +81,7 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
                 }
                 edge('org:foo:1.1', 'org:foo:1.0') {
                     forced()
-                    configuration = 'api'
+                    variant('api')
                 }
             }
         }
@@ -127,13 +126,7 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
                     byConstraint()
                     noArtifacts()
                 }
-                constraint("org:platform:1.0", "org:platform:1.0") {
-                    variant("platform-compile", [
-                        'org.gradle.usage': 'java-api',
-                        'org.gradle.category': 'platform',
-                        'org.gradle.status': 'release',
-                    ])
-                }
+                constraint("org:platform:1.0", "org:platform:1.0")
             }
         }
 
@@ -200,13 +193,7 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
                                             'org.gradle.jvm.version': JavaVersion.current().majorVersion,
                                             'org.gradle.usage': 'java-api',
                                             'org.gradle.libraryelements': 'jar'])
-                    constraint("org:platform:1.0", "org:platform:1.0") {
-                        variant("platform-compile", [
-                            'org.gradle.usage': 'java-api',
-                            'org.gradle.category': 'platform',
-                            'org.gradle.status': 'release',
-                        ])
-                    }
+                    constraint("org:platform:1.0", "org:platform:1.0")
                     artifact name: 'main', version: '', extension: '', type: 'java-classes-directory'
                 }
             }
@@ -323,15 +310,15 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
         resolve.expectGraph {
             root(":", ":test:") {
                 edge("org:platform:{strictly 1.0}", "org:platform:1.0") {
-                    variant(regularVariant, [
-                        'org.gradle.category': 'platform',
+                    variant(enforcedVariant, [
+                        'org.gradle.category': 'enforced-platform',
                         'org.gradle.status': 'release',
                         'org.gradle.usage': javaUsage])
                     noArtifacts()
                 }
                 module("org:platform:1.0") {
-                    variant(enforcedVariant, [
-                        'org.gradle.category': 'enforced-platform',
+                    variant(regularVariant, [
+                        'org.gradle.category': 'platform',
                         'org.gradle.status': 'release',
                         'org.gradle.usage': javaUsage])
                     noArtifacts()
@@ -712,6 +699,54 @@ class PlatformResolveIntegrationTest extends AbstractHttpDependencyResolutionTes
         expect:
         succeeds 'resolve'
         //Shape of the graph is not checked as bug was failing resolution altogether
+    }
+
+    @Issue("https://github.com/gradle/gradle/issues/14220#issuecomment-1283947029")
+    def "resolution result represents failure to resolve dynamic selected module version when platform has constraint on that module"() {
+        mavenRepo.module("test", "module1", "11.1.0.1").publish()
+
+        settingsFile << "\ninclude 'plat'"
+        file("plat/build.gradle") << """
+            plugins {
+                id("java-platform")
+            }
+
+            dependencies {
+                constraints {
+                    api "test:module1:11.1.0.1"
+                }
+            }
+        """
+
+        buildFile << """
+            plugins {
+                id("jvm-ecosystem")
+            }
+
+            configurations {
+                dependencyScope("implementation")
+                resolvable("runtimeClasspath") {
+                    extendsFrom implementation
+                }
+            }
+
+            tasks.register('resolve') {
+                def root = configurations.runtimeClasspath.incoming.resolutionResult.rootComponent
+                doLast {
+                    println root.get()
+                }
+            }
+
+            ${mavenTestRepository()}
+
+            dependencies {
+                implementation 'test:module1:11.2.0.+'
+                implementation platform(project(":plat"))
+            }
+        """
+
+        expect:
+        succeeds("resolve")
     }
 
     String mavenHttpRepo() {

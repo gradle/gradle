@@ -26,6 +26,7 @@ dependencies {
     api(libs.nativePlatform)
     api(libs.slf4jApi)
 
+    implementation(libs.jsr305)
     implementation(projects.io)
     implementation(projects.loggingApi)
     implementation(projects.modelCore)
@@ -81,12 +82,3 @@ gradleModule {
         daemon = true
     }
 }
-
-packageCycles {
-    excludePatterns.add("org/gradle/nativeplatform/plugins/**")
-    excludePatterns.add("org/gradle/nativeplatform/tasks/**")
-    excludePatterns.add("org/gradle/nativeplatform/internal/resolve/**")
-    excludePatterns.add("org/gradle/nativeplatform/toolchain/internal/**")
-}
-
-

@@ -39,12 +39,7 @@ dependencies {
 
     api(libs.groovy)
     api(testLibs.hamcrest)
-    api(testLibs.jettyWebApp) {
-        because("Part of the public API via HttpServer")
-    }
     api(libs.jansi)
-    api(testLibs.jettyServer)
-    api(testLibs.jettyUtil)
     api(libs.jgit) {
         because("Some tests require a git reportitory - see AbstractIntegrationSpec.initGitDir(")
     }
@@ -59,8 +54,10 @@ dependencies {
         exclude(module = "groovy-all")
     }
     api(testLibs.samplesDiscovery)
-    api(testLibs.servletApi)
     api(libs.slf4jApi)
+    api(libs.sshdCommon)
+    api(libs.sshdCore)
+    api(libs.sshdSftp)
     api(testLibs.spock) {
         because("Part of the public API")
     }
@@ -106,10 +103,15 @@ dependencies {
 
     implementation(libs.commonsIo)
     implementation(libs.commonsLang)
+    implementation(libs.configurationCacheReportFixtures) {
+        because("The configuration cache report fixture reads the report data the library writes")
+    }
+    testImplementation(libs.configurationCacheReport) {
+        because("The configuration cache report fixture is tested against reports the library writes")
+    }
     implementation(libs.groovyJson)
     implementation(libs.guava)
     implementation(libs.inject)
-    implementation(testLibs.jettyServlet)
     implementation(testLibs.junit5JupiterApi)
     implementation(testLibs.littleproxy)
     implementation(testLibs.mavenResolverSupplier) {
@@ -118,16 +120,11 @@ dependencies {
     implementation(testLibs.mavenResolverProvider) {
         because("For ApiMavenResolver. Provides MavenRepositorySystemUtils")
     }
-    implementation(testLibs.netty)
+    implementation(testLibs.nettyCodecHttp)
+    implementation(testLibs.nettyTransport)
     implementation(testLibs.opentest4j)
     implementation(testLibs.socksProxy)
-    // we depend on both: sshd platforms and libraries
-    implementation(libs.sshdCore)
-    implementation(platform(libs.sshdCore))
     implementation(libs.sshdScp)
-    implementation(platform(libs.sshdScp))
-    implementation(libs.sshdSftp)
-    implementation(platform(libs.sshdSftp))
 
     compileOnly(libs.jspecify)
     compileOnly(libs.kotlinStdlib) {
@@ -148,14 +145,15 @@ dependencies {
     runtimeOnly(testLibs.mavenResolverTransportHttp) {
         because("For ApiMavenResolver. To resolve http:// URLs")
     }
+    runtimeOnly(testLibs.nettyCodecHaproxy) {
+        because("LittleProxy loads HAProxy classes at runtime but does not declare the dependency")
+    }
+    runtimeOnly(testLibs.nettyCommon)
+    runtimeOnly(testLibs.nettyHandler)
 
     testRuntimeOnly(projects.distributionsCore) {
         because("Tests instantiate DefaultClassLoaderRegistry which requires a 'gradle-plugins.properties' through DefaultPluginModuleRegistry")
     }
 
     integTestDistributionRuntimeOnly(projects.distributionsCore)
-}
-
-packageCycles {
-    excludePatterns.add("org/gradle/**")
 }

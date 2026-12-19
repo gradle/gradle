@@ -13,6 +13,13 @@ public abstract class CustomTestPlugin implements Plugin<Project> {
             task.setGroup("verification");
             task.setDescription("Runs the first custom test suite.");
             task.getExtensions().getExtraProperties().set("idea.internal.test", true);
+            // tag::register-entry[]
+            task.getCustomHtmlReportEntries().register(
+                "owner",
+                OwnerContributor.class,
+                parameters -> parameters.getTeam().set("Team Testing")
+            );
+            // end::register-entry[]
         });
     }
 }

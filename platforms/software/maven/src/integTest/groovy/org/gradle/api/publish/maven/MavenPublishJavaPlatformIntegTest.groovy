@@ -18,7 +18,6 @@ package org.gradle.api.publish.maven
 
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
 import org.gradle.test.fixtures.maven.MavenJavaPlatformModule
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class MavenPublishJavaPlatformIntegTest extends AbstractMavenPublishIntegTest {
     MavenJavaPlatformModule javaPlatform = javaPlatform(mavenRepo.module("org.gradle.test", "publishTest", "1.9"))
@@ -89,7 +88,6 @@ class MavenPublishJavaPlatformIntegTest extends AbstractMavenPublishIntegTest {
         }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "can define a platform with local projects"() {
         given:
         settingsFile << """
@@ -151,11 +149,9 @@ class MavenPublishJavaPlatformIntegTest extends AbstractMavenPublishIntegTest {
         }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "publishing plugin accesses subproject state at config time")
     def "can define a platform with local projects with customized artifacts"() {
         given:
-        createDirs("core", "utils")
-        settingsFile << """
+        settingsFile """
             include "core"
             include "utils"
         """
@@ -167,7 +163,16 @@ class MavenPublishJavaPlatformIntegTest extends AbstractMavenPublishIntegTest {
                     runtime project(":utils")
                 }
             }
-            subprojects {
+            publishing {
+                publications {
+                    maven(MavenPublication) {
+                        from components.javaPlatform
+                    }
+                }
+            }
+""")
+        ["core", "utils"].each {
+            buildFile "$it/build.gradle", """
                 version = null
                 apply(plugin: 'java-library')
                 apply(plugin: 'maven-publish')
@@ -181,15 +186,8 @@ class MavenPublishJavaPlatformIntegTest extends AbstractMavenPublishIntegTest {
                         }
                     }
                 }
-            }
-            publishing {
-                publications {
-                    maven(MavenPublication) {
-                        from components.javaPlatform
-                    }
-                }
-            }
-""")
+            """
+        }
 
         when:
         run "publish"
@@ -271,7 +269,13 @@ class MavenPublishJavaPlatformIntegTest extends AbstractMavenPublishIntegTest {
 
 
     private String createBuildScripts(def append) {
-        settingsFile << "rootProject.name = 'publishTest' "
+        settingsFile """
+            rootProject.name = 'publishTest'
+            gradle.lifecycle.beforeProject { project ->
+                project.group = 'org.gradle.test'
+                project.version = '1.9'
+            }
+        """
 
         buildFile << """
             apply plugin: 'maven-publish'
@@ -281,11 +285,6 @@ class MavenPublishJavaPlatformIntegTest extends AbstractMavenPublishIntegTest {
                 repositories {
                     maven { url = "${mavenRepo.uri}" }
                 }
-            }
-
-            allprojects {
-                group = 'org.gradle.test'
-                version = '1.9'
             }
 
 $append

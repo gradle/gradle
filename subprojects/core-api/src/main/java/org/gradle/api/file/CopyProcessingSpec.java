@@ -26,6 +26,7 @@ import java.util.regex.Pattern;
 
 /**
  * Specifies the destination of a copy.
+ * @since 0.8
  */
 public interface CopyProcessingSpec extends ContentFilterable {
     /**
@@ -34,6 +35,7 @@ public interface CopyProcessingSpec extends ContentFilterable {
      *
      * @param destPath Path to the destination directory for a Copy
      * @return this
+     * @since 0.8
      */
     CopyProcessingSpec into(Object destPath);
 
@@ -41,9 +43,14 @@ public interface CopyProcessingSpec extends ContentFilterable {
      * Renames a source file. The closure will be called with a single parameter, the name of the file.
      * The closure should return a String object with a new target name. The closure may return null,
      * in which case the original name will be used.
+     * <p>
+     * Files are renamed as they are about to be copied, together with the actions added with {@link #eachFile(Action)}.
+     * The actions of a parent spec run first, then the actions of this spec in the order they were added,
+     * so an {@code eachFile} action added to this spec before the rename sees the name before renaming.
      *
      * @param closure rename closure
      * @return this
+     * @since 0.9
      */
     CopyProcessingSpec rename(Closure closure);
 
@@ -51,9 +58,14 @@ public interface CopyProcessingSpec extends ContentFilterable {
      * Renames a source file. The function will be called with a single parameter, the name of the file.
      * The function should return a new target name. The function may return null,
      * in which case the original name will be used.
+     * <p>
+     * Files are renamed as they are about to be copied, together with the actions added with {@link #eachFile(Action)}.
+     * The actions of a parent spec run first, then the actions of this spec in the order they were added,
+     * so an {@code eachFile} action added to this spec before the rename sees the name before renaming.
      *
      * @param renamer rename function
      * @return this
+     * @since 3.0
      */
     CopyProcessingSpec rename(Transformer<@Nullable String, String> renamer);
 
@@ -67,10 +79,15 @@ public interface CopyProcessingSpec extends ContentFilterable {
      * rename '(.*)_OEM_BLUE_(.*)', '$1$2'
      * </pre>
      * would map the file 'style_OEM_BLUE_.css' to 'style.css'
+     * <p>
+     * Files are renamed as they are about to be copied, together with the actions added with {@link #eachFile(Action)}.
+     * The actions of a parent spec run first, then the actions of this spec in the order they were added,
+     * so an {@code eachFile} action added to this spec before the rename sees the name before renaming.
      *
      * @param sourceRegEx Source regular expression
      * @param replaceWith Replacement string (use $ syntax for capture groups)
      * @return this
+     * @since 0.8
      */
     CopyProcessingSpec rename(String sourceRegEx, String replaceWith);
 
@@ -80,6 +97,7 @@ public interface CopyProcessingSpec extends ContentFilterable {
      * @param sourceRegEx Source regular expression
      * @param replaceWith Replacement string (use $ syntax for capture groups)
      * @return this
+     * @since 0.9
      */
     CopyProcessingSpec rename(Pattern sourceRegEx, String replaceWith);
 
@@ -128,6 +146,7 @@ public interface CopyProcessingSpec extends ContentFilterable {
      *
      * @param action The action to execute.
      * @return this
+     * @since 0.9
      */
     CopyProcessingSpec eachFile(Action<? super FileCopyDetails> action);
 
@@ -138,6 +157,7 @@ public interface CopyProcessingSpec extends ContentFilterable {
      *
      * @param closure The action to execute.
      * @return this
+     * @since 0.9
      */
     CopyProcessingSpec eachFile(@DelegatesTo(value=FileCopyDetails.class, strategy = Closure.DELEGATE_FIRST) Closure closure);
 }

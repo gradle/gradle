@@ -18,6 +18,7 @@ import com.google.gson.Gson
 import com.google.gson.Strictness
 import com.google.gson.reflect.TypeToken
 import com.google.gson.stream.JsonReader
+import gradlebuild.basics.bundleGroovyMajor
 import gradlebuild.basics.repoRoot
 
 applyAutomaticUpgradeOfCapabilities()
@@ -29,6 +30,14 @@ dependencies {
         // Gradle distribution - minify: remove unused transitive dependencies
         applyRule<DependencyRemovalByNameRule>("com.amazonaws:aws-java-sdk-core", setOf("jackson-dataformat-cbor"))
         applyRule<DependencyRemovalByGroupRule>("org.eclipse.jgit:org.eclipse.jgit", setOf("com.googlecode.javaewah"))
+        // The SDK's service modules inherit apache5-client and netty-nio-client as default HTTP clients.
+        // S3 repositories use apache-client only, which reuses the httpclient 4 that Gradle already ships.
+        applyRule<DependencyRemovalByNameRule>("software.amazon.awssdk:s3", setOf("apache5-client", "crt-core", "netty-nio-client"))
+        applyRule<DependencyRemovalByNameRule>("software.amazon.awssdk:sso", setOf("apache5-client", "netty-nio-client"))
+        applyRule<DependencyRemovalByNameRule>("software.amazon.awssdk:ssooidc", setOf("apache5-client", "netty-nio-client"))
+        applyRule<DependencyRemovalByNameRule>("software.amazon.awssdk:sts", setOf("apache5-client", "netty-nio-client"))
+        // Marker annotations only, and the module name collides with org.jetbrains:annotations in the distribution
+        all(RemoveAwsSdkAnnotationsRule::class.java)
 
         // We don't need the extra annotations provided by j2objc
         applyRule<DependencyRemovalByNameRule>("com.google.http-client:google-http-client", setOf("j2objc-annotations"))
@@ -41,7 +50,6 @@ dependencies {
             "org.spockframework:spock-core",
             setOf("groovy-groovysh", "groovy-json", "groovy-macro", "groovy-nio", "groovy-sql", "groovy-templates", "groovy-test", "groovy-xml")
         )
-        applyRule<DependencyRemovalByNameRule>("cglib:cglib", setOf("ant"))
 
         // We do not support running junit from Ant. Don't bundle ant-junit.
         applyRule<DependencyRemovalByNameRule>("org.apache.groovy:groovy-ant", setOf("ant-junit"))
@@ -54,6 +62,11 @@ dependencies {
         applyRule<DependencyRemovalByNameRule>("org.gradle:sample-discovery", setOf("asciidoctorj", "asciidoctorj-api"))
 
         withModule<RemoveXmlApisRule>("jaxen:jaxen")
+        // The synthetic project used to generate precompiled script plugin accessors has no version catalogs
+        if (project.name != "gradle-kotlin-dsl-accessors") {
+            val lz4Fork = versionCatalogs.named("testLibs").findLibrary("lz4").get().get()
+            applyRule<ReplaceLz4WithMaintainedForkRule>("org.openjdk.jmc:common", "${lz4Fork.group}:${lz4Fork.name}:${lz4Fork.versionConstraint.requiredVersion}")
+        }
         withModule<RemoveXmlApisRule>("jdom:jdom")
         withModule<RemoveXmlApisRule>("xalan:xalan")
         withModule<RemoveXmlApisRule>("jaxen:jaxen")
@@ -81,6 +94,17 @@ dependencies {
             "org.gradle.profiler:gradle-profiler",
             setOf("gradle-tooling-api")
         )
+
+        if (bundleGroovyMajor >= 5) {
+            all<GroovyTargetJvmVersionRule>()
+        }
+
+        // The libraries of the XDL toolkit in lib/, each as its multiplatform root module and as the -jvm module that
+        // the root's metadata points its JVM variants to
+        listOf("xdl-conventions", "xdl-data", "xdl-defaults", "xdl-eval", "xdl-schema", "xdl-text").forEach { library ->
+            withModule<XdlTargetJvmVersionRule>("org.gradle.xdl:$library")
+            withModule<XdlTargetJvmVersionRule>("org.gradle.xdl:$library-jvm")
+        }
     }
 }
 
@@ -264,6 +288,85 @@ fun <reified T : ComponentMetadataRule> ComponentMetadataHandler.applyRule(modul
     }
 }
 
+
+/**
+ * Removes the AWS SDK's `annotations` jar from the runtime classpath.
+ * It holds marker annotations only, and its module name collides with org.jetbrains:annotations in the distribution.
+ */
+abstract class RemoveAwsSdkAnnotationsRule : ComponentMetadataRule {
+    override fun execute(context: ComponentMetadataContext) {
+        if (context.details.id.group == "software.amazon.awssdk") {
+            context.details.withVariant("runtime") {
+                withDependencies {
+                    removeAll { it.group == "software.amazon.awssdk" && it.name == "annotations" }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Lowers the JVM version Groovy publishes so that Java 8 consumers can resolve it.
+ *
+ * Groovy 5 is built for Java 11, but Gradle's client and worker code targets Java 8, so
+ * nothing in Groovy 5 matches their compile classpath. This is only safe because it applies
+ * to the `-DbundleGroovyMajor=5` coverage build, which runs on Java 17+, and because no
+ * distribution module has `src/main/groovy` - so no Java 8 module ever forks `groovyc` onto
+ * a JDK 8 launcher. The Java 8 jars it produces link against classes that cannot load on
+ * Java 8.
+ */
+abstract class GroovyTargetJvmVersionRule : ComponentMetadataRule {
+    override fun execute(context: ComponentMetadataContext) {
+        if (context.details.id.group != "org.apache.groovy") {
+            return
+        }
+        context.details.allVariants {
+            attributes {
+                attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 8)
+            }
+        }
+    }
+}
+
+/**
+ * Lowers the JVM version that the XDL toolkit libraries of `lib/` publish so that Java 8 consumers can resolve them.
+ *
+ * The toolkit is built for Java 17, and its published metadata says so. `:xdl-runtime` and `:xdl-provider` target
+ * Java 8, since `:launcher`, which also runs in the client, takes the provider, so nothing in these libraries matches
+ * their classpaths, nor those of `:launcher` and the client modules that take it. This is only safe because only the
+ * build-scoped services of the provider load a class of the toolkit, in the daemon, which runs on Java 17 or newer.
+ * The other toolkit modules are on Java 17 classpaths only, those of the programs of `tools/`, of the plugins and of
+ * the tests, so the rule leaves them alone: a Java 8 module that takes one fails to resolve.
+ *
+ * The rule lowers the version of the variants that declare one, the Java API and runtime variants.
+ */
+abstract class XdlTargetJvmVersionRule : ComponentMetadataRule {
+    override fun execute(context: ComponentMetadataContext) {
+        context.details.allVariants {
+            attributes {
+                if (getAttribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE) != null) {
+                    attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 8)
+                }
+            }
+        }
+    }
+}
+
+
+// org.lz4:lz4-java is abandoned and has unfixed CVEs; at.yawk.lz4 is its maintained drop-in fork
+abstract class ReplaceLz4WithMaintainedForkRule @Inject constructor(
+    private val forkCoordinates: String
+) : ComponentMetadataRule {
+    override fun execute(context: ComponentMetadataContext) {
+        context.details.allVariants {
+            withDependencies {
+                if (removeAll { it.group == "org.lz4" && it.name == "lz4-java" }) {
+                    add(forkCoordinates)
+                }
+            }
+        }
+    }
+}
 
 /**
  * The JDK now provides these.

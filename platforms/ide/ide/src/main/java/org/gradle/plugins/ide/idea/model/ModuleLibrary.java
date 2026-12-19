@@ -19,6 +19,7 @@ import com.google.common.base.Objects;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Sets;
 import groovy.util.Node;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -29,6 +30,7 @@ import static com.google.common.base.Strings.isNullOrEmpty;
 
 /**
  * Represents an orderEntry of type module-library in the iml XML.
+ * @since 1.0
  */
 public class ModuleLibrary implements Dependency {
 
@@ -39,6 +41,11 @@ public class ModuleLibrary implements Dependency {
     private String scope;
     private boolean exported;
 
+    /**
+     * Creates a new {@code ModuleLibrary}.
+     *
+     * @since 1.0
+     */
     public ModuleLibrary(Collection<? extends Path> classes, Collection<? extends Path> javadoc, Collection<? extends Path> sources, Collection<JarDirectory> jarDirectories, String scope) {
         this.classes = Sets.newLinkedHashSet(classes);
         this.jarDirectories = Sets.newLinkedHashSet(jarDirectories);
@@ -50,44 +57,68 @@ public class ModuleLibrary implements Dependency {
 
     /**
      * A set of Jar files or directories containing compiled code.
+     * @since 1.0
      */
     public Set<Path> getClasses() {
         return classes;
     }
 
+    /**
+     * Sets the classes.
+     *
+     * @since 1.0
+     */
     public void setClasses(Set<Path> classes) {
         this.classes = classes;
     }
 
     /**
      * A set of directories containing Jar files.
+     * @since 1.0
      */
     public Set<JarDirectory> getJarDirectories() {
         return jarDirectories;
     }
 
+    /**
+     * Sets the jar directories.
+     *
+     * @since 1.0
+     */
     public void setJarDirectories(Set<JarDirectory> jarDirectories) {
         this.jarDirectories = jarDirectories;
     }
 
     /**
      * A set of Jar files or directories containing Javadoc.
+     * @since 1.0
      */
     public Set<Path> getJavadoc() {
         return javadoc;
     }
 
+    /**
+     * Sets the javadoc.
+     *
+     * @since 1.0
+     */
     public void setJavadoc(Set<Path> javadoc) {
         this.javadoc = javadoc;
     }
 
     /**
      * A set of Jar files or directories containing source code.
+     * @since 1.0
      */
     public Set<Path> getSources() {
         return sources;
     }
 
+    /**
+     * Sets the sources.
+     *
+     * @since 1.0
+     */
     public void setSources(Set<Path> sources) {
         this.sources = sources;
     }
@@ -107,11 +138,17 @@ public class ModuleLibrary implements Dependency {
 
     /**
      * Whether the library is exported to dependent modules.
+     * @since 1.0
      */
     public boolean isExported() {
         return exported;
     }
 
+    /**
+     * Sets the exported.
+     *
+     * @since 1.0
+     */
     public void setExported(boolean exported) {
         this.exported = exported;
     }
@@ -160,11 +197,11 @@ public class ModuleLibrary implements Dependency {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }
-        if (!getClass().equals(o.getClass())) {
+        if (o == null || !getClass().equals(o.getClass())) {
             return false;
         }
         ModuleLibrary that = (ModuleLibrary) o;

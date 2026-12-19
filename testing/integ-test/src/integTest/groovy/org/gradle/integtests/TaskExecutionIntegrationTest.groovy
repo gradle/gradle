@@ -20,7 +20,6 @@ import org.gradle.api.attributes.Usage
 import org.gradle.api.tasks.TasksWithInputsAndOutputs
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.StableConfigurationCacheDeprecations
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import spock.lang.Issue
 import spock.lang.Timeout
@@ -75,11 +74,12 @@ class TaskExecutionIntegrationTest extends AbstractIntegrationSpec implements Ta
             task b
             gradle.buildFinished {
                 def graph = gradle.taskGraph
-                // This is existing behaviour, not desired behaviour
-                assert !graph.hasTask(':a')
-                assert !graph.hasTask(a)
-                assert !graph.hasTask(':b')
-                assert !graph.hasTask(b)
+                assert graph.hasTask(':a')
+                assert graph.hasTask(a)
+                assert graph.findTask(':a') == a
+                assert graph.hasTask(':b')
+                assert graph.hasTask(b)
+                assert graph.findTask(':b') == b
                 assert graph.allTasks == [b, a]
             }
         """
@@ -88,6 +88,48 @@ class TaskExecutionIntegrationTest extends AbstractIntegrationSpec implements Ta
             succeeds "a"
             result.assertTasksScheduled(":b", ":a")
         }
+    }
+
+    @UnsupportedWithConfigurationCache(because = "Queries task graph during execution")
+    def "task graph of included build reflects the tasks of the current execution"() {
+        settingsFile """
+            pluginManagement {
+                includeBuild("build-logic")
+            }
+        """
+        file("build-logic/settings.gradle") << ""
+        file("build-logic/build.gradle") << """
+            plugins {
+                id("groovy-gradle-plugin")
+            }
+            def tg = gradle.taskGraph
+            tasks.named("jar") {
+                doLast {
+                    println("first execution: hasTask(:jar)=\${tg.hasTask(":jar")} hasTask(:other)=\${tg.hasTask(":other")}")
+                }
+            }
+            tasks.register("other") {
+                doLast {
+                    println("second execution: hasTask(:jar)=\${tg.hasTask(":jar")} hasTask(:other)=\${tg.hasTask(":other")}")
+                }
+            }
+        """
+        file("build-logic/src/main/groovy/my-plugin.gradle") << ""
+        buildFile """
+            plugins {
+                id("my-plugin")
+            }
+            tasks.register("run") {
+                dependsOn(gradle.includedBuild("build-logic").task(":other"))
+            }
+        """
+
+        when:
+        succeeds("run")
+
+        then:
+        outputContains("first execution: hasTask(:jar)=true hasTask(:other)=false")
+        outputContains("second execution: hasTask(:jar)=false hasTask(:other)=true")
     }
 
     def executesAllTasksInASingleBuildAndEachTaskAtMostOnce() {
@@ -117,16 +159,17 @@ class TaskExecutionIntegrationTest extends AbstractIntegrationSpec implements Ta
         }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     def executesMultiProjectsTasksInASingleBuildAndEachTaskAtMostOnce() {
         createDirs("child1", "child2", "child1-2", "child1-2-2")
-        settingsFile << "include 'child1', 'child2', 'child1-2', 'child1-2-2'"
-        buildFile << """
+        settingsFile """
+            include 'child1', 'child2', 'child1-2', 'child1-2-2'
+            gradle.lifecycle.beforeProject { project ->
+                project.tasks.register("b")
+                project.tasks.register("c") { dependsOn 'b', ':a' }
+            }
+        """
+        buildFile """
             task a
-            allprojects {
-                task b
-                task c(dependsOn: ['b', ':a'])
-            };
         """
 
         expect:
@@ -136,18 +179,18 @@ class TaskExecutionIntegrationTest extends AbstractIntegrationSpec implements Ta
         }
     }
 
-    @ToBeFixedForIsolatedProjects(because = "configure projects from root")
     def executesMultiProjectDefaultTasksInASingleBuildAndEachTaskAtMostOnce() {
-        createDirs("child1", "child2")
-        settingsFile << "include 'child1', 'child2'"
-        buildFile << """
+        settingsFile "include 'child1', 'child2'"
+        buildFile """
             defaultTasks 'a', 'b'
             task a
-            subprojects {
+        """
+        ["child1", "child2"].each {
+            buildFile "$it/build.gradle", """
                 task a(dependsOn: ':a')
                 task b(dependsOn: ':a')
-            }
-        """
+            """
+        }
 
         expect:
         2.times {
@@ -347,34 +390,32 @@ class TaskExecutionIntegrationTest extends AbstractIntegrationSpec implements Ta
     }
 
     @Issue("https://github.com/gradle/gradle/issues/21962")
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     def "honours mustRunAfter task ordering declared via dependency resolution"() {
-        createDirs("a", "b")
-        settingsFile << """
+        settingsFile """
             include('a')
             include('b')
         """
-        taskTypeWithOutputFileProperty()
-        buildFile << """
-            subprojects {
-                configurations.create("implementation") {
-                    attributes.attribute(${Usage.name}.USAGE_ATTRIBUTE, objects.named(${Usage.name}, "test"))
-                }
+        def implementationConfiguration = """
+            configurations.create("implementation") {
+                attributes.attribute(${Usage.name}.USAGE_ATTRIBUTE, objects.named(${Usage.name}, "test"))
             }
-            project('a') {
-                task producer(type: FileProducer) {
-                    output = layout.buildDirectory.file("out.txt")
-                }
-                artifacts { implementation producer.output }
+        """
+        taskTypeWithOutputFileProperty(file("a/build.gradle"))
+        buildFile "a/build.gradle", """
+            $implementationConfiguration
+            task producer(type: FileProducer) {
+                output = layout.buildDirectory.file("out.txt")
             }
-            project('b') {
-                dependencies {
-                    implementation project(':a')
-                }
-                task resolve {
-                    mustRunAfter configurations.implementation
-                    doLast {  }
-                }
+            artifacts { implementation producer.output }
+        """
+        buildFile "b/build.gradle", """
+            $implementationConfiguration
+            dependencies {
+                implementation project(':a')
+            }
+            task resolve {
+                mustRunAfter configurations.implementation
+                doLast {  }
             }
         """
         expect:
@@ -619,31 +660,27 @@ class TaskExecutionIntegrationTest extends AbstractIntegrationSpec implements Ta
     }
 
     @Issue("gradle/gradle#783")
-    @ToBeFixedForIsolatedProjects(because = "cross-project configuration / project loading")
     def "executes finalizer task as soon as possible after finalized task"() {
-        buildFile << """
-            project(":a") {
-                task jar() {
-                  dependsOn "compileJava"
-                }
-                task compileJava() {
-                  dependsOn ":b:jar"
-                  finalizedBy "compileFinalizer"
-                }
-                task compileFinalizer()
+        buildFile "a/build.gradle", """
+            task jar() {
+              dependsOn "compileJava"
             }
-
-            project(":b") {
-                task jar()
+            task compileJava() {
+              dependsOn ":b:jar"
+              finalizedBy "compileFinalizer"
             }
-
+            task compileFinalizer()
+        """
+        buildFile "b/build.gradle", """
+            task jar()
+        """
+        buildFile """
             task build() {
               dependsOn ":a:jar"
               dependsOn ":b:jar"
             }
         """
-        createDirs("a", "b")
-        settingsFile << "include 'a', 'b'"
+        settingsFile "include 'a', 'b'"
 
         expect:
         2.times {

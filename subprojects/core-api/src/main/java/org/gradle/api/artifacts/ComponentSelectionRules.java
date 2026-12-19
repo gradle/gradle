@@ -54,6 +54,7 @@ import org.gradle.internal.HasInternalProtocol;
  *         }
  *     }
  * </pre>
+ * @since 2.2
  */
 @HasInternalProtocol
 public interface ComponentSelectionRules {
@@ -63,6 +64,7 @@ public interface ComponentSelectionRules {
      *
      * @param selectionAction the Action that implements a rule to be applied
      * @return this
+     * @since 2.2
      */
     ComponentSelectionRules all(Action<? super ComponentSelection> selectionAction);
 
@@ -73,26 +75,9 @@ public interface ComponentSelectionRules {
      *
      * @param closure the Closure that implements a rule to be applied
      * @return this
+     * @since 2.2
      */
     ComponentSelectionRules all(@DelegatesTo(ComponentSelection.class) Closure<?> closure);
-
-    /**
-     * Adds a rule-source backed component selection rule that will apply to all resolved components.
-     *
-     * The ruleSource provides the rule as exactly one rule method annotated with {@link org.gradle.model.Mutate}.
-     *
-     * This rule method:
-     * <ul>
-     *     <li>must return void.</li>
-     *     <li>must have {@link org.gradle.api.artifacts.ComponentSelection} as its parameter.</li>
-     * </ul>
-     *
-     * @param ruleSource an instance providing a rule implementation
-     * @return this
-     * @deprecated use {@link #all(Action)} instead.
-     */
-    @Deprecated
-    ComponentSelectionRules all(Object ruleSource);
 
     /**
      * Adds a component selection rule that will apply to the specified module.
@@ -101,6 +86,7 @@ public interface ComponentSelectionRules {
      * @param id the module to apply this rule to in "group:module" format or as a {@link org.gradle.api.artifacts.ModuleIdentifier}
      * @param selectionAction the Action that implements a rule to be applied
      * @return this
+     * @since 2.2
      */
     ComponentSelectionRules withModule(Object id, Action<? super ComponentSelection> selectionAction);
 
@@ -112,25 +98,8 @@ public interface ComponentSelectionRules {
      * @param id the module to apply this rule to in "group:module" format or as a {@link org.gradle.api.artifacts.ModuleIdentifier}
      * @param closure the Closure that implements a rule to be applied
      * @return this
+     * @since 2.2
      */
     ComponentSelectionRules withModule(Object id, @DelegatesTo(ComponentSelection.class) Closure<?> closure);
 
-    /**
-     * Adds a rule-source backed component selection rule that will apply to the specified module.
-     *
-     * The ruleSource provides the rule as exactly one rule method annotated with {@link org.gradle.model.Mutate}.
-     *
-     * This rule method:
-     * <ul>
-     *     <li>must return void.</li>
-     *     <li>must have {@link org.gradle.api.artifacts.ComponentSelection} as its parameter.</li>
-     * </ul>
-     *
-     * @param id the module to apply this rule to in "group:module" format or as a {@link org.gradle.api.artifacts.ModuleIdentifier}
-     * @param ruleSource an instance providing a rule implementation
-     * @return this
-     * @deprecated use {@link #withModule(Object,Action)} instead.
-     */
-    @Deprecated
-    ComponentSelectionRules withModule(Object id, Object ruleSource);
 }

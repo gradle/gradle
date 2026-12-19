@@ -16,7 +16,9 @@
 
 package org.gradle.tooling.internal.provider.serialization;
 
+import org.gradle.api.GradleException;
 import org.gradle.internal.serialize.ExceptionReplacingObjectInputStream;
+import org.gradle.internal.serialize.UnsafeDeserializationClasses;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -59,10 +61,14 @@ class PayloadSerializerObjectInputStream extends ExceptionReplacingObjectInputSt
     private Class<?> readClass() throws IOException, ClassNotFoundException {
         short id = readShort();
         String className = readUTF();
+        UnsafeDeserializationClasses.checkNotBlocked(className);
         if (id == SAME_CLASSLOADER_TOKEN) {
             return super.lookupClass(className);
         }
         ClassLoaderDetails classLoader = classLoaderDetails.get(id);
+        if (classLoader == null) {
+            throw new GradleException(String.format("Could not find class loader details for id %d.", id));
+        }
         return map.resolveClass(classLoader, className);
     }
 

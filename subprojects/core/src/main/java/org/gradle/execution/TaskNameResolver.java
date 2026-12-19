@@ -34,13 +34,18 @@ public class TaskNameResolver {
     /**
      * Non-exhaustively searches for at least one task with the given name, by not evaluating projects before searching.
      */
-    public boolean tryFindUnqualifiedTaskCheaply(String name, ProjectState project) {
-        // don't evaluate children, see if we know it's without validating it
-        for (ProjectState current : project.getAllProjects()) {
-            if (current.fromMutableState(p -> p.getTasks().getNames().contains(name))) {
+    public boolean findFirstTaskWithName(String name, ProjectState project) {
+        if (project.fromMutableState(p -> p.getTasks().getNames().contains(name))) {
+            return true;
+        }
+
+        // Only evaluate children if we didn't find the task in any parent.
+        for (ProjectState child : project.getUnorderedChildProjects()) {
+            if (findFirstTaskWithName(name, child)) {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -51,13 +56,12 @@ public class TaskNameResolver {
     public TaskSelectionResult selectWithName(final String taskName, final ProjectState project, boolean includeSubProjects) {
         if (includeSubProjects) {
             Set<Task> tasks = new LinkedHashSet<>();
-            new MultiProjectTaskSelectionResult(taskName, project, false).collectTasks(tasks);
+            new MultiProjectTaskSelectionResult(taskName, project).collectTasks(tasks);
             if (!tasks.isEmpty()) {
                 return new FixedTaskSelectionResult(tasks);
             }
         } else {
             ProjectInternal mutableProject = project.getMutableModel();
-            discoverTasks(mutableProject);
             if (hasTask(taskName, mutableProject)) {
                 return new TaskSelectionResult() {
                     @Override
@@ -81,25 +85,16 @@ public class TaskNameResolver {
             Set<String> taskNames = new LinkedHashSet<>();
             collectTaskNames(project, taskNames);
             for (String taskName : taskNames) {
-                selected.put(taskName, new MultiProjectTaskSelectionResult(taskName, project, true));
+                selected.put(taskName, new MultiProjectTaskSelectionResult(taskName, project));
             }
         } else {
             ProjectInternal mutableProject = project.getMutableModel();
-            discoverTasks(mutableProject);
             for (String taskName : mutableProject.getTasks().getNames()) {
                 selected.put(taskName, new SingleProjectTaskSelectionResult(taskName, mutableProject.getTasks()));
             }
         }
 
         return selected;
-    }
-
-    private static void discoverTasks(ProjectInternal project) {
-        try {
-            project.getTasks().discoverTasks();
-        } catch (Throwable e) {
-            throw new ProjectConfigurationException(String.format("A problem occurred configuring %s.", project.getDisplayName()), e);
-        }
     }
 
     private static boolean hasTask(String taskName, ProjectInternal project) {
@@ -116,7 +111,6 @@ public class TaskNameResolver {
 
     private static void collectTaskNames(ProjectState project, Set<String> result) {
         ProjectInternal mutableProject = project.getMutableModel();
-        discoverTasks(mutableProject);
         result.addAll(mutableProject.getTasks().getNames());
         for (ProjectState subProject : project.getChildProjects()) {
             collectTaskNames(subProject, result);
@@ -154,12 +148,10 @@ public class TaskNameResolver {
     private static class MultiProjectTaskSelectionResult implements TaskSelectionResult {
         private final ProjectState project;
         private final String taskName;
-        private final boolean discovered;
 
-        MultiProjectTaskSelectionResult(String taskName, ProjectState project, boolean discovered) {
+        MultiProjectTaskSelectionResult(String taskName, ProjectState project) {
             this.project = project;
             this.taskName = taskName;
-            this.discovered = discovered;
         }
 
         @Override
@@ -169,9 +161,6 @@ public class TaskNameResolver {
 
         private void collect(ProjectState project, Collection<? super Task> tasks) {
             ProjectInternal mutableProject = project.getMutableModel();
-            if (!discovered) {
-                discoverTasks(mutableProject);
-            }
             if (hasTask(taskName, mutableProject)) {
                 TaskInternal task = getExistingTask(mutableProject, taskName);
                 tasks.add(task);

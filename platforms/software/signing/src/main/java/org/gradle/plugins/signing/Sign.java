@@ -33,7 +33,6 @@ import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.problems.ProblemId;
 import org.gradle.api.problems.Problems;
-import org.gradle.api.problems.internal.GradleCoreProblemGroup;
 import org.gradle.api.publish.Publication;
 import org.gradle.api.publish.PublicationArtifact;
 import org.gradle.api.publish.internal.PublicationInternal;
@@ -70,9 +69,9 @@ import static org.gradle.api.internal.lambdas.SerializableLambdas.spec;
 
 /**
  * A task for creating digital signature files for one or more; tasks, files, publishable artifacts or configurations.
- *
- * <p>The task produces {@link Signature}</p> objects that are publishable artifacts and can be assigned to another configuration. <p> The signature objects are created with defaults and using this
- * tasks signatory and signature type.
+ * <p>
+ * The task produces {@link Signature} objects using this task's signatory and signature type.
+ * @since 1.0
  */
 @SuppressWarnings("this-escape")
 @DisableCachingByDefault(because = "Not made cacheable, yet")
@@ -115,6 +114,7 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
 
     /**
      * Configures the task to sign the archive produced for each of the given tasks (which must be archive tasks).
+     * @since 1.0
      */
     public void sign(Task... tasks) {
         for (Task task : tasks) {
@@ -128,11 +128,12 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
 
     private void signTask(final AbstractArchiveTask archiveTask) {
         dependsOn(archiveTask);
-        addSignature(new Signature(() -> archiveTask.getArchiveFile().get().getAsFile(), () -> archiveTask.getArchiveClassifier().getOrNull(), this, this));
+        addSignature(new Signature(null, () -> archiveTask.getArchiveFile().get().getAsFile(), this));
     }
 
     /**
      * Configures the task to sign each of the given artifacts
+     * @since 1.0
      */
     public void sign(PublishArtifact... publishArtifacts) {
         for (PublishArtifact publishArtifact : publishArtifacts) {
@@ -142,36 +143,27 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
 
     private void signArtifact(PublishArtifact publishArtifact) {
         dependsOn(publishArtifact);
-        addSignature(new Signature(publishArtifact, this, this));
+        addSignature(new Signature(publishArtifact, publishArtifact::getFile, this));
     }
 
     /**
      * Configures the task to sign each of the given files
+     * @since 1.0
      */
     public void sign(File... files) {
-        addSignatures(null, files);
-    }
-
-    /**
-     * Configures the task to sign each of the given artifacts, using the given classifier as the classifier for the resultant signature publish artifact.
-     */
-    public void sign(String classifier, File... files) {
-        addSignatures(classifier, files);
-    }
-
-    private void addSignatures(String classifier, File[] files) {
         for (File file : files) {
-            addSignature(new Signature(file, classifier, this, this));
+            addSignature(new Signature(null, () -> file, this));
         }
     }
 
     /**
      * Configures the task to sign every artifact of the given configurations
+     * @since 1.0
      */
     public void sign(Configuration... configurations) {
         for (Configuration configuration : configurations) {
             configuration.getAllArtifacts().all(artifact -> {
-                if (artifact instanceof Signature || hasSignatureFor(artifact)) {
+                if (hasSignatureFor(artifact)) {
                     return;
                 }
                 signArtifact(artifact);
@@ -197,7 +189,7 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
             });
             publicationInternal.allPublishableArtifacts(artifact -> {
                 if (isNoSignatureArtifact(artifact)) {
-                    addSignature(new Signature(artifact, artifact::getFile, null, null, this, this));
+                    addSignature(new Signature(artifact, artifact::getFile, this));
                 }
             });
             publicationInternal.whenPublishableArtifactRemoved(this::removeSignature);
@@ -222,6 +214,7 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
 
     /**
      * Changes the signatory of the signatures.
+     * @since 1.0
      */
     public void signatory(Signatory signatory) {
         this.signatory = signatory;
@@ -229,6 +222,7 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
 
     /**
      * Change whether or not this task should fail if no signatory or signature type are configured at the time of generation.
+     * @since 1.0
      */
     public void required(boolean required) {
         setRequired(required);
@@ -236,15 +230,12 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
 
     /**
      * Generates the signature files.
+     * @since 1.0
      */
     @TaskAction
     public void generate() {
         if (getSignatory() == null) {
-            ProblemId problemId = ProblemId.create(
-                "no-configured-signatory",
-                "No configured signatory",
-                GradleCoreProblemGroup.packaging().signing()
-            );
+            ProblemId problemId = getProblems().getGroups().getPackaging().getSigning().problemId("No configured signatory");
             throw getProblems().getReporter().throwing(
                 new InvalidUserDataException(),
                 problemId,
@@ -264,6 +255,7 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
 
     /**
      * The signatures generated by this task.
+     * @since 1.0
      */
     @Internal
     public DomainObjectSet<Signature> getSignatures() {
@@ -320,6 +312,7 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
      *
      * @return The signature.
      * @throws IllegalStateException if there is not exactly one signature.
+     * @since 1.0
      */
     @Internal
     @ToBeReplacedByLazyProperty
@@ -348,6 +341,7 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
 
     /**
      * All of the files that will be signed by this task.
+     * @since 1.0
      */
     @Internal
     @NotToBeReplacedByLazyProperty(because = "Read-only file collection", willBeDeprecated = true)
@@ -358,6 +352,7 @@ public abstract class Sign extends DefaultTask implements SignatureSpec {
 
     /**
      * All of the signature files that will be generated by this operation.
+     * @since 1.0
      */
     @Internal
     @NotToBeReplacedByLazyProperty(because = "Read-only file collection", willBeDeprecated = true)

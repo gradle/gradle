@@ -95,11 +95,26 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
     }
 
     GenericTestExecutionResult assertHtml(String cssQuery, Action<Collection<?>> action) {
-        def parsedHtml = Jsoup.parse(htmlReportDirectory.toPath().resolve("index.html").toFile(), null)
+        return assertHtml("index.html", cssQuery, action)
+    }
+
+    /**
+     * Queries a page of the report, given by its path relative to the report directory.
+     */
+    GenericTestExecutionResult assertHtml(String pagePath, String cssQuery, Action<Collection<?>> action) {
+        def parsedHtml = Jsoup.parse(htmlReportDirectory.toPath().resolve(pagePath).toFile(), null)
         def matched = parsedHtml.select(cssQuery)
-        assert matched : "Queried HTML report for $cssQuery"
+        assert matched : "Queried HTML report page $pagePath for $cssQuery"
         action.execute(matched)
         return this
+    }
+
+    /**
+     * Returns the names of all tabs on a page of the report, at any nesting level, given by its path relative to the report directory.
+     */
+    List<String> getAllTabNames(String pagePath) {
+        def parsedHtml = Jsoup.parse(htmlReportDirectory.toPath().resolve(pagePath).toFile(), null)
+        return parsedHtml.select('.tabLinks > li').collect { it.text() }
     }
 
     private static TestPathSelector parseLiteralPath(String path) {
@@ -288,6 +303,12 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
                     }
 
                     @Override
+                    TestPathRootExecutionResult assertTabs(String... tabNames) {
+                        assert tabNames.length == 0
+                        return this
+                    }
+
+                    @Override
                     int getExecutedChildCount() {
                         return 0
                     }
@@ -312,6 +333,18 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
                     @Override
                     int getFailedChildCount() {
                         return 0
+                    }
+
+                    @Override
+                    TestPathRootExecutionResult assertSummaryCounts(int tests, int failures, int skipped) {
+                        assert tests == 0 && failures == 0 && skipped == 0
+                        return this
+                    }
+
+                    @Override
+                    TestPathRootExecutionResult assertChildrenInTab(String tabName, String... testNames) {
+                        assert testNames.length == 0
+                        return this
                     }
 
                     @Override
@@ -479,13 +512,12 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
             rootElements.forEach { name, content ->
                 rootNames.add(name)
                 rootDisplayNames.add(content.selectFirst('h1').text())
-                Map<String, Element> subTabs = getTabs(content)
-                if (subTabs.containsKey("summary")) {
-                    // Only a single run, these tabs are the run details tabs
-                    rootAndRunElements.put(name, content)
+                if (content.select('> .summary').isEmpty()) {
+                    // Multiple runs, each in its own tab
+                    rootAndRunElements.putAll(name, getTabs(content).values())
                 } else {
-                    // Multiple runs
-                    rootAndRunElements.putAll(name, subTabs.values())
+                    // Only a single run, the summary is directly below the root
+                    rootAndRunElements.put(name, content)
                 }
             }
         }
@@ -569,10 +601,14 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
         }
 
         private void extractCases() {
-            def summarySection = getTabs(html).get("summary")
-            assertThat("no summary section found", summarySection, notNullValue())
-            def allSection = getTabs(summarySection).get("All")
-            def allTestsContainer = allSection == null ? summarySection : allSection
+            assertThat("no summary section found", html.selectFirst('> .summary'), notNullValue())
+            def childrenSection = getTabs(html).get("children")
+            if (childrenSection == null) {
+                // Leaf, no children
+                return
+            }
+            def allSection = getTabs(childrenSection).get("All")
+            def allTestsContainer = allSection == null ? childrenSection : allSection
             extractTestCaseTo(allTestsContainer, "tr > td.success:eq(0)", testsSucceeded)
             extractTestCaseTo(allTestsContainer, "tr > td.failures:eq(0)", testsFailures)
             extractTestCaseTo(allTestsContainer, "tr > td.skipped:eq(0)", testsSkipped)
@@ -615,6 +651,12 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
         }
 
         @Override
+        TestPathRootExecutionResult assertTabs(String... tabNames) {
+            assertThat("in " + displayName, getTabs(html).keySet().toList(), equalTo(tabNames.toList()))
+            return this
+        }
+
+        @Override
         int getExecutedChildCount() {
             return testsExecuted.size()
         }
@@ -639,6 +681,31 @@ class GenericHtmlTestExecutionResult implements GenericTestExecutionResult {
         @Override
         int getFailedChildCount() {
             return testsFailures.size()
+        }
+
+        @Override
+        TestPathRootExecutionResult assertSummaryCounts(int tests, int failures, int skipped) {
+            assertThat(
+                "in " + displayName,
+                [summaryCounter("tests"), summaryCounter("failures"), summaryCounter("skipped")],
+                equalTo([tests, failures, skipped])
+            )
+            return this
+        }
+
+        private int summaryCounter(String label) {
+            def infoBox = html.select('.summary .infoBox').find { it.selectFirst('p')?.text() == label }
+            assertThat("no '" + label + "' counter in " + displayName, infoBox, notNullValue())
+            return infoBox.selectFirst('.counter').text() as int
+        }
+
+        @Override
+        TestPathRootExecutionResult assertChildrenInTab(String tabName, String... testNames) {
+            def childrenSection = getTabs(html).get("children")
+            def tab = childrenSection == null ? null : getTabs(childrenSection).get(tabName)
+            def children = tab == null ? [] : tab.select('tbody > tr > td:eq(0)').collect { it.text().trim() }
+            assertThat("in " + displayName, children, equalTo(testNames.toList()))
+            return this
         }
 
         @Override

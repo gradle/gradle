@@ -18,7 +18,17 @@ package org.gradle.api.internal.attributes
 
 import org.gradle.api.Named
 import org.gradle.api.attributes.Attribute
+import org.gradle.api.logging.LogLevel
+import org.gradle.api.logging.configuration.WarningMode
+import org.gradle.internal.deprecation.DeprecationLogger
+import org.gradle.internal.logging.CollectingTestOutputEventListener
+import org.gradle.internal.logging.ConfigureLogging
+import org.gradle.internal.operations.BuildOperationProgressEventEmitter
+import org.gradle.internal.problems.NoOpProblemDiagnosticsFactory
 import org.gradle.util.AttributeTestUtil
+import org.gradle.util.GradleVersion
+import org.gradle.util.TestUtil
+import org.junit.Rule
 import spock.lang.Specification
 
 /**
@@ -26,6 +36,18 @@ import spock.lang.Specification
  */
 class DefaultAttributesSchemaTest extends Specification {
     def schema = AttributeTestUtil.mutableSchema()
+
+    // Capture WARN-level events so we can assert on the deprecation warnings emitted by
+    // Attribute.of when an unsupported attribute value type is declared.
+    final CollectingTestOutputEventListener outputEventListener = new CollectingTestOutputEventListener()
+    @Rule
+    final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
+
+    def setup() {
+        def diagnosticsFactory = new NoOpProblemDiagnosticsFactory()
+        DeprecationLogger.reset()
+        DeprecationLogger.init(WarningMode.All, Mock(BuildOperationProgressEventEmitter), TestUtil.problemsService(), diagnosticsFactory.newUnlimitedStream())
+    }
 
     def "can create an attribute of scalar type #type"() {
         when:
@@ -37,18 +59,45 @@ class DefaultAttributesSchemaTest extends Specification {
         where:
         type << [
             String,
-            Number,
+            Boolean,
+            Integer,
             MyEnum,
             Flavor
         ]
     }
 
-    def "can create an attribute of array type #type"() {
+    abstract class CustomNumber extends Number {}
+
+    def "creating an attribute of Number type #type emits the Number deprecation"() {
+        when:
+        Attribute.of("foo", type)
+
+        then:
+        def warns = outputEventListener.events.findAll { it.logLevel == LogLevel.WARN }
+        warns.size() == 1
+        warns[0].message == "Using a Number type other than Integer as an attribute value type has been deprecated. This will fail with an error in Gradle 10. Attribute 'foo' has type '${type.name}'. Attribute values must be of type String, Boolean, Integer, or implement org.gradle.api.Named. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#number_attribute_value_type"
+
+        where:
+        type << [
+            Number,
+            Long,
+            Double,
+            BigDecimal,
+            CustomNumber
+        ]
+    }
+
+    def "creating an attribute of array type #type emits the unsupported-type deprecation"() {
         when:
         Attribute.of('foo', type)
 
         then:
-        noExceptionThrown()
+        // Array types are not in the allowlist (only String, Boolean, Integer, and
+        // Named-subtypes are). Attribute.of now emits a deprecation warning rather than
+        // throwing — this will fail with an error in Gradle 10.
+        def warns = outputEventListener.events.findAll { it.logLevel == LogLevel.WARN }
+        warns.size() == 1
+        warns[0].message == "Using type '${type.name}' as a value type for attribute 'foo' has been deprecated. This will fail with an error in Gradle 10. Attribute values must be of type String, Boolean, Integer, or implement org.gradle.api.Named. Using an unsupported type may cause failures during dependency resolution, publishing, or configuration cache serialization. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#unsupported_attribute_value_type"
 
         where:
         type << [
@@ -59,9 +108,12 @@ class DefaultAttributesSchemaTest extends Specification {
         ]
     }
 
-    enum MyEnum {
+    enum MyEnum implements Named {
         FOO,
         BAR
+
+        @Override
+        String getName() { return name() }
     }
 
     def "fails if no strategy is declared for custom type"() {

@@ -19,6 +19,7 @@ package org.gradle.listener;
 import groovy.lang.Closure;
 import org.gradle.internal.dispatch.Dispatch;
 import org.gradle.internal.dispatch.MethodInvocation;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Arrays;
 
@@ -43,7 +44,7 @@ public class ClosureBackedMethodInvocationDispatch implements Dispatch<MethodInv
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

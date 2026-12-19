@@ -39,9 +39,13 @@ fun pluginEntriesFrom(jar: File): List<PluginEntry> = try {
         jarFile.entries().asSequence().filter {
             isGradlePluginPropertiesFile(it)
         }.map { pluginEntry ->
-            val pluginProperties = jarFile.getInputStream(pluginEntry).use { Properties().apply { load(it) } }
             val id = pluginEntry.name.substringAfterLast("/").substringBeforeLast(".properties")
-            val implementationClass = pluginProperties.getProperty("implementation-class")
+            val implementationClass = try {
+                val pluginProperties = jarFile.getInputStream(pluginEntry).use { Properties().apply { load(it) } }
+                pluginProperties.getProperty("implementation-class").orEmpty()
+            } catch (_: IllegalArgumentException) {
+                ""
+            }
             PluginEntry(id, implementationClass)
         }.toList()
     }
@@ -55,5 +59,5 @@ fun pluginEntriesFrom(jar: File): List<PluginEntry> = try {
 
 private
 fun isGradlePluginPropertiesFile(entry: JarEntry) = entry.run {
-    !isDirectory && name.run { startsWith("META-INF/gradle-plugins/") && endsWith(".properties") }
+    !isDirectory && name.substringBeforeLast('/') == "META-INF/gradle-plugins" && name.endsWith(".properties")
 }

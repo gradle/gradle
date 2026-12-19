@@ -16,9 +16,11 @@
 
 package org.gradle.api.internal.tasks.testing.report.generic;
 
+import org.gradle.api.internal.tasks.testing.GeneratedTestReport;
 import org.gradle.api.internal.tasks.testing.TestReportGenerator;
 import org.gradle.api.internal.tasks.testing.junit.result.Binary2JUnitXmlReportGenerator;
 import org.gradle.api.internal.tasks.testing.junit.result.JUnitXmlResultOptions;
+import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResult;
 import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.internal.UncheckedException;
@@ -42,18 +44,25 @@ import java.util.List;
  */
 public abstract class JunitXmlTestReportGenerator implements TestReportGenerator {
     private final ObjectFactory objectFactory;
+    private final SerializableTestResult.Codec resultCodec;
     private final Path reportsDirectory;
     private final JUnitXmlResultOptions xmlResultOptions;
 
     @Inject
-    public JunitXmlTestReportGenerator(ObjectFactory objectFactory, Path reportsDirectory, JUnitXmlResultOptions xmlResultOptions) {
+    public JunitXmlTestReportGenerator(
+        ObjectFactory objectFactory,
+        SerializableTestResult.Codec resultCodec,
+        Path reportsDirectory,
+        JUnitXmlResultOptions xmlResultOptions
+    ) {
         this.objectFactory = objectFactory;
+        this.resultCodec = resultCodec;
         this.reportsDirectory = reportsDirectory;
         this.xmlResultOptions = xmlResultOptions;
     }
 
     @Override
-    public Path generate(List<Path> resultsDirectories) {
+    public GeneratedTestReport generate(List<Path> resultsDirectories) {
         try {
             Files.createDirectories(reportsDirectory);
         } catch (IOException e) {
@@ -61,20 +70,20 @@ public abstract class JunitXmlTestReportGenerator implements TestReportGenerator
         }
 
         if (resultsDirectories.isEmpty()) {
-            return reportsDirectory;
+            return new GeneratedTestReport(GeneratedTestReport.Kind.JUNIT_XML, reportsDirectory);
         }
         if (resultsDirectories.size() > 1) {
             throw new IllegalArgumentException("JunitXmlTestReportGenerator can only generate a report from a single results directory. Found: " + resultsDirectories);
         }
 
         TestTreeModelResultsProvider.useResultsFrom(
-            resultsDirectories.get(0),
+            new SerializableTestResultStore(resultsDirectories.get(0), resultCodec),
             resultsProvider ->
                 objectFactory.newInstance(
                     Binary2JUnitXmlReportGenerator.class,
                     reportsDirectory.toFile(), resultsProvider, xmlResultOptions
                 ).generate()
         );
-        return reportsDirectory;
+        return new GeneratedTestReport(GeneratedTestReport.Kind.JUNIT_XML, reportsDirectory);
     }
 }

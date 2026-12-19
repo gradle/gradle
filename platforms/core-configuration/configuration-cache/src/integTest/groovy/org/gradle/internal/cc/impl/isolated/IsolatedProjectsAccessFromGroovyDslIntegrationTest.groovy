@@ -486,8 +486,6 @@ class IsolatedProjectsAccessFromGroovyDslIntegrationTest extends AbstractIsolate
         "graph.allTasks"                     | [":b:help", ":help"]             | false
         "graph.getDependencies(help)"        | [":b:help"]                      | false
         "graph.getDependencies(compileJava)" | [":b:compileJava"]               | false
-        "graph.filteredTasks"                | [":b:compileJava"]               | false
-        "graph.filteredTasks"                | [":b:compileJava", "-x:classes"] | false
 
         combined:
         mode << ALL_MODES
@@ -558,35 +556,6 @@ class IsolatedProjectsAccessFromGroovyDslIntegrationTest extends AbstractIsolate
 
         then:
         failureCauseContains("Could not find method foo() for arguments [] on project ':a'")
-    }
-
-    def "reports problem when build script uses #expr on its own project [#mode]"() {
-        file("build.gradle") << """
-            println($expr)
-        """
-
-        when:
-
-        executer.expectDocumentedDeprecationWarning(deprecation +
-            "This will fail with an error in Gradle 10. " +
-            "Consult the upgrading guide for further information: " +
-            "https://docs.gradle.org/current/userguide/upgrading_version_9.html#deprecated_get_properties")
-
-        isolatedProjectsFailsUsing(mode, "help")
-
-        then:
-        fixture.assertIsolatedProjectsProblems(mode) {
-            projectsConfigured(":")
-            problem("Build file 'build.gradle': line 2: use of 'Project.getProperties()' is not allowed with Isolated Projects")
-        }
-
-        where:
-        expr                 | deprecation
-        "properties"         | "Dynamically calling getProperties() on a script has been deprecated. "
-        "project.properties" | "The Project.getProperties method has been deprecated. "
-
-        combined:
-        mode << ALL_MODES
     }
 
     @Issue("https://github.com/gradle/gradle/issues/22949")

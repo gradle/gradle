@@ -27,6 +27,7 @@ import org.gradle.internal.buildoption.Origin;
 import org.gradle.internal.buildoption.StringBuildOption;
 import org.gradle.internal.jvm.JavaHomeException;
 import org.gradle.internal.nativeintegration.services.NativeServices.NativeServicesMode;
+import org.gradle.launcher.daemon.startup.DaemonPriority;
 import org.gradle.launcher.daemon.toolchain.DaemonJvmCriteria;
 import org.gradle.process.internal.JvmOptions;
 import org.jspecify.annotations.NullMarked;
@@ -102,7 +103,11 @@ public class DaemonBuildOptions extends BuildOptionSet<DaemonParameters> {
         @Override
         public void applyTo(String value, DaemonParameters settings, Origin origin) {
             try {
-                settings.setPeriodicCheckInterval(Integer.parseInt(value));
+                int periodicCheckInterval = Integer.parseInt(value);
+                if (periodicCheckInterval <= 0) {
+                    origin.handleInvalidValue(value, "the value should be a positive int");
+                }
+                settings.setPeriodicCheckInterval(periodicCheckInterval);
             } catch (NumberFormatException e) {
                 origin.handleInvalidValue(value, "the value should be an int");
             }
