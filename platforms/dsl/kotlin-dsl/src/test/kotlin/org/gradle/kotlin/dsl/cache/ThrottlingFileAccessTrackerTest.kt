@@ -19,7 +19,7 @@ package org.gradle.kotlin.dsl.cache
 import org.gradle.internal.file.FileAccessTracker
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import java.io.File
 
 
