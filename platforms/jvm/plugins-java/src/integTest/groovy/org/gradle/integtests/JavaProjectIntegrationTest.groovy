@@ -22,8 +22,7 @@ import org.gradle.integtests.fixtures.executer.ExecutionFailure
 import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
 import org.gradle.test.fixtures.Flaky
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Test
-import org.junit.experimental.categories.Category
+import org.junit.jupiter.api.Test
 
 @SuppressWarnings('IntegrationTestFixtures')
 class JavaProjectIntegrationTest extends AbstractIntegrationTest {
@@ -156,7 +155,7 @@ class JavaProjectIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     @UnsupportedWithIsolatedProjects(because = "buildDependents looks up tasks of every project through the root project, which Isolated Projects does not allow; the task is deprecated for removal")
-    @Category(Flaky.class) // https://github.com/gradle/gradle-private/issues/4442
+    @Flaky(because = "https://github.com/gradle/gradle-private/issues/4442")
     void "can recursively build dependent and dependee projects"() {
         createDirs("a", "b", "c")
         testFile("settings.gradle") << "include 'a', 'b', 'c'"
@@ -242,7 +241,7 @@ class JavaProjectIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @Category(Flaky.class) // https://github.com/gradle/gradle-private/issues/4442
+    @Flaky(because = "https://github.com/gradle/gradle-private/issues/4442")
     void "project dependency does not drag in source jar from target project"() {
         testFile("settings.gradle") << """
             include 'a', 'b'
