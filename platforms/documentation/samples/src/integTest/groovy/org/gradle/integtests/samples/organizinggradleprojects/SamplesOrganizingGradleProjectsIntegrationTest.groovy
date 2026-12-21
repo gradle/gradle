@@ -20,11 +20,11 @@ import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
 import org.gradle.test.fixtures.archive.ZipTestFixture
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class SamplesOrganizingGradleProjectsIntegrationTest extends AbstractSampleIntegrationTest {
 
-    @Rule
+    @Fixture
     Sample sample = new Sample(testDirectoryProvider)
 
     @UsesSample("integration-tests/organizingGradleProjects/customGradleDistribution")

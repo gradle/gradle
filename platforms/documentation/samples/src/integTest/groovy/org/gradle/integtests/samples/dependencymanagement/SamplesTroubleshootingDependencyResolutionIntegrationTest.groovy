@@ -19,13 +19,13 @@ package org.gradle.integtests.samples.dependencymanagement
 import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class SamplesTroubleshootingDependencyResolutionIntegrationTest extends AbstractSampleIntegrationTest {
 
     private static final String COPY_LIBS_TASK_NAME = 'copyLibs'
 
-    @Rule
+    @Fixture
     Sample sample = new Sample(testDirectoryProvider)
 
     @UsesSample("integration-tests/dependencyManagement/troubleshooting-cache-changing")

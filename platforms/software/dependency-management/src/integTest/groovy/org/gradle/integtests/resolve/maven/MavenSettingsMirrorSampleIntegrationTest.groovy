@@ -20,9 +20,9 @@ import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.api.artifacts.ArtifactRepositoryContainer
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestEnvironmentPreconditions
-import org.junit.Rule
 
 /**
  * Runs the documented sample the way a reader would: the repository it declares is at
@@ -35,7 +35,7 @@ import org.junit.Rule
 @Requires(TestEnvironmentPreconditions.Online)
 class MavenSettingsMirrorSampleIntegrationTest extends AbstractSampleIntegrationTest {
 
-    @Rule
+    @Fixture
     Sample sample = new Sample(testDirectoryProvider)
 
     @UsesSample("reference/dependency-management/declaring-repositories/maven-settings-mirror")

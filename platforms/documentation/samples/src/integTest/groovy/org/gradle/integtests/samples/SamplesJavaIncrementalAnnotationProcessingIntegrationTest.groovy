@@ -18,11 +18,11 @@ package org.gradle.integtests.samples
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.CompilationOutputsFixture
 import org.gradle.integtests.fixtures.Sample
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class SamplesJavaIncrementalAnnotationProcessingIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule public final Sample processing = new Sample(temporaryFolder, 'integration-tests/java/incrementalAnnotationProcessing')
+    @Fixture public final Sample processing = new Sample(temporaryFolder, 'integration-tests/java/incrementalAnnotationProcessing')
 
     def "isolating annotation processors are incremental"() {
         given:

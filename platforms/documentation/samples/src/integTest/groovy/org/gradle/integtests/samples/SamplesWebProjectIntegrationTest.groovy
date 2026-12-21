@@ -19,10 +19,10 @@ package org.gradle.integtests.samples
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class SamplesWebProjectIntegrationTest extends AbstractIntegrationSpec {
-    @Rule public final Sample sample = new Sample(temporaryFolder, 'integration-tests/webApplication/customized/groovy')
+    @Fixture public final Sample sample = new Sample(temporaryFolder, 'integration-tests/webApplication/customized/groovy')
 
     def setup() {
         executer.withRepositoryMirrors()

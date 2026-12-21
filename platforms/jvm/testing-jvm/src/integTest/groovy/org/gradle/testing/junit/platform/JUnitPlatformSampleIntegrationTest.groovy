@@ -22,10 +22,10 @@ import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.DefaultTestExecutionResult
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class JUnitPlatformSampleIntegrationTest extends AbstractSampleIntegrationTest implements VerifiesGenericTestReportResults {
-    @Rule
+    @Fixture
     public final Sample sample = new Sample(testDirectoryProvider)
 
     @UsesSample('integration-tests/testing/junitplatform-jupiter/groovy')
