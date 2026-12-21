@@ -60,6 +60,22 @@ class ClientDeprecationLoggerTest extends Specification {
         logger.deprecations*.summary == ["The some.property system property has been deprecated.", "Some behaviour. This behavior has been deprecated."]
     }
 
+    def "fails to report a deprecation after the build started"() {
+        given:
+        logger.deprecateBuildInvocationFeature("Some feature").willBeRemovedInGradle10().undocumented().nagUser()
+        logger.buildStarted()
+
+        when:
+        logger.deprecateBuildInvocationFeature("Other feature").willBeRemovedInGradle10().undocumented().nagUser()
+
+        then:
+        def e = thrown(IllegalStateException)
+        e.message == "A client deprecation was reported after the build started, so it cannot reach the user. " +
+            "Report client deprecations before the client hands the build request to the build process. " +
+            "Deprecation: Other feature has been deprecated. This is scheduled to be removed in Gradle 10."
+        logger.deprecations*.summary == ["Some feature has been deprecated."]
+    }
+
     def "build emits recorded deprecations with the same message as DeprecationLogger"() {
         given:
         def nag = { builder ->
@@ -74,7 +90,7 @@ class ClientDeprecationLoggerTest extends Specification {
 
         when:
         initDeprecationLogging()
-        new ClientDeprecations(logger.deprecations).nagUser()
+        new ClientDeprecations(logger.deprecations).emitDeprecations()
         DeprecationLogger.reset()
         initDeprecationLogging()
         nag(DeprecationLogger.deprecateAction("Doing something"))
@@ -93,7 +109,7 @@ class ClientDeprecationLoggerTest extends Specification {
         initDeprecationLogging()
 
         when:
-        DeprecationLogger.whileDisabled { new ClientDeprecations(logger.deprecations).nagUser() }
+        DeprecationLogger.whileDisabled { new ClientDeprecations(logger.deprecations).emitDeprecations() }
 
         then:
         outputEventListener.events.empty

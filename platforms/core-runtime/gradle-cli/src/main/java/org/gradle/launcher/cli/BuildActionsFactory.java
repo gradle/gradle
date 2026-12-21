@@ -86,11 +86,13 @@ class BuildActionsFactory implements CommandLineActionCreator {
     private final FileCollectionFactory fileCollectionFactory;
     private final ServiceRegistry basicServices;
     private final CurrentGradleInstallation currentGradleInstallation;
+    private final ClientDeprecationLogger clientDeprecationLogger;
 
     public BuildActionsFactory(ServiceRegistry loggingServices, ServiceRegistry basicServices, CurrentGradleInstallation currentGradleInstallation) {
         this.basicServices = basicServices;
         this.loggingServices = loggingServices;
         this.fileCollectionFactory = basicServices.get(FileCollectionFactory.class);
+        this.clientDeprecationLogger = basicServices.get(ClientDeprecationLogger.class);
         this.currentGradleInstallation = currentGradleInstallation;
     }
 
@@ -140,7 +142,6 @@ class BuildActionsFactory implements CommandLineActionCreator {
             startParameter.setDaemonJvmCriteriaConfigured(true);
         }
 
-        ClientDeprecationLogger clientDeprecationLogger = new ClientDeprecationLogger();
         if (daemonParameters.isEnabled()) {
             return Actions.toAction(runBuildWithDaemon(startParameter, daemonParameters, requestContext, buildLayoutConfiguration, clientDeprecationLogger));
         }
@@ -235,7 +236,8 @@ class BuildActionsFactory implements CommandLineActionCreator {
                 globalServices.get(UserInputReader.class),
                 System.in,
                 globalServices.get(BuildExecutor.class)
-            ));
+            ),
+            clientDeprecationLogger);
 
         // Force the user home services to be stopped first, the dependencies between the user home services and the global services are not preserved currently
         return runBuildAndCloseServices(startParameter, daemonParameters, clientDeprecationLogger, executor, buildProcessState.getServices(), buildProcessState);

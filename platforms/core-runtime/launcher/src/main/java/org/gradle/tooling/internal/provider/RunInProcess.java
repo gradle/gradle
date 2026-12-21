@@ -21,6 +21,7 @@ import org.gradle.initialization.BuildRequestContext;
 import org.gradle.initialization.DefaultBuildRequestContext;
 import org.gradle.initialization.DefaultBuildRequestMetaData;
 import org.gradle.internal.daemon.client.execution.ClientBuildRequestContext;
+import org.gradle.internal.deprecation.ClientDeprecationLogger;
 import org.gradle.internal.invocation.BuildAction;
 import org.gradle.launcher.exec.BuildActionExecutor;
 import org.gradle.launcher.exec.BuildActionParameters;
@@ -31,13 +32,16 @@ import org.gradle.launcher.exec.BuildActionResult;
  */
 public class RunInProcess implements BuildActionExecutor<BuildActionParameters, ClientBuildRequestContext> {
     private final BuildActionExecutor<BuildActionParameters, BuildRequestContext> delegate;
+    private final ClientDeprecationLogger clientDeprecationLogger;
 
-    public RunInProcess(BuildActionExecutor<BuildActionParameters, BuildRequestContext> delegate) {
+    public RunInProcess(BuildActionExecutor<BuildActionParameters, BuildRequestContext> delegate, ClientDeprecationLogger clientDeprecationLogger) {
         this.delegate = delegate;
+        this.clientDeprecationLogger = clientDeprecationLogger;
     }
 
     @Override
     public BuildActionResult execute(BuildAction action, BuildActionParameters actionParameters, ClientBuildRequestContext context) {
+        clientDeprecationLogger.buildStarted();
         DefaultBuildRequestMetaData requestMetadata = new DefaultBuildRequestMetaData(new DefaultBuildClientMetaData(context.getClient()), context.getStartTime(), context.isInteractiveConsole());
         return delegate.execute(action, actionParameters, new DefaultBuildRequestContext(requestMetadata, context.getCancellationToken(), context.getEventConsumer()));
     }

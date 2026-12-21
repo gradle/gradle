@@ -16,6 +16,9 @@
 
 package org.gradle.internal.deprecation;
 
+import org.gradle.internal.service.scopes.Scope;
+import org.gradle.internal.service.scopes.ServiceScope;
+
 import javax.annotation.CheckReturnValue;
 import java.util.Collections;
 import java.util.List;
@@ -24,17 +27,23 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * Reports deprecations from the Gradle client, where {@link DeprecationLogger} is not available.
  * <p>
- * The client creates one for each build request and provides it as a service to the code that runs for that request.
+ * There is one for each build request, provided as a service to the code that runs for that request. The command-line client runs a single
+ * build request, so it provides one in its global services. The Tooling API provider serves many requests at once, so it creates one for each.
  * Deprecations are built as with {@link DeprecationLogger}, but {@link DeprecationMessageBuilder.WithDocumentation#nagUser()}
  * only records them. The client sends them with the build request, and the build emits them once deprecation logging is initialized,
  * so they honor the warning mode and appear in the deprecation summary and the Problems API like any other deprecation.
  * <p>
  * The client runs no user code, so all of these deprecations are about how Gradle was invoked.
+ * <p>
+ * Deprecations must be reported before the build starts. Once the client has handed the request to the build, see {@link #buildStarted()},
+ * reporting a deprecation fails, as it could no longer reach the user.
  */
+@ServiceScope(Scope.Global.class)
 public class ClientDeprecationLogger {
 
     private final CopyOnWriteArrayList<ClientDeprecation> deprecations = new CopyOnWriteArrayList<>();
     private final DeprecationMessageBuilder.Sink sink = (builder, calledFrom) -> record(builder.build());
+    private volatile boolean buildStarted;
 
     /**
      * Output: ${feature} has been deprecated.
@@ -85,13 +94,28 @@ public class ClientDeprecationLogger {
         return Collections.unmodifiableList(deprecations);
     }
 
+    /**
+     * Called by the client when the build has started, with the deprecations reported so far. Reporting a deprecation after this fails.
+     * <p>
+     * The client calls this once the build process has accepted the request, not when it sends it: until then the client can still retry
+     * with another daemon, or start one, and report more deprecations that go with the next attempt.
+     */
+    public void buildStarted() {
+        buildStarted = true;
+    }
+
     private <T extends DeprecationMessageBuilder<?>> T recording(T builder) {
         builder.setSink(sink);
         return builder;
     }
 
     private void record(DeprecationMessage message) {
+        ClientDeprecation deprecation = ClientDeprecation.of(message);
+        if (buildStarted) {
+            throw new IllegalStateException("A client deprecation was reported after the build started, so it cannot reach the user. "
+                + "Report client deprecations before the client hands the build request to the build process. Deprecation: " + deprecation);
+        }
         // A deprecation can be reported more than once for a request, for example when the client starts more than one daemon
-        deprecations.addIfAbsent(ClientDeprecation.of(message));
+        deprecations.addIfAbsent(deprecation);
     }
 }

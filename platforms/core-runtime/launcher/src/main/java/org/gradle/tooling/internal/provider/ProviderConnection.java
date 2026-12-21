@@ -327,7 +327,7 @@ public class ProviderConnection {
                 sharedServices.get(UserInputReader.class),
                 standardInput,
                 sharedServices.get(BuildExecutor.class)
-            )));
+            )), params.clientDeprecationLogger);
         } else {
             ServiceRegistry requestSpecificLogging = LoggingServiceRegistry.newNestedLogging();
             loggingManager = requestSpecificLogging.get(LoggingManagerFactory.class).createLoggingManager();

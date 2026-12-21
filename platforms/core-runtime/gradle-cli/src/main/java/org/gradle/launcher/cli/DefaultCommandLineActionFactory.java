@@ -31,6 +31,7 @@ import org.gradle.initialization.BuildClientMetaData;
 import org.gradle.initialization.layout.BuildLayoutFactory;
 import org.gradle.internal.Actions;
 import org.gradle.internal.buildevents.BuildExceptionReporter;
+import org.gradle.internal.deprecation.ClientDeprecationLogger;
 import org.gradle.internal.installation.CurrentGradleInstallation;
 import org.gradle.internal.installation.GradleInstallation;
 import org.gradle.internal.logging.DefaultLoggingConfiguration;
@@ -41,6 +42,8 @@ import org.gradle.internal.logging.services.LoggingServiceRegistry;
 import org.gradle.internal.logging.text.StyledTextOutputFactory;
 import org.gradle.internal.nativeintegration.services.NativeServices;
 import org.gradle.internal.problems.failure.DefaultFailureFactory;
+import org.gradle.internal.service.ServiceRegistration;
+import org.gradle.internal.service.ServiceRegistrationProvider;
 import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.service.ServiceRegistryBuilder;
 import org.gradle.internal.service.scopes.BasicGlobalScopeServices;
@@ -399,6 +402,13 @@ public class DefaultCommandLineActionFactory implements CommandLineActionFactory
             .parent(loggingServices)
             .parent(NativeServices.getInstance())
             .provider(new BasicGlobalScopeServices())
+            .provider(new ServiceRegistrationProvider() {
+                @SuppressWarnings("unused")
+                void configure(ServiceRegistration registration) {
+                    // The command-line client runs a single build request, so it needs a single client deprecation logger
+                    registration.add(ClientDeprecationLogger.class);
+                }
+            })
             .build();
     }
 

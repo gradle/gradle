@@ -100,7 +100,7 @@ public class RootBuildLifecycleBuildActionExecutor {
                 maybeNagOnDeprecatedJavaRuntimeVersion();
                 maybeNagOnImplicitParallelModelBuildingOptIn(startParameter);
                 maybeNagOnDeprecatedConfigurationCacheOptOuts(startParameter);
-                clientDeprecations.nagUser();
+                clientDeprecations.emitDeprecations();
                 RootBuildState rootBuild = buildStateRegistry.createRootBuild(BuildDefinition.fromStartParameter(startParameter, null));
                 return rootBuild.run(buildController -> buildActionRunner.run(action, buildController));
             } finally {

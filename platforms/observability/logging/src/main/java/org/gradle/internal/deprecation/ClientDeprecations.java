@@ -40,7 +40,7 @@ public class ClientDeprecations {
     /**
      * Emits the deprecations. Requires deprecation logging to be initialized.
      */
-    public void nagUser() {
+    public void emitDeprecations() {
         for (ClientDeprecation deprecation : deprecations) {
             DeprecationLogger.nagUserWith(deprecation);
         }
