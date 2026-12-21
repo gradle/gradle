@@ -26,11 +26,11 @@ import org.gradle.internal.serialize.Encoder
 import org.gradle.internal.serialize.Serializer
 import org.gradle.internal.serialize.Serializers
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.gradle.util.ports.ReleasingPortAllocator
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Shared
 import spock.lang.Timeout
@@ -46,7 +46,7 @@ class TcpConnectorTest extends ConcurrentSpec {
     final def outgoingConnector = new TcpOutgoingConnector()
     final def incomingConnector = new TcpIncomingConnector(executorFactory, addressFactory, idGenerator, 1)
     final byte[] connectionToken = "0123456789abcdef0123456789abcdef".bytes
-    @Rule
+    @Fixture
     public ReleasingPortAllocator portAllocator = new ReleasingPortAllocator()
 
     def "client can connect to server"() {
