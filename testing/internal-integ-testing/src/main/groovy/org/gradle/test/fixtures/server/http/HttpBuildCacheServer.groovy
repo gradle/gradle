@@ -20,12 +20,13 @@ import com.google.common.base.Preconditions
 import org.gradle.internal.hash.Hashing
 import org.gradle.test.fixtures.file.TestDirectoryProvider
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.rules.ExternalResource
 
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 
-class HttpBuildCacheServer extends ExternalResource implements HttpServerFixture {
+class HttpBuildCacheServer implements JUnit4CompatibleFixture, HttpServerFixture {
     private final TestDirectoryProvider provider
     private TestFile cacheDir
     int blockIncomingConnectionsForSeconds = 0
@@ -122,6 +123,17 @@ class HttpBuildCacheServer extends ExternalResource implements HttpServerFixture
     }
 
     @Override
+    void after(FixtureContext context, Throwable failure) {
+        try {
+            after()
+        } catch (RuntimeException | Error e) {
+            if (failure == null) {
+                throw e
+            }
+            failure.addSuppressed(e)
+        }
+    }
+
     protected void after() {
         stop()
     }

@@ -18,8 +18,8 @@ package org.gradle.caching.http.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.BuildOperationsFixture
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpBuildCacheServer
-import org.junit.Rule
 
 class HttpBuildCacheConfigurationBuildOperationIntegrationTest extends AbstractIntegrationSpec {
 
@@ -42,7 +42,7 @@ class HttpBuildCacheConfigurationBuildOperationIntegrationTest extends AbstractI
 
     def buildOperations = new BuildOperationsFixture(executer, temporaryFolder)
 
-    @Rule
+    @Fixture
     HttpBuildCacheServer httpBuildCacheServer = new HttpBuildCacheServer(testDirectoryProvider)
 
     def "remote build cache configuration is exposed"() {
