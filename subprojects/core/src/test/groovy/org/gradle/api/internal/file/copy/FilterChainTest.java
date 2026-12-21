@@ -22,7 +22,7 @@ import org.gradle.test.fixtures.file.HeadTestFilterReader;
 import org.gradle.test.fixtures.file.UpperCaseTestFilterReader;
 import org.gradle.util.TestUtil;
 import org.gradle.util.internal.WrapUtil;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;

@@ -16,15 +16,15 @@
 package org.gradle.api.internal.tasks
 
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 import static org.hamcrest.CoreMatchers.equalTo
 import static org.hamcrest.CoreMatchers.nullValue
 import static org.hamcrest.CoreMatchers.sameInstance
-import static org.junit.Assert.assertFalse
+import static org.junit.jupiter.api.Assertions.assertFalse
 import static org.hamcrest.MatcherAssert.assertThat
-import static org.junit.Assert.assertTrue
-import static org.junit.Assert.fail
+import static org.junit.jupiter.api.Assertions.assertTrue
+import static org.junit.jupiter.api.Assertions.fail
 
 class TaskStateInternalTest {
     private final TaskStateInternal state = new TaskStateInternal()
