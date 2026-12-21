@@ -30,7 +30,7 @@ import org.gradle.test.fixtures.lifecycle.Rule
 class LoggingIntegrationTest extends AbstractIntegrationSpec {
 
     @Rule public final TestResources resources = new TestResources(testDirectoryProvider)
-    @org.junit.Rule public final Sample sampleResources = new Sample(testDirectoryProvider)
+    @Rule public final Sample sampleResources = new Sample(testDirectoryProvider)
 
     final LogOutput logOutput = createLogOutput()
 

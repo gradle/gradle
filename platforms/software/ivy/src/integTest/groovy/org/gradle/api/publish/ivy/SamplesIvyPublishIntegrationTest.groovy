@@ -18,8 +18,8 @@ package org.gradle.api.publish.ivy
 import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 
 class SamplesIvyPublishIntegrationTest extends AbstractSampleIntegrationTest {
     @Rule

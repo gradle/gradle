@@ -24,7 +24,7 @@ class SampleSpec extends Specification {
 
     @Rule
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
-    @org.junit.Rule Sample sample = new Sample(testDirectoryProvider, 'integration-tests/java/multiproject')
+    @Rule Sample sample = new Sample(testDirectoryProvider, 'integration-tests/java/multiproject')
 
     def 'sample dir'() {
         // Sample.dir is named after sample, test method and test class
