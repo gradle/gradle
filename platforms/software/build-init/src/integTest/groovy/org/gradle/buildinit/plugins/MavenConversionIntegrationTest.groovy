@@ -23,6 +23,7 @@ import org.gradle.buildinit.plugins.internal.modifiers.BuildInitDsl
 import org.gradle.integtests.fixtures.DefaultTestExecutionResult
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.MavenHttpModule
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
@@ -30,18 +31,17 @@ import org.gradle.test.fixtures.server.http.PomHttpArtifact
 import org.gradle.util.GradleVersion
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 abstract class MavenConversionIntegrationTest extends AbstractInitIntegrationSpec {
 
-    @Rule
+    @org.junit.Rule
     public final TestResources resources = new TestResources(temporaryFolder)
 
     @Rule
     public final SetSystemProperties systemProperties = new SetSystemProperties()
 
-    @Rule
+    @org.junit.Rule
     public final HttpServer server = new HttpServer()
 
     @Override

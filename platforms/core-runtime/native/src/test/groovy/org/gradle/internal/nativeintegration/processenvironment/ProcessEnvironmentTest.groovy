@@ -27,7 +27,7 @@ import spock.lang.Specification
 
 class ProcessEnvironmentTest extends Specification {
     @Rule final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
-    @org.junit.Rule final SetSystemProperties systemProperties = new SetSystemProperties()
+    @Rule final SetSystemProperties systemProperties = new SetSystemProperties()
     final ProcessEnvironment env = NativeServicesTestFixture.getInstance().get(ProcessEnvironment)
 
     def "can set and remove environment variable"() {

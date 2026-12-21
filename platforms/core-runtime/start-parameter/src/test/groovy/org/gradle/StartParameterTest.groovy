@@ -36,7 +36,7 @@ import static org.hamcrest.MatcherAssert.assertThat
 
 class StartParameterTest extends Specification {
     @Rule private TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
-    @org.junit.Rule private SetSystemProperties systemProperties = new SetSystemProperties()
+    @Rule private SetSystemProperties systemProperties = new SetSystemProperties()
 
     @ExpectDeprecation("Creating a StartParameter instance directly has been deprecated")
     void "constructing a StartParameter directly emits a deprecation warning"() {

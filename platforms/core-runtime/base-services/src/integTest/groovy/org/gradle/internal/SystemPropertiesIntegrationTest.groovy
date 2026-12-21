@@ -22,7 +22,7 @@ import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.SetSystemProperties
 
 class SystemPropertiesIntegrationTest extends ConcurrentSpec {
-    @org.junit.Rule SetSystemProperties properties = new SetSystemProperties()
+    @Rule SetSystemProperties properties = new SetSystemProperties()
     @Rule TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def "sets a system property for the duration of a Factory operation"() {

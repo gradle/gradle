@@ -22,7 +22,7 @@ import org.gradle.util.SetSystemProperties
 import spock.lang.Specification
 
 class GitFileRepositoryTest extends Specification {
-    @org.junit.Rule
+    @Rule
     SetSystemProperties systemProperties = new SetSystemProperties()
 
     @Rule

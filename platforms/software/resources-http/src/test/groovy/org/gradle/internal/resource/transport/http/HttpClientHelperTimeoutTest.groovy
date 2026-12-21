@@ -19,9 +19,9 @@ package org.gradle.internal.resource.transport.http
 import com.google.common.collect.ImmutableMap
 import org.apache.http.ssl.SSLContexts
 import org.gradle.api.internal.DocumentationRegistry
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 
@@ -30,7 +30,7 @@ import static org.gradle.internal.resource.transport.http.JavaSystemPropertiesHt
 class HttpClientHelperTimeoutTest extends Specification {
 
     @Rule SetSystemProperties systemProperties = new SetSystemProperties((SOCKET_TIMEOUT_SYSTEM_PROPERTY): "500")
-    @Rule HttpServer httpServer = new HttpServer()
+    @org.junit.Rule HttpServer httpServer = new HttpServer()
     @Subject HttpClient client = new ApacheCommonsHttpClientFactory(new DocumentationRegistry()).createClient(httpSettings)
 
     def "throws exception if socket timeout is reached"() {

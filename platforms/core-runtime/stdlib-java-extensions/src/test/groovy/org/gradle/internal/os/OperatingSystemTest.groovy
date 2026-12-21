@@ -25,7 +25,7 @@ import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 
 class OperatingSystemTest extends Specification {
-    @org.junit.Rule SetSystemProperties systemProperties = new SetSystemProperties()
+    @Rule SetSystemProperties systemProperties = new SetSystemProperties()
     @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def setup() {

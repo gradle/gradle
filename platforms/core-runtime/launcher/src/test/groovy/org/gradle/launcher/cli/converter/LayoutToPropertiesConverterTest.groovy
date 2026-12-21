@@ -28,7 +28,7 @@ import org.gradle.util.SetSystemProperties
 import spock.lang.Specification
 
 class LayoutToPropertiesConverterTest extends Specification {
-    @org.junit.Rule
+    @Rule
     SetSystemProperties sysProperties = new SetSystemProperties()
     @Rule
     TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())

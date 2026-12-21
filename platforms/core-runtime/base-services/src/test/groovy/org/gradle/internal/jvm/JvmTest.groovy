@@ -29,7 +29,7 @@ import spock.lang.Specification
 class JvmTest extends Specification {
     @Rule
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
-    @org.junit.Rule
+    @Rule
     SetSystemProperties sysProp = new SetSystemProperties()
     OperatingSystem os = Mock() {
         getExecutableName(_) >> { String name ->

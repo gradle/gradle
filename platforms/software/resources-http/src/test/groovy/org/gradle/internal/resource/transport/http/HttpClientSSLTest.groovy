@@ -38,7 +38,7 @@ import java.security.Security
 import java.security.UnrecoverableKeyException
 
 class HttpClientSSLTest extends Specification {
-    @org.junit.Rule
+    @Rule
     SetSystemProperties properties = new SetSystemProperties()
     @Rule
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())

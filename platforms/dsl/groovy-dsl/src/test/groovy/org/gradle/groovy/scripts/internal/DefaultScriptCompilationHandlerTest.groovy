@@ -86,7 +86,7 @@ class DefaultScriptCompilationHandlerTest extends Specification {
     private ImportsReader importsReader
     @Rule
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
-    @org.junit.Rule
+    @Rule
     public SetSystemProperties systemProperties = new SetSystemProperties()
 
     def setup() {

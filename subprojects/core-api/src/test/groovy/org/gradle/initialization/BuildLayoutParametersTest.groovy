@@ -27,7 +27,7 @@ import static org.gradle.internal.FileUtils.canonicalize
 
 class BuildLayoutParametersTest extends Specification {
 
-    @org.junit.Rule SetSystemProperties props = new SetSystemProperties()
+    @Rule SetSystemProperties props = new SetSystemProperties()
     @Rule TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
 
     def "has reasonable defaults"() {

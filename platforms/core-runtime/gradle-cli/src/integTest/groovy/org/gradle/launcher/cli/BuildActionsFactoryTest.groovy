@@ -58,7 +58,7 @@ import spock.lang.Specification
 
 @UsesNativeServices
 class BuildActionsFactoryTest extends Specification {
-    @org.junit.Rule
+    @Rule
     public final SetSystemProperties sysProperties = new SetSystemProperties();
     @Rule
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass());

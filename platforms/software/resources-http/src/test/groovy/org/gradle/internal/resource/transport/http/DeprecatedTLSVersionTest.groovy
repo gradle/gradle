@@ -46,7 +46,7 @@ class DeprecatedTLSVersionTest extends Specification {
 
     private final String supportedTlsVersionsString = String.join(", ", new HttpClientConfigurer(settings).supportedTlsVersions())
 
-    @org.junit.Rule
+    @Rule
     SetSystemProperties properties = new SetSystemProperties(keyStore.getServerAndClientCertSettings())
 
     def "server that only supports deprecated TLS versions"() {
