@@ -6,6 +6,9 @@ description = "Public and internal 'core' Gradle APIs that are required by other
 
 dependencies {
     compileOnly(libs.jetbrainsAnnotations)
+    compileOnly(libs.kotlinStdlib) {
+        because("it declares the LowPriorityInOverloadResolution annotation, which is only needed at compile time")
+    }
 
     api(projects.baseServices)
     api(projects.buildCacheSpi)

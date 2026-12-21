@@ -17,7 +17,9 @@ package org.gradle.api.artifacts;
 
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
+import kotlin.internal.LowPriorityInOverloadResolution;
 import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.NamedDomainObjectList;
 import org.gradle.api.artifacts.repositories.ArtifactRepository;
 import org.gradle.declarative.dsl.model.annotations.HiddenInDefinition;
@@ -98,6 +100,26 @@ public interface ArtifactRepositoryContainer extends NamedDomainObjectList<Artif
      * @since 1.0
      */
     void addLast(ArtifactRepository repository);
+
+    /**
+     * Configures this container with the given action.
+     *
+     * <p>The action receives this container.
+     * Unlike {@link #configure(Closure)}, the action does not configure repositories by name.
+     * Use methods such as {@link #getByName(String, Action)} instead.</p>
+     *
+     * @param configureAction The action to configure this container with
+     * @return This container.
+     * @since 10.0.0
+     */
+    @Incubating
+    @Override
+    // Kotlin prefers extension functions named configure, which builds declared before this method existed
+    @LowPriorityInOverloadResolution
+    default ArtifactRepositoryContainer configure(Action<? super ArtifactRepositoryContainer> configureAction) {
+        configureAction.execute(this);
+        return this;
+    }
 
     /**
      * {@inheritDoc}
