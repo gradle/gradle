@@ -30,6 +30,7 @@ import org.gradle.initialization.exception.InitializationException;
 import org.gradle.internal.classpath.ClassPath;
 import org.gradle.internal.concurrent.CompositeStoppable;
 import org.gradle.internal.concurrent.DefaultExecutorFactory;
+import org.gradle.internal.deprecation.ClientDeprecationLogger;
 import org.gradle.internal.installation.CurrentGradleInstallation;
 import org.gradle.internal.instrumentation.agent.AgentUtils;
 import org.gradle.internal.io.StreamByteBuffer;
@@ -87,14 +88,16 @@ public class DefaultDaemonStarter implements DaemonStarter {
     private final JvmVersionDetector jvmVersionDetector;
     private final Lazy<JavaToolchainQueryService> javaToolchainQueryService;
     private final PropertyFactory propertyFactory;
+    private final ClientDeprecationLogger clientDeprecationLogger;
 
-    public DefaultDaemonStarter(DaemonDir daemonDir, DaemonParameters daemonParameters, DaemonRequestContext daemonRequestContext, JvmVersionDetector jvmVersionDetector, Lazy<JavaToolchainQueryService> javaToolchainQueryService, PropertyFactory propertyFactory) {
+    public DefaultDaemonStarter(DaemonDir daemonDir, DaemonParameters daemonParameters, DaemonRequestContext daemonRequestContext, JvmVersionDetector jvmVersionDetector, Lazy<JavaToolchainQueryService> javaToolchainQueryService, PropertyFactory propertyFactory, ClientDeprecationLogger clientDeprecationLogger) {
         this.daemonDir = daemonDir;
         this.daemonParameters = daemonParameters;
         this.daemonRequestContext = daemonRequestContext;
         this.jvmVersionDetector = jvmVersionDetector;
         this.javaToolchainQueryService = javaToolchainQueryService;
         this.propertyFactory = propertyFactory;
+        this.clientDeprecationLogger = clientDeprecationLogger;
     }
 
     @Override
@@ -145,14 +148,11 @@ public class DefaultDaemonStarter implements DaemonStarter {
 
         // TODO: remove in Gradle 10
         if (Boolean.getBoolean("org.gradle.daemon.debug")) {
-            // NOTE: DeprecationLogger is not initialized yet, so we cannot use it here.
-            LOGGER.warn(
-                "The org.gradle.daemon.debug launcher system property has been deprecated. " +
-                    "This is scheduled to be removed in Gradle 10. " +
-                    "Please use the org.gradle.debug daemon system property instead. " +
-                    "For more information, please refer to https://docs.gradle.org/{}/userguide/command_line_interface.html#sec:command_line_debugging in the Gradle documentation.",
-                GradleVersion.current().getVersion()
-            );
+            clientDeprecationLogger.deprecateBuildInvocationFeature("The org.gradle.daemon.debug launcher system property")
+                .withAdvice("Please use the org.gradle.debug daemon system property instead.")
+                .willBeRemovedInGradle10()
+                .withUserManual("command_line_interface", "sec:command_line_debugging")
+                .nagUser();
             daemonArgs.add(JvmOptions.getDebugArgument(true, true, "5005"));
         }
 

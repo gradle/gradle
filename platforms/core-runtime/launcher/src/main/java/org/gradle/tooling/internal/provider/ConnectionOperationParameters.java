@@ -16,6 +16,7 @@
 
 package org.gradle.tooling.internal.provider;
 
+import org.gradle.internal.deprecation.ClientDeprecationLogger;
 import org.gradle.launcher.daemon.configuration.DaemonParameters;
 import org.gradle.tooling.internal.provider.connection.ProviderOperationParameters;
 
@@ -25,11 +26,13 @@ public class ConnectionOperationParameters {
     private final DaemonParameters daemonParameters;
     private final Map<String, String> tapiSystemProperties;
     private final ProviderOperationParameters operationParameters;
+    private final ClientDeprecationLogger clientDeprecationLogger;
 
-    public ConnectionOperationParameters(DaemonParameters daemonParameters, Map<String, String> tapiSystemProperties, ProviderOperationParameters operationParameters) {
+    public ConnectionOperationParameters(DaemonParameters daemonParameters, Map<String, String> tapiSystemProperties, ProviderOperationParameters operationParameters, ClientDeprecationLogger clientDeprecationLogger) {
         this.daemonParameters = daemonParameters;
         this.tapiSystemProperties = tapiSystemProperties;
         this.operationParameters = operationParameters;
+        this.clientDeprecationLogger = clientDeprecationLogger;
     }
 
     public DaemonParameters getDaemonParameters() {
@@ -42,5 +45,9 @@ public class ConnectionOperationParameters {
 
     public ProviderOperationParameters getOperationParameters() {
         return operationParameters;
+    }
+
+    public ClientDeprecationLogger getClientDeprecationLogger() {
+        return clientDeprecationLogger;
     }
 }

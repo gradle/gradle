@@ -22,6 +22,7 @@ import org.gradle.internal.build.BuildStateRegistry
 import org.gradle.internal.build.RootBuildState
 import org.gradle.internal.buildtree.BuildActionRunner
 import org.gradle.internal.buildtree.BuildModelParameters
+import org.gradle.internal.deprecation.ClientDeprecations
 import org.gradle.internal.buildtree.BuildTreeLifecycleController
 import org.gradle.internal.buildtree.BuildTreeLifecycleListener
 import org.gradle.internal.invocation.BuildAction
@@ -54,6 +55,7 @@ class RootBuildLifecycleBuildActionExecutorTest extends Specification {
             Stub(ProblemsInternal),
             Stub(BuildOperationProgressEventEmitter),
             Stub(ProblemStream),
+            new ClientDeprecations([]),
             buildStateRegistry,
             buildActionRunner
         )
@@ -79,6 +81,7 @@ class RootBuildLifecycleBuildActionExecutorTest extends Specification {
             Stub(ProblemsInternal),
             Stub(BuildOperationProgressEventEmitter),
             Stub(ProblemStream),
+            new ClientDeprecations([]),
             buildStateRegistry,
             Mock(BuildActionRunner)
         )

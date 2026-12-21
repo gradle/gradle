@@ -52,6 +52,8 @@ import javax.annotation.concurrent.ThreadSafe;
  * </ul>
  *
  * In order for the deprecation message to be emitted, terminal operation {@link DeprecationMessageBuilder.WithDocumentation#nagUser()} has to be called after one of the documentation providing methods.
+ * <p>
+ * This logger is only available in the build. Code in the Gradle client uses the {@link ClientDeprecationLogger} service instead.
  */
 @ThreadSafe
 public class DeprecationLogger {
@@ -234,22 +236,34 @@ public class DeprecationLogger {
         return new DeprecationMessageBuilder.ConfigurationDeprecationTypeSelector(configurationType);
     }
 
+    /**
+     * Emits a deprecation that the Gradle client reported.
+     *
+     * @see ClientDeprecationLogger
+     */
+    public static void nagUserWith(ClientDeprecation deprecation) {
+        nagUserWith(deprecation.toDeprecationMessage(), DeprecationLogger.class);
+    }
+
     static void nagUserWith(DeprecationMessageBuilder<?> deprecationMessageBuilder, Class<?> calledFrom) {
+        nagUserWith(deprecationMessageBuilder.build(), calledFrom);
+    }
+
+    private static void nagUserWith(DeprecationMessage deprecationMessage, Class<?> calledFrom) {
         if (isEnabled()) {
             // ideally, it should be checked outside of this condition, but that would fail a lot of unit tests that use suppressed deprecations
             if (!initialized) {
                 throw new IllegalStateException(
                     "DeprecationLogger has not been initialized. " +
                         "Most probably, it's because you are trying to use it from the launcher/wrapper. " +
-                        "It's not available there. Move the deprecation logging to the daemon or use LOGGER.warn() instead. " +
+                        "It's not available there. Use the ClientDeprecationLogger service there instead. " +
                         "Another reason could be that you are trying to use it from a unit test. " +
                         "In that case, either fix the test to not use deprecated features, or mark it with @ExpectDeprecation. " +
                         "If you hit this error as a user of Gradle, please report it as a bug. " +
                         "The original deprecation message was: " +
-                        deprecationMessageBuilder.build().toDeprecatedFeatureUsage(calledFrom).formattedMessage()
+                        deprecationMessage.toDeprecatedFeatureUsage(calledFrom).formattedMessage()
                 );
             }
-            DeprecationMessage deprecationMessage = deprecationMessageBuilder.build();
             DeprecatedFeatureUsage featureUsage = deprecationMessage.toDeprecatedFeatureUsage(calledFrom);
             nagUserWith(featureUsage);
 

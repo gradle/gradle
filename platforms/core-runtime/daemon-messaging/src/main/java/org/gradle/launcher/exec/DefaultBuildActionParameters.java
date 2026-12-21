@@ -18,12 +18,14 @@ package org.gradle.launcher.exec;
 import org.gradle.api.logging.LogLevel;
 import org.gradle.internal.Cast;
 import org.gradle.internal.classpath.ClassPath;
+import org.gradle.internal.deprecation.ClientDeprecation;
 import org.gradle.internal.jvm.Jvm;
 import org.gradle.util.internal.GUtil;
 
 import java.io.File;
 import java.io.Serializable;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class DefaultBuildActionParameters implements BuildActionParameters, Serializable {
@@ -34,8 +36,12 @@ public class DefaultBuildActionParameters implements BuildActionParameters, Seri
 
     private final boolean useDaemon;
     private final ClassPath injectedPluginClasspath;
+    private final List<ClientDeprecation> clientDeprecations;
 
-    public DefaultBuildActionParameters(Map<?, ?> systemProperties, Map<String, String> envVariables, File currentDir, LogLevel logLevel, boolean useDaemon, ClassPath injectedPluginClasspath) {
+    /**
+     * @param clientDeprecations the deprecations the client reports for this build. This can be a live view, read when the parameters are sent or the build starts.
+     */
+    public DefaultBuildActionParameters(Map<?, ?> systemProperties, Map<String, String> envVariables, File currentDir, LogLevel logLevel, boolean useDaemon, ClassPath injectedPluginClasspath, List<ClientDeprecation> clientDeprecations) {
         this.currentDir = currentDir;
         this.logLevel = logLevel;
         this.useDaemon = useDaemon;
@@ -47,6 +53,7 @@ public class DefaultBuildActionParameters implements BuildActionParameters, Seri
 
         this.envVariables = new HashMap<String, String>(Cast.uncheckedCast(Jvm.getInheritableEnvironmentVariables(envVariables)));
         this.injectedPluginClasspath = injectedPluginClasspath;
+        this.clientDeprecations = clientDeprecations;
     }
 
     @Override
@@ -78,6 +85,7 @@ public class DefaultBuildActionParameters implements BuildActionParameters, Seri
             + ", logLevel=" + logLevel
             + ", useDaemon=" + useDaemon
             + ", injectedPluginClasspath=" + injectedPluginClasspath
+            + ", clientDeprecations=" + clientDeprecations.size()
             + '}';
     }
 
@@ -89,5 +97,10 @@ public class DefaultBuildActionParameters implements BuildActionParameters, Seri
     @Override
     public ClassPath getInjectedPluginClasspath() {
         return injectedPluginClasspath;
+    }
+
+    @Override
+    public List<ClientDeprecation> getClientDeprecations() {
+        return clientDeprecations;
     }
 }

@@ -370,7 +370,8 @@ public class InProcessGradleExecuter extends DaemonGradleExecuter {
             SystemProperties.getInstance().getCurrentDir(),
             startParameter.getLogLevel(),
             false,
-            ClassPath.EMPTY
+            ClassPath.EMPTY,
+            Collections.emptyList()
         );
     }
 

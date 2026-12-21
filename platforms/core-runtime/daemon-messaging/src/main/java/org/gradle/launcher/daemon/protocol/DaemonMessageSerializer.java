@@ -21,6 +21,7 @@ import org.gradle.configuration.GradleLauncherMetaData;
 import org.gradle.internal.build.event.types.BuildEventPayloadSerializer;
 import org.gradle.internal.classpath.ClassPath;
 import org.gradle.internal.classpath.DefaultClassPath;
+import org.gradle.internal.deprecation.ClientDeprecation;
 import org.gradle.internal.invocation.BuildAction;
 import org.gradle.internal.logging.events.OutputEvent;
 import org.gradle.internal.logging.serializer.OutputEventSerializer;
@@ -347,6 +348,7 @@ public class DaemonMessageSerializer {
     private static class BuildActionParametersSerializer implements Serializer<BuildActionParameters> {
         private final Serializer<LogLevel> logLevelSerializer;
         private final Serializer<List<File>> classPathSerializer;
+        private final Serializer<List<ClientDeprecation>> clientDeprecationsSerializer = new ListSerializer<>(new ClientDeprecationSerializer());
 
         BuildActionParametersSerializer() {
             logLevelSerializer = new BaseSerializerFactory().getSerializerFor(LogLevel.class);
@@ -361,6 +363,7 @@ public class DaemonMessageSerializer {
             logLevelSerializer.write(encoder, parameters.getLogLevel());
             encoder.writeBoolean(parameters.isUseDaemon()); // Can probably skip this
             classPathSerializer.write(encoder, parameters.getInjectedPluginClasspath().getAsFiles());
+            clientDeprecationsSerializer.write(encoder, parameters.getClientDeprecations());
         }
 
         @Override
@@ -371,7 +374,35 @@ public class DaemonMessageSerializer {
             LogLevel logLevel = logLevelSerializer.read(decoder);
             boolean useDaemon = decoder.readBoolean();
             ClassPath classPath = DefaultClassPath.of(classPathSerializer.read(decoder));
-            return new DefaultBuildActionParameters(sysProperties, envVariables, currentDir, logLevel, useDaemon, classPath);
+            List<ClientDeprecation> clientDeprecations = clientDeprecationsSerializer.read(decoder);
+            return new DefaultBuildActionParameters(sysProperties, envVariables, currentDir, logLevel, useDaemon, classPath, clientDeprecations);
+        }
+    }
+
+    @NullMarked
+    private static class ClientDeprecationSerializer implements Serializer<ClientDeprecation> {
+        @Override
+        public void write(Encoder encoder, ClientDeprecation value) throws Exception {
+            encoder.writeString(value.getSummary());
+            encoder.writeString(value.getRemovalDetails());
+            encoder.writeNullableString(value.getAdvice());
+            encoder.writeNullableString(value.getContext());
+            encoder.writeNullableString(value.getDocumentationUrl());
+            encoder.writeNullableString(value.getConsultDocumentationMessage());
+            encoder.writeString(value.getProblemName());
+        }
+
+        @Override
+        public ClientDeprecation read(Decoder decoder) throws Exception {
+            return new ClientDeprecation(
+                decoder.readString(),
+                decoder.readString(),
+                decoder.readNullableString(),
+                decoder.readNullableString(),
+                decoder.readNullableString(),
+                decoder.readNullableString(),
+                decoder.readString()
+            );
         }
     }
 

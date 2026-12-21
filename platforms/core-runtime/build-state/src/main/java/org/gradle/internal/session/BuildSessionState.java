@@ -23,12 +23,14 @@ import org.gradle.initialization.BuildEventConsumer;
 import org.gradle.initialization.BuildRequestMetaData;
 import org.gradle.internal.classpath.ClassPath;
 import org.gradle.internal.concurrent.CompositeStoppable;
+import org.gradle.internal.deprecation.ClientDeprecation;
 import org.gradle.internal.service.ServiceRegistry;
 import org.gradle.internal.service.ServiceRegistryBuilder;
 import org.gradle.internal.service.scopes.GradleUserHomeScopeServiceRegistry;
 import org.gradle.internal.service.scopes.Scope;
 
 import java.io.Closeable;
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -48,7 +50,8 @@ public class BuildSessionState implements Closeable {
         ClassPath injectedPluginClassPath,
         BuildCancellationToken buildCancellationToken,
         BuildClientMetaData buildClientMetaData,
-        BuildEventConsumer buildEventConsumer
+        BuildEventConsumer buildEventConsumer,
+        List<ClientDeprecation> clientDeprecations
     ) {
         this.userHomeScopeServiceRegistry = userHomeScopeServiceRegistry;
         userHomeServices = userHomeScopeServiceRegistry.getServicesFor(startParameter.getGradleUserHomeDir());
@@ -57,7 +60,7 @@ public class BuildSessionState implements Closeable {
             .displayName("build session services")
             .parent(userHomeServices)
             .parent(crossBuildSessionServices.getServices())
-            .provider(new BuildSessionScopeServices(startParameter, requestMetaData, injectedPluginClassPath, buildCancellationToken, buildClientMetaData, buildEventConsumer))
+            .provider(new BuildSessionScopeServices(startParameter, requestMetaData, injectedPluginClassPath, buildCancellationToken, buildClientMetaData, buildEventConsumer, clientDeprecations))
             .build();
         context = new DefaultBuildSessionContext(sessionScopeServices);
     }

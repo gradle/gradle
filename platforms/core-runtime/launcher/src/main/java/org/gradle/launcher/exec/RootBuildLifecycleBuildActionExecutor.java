@@ -27,6 +27,7 @@ import org.gradle.internal.build.RootBuildState;
 import org.gradle.internal.buildtree.BuildActionRunner;
 import org.gradle.internal.buildtree.BuildModelParameters;
 import org.gradle.internal.buildtree.BuildTreeLifecycleListener;
+import org.gradle.internal.deprecation.ClientDeprecations;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.featurelifecycle.LoggingDeprecatedFeatureHandler;
 import org.gradle.internal.invocation.BuildAction;
@@ -51,6 +52,7 @@ public class RootBuildLifecycleBuildActionExecutor {
     private final ProblemsInternal problemsService;
     private final BuildOperationProgressEventEmitter eventEmitter;
     private final ProblemStream problemsStream;
+    private final ClientDeprecations clientDeprecations;
     private final BuildActionRunner buildActionRunner;
     private final BuildStateRegistry buildStateRegistry;
 
@@ -63,6 +65,7 @@ public class RootBuildLifecycleBuildActionExecutor {
         ProblemsInternal problemsService,
         BuildOperationProgressEventEmitter eventEmitter,
         ProblemStream problemsStream,
+        ClientDeprecations clientDeprecations,
         BuildStateRegistry buildStateRegistry,
         BuildActionRunner buildActionRunner
     ) {
@@ -72,6 +75,7 @@ public class RootBuildLifecycleBuildActionExecutor {
         this.problemsService = problemsService;
         this.eventEmitter = eventEmitter;
         this.problemsStream = problemsStream;
+        this.clientDeprecations = clientDeprecations;
         this.buildActionRunner = buildActionRunner;
         this.buildStateRegistry = buildStateRegistry;
     }
@@ -96,6 +100,7 @@ public class RootBuildLifecycleBuildActionExecutor {
                 maybeNagOnDeprecatedJavaRuntimeVersion();
                 maybeNagOnImplicitParallelModelBuildingOptIn(startParameter);
                 maybeNagOnDeprecatedConfigurationCacheOptOuts(startParameter);
+                clientDeprecations.nagUser();
                 RootBuildState rootBuild = buildStateRegistry.createRootBuild(BuildDefinition.fromStartParameter(startParameter, null));
                 return rootBuild.run(buildController -> buildActionRunner.run(action, buildController));
             } finally {
