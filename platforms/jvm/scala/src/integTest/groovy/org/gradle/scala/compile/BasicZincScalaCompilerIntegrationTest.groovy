@@ -20,14 +20,14 @@ import org.gradle.integtests.fixtures.MultiVersionIntegrationSpec
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.internal.hash.Hashing
 import org.gradle.test.fixtures.file.ClassFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.VersionNumber
 import org.junit.Assume
-import org.junit.Rule
 
 import static org.gradle.scala.ScalaCompilationFixture.scalaDependency
 
 abstract class BasicZincScalaCompilerIntegrationTest extends MultiVersionIntegrationSpec {
-    @Rule
+    @Fixture
     TestResources testResources = new TestResources(temporaryFolder)
 
     def setup() {

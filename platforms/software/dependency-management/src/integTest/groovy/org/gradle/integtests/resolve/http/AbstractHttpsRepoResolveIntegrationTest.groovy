@@ -20,14 +20,14 @@ import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.AuthScheme
-import org.junit.Rule
 
 import static org.gradle.util.Matchers.containsText
 import static org.gradle.util.Matchers.matchesRegexp
 
 abstract class AbstractHttpsRepoResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
-    @Rule TestResources resources = new TestResources(temporaryFolder)
+    @Fixture TestResources resources = new TestResources(temporaryFolder)
     TestKeyStore keyStore
 
     abstract protected void setupRepo(boolean useAuth)

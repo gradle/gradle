@@ -26,6 +26,7 @@ import org.gradle.integtests.fixtures.executer.ExecutionFailure
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
@@ -33,7 +34,6 @@ import org.gradle.test.preconditions.TestEnvironmentPreconditions
 
 import org.gradle.testing.fixture.GroovyCoverage
 import org.junit.Assume
-import org.junit.Rule
 import spock.lang.Ignore
 import spock.lang.Issue
 
@@ -41,7 +41,7 @@ import static org.gradle.util.internal.GroovyDependencyUtil.groovyModuleDependen
 
 @TargetCoverage({ GroovyCoverage.SUPPORTED_BY_JDK })
 abstract class AbstractBasicGroovyCompilerIntegrationSpec extends MultiVersionIntegrationSpec implements ValidationMessageChecker {
-    @Rule
+    @Fixture
     TestResources resources = new TestResources(temporaryFolder)
 
     String groovyDependency

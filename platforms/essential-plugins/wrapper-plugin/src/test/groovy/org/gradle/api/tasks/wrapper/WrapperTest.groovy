@@ -21,6 +21,7 @@ import org.gradle.api.tasks.TaskPropertyTestUtils
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpsServer
 import org.gradle.util.GradleVersion
 import org.gradle.util.internal.GUtil
@@ -37,7 +38,7 @@ class WrapperTest extends AbstractTaskTest {
 
     @Rule
     BlockingHttpsServer server = new BlockingHttpsServer()
-    @Rule
+    @Fixture
     TestResources resources = new TestResources(temporaryFolder)
     TestKeyStore keyStore
 

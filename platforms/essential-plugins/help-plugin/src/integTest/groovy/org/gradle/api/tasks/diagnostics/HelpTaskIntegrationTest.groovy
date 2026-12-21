@@ -18,10 +18,10 @@ package org.gradle.api.tasks.diagnostics
 
 import org.gradle.cache.internal.BuildScopeCacheDir
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Issue
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 
 import static org.gradle.api.internal.DocumentationRegistry.BASE_URL
 import static org.gradle.integtests.fixtures.SuggestionsMessages.GET_HELP
@@ -30,7 +30,7 @@ import static org.gradle.integtests.fixtures.SuggestionsMessages.SCAN
 import static org.gradle.integtests.fixtures.SuggestionsMessages.STACKTRACE_MESSAGE
 
 class HelpTaskIntegrationTest extends AbstractIntegrationSpec {
-    @Rule
+    @Fixture
     public final TestResources resources = new TestResources(temporaryFolder)
     def version = GradleVersion.current().version
     def builtInOptions = """

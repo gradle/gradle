@@ -16,12 +16,12 @@
 package org.gradle.testing
 
 import org.gradle.integtests.fixtures.TestResources
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testing.fixture.AbstractTestingMultiVersionIntegrationTest
-import org.junit.Rule
 
 abstract class AbstractDefaultTestOrderingIntegrationTest extends AbstractTestingMultiVersionIntegrationTest {
 
-    @Rule public final TestResources resources = new TestResources(temporaryFolder)
+    @Fixture public final TestResources resources = new TestResources(temporaryFolder)
 
     def setup() {
         executer.noExtraLogging()

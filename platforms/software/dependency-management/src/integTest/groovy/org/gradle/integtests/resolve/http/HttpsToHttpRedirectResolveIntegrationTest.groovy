@@ -20,11 +20,11 @@ import org.gradle.api.artifacts.repositories.UrlArtifactRepository
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.internal.deprecation.Documentation
 import org.gradle.test.fixtures.keystore.TestKeyStore
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class HttpsToHttpRedirectResolveIntegrationTest extends AbstractRedirectResolveIntegrationTest {
 
-    @Rule
+    @Fixture
     TestResources resources = new TestResources(temporaryFolder)
     TestKeyStore keyStore
 

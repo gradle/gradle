@@ -17,10 +17,10 @@ package org.gradle.compile.daemon
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.TestResources
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class ParallelCompilerDaemonIntegrationTest extends AbstractIntegrationSpec {
-    @Rule TestResources resources = new TestResources(temporaryFolder)
+    @Fixture TestResources resources = new TestResources(temporaryFolder)
 
     def "daemon compiler can handle --parallel"() {
         generateProjects(10, 10, 10)

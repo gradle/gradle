@@ -20,11 +20,11 @@ import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.plugins.ide.AbstractIdeIntegrationSpec
 import org.gradle.plugins.ide.fixtures.IdeaFixtures
-import org.junit.Rule
 import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class IdeaJavaLanguageSettingsIntegrationTest extends AbstractIdeIntegrationSpec {
-    @Rule
+    @Fixture
     public final TestResources testResources = new TestResources(testDirectoryProvider)
 
     def setup() {

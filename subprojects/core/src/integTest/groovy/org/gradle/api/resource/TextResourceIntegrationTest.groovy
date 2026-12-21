@@ -21,13 +21,14 @@ import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.archives.TestFileSystemSensitiveArchives
 import org.gradle.internal.deprecation.Documentation
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.util.internal.GUtil
 import org.junit.Rule
 
 @TestFileSystemSensitiveArchives
 class TextResourceIntegrationTest extends AbstractIntegrationSpec {
-    @Rule
+    @Fixture
     TestResources resource = new TestResources(temporaryFolder)
 
     @Rule

@@ -19,12 +19,12 @@ import org.gradle.api.internal.tasks.testing.report.VerifiesGenericTestReportRes
 import org.gradle.api.tasks.testing.TestResult
 import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.TestResources
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Issue
 
 @Issue("GRADLE-1682")
 class TestNGJdkNavigationIntegrationTest extends AbstractSampleIntegrationTest implements VerifiesGenericTestReportResults {
-    @Rule
+    @Fixture
     final TestResources resources = new TestResources(testDirectoryProvider)
 
     def shouldNotNavigateToJdkClasses() {

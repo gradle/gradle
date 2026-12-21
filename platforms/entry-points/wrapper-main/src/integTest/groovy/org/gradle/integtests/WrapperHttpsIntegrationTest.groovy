@@ -17,6 +17,7 @@
 package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.executer.GradleExecuter
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testdistribution.LocalOnly
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.executer.ExecutionFailure
@@ -46,7 +47,7 @@ class WrapperHttpsIntegrationTest extends AbstractWrapperIntegrationSpec {
     BlockingHttpsServer server = new BlockingHttpsServer()
     @Rule
     TestProxyServer proxyServer = new TestProxyServer()
-    @Rule
+    @Fixture
     TestResources resources = new TestResources(temporaryFolder)
     TestKeyStore keyStore
 

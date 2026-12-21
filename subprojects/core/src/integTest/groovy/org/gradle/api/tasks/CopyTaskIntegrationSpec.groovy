@@ -23,18 +23,18 @@ import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.gradle.util.Matchers
 import org.gradle.util.internal.ToBeImplemented
-import org.junit.Rule
 import spock.lang.Issue
 
 
 class CopyTaskIntegrationSpec extends AbstractIntegrationSpec {
 
-    @Rule
+    @Fixture
     public final TestResources resources = new TestResources(testDirectoryProvider, "copyTestResources")
 
     private final static DocumentationRegistry DOCUMENTATION_REGISTRY = new DocumentationRegistry()
