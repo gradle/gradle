@@ -34,9 +34,9 @@ import org.gradle.features.internal.binding.ProjectFeatureApplyActionFactory
 import org.gradle.features.internal.binding.ProjectFeatureImplementation
 import org.gradle.features.internal.binding.ProjectFeatureDeclarations
 import org.gradle.internal.declarativedsl.schemaUtils.typeFor
-import org.junit.Assert
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 
 
@@ -112,22 +112,22 @@ class ProjectFeaturesTest {
         }
 
         fun ProjectFeatureOrigin.validateSubtypeFeature() {
-            Assert.assertEquals("subtype", featureName)
-            Assert.assertEquals(SubtypePlugin::class.java.name, featurePluginClassName)
-            Assert.assertEquals(SubtypeEcosystemPlugin::class.java.name, ecosystemPluginClassName)
-            Assert.assertEquals("com.example.test", ecosystemPluginId)
-            Assert.assertEquals(Project::class.java.name, targetDefinitionClassName)
-            Assert.assertNull(targetBuildModelClassName)
-            Assert.assertFalse(isSafeDefinition)
+            Assertions.assertEquals("subtype", featureName)
+            Assertions.assertEquals(SubtypePlugin::class.java.name, featurePluginClassName)
+            Assertions.assertEquals(SubtypeEcosystemPlugin::class.java.name, ecosystemPluginClassName)
+            Assertions.assertEquals("com.example.test", ecosystemPluginId)
+            Assertions.assertEquals(Project::class.java.name, targetDefinitionClassName)
+            Assertions.assertNull(targetBuildModelClassName)
+            Assertions.assertFalse(isSafeDefinition)
         }
         fun ProjectFeatureOrigin.validateSafeFeature() {
-            Assert.assertEquals("safeFeature", featureName)
-            Assert.assertEquals(SubtypePlugin::class.java.name, featurePluginClassName)
-            Assert.assertEquals(SubtypeEcosystemPlugin::class.java.name, ecosystemPluginClassName)
-            Assert.assertEquals("com.example.test", ecosystemPluginId)
-            Assert.assertEquals(Supertype::class.java.name, targetDefinitionClassName)
-            Assert.assertNull(targetBuildModelClassName)
-            Assert.assertTrue(isSafeDefinition)
+            Assertions.assertEquals("safeFeature", featureName)
+            Assertions.assertEquals(SubtypePlugin::class.java.name, featurePluginClassName)
+            Assertions.assertEquals(SubtypeEcosystemPlugin::class.java.name, ecosystemPluginClassName)
+            Assertions.assertEquals("com.example.test", ecosystemPluginId)
+            Assertions.assertEquals(Supertype::class.java.name, targetDefinitionClassName)
+            Assertions.assertNull(targetBuildModelClassName)
+            Assertions.assertTrue(isSafeDefinition)
         }
 
         val schema = schemaForProject.analysisSchema
