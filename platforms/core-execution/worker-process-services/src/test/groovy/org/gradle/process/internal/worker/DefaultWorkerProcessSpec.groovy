@@ -24,6 +24,7 @@ import org.gradle.process.internal.ExecHandleListener
 import org.gradle.process.internal.ExecHandleState
 import org.gradle.process.internal.health.memory.JvmMemoryStatus
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.MultithreadedTestRule
 import org.junit.Rule
 import spock.lang.Specification
@@ -35,7 +36,7 @@ import static org.hamcrest.MatcherAssert.assertThat
 import static org.junit.Assert.fail
 
 class DefaultWorkerProcessSpec extends Specification {
-    @Rule
+    @Fixture
     public MultithreadedTestRule parallel = new MultithreadedTestRule()
 
     @Rule
