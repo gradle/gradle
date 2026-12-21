@@ -30,10 +30,10 @@ import org.hamcrest.CoreMatchers.notNullValue
 import org.hamcrest.CoreMatchers.nullValue
 import org.hamcrest.Matcher
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import java.io.File
@@ -46,7 +46,7 @@ import kotlin.script.dependencies.ScriptDependenciesResolver.ReportSeverity
 
 class KotlinScriptDependenciesResolverTest : AbstractKotlinIntegrationTest() {
 
-    @Before
+    @BeforeEach
     fun setUpSettings() {
 
         withDefaultSettings()
