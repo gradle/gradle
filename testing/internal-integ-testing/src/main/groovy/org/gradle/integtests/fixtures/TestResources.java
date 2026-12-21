@@ -18,6 +18,7 @@ package org.gradle.integtests.fixtures;
 
 import org.gradle.test.fixtures.file.TestDirectoryProvider;
 import org.gradle.test.fixtures.file.TestFile;
+import org.gradle.test.fixtures.lifecycle.FixtureContext;
 import org.gradle.util.internal.Resources;
 import org.junit.rules.MethodRule;
 import org.junit.runners.model.FrameworkMethod;
@@ -58,17 +59,17 @@ public class TestResources implements MethodRule {
 
     @Override
     public Statement apply(Statement base, final FrameworkMethod method, Object target) {
-        final Statement statement = resources.apply(base, method, target);
         return new Statement() {
             @Override
             public void evaluate() throws Throwable {
+                resources.before(FixtureContext.forTest(target.getClass(), method.getName(), method.getMethod()));
                 String className = method.getMethod().getDeclaringClass().getSimpleName();
                 maybeCopy(String.format("%s/shared", className));
                 maybeCopy(String.format("%s/%s", className, method.getName()));
                 for (String extraResource : extraResources) {
                     maybeCopy(extraResource);
                 }
-                statement.evaluate();
+                base.evaluate();
             }
         };
     }

@@ -17,14 +17,14 @@
 package org.gradle.internal.resource.transport.http
 
 import org.gradle.api.resources.ResourceException
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.Resources
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.junit.Assert.assertNotNull
 
 class ApacheDirectoryListingParserTest extends Specification {
-    @Rule
+    @Fixture
     public final Resources resources = new Resources(null)
 
     private static final CONTENT_TYPE = "text/html;charset=utf-8";
