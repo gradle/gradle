@@ -19,11 +19,11 @@ package org.gradle.integtests.samples.files
 import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class SamplesArchivesIntegrationTest extends AbstractSampleIntegrationTest {
 
-    @Rule
+    @Fixture
     Sample sample = new Sample(testDirectoryProvider)
 
     @UsesSample("integration-tests/files/copy")

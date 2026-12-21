@@ -20,11 +20,11 @@ import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.DefaultTestExecutionResult
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class SamplesGroovyCustomizedLayoutIntegrationTest extends AbstractSampleIntegrationTest {
 
-    @Rule
+    @Fixture
     public final Sample sample = new Sample(testDirectoryProvider, 'integration-tests/groovy/customizedLayout')
 
     def "groovy project customized layout sample with #dsl dsl"() {

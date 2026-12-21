@@ -20,11 +20,11 @@ package org.gradle.testing.junit.junit4
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.DefaultTestExecutionResult
 import org.gradle.integtests.fixtures.Sample
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class JUnit4TestFilteringSamplesIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule Sample sample = new Sample(temporaryFolder, 'integration-tests/testing/filtering/groovy')
+    @Fixture Sample sample = new Sample(temporaryFolder, 'integration-tests/testing/filtering/groovy')
 
     def setup() {
         executer.withRepositoryMirrors()

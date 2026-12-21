@@ -20,16 +20,16 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.DefaultTestExecutionResult
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Rule
 
 import java.util.jar.Manifest
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 import static org.hamcrest.CoreMatchers.equalTo
 import static org.hamcrest.MatcherAssert.assertThat
 
 class SamplesJavaQuickstartIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule
+    @Fixture
     public final Sample sample = new Sample(testDirectoryProvider, 'integration-tests/java/quickstart')
 
     def setup() {

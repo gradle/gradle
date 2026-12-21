@@ -22,18 +22,18 @@ import org.gradle.integtests.fixtures.UsesSample
 import org.gradle.internal.jvm.Jvm
 import org.gradle.quality.integtest.fixtures.PmdCoverage
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 import org.gradle.test.preconditions.TestEnvironmentPreconditions
 
 import org.gradle.util.internal.VersionNumber
-import org.junit.Rule
 
 import static org.junit.Assume.assumeTrue
 
 class SamplesCodeQualityIntegrationTest extends AbstractSampleIntegrationTest {
 
-    @Rule
+    @Fixture
     Sample sample = new Sample(testDirectoryProvider)
 
     @UsesSample('integration-tests/codeQuality/codeQuality')

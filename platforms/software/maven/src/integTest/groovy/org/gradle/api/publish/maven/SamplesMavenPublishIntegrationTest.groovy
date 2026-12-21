@@ -20,10 +20,10 @@ package org.gradle.api.publish.maven
 import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class SamplesMavenPublishIntegrationTest extends AbstractSampleIntegrationTest {
-    @Rule
+    @Fixture
     public final Sample sampleProject = new Sample(temporaryFolder)
 
     @UsesSample("integration-tests/maven-publish/quickstart")

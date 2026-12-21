@@ -20,13 +20,13 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class SamplesManagingTransitiveDependenciesIntegrationTest extends AbstractIntegrationSpec {
 
     private static final String COPY_LIBS_TASK_NAME = 'copyLibs'
 
-    @Rule
+    @Fixture
     Sample sample = new Sample(testDirectoryProvider)
 
     def setup() {

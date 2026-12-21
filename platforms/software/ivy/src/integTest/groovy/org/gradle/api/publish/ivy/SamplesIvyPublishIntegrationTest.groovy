@@ -18,11 +18,11 @@ package org.gradle.api.publish.ivy
 import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.Sample
 import org.gradle.integtests.fixtures.UsesSample
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 
 class SamplesIvyPublishIntegrationTest extends AbstractSampleIntegrationTest {
-    @Rule
+    @Fixture
     public final Sample sampleProject = new Sample(temporaryFolder)
 
     @UsesSample("integration-tests/ivy-publish/quickstart")
