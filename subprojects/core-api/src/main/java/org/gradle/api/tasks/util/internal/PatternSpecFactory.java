@@ -16,8 +16,7 @@
 
 package org.gradle.api.tasks.util.internal;
 
-import org.apache.tools.ant.DirectoryScanner;
-import org.gradle.api.InvalidUserCodeException;
+import com.google.common.collect.ImmutableSet;
 import org.gradle.api.file.FileTreeElement;
 import org.gradle.api.internal.file.RelativePathSpec;
 import org.gradle.api.internal.file.pattern.PatternMatcher;
@@ -26,15 +25,13 @@ import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
 import org.gradle.api.tasks.util.PatternSet;
 import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
+import org.gradle.internal.file.excludes.GradleDefaultExcludes;
 import org.gradle.internal.service.scopes.Scope;
 import org.gradle.internal.service.scopes.ServiceScope;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,12 +45,16 @@ import java.util.Set;
 @ServiceScope(Scope.Global.class)
 public class PatternSpecFactory implements FileSystemDefaultExcludesListener {
     public static final PatternSpecFactory INSTANCE = new PatternSpecFactory();
-    private Set<String> previousDefaultExcludes = new HashSet<String>();
+    private Set<String> defaultExcludes = GradleDefaultExcludes.DEFAULT_EXCLUDES_SET;
     private final Map<CaseSensitivity, Spec<FileTreeElement>> defaultExcludeSpecCache = new EnumMap<>(CaseSensitivity.class);
 
     @Override
-    public void onDefaultExcludesChanged(List<String> excludes) {
-        setDefaultExcludesFromSettings(excludes.toArray(new String[0]));
+    public synchronized void onDefaultExcludesChanged(List<String> excludes) {
+        Set<String> newDefaultExcludes = ImmutableSet.copyOf(excludes);
+        if (!defaultExcludes.equals(newDefaultExcludes)) {
+            defaultExcludes = newDefaultExcludes;
+            defaultExcludeSpecCache.clear();
+        }
     }
 
     public Spec<FileTreeElement> createSpec(PatternSet patternSet) {
@@ -90,48 +91,7 @@ public class PatternSpecFactory implements FileSystemDefaultExcludesListener {
     }
 
     private synchronized Spec<FileTreeElement> getDefaultExcludeSpec(CaseSensitivity caseSensitivity) {
-        Set<String> defaultExcludes = new HashSet<String>(Arrays.asList(DirectoryScanner.getDefaultExcludes()));
-        if (defaultExcludeSpecCache.isEmpty()) {
-            updateDefaultExcludeSpecCache(defaultExcludes);
-        } else if (invalidChangeOfExcludes(defaultExcludes)) {
-            failOnChangedDefaultExcludes(previousDefaultExcludes, defaultExcludes);
-        }
-
-        return defaultExcludeSpecCache.get(caseSensitivity);
-    }
-
-    private boolean invalidChangeOfExcludes(Set<String> defaultExcludes) {
-        return !previousDefaultExcludes.equals(defaultExcludes);
-    }
-
-    private void failOnChangedDefaultExcludes(Set<String> excludesFromSettings, Set<String> newDefaultExcludes) {
-        List<String> sortedExcludesFromSettings = new ArrayList<String>(excludesFromSettings);
-        sortedExcludesFromSettings.sort(Comparator.naturalOrder());
-        List<String> sortedNewExcludes = new ArrayList<String>(newDefaultExcludes);
-        sortedNewExcludes.sort(Comparator.naturalOrder());
-        throw new InvalidUserCodeException(String.format("Cannot change default excludes during the build. They were changed from %s to %s. Configure default excludes in the settings script instead.",  sortedExcludesFromSettings, sortedNewExcludes));
-    }
-
-    public synchronized void setDefaultExcludesFromSettings(String[] excludesFromSettings) {
-        Set<String> excludesFromSettingsSet = new HashSet<String>(Arrays.asList(excludesFromSettings));
-        if (!previousDefaultExcludes.equals(excludesFromSettingsSet)) {
-            updateDefaultExcludeSpecCache(excludesFromSettingsSet);
-        }
-    }
-
-    /**
-     * Forgets the default excludes, so that the next pattern set takes the current ones from {@link DirectoryScanner}.
-     */
-    public synchronized void clearDefaultExcludes() {
-        previousDefaultExcludes = new HashSet<>();
-        defaultExcludeSpecCache.clear();
-    }
-
-    private void updateDefaultExcludeSpecCache(Set<String> defaultExcludes) {
-        previousDefaultExcludes = defaultExcludes;
-        for (CaseSensitivity caseSensitivity : CaseSensitivity.values()) {
-            defaultExcludeSpecCache.put(caseSensitivity, createSpec(defaultExcludes, false, caseSensitivity.isCaseSensitive()));
-        }
+        return defaultExcludeSpecCache.computeIfAbsent(caseSensitivity, key -> createSpec(defaultExcludes, false, key.isCaseSensitive()));
     }
 
     protected Spec<FileTreeElement> createSpec(Collection<String> patterns, boolean include, boolean caseSensitive) {

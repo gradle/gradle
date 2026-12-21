@@ -136,12 +136,10 @@ class DefaultExcludesFixture {
         }
 
         /**
-         * Snippet to be inserted into a build.gradle(.kts) file to register an additional default exclude.
-         * Uses the deprecated org.apache.tools.ant.DirectoryScanner static-state API because there is no
-         * project-scoped equivalent of Settings.fileSystem. This snippet still works during
-         * the deprecation cycle for the few tests that need to exercise this build-script path.
+         * Snippet for a build.gradle(.kts) file that adds a default exclude to Ant's DirectoryScanner.
+         * Gradle ignores it.
          */
-        static String addDefaultExcludeForBuildScript(String excludedFileName) {
+        static String addDirectoryScannerDefaultExclude(String excludedFileName) {
             """
             ${DirectoryScanner.name}.addDefaultExclude("**/${excludedFileName}")
             """

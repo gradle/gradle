@@ -30,13 +30,13 @@ dependencies {
     implementation(projects.baseServicesGroovy)
     implementation(projects.logging)
 
-    implementation(libs.ant)
     implementation(libs.commonsLang)
     implementation(libs.jsr305)
     implementation(libs.slf4jApi)
 
     runtimeOnly(libs.kotlinReflect)
 
+    testImplementation(libs.ant)
     testImplementation(libs.asm)
     testImplementation(libs.asmCommons)
     testImplementation(testFixtures(projects.core))

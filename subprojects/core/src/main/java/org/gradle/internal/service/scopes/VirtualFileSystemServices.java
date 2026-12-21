@@ -59,6 +59,7 @@ import org.gradle.internal.execution.impl.DefaultOutputSnapshotter;
 import org.gradle.internal.file.DefaultFileSystemDefaultExcludesProvider;
 import org.gradle.internal.file.FileMetadataAccessor;
 import org.gradle.internal.file.FileSystemDefaultExcludesProvider;
+import org.gradle.internal.file.FileSystemDefaultExcludesState;
 import org.gradle.internal.file.Stat;
 import org.gradle.internal.file.excludes.GradleDefaultExcludes;
 import org.gradle.internal.fingerprint.LineEndingSensitivity;
@@ -134,6 +135,11 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
     @Override
     public void registerGradleUserHomeServices(ServiceRegistration registration) {
         registration.addProvider(new GradleUserHomeServices());
+    }
+
+    @Override
+    public void registerCrossBuildSessionServices(ServiceRegistration registration) {
+        registration.add(FileSystemDefaultExcludesState.class);
     }
 
     @Override
@@ -317,8 +323,8 @@ public class VirtualFileSystemServices extends AbstractGradleModuleServices {
     static class BuildSessionServices implements ServiceRegistrationProvider {
 
         @Provides
-        FileSystemDefaultExcludesProvider createFileSystemDefaultExcludesProvider(ListenerManager listenerManager) {
-            return new DefaultFileSystemDefaultExcludesProvider(listenerManager);
+        FileSystemDefaultExcludesProvider createFileSystemDefaultExcludesProvider(ListenerManager listenerManager, FileSystemDefaultExcludesState state) {
+            return new DefaultFileSystemDefaultExcludesProvider(listenerManager, state);
         }
 
         @Provides
