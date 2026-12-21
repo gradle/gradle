@@ -43,7 +43,7 @@ import static org.gradle.internal.component.external.model.DefaultModuleComponen
 import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
 
 class IvyXmlModuleDescriptorParserTest extends Specification {
-    @org.junit.Rule
+    @Rule
     public final Resources resources = new Resources(null)
     @Rule TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 

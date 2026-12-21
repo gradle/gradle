@@ -25,12 +25,12 @@ import org.gradle.test.fixtures.archive.ArchiveTestFixture
 import org.gradle.test.fixtures.archive.TarTestFixture
 import org.gradle.test.fixtures.archive.ZipTestFixture
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import org.gradle.util.internal.Resources
 import org.hamcrest.CoreMatchers
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.hamcrest.CoreMatchers.equalTo

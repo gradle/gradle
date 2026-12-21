@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ProjectBuilderTest extends Specification {
     @Rule
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
-    @org.junit.Rule
+    @Rule
     public final Resources resources = new Resources(null)
 
     def "can create a root project"() {
