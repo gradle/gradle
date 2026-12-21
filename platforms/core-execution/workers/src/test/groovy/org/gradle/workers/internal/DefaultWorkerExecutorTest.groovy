@@ -41,7 +41,7 @@ import spock.lang.Specification
 
 @UsesNativeServices
 class DefaultWorkerExecutorTest extends Specification {
-    @org.junit.Rule
+    @Rule
     RedirectStdOutAndErr output = new RedirectStdOutAndErr()
     @Rule
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())

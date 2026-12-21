@@ -74,7 +74,7 @@ abstract class AbstractWorkerProcessIntegrationSpec extends Specification {
     final MessagingServer server = services.get(MessagingServer.class)
     @Rule
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
-    @org.junit.Rule
+    @Rule
     final RedirectStdOutAndErr stdout = new RedirectStdOutAndErr()
     final CacheFactory factory = services.get(CacheFactory.class)
     final GlobalCacheDir globalCacheDir = new GlobalCacheDir({ tmpDir.testDirectory })

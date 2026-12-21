@@ -36,7 +36,7 @@ class LoggingServiceRegistryTest extends Specification {
     final TestOutputEventListener outputEventListener = new TestOutputEventListener()
     @Rule
     ConfigureLogging logging = new ConfigureLogging(outputEventListener)
-    @org.junit.Rule
+    @Rule
     RedirectStdOutAndErr outputs = new RedirectStdOutAndErr()
 
     def providesALoggingManagerFactory() {

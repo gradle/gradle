@@ -26,7 +26,7 @@ import spock.lang.Specification
 
 @Requires(TestExecutionPreconditions.IsEmbeddedExecutor)
 class InProcessGradleExecuterIntegrationTest extends Specification {
-    @org.junit.Rule
+    @Rule
     RedirectStdOutAndErr outputs = new RedirectStdOutAndErr()
     @Rule
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
