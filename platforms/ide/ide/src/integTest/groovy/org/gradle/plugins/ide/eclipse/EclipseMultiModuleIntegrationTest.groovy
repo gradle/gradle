@@ -57,26 +57,26 @@ class EclipseMultiModuleIntegrationTest extends AbstractIdeIntegrationTest {
             }
         """
 
-        buildFile("api/build.gradle", """
+        buildFile "api/build.gradle", """
             dependencies {
                 implementation project(':shared:api'), project(':shared:model')
             }
-        """)
+        """
 
-        buildFile("shared/model/build.gradle", """
+        buildFile "shared/model/build.gradle", """
             eclipse {
                 project.name = 'very-cool-model'
             }
-        """)
+        """
 
-        buildFile("services/utilities/build.gradle", """
+        buildFile "services/utilities/build.gradle", """
             dependencies {
                 implementation project(':util'), project(':contrib:services:util'), project(':shared:api'), project(':shared:model')
             }
             eclipse {
                 project.name = 'util'
             }
-        """)
+        """
 
         //when
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
@@ -127,14 +127,14 @@ class EclipseMultiModuleIntegrationTest extends AbstractIdeIntegrationTest {
                 }
             }
         """
-        buildFile("shared/build.gradle", eclipseProjectName)
-        buildFile("shared/model/build.gradle", eclipseProjectName)
-        buildFile("api/build.gradle", eclipseProjectName + """
+        buildFile "shared/build.gradle", eclipseProjectName
+        buildFile "shared/model/build.gradle", eclipseProjectName
+        buildFile "api/build.gradle", eclipseProjectName + """
             dependencies {
                 //let's add a nonEclipse project to stress the test
                 implementation project(':shared:model'), project(':nonEclipse')
             }
-        """)
+        """
 
         //when
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
@@ -164,13 +164,13 @@ class EclipseMultiModuleIntegrationTest extends AbstractIdeIntegrationTest {
                 }
             }
         """
-        buildFile("shared/build.gradle", javaEclipseProject)
-        buildFile("shared/model/build.gradle", javaEclipseProject)
-        buildFile("api/build.gradle", javaEclipseProject + """
+        buildFile "shared/build.gradle", javaEclipseProject
+        buildFile "shared/model/build.gradle", javaEclipseProject
+        buildFile "api/build.gradle", javaEclipseProject + """
             dependencies {
                 implementation project(':shared:model')
             }
-        """)
+        """
 
         //when
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")

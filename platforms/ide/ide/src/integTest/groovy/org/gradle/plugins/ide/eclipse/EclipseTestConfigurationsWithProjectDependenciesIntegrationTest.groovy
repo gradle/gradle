@@ -21,27 +21,27 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
 
     def setup() {
         settingsFile "include 'a', 'b'"
-        buildFile("a/build.gradle", """
+        buildFile "a/build.gradle", """
             plugins {
                 id 'eclipse'
                 id 'java-library'
             }
-        """)
-        buildFile("b/build.gradle", """
+        """
+        buildFile "b/build.gradle", """
             plugins {
                 id 'eclipse'
                 id 'java-library'
             }
-        """)
+        """
     }
 
     def "dependencies in main source set dependency configurations are not marked with test classpath attribute"() {
         given:
-        buildFile("a/build.gradle", """
+        buildFile "a/build.gradle", """
             dependencies {
                 implementation project(':b')
             }
-        """)
+        """
 
         when:
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
@@ -53,11 +53,11 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
 
     def "dependencies in test source set dependency configurations are marked with test classpath attribute"() {
         given:
-        buildFile("a/build.gradle", """
+        buildFile "a/build.gradle", """
             dependencies {
                 testImplementation project(':b')
             }
-        """)
+        """
 
         when:
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
@@ -68,7 +68,7 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
     }
 
     def "dependencies in jvm test suites are marked with test classpath attribute"() {
-        buildFile("a/build.gradle", """
+        buildFile "a/build.gradle", """
             plugins {
                 id 'jvm-test-suite'
             }
@@ -82,7 +82,7 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
                     }
                 }
             }
-        """)
+        """
 
         when:
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
@@ -94,7 +94,7 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
 
     def "dependencies in custom source set dependency configurations are marked with test classpath attribute if the source set name contains the 'test' substring"() {
         given:
-        buildFile("a/build.gradle", """
+        buildFile "a/build.gradle", """
             sourceSets {
                 functionalTest
             }
@@ -102,7 +102,7 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
             dependencies {
                 functionalTestImplementation project(':b')
             }
-        """)
+        """
 
         when:
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
@@ -114,7 +114,7 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
 
     def "dependencies in custom source set dependency configurations are not marked with test classpath attribute if the source set name does not contain the 'test' substring"() {
         given:
-        buildFile("a/build.gradle", """
+        buildFile "a/build.gradle", """
             sourceSets {
                 integration
             }
@@ -122,7 +122,7 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
             dependencies {
                 integrationImplementation project(':b')
             }
-        """)
+        """
 
         when:
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
@@ -135,13 +135,13 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
     def "can configure which source set dependency configurations contribute test dependencies to the classpath"() {
         given:
         settingsFile "\ninclude 'c'"
-        buildFile("c/build.gradle", """
+        buildFile "c/build.gradle", """
             plugins {
                 id 'eclipse'
                 id 'java-library'
             }
-        """)
-        buildFile("a/build.gradle", """
+        """
+        buildFile "a/build.gradle", """
             configurations {
                 integration
             }
@@ -157,7 +157,7 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
                     testConfigurations = [configurations.integration]
                 }
             }
-        """)
+        """
 
         when:
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
@@ -170,12 +170,12 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
 
     def "dependencies present in test and non-test configurations are not marked with test classpath attribute"() {
         given:
-        buildFile("a/build.gradle", """
+        buildFile "a/build.gradle", """
             dependencies {
                 implementation project(':b')
                 testImplementation project(':b')
             }
-        """)
+        """
 
         when:
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
@@ -192,7 +192,7 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
             rootProject.name='test'
         """
 
-        buildFile("a/build.gradle", """
+        buildFile "a/build.gradle", """
             // introduce "atestImplementation" because configurations are visited in alphabetically order and "testImplementation" would be skipped without special handling
             sourceSets {
                 atest
@@ -206,9 +206,9 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
                     }
                 }
             }
-        """)
+        """
 
-        buildFile("b/build.gradle", """
+        buildFile "b/build.gradle", """
             sourceSets {
                 functionalTest
             }
@@ -218,7 +218,7 @@ class EclipseTestConfigurationsWithProjectDependenciesIntegrationTest extends Ab
                     usingSourceSet(sourceSets.functionalTest)
                 }
             }
-        """)
+        """
 
         when:
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")

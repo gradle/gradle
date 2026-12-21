@@ -72,9 +72,9 @@ class EclipseWtpIntegrationTest extends AbstractEclipseIntegrationTest {
         mavenRepo.module("gradle", "baz").publish()
 
         // when:
-        buildFile("sub/build.gradle", """
+        buildFile "sub/build.gradle", """
             apply plugin : 'java'
-        """)
+        """
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject", "eclipseWtp", "eclipseWtpComponent", "eclipseWtpFacet")
         runEclipseTask "include 'sub'",
         """apply plugin: 'java'

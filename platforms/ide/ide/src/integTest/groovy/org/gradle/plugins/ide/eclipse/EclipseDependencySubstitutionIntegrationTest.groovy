@@ -26,7 +26,7 @@ class EclipseDependencySubstitutionIntegrationTest extends AbstractEclipseIntegr
     @Test
     void "external dependency substituted with project dependency"() {
         createDirs("project1")
-        buildFile("project2/build.gradle", """
+        buildFile "project2/build.gradle", """
             dependencies {
                 implementation("junit:junit:4.7")
             }
@@ -36,7 +36,7 @@ class EclipseDependencySubstitutionIntegrationTest extends AbstractEclipseIntegr
                     substitute module("junit:junit:4.7") using project(":project1")
                 }
             }
-        """)
+        """
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask("""
             include 'project1', 'project2'
@@ -57,7 +57,7 @@ class EclipseDependencySubstitutionIntegrationTest extends AbstractEclipseIntegr
         mavenRepo.module("org.gradle", "module2").publish()
 
         createDirs("project1")
-        buildFile("project2/build.gradle", """
+        buildFile "project2/build.gradle", """
             repositories {
                 maven { url = "${mavenRepo.uri}" }
             }
@@ -71,7 +71,7 @@ class EclipseDependencySubstitutionIntegrationTest extends AbstractEclipseIntegr
                     substitute module("org.gradle:module2:1.0") using project(":project1")
                 }
             }
-        """)
+        """
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask("""
             include 'project1', 'project2'
@@ -90,7 +90,7 @@ class EclipseDependencySubstitutionIntegrationTest extends AbstractEclipseIntegr
     @Test
     void "project dependency substituted with external dependency"() {
         createDirs("project1")
-        buildFile("project2/build.gradle", """
+        buildFile "project2/build.gradle", """
             ${mavenCentralRepository()}
 
             dependencies {
@@ -102,7 +102,7 @@ class EclipseDependencySubstitutionIntegrationTest extends AbstractEclipseIntegr
                     substitute project(":project1") using module("junit:junit:4.7")
                 }
             }
-        """)
+        """
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject")
         runEclipseTask("""
             include 'project1', 'project2'
