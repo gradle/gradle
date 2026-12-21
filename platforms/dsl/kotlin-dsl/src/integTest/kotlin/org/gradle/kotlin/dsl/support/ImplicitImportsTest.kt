@@ -3,7 +3,7 @@ package org.gradle.kotlin.dsl.support
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class ImplicitImportsTest : AbstractKotlinIntegrationTest() {
