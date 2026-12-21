@@ -19,10 +19,8 @@ package org.gradle.integtests.fixtures;
 import org.gradle.test.fixtures.file.TestDirectoryProvider;
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
 import org.gradle.util.internal.Resources;
-import org.junit.rules.MethodRule;
-import org.junit.runners.model.FrameworkMethod;
-import org.junit.runners.model.Statement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,7 +33,7 @@ import java.util.Collection;
  *
  * Copies the contents of each such directory into a temporary directory for the test to use.
  */
-public class TestResources implements MethodRule {
+public class TestResources implements JUnit4CompatibleFixture {
     private final Logger logger = LoggerFactory.getLogger(TestResources.class);
     private final TestDirectoryProvider testWorkDirProvider;
     private final Collection<String> extraResources;
@@ -58,20 +56,14 @@ public class TestResources implements MethodRule {
     }
 
     @Override
-    public Statement apply(Statement base, final FrameworkMethod method, Object target) {
-        return new Statement() {
-            @Override
-            public void evaluate() throws Throwable {
-                resources.before(FixtureContext.forTest(target.getClass(), method.getName(), method.getMethod()));
-                String className = method.getMethod().getDeclaringClass().getSimpleName();
-                maybeCopy(String.format("%s/shared", className));
-                maybeCopy(String.format("%s/%s", className, method.getName()));
-                for (String extraResource : extraResources) {
-                    maybeCopy(extraResource);
-                }
-                base.evaluate();
-            }
-        };
+    public void before(FixtureContext context) {
+        resources.before(context);
+        String className = context.getDeclaringClass().getSimpleName();
+        maybeCopy(String.format("%s/shared", className));
+        maybeCopy(String.format("%s/%s", className, context.getMethodName()));
+        for (String extraResource : extraResources) {
+            maybeCopy(extraResource);
+        }
     }
 
     /**

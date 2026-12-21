@@ -25,11 +25,12 @@ import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.integtests.fixtures.modes.ToBeFixedForConfigurationCache
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.junit.Rule
 
 class LoggingIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule public final TestResources resources = new TestResources(testDirectoryProvider)
+    @Fixture public final TestResources resources = new TestResources(testDirectoryProvider)
     @Rule public final Sample sampleResources = new Sample(testDirectoryProvider)
 
     final LogOutput logOutput = createLogOutput()

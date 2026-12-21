@@ -27,7 +27,7 @@ import org.hamcrest.CoreMatchers
 
 class HttpProxyScriptPluginIntegrationSpec extends AbstractIntegrationSpec {
     @Fixture SetSystemProperties systemProperties = new SetSystemProperties()
-    @org.junit.Rule TestResources resources = new TestResources(temporaryFolder)
+    @Fixture TestResources resources = new TestResources(temporaryFolder)
     @org.junit.Rule TestProxyServer testProxyServer = new TestProxyServer()
     @org.junit.Rule HttpServer server = new HttpServer()
 

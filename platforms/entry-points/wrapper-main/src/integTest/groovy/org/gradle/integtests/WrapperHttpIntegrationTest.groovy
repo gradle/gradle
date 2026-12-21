@@ -18,6 +18,7 @@ package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.executer.GradleExecuter
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.fixtures.server.http.TestProxyServer
 import org.gradle.test.precondition.Requires
@@ -32,7 +33,7 @@ import static org.hamcrest.MatcherAssert.assertThat
 class WrapperHttpIntegrationTest extends AbstractWrapperIntegrationSpec {
     @Rule BlockingHttpServer server = new BlockingHttpServer()
     @Rule TestProxyServer proxyServer = new TestProxyServer()
-    @Rule TestResources resources = new TestResources(temporaryFolder)
+    @Fixture TestResources resources = new TestResources(temporaryFolder)
 
     public static final String TEST_DISTRIBUTION_URL = "gradlew/dist"
 

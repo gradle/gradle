@@ -36,7 +36,7 @@ import spock.lang.Issue
 
 abstract class MavenConversionIntegrationTest extends AbstractInitIntegrationSpec {
 
-    @Rule
+    @Fixture
     public final TestResources resources = new TestResources(temporaryFolder)
 
     @Fixture

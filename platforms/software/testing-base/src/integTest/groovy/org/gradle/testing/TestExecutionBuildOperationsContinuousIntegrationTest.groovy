@@ -22,8 +22,8 @@ import org.gradle.integtests.fixtures.AbstractContinuousIntegrationTest
 import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.executer.GradleExecuter
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.ClosureBackedAction
-import org.junit.Rule
 
 import static org.gradle.testing.TestExecutionBuildOperationTestUtils.assertJunit
 
@@ -40,7 +40,7 @@ class TestExecutionBuildOperationsContinuousIntegrationTest extends AbstractCont
         }
     }
 
-    @Rule
+    @Fixture
     final TestResources resources = new TestResources(testDirectoryProvider)
 
     def operations = new BuildOperationsFixture(delegatingExecuter, temporaryFolder)

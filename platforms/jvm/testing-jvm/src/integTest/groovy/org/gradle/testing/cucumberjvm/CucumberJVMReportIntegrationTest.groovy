@@ -20,15 +20,15 @@ import org.gradle.api.internal.tasks.testing.report.VerifiesGenericTestReportRes
 import org.gradle.api.tasks.testing.TestResult
 import org.gradle.integtests.fixtures.AbstractSampleIntegrationTest
 import org.gradle.integtests.fixtures.TestResources
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.hamcrest.Matchers
-import org.junit.Rule
 import spock.lang.Issue
 
 class CucumberJVMReportIntegrationTest extends AbstractSampleIntegrationTest implements VerifiesGenericTestReportResults {
-    @Rule
+    @Fixture
     public final TestResources resources = new TestResources(temporaryFolder)
 
     @Issue("https://github.com/gradle/gradle/issues/35570")
