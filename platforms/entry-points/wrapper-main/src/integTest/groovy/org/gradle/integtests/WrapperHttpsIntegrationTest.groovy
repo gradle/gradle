@@ -28,7 +28,6 @@ import org.gradle.test.fixtures.server.http.TestProxyServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.wrapper.Download
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.gradle.integtests.WrapperHttpIntegrationTest.TEST_DISTRIBUTION_URL
@@ -45,7 +44,7 @@ class WrapperHttpsIntegrationTest extends AbstractWrapperIntegrationSpec {
     private static final String DEFAULT_TOKEN = "token"
     @Fixture
     BlockingHttpsServer server = new BlockingHttpsServer()
-    @Rule
+    @Fixture
     TestProxyServer proxyServer = new TestProxyServer()
     @Fixture
     TestResources resources = new TestResources(temporaryFolder)
