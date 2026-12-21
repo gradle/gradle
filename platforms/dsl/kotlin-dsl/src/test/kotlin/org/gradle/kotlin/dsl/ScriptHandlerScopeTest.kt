@@ -24,7 +24,7 @@ import org.gradle.api.artifacts.dsl.DependencyConstraintHandler
 import org.gradle.api.initialization.dsl.ScriptHandler
 import org.gradle.api.provider.Provider
 import org.gradle.api.provider.ProviderConvertible
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
