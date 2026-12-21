@@ -49,10 +49,10 @@ import org.gradle.kotlin.dsl.fixtures.eval
 import org.gradle.kotlin.dsl.fixtures.testRuntimeClassPath
 import org.gradle.kotlin.dsl.fixtures.withClassLoaderFor
 import org.gradle.kotlin.dsl.support.uppercaseFirstChar
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.anyMap
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
@@ -68,7 +68,7 @@ import java.lang.reflect.Modifier.STATIC
 
 class ProjectAccessorsClassPathTest : AbstractDslTest() {
 
-    @After
+    @AfterEach
     fun releaseCompilerJarHandles() {
         // The compiled accessor jars end up on compile classpaths; release the compiler's
         // cached jar handles so the test dir can be deleted on Windows.
@@ -273,9 +273,9 @@ class ProjectAccessorsClassPathTest : AbstractDslTest() {
                                 else -> null
                             }
                             assertEquals(
-                                "The accessor ${it.name}(${it.parameterTypes.joinToString { type -> type.simpleName }}) for '${config.target}' has the wrong deprecation message in $classesDir",
                                 expectedMessage,
-                                deprecationMessageOf(it)
+                                deprecationMessageOf(it),
+                                "The accessor ${it.name}(${it.parameterTypes.joinToString { type -> type.simpleName }}) for '${config.target}' has the wrong deprecation message in $classesDir"
                             )
                         }
                     }

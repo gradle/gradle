@@ -35,8 +35,8 @@ import org.gradle.test.fixtures.file.LeaksFileHandles
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.After
-import org.junit.Test
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
 import org.mockito.kotlin.atMost
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -57,7 +57,7 @@ import kotlin.reflect.KClass
 @LeaksFileHandles("embedded Kotlin compiler environment keepalive")
 class GradleApiExtensionsTest : TestWithClassPath() {
 
-    @After
+    @AfterEach
     fun releaseCompilerJarHandles() {
         // Generated extensions are compiled against jars inside the test dir; release the
         // compiler's cached jar handles so the dir can be deleted on Windows.

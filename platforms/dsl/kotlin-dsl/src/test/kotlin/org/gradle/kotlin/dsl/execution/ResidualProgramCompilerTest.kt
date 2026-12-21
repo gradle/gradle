@@ -37,7 +37,7 @@ import org.gradle.kotlin.dsl.support.KOTLIN_DSL_PLUGINS_VERSION_OVERRIDE_PROPERT
 import org.gradle.plugin.management.internal.PluginRequests
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.mockito.InOrder
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
