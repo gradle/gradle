@@ -18,7 +18,7 @@ package org.gradle.kotlin.dsl.compile
 
 import org.hamcrest.CoreMatchers.hasItems
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import java.util.jar.JarEntry
 import java.util.jar.JarFile
 
