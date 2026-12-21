@@ -22,7 +22,7 @@ import org.gradle.api.internal.DynamicObjectAware
 import org.gradle.test.fixtures.file.TestFile
 import spock.lang.Issue
 
-import static junit.framework.TestCase.fail
+import static org.junit.jupiter.api.Assertions.fail
 
 /**
  * Tests that different types of copy tasks correctly expose DSL enhanced objects.

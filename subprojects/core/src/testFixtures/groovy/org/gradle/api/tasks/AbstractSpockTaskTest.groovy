@@ -49,7 +49,7 @@ import org.gradle.util.TestUtil
 import javax.annotation.Nullable
 import java.lang.annotation.Annotation
 
-import static org.junit.Assert.assertFalse
+import static org.junit.jupiter.api.Assertions.assertFalse
 
 abstract class AbstractSpockTaskTest extends AbstractProjectBuilderSpec {
     public static final String TEST_TASK_NAME = "taskname"
