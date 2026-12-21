@@ -20,7 +20,7 @@ import org.gradle.api.Action
 import org.gradle.vcs.VcsMapping
 import org.gradle.vcs.git.GitVersionControlSpec
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.inOrder

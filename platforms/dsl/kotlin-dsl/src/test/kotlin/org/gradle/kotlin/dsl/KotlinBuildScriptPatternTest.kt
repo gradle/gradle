@@ -17,10 +17,9 @@
 package org.gradle.kotlin.dsl
 
 import org.gradle.util.internal.TextUtil
-import org.junit.Assert.assertEquals
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 import kotlin.io.path.Path
 import kotlin.io.path.pathString
 import kotlin.reflect.KClass
@@ -30,8 +29,7 @@ import kotlin.script.experimental.api.ScriptCompilationConfiguration
 import kotlin.script.experimental.util.PropertiesCollection
 
 
-@RunWith(Parameterized::class)
-class KotlinBuildScriptPatternTest(val script: Script) {
+class KotlinBuildScriptPatternTest {
     enum class ScriptType {
         BUILD,
         INIT,
@@ -41,7 +39,6 @@ class KotlinBuildScriptPatternTest(val script: Script) {
     data class Script(val name: String, val type: ScriptType)
 
     companion object {
-        @Parameterized.Parameters(name = "{0}")
         @JvmStatic
         fun scripts(): Iterable<Script> = listOf(
             Script("settings.gradle.kts", ScriptType.SETTINGS),
@@ -55,26 +52,29 @@ class KotlinBuildScriptPatternTest(val script: Script) {
         )
     }
 
-    @Test
-    fun `recognizes build scripts from script templates`() {
-        checkScriptRecognizedBy(KotlinProjectScriptTemplate::class, ScriptType.BUILD)
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scripts")
+    fun `recognizes build scripts from script templates`(script: Script) {
+        checkScriptRecognizedBy(script, KotlinProjectScriptTemplate::class, ScriptType.BUILD)
     }
 
-    @Test
-    fun `recognizes settings scripts from script templates`() {
-        checkScriptRecognizedBy(KotlinSettingsScriptTemplate::class, ScriptType.SETTINGS)
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scripts")
+    fun `recognizes settings scripts from script templates`(script: Script) {
+        checkScriptRecognizedBy(script, KotlinSettingsScriptTemplate::class, ScriptType.SETTINGS)
     }
 
-    @Test
-    fun `recognizes init scripts from script templates`() {
-        checkScriptRecognizedBy(KotlinGradleScriptTemplate::class, ScriptType.INIT)
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("scripts")
+    fun `recognizes init scripts from script templates`(script: Script) {
+        checkScriptRecognizedBy(script, KotlinGradleScriptTemplate::class, ScriptType.INIT)
     }
 
     private
-    fun checkScriptRecognizedBy(scriptParserClass: KClass<*>, supportedScriptType: ScriptType) {
+    fun checkScriptRecognizedBy(script: Script, scriptParserClass: KClass<*>, supportedScriptType: ScriptType) {
         // Matching happens against a full path in IntelliJ
         val filePath = TextUtil.normaliseFileSeparators(Path("/some/path/to", script.name).pathString)
-        assertScriptFilePatternMatches(filePathPatternFrom(scriptParserClass), supportedScriptType, filePath)
+        assertScriptFilePatternMatches(script, filePathPatternFrom(scriptParserClass), supportedScriptType, filePath)
     }
 
     private
@@ -89,12 +89,12 @@ class KotlinBuildScriptPatternTest(val script: Script) {
     }
 
     private
-    fun assertScriptFilePatternMatches(scriptFilePattern: String, supportedScriptType: ScriptType, filePathOrName: String) {
+    fun assertScriptFilePatternMatches(script: Script, scriptFilePattern: String, supportedScriptType: ScriptType, filePathOrName: String) {
         val shouldMatch = script.type == supportedScriptType
         assertEquals(
-            "$filePathOrName should${if (shouldMatch) "" else " not"} match $scriptFilePattern",
             shouldMatch,
-            filePathOrName.matches(scriptFilePattern.toRegex())
+            filePathOrName.matches(scriptFilePattern.toRegex()),
+            "$filePathOrName should${if (shouldMatch) "" else " not"} match $scriptFilePattern"
         )
     }
 }
