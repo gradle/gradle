@@ -16,9 +16,12 @@
 
 package org.gradle.language.swift;
 
+import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.RegularFile;
 import org.gradle.api.provider.Provider;
+import org.gradle.language.ComponentDependencies;
 import org.gradle.language.ComponentWithDependencies;
 import org.gradle.language.nativeplatform.ComponentWithObjectFiles;
 import org.gradle.language.swift.tasks.SwiftCompile;
@@ -87,4 +90,12 @@ public interface SwiftBinary extends ComponentWithObjectFiles, ComponentWithDepe
      * @since 4.5
      */
     SwiftPlatform getTargetPlatform();
+
+    /**
+     * Configures the dependencies of this binary.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    void dependencies(Action<? super ComponentDependencies> action);
 }

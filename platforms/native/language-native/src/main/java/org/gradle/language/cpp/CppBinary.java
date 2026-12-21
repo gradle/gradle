@@ -16,10 +16,13 @@
 
 package org.gradle.language.cpp;
 
+import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.attributes.Attribute;
 import org.gradle.api.component.BuildableComponent;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.provider.Provider;
+import org.gradle.language.ComponentDependencies;
 import org.gradle.language.ComponentWithDependencies;
 import org.gradle.language.cpp.tasks.CppCompile;
 import org.gradle.language.nativeplatform.ComponentWithObjectFiles;
@@ -88,4 +91,12 @@ public interface CppBinary extends ComponentWithObjectFiles, ComponentWithDepend
      * @since 4.5
      */
     Provider<CppCompile> getCompileTask();
+
+    /**
+     * Configures the dependencies of this binary.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    void dependencies(Action<? super ComponentDependencies> action);
 }
