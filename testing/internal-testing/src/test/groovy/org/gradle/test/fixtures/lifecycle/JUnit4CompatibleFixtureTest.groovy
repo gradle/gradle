@@ -88,6 +88,22 @@ class JUnit4CompatibleFixtureTest extends Specification {
         EVENTS == ["before f test(Sample)"]
     }
 
+    def "knows the class that declares an inherited JUnit 4 test"() {
+        when:
+        def result = run('''
+            class Base {
+                @Test void test() {}
+            }
+            class Sample extends Base {
+                @Rule public DeclaringClassFixture fixture = new DeclaringClassFixture()
+            }
+        ''')
+
+        then:
+        result.testsSucceededCount == 1
+        EVENTS == ["Sample declared in Base"]
+    }
+
     def "runs as a JUnit 4 rule in a Spock specification"() {
         when:
         def result = run('''

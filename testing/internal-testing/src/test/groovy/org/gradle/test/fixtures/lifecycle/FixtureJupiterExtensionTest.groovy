@@ -70,6 +70,22 @@ class FixtureJupiterExtensionTest extends Specification {
         ]
     }
 
+    def "knows the class that declares an inherited test"() {
+        when:
+        def result = run('''
+            abstract class Base {
+                @Test void test() {}
+            }
+            class Sample extends Base {
+                @Fixture DeclaringClassFixture fixture = new DeclaringClassFixture()
+            }
+        ''')
+
+        then:
+        result.testsSucceededCount == 1
+        EVENTS == ["Sample declared in Base"]
+    }
+
     def "passes the test failure to after"() {
         when:
         def result = run('''

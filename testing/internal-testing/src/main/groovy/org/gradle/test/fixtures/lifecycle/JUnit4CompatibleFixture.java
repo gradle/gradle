@@ -36,7 +36,7 @@ public interface JUnit4CompatibleFixture extends LifecycleFixture, TestRule {
     default Statement apply(Statement base, Description description) {
         FixtureContext context = description.getMethodName() == null
             ? FixtureContext.forClass(description.getTestClass())
-            : FixtureContext.forTest(description.getTestClass(), description.getMethodName(), new DescriptionAnnotations(description));
+            : FixtureContext.forTest(description.getTestClass(), description.getMethodName(), testMethod(description));
         return new Statement() {
             @Override
             public void evaluate() throws Throwable {
@@ -48,6 +48,17 @@ public interface JUnit4CompatibleFixture extends LifecycleFixture, TestRule {
                 }
             }
         };
+    }
+
+    static AnnotatedElement testMethod(Description description) {
+        for (Class<?> type = description.getTestClass(); type != null; type = type.getSuperclass()) {
+            try {
+                return type.getDeclaredMethod(description.getMethodName());
+            } catch (NoSuchMethodException e) {
+                // look in the superclass
+            }
+        }
+        return new DescriptionAnnotations(description);
     }
 
     final class DescriptionAnnotations implements AnnotatedElement {
