@@ -21,10 +21,10 @@ import org.jspecify.annotations.NullMarked;
 /**
  * Reads the flag straight off the given project.
  *
- * <p>This is the behaviour the {@code eclipse} tasks have always had. It reads the task container of
- * the project it is given, so it reports a cross-project access when that is a project other than
- * the one being configured and Isolated Projects is enabled. Model builders that have to be
- * Isolated Projects safe use {@link PrecomputedProjectModulePathResolver} instead.
+ * <p>It reads the task container of the project it is given, so it reports a cross-project access
+ * when that is a project other than the one being configured and Isolated Projects is enabled.
+ * Model builders that have to be Isolated Projects safe use {@link PrecomputedProjectModulePathResolver}
+ * instead, and the {@code eclipse} tasks use {@link ProjectStateModulePathResolver}.
  */
 @NullMarked
 public class DefaultProjectModulePathResolver implements ProjectModulePathResolver {

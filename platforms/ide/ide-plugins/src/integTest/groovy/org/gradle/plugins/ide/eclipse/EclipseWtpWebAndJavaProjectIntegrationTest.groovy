@@ -16,48 +16,44 @@
 
 package org.gradle.plugins.ide.eclipse
 
-import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 
 class EclipseWtpWebAndJavaProjectIntegrationTest extends AbstractEclipseIntegrationSpec {
-    @ToBeFixedForIsolatedProjects(because = "Eclipse plugin uses allprojects/subprojects")
     def "generates configuration files for web project and java project it depends on"() {
-        settingsFile << "include 'web', 'java'"
+        settingsFile "include 'web', 'java'"
 
         file('java/src/main/java').mkdirs()
         file('web/src/main/java').mkdirs()
         file('web/src/main/webapp').mkdirs()
 
-        buildFile <<
-        """subprojects {
-               apply plugin: 'eclipse-wtp'
+        def wtpProject = """
+            apply plugin: 'eclipse-wtp'
 
-               ${mavenCentralRepository()}
-           }
-           project(':web') {
-               apply plugin: 'war'
+            ${mavenCentralRepository()}
+        """
+        buildFile "web/build.gradle", wtpProject + """
+            apply plugin: 'war'
 
-               java.sourceCompatibility = 1.6
+            java.sourceCompatibility = 1.6
 
-               dependencies {
-                   providedCompile 'javax.servlet:javax.servlet-api:3.1.0'
-                   implementation 'org.apache.commons:commons-lang3:3.0'
-                   implementation project(':java')
-                   testImplementation "junit:junit:4.13"
-               }
-           }
-            project(':java') {
-                apply plugin: 'java'
-
-                java.sourceCompatibility = 1.6
-
-                dependencies {
-                    implementation 'com.google.guava:guava:18.0'
-                    implementation 'javax.servlet:javax.servlet-api:3.1.0'
-                    testImplementation "junit:junit:4.13"
-                }
+            dependencies {
+                providedCompile 'javax.servlet:javax.servlet-api:3.1.0'
+                implementation 'org.apache.commons:commons-lang3:3.0'
+                implementation project(':java')
+                testImplementation "junit:junit:4.13"
             }
-            """
+        """
+        buildFile "java/build.gradle", wtpProject + """
+            apply plugin: 'java'
+
+            java.sourceCompatibility = 1.6
+
+            dependencies {
+                implementation 'com.google.guava:guava:18.0'
+                implementation 'javax.servlet:javax.servlet-api:3.1.0'
+                testImplementation "junit:junit:4.13"
+            }
+        """
 
         when:
         expectTaskDeprecations("eclipse", "eclipseClasspath", "eclipseJdt", "eclipseProject", "eclipseWtp", "eclipseWtpComponent", "eclipseWtpFacet")
