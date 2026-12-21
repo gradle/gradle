@@ -23,6 +23,7 @@ val reportWebJarsPath = configurations.resolvable("reportWebJarsPath") {
 dependencies {
     reportWebJars(libs.jquery) { isTransitive = false }
     reportWebJars(testLibs.flot) { isTransitive = false }
+    reportWebJars(testLibs.bootstrap) { isTransitive = false }
 
     api(projects.baseServices)
     api(projects.internalDistributionTesting)
@@ -77,7 +78,7 @@ val reportResources = tasks.register<Copy>("reportResources") {
     into(layout.buildDirectory.file("generated-resources/report-resources/org/gradle/reporting"))
     val archiveOperations = project.serviceOf<ArchiveOperations>()
     from(reportWebJarsPath.flatMap { it.elements }.map { jars -> jars.map { archiveOperations.zipTree(it.asFile) } }) {
-        include("**/jquery.min.js", "**/jquery.flot.min.js", "**/jquery.flot.selection.min.js")
+        include("**/jquery.min.js", "**/jquery.flot.min.js", "**/jquery.flot.selection.min.js", "**/bootstrap.min.css", "**/bootstrap.bundle.min.js")
         eachFile { path = name }
         includeEmptyDirs = false
     }
