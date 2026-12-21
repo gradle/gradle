@@ -16,7 +16,7 @@
 
 package org.gradle.process.internal
 
-import junit.framework.AssertionFailedError
+import org.opentest4j.AssertionFailedError
 import org.gradle.api.reflect.ObjectInstantiationException
 import org.gradle.process.ProcessExecutionException
 import org.gradle.process.internal.worker.RequestHandler

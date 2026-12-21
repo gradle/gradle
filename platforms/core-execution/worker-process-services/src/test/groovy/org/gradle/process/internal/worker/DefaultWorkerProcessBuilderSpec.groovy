@@ -29,7 +29,7 @@ import org.gradle.process.internal.health.memory.MemoryManager
 import org.gradle.process.internal.worker.child.ApplicationClassesInSystemClassLoaderWorkerImplementationFactory
 import spock.lang.Specification
 
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class DefaultWorkerProcessBuilderSpec extends Specification {
     def execHandle = Mock(ExecHandle)

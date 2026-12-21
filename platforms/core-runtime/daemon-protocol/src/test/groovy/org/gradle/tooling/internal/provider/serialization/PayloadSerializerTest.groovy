@@ -22,7 +22,7 @@ import org.gradle.tooling.internal.provider.AbstractClassGraphSpec
 import org.gradle.tooling.internal.provider.CustomPayload
 import org.gradle.tooling.internal.provider.PayloadInterface
 import org.gradle.tooling.internal.provider.WrapperPayload
-import org.junit.Assert
+import org.junit.jupiter.api.Assertions
 import spock.lang.Ignore
 
 import java.lang.reflect.InvocationHandler
@@ -181,7 +181,7 @@ class PayloadSerializerTest extends AbstractClassGraphSpec {
     void assertNotVisible(Class<?> from, Class<?> to) {
         try {
             from.classLoader.loadClass(to.name)
-            Assert.fail()
+            Assertions.fail()
         } catch (ClassNotFoundException) {
             // expected
         }

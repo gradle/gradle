@@ -39,7 +39,7 @@ import org.gradle.tooling.internal.protocol.events.InternalSuccessResult
 
 import java.time.Duration
 
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class BuildProgressListenerAdapterForProjectConfigurationOperationsTest extends Specification {
 

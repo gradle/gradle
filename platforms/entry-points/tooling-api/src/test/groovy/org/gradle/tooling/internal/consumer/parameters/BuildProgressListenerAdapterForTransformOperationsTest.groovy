@@ -31,7 +31,7 @@ import org.gradle.tooling.internal.protocol.events.InternalSuccessResult
 import org.gradle.tooling.internal.protocol.events.InternalTransformDescriptor
 import spock.lang.Specification
 
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class BuildProgressListenerAdapterForTransformOperationsTest extends Specification {
 

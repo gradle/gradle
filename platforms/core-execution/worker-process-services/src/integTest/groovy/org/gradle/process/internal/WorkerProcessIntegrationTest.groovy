@@ -37,8 +37,8 @@ import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.util.internal.TextUtil
 import spock.lang.Timeout
 
-import static org.junit.Assert.assertFalse
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertFalse
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 @Timeout(120)
 class WorkerProcessIntegrationTest extends AbstractWorkerProcessIntegrationSpec {
@@ -325,9 +325,9 @@ class WorkerProcessIntegrationTest extends AbstractWorkerProcessIntegrationSpec 
             }
             try {
                 proc.waitForStop()
-                assertFalse("Expected process to fail", stopFails)
+                assertFalse(stopFails, "Expected process to fail")
             } catch (ProcessExecutionException e) {
-                assertTrue("Unexpected failure in worker process", stopFails)
+                assertTrue(stopFails, "Unexpected failure in worker process")
             }
         }
 

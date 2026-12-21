@@ -22,7 +22,7 @@ import org.gradle.integtests.fixtures.daemon.DaemonIntegrationSpec
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.internal.watch.registry.FileWatcherRegistry
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Assert
+import org.junit.jupiter.api.Assertions
 
 class FileSystemWatchingSoakTest extends DaemonIntegrationSpec implements FileSystemWatchingFixture {
 
@@ -183,7 +183,7 @@ class FileSystemWatchingSoakTest extends DaemonIntegrationSpec implements FileSy
         } else if (currentOs.windows) {
             return numberOfChangedFiles * numberOfChangesPerFile * LOST_EVENTS_RATIO_WINDOWS
         }
-        Assert.fail("Test not supported on OS ${currentOs}")
+        Assertions.fail("Test not supported on OS ${currentOs}")
     }
 
     private void changeSourceFiles(int iteration, int number) {

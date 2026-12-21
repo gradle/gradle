@@ -24,8 +24,8 @@ import spock.lang.Issue
 import java.nio.file.Files
 import java.nio.file.LinkOption
 
-import static org.junit.Assert.assertFalse
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertFalse
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 abstract class DeleteIntegrationTest extends AbstractIntegrationSpec {
     private TestFile orig

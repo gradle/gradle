@@ -21,7 +21,7 @@ import org.gradle.internal.deprecation.Documentation
 import org.gradle.util.internal.GUtil
 import spock.lang.Issue
 
-import static org.junit.Assert.fail
+import static org.junit.jupiter.api.Assertions.fail
 
 class HttpScriptPluginIntegrationSpec extends AbstractHttpScriptPluginIntegrationSpec {
     def "can apply script via http"() {
