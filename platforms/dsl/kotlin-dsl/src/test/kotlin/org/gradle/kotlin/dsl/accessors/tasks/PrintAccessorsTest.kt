@@ -32,7 +32,7 @@ import org.gradle.kotlin.dsl.fixtures.standardOutputOf
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.text.IsBlankString.blankString
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class PrintAccessorsTest {
