@@ -23,6 +23,7 @@ import java.io.File;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 public class SubtractingFileCollection extends AbstractOpaqueFileCollection {
     private final AbstractFileCollection left;
@@ -32,6 +33,16 @@ public class SubtractingFileCollection extends AbstractOpaqueFileCollection {
         super(left.taskDependencyFactory, left.patternSetFactory);
         this.left = left;
         this.right = right;
+    }
+
+    @Override
+    public FileCollectionInternal replace(FileCollectionInternal original, Supplier<FileCollectionInternal> supplier) {
+        AbstractFileCollection newLeft = (AbstractFileCollection) left.replace(original, supplier);
+        FileCollection newRight = right instanceof FileCollectionInternal ? ((FileCollectionInternal) right).replace(original, supplier) : right;
+        if (newLeft == left && newRight == right) {
+            return this;
+        }
+        return new SubtractingFileCollection(newLeft, newRight);
     }
 
     public AbstractFileCollection getLeft() {

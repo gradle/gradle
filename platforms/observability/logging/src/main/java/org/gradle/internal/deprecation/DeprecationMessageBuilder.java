@@ -93,6 +93,18 @@ public class DeprecationMessageBuilder<T extends DeprecationMessageBuilder<T>> {
     }
 
     /**
+     * For features that belong to a plugin instead of Gradle.
+     * <p>
+     * Output: This is scheduled to be removed in version ${version} of ${plugin}.
+     *
+     * @param plugin The display name of the plugin, such as {@code plugin 'com.acme'}.
+     */
+    public WithDeprecationTimeline willBeRemovedInPluginVersion(String plugin, String version) {
+        this.deprecationTimeline = DeprecationTimeline.willBeRemovedInPluginVersion(plugin, version);
+        return new WithDeprecationTimeline(this);
+    }
+
+    /**
      * Output: This is scheduled to be removed in Gradle 11.
      */
     public WithDeprecationTimeline willBeRemovedInGradle11() {
@@ -179,7 +191,7 @@ public class DeprecationMessageBuilder<T extends DeprecationMessageBuilder<T>> {
         if (problemName == null) {
             setProblemName(createDefaultProblemName());
         }
-        return new DeprecationMessage(summary, deprecationTimeline.toString(), advice, context, documentation, usageType, problemName);
+        return new DeprecationMessage(summary, deprecationTimeline.toString(), advice, context, documentation, usageType, problemName, deprecationTimeline.isPluginFeature());
     }
 
     public static class WithDeprecationTimeline extends Documentation.AbstractBuilder<WithDocumentation> {

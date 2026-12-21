@@ -24,6 +24,7 @@ import groovy.lang.MetaClassRegistry;
 import org.gradle.api.Action;
 import org.gradle.api.Describable;
 import org.gradle.api.IsolatedAction;
+import org.gradle.api.NamedDomainObjectContainer;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.internal.ConventionMapping;
@@ -35,6 +36,7 @@ import org.gradle.api.internal.provider.support.LazyGroovySupport;
 import org.gradle.api.invocation.Gradle;
 import org.gradle.api.plugins.ExtensionAware;
 import org.gradle.api.plugins.ExtensionContainer;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.services.ServiceReference;
 import org.gradle.cache.Cache;
 import org.gradle.cache.internal.ClassCacheFactory;
@@ -418,6 +420,8 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
         private static final Set<? extends Class<?>> PRIMITIVE_TYPES = ImmutableSet.of(Byte.TYPE, Boolean.TYPE, Character.TYPE, Short.TYPE, Integer.TYPE, Long.TYPE, Float.TYPE, Double.TYPE);
         private static final String DYNAMIC_OBJECT_HELPER_FIELD = "_gr_dyn_";
         private static final String MAPPING_FIELD = "_gr_map_";
+        private static final String REPLACEMENT_FIELD = "_gr_replacement_";
+        private static final Type REPLACED_TYPE_SUPPORT_TYPE = getType(ReplacedTypeSupport.class);
         private static final String META_CLASS_FIELD = "_gr_mc_";
         private static final String SERVICES_FIELD = "_gr_svcs_";
         private static final String NAME_FIELD = "_gr_n_";
@@ -702,6 +706,106 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
 
                 _RETURN();
             }});
+        }
+
+        @Override
+        public void addReplacementConstructor(Class<?> replacementType) {
+            // GENERATE private final <replacement-type> replacement;
+            Type fieldType = getType(replacementType);
+            addField(ACC_PRIVATE | ACC_FINAL, REPLACEMENT_FIELD, fieldType);
+
+            publicMethod("<init>", getMethodDescriptor(VOID_TYPE, fieldType), methodVisitor -> new MethodVisitorScope(methodVisitor) {{
+                visitAnnotation(INJECT_TYPE.getDescriptor(), true).visitEnd();
+
+                // this.super()
+                _ALOAD(0);
+                _INVOKESPECIAL(type.isInterface() ? OBJECT_TYPE : superclassType, "<init>", RETURN_VOID);
+
+                // this.replacement = replacement
+                _ALOAD(0);
+                _ALOAD(1);
+                _PUTFIELD(generatedType, REPLACEMENT_FIELD, fieldType);
+
+                // this.init_method()
+                _ALOAD(0);
+                _INVOKEVIRTUAL(generatedType, INIT_METHOD, RETURN_VOID);
+                _RETURN();
+            }});
+        }
+
+        @Override
+        public void applyReplacementToGetter(Method getter, Class<?> replacementType, Method replacementGetter, ReplacedPropertyMapping mapping) {
+            // GENERATE public <type> <getter>() { return ReplacedTypeSupport.<mapping-getter>(this.replacement.<replacement-getter>()); }
+            // For primitive types, returns the default value of the type instead of null
+            // When both properties have the same type, returns this.replacement.<replacement-getter>()
+            Class<?> valueType = getter.getReturnType();
+            Type returnType = getType(valueType);
+            addGetter(getter.getName(), returnType, getMethodDescriptor(returnType), methodVisitor -> new MethodVisitorScope(methodVisitor) {{
+                putReplacementPropertyOnStack(this, replacementType, replacementGetter);
+                if (mapping != ReplacedPropertyMapping.SAME) {
+                    if (valueType.isPrimitive()) {
+                        _LDC(getType(AsmClassGeneratorUtils.getWrapperTypeForPrimitiveType(valueType)));
+                        _INVOKESTATIC(REPLACED_TYPE_SUPPORT_TYPE, "getOrDefault", getMethodDescriptor(OBJECT_TYPE, getType(Provider.class), CLASS_TYPE));
+                    } else {
+                        _INVOKESTATIC(REPLACED_TYPE_SUPPORT_TYPE, mapping.getterName, getMethodDescriptor(OBJECT_TYPE, getType(mapping.lazyType)));
+                    }
+                    _UNBOX(returnType);
+                }
+            }});
+        }
+
+        @Override
+        public void applyReplacementToSetter(Method setter, Class<?> replacementType, Method replacementGetter, ReplacedPropertyMapping mapping) {
+            // GENERATE public void <setter>(<type> value) { ReplacedTypeSupport.<mapping-setter>(this.replacement.<replacement-getter>(), value); }
+            Class<?> valueType = setter.getParameterTypes()[0];
+            addSetter(setter.getName(), getMethodDescriptor(setter), signature(setter), methodVisitor -> new MethodVisitorScope(methodVisitor) {{
+                putReplacementPropertyOnStack(this, replacementType, replacementGetter);
+                _ILOAD_OF(getType(valueType), 1);
+                _AUTOBOX(valueType, getType(valueType));
+                _INVOKESTATIC(REPLACED_TYPE_SUPPORT_TYPE, mapping.setterName, getMethodDescriptor(VOID_TYPE, getType(mapping.lazyType), OBJECT_TYPE));
+            }});
+        }
+
+        @Override
+        public void addNestedReplacementField(PropertyMetadata property) {
+            // GENERATE private transient <type> <property-field-name>;
+            // The value only delegates to the replacement, so it can be created again after deserialization
+            addField(ACC_PRIVATE | ACC_TRANSIENT, propFieldName(property), property.getType());
+        }
+
+        @Override
+        public void applyNestedReplacementToGetter(PropertyMetadata property, Method getter, Class<?> replacementType, Method replacementGetter, ReplacedPropertyMapping mapping, Class<?> nestedType) {
+            // GENERATE public <type> <getter>() {
+            //     if (<field> == null) {
+            //         <field> = getFactory().<factory-method>(this, <property-name>, <nested-type>, this.replacement.<replacement-getter>());
+            //     }
+            //     return <field>;
+            // }
+            boolean container = mapping == ReplacedPropertyMapping.CONTAINER;
+            String factoryMethod = container ? "newReplacedContainer" : "newReplacedInstance";
+            Type replacementValueType = container ? getType(NamedDomainObjectContainer.class) : OBJECT_TYPE;
+            Type propertyType = getType(property.getType());
+            Type returnType = getType(getter.getReturnType());
+            addLazyGetter(getter.getName(), returnType, getMethodDescriptor(returnType), propFieldName(property), propertyType, methodVisitor -> new LocalMethodVisitorScope(methodVisitor) {{
+                _ALOAD(0);
+                _INVOKEVIRTUAL(generatedType, FACTORY_METHOD, RETURN_MANAGED_OBJECT_FACTORY);
+                _ALOAD(0);
+                _LDC(property.getName());
+                _LDC(getType(nestedType));
+                putReplacementPropertyOnStack(this, replacementType, replacementGetter);
+                _INVOKEVIRTUAL(MANAGED_OBJECT_FACTORY_TYPE, factoryMethod, getMethodDescriptor(OBJECT_TYPE, MODEL_OBJECT_TYPE, STRING_TYPE, CLASS_TYPE, replacementValueType));
+                _CHECKCAST(propertyType);
+            }});
+        }
+
+        private void putReplacementPropertyOnStack(MethodVisitorScope scope, Class<?> replacementType, Method replacementGetter) {
+            scope._ALOAD(0);
+            scope._GETFIELD(generatedType, REPLACEMENT_FIELD, getType(replacementType));
+            if (replacementType.isInterface()) {
+                scope._INVOKEINTERFACE(getType(replacementType), replacementGetter.getName(), getMethodDescriptor(replacementGetter));
+            } else {
+                scope._INVOKEVIRTUAL(getType(replacementType), replacementGetter.getName(), getMethodDescriptor(replacementGetter));
+            }
         }
 
         @NonNull
@@ -2085,6 +2189,26 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
 
         @Override
         public void addLazyGroovySupportSetterOverloads(PropertyMetadata property, MethodMetadata getter) {
+        }
+
+        @Override
+        public void addReplacementConstructor(Class<?> replacementType) {
+        }
+
+        @Override
+        public void applyReplacementToGetter(Method getter, Class<?> replacementType, Method replacementGetter, ReplacedPropertyMapping mapping) {
+        }
+
+        @Override
+        public void addNestedReplacementField(PropertyMetadata property) {
+        }
+
+        @Override
+        public void applyNestedReplacementToGetter(PropertyMetadata property, Method getter, Class<?> replacementType, Method replacementGetter, ReplacedPropertyMapping mapping, Class<?> nestedType) {
+        }
+
+        @Override
+        public void applyReplacementToSetter(Method setter, Class<?> replacementType, Method replacementGetter, ReplacedPropertyMapping mapping) {
         }
 
         @Override

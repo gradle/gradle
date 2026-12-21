@@ -18,6 +18,8 @@ package org.gradle.internal.instantiation.generator;
 
 import org.apache.commons.lang3.StringUtils;
 import org.gradle.api.Describable;
+import org.gradle.api.NamedDomainObjectContainer;
+import org.gradle.api.model.ObjectFactory;
 import org.gradle.internal.DisplayName;
 import org.gradle.internal.instantiation.InstanceGenerator;
 import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler;
@@ -95,6 +97,23 @@ public class ManagedObjectFactory {
             return attachOwner(providedType, owner, propertyName);
         }
         throw new IllegalArgumentException("Unable to create an instance of type " + type.getName());
+    }
+
+    /**
+     * Creates an instance of a type annotated with {@link org.gradle.api.model.ReplacedByType} that delegates to the given replacement.
+     */
+    // Called from generated code
+    public Object newReplacedInstance(ModelObject owner, String propertyName, Class<?> type, Object replacement) {
+        return attachOwner(instantiator.newInstanceWithDisplayName(type, displayNameFor(owner, propertyName), replacement), owner, propertyName);
+    }
+
+    /**
+     * Creates a container of instances of a type annotated with {@link org.gradle.api.model.ReplacedByType}, synchronized with the given container of replacements.
+     */
+    // Called from generated code
+    public Object newReplacedContainer(ModelObject owner, String propertyName, Class<?> elementType, NamedDomainObjectContainer<?> replacements) {
+        ObjectFactory objects = (ObjectFactory) serviceLookup.get(ObjectFactory.class);
+        return attachOwner(ReplacedContainers.create(objects, instantiator, elementType, replacements), owner, propertyName);
     }
 
     private static ManagedPropertyName displayNameFor(ModelObject owner, String propertyName) {

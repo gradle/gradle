@@ -27,6 +27,7 @@ import org.gradle.api.file.FileVisitDetails;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
+import org.gradle.api.model.ReplacedByType;
 import org.gradle.api.problems.Problem;
 import org.gradle.api.problems.ProblemSpec;
 import org.gradle.api.problems.internal.ProblemGroupsInternal;
@@ -35,6 +36,7 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.CacheableTask;
 import org.gradle.api.tasks.UntrackedTask;
 import org.gradle.internal.UncheckedException;
+import org.gradle.internal.instantiation.generator.ReplacedTypeInspector;
 import org.gradle.internal.reflect.DefaultTypeValidationContext;
 import org.gradle.model.internal.asm.AsmConstants;
 import org.gradle.work.DisableCachingByDefault;
@@ -149,12 +151,33 @@ public abstract class ValidateAction implements WorkAction<ValidateAction.Params
         private void collectValidationProblems(Class<?> topLevelBean, boolean enableStricterValidation) {
             DefaultTypeValidationContext validationContext = createTypeValidationContext(topLevelBean, enableStricterValidation, problems);
             PropertyValidationAccess.collectValidationProblems(topLevelBean, validationContext);
+            validateReplacedType(topLevelBean, validationContext);
 
             taskValidationWarnings.addAll(validationContext.getWarnings());
             taskValidationErrors.addAll(validationContext.getErrors());
             if (!enableStricterValidation) {
                 taskValidationFutureErrors.addAll(validationContext.getSkippedCacheabilityErrors());
                 taskValidationFutureErrors.addAll(collectMissingCacheabilityAnnotation(topLevelBean, problems));
+            }
+        }
+
+        /**
+         * Checks that Gradle can implement a type annotated with {@link ReplacedByType}.
+         */
+        private static void validateReplacedType(Class<?> topLevelBean, DefaultTypeValidationContext validationContext) {
+            for (ReplacedTypeInspector.Violation violation : ReplacedTypeInspector.validate(topLevelBean)) {
+                validationContext.visitTypeError(problem -> {
+                    problem.withAnnotationType(topLevelBean);
+                    if (violation.getPropertyName() != null) {
+                        problem.forProperty(violation.getPropertyName());
+                    }
+                    ProblemSpec builder = problem
+                        .id(problem.getGradleGroup().getPluginValidation().problemId("Invalid replaced type"))
+                        .contextualLabel(violation.getDescription())
+                        .documentedAt(userManual("validation_problems", "invalid_replaced_type"))
+                        .details("Gradle implements types annotated with @" + ReplacedByType.class.getSimpleName() + " by delegating to the type that replaces them");
+                    violation.getSolutions().forEach(builder::solution);
+                });
             }
         }
 

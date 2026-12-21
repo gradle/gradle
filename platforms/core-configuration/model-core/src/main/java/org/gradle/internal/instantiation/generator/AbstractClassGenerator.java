@@ -29,7 +29,6 @@ import com.google.common.reflect.TypeParameter;
 import com.google.common.reflect.TypeToken;
 import groovy.lang.Closure;
 import groovy.lang.GroovyObject;
-import groovy.lang.MetaClass;
 import groovy.transform.Generated;
 import org.gradle.api.Action;
 import org.gradle.api.Describable;
@@ -39,6 +38,7 @@ import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.internal.DynamicObjectAware;
 import org.gradle.api.internal.IConventionAware;
 import org.gradle.api.model.ManagedType;
+import org.gradle.api.model.ReplacedByType;
 import org.gradle.api.plugins.ExtensionAware;
 import org.gradle.api.provider.HasMultipleValues;
 import org.gradle.api.provider.MapProperty;
@@ -175,7 +175,10 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         ServicesPropertyHandler servicesHandler = new ServicesPropertyHandler();
         InjectAnnotationPropertyHandler injectionHandler = new InjectAnnotationPropertyHandler();
         LazyGroovySupportTypePropertyHandler lazyGroovySupportTypedHandler = new LazyGroovySupportTypePropertyHandler();
-        ManagedPropertiesHandler managedPropertiesHandler = new ManagedPropertiesHandler();
+        ReplacedByType replacedByType = type.getAnnotation(ReplacedByType.class);
+        Class<?> replacementType = replacedByType == null ? null : replacedByType.value();
+        ReplacedTypeHandler replacedTypeHandler = replacementType == null ? null : new ReplacedTypeHandler(type, replacementType);
+        ManagedPropertiesHandler managedPropertiesHandler = new ManagedPropertiesHandler(replacementType != null);
         NamePropertyHandler namePropertyHandler = new NamePropertyHandler();
         ExtensibleTypePropertyHandler extensibleTypeHandler = new ExtensibleTypePropertyHandler();
         DslMixInPropertyType dslMixInHandler = new DslMixInPropertyType(extensibleTypeHandler);
@@ -186,7 +189,11 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         handlers.add(dslMixInHandler);
         handlers.add(lazyGroovySupportTypedHandler);
         handlers.add(servicesHandler);
-        handlers.add(namePropertyHandler);
+        if (replacedTypeHandler != null) {
+            handlers.add(replacedTypeHandler);
+        } else {
+            handlers.add(namePropertyHandler);
+        }
         handlers.add(managedPropertiesHandler);
         for (Class<? extends Annotation> annotation : enabledAnnotations) {
             customAnnotationPropertyHandlers.add(new CustomInjectAnnotationPropertyHandler(annotation));
@@ -217,7 +224,9 @@ abstract class AbstractClassGenerator implements ClassGenerator {
             }
 
             boolean shouldImplementNameProperty = namePropertyHandler.hasNameProperty();
-            if (type.isInterface()) {
+            if (replacementType != null) {
+                generationVisitor.addReplacementConstructor(replacementType);
+            } else if (type.isInterface()) {
                 if (shouldImplementNameProperty) {
                     generationVisitor.addNameConstructor();
                 } else {
@@ -329,25 +338,11 @@ abstract class AbstractClassGenerator implements ClassGenerator {
     }
 
     private void visitFields(ClassDetails type, List<ClassGenerationHandler> generationHandlers) {
-        if (hasRelevantFields(type)) {
+        if (ReplacedTypeInspector.hasRelevantFields(type)) {
             for (ClassGenerationHandler handler : generationHandlers) {
                 handler.hasFields();
             }
         }
-    }
-
-    private boolean hasRelevantFields(ClassDetails type) {
-        List<Field> instanceFields = type.getInstanceFields();
-        if (instanceFields.isEmpty()) {
-            return false;
-        }
-        // Ignore irrelevant synthetic metaClass field injected by the Groovy compiler
-        return instanceFields.size() != 1
-            || !isSyntheticMetaClassField(instanceFields.get(0));
-    }
-
-    private boolean isSyntheticMetaClassField(Field field) {
-        return field.isSynthetic() && field.getType() == MetaClass.class;
     }
 
     private void assembleProperties(ClassDetails classDetails, ClassMetadata classMetaData) {
@@ -1154,7 +1149,14 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         private final List<PropertyMetadata> eagerAttachProperties = new ArrayList<>();
         private final List<PropertyMetadata> ineligibleProperties = new ArrayList<>();
 
+        private final boolean replacedType;
         private boolean hasFields;
+
+        ManagedPropertiesHandler(boolean replacedType) {
+            this.replacedType = replacedType;
+            // The state of a replaced type lives in its replacement, so the type itself is not a managed value
+            this.hasFields = replacedType;
+        }
 
         @Override
         public void hasFields() {
@@ -1174,6 +1176,9 @@ abstract class AbstractClassGenerator implements ClassGenerator {
 
         @Override
         boolean claimPropertyImplementation(PropertyMetadata property) {
+            if (replacedType) {
+                return false;
+            }
             // Skip properties with non-abstract getter or setter implementations
             for (MethodMetadata getter : property.getters) {
                 if (getter.shouldImplement() && !getter.isAbstract()) {
@@ -1259,6 +1264,72 @@ abstract class AbstractClassGenerator implements ClassGenerator {
          */
         public Set<Class<?>> getNestedManagedTypes() {
             return nestedManagedTypes;
+        }
+    }
+
+    /**
+     * Implements the abstract properties of a type annotated with {@link ReplacedByType} by delegating to its replacement.
+     */
+    @NullMarked
+    private static class ReplacedTypeHandler extends ClassGenerationHandler {
+        private final Class<?> replacementType;
+        private final Map<String, ReplacedTypeInspector.ReplacedProperty> replacements;
+        private final Map<PropertyMetadata, ReplacedTypeInspector.ReplacedProperty> replacedProperties = new LinkedHashMap<>();
+
+        ReplacedTypeHandler(Class<?> type, Class<?> replacementType) {
+            this.replacementType = replacementType;
+            ReplacedTypeInspector.Result result = ReplacedTypeInspector.inspect(type, replacementType);
+            if (!result.violations.isEmpty()) {
+                throw failure(type, replacementType, result.violations.get(0));
+            }
+            this.replacements = result.properties;
+        }
+
+        @Override
+        boolean claimPropertyImplementation(PropertyMetadata property) {
+            ReplacedTypeInspector.ReplacedProperty replacement = replacements.get(property.getName());
+            if (replacement == null) {
+                return false;
+            }
+            replacedProperties.put(property, replacement);
+            return true;
+        }
+
+        private static ClassGenerationException failure(Class<?> type, Class<?> replacementType, ReplacedTypeInspector.Violation violation) {
+            TreeFormatter formatter = new TreeFormatter();
+            formatter.node("Cannot implement ");
+            formatter.appendType(type);
+            formatter.append(" by delegating to ");
+            formatter.appendType(replacementType);
+            formatter.append(violation.getPropertyName() == null ? ": it " : ": property '" + violation.getPropertyName() + "' ");
+            formatter.append(violation.getDescription() + ".");
+            return new ClassGenerationException(formatter.toString());
+        }
+
+        @Override
+        void applyTo(ClassInspectionVisitor visitor) {
+            if (replacedProperties.values().stream().anyMatch(ReplacedTypeInspector.ReplacedProperty::isNested)) {
+                visitor.instantiatesNestedObjects();
+            }
+        }
+
+        @Override
+        void applyTo(ClassGenerationVisitor visitor) {
+            replacedProperties.forEach((property, replacement) -> {
+                if (replacement.isNested()) {
+                    visitor.addNestedReplacementField(property);
+                }
+                for (Method getter : replacement.getters) {
+                    if (replacement.isNested()) {
+                        visitor.applyNestedReplacementToGetter(property, getter, replacementType, replacement.replacementGetter, replacement.mapping, replacement.nestedType);
+                    } else {
+                        visitor.applyReplacementToGetter(getter, replacementType, replacement.replacementGetter, replacement.mapping);
+                    }
+                }
+                for (Method setter : replacement.setters) {
+                    visitor.applyReplacementToSetter(setter, replacementType, replacement.replacementGetter, replacement.mapping);
+                }
+            });
         }
     }
 
@@ -1638,6 +1709,16 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         void addLazyGroovySupportSetterOverloads(PropertyMetadata property, MethodMetadata getter);
 
         void addNameProperty();
+
+        void addReplacementConstructor(Class<?> replacementType);
+
+        void applyReplacementToGetter(Method getter, Class<?> replacementType, Method replacementGetter, ReplacedPropertyMapping mapping);
+
+        void addNestedReplacementField(PropertyMetadata property);
+
+        void applyNestedReplacementToGetter(PropertyMetadata property, Method getter, Class<?> replacementType, Method replacementGetter, ReplacedPropertyMapping mapping, Class<?> nestedType);
+
+        void applyReplacementToSetter(Method setter, Class<?> replacementType, Method replacementGetter, ReplacedPropertyMapping mapping);
 
         Class<?> generate() throws Exception;
     }

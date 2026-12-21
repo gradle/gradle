@@ -173,4 +173,51 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 ${documentationReference}"""
     }
 
+    def "plugin deprecation message has plugin version"() {
+        when:
+        DeprecationLogger.deprecate("foo")
+            .willBeRemovedInPluginVersion("plugin 'acme'", "3.0%")
+            .undocumented()
+            .nagUser()
+
+        then:
+        outputEventListener.events[0].message.startsWith("foo has been deprecated. This is scheduled to be removed in version 3.0% of plugin 'acme'.")
+    }
+
+    def "#mode mode distinguishes plugin features from Gradle features"() {
+        given:
+        def gradleSummary = "Deprecated Gradle features were used in this build, making it incompatible with Gradle ${DefaultGradleVersion.current().nextMajorVersion.majorVersion}"
+        def pluginSummary = "Deprecated plugin features were used in this build, making it incompatible with future versions of those plugins"
+        DeprecationLogger.reset()
+        DeprecationLogger.init(mode, buildOperationProgressEventEmitter, TestUtil.problemsService(), diagnosticsFactory.newUnlimitedStream())
+
+        expect:
+        summary(mode) == null
+
+        when:
+        DeprecationLogger.deprecate("foo").willBeRemovedInPluginVersion("plugin 'acme'", "3.0").undocumented().nagUser()
+
+        then:
+        summary(mode) == pluginSummary
+
+        when:
+        DeprecationLogger.deprecate("bar").willBeRemovedInGradle11().undocumented().nagUser()
+
+        then:
+        summary(mode) == "$gradleSummary. $pluginSummary"
+
+        where:
+        mode << [WarningMode.Summary, WarningMode.Fail]
+    }
+
+    private String summary(WarningMode mode) {
+        if (mode == WarningMode.Fail) {
+            return DeprecationLogger.deprecationFailure?.message
+        }
+        def count = outputEventListener.events.size()
+        DeprecationLogger.reportSuppressedDeprecations()
+        def events = outputEventListener.events.drop(count)
+        return events.empty ? null : events[0].message.readLines()[1] - ~/\.$/
+    }
+
 }

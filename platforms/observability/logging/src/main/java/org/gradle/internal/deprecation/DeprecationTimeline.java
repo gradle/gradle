@@ -21,10 +21,11 @@ import org.jspecify.annotations.Nullable;
 
 class DeprecationTimeline {
     private final String messagePattern;
-    private final GradleVersion targetVersion;
-    private final String message;
+    // Null when the feature is removed by a plugin
+    private final @Nullable GradleVersion targetVersion;
+    private final @Nullable String message;
 
-    private DeprecationTimeline(String messagePattern, GradleVersion targetVersion, @Nullable String message) {
+    private DeprecationTimeline(String messagePattern, @Nullable GradleVersion targetVersion, @Nullable String message) {
         this.messagePattern = messagePattern;
         this.targetVersion = targetVersion;
         this.message = message;
@@ -54,8 +55,22 @@ class DeprecationTimeline {
         return new DeprecationTimeline("Starting with Gradle %s, %s.", version, message);
     }
 
+    static DeprecationTimeline willBeRemovedInPluginVersion(String plugin, String version) {
+        return new DeprecationTimeline("This is scheduled to be removed in version " + version + " of " + plugin + ".", null);
+    }
+
+    /**
+     * Whether the deprecated feature belongs to a plugin, and so is not affected by the Gradle version.
+     */
+    boolean isPluginFeature() {
+        return targetVersion == null;
+    }
+
     @Override
     public String toString() {
+        if (targetVersion == null) {
+            return messagePattern;
+        }
         return message == null ? String.format(messagePattern, targetVersion.getMajorVersion()) : String.format(messagePattern, targetVersion.getMajorVersion(), message);
     }
 }

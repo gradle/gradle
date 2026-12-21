@@ -15,6 +15,7 @@
  */
 package org.gradle.internal.extensibility;
 
+import com.google.common.annotations.VisibleForTesting;
 import groovy.lang.Closure;
 import groovy.lang.MissingMethodException;
 import groovy.lang.MissingPropertyException;
@@ -32,6 +33,7 @@ import org.gradle.internal.metaobject.DynamicInvokeResult;
 import org.gradle.internal.metaobject.DynamicObject;
 import org.gradle.internal.metaobject.DynamicObjectUtil;
 import org.gradle.internal.metaobject.HierarchicalDynamicObject;
+import org.gradle.internal.service.ServiceLookup;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -126,12 +128,17 @@ public class ExtensibleDynamicObject extends AbstractDynamicObject implements Hi
         }
     }
 
+    @VisibleForTesting
     public ExtensibleDynamicObject(Object delegate, Class<?> publicType, InstanceGenerator instanceGenerator) {
         this(delegate, new BeanDynamicObject(delegate, publicType), new DefaultExtensionContainer(instanceGenerator));
     }
 
-    public ExtensibleDynamicObject(Object delegate, AbstractDynamicObject dynamicDelegate, InstanceGenerator instanceGenerator) {
-        this(delegate, dynamicDelegate, new DefaultExtensionContainer(instanceGenerator));
+    public ExtensibleDynamicObject(Object delegate, Class<?> publicType, InstanceGenerator instanceGenerator, ServiceLookup services) {
+        this(delegate, new BeanDynamicObject(delegate, publicType), instanceGenerator, services);
+    }
+
+    public ExtensibleDynamicObject(Object delegate, AbstractDynamicObject dynamicDelegate, InstanceGenerator instanceGenerator, ServiceLookup services) {
+        this(delegate, dynamicDelegate, new DefaultExtensionContainer(instanceGenerator, services));
     }
 
     @SuppressWarnings("this-escape")

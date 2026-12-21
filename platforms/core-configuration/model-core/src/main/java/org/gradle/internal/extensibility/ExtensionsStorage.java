@@ -20,6 +20,7 @@ import org.gradle.api.Action;
 import org.gradle.api.UnknownDomainObjectException;
 import org.gradle.api.plugins.ExtensionsSchema;
 import org.gradle.api.reflect.TypeOf;
+import org.gradle.internal.service.ServiceLookup;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -34,12 +35,26 @@ public class ExtensionsStorage {
 
     private final Map<String, ExtensionHolder<?>> extensions = new LinkedHashMap<>();
 
+    @Nullable
+    private final ServiceLookup services;
+
+    public ExtensionsStorage() {
+        this(null);
+    }
+
+    /**
+     * @param services Used to find which plugin or script registers or uses a replaced extension.
+     */
+    public ExtensionsStorage(@Nullable ServiceLookup services) {
+        this.services = services;
+    }
+
     public <T> void add(TypeOf<T> publicType, String name, T extension) {
         if (hasExtension(name)) {
             throw new IllegalArgumentException(
                 format("Cannot add extension with name '%s', as there is an extension already registered with that name.", name));
         }
-        extensions.put(name, new ExtensionHolder<>(name, publicType, extension));
+        extensions.put(name, new ExtensionHolder<>(name, publicType, extension, ReplacedExtension.of(name, publicType.getConcreteClass(), services)));
     }
 
     public boolean hasExtension(String name) {
@@ -61,23 +76,23 @@ public class ExtensionsStorage {
     public <T> T configureExtension(String name, Action<? super T> action) {
         ExtensionHolder<T> extensionHolder = uncheckedCast(extensions.get(name));
         if (extensionHolder != null) {
-            return extensionHolder.configure(action);
+            return use(extensionHolder).configure(action);
         }
         throw unknownExtensionException(name);
     }
 
     public <T> void configureExtension(TypeOf<T> type, Action<? super T> action) {
-        getHolderByType(type).configure(action);
+        use(getHolderByType(type)).configure(action);
     }
 
     public <T> T getByType(TypeOf<T> type) {
-        return getHolderByType(type).get();
+        return use(getHolderByType(type)).get();
     }
 
     @Nullable
     public <T> T findByType(TypeOf<T> type) {
         ExtensionHolder<T> found = findHolderByType(type);
-        return found != null ? found.get() : null;
+        return found != null ? use(found).get() : null;
     }
 
     private <T> ExtensionHolder<T> getHolderByType(TypeOf<T> type) {
@@ -128,13 +143,38 @@ public class ExtensionsStorage {
     @Nullable
     public Object findByName(String name) {
         ExtensionHolder<?> extensionHolder = extensions.get(name);
-        return extensionHolder != null ? extensionHolder.get() : null;
+        return extensionHolder != null ? use(extensionHolder).get() : null;
     }
 
     @Nullable
     public TypeOf<?> findPublicTypeByName(String name) {
         ExtensionHolder<?> extensionHolder = extensions.get(name);
         return extensionHolder != null ? extensionHolder.getPublicType() : null;
+    }
+
+    /**
+     * Must be called when a specific extension is looked up, to report the usage of replaced extensions.
+     */
+    private <T> ExtensionHolder<T> use(ExtensionHolder<T> extensionHolder) {
+        ReplacedExtension replaced = extensionHolder.replaced;
+        if (replaced != null) {
+            replaced.nagUser(findOnlyNameByType(replaced.getReplacementType()));
+        }
+        return extensionHolder;
+    }
+
+    @Nullable
+    private String findOnlyNameByType(Class<?> type) {
+        String name = null;
+        for (ExtensionHolder<?> holder : extensions.values()) {
+            if (holder.getPublicType().getConcreteClass() == type) {
+                if (name != null) {
+                    return null;
+                }
+                name = holder.getName();
+            }
+        }
+        return name;
     }
 
     private List<String> registeredExtensionTypeNames() {
@@ -158,11 +198,14 @@ public class ExtensionsStorage {
         private final String name;
         private final TypeOf<T> publicType;
         protected final T extension;
+        @Nullable
+        private final ReplacedExtension replaced;
 
-        private ExtensionHolder(String name, TypeOf<T> publicType, T extension) {
+        private ExtensionHolder(String name, TypeOf<T> publicType, T extension, @Nullable ReplacedExtension replaced) {
             this.name = name;
             this.publicType = publicType;
             this.extension = extension;
+            this.replaced = replaced;
         }
 
         @Override

@@ -31,6 +31,7 @@ import org.gradle.internal.instantiation.InstanceGenerator;
 import org.gradle.internal.metaobject.AbstractDynamicObject;
 import org.gradle.internal.metaobject.DynamicInvokeResult;
 import org.gradle.internal.metaobject.DynamicObject;
+import org.gradle.internal.service.ServiceLookup;
 import org.gradle.util.internal.ConfigureUtil;
 import org.jspecify.annotations.Nullable;
 
@@ -43,13 +44,18 @@ import static org.gradle.api.reflect.TypeOf.typeOf;
 public class DefaultExtensionContainer implements ExtensionContainerInternal {
     private static final TypeOf<ExtraPropertiesExtension> EXTRA_PROPERTIES_EXTENSION_TYPE = typeOf(ExtraPropertiesExtension.class);
     private final DefaultExtensionContainer.ExtensionsDynamicObject extensionsDynamicObject = new ExtensionsDynamicObject();
-    private final ExtensionsStorage extensionsStorage = new ExtensionsStorage();
+    private final ExtensionsStorage extensionsStorage;
     private final ExtraPropertiesExtension extraProperties = new DefaultExtraPropertiesExtension();
     private final InstanceGenerator instanceGenerator;
 
-    @SuppressWarnings("this-escape")
     public DefaultExtensionContainer(InstanceGenerator instanceGenerator) {
+        this(instanceGenerator, null);
+    }
+
+    @SuppressWarnings("this-escape")
+    public DefaultExtensionContainer(InstanceGenerator instanceGenerator, @Nullable ServiceLookup services) {
         this.instanceGenerator = instanceGenerator;
+        this.extensionsStorage = new ExtensionsStorage(services);
         add(EXTRA_PROPERTIES_EXTENSION_TYPE, ExtraPropertiesExtension.EXTENSION_NAME, extraProperties);
     }
 

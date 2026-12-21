@@ -186,8 +186,8 @@ public class OutputScrapingExecutionResult implements ExecutionResult {
             } else if (line.contains(HealthExpirationStrategy.EXPIRE_DAEMON_MESSAGE)) {
                 // Remove the "The Daemon will expire" message
                 i+=7;
-            } else if (line.contains(LoggingDeprecatedFeatureHandler.WARNING_SUMMARY)) {
-                // Remove the deprecations message: "Deprecated Gradle features...", "Use '--warning-mode all'...", "See https://docs.gradle.org...", and additional newline
+            } else if (line.contains(LoggingDeprecatedFeatureHandler.WARNING_SUMMARY) || line.contains(LoggingDeprecatedFeatureHandler.PLUGIN_WARNING_SUMMARY)) {
+                // Remove the deprecations message: "Deprecated Gradle features..." or "Deprecated plugin features...", "Use '--warning-mode all'...", "See https://docs.gradle.org...", and additional newline
                 i+=4;
             } else if (BUILD_RESULT_PATTERN.matcher(line).matches()) {
                 result.add(BUILD_RESULT_PATTERN.matcher(line).replaceFirst("$1 $2 in 0s"));

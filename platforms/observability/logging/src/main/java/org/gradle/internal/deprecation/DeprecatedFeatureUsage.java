@@ -33,6 +33,7 @@ public class DeprecatedFeatureUsage extends FeatureUsage {
     private final String contextualAdvice;
     private final DocLink documentation;
     private final String problemName;
+    private final boolean pluginFeature;
 
     private final Type type;
 
@@ -46,6 +47,20 @@ public class DeprecatedFeatureUsage extends FeatureUsage {
         String problemName,
         Class<?> calledFrom
     ) {
+        this(summary, removalDetails, advice, contextualAdvice, documentation, type, problemName, false, calledFrom);
+    }
+
+    public DeprecatedFeatureUsage(
+        String summary,
+        String removalDetails,
+        @Nullable String advice,
+        @Nullable String contextualAdvice,
+        @Nullable DocLink documentation,
+        Type type,
+        String problemName,
+        boolean pluginFeature,
+        Class<?> calledFrom
+    ) {
         super(summary, calledFrom);
         this.removalDetails = Preconditions.checkNotNull(removalDetails);
         this.advice = advice;
@@ -53,6 +68,7 @@ public class DeprecatedFeatureUsage extends FeatureUsage {
         this.type = Preconditions.checkNotNull(type);
         this.documentation = documentation;
         this.problemName = problemName;
+        this.pluginFeature = pluginFeature;
     }
 
     @VisibleForTesting
@@ -64,6 +80,7 @@ public class DeprecatedFeatureUsage extends FeatureUsage {
         this.documentation = usage.documentation;
         this.type = usage.type;
         this.problemName = usage.problemName;
+        this.pluginFeature = usage.pluginFeature;
     }
 
 
@@ -156,6 +173,13 @@ public class DeprecatedFeatureUsage extends FeatureUsage {
 
     public String getProblemName() {
         return problemName;
+    }
+
+    /**
+     * Whether the deprecated feature belongs to a plugin, and so is not affected by the Gradle version.
+     */
+    public boolean isPluginFeature() {
+        return pluginFeature;
     }
 
     @Override

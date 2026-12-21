@@ -28,6 +28,7 @@ class DeprecationMessage {
     private final DocLink documentation;
     private final DeprecatedFeatureUsage.Type usageType;
     private final String problemName;
+    private final boolean pluginFeature;
 
     DeprecationMessage(
         String summary,
@@ -36,7 +37,8 @@ class DeprecationMessage {
         @Nullable String context,
         @Nullable DocLink documentation,
         DeprecatedFeatureUsage.Type usageType,
-        String problemName
+        String problemName,
+        boolean pluginFeature
     ) {
         this.summary = summary;
         this.removalDetails = removalDetails;
@@ -45,10 +47,11 @@ class DeprecationMessage {
         this.documentation = documentation;
         this.usageType = usageType;
         this.problemName = problemName;
+        this.pluginFeature = pluginFeature;
     }
 
     DeprecatedFeatureUsage toDeprecatedFeatureUsage(Class<?> calledFrom) {
-        return new DeprecatedFeatureUsage(summary, removalDetails, advice, context, documentation, usageType, problemName, calledFrom);
+        return new DeprecatedFeatureUsage(summary, removalDetails, advice, context, documentation, usageType, problemName, pluginFeature, calledFrom);
     }
 
 }

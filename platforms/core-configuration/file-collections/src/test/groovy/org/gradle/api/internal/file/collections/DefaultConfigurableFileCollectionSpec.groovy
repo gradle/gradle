@@ -2050,7 +2050,7 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/8755#issuecomment-2075260802")
-    def "self-referencing using minus operator leads to StackOverflowError"() {
+    def "can be set to the result of using minus operator on itself"() {
         given:
         def file1 = new File("1")
         def file2 = new File("2")
@@ -2060,17 +2060,15 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
         def child1 = containing(file1)
 
         when:
-        collection.setFrom(child1 - collection)
-        collection.files
+        collection.setFrom(collection - child1)
 
         then:
-        thrown StackOverflowError
+        collection.files == [file2] as Set
 
         when:
-        collection.setFrom(collection - child1)
-        collection.files
+        collection.setFrom(child1 - collection)
 
         then:
-        thrown StackOverflowError
+        collection.files == [file1] as Set
     }
 }

@@ -31,7 +31,9 @@ import org.gradle.api.reflect.TypeOf
 import org.gradle.api.tasks.SourceSet
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.TaskContainer
+import org.gradle.internal.Factory
 import org.gradle.internal.deprecation.DeprecatableConfiguration
+import org.gradle.internal.deprecation.DeprecationLogger
 import org.gradle.kotlin.dsl.accessors.ConfigurationEntry
 import org.gradle.kotlin.dsl.accessors.ContainerElementFactoryEntry
 import org.gradle.kotlin.dsl.accessors.NestedModelEntry
@@ -100,7 +102,9 @@ internal class DefaultProjectSchemaProvider(
             if (target is ExtensionAware) {
                 accessibleContainerSchema(target.extensions.extensionsSchema).forEach { schema ->
                     extensions.add(ProjectSchemaEntry(targetType, schema.name, schema.publicType))
-                    collectSchemaOf(target.extensions.getByName(schema.name), schema.publicType)
+                    // This lookup is not a usage of the extension
+                    val extension = DeprecationLogger.whileDisabled(Factory { target.extensions.getByName(schema.name) })
+                    collectSchemaOf(extension, schema.publicType)
                 }
             }
             if (target is Project) {

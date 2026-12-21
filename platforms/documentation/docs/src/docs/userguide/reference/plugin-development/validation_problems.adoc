@@ -62,7 +62,7 @@ For example, <<#implicit_dependency,implicit dependencies between tasks in diffe
 [[the_validate_plugins_task]]
 == The `validatePlugins` task
 
-`validatePlugins` statically inspects the classes of your plugin: every `Task` subclass, every `TransformAction` implementation, and every `@Nested` type.
+`validatePlugins` statically inspects the classes of your plugin: every `Task` subclass, every `TransformAction` implementation, every `@Nested` type, and every type annotated with `@ReplacedByType`.
 
 Apply the <<java_gradle_plugin.adoc#java_gradle_plugin,`java-gradle-plugin`>> and the task is registered automatically and wired into `check`:
 
@@ -576,3 +576,21 @@ Fix it by wrapping the value in a supported nested container:
 * `MapProperty<K, V>` where `V` has annotated properties
 
 Or move the annotation off the nested property and onto the specific properties you care about.
+
+[[invalid_replaced_type]]
+=== Invalid replaced type
+
+A type annotated with `@ReplacedByType` cannot be implemented by Gradle.
+Gradle implements the abstract properties of such a type by delegating to the properties with the same name on the type that replaces it.
+
+The annotated type must meet these requirements:
+
+* It is an abstract class or interface that declares no instance fields or constructors, and is not related by inheritance to the type that replaces it.
+* The getter and setter of each property are either all abstract or all implemented.
+* Each abstract property has a property with the same name and a compatible type in the type that replaces it.
+* Properties with a nested type or a container have no abstract setter.
+* Methods that are not getters or setters are implemented.
+
+To fix a property that has a different name or an incompatible type in the new type, implement its getter and setter in the annotated type.
+
+Gradle also reports these problems as errors when it creates an instance of the annotated type.

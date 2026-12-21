@@ -50,6 +50,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
 public class LoggingDeprecatedFeatureHandler implements FeatureHandler<DeprecatedFeatureUsage> {
     public static final String ORG_GRADLE_DEPRECATION_TRACE_PROPERTY_NAME = "org.gradle.deprecation.trace";
     public static final String WARNING_SUMMARY = "Deprecated Gradle features were used in this build, making it incompatible with Gradle";
+    public static final String PLUGIN_WARNING_SUMMARY = "Deprecated plugin features were used in this build, making it incompatible with future versions of those plugins";
 
     private static final DocumentationRegistry DOCUMENTATION_REGISTRY = new DocumentationRegistry();
     private static final Logger LOGGER = LoggerFactory.getLogger(LoggingDeprecatedFeatureHandler.class);
@@ -59,13 +60,13 @@ public class LoggingDeprecatedFeatureHandler implements FeatureHandler<Deprecate
 
     private final Set<String> loggedMessages = new CopyOnWriteArraySet<String>();
     private final Set<String> loggedUsages = new CopyOnWriteArraySet<String>();
-    private boolean deprecationsFound = false;
+    private boolean gradleDeprecationsFound = false;
+    private boolean pluginDeprecationsFound = false;
     private ProblemStream problemStream = NoOpProblemDiagnosticsFactory.EMPTY_STREAM;
 
     private WarningMode warningMode = WarningMode.Summary;
     private BuildOperationProgressEventEmitter progressEventEmitter;
     private Problems problemsService;
-    private GradleException error;
 
     public void init(WarningMode warningMode, BuildOperationProgressEventEmitter progressEventEmitter, Problems problemsService, ProblemStream problemStream) {
         this.warningMode = warningMode;
@@ -76,15 +77,14 @@ public class LoggingDeprecatedFeatureHandler implements FeatureHandler<Deprecate
 
     @Override
     public void featureUsed(final DeprecatedFeatureUsage usage) {
-        deprecationsFound = true;
+        if (usage.isPluginFeature()) {
+            pluginDeprecationsFound = true;
+        } else {
+            gradleDeprecationsFound = true;
+        }
         final ProblemDiagnostics diagnostics = problemStream.forCurrentCaller(new StackTraceSanitizer(usage.getCalledFrom()));
         if (warningMode.shouldDisplayMessages()) {
             maybeLogUsage(usage, diagnostics);
-        }
-        if (warningMode == WarningMode.Fail) {
-            if (error == null) {
-                error = new GradleException(WARNING_SUMMARY + " " + DefaultGradleVersion.current().getNextMajorVersion().getMajorVersion());
-            }
         }
         if (problemsService != null) {
             reportDeprecation(usage, diagnostics);
@@ -176,17 +176,25 @@ public class LoggingDeprecatedFeatureHandler implements FeatureHandler<Deprecate
         progressEventEmitter = null;
         loggedMessages.clear();
         loggedUsages.clear();
-        deprecationsFound = false;
-        error = null;
+        gradleDeprecationsFound = false;
+        pluginDeprecationsFound = false;
     }
 
     public void reportSuppressedDeprecations() {
-        if (warningMode == WarningMode.Summary && deprecationsFound) {
-            LOGGER.warn("\n{} {}.\n\nYou can use '--{} {}' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.\n\n{}",
-                WARNING_SUMMARY, DefaultGradleVersion.current().getNextMajorVersion().getMajorVersion(),
+        if (warningMode == WarningMode.Summary && (gradleDeprecationsFound || pluginDeprecationsFound)) {
+            LOGGER.warn("\n{}.\n\nYou can use '--{} {}' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.\n\n{}",
+                summary(),
                 LoggingConfigurationBuildOptions.WarningsOption.LONG_OPTION, WarningMode.All.name().toLowerCase(Locale.ROOT),
                 DOCUMENTATION_REGISTRY.getDocumentationRecommendationFor("on this", "command_line_interface", "sec:command_line_warnings"));
         }
+    }
+
+    private String summary() {
+        if (!gradleDeprecationsFound) {
+            return PLUGIN_WARNING_SUMMARY;
+        }
+        String gradleSummary = WARNING_SUMMARY + " " + DefaultGradleVersion.current().getNextMajorVersion().getMajorVersion();
+        return pluginDeprecationsFound ? gradleSummary + ". " + PLUGIN_WARNING_SUMMARY : gradleSummary;
     }
 
     private static void appendLogTraceIfNecessary(StringBuilder message, List<StackTraceElement> stack, int startIndexInclusive, int endIndexExclusive) {
@@ -253,7 +261,11 @@ public class LoggingDeprecatedFeatureHandler implements FeatureHandler<Deprecate
         return Boolean.parseBoolean(value);
     }
 
+    @Nullable
     public GradleException getDeprecationFailure() {
-        return error;
+        if (warningMode == WarningMode.Fail && (gradleDeprecationsFound || pluginDeprecationsFound)) {
+            return new GradleException(summary());
+        }
+        return null;
     }
 }
