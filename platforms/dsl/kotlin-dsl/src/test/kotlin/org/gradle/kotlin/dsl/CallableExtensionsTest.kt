@@ -16,8 +16,8 @@
 
 package org.gradle.kotlin.dsl
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 import java.util.concurrent.Callable
 
 
