@@ -18,8 +18,8 @@ package org.gradle.groovy.compile
 import org.gradle.integtests.fixtures.AbstractIntegrationTest
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.executer.ExecutionFailure
-import org.junit.Rule
-import org.junit.Test
+import org.gradle.test.fixtures.lifecycle.Rule
+import org.junit.jupiter.api.Test
 
 class IncrementalGroovyCompileIntegrationTest extends AbstractIntegrationTest {
 
