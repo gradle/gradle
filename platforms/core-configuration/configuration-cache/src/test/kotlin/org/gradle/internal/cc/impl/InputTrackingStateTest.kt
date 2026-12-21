@@ -16,10 +16,10 @@
 
 package org.gradle.internal.cc.impl
 
-import org.junit.Assert
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.fail
 import java.lang.IllegalStateException
 import java.util.concurrent.Executors
 
@@ -101,7 +101,7 @@ class InputTrackingStateTest {
         val state = InputTrackingState()
         try {
             state.restoreForCurrentThread()
-            Assert.fail("Exception expected")
+            fail("Exception expected")
         } catch (ignored: IllegalStateException) {
             // Expected exception
         }
@@ -115,7 +115,7 @@ class InputTrackingStateTest {
 
         try {
             state.restoreForCurrentThread()
-            Assert.fail("Exception expected")
+            fail("Exception expected")
         } catch (ignored: IllegalStateException) {
             // Expected exception
         }

@@ -18,10 +18,11 @@ package org.gradle.internal.cc.impl.serialization.codecs
 
 import org.gradle.internal.cc.base.exceptions.ConfigurationCacheError
 import org.gradle.internal.deprecation.DeprecationLogger
-import org.junit.Test
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class CombinatorsTest : AbstractUserTypeCodecTest() {
-    @Test(expected = ConfigurationCacheError::class)
+    @Test
     fun `throws if collection reports invalid size`() {
         class BrokenList : ArrayList<String>() {
             override val size: Int
@@ -32,12 +33,14 @@ class CombinatorsTest : AbstractUserTypeCodecTest() {
             add("some value")
         }
 
-        DeprecationLogger.whileDisabled {
-            configurationCacheRoundtripOf(brokenList)
+        assertThrows<ConfigurationCacheError> {
+            DeprecationLogger.whileDisabled {
+                configurationCacheRoundtripOf(brokenList)
+            }
         }
     }
 
-    @Test(expected = ConfigurationCacheError::class)
+    @Test
     fun `throws if map collection reports invalid size`() {
         class BrokenMap : HashMap<String, String>() {
             @Suppress("PROPERTY_HIDES_JAVA_FIELD")
@@ -49,8 +52,10 @@ class CombinatorsTest : AbstractUserTypeCodecTest() {
             put("some", "value")
         }
 
-        DeprecationLogger.whileDisabled {
-            configurationCacheRoundtripOf(brokenList)
+        assertThrows<ConfigurationCacheError> {
+            DeprecationLogger.whileDisabled {
+                configurationCacheRoundtripOf(brokenList)
+            }
         }
     }
 }

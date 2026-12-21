@@ -26,11 +26,11 @@ import org.gradle.problems.Location
 import org.gradle.util.internal.ToBeImplemented
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import java.io.File
 
 
@@ -46,26 +46,26 @@ class ConfigurationCacheProblemsSummaryTest {
 
         // causes for unique problems are collected
         assertTrue(
-            "1st problem",
-            subject.onProblem(buildLogicProblem("build.gradle", "failure"), ProblemSeverity.Deferred)
+            subject.onProblem(buildLogicProblem("build.gradle", "failure"), ProblemSeverity.Deferred),
+            "1st problem"
         )
 
         // non-unique problems are not collected and don't count towards the limit
         assertFalse(
-            "1st problem (duplicate)",
-            subject.onProblem(buildLogicProblem("build.gradle", "failure"), ProblemSeverity.Deferred)
+            subject.onProblem(buildLogicProblem("build.gradle", "failure"), ProblemSeverity.Deferred),
+            "1st problem (duplicate)"
         )
         assertThat(subject.get().reportUniqueProblemCount, equalTo(1))
         assertThat(subject.get().consoleUniqueProblemCount, equalTo(1))
 
         // hit limit but did not overflow yet
         assertTrue(
-            "2nd problem (same message as 1st but different location)",
-            subject.onProblem(buildLogicProblem("build.gradle.kts", "failure"), ProblemSeverity.Deferred)
+            subject.onProblem(buildLogicProblem("build.gradle.kts", "failure"), ProblemSeverity.Deferred),
+            "2nd problem (same message as 1st but different location)"
         )
         assertTrue(
-            "3nd problem (different message from 1st but same location)",
-            subject.onProblem(buildLogicProblem("build.gradle.kts", "failure 2"), ProblemSeverity.Deferred)
+            subject.onProblem(buildLogicProblem("build.gradle.kts", "failure 2"), ProblemSeverity.Deferred),
+            "3nd problem (different message from 1st but same location)"
         )
         assertThat(subject.get().reportUniqueProblemCount, equalTo(3))
         assertThat(subject.get().consoleUniqueProblemCount, equalTo(3))
@@ -73,8 +73,8 @@ class ConfigurationCacheProblemsSummaryTest {
 
         // now we do overflow
         assertFalse(
-            "overflow",
-            subject.onProblem(buildLogicProblem("build.gradle", "another failure"), ProblemSeverity.Deferred)
+            subject.onProblem(buildLogicProblem("build.gradle", "another failure"), ProblemSeverity.Deferred),
+            "overflow"
         )
         assertThat(subject.get().reportUniqueProblemCount, equalTo(3))
         assertThat(subject.get().consoleUniqueProblemCount, equalTo(3))
@@ -85,16 +85,16 @@ class ConfigurationCacheProblemsSummaryTest {
     fun `keeps track of total problem count regardless of uniqueness`() {
         val subject = ConfigurationCacheProblemsSummary(maxCollectedProblems = 2)
         assertTrue(
-            "1st problem",
-            subject.onProblem(buildLogicProblem("build.gradle", "failure 1"), ProblemSeverity.Deferred)
+            subject.onProblem(buildLogicProblem("build.gradle", "failure 1"), ProblemSeverity.Deferred),
+            "1st problem"
         )
         assertTrue(
-            "2nd problem",
-            subject.onProblem(buildLogicProblem("build.gradle", "failure 2"), ProblemSeverity.Deferred)
+            subject.onProblem(buildLogicProblem("build.gradle", "failure 2"), ProblemSeverity.Deferred),
+            "2nd problem"
         )
         assertFalse(
-            "overflow",
-            subject.onProblem(buildLogicProblem("build.gradle", "failure 3"), ProblemSeverity.Deferred)
+            subject.onProblem(buildLogicProblem("build.gradle", "failure 3"), ProblemSeverity.Deferred),
+            "overflow"
         )
 
         val summary = subject.get()

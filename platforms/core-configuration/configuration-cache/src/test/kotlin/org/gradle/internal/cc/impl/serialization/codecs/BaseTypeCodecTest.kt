@@ -19,7 +19,7 @@ package org.gradle.internal.cc.impl.serialization.codecs
 import org.gradle.internal.configuration.inputs.AccessTrackingProperties
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import java.util.Hashtable
 import java.util.Properties
 
