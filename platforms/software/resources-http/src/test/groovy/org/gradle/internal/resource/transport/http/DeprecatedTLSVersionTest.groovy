@@ -33,7 +33,7 @@ class DeprecatedTLSVersionTest extends Specification {
     private static final List<String> MODERN_TLS_VERSIONS = ["TLSv1.2", "TLSv1.3"]
     @Rule
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
-    @org.junit.Rule
+    @Rule
     TestResources resources = new TestResources(temporaryFolder)
     @org.junit.Rule
     BlockingHttpsServer server = new BlockingHttpsServer()

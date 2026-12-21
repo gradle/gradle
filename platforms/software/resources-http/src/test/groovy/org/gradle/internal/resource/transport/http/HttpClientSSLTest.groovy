@@ -42,7 +42,7 @@ class HttpClientSSLTest extends Specification {
     SetSystemProperties properties = new SetSystemProperties()
     @Rule
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
-    @org.junit.Rule
+    @Rule
     TestResources resources = new TestResources(temporaryFolder)
     @org.junit.Rule
     BlockingHttpsServer server = new BlockingHttpsServer()

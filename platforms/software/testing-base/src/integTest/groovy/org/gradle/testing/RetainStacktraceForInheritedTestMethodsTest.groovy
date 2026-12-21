@@ -18,7 +18,7 @@ package org.gradle.testing
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.TestResources
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class RetainStacktraceForInheritedTestMethodsTest extends AbstractIntegrationSpec {
     @Rule

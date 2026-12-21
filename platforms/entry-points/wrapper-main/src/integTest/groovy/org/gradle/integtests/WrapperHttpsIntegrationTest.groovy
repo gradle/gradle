@@ -17,6 +17,7 @@
 package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.executer.GradleExecuter
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testdistribution.LocalOnly
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.executer.ExecutionFailure
@@ -27,7 +28,6 @@ import org.gradle.test.fixtures.server.http.TestProxyServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.wrapper.Download
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.gradle.integtests.WrapperHttpIntegrationTest.TEST_DISTRIBUTION_URL
@@ -42,9 +42,9 @@ class WrapperHttpsIntegrationTest extends AbstractWrapperIntegrationSpec {
     private static final String DEFAULT_USER = "jdoe"
     private static final String DEFAULT_PASSWORD = "changeit"
     private static final String DEFAULT_TOKEN = "token"
-    @Rule
+    @org.junit.Rule
     BlockingHttpsServer server = new BlockingHttpsServer()
-    @Rule
+    @org.junit.Rule
     TestProxyServer proxyServer = new TestProxyServer()
     @Rule
     TestResources resources = new TestResources(temporaryFolder)

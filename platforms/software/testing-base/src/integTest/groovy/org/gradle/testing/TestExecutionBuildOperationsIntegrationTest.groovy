@@ -20,7 +20,7 @@ import org.gradle.api.internal.tasks.testing.operations.ExecuteTestBuildOperatio
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.integtests.fixtures.TestResources
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 import static org.gradle.testing.TestExecutionBuildOperationTestUtils.assertJunit
 import static org.gradle.testing.TestExecutionBuildOperationTestUtils.assertTestNg

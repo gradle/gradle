@@ -18,10 +18,10 @@ package org.gradle.api.tasks.diagnostics
 
 import org.gradle.cache.internal.BuildScopeCacheDir
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Issue
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 
 import static org.gradle.api.internal.DocumentationRegistry.BASE_URL
 import static org.gradle.integtests.fixtures.SuggestionsMessages.GET_HELP
