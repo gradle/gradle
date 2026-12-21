@@ -313,10 +313,12 @@ fun configureTests() {
 
         extensions.findByType<DevelocityTestConfiguration>()?.testDistribution {
             this as TestDistributionConfigurationInternal
-            server = uri(testDistributionServerUrl.orElse("https://gbt-td.grdev.net"))
-
             if (project.testDistributionEnabled && !isUnitTest() && !isPerformanceProject() && !isNativeProject() && !isKotlinDslToolingBuilders()) {
                 enabled = true
+                server = uri(
+                    testDistributionServerUrl.orNull
+                        ?: throw GradleException("Test Distribution is enabled for task '$path' but no server is configured. Pass the server with -PtestDistributionServerUrl=<url> or set it in gradle.properties.")
+                )
                 project.maxTestDistributionPartitionSecond?.apply {
                     preferredMaxDuration = Duration.ofSeconds(this)
                 }
