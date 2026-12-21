@@ -4,7 +4,7 @@ package org.gradle.kotlin.dsl.resolver
 
 import org.gradle.kotlin.dsl.fixtures.assertInstanceOf
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 @Suppress("DEPRECATION")
