@@ -16,7 +16,7 @@
 
 package org.gradle.api.file;
 
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import spock.lang.Issue;
 
 import java.io.File;
@@ -26,8 +26,9 @@ import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class RelativePathTest {
 
@@ -216,15 +217,15 @@ public class RelativePathTest {
         assertEquals('t', path.charAt(4));
     }
 
-    @Test(expected = IndexOutOfBoundsException.class)
+    @Test
     public void testNegativeCharAt() {
         RelativePath path = RelativePath.parse(true, "/one/two");
-        path.charAt(-1);
+        assertThrows(IndexOutOfBoundsException.class, () -> path.charAt(-1));
     }
 
-    @Test(expected = IndexOutOfBoundsException.class)
+    @Test
     public void testTooLargeCharAt() {
         RelativePath path = RelativePath.parse(true, "/one/two");
-        path.charAt(25);
+        assertThrows(IndexOutOfBoundsException.class, () -> path.charAt(25));
     }
 }
