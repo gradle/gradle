@@ -24,7 +24,7 @@ import org.hamcrest.Matcher
 import static org.hamcrest.CoreMatchers.equalTo
 import static org.hamcrest.MatcherAssert.assertThat
 import static org.hamcrest.Matchers.greaterThanOrEqualTo
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 /**
  * A fixture to perform assertions on the contents of the Configuration Cache Report.
@@ -116,7 +116,7 @@ abstract class ConfigurationCacheReportFixture {
 
         ExistingReportFixture(File reportFile) {
             this.reportFile = reportFile
-            assertTrue("HTML report HTML file '$reportFile' not found", reportFile.isFile())
+            assertTrue(reportFile.isFile(), "HTML report HTML file '$reportFile' not found")
 
             def reader = new HtmlReportDataReader(reportFile)
             def slurper = new JsonSlurper()

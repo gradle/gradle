@@ -16,7 +16,7 @@
 
 package org.gradle.integtests.fixtures
 
-import junit.framework.AssertionFailedError
+import org.opentest4j.AssertionFailedError
 import org.gradle.api.Action
 import org.gradle.api.specs.Spec
 import org.gradle.api.specs.Specs

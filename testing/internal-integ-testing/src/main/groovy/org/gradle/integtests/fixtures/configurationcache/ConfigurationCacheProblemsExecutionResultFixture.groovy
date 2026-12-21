@@ -16,13 +16,13 @@
 
 package org.gradle.integtests.fixtures.configurationcache
 
-import junit.framework.AssertionFailedError
+import org.opentest4j.AssertionFailedError
 import org.gradle.integtests.fixtures.executer.ExecutionFailure
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.util.internal.ConfigureUtil
 import org.hamcrest.Matcher
 
-import static org.junit.Assert.assertThrows
+import static org.junit.jupiter.api.Assertions.assertThrows
 
 /**
  * A `ConfigurationCacheProblemsFixture` that supports `ExecutionResult`.
