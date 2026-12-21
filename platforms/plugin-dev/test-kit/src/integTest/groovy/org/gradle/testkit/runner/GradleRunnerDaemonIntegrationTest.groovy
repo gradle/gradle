@@ -18,13 +18,13 @@ package org.gradle.testkit.runner
 
 import org.gradle.integtests.fixtures.executer.DaemonGradleExecuter
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.testkit.runner.fixtures.CustomDaemonDirectory
 import org.gradle.testkit.runner.fixtures.NoDebug
 import org.gradle.util.GradleVersion
 import org.junit.Assume
-import org.junit.Rule
 
 @NoDebug
 class GradleRunnerDaemonIntegrationTest extends BaseGradleRunnerIntegrationTest {

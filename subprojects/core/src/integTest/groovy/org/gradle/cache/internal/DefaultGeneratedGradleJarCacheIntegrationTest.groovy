@@ -49,7 +49,7 @@ class DefaultGeneratedGradleJarCacheIntegrationTest extends Specification {
     @Rule
     RedirectStdOutAndErr stdout = new RedirectStdOutAndErr()
 
-    @org.junit.Rule
+    @Rule
     ConcurrentTestUtil concurrent = new ConcurrentTestUtil(8000)
 
     def testInstallation = new CurrentGradleInstallation(new GradleInstallation(IntegrationTestBuildContext.INSTANCE.gradleHomeDir))

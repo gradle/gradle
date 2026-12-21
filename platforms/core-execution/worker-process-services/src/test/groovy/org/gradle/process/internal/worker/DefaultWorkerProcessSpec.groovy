@@ -38,7 +38,7 @@ class DefaultWorkerProcessSpec extends Specification {
     @Rule
     public MultithreadedTestRule parallel = new MultithreadedTestRule()
 
-    @org.junit.Rule
+    @Rule
     public ConcurrentTestUtil concurrent = new ConcurrentTestUtil()
 
     def execHandle = Mock(ExecHandle)

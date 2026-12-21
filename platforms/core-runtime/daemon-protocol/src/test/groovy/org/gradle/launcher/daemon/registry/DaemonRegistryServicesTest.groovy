@@ -38,7 +38,7 @@ import static org.gradle.launcher.daemon.server.api.DaemonState.Idle
 class DaemonRegistryServicesTest extends Specification {
     @Rule
     TestNameTestDirectoryProvider tmp = new TestNameTestDirectoryProvider(getClass())
-    @org.junit.Rule
+    @Rule
     ConcurrentTestUtil concurrent = new ConcurrentTestUtil()
 
     def parentRegistry = ServiceRegistryBuilder.builder()

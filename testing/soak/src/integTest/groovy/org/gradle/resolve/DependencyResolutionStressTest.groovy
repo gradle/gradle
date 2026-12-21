@@ -40,7 +40,7 @@ class DependencyResolutionStressTest extends Specification {
     @Rule TestNameTestDirectoryProvider workspace = new TestNameTestDirectoryProvider(getClass())
     GradleDistribution distribution = new UnderDevelopmentGradleDistribution()
     @org.junit.Rule StressHttpServer server = new StressHttpServer()
-    @org.junit.Rule ConcurrentTestUtil concurrent = new ConcurrentTestUtil()
+    @Rule ConcurrentTestUtil concurrent = new ConcurrentTestUtil()
 
     def setup() {
         concurrent.shortTimeout = 180000
