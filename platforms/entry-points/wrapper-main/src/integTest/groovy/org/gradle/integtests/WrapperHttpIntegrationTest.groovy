@@ -23,7 +23,6 @@ import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.fixtures.server.http.TestProxyServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.hamcrest.CoreMatchers.containsString
@@ -32,7 +31,7 @@ import static org.hamcrest.MatcherAssert.assertThat
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_EMBEDDED_REASON)
 class WrapperHttpIntegrationTest extends AbstractWrapperIntegrationSpec {
     @Fixture BlockingHttpServer server = new BlockingHttpServer()
-    @Rule TestProxyServer proxyServer = new TestProxyServer()
+    @Fixture TestProxyServer proxyServer = new TestProxyServer()
     @Fixture TestResources resources = new TestResources(temporaryFolder)
 
     public static final String TEST_DISTRIBUTION_URL = "gradlew/dist"

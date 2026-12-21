@@ -22,11 +22,10 @@ import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.TestProxyServer
 import org.gradle.integtests.resource.s3.fixtures.MavenS3Module
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 
 class MavenS3ProxiedRepoIntegrationTest extends AbstractS3DependencyResolutionTest {
 
-    @Rule
+    @Fixture
     TestProxyServer proxyServer = new TestProxyServer()
     @Fixture
     SetSystemProperties systemProperties = new SetSystemProperties()
