@@ -22,10 +22,10 @@ import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.process.ExecResult
 import org.gradle.process.ProcessExecutionException
 import org.gradle.process.internal.streams.FinishNotifyingStreamsHandler
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Ignore
 import spock.lang.Timeout
 
@@ -38,7 +38,7 @@ import java.util.concurrent.atomic.AtomicReference
 @Timeout(60)
 class DefaultExecHandleSpec extends AbstractExecHandleSpec {
     private final CollectingTestOutputEventListener outputEventListener = new CollectingTestOutputEventListener()
-    @Rule final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
+    @Fixture final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
 
     void "forks process"() {
         given:

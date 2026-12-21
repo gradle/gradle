@@ -23,6 +23,7 @@ import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.logging.LoggingManagerFactory
 import org.gradle.internal.logging.TestOutputEventListener
 import org.gradle.internal.logging.text.StyledTextOutputFactory
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.RedirectStdOutAndErr
 import org.gradle.util.internal.TextUtil
 import org.junit.Rule
@@ -34,7 +35,7 @@ import java.util.logging.Logger
 
 class LoggingServiceRegistryTest extends Specification {
     final TestOutputEventListener outputEventListener = new TestOutputEventListener()
-    @Rule
+    @Fixture
     ConfigureLogging logging = new ConfigureLogging(outputEventListener)
     @Rule
     RedirectStdOutAndErr outputs = new RedirectStdOutAndErr()

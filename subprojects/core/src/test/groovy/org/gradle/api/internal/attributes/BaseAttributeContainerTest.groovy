@@ -27,10 +27,10 @@ import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter
 import org.gradle.internal.problems.NoOpProblemDiagnosticsFactory
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.GradleVersion
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 /**
@@ -39,7 +39,7 @@ import spock.lang.Specification
 /* package */ abstract class BaseAttributeContainerTest extends Specification {
     protected attributesFactory
     protected final CollectingTestOutputEventListener outputEventListener = new CollectingTestOutputEventListener()
-    @Rule
+    @Fixture
     protected final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
 
     def setup() {

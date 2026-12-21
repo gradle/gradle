@@ -36,13 +36,13 @@ import org.gradle.plugin.devel.PluginDeclaration
 import org.gradle.plugin.use.internal.DefaultPluginId
 import org.gradle.plugin.use.resolve.internal.local.PluginPublication
 import org.gradle.test.fixtures.AbstractProjectBuilderSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 
 class JavaGradlePluginPluginTest extends AbstractProjectBuilderSpec {
     final ResettableOutputEventListener outputEventListener = new ResettableOutputEventListener()
 
-    @Rule
+    @Fixture
     final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
 
     final static String NO_DESCRIPTOR_WARNING = JavaGradlePluginPlugin.NO_DESCRIPTOR_WARNING_MESSAGE.substring(4)

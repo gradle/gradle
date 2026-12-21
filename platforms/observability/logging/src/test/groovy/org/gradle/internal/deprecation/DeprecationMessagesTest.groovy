@@ -24,10 +24,10 @@ import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter
 import org.gradle.internal.problems.NoOpProblemDiagnosticsFactory
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
 import org.gradle.util.TestProblems
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.api.internal.DocumentationRegistry.RECOMMENDATION
@@ -39,7 +39,7 @@ class DeprecationMessagesTest extends Specification {
     private static final DOCUMENTATION_REGISTRY = new DocumentationRegistry()
 
     private final CollectingTestOutputEventListener outputEventListener = new CollectingTestOutputEventListener()
-    @Rule
+    @Fixture
     private final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
 
     private TestProblems problemsService

@@ -20,7 +20,7 @@ package org.gradle.internal.logging.source
 import org.gradle.api.logging.LogLevel
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.logging.TestOutputEventListener
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.slf4j.bridge.SLF4JBridgeHandler
 import spock.lang.Specification
 
@@ -33,7 +33,7 @@ import java.util.logging.Logger
 
 class JavaUtilLoggingSystemTest extends Specification {
     final TestOutputEventListener outputEventListener = new TestOutputEventListener()
-    @Rule final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
+    @Fixture final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
     private final JavaUtilLoggingSystem configurer = new JavaUtilLoggingSystem()
 
     def routesJulToListener() {

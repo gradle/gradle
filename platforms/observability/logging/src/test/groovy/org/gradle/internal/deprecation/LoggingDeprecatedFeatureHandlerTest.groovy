@@ -43,14 +43,13 @@ import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestProblems
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 
 @Subject(LoggingDeprecatedFeatureHandler)
 class LoggingDeprecatedFeatureHandlerTest extends Specification {
     final outputEventListener = new CollectingTestOutputEventListener()
-    @Rule
+    @Fixture
     final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
     @Fixture
     SetSystemProperties systemProperties = new SetSystemProperties()
