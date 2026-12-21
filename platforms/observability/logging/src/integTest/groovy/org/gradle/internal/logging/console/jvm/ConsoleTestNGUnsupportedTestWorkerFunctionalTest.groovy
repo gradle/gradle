@@ -18,8 +18,8 @@ package org.gradle.internal.logging.console.jvm
 
 import org.gradle.api.logging.configuration.ConsoleOutput
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 import static org.gradle.internal.logging.console.jvm.TestedProjectFixture.testClass
 
@@ -33,7 +33,7 @@ class ConsoleTestNGUnsupportedTestWorkerFunctionalTest extends AbstractIntegrati
     private static final String TEST_CLASS_1 = 'Test1'
     private static final String TEST_CLASS_2 = 'Test2'
 
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     def setup() {

@@ -20,15 +20,15 @@ import org.gradle.integtests.fixtures.console.AbstractConsoleGroupedTaskFunction
 import org.gradle.integtests.fixtures.executer.GradleHandle
 import org.gradle.internal.logging.sink.GroupingProgressLogEventGenerator
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Rule
 
 abstract class AbstractBasicGroupedTaskLoggingFunctionalTest extends AbstractConsoleGroupedTaskFunctionalTest {
     private static long sleepTimeout = GroupingProgressLogEventGenerator.HIGH_WATERMARK_FLUSH_TIMEOUT / 2 * 3
 
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     def "multi-project build tasks logs are grouped"() {

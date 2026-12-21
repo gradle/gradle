@@ -18,13 +18,13 @@ package org.gradle.integtests.tooling
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.RedirectStdIn
 import org.gradle.integtests.tooling.fixture.ToolingApi
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.tooling.ProjectConnection
 import org.gradle.tooling.internal.consumer.BlockingResultHandler
 import org.gradle.tooling.model.GradleProject
-import org.junit.Rule
 
 import java.util.logging.LogManager
 
@@ -34,7 +34,7 @@ import static java.util.logging.Level.OFF
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "because toolingApi.requireIsolatedToolingApi()")
 class GlobalLoggingManipulationIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule
+    @Fixture
     BlockingHttpServer sync = new BlockingHttpServer()
     final ToolingApi toolingApi = new ToolingApi(distribution, temporaryFolder)
 

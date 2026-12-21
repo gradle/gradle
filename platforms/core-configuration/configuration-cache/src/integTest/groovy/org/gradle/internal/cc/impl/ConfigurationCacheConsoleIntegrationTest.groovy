@@ -19,14 +19,14 @@ package org.gradle.internal.cc.impl
 import org.gradle.api.logging.configuration.ConsoleOutput
 import org.gradle.integtests.fixtures.RichConsoleStyling
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 import spock.lang.Issue
 
 @Issue("https://github.com/gradle/gradle/issues/39539")
 class ConfigurationCacheConsoleIntegrationTest extends AbstractConfigurationCacheIntegrationTest {
 
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     def "shows the check of the inputs on a worker line"() {

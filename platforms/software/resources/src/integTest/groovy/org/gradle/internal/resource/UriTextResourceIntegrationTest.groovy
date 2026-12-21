@@ -18,13 +18,13 @@ package org.gradle.internal.resource
 
 import org.gradle.api.internal.file.IdentityFileResolver
 import org.gradle.api.resources.MissingResourceException
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 import spock.lang.Specification
 
 class UriTextResourceIntegrationTest extends Specification {
 
-    @Rule
+    @Fixture
     final BlockingHttpServer server = new BlockingHttpServer()
 
     def "has no content when using HTTP URI and file does not exist"() {

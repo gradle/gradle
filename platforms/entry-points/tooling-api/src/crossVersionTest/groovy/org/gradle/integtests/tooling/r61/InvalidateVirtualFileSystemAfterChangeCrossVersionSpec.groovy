@@ -20,15 +20,15 @@ import org.gradle.integtests.fixtures.daemon.DaemonFixture
 import org.gradle.integtests.tooling.fixture.TargetGradleVersion
 import org.gradle.integtests.tooling.fixture.TestResultHandler
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.tooling.model.gradle.GradleBuild
-import org.junit.Rule
 
 import java.nio.file.Path
 import java.nio.file.Paths
 
 class InvalidateVirtualFileSystemAfterChangeCrossVersionSpec extends ToolingApiSpecification {
-    @Rule BlockingHttpServer server = new BlockingHttpServer()
+    @Fixture BlockingHttpServer server = new BlockingHttpServer()
 
     List<String> changedPaths = [file("src/main/java").absolutePath]
 

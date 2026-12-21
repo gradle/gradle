@@ -16,14 +16,14 @@
 
 package org.gradle.internal.enterprise
 
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 import java.util.concurrent.CompletableFuture
 
 class GradleEnterprisePluginBackgroundJobExecutorsIntegrationTest extends AbstractDevelocityInputIgnoringServiceIntegrationTest {
 
-    @Rule
+    @Fixture
     BlockingHttpServer httpServer = new BlockingHttpServer()
 
     @Override

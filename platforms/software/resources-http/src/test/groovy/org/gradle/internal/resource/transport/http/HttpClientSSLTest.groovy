@@ -28,7 +28,6 @@ import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -45,7 +44,7 @@ class HttpClientSSLTest extends Specification {
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     @Fixture
     TestResources resources = new TestResources(temporaryFolder)
-    @Rule
+    @Fixture
     BlockingHttpsServer server = new BlockingHttpsServer()
 
     private HttpClient client

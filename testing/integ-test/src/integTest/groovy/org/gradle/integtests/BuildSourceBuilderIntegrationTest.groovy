@@ -29,13 +29,13 @@ import org.gradle.internal.operations.OperationStartEvent
 import org.gradle.internal.time.Time
 import org.gradle.internal.time.Timer
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 import spock.lang.Issue
 
 @IntegrationTestTimeout(600)
 class BuildSourceBuilderIntegrationTest extends AbstractIntegrationSpec {
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     @Issue("https://issues.gradle.org/browse/GRADLE-2032")

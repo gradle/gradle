@@ -18,10 +18,10 @@ package org.gradle.testing.junit.platform
 
 import org.gradle.api.tasks.testing.TestResult
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.testing.fixture.JUnitPlatformTestFixture
 import org.hamcrest.CoreMatchers
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.gradle.testing.fixture.JUnitCoverage.getLATEST_JUPITER_VERSION
@@ -39,7 +39,7 @@ class JUnitPlatformParameterizedTestIntegrationTest extends JUnitPlatformIntegra
         return testDirectory
     }
 
-    @Rule BlockingHttpServer server = new BlockingHttpServer()
+    @Fixture BlockingHttpServer server = new BlockingHttpServer()
 
     @Issue("https://github.com/gradle/gradle/issues/20081")
     def "test report receives events for disabled parameterized test"() {

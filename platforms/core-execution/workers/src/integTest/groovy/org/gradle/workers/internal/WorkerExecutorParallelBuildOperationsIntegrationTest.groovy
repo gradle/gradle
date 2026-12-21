@@ -19,18 +19,18 @@ package org.gradle.workers.internal
 import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.integtests.fixtures.modes.UnsupportedWithConfigurationCache
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.workers.fixtures.WorkerExecutorFixture
-import org.junit.Rule
 
 import java.time.Instant
 
 @IntegrationTestTimeout(120)
 @Requires(TestExecutionPreconditions.NotParallelExecutor)
 class WorkerExecutorParallelBuildOperationsIntegrationTest extends AbstractWorkerExecutorIntegrationTest {
-    @Rule
+    @Fixture
     BlockingHttpServer blockingHttpServer = new BlockingHttpServer()
     def buildOperations = new BuildOperationsFixture(executer, temporaryFolder)
     WorkerExecutorFixture.WorkParameterClass parallelParameterType

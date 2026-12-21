@@ -21,12 +21,12 @@ import org.gradle.integtests.fixtures.console.AbstractConsoleGroupedTaskFunction
 import org.gradle.integtests.fixtures.executer.GradleHandle
 import org.gradle.integtests.fixtures.flow.FlowActionsFixture
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 import spock.lang.Issue
 
 abstract class AbstractConsoleBuildPhaseFunctionalTest extends AbstractConsoleGroupedTaskFunctionalTest implements FlowActionsFixture {
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
     GradleHandle gradle
 

@@ -20,11 +20,11 @@ import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
 import org.gradle.internal.work.WorkerLeaseService
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.workers.fixtures.WorkerExecutorFixture
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.gradle.workers.fixtures.WorkerExecutorFixture.ISOLATION_MODES
@@ -32,7 +32,7 @@ import static org.gradle.workers.fixtures.WorkerExecutorFixture.ISOLATION_MODES
 @IntegrationTestTimeout(120)
 class WorkerExecutorIntegrationTest extends AbstractWorkerExecutorIntegrationTest {
 
-    @Rule
+    @Fixture
     public final BlockingHttpServer blockingServer = new BlockingHttpServer()
 
     def buildOperations = new BuildOperationsFixture(executer, temporaryFolder)
