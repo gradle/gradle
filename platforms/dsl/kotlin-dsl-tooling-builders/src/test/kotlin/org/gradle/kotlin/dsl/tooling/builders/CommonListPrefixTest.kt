@@ -18,7 +18,7 @@ package org.gradle.kotlin.dsl.tooling.builders
 
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class CommonListPrefixTest {
