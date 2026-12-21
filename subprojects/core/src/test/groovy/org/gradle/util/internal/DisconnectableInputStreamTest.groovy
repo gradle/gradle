@@ -18,7 +18,7 @@ package org.gradle.util.internal
 
 import org.gradle.api.Action
 import org.gradle.internal.concurrent.ExecutorFactory
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
 
 import static org.hamcrest.CoreMatchers.equalTo
 import static org.hamcrest.MatcherAssert.assertThat
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class DisconnectableInputStreamTest extends MultithreadedTestRule {
 

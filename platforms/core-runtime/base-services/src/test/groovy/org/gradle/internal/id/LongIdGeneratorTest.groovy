@@ -16,15 +16,15 @@
 
 package org.gradle.internal.id
 
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.MultithreadedTestRule
-import org.junit.Rule
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 import java.util.concurrent.CopyOnWriteArraySet
 
 import static org.hamcrest.CoreMatchers.equalTo
 import static org.hamcrest.MatcherAssert.assertThat
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class LongIdGeneratorTest {
     private final LongIdGenerator generator = new LongIdGenerator()

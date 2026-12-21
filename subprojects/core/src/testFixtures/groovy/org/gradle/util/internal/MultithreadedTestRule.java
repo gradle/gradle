@@ -26,7 +26,7 @@ import org.gradle.test.fixtures.lifecycle.FixtureContext;
 import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
 import org.hamcrest.Matcher;
 import org.jspecify.annotations.Nullable;
-import org.junit.After;
+import org.junit.jupiter.api.AfterEach;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -261,7 +261,7 @@ public class MultithreadedTestRule implements JUnit4CompatibleFixture {
         }
     }
 
-    @After
+    @AfterEach
     public void waitForStop() {
         lock.lock();
         try {
