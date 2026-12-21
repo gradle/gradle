@@ -23,7 +23,6 @@ import org.gradle.api.internal.initialization.ScriptHandlerInternal
 import org.gradle.api.model.ObjectFactory
 import org.gradle.groovy.scripts.ScriptSource
 import org.gradle.internal.classloader.DefaultClassLoaderFactory
-import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.hash.HashCode
 import org.gradle.internal.hash.TestHashCodes
 import org.gradle.kotlin.dsl.fixtures.sharedTestKotlinCompiler
@@ -88,9 +87,6 @@ abstract class TestWithCompiler : TestWithTempFiles() {
             implicitImports = emptyList(),
             logger = loggerFor<TestWithCompiler>(),
             kotlinCompiler = sharedTestKotlinCompiler,
-            metadataCompatibilityChecker = object : KotlinMetadataCompatibilityChecker {
-                override fun incompatibleClasspathElements(classPath: ClassPath): List<File> = listOf()
-            },
             fileSystemAccess = TestFiles.fileSystemAccess(),
             classpathEntrySnapshotCache = sharedTestClasspathSnapshotCache,
             incrementalCompilationCache = sharedTestIncrementalCompilationCache,

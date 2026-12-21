@@ -78,6 +78,31 @@ Users should review their code for compatibility with link:https://kotlinlang.or
 
 This upgrade also includes an important change for build-logic and plugin authors: support for Kotlin language versions 2.0 and 2.1 has been removed, and Kotlin language version 2.2 is deprecated.
 
+[[kotlin_dsl_metadata_version_check]]
+=== Kotlin DSL scripts fail on incompatible Kotlin dependencies
+
+Gradle 10.0.0 checks the Kotlin metadata version of the dependencies that Kotlin DSL scripts use.
+
+In earlier versions, Gradle skipped this check unless the `org.gradle.kotlin.dsl.skipMetadataVersionCheck` property was set to `false`.
+
+Since Gradle 9.4.0, it showed a deprecation warning for incompatible dependencies when the property was not set.
+
+A Kotlin DSL script that uses a class with an incompatible metadata version now fails to compile.
+
+Scripts can use dependencies compiled with the <<compatibility.adoc#kotlin,Kotlin version embedded in Gradle>>, the next minor version of Kotlin, or any earlier version.
+
+If a script fails with this error, use a version of the dependency or plugin that was compiled with a compatible Kotlin version.
+
+If no compatible version exists, you can skip the check in `gradle.properties`:
+
+[source,properties]
+.gradle.properties
+----
+org.gradle.kotlin.dsl.skipMetadataVersionCheck=true
+----
+
+Keep in mind though, that behavior becomes undefined. The Kotlin compiler can fail with unclear errors or behave in undefined ways, so use this only as a temporary workaround.
+
 [[plugin_changes_10]]
 == Plugin changes
 
