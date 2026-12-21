@@ -17,8 +17,8 @@
 package org.gradle.integtests.resolve.caching
 
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 class ConcurrentBuildsCachingIntegrationTest extends AbstractHttpDependencyResolutionTest {
     @Rule BlockingHttpServer blockingServer = new BlockingHttpServer()

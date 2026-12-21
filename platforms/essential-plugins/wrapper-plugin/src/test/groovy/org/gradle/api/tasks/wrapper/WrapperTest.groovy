@@ -35,7 +35,7 @@ import spock.util.environment.RestoreSystemProperties
 class WrapperTest extends AbstractTaskTest {
     private static final String TARGET_WRAPPER_FINAL = "gradle/wrapper"
 
-    @org.junit.Rule
+    @Rule
     BlockingHttpsServer server = new BlockingHttpsServer()
     @Rule
     TestResources resources = new TestResources(temporaryFolder)

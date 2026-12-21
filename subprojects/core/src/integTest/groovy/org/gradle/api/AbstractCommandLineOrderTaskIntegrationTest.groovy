@@ -18,8 +18,8 @@ package org.gradle.api
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 abstract class AbstractCommandLineOrderTaskIntegrationTest extends AbstractIntegrationSpec {
     @Rule

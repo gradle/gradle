@@ -30,7 +30,7 @@ import static org.hamcrest.MatcherAssert.assertThat
 
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = NOT_EMBEDDED_REASON)
 class WrapperHttpIntegrationTest extends AbstractWrapperIntegrationSpec {
-    @org.junit.Rule BlockingHttpServer server = new BlockingHttpServer()
+    @Rule BlockingHttpServer server = new BlockingHttpServer()
     @org.junit.Rule TestProxyServer proxyServer = new TestProxyServer()
     @Rule TestResources resources = new TestResources(temporaryFolder)
 

@@ -16,8 +16,8 @@
 
 package org.gradle.internal.enterprise
 
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 import java.util.concurrent.CompletableFuture
 

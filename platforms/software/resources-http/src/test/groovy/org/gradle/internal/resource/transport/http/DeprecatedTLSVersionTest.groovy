@@ -35,7 +35,7 @@ class DeprecatedTLSVersionTest extends Specification {
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     @Rule
     TestResources resources = new TestResources(temporaryFolder)
-    @org.junit.Rule
+    @Rule
     BlockingHttpsServer server = new BlockingHttpsServer()
     TestKeyStore keyStore = TestKeyStore.init(resources.dir)
     HttpSettings settings = DefaultHttpSettings.builder()
