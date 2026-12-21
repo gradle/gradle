@@ -17,17 +17,17 @@
 package org.gradle.integtests.fixtures
 
 import org.gradle.test.fixtures.HttpRepository
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.maven.MavenFileRepository
 import org.gradle.test.fixtures.server.http.IvyHttpRepository
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
 import org.gradle.test.fixtures.server.http.RepositoryHttpServer
-import org.junit.Rule
 
 import static org.gradle.internal.resource.transport.http.JavaSystemPropertiesHttpTimeoutSettings.CONNECTION_TIMEOUT_SYSTEM_PROPERTY
 import static org.gradle.internal.resource.transport.http.JavaSystemPropertiesHttpTimeoutSettings.SOCKET_TIMEOUT_SYSTEM_PROPERTY
 
 abstract class AbstractHttpDependencyResolutionTest extends AbstractDependencyResolutionTest {
-    @Rule
+    @Fixture
     public final RepositoryHttpServer server = new RepositoryHttpServer(temporaryFolder)
 
     def setup() {

@@ -33,7 +33,6 @@ import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 import org.gradle.util.TestCredentialUtil
-import org.junit.Rule
 import spock.lang.Ignore
 import spock.lang.Shared
 import spock.lang.Specification
@@ -51,7 +50,7 @@ class S3ClientIntegrationTest extends Specification {
     @Shared
     DefaultAwsCredentials awsCredentials = TestCredentialUtil.defaultAwsCredentials()
 
-    @Rule
+    @Fixture
     public final S3Server server = new S3Server(temporaryFolder)
 
     def setup() {

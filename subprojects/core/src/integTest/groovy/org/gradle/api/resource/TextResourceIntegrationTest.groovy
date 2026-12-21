@@ -24,14 +24,13 @@ import org.gradle.test.fixtures.keystore.TestKeyStore
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.util.internal.GUtil
-import org.junit.Rule
 
 @TestFileSystemSensitiveArchives
 class TextResourceIntegrationTest extends AbstractIntegrationSpec {
     @Fixture
     TestResources resource = new TestResources(temporaryFolder)
 
-    @Rule
+    @Fixture
     public final HttpServer server = new HttpServer()
 
     def "string backed text resource"() {

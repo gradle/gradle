@@ -16,13 +16,13 @@
 
 package org.gradle.api.publish.ivy
 
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.sftp.IvySftpRepository
 import org.gradle.test.fixtures.server.sftp.SFTPServer
-import org.junit.Rule
 
 class IvyPublishSftpIntegrationTest extends AbstractIvyPublishIntegTest {
 
-    @Rule
+    @Fixture
     final SFTPServer server = new SFTPServer(temporaryFolder)
 
     IvySftpRepository getIvySftpRepo(boolean m2Compatible = false, String dirPattern = null) {

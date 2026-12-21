@@ -21,10 +21,10 @@ import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTes
 import org.gradle.integtests.resource.gcs.fixtures.GcsArtifact
 import org.gradle.integtests.resource.gcs.fixtures.GcsServer
 import org.gradle.integtests.resource.gcs.fixtures.MavenGcsRepository
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
-import org.junit.Rule
 
 import static org.gradle.internal.resource.transport.gcp.gcs.GcsConnectionProperties.GCS_DISABLE_AUTH_PROPERTY
 import static org.gradle.internal.resource.transport.gcp.gcs.GcsConnectionProperties.GCS_ENDPOINT_PROPERTY
@@ -32,7 +32,7 @@ import static org.gradle.internal.resource.transport.gcp.gcs.GcsConnectionProper
 
 @Requires(OsTestPreconditions.NotWindows)
 class MavenPublishGcsIntegrationTest extends AbstractMavenPublishIntegTest {
-    @Rule
+    @Fixture
     public GcsServer server = new GcsServer(temporaryFolder)
 
     def setup() {

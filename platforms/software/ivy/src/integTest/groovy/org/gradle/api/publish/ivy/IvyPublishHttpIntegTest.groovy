@@ -22,6 +22,7 @@ import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.parser.MetaDataPa
 import org.gradle.integtests.fixtures.executer.ProgressLoggingFixture
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.ivy.IvyFileRepository
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.AuthScheme
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.IvyHttpModule
@@ -40,7 +41,7 @@ class IvyPublishHttpIntegTest extends AbstractIvyPublishIntegTest {
     private static final Credentials BAD_CREDENTIALS = TestCredentialUtil.defaultPasswordCredentials('testuser', 'bad')
     @Rule
     ProgressLoggingFixture progressLogging = new ProgressLoggingFixture(executer, temporaryFolder)
-    @Rule
+    @Fixture
     HttpServer server = new HttpServer()
 
     private IvyHttpModule module

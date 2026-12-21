@@ -31,7 +31,6 @@ import org.gradle.test.fixtures.server.http.PomHttpArtifact
 import org.gradle.util.GradleVersion
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 abstract class MavenConversionIntegrationTest extends AbstractInitIntegrationSpec {
@@ -42,7 +41,7 @@ abstract class MavenConversionIntegrationTest extends AbstractInitIntegrationSpe
     @Fixture
     public final SetSystemProperties systemProperties = new SetSystemProperties()
 
-    @Rule
+    @Fixture
     public final HttpServer server = new HttpServer()
 
     @Override
