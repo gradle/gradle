@@ -19,8 +19,8 @@ import org.gradle.api.JavaVersion
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.executer.ExecutionResult
-import org.junit.Rule
-import org.junit.Test
+import org.gradle.test.fixtures.lifecycle.Rule
+import org.junit.jupiter.api.Test
 import spock.lang.Issue
 
 class EclipseClasspathIntegrationTest extends AbstractEclipseIntegrationTest {

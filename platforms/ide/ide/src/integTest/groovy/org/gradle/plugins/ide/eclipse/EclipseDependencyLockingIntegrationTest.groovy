@@ -16,7 +16,7 @@
 
 package org.gradle.plugins.ide.eclipse
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 class EclipseDependencyLockingIntegrationTest extends AbstractEclipseIntegrationTest {
 
