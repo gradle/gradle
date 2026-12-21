@@ -527,7 +527,7 @@ class TestLauncherCrossVersionSpec extends TestLauncherSpec {
         allprojects{
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
         }
         """
     }

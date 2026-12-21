@@ -51,7 +51,7 @@ class ScalaConcurrencyIntegrationTest extends AbstractIntegrationSpec {
                 dependencies {
                     implementation 'org.scala-lang:scala-library:${latestScala2}'
 
-                    testImplementation 'junit:junit:4.12'
+                    testImplementation 'junit:junit:4.13.2'
                     testImplementation 'org.scalatest:scalatest_2.13:3.2.0'
                     testImplementation 'org.scalatestplus:junit-4-12_2.13:3.2.0.0'
                 }

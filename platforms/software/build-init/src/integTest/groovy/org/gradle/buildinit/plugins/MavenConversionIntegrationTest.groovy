@@ -639,7 +639,7 @@ ${TextUtil.indent(dependencies.collect { it.asString(dsl) }.join("\n"), "    ")}
 
         then:
         dsl.getBuildFile().text.contains("compileOnly libs.junit.junit") || dsl.getBuildFile().text.contains('compileOnly(libs.junit.junit)')
-        dsl.getVersionCatalogFile().text.contains('junit-junit = "4.13.1"')
+        dsl.getVersionCatalogFile().text.contains('junit-junit = "4.13.2"')
         dsl.getVersionCatalogFile().text.contains('junit-junit = { module = "junit:junit", version.ref = "junit-junit" }')
 
         targetDir.file("build/libs/myThing-0.0.1-SNAPSHOT.jar").exists()
@@ -753,7 +753,7 @@ ${TextUtil.indent(dependencies.collect { it.asString(dsl) }.join("\n"), "    ")}
         when:
         libRequest(repo, "commons-lang", "commons-lang", 2.6)
         // Required for the 'webinar-impl' project's POM
-        libRequest(repo, "junit", "junit", "4.13.1")
+        libRequest(repo, "junit", "junit", "4.13.2")
         // Required for the 'webinar-war' project's POM
         libRequest(repo, "junit", "junit", "3.8.1")
         libRequest(repo, "org.hamcrest", "hamcrest-core", 1.3)

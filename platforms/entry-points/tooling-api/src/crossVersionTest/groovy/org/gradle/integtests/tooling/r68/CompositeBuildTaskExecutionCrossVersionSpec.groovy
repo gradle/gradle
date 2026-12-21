@@ -362,7 +362,7 @@ class CompositeBuildTaskExecutionCrossVersionSpec extends ToolingApiSpecificatio
 
              ${mavenCentralRepository()}
 
-             dependencies { testImplementation 'junit:junit:4.13' }
+             dependencies { testImplementation 'junit:junit:4.13.2' }
         """
         file("other-build/sub/src/test/java/MyIncludedTest.java") << """
             import org.junit.Test;
@@ -408,7 +408,7 @@ class CompositeBuildTaskExecutionCrossVersionSpec extends ToolingApiSpecificatio
 
              ${mavenCentralRepository()}
 
-             dependencies { testImplementation 'junit:junit:4.13' }
+             dependencies { testImplementation 'junit:junit:4.13.2' }
         """
         file("other-build/sub/src/test/java/MyIncludedTest.java") << """
             import org.junit.Test;

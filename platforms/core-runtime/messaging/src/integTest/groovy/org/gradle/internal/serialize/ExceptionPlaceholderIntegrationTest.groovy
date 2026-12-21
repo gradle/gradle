@@ -35,7 +35,7 @@ class ExceptionPlaceholderIntegrationTest extends AbstractIntegrationSpec implem
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
                 testImplementation 'org.mockito:mockito-core:2.3.7'
             }
         """
@@ -81,7 +81,7 @@ class ExceptionPlaceholderIntegrationTest extends AbstractIntegrationSpec implem
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
                 testImplementation 'org.opentest4j:opentest4j:1.2.0'
             }
         """
@@ -128,7 +128,7 @@ class ExceptionPlaceholderIntegrationTest extends AbstractIntegrationSpec implem
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
 

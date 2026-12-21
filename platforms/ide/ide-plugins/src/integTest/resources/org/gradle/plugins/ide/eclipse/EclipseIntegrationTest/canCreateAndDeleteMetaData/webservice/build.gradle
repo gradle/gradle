@@ -8,5 +8,5 @@ dependencies {
     providedRuntime "commons-io:commons-io:1.2"
     implementation project(':api')
     runtimeOnly "commons-lang:commons-lang:2.5"
-    testImplementation 'junit:junit:4.7'
+    testImplementation 'junit:junit:4.13.2'
 }

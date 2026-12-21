@@ -484,7 +484,7 @@ class JavaLibraryFeatureCompilationIntegrationTest extends AbstractIntegrationSp
             }
 
             dependencies {
-                testImplementation "junit:junit:4.13"
+                testImplementation "junit:junit:4.13.2"
                 featApi "org.apache.commons:commons-math3:3.6.1"
             }
         """

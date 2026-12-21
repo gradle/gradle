@@ -22,7 +22,7 @@ class JacocoIntegrationTest : AbstractKotlinIntegrationTest() {
             }
             ${RepoScriptBlockUtil.mavenCentralRepository(GradleDsl.KOTLIN)}
             dependencies {
-                testImplementation("junit:junit:4.12")
+                testImplementation("junit:junit:4.13.2")
             }
             tasks {
                 test {

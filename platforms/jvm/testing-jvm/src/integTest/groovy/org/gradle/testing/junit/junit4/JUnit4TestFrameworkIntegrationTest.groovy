@@ -25,7 +25,7 @@ class JUnit4TestFrameworkIntegrationTest extends AbstractTestFrameworkIntegratio
         buildFile << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { testImplementation 'junit:junit:4.13' }
+            dependencies { testImplementation 'junit:junit:4.13.2' }
         """
     }
 

@@ -37,12 +37,12 @@ class EclipseDependencySubstitutionIntegrationTest extends AbstractEclipseIntegr
 
             project(":project2") {
                 dependencies {
-                    implementation("junit:junit:4.7")
+                    implementation("junit:junit:4.13.2")
                 }
 
                 configurations.all {
                     resolutionStrategy.dependencySubstitution {
-                        substitute module("junit:junit:4.7") using project(":project1")
+                        substitute module("junit:junit:4.13.2") using project(":project1")
                     }
                 }
             }
@@ -110,7 +110,7 @@ class EclipseDependencySubstitutionIntegrationTest extends AbstractEclipseIntegr
 
                 configurations.all {
                     resolutionStrategy.dependencySubstitution {
-                        substitute project(":project1") using module("junit:junit:4.7")
+                        substitute project(":project1") using module("junit:junit:4.13.2")
                     }
                 }
             }
@@ -118,6 +118,6 @@ class EclipseDependencySubstitutionIntegrationTest extends AbstractEclipseIntegr
 
         def classpath = classpath("project2")
         assert classpath.projects == []
-        assert classpath.libs*.jarName == ["junit-4.7.jar"]
+        assert classpath.libs*.jarName == ["junit-4.13.2.jar", "hamcrest-core-1.3.jar"]
     }
 }
