@@ -27,7 +27,7 @@ import org.hamcrest.CoreMatchers
 
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "Socks proxy for localhost breaks unrelated connections")
 class SocksProxyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
-    @org.junit.Rule
+    @Rule
     SocksProxyServer proxyServer = new SocksProxyServer()
     @Rule
     TestResources resources = new TestResources(temporaryFolder)
