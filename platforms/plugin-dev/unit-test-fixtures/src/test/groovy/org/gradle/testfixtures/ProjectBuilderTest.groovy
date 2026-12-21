@@ -29,7 +29,6 @@ import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.IncubationLogger
 import org.gradle.util.internal.Resources
-import org.junit.Rule
 import spock.lang.Ignore
 import spock.lang.Issue
 import spock.lang.Specification
@@ -39,7 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ProjectBuilderTest extends Specification {
     @Fixture
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
-    @Rule
+    @Fixture
     public final Resources resources = new Resources(null)
 
     def "can create a root project"() {
