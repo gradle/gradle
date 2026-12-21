@@ -21,9 +21,9 @@ import org.gradle.api.file.FileVisitDetails;
 import org.gradle.api.file.FileVisitor;
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider;
+import org.gradle.test.fixtures.lifecycle.Fixture;
 import org.gradle.util.internal.Resources;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import spock.lang.Issue;
 
 import java.io.IOException;
@@ -40,15 +40,15 @@ import java.util.stream.Collectors;
 import static org.gradle.api.file.FileVisitorUtil.assertCanStopVisiting;
 import static org.gradle.api.file.FileVisitorUtil.assertVisits;
 import static org.gradle.util.internal.WrapUtil.toList;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Abstract base class for all tests of {@link AbstractArchiveFileTree} implementations which tests common
  * functionality.
  */
 public abstract class AbstractArchiveFileTreeTest {
-    @Rule public final TestNameTestDirectoryProvider tempDirProvider = new TestNameTestDirectoryProvider(getClass());
-    @Rule public final Resources resources = new Resources(tempDirProvider);
+    @Fixture public final TestNameTestDirectoryProvider tempDirProvider = new TestNameTestDirectoryProvider(getClass());
+    @Fixture public final Resources resources = new Resources(tempDirProvider);
     protected final TestFile tmpDir = tempDirProvider.getTestDirectory().file("tmp");
     protected final TestFile rootDir = tempDirProvider.getTestDirectory().file("root");
 
@@ -121,7 +121,7 @@ public abstract class AbstractArchiveFileTreeTest {
         // (i.e. that the archive was not visited by the second visitor before the first visitor had finished fully decompressing it)
         results.forEach(f -> {
             try {
-                f.get().forEach(result -> assertEquals("Files should only be read after full expansion when all lines are present", numLines, result));
+                f.get().forEach(result -> assertEquals(numLines, result, "Files should only be read after full expansion when all lines are present"));
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

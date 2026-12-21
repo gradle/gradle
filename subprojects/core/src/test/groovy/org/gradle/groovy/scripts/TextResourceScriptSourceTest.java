@@ -24,9 +24,9 @@ import org.gradle.internal.resource.StringTextResource;
 import org.gradle.internal.resource.UriTextResource;
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
+import org.gradle.test.fixtures.lifecycle.Fixture;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.io.IOException;
@@ -40,20 +40,20 @@ import static org.hamcrest.CoreMatchers.instanceOf;
 import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TextResourceScriptSourceTest {
     private TestFile testDir;
     private File scriptFile;
     private URI scriptFileUri;
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass());
     private final FileResolver resolver = TestFiles.resolver(tmpDir.getTestDirectory());
     private final DefaultTextFileResourceLoader resourceLoader = new DefaultTextFileResourceLoader(resolver);
 
-    @Before
+    @BeforeEach
     public void setUp() throws URISyntaxException {
         testDir = tmpDir.createDir("scripts");
         scriptFile = new File(testDir, "build.script");
