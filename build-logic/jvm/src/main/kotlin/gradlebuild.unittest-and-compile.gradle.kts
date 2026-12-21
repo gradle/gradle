@@ -149,6 +149,7 @@ fun addDependencies() {
         testImplementation(testLibs.findLibrary("groovyTest").get())
         testImplementation(libs.findLibrary("groovyXml").get())
         testImplementation(testLibs.findLibrary("spock").get())
+        testImplementation(testLibs.findLibrary("junitJupiter").get())
         testImplementation(testLibs.findLibrary("junit5Vintage").get())
         testImplementation(testLibs.findLibrary("spockJUnit4").get())
         testImplementation(testLibs.findLibrary("mockitoCore").get())
