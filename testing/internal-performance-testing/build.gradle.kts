@@ -1,4 +1,5 @@
 import gradlebuild.configureAsRuntimeLibrary
+import org.gradle.kotlin.dsl.support.serviceOf
 
 plugins {
     id("gradlebuild.internal.java")
@@ -13,15 +14,15 @@ sourceSets {
     }
 }
 
-val reports = configurations.dependencyScope("reports")
-val reportsPath = configurations.resolvable("reportsPath") {
-    extendsFrom(reports)
+val reportWebJars = configurations.dependencyScope("reportWebJars")
+val reportWebJarsPath = configurations.resolvable("reportWebJarsPath") {
+    extendsFrom(reportWebJars)
     configureAsRuntimeLibrary()
 }
 
 dependencies {
-    reports(variantOf(libs.jquery) { artifactType("js") })
-    reports(variantOf(testLibs.flot) { classifier("min"); artifactType("js") })
+    reportWebJars(libs.jquery) { isTransitive = false }
+    reportWebJars(testLibs.flot) { isTransitive = false }
 
     api(projects.baseServices)
     api(projects.internalDistributionTesting)
@@ -73,8 +74,13 @@ dependencies {
 val reportResources = tasks.register<Copy>("reportResources") {
     group = "build"
     description = "Copies the JavaScript resources used by performance test reports into the generated resources directory."
-    from(reportsPath)
     into(layout.buildDirectory.file("generated-resources/report-resources/org/gradle/reporting"))
+    val archiveOperations = project.serviceOf<ArchiveOperations>()
+    from(reportWebJarsPath.flatMap { it.elements }.map { jars -> jars.map { archiveOperations.zipTree(it.asFile) } }) {
+        include("**/jquery.min.js", "**/jquery.flot.min.js", "**/jquery.flot.selection.min.js")
+        eachFile { path = name }
+        includeEmptyDirs = false
+    }
 }
 
 sourceSets.main {

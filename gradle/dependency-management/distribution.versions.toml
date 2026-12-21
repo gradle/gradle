@@ -30,7 +30,7 @@ jgit = "7.8.1.202611041320-r!!"
 jna = "5.17.0!!"
 jnr = "0.10.4!!"
 joda = "2.14.0!!"
-jquery = "3.7.1!!" # used in resoures
+jquery = "3.8.0!!" # used in resources
 jsch = "0.2.16!!"
 jspecify = "1.0.1!!"
 jsr305 = "3.0.2!!"
@@ -130,7 +130,7 @@ jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 jnaPlatform = { group = "net.java.dev.jna", name = "jna-platform", version.ref = "jna" }
 jnrConstants = { group = "com.github.jnr", name = "jnr-constants", version.ref = "jnr" }
 joda = { group = "joda-time", name = "joda-time", version.ref = "joda" }
-jquery = { group = "jquery", name = "jquery.min", version.ref = "jquery" }
+jquery = { group = "org.webjars", name = "jquery", version.ref = "jquery" }
 jsch = { group = "com.github.mwiede", name = "jsch", version.ref = "jsch" }
 jspecify = { group = "org.jspecify", name = "jspecify", version.ref = "jspecify" }
 jsr305 = { group = "com.google.code.findbugs", name = "jsr305", version.ref = "jsr305" }

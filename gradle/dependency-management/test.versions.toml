@@ -10,7 +10,7 @@ commonsMath = "3.6.1!!"
 compileTesting = "0.24.0!!"
 develocityTestAnnotation = "2.0.1!!"
 dockerJavaApi = "3.4.0!!"
-flot = "0.8.1" # performance test reports
+flot = "0.8.3" # performance test reports
 gradleProfiler = "0.26.0!!"
 guice = "7.0.0!!"
 hamcrest = "3.0!!"
@@ -53,7 +53,7 @@ commonsMath = { group = "org.apache.commons", name = "commons-math3", version.re
 compileTesting = { group = "com.google.testing.compile", name = "compile-testing", version.ref = "compileTesting" }
 develocityTestAnnotation = { group = "com.gradle", name = "develocity-testing-annotations", version.ref = "develocityTestAnnotation" }
 dockerJavaApi = { group = "com.github.docker-java", name = "docker-java-api", version.ref = "dockerJavaApi" }
-flot = { group = "flot", name = "flot", version.ref = "flot" }
+flot = { group = "org.webjars", name = "flot", version.ref = "flot" }
 gradleProfiler = { group = "org.gradle.profiler", name = "gradle-profiler", version.ref = "gradleProfiler" }
 gradleProfilerBuildAction = { group = "org.gradle.profiler", name = "build-action", version.ref = "gradleProfiler" }
 gradleProfilerBuildOperationsMeasuring = { group = "org.gradle.profiler", name = "build-operations-measuring", version.ref = "gradleProfiler" }

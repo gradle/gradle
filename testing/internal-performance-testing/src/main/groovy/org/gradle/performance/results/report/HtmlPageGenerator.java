@@ -64,13 +64,13 @@ public abstract class HtmlPageGenerator<T> extends ReportRenderer<T, Writer> {
             .href(rootDir + "css/style.css")
             .end();
         html.script()
-            .src(rootDir + "js/jquery.min-3.7.1.js")
+            .src(rootDir + "js/jquery.min.js")
             .end();
         html.script()
-            .src(rootDir + "js/flot-0.8.1-min.js")
+            .src(rootDir + "js/jquery.flot.min.js")
             .end();
         html.script()
-            .src(rootDir + "js/flot.selection.min.js")
+            .src(rootDir + "js/jquery.flot.selection.min.js")
             .end();
         html.script()
             .src(rootDir + "js/report.js")

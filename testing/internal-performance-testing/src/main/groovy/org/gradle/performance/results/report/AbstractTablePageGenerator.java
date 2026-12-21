@@ -66,7 +66,7 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
                         metaTag(this);
                         link().rel("stylesheet").type("text/css").href("https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css").end();
                         link().rel("stylesheet").type("text/css").href("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css").end();
-                        script().src("https://code.jquery.com/jquery-3.3.1.min.js").end();
+                        script().src("https://code.jquery.com/jquery-3.8.0.min.js").end();
                         script().src("https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.bundle.min.js").end();
                         script().src("js/performanceReport.js").end();
                         title().text(getPageTitle());
