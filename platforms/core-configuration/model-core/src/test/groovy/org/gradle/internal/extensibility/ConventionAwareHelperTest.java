@@ -18,11 +18,11 @@ package org.gradle.internal.extensibility;
 
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider;
+import org.gradle.test.fixtures.lifecycle.Fixture;
 import org.gradle.util.TestTask;
 import org.gradle.util.TestUtil;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -34,19 +34,20 @@ import static org.gradle.util.internal.WrapUtil.toMap;
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.sameInstance;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotSame;
-import static org.junit.Assert.assertSame;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class ConventionAwareHelperTest {
     ConventionAwareHelper conventionAware;
 
     TestTask testTask;
 
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass());
 
-    @Before
+    @BeforeEach
     public void setUp() {
         testTask = TestUtil.create(temporaryFolder).task(TestTask.class);
         conventionAware = new ConventionAwareHelper(testTask);
@@ -72,11 +73,11 @@ public class ConventionAwareHelperTest {
         assertThat(conventionAware.getConventionValue(null, "list1", false), equalTo((Object) toList("a")));
     }
 
-    @Test(expected = InvalidUserDataException.class)
+    @Test
     public void cannotMapUnknownProperty() {
-        conventionAware.map("unknownProp", () -> {
+        assertThrows(InvalidUserDataException.class, () -> conventionAware.map("unknownProp", () -> {
             throw new UnsupportedOperationException();
-        });
+        }));
     }
 
     @Test
