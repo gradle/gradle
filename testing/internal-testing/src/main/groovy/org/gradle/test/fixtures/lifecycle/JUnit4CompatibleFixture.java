@@ -16,10 +16,12 @@
 
 package org.gradle.test.fixtures.lifecycle;
 
+import org.junit.AssumptionViolatedException;
 import org.junit.rules.TestRule;
 import org.junit.runner.Description;
 import org.junit.runners.model.Statement;
 import org.jspecify.annotations.Nullable;
+import org.opentest4j.TestAbortedException;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
@@ -38,7 +40,12 @@ public interface JUnit4CompatibleFixture extends LifecycleFixture, TestRule {
         return new Statement() {
             @Override
             public void evaluate() throws Throwable {
-                FixtureRunner.run(context, Collections.singletonList(JUnit4CompatibleFixture.this), base::evaluate);
+                try {
+                    FixtureRunner.run(context, Collections.singletonList(JUnit4CompatibleFixture.this), base::evaluate);
+                } catch (TestAbortedException e) {
+                    // JUnit 4 reports a TestAbortedException as a failure, not a skip
+                    throw new AssumptionViolatedException(e.getMessage(), e);
+                }
             }
         };
     }
