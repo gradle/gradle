@@ -16,17 +16,17 @@
 package org.gradle.api.tasks.compile
 
 import org.gradle.util.TestUtil
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
-import static org.junit.Assert.assertNull
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertNull
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class GroovyForkOptionsTest {
 
     GroovyForkOptions forkOptions
 
-    @Before
+    @BeforeEach
     void setUp()  {
         forkOptions = TestUtil.newInstance(GroovyForkOptions.class)
     }
