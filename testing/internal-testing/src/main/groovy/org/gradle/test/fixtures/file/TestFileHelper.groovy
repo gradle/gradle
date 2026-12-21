@@ -36,7 +36,7 @@ import java.util.zip.ZipInputStream
 
 import static org.hamcrest.CoreMatchers.equalTo
 import static org.hamcrest.MatcherAssert.assertThat
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class TestFileHelper {
     TestFile file
@@ -53,14 +53,14 @@ class TestFileHelper {
             def entry
             while (entry = zipStr.getNextEntry()) {
                 if (entry.directory) {
-                    assertTrue("Duplicate directory '$entry.name'", dirs.add(entry.name))
+                    assertTrue(dirs.add(entry.name), "Duplicate directory '$entry.name'")
                 }
                 if (!entry.name.contains('/')) {
                     continue
                 }
                 if (checkParentDirs) {
                     def parent = StringUtils.substringBeforeLast(entry.name, '/') + '/'
-                    assertTrue("Missing dir '$parent'", dirs.contains(parent))
+                    assertTrue(dirs.contains(parent), "Missing dir '$parent'")
                 }
             }
         }

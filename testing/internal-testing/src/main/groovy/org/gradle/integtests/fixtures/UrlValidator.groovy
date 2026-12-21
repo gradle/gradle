@@ -19,7 +19,7 @@ package org.gradle.integtests.fixtures
 import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.testing.internal.util.RetryUtil
 import org.gradle.util.internal.TextUtil
-import org.junit.Assert
+import org.junit.jupiter.api.Assertions
 
 import static org.gradle.internal.hash.Hashing.hashFile
 import static org.gradle.internal.hash.Hashing.hashStream
@@ -42,7 +42,7 @@ class UrlValidator {
             try {
                 String content = new URL(theUrl).text
                 Thread.sleep(500)
-                Assert.fail(String.format("Expected url '%s' to be unavailable instead we got:\n%s", theUrl, content));
+                Assertions.fail(String.format("Expected url '%s' to be unavailable instead we got:\n%s", theUrl, content));
             } catch (SocketException ex) {
             }
         }
