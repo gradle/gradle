@@ -20,7 +20,7 @@ import org.gradle.api.problems.Severity
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import spock.lang.Issue
 
-import static org.junit.Assume.assumeFalse
+import static org.junit.jupiter.api.Assumptions.assumeFalse
 
 class ConfigurationCacheBuildOptionsIntegrationTest extends AbstractConfigurationCacheIntegrationTest implements ValidationMessageChecker {
 
@@ -32,8 +32,8 @@ class ConfigurationCacheBuildOptionsIntegrationTest extends AbstractConfiguratio
     def "absent #operator orElse #orElseKind used as task input"() {
 
         assumeFalse(
-            'task dependency inference for orElse(taskOutput) not implemented yet!',
-            orElseKind == 'task output'
+            orElseKind == 'task output',
+            'task dependency inference for orElse(taskOutput) not implemented yet!'
         )
 
         given:

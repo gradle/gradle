@@ -24,7 +24,7 @@ import org.gradle.language.scala.fixtures.TestScalaComponent
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 class ScalaCompilerDaemonReuseIntegrationTest extends AbstractCompilerDaemonReuseIntegrationTest {
     @Override
@@ -106,7 +106,7 @@ class ScalaCompilerDaemonReuseIntegrationTest extends AbstractCompilerDaemonReus
 
     @Requires(TestExecutionPreconditions.NotParallelExecutor)
     def "reuses compiler daemons within a composite build across multiple builds when enabled"() {
-        Assume.assumeTrue(supportsCompositeBuilds())
+        Assumptions.assumeTrue(supportsCompositeBuilds())
 
         withCompositeBuildSources()
         withPersistentScalaCompilerDaemons()

@@ -20,12 +20,12 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.FileSystemWatchingFixture
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 
-import static org.junit.Assume.assumeFalse
+import static org.junit.jupiter.api.Assumptions.assumeFalse
 
 class AbstractFileSystemWatchingIntegrationTest extends AbstractIntegrationSpec implements FileSystemWatchingFixture {
 
     def setup() {
-        assumeFalse("No shared state without a daemon", GradleContextualExecuter.noDaemon)
+        assumeFalse(GradleContextualExecuter.noDaemon, "No shared state without a daemon")
 
         // Make the first build in each test drop the VFS state
         executer.requireIsolatedDaemons()

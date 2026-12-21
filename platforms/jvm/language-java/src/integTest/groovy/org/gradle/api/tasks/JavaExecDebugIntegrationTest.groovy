@@ -25,7 +25,7 @@ import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 import spock.lang.Timeout
 
@@ -104,7 +104,7 @@ class JavaExecDebugIntegrationTest extends AbstractIntegrationSpec {
     @Timeout(value = 120, unit = TimeUnit.SECONDS)
     def "can debug Java exec with socket server debugger (server = true) on explicitly any host with task :#taskName"() {
         def jdwpHost = JDWPUtil.nonLoopbackAddress()
-        Assume.assumeNotNull(jdwpHost)
+        Assumptions.assumeTrue(jdwpHost != null)
 
         debugClient.host = jdwpHost
 
@@ -141,7 +141,7 @@ class JavaExecDebugIntegrationTest extends AbstractIntegrationSpec {
     @Timeout(value = 120, unit = TimeUnit.SECONDS)
     def "can debug Java exec with socket server debugger (server = true) on via host with task :#taskName"() {
         def jdwpHost = JDWPUtil.nonLoopbackAddress()
-        Assume.assumeNotNull(jdwpHost)
+        Assumptions.assumeTrue(jdwpHost != null)
 
         debugClient.host = jdwpHost
 

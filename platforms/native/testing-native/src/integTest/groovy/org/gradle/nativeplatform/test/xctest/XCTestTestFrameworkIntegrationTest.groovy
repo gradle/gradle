@@ -27,7 +27,7 @@ import org.gradle.nativeplatform.fixtures.app.XCTestSourceFileElement
 import org.gradle.test.fixtures.file.DoesNotSupportNonAsciiPaths
 import org.gradle.test.precondition.Requires
 import org.gradle.testing.AbstractTestFrameworkIntegrationTest
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.test.preconditions.TestEnvironmentPreconditions.HasXCTest
 
@@ -44,7 +44,7 @@ class XCTestTestFrameworkIntegrationTest extends AbstractTestFrameworkIntegratio
             toolChain = AvailableToolChains.getToolChain(ToolChainRequirement.SWIFTC)
         }
 
-        Assume.assumeNotNull(toolChain)
+        Assumptions.assumeTrue(toolChain != null)
 
         File initScript = file("init.gradle") << """
 allprojects { p ->

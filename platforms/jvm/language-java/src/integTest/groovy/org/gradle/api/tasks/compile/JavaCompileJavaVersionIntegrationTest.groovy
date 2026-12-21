@@ -25,7 +25,7 @@ import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.internal.serialize.JavaClassUtil.getClassMajorVersion
 
@@ -72,7 +72,7 @@ class JavaCompileJavaVersionIntegrationTest extends AbstractIntegrationSpec impl
 
     def "not up-to-date when java version for forking changes"() {
         def otherJdk = AvailableJavaHomes.getDifferentVersion(jdk.javaVersion)
-        Assume.assumeTrue(otherJdk != null)
+        Assumptions.assumeTrue(otherJdk != null)
 
         given:
         buildFile << """

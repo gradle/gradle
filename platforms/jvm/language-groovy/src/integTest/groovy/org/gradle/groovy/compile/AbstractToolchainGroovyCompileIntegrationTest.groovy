@@ -20,8 +20,8 @@ import org.gradle.integtests.fixtures.MultiVersionIntegrationSpec
 import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
 import org.gradle.internal.jvm.Jvm
 import org.gradle.testing.fixture.GroovyCoverage
-import org.junit.Assert
-import org.junit.Assume
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Assumptions
 
 
 abstract class AbstractToolchainGroovyCompileIntegrationTest extends AbstractApiGroovyCompilerIntegrationSpec implements JavaToolchainFixture {
@@ -30,8 +30,8 @@ abstract class AbstractToolchainGroovyCompileIntegrationTest extends AbstractApi
 
     def setup() {
         jdk = computeJdkForTest()
-        Assume.assumeNotNull(jdk)
-        Assert.assertTrue(GroovyCoverage.supportsJavaVersion(MultiVersionIntegrationSpec.version, jdk.javaVersion))
+        Assumptions.assumeTrue(jdk != null)
+        Assertions.assertTrue(GroovyCoverage.supportsJavaVersion(MultiVersionIntegrationSpec.version, jdk.javaVersion))
 
         executer.beforeExecute {
             withInstallations(jdk)

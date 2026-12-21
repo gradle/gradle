@@ -28,7 +28,7 @@ import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.gradle.testing.fixture.GroovyCoverage
 import org.gradle.util.internal.GroovyDependencyUtil
 import org.gradle.util.internal.TextUtil
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.util.internal.GroovyDependencyUtil.groovyModuleDependency
 
@@ -201,12 +201,12 @@ class GroovyCompileToolchainIntegrationTest extends MultiVersionIntegrationSpec 
 
     def "can compile source and run tests using Java #javaVersion for Groovy "() {
         // This condition can't be part of the `where` block because that is only evaluated for the first Groovy version
-        Assume.assumeTrue(
-            "groovy must support the Java version to test",
-            GroovyCoverage.supportsJavaVersion(version, javaVersion)
+        Assumptions.assumeTrue(
+            GroovyCoverage.supportsJavaVersion(version, javaVersion),
+            "groovy must support the Java version to test"
         )
         def jdk = AvailableJavaHomes.getJdk(javaVersion)
-        Assume.assumeTrue(jdk != null)
+        Assumptions.assumeTrue(jdk != null)
 
         configureJavaPluginToolchainVersion(jdk)
 

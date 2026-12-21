@@ -22,7 +22,7 @@ import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
 import org.gradle.internal.jvm.Jvm
 import org.gradle.testing.fixture.GroovyCoverage
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 import static org.gradle.util.internal.GroovyDependencyUtil.groovyModuleDependency
@@ -34,7 +34,7 @@ class GroovyTransformationIntegrationTest extends MultiVersionIntegrationSpec im
 
     def setup() {
         supportedJvm = GroovyCoverage.ALL_VERSIONS_JVMS[version]
-        Assume.assumeNotNull(supportedJvm)
+        Assumptions.assumeTrue(supportedJvm != null)
 
         executer.beforeExecute {
             withInstallations(supportedJvm)

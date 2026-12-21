@@ -27,7 +27,7 @@ import org.gradle.util.internal.Resources
 import org.gradle.util.internal.ToBeImplemented
 import org.gradle.util.internal.VersionNumber
 import org.hamcrest.Matcher
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 import static org.gradle.util.Matchers.containsLine
@@ -271,7 +271,7 @@ class CheckstylePluginVersionIntegrationTest extends MultiVersionIntegrationSpec
 
     def "can configure sarif reporting"() {
         given:
-        Assume.assumeTrue(isSarifSupported())
+        Assumptions.assumeTrue(isSarifSupported())
         goodCode()
 
         when:
@@ -349,7 +349,7 @@ class CheckstylePluginVersionIntegrationTest extends MultiVersionIntegrationSpec
 
     def "output SARIF report only when SARIF report is enabled"() {
         given:
-        Assume.assumeTrue(isSarifSupported())
+        Assumptions.assumeTrue(isSarifSupported())
         goodCode()
         buildFile << '''
             tasks.withType(Checkstyle) {
@@ -374,7 +374,7 @@ class CheckstylePluginVersionIntegrationTest extends MultiVersionIntegrationSpec
 
     def "fails when SARIF enabled on unsupported checkstyle versions"() {
         given:
-        Assume.assumeFalse(isSarifSupported())
+        Assumptions.assumeFalse(isSarifSupported())
         goodCode()
         buildFile << '''
             tasks.withType(Checkstyle) {

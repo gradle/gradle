@@ -20,7 +20,7 @@ package org.gradle.testing.junit.junit4
 import org.gradle.api.internal.tasks.testing.report.generic.GenericHtmlTestExecutionResult
 import org.gradle.api.internal.tasks.testing.report.generic.GenericTestExecutionResult
 import org.gradle.testing.junit.AbstractJUnitSuitesIntegrationTest
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.hamcrest.CoreMatchers.containsString
 import static org.hamcrest.CoreMatchers.equalTo
@@ -52,7 +52,7 @@ abstract class AbstractJUnit4SuitesIntegrationTest extends AbstractJUnitSuitesIn
     }
 
     def "suite output is visible"() {
-        Assume.assumeTrue(supportsSuiteOutput())
+        Assumptions.assumeTrue(supportsSuiteOutput())
 
         given:
         file('src/test/java/org/gradle/ASuite.java') << """

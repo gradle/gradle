@@ -22,7 +22,7 @@ import org.gradle.internal.hash.Hashing
 import org.gradle.test.fixtures.file.ClassFile
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.VersionNumber
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.scala.ScalaCompilationFixture.scalaDependency
 
@@ -60,7 +60,7 @@ abstract class BasicZincScalaCompilerIntegrationTest extends MultiVersionIntegra
 
     def useCompilerPluginIfDefined() {
         // https://docs.scala-lang.org/scala3/guides/migration/plugin-kind-projector.html
-        Assume.assumeTrue(
+        Assumptions.assumeTrue(
             VersionNumber.parse("2.12.14") <= versionNumber && versionNumber < VersionNumber.parse("2.13.0") ||
                 VersionNumber.parse("2.13.6") <= versionNumber && versionNumber < VersionNumber.parse("3.0.0")
         )

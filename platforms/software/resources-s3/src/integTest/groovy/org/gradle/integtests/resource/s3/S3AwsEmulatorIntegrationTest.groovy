@@ -25,7 +25,7 @@ import org.gradle.internal.resource.transport.aws.s3.S3RegionalResource
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestCredentialUtil
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest
 import software.amazon.awssdk.services.s3.model.DeleteBucketRequest
@@ -88,7 +88,7 @@ class S3AwsEmulatorIntegrationTest extends Specification {
     S3Client s3Client
 
     def setup() {
-        Assume.assumeTrue("No AWS Emulator serves port ${PORT}", emulatorIsRunning())
+        Assumptions.assumeTrue(emulatorIsRunning(), "No AWS Emulator serves port ${PORT}")
         // The emulator serves HTTPS with its own certificate, which the SDK's HTTP client must trust
         setSystemProperty("javax.net.ssl.trustStore", trustStore().absolutePath)
         setSystemProperty("javax.net.ssl.trustStoreType", "PKCS12")

@@ -17,7 +17,7 @@
 package org.gradle.internal.cc.impl.inputs.undeclared
 
 import org.gradle.api.JavaVersion
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import org.junit.AssumptionViolatedException
 
 import java.nio.charset.StandardCharsets
@@ -258,7 +258,7 @@ abstract class UndeclaredFileAccess extends BuildInputRead {
 
             @Override
             String getJavaExpression() {
-                Assume.assumeTrue(JavaVersion.current().isJava11Compatible())
+                Assumptions.assumeTrue(JavaVersion.current().isJava11Compatible())
                 """
                 ((Supplier<String>) () -> {
                     try {
@@ -286,7 +286,7 @@ abstract class UndeclaredFileAccess extends BuildInputRead {
 
             @Override
             String getJavaExpression() {
-                Assume.assumeTrue(JavaVersion.current().isJava11Compatible())
+                Assumptions.assumeTrue(JavaVersion.current().isJava11Compatible())
                 """
                 ((Supplier<String>) () -> {
                     try {

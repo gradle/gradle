@@ -32,7 +32,7 @@ import org.gradle.util.GradleVersion
 
 import static CustomBuildFinishedAction.CallType
 import static CustomBuildFinishedAction.FAILURE_RESULT
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 @TargetGradleVersion(">=9.4.0")
 @RelatedToolingAPITests(

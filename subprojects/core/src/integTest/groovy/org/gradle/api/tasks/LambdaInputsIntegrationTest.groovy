@@ -22,7 +22,7 @@ import org.gradle.integtests.fixtures.DirectoryBuildCacheFixture
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Ignore
 import spock.lang.Issue
 
@@ -85,7 +85,7 @@ class LambdaInputsIntegrationTest extends AbstractIntegrationSpec implements Val
     // TODO remove this test if the change making all lambdas serializable is not reverted
     def "task with nested property defined by non-serializable Java lambda fails the build"() {
         // With configuration cache, all lambdas are forced to be serializable, so there won't be anything to report.
-        Assume.assumeTrue(GradleContextualExecuter.isNotConfigCache())
+        Assumptions.assumeTrue(GradleContextualExecuter.isNotConfigCache())
         enableProblemsApiCheck()
 
         setupTaskClassWithConsumerProperty()

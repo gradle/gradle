@@ -23,14 +23,14 @@ import org.gradle.integtests.fixtures.AvailableJavaHomes
 import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
 import org.gradle.internal.jvm.Jvm
 
-import static org.junit.Assume.assumeNotNull
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 class TestSuitesMultiTargetIntegrationTest extends AbstractIntegrationSpec implements JavaToolchainFixture {
     Jvm otherJvm
 
     def setup() {
         otherJvm = AvailableJavaHomes.differentVersionOrNull
-        assumeNotNull(otherJvm)
+        assumeTrue(otherJvm != null)
     }
 
     private def setupBasicTestingProject(Iterable<String> extraPlugins = []) {

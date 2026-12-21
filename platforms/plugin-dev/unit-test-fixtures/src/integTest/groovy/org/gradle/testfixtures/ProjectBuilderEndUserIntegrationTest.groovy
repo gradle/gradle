@@ -33,7 +33,7 @@ import org.gradle.test.preconditions.JdkVersionTestPreconditions
 import org.gradle.util.internal.TextUtil
 import org.hamcrest.Matcher
 import org.intellij.lang.annotations.Language
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.hamcrest.Matchers.containsString
 import static org.hamcrest.Matchers.not
@@ -100,7 +100,7 @@ class ProjectBuilderEndUserIntegrationTest extends AbstractIntegrationSpec imple
 
     @Requires(InstalledJdkTestPreconditions.UnsupportedDaemonJavaHomeAvailable)
     def "using project builder on unsupported java version fails"() {
-        Assume.assumeTrue("Gradle can execute tests", jdk.javaVersionMajor >= SupportedJavaVersions.MINIMUM_WORKER_JAVA_VERSION)
+        Assumptions.assumeTrue(jdk.javaVersionMajor >= SupportedJavaVersions.MINIMUM_WORKER_JAVA_VERSION, "Gradle can execute tests")
 
         given:
         buildFile << """

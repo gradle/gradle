@@ -18,7 +18,7 @@ package org.gradle.api.file
 
 import org.gradle.api.internal.provider.AbstractLanguageInterOpIntegrationTest
 import org.gradle.api.tasks.TasksWithInputsAndOutputs
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 abstract class AbstractFilePropertyLanguageInterOpIntegrationTest extends AbstractLanguageInterOpIntegrationTest implements TasksWithInputsAndOutputs {
     abstract void pluginDefinesTask()
@@ -49,7 +49,7 @@ abstract class AbstractFilePropertyLanguageInterOpIntegrationTest extends Abstra
     }
 
     def "can connect task nested output file property to task input"() {
-        Assume.assumeTrue(!nestedGetterIsFinal()) // currently not supported
+        Assumptions.assumeTrue(!nestedGetterIsFinal()) // currently not supported
 
         pluginDefinesTaskWithNestedBean()
         taskTypeWithInputFileProperty()

@@ -22,7 +22,7 @@ import org.gradle.internal.jvm.Jvm
 import org.gradle.quality.integtest.fixtures.PmdCoverage
 import org.gradle.test.fixtures.Flaky
 import org.gradle.util.internal.VersionNumber
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 /**
  * Tests to ensure toolchains specified by the {@code PmdPlugin} and
@@ -36,8 +36,8 @@ class PmdPluginToolchainsIntegrationTest extends AbstractPmdPluginVersionIntegra
 
     @Flaky(because = "https://github.com/gradle/gradle-private/issues/4688")
     def "uses jdk from toolchains set through java plugin"() {
-        Assume.assumeTrue(fileLockingIssuesSolved())
-        Assume.assumeTrue(PmdCoverage.supportsJdkVersion(versionNumber, jdk.javaVersionMajor))
+        Assumptions.assumeTrue(fileLockingIssuesSolved())
+        Assumptions.assumeTrue(PmdCoverage.supportsJdkVersion(versionNumber, jdk.javaVersionMajor))
 
         given:
         goodCode()
@@ -55,8 +55,8 @@ class PmdPluginToolchainsIntegrationTest extends AbstractPmdPluginVersionIntegra
     }
 
     def "uses jdk from toolchains set through pmd task"() {
-        Assume.assumeTrue(fileLockingIssuesSolved())
-        Assume.assumeTrue(PmdCoverage.supportsJdkVersion(versionNumber, jdk.javaVersionMajor))
+        Assumptions.assumeTrue(fileLockingIssuesSolved())
+        Assumptions.assumeTrue(PmdCoverage.supportsJdkVersion(versionNumber, jdk.javaVersionMajor))
 
         given:
         goodCode()
@@ -74,7 +74,7 @@ class PmdPluginToolchainsIntegrationTest extends AbstractPmdPluginVersionIntegra
     }
 
     def "uses current jdk if not specified otherwise"() {
-        Assume.assumeTrue(fileLockingIssuesSolved())
+        Assumptions.assumeTrue(fileLockingIssuesSolved())
         given:
         goodCode()
         writeBuildFile()

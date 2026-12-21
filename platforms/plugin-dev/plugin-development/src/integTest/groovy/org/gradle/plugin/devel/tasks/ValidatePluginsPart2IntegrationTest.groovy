@@ -23,7 +23,7 @@ import org.gradle.internal.jvm.SupportedJavaVersions
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 class ValidatePluginsPart2IntegrationTest extends AbstractIntegrationSpec implements ValidatePluginsTrait {
@@ -831,7 +831,7 @@ class ValidatePluginsPart2IntegrationTest extends AbstractIntegrationSpec implem
         disableProblemsApiCheck()
         def currentJdk = Jvm.current()
         def newerJdk = AvailableJavaHomes.getDifferentVersion { it.languageVersion > currentJdk.javaVersion }
-        Assume.assumeNotNull(newerJdk)
+        Assumptions.assumeTrue(newerJdk != null)
 
         def installationPaths = [currentJdk, newerJdk].collect { it.javaHome.absolutePath }.join(",")
 
@@ -892,7 +892,7 @@ class ValidatePluginsPart2IntegrationTest extends AbstractIntegrationSpec implem
     def "using toolchain lower than supported by the daemon causes a build failure"() {
         def currentJdk = Jvm.current()
         def unsupportedDaemonJDK = AvailableJavaHomes.getUnsupportedDaemonJdk()
-        Assume.assumeNotNull(unsupportedDaemonJDK)
+        Assumptions.assumeTrue(unsupportedDaemonJDK != null)
 
         def installationPaths = [currentJdk, unsupportedDaemonJDK].collect { it.javaHome.absolutePath }.join(",")
 
