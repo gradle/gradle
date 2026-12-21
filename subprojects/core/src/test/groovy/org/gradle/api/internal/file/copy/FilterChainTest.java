@@ -18,6 +18,8 @@ package org.gradle.api.internal.file.copy;
 import com.google.common.io.ByteStreams;
 import org.apache.commons.io.IOUtils;
 import org.gradle.api.provider.Property;
+import org.gradle.test.fixtures.file.HeadTestFilterReader;
+import org.gradle.test.fixtures.file.UpperCaseTestFilterReader;
 import org.gradle.util.TestUtil;
 import org.gradle.util.internal.WrapUtil;
 import org.junit.Test;
@@ -32,6 +34,8 @@ import java.io.StringReader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.gradle.util.internal.WrapUtil.toMap;
 import static org.hamcrest.CoreMatchers.equalTo;
@@ -65,6 +69,23 @@ public class FilterChainTest {
         TestFilterReader reader = (TestFilterReader) transformedReader;
         assertThat(reader.getIn(), sameInstance(originalReader));
         assertThat(reader.property, equalTo("value"));
+    }
+
+    @Test
+    public void appliesParameterlessFilterReaderToContent() throws IOException {
+        filterChain.add(UpperCaseTestFilterReader.class);
+        Reader transformedReader = filterChain.transform(new StringReader("abc\nDef"));
+        assertThat(IOUtils.toString(transformedReader), equalTo("ABC\nDEF"));
+    }
+
+    @Test
+    public void appliesParameterisedFilterReaderToContent() throws IOException {
+        Map<String, Object> properties = new HashMap<>();
+        properties.put("lines", 2);
+        properties.put("skip", 1);
+        filterChain.add(HeadTestFilterReader.class, properties);
+        Reader transformedReader = filterChain.transform(new StringReader("a\nb\nc\nd"));
+        assertThat(IOUtils.toString(transformedReader), equalTo("b\nc"));
     }
 
     @Test
