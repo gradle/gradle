@@ -15,7 +15,7 @@
  */
 
 import org.gradle.integtests.fixtures.AbstractAutoTestedSamplesTest
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 class SamplesFlowActionsIntegrationTest extends AbstractAutoTestedSamplesTest {
     @Test
