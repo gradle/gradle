@@ -354,11 +354,9 @@ class SamplesCopyIntegrationTest extends AbstractSampleIntegrationTest {
 
         then:
         def outputDir = dslDir.file("build/explodedWar")
-        def filtered = outputDir.file("index-staging.html").text
-        filtered.contains("[Copyright 2009]")
-        filtered.contains("[Version 2.3.1]")
-        // The custom FilterReader removed the blank line, so there is no bracketed empty line
-        !filtered.contains("[]")
+        // expand() substitutes the tokens, RemoveBlankLines (joining with '\n') drops the blank line,
+        // and the closures bracket each line, so the whole output is fixed and OS-independent.
+        outputDir.file("index-staging.html").text == "[Copyright 2009]\n[Version 2.3.1]"
         where:
         dsl << ['groovy', 'kotlin']
     }
