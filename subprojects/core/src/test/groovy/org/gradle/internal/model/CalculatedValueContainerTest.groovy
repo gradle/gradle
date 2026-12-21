@@ -129,14 +129,9 @@ class CalculatedValueContainerTest extends ConcurrentSpec {
         def container = new CalculatedValueContainer(Describables.of("<thing>"), calculator, projectLeaseService, Stub(NodeExecutionContext))
 
         when:
-        async {
-            2.times {
-                start {
-                    container.finalizeIfNotAlready()
-                    assert container.get() == 1
-                }
-            }
-            gate.awaitContention()
+        contend(gate) {
+            container.finalizeIfNotAlready()
+            assert container.get() == 1
         }
 
         then:

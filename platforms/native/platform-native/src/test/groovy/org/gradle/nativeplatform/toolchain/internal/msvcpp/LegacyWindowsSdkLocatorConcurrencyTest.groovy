@@ -48,11 +48,7 @@ class LegacyWindowsSdkLocatorConcurrencyTest extends ConcurrentSpec {
         windowsRegistry.getStringValue(WindowsRegistry.Key.HKEY_LOCAL_MACHINE, /SOFTWARE\Microsoft\Microsoft SDKs\Windows\v1/, "ProductName") >> "sdk 1"
 
         when:
-        async {
-            start { results << windowsSdkLocator.locateComponent(null) }
-            start { results << windowsSdkLocator.locateComponent(null) }
-            gate.awaitContention()
-        }
+        contend(gate) { results << windowsSdkLocator.locateComponent(null) }
 
         then:
         gate.entries == 1

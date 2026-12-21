@@ -163,7 +163,8 @@ class LazyTest extends ConcurrentSpec {
         Lazy<Integer> lazy = Lazy.locking().of(supplier)
 
         when:
-        AtomicInteger total = addAndGetLazyContended(lazy, gate)
+        def total = new AtomicInteger()
+        contend(gate) { total.addAndGet(lazy.get()) }
 
         then:
         gate.entries == 1
@@ -178,7 +179,8 @@ class LazyTest extends ConcurrentSpec {
         Lazy<Integer> lazy = Lazy.locking().of(supplier).map { 2 * it }
 
         when:
-        AtomicInteger total = addAndGetLazyContended(lazy, gate)
+        def total = new AtomicInteger()
+        contend(gate) { total.addAndGet(lazy.get()) }
 
         then:
         gate.entries == 1
@@ -195,15 +197,6 @@ class LazyTest extends ConcurrentSpec {
 
         then: 'all threads observe the same value'
         total.get() % concurrency == 0
-    }
-
-    private AtomicInteger addAndGetLazyContended(Lazy<Integer> lazy, ContentionGate gate) {
-        def total = new AtomicInteger()
-        async {
-            2.times { start { total.addAndGet(lazy.get()) } }
-            gate.awaitContention()
-        }
-        total
     }
 
     private AtomicInteger addAndGetLazyConcurrently(int concurrency, Lazy<Integer> lazy) {

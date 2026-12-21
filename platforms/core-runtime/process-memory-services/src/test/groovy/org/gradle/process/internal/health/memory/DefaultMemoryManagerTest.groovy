@@ -195,10 +195,7 @@ class DefaultMemoryManagerTest extends ConcurrentSpec {
         memoryManager.addMemoryHolder(holder)
 
         when:
-        async {
-            2.times { start { memoryManager.requestFreeMemory(MemoryAmount.ofGigaBytes(3).bytes) } }
-            gate.awaitContention()
-        }
+        contend(gate) { memoryManager.requestFreeMemory(MemoryAmount.ofGigaBytes(3).bytes) }
 
         then:
         gate.entries == 1

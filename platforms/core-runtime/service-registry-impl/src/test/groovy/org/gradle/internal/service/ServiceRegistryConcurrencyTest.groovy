@@ -48,14 +48,9 @@ class ServiceRegistryConcurrencyTest extends ConcurrentSpec {
         })
 
         when:
-        async {
-            2.times {
-                start {
-                    assert registry.get(String) == "12"
-                    assert registry.get(Long) == 123
-                }
-            }
-            gate.awaitContention()
+        contend(gate) {
+            assert registry.get(String) == "12"
+            assert registry.get(Long) == 123
         }
 
         then:
@@ -88,14 +83,9 @@ class ServiceRegistryConcurrencyTest extends ConcurrentSpec {
         })
 
         when:
-        async {
-            2.times {
-                start {
-                    assert registry.getAll(Number).sort() == [12, 123]
-                    assert registry.getAll(String).sort() == ["12", "123"]
-                }
-            }
-            gate.awaitContention()
+        contend(gate) {
+            assert registry.getAll(Number).sort() == [12, 123]
+            assert registry.getAll(String).sort() == ["12", "123"]
         }
 
         then:

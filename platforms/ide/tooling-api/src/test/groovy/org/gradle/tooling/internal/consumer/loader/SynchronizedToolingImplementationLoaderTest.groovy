@@ -40,14 +40,8 @@ public class SynchronizedToolingImplementationLoaderTest extends ConcurrentSpec 
         def gate = new ContentionGate()
 
         when:
-        async {
-            start {
-                loader.create(distro, factory, _ as InternalBuildProgressListener, params, cancellationToken)
-            }
-            start {
-                loader.create(distro, factory, _ as InternalBuildProgressListener, params, cancellationToken)
-            }
-            gate.awaitContention()
+        contend(gate) {
+            loader.create(distro, factory, _ as InternalBuildProgressListener, params, cancellationToken)
         }
 
         then:

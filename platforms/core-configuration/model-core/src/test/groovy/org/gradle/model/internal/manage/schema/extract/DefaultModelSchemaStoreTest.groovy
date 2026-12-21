@@ -49,10 +49,7 @@ class DefaultModelSchemaStoreTest extends ConcurrentSpec {
         def seen = new CopyOnWriteArraySet()
 
         when:
-        async {
-            2.times { start { seen << gatedStore.getSchema(SimpleManagedType) } }
-            gate.awaitContention()
-        }
+        contend(gate) { seen << gatedStore.getSchema(SimpleManagedType) }
 
         then:
         gate.entries == 1

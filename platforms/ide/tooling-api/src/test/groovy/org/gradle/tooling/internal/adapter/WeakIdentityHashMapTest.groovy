@@ -186,10 +186,7 @@ class WeakIdentityHashMapTest extends ConcurrentSpec {
         }
 
         when:
-        async {
-            2.times { start { results << map.computeIfAbsent(key, provider) } }
-            gate.awaitContention()
-        }
+        contend(gate) { results << map.computeIfAbsent(key, provider) }
 
         then:
         gate.entries == 1

@@ -100,6 +100,16 @@ class ConcurrentSpec extends Specification {
     }
 
     /**
+     * Runs the action in two test threads that contend at the gate, and waits for both.
+     */
+    void contend(ContentionGate gate, Runnable action) {
+        async {
+            2.times { start(action) }
+            gate.awaitContention()
+        }
+    }
+
+    /**
      * Returns a range that contains the given milliseconds +/- some error margin
      */
     Range approx(long millis) {
