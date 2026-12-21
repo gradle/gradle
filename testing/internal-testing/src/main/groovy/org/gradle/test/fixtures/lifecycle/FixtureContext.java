@@ -20,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
+import java.lang.reflect.Method;
 
 /**
  * The test or test class a {@link LifecycleFixture} runs around.
@@ -48,6 +49,13 @@ public final class FixtureContext {
 
     public Class<?> getTestClass() {
         return testClass;
+    }
+
+    /**
+     * The class that declares the test method, which can be a superclass of the test class.
+     */
+    public Class<?> getDeclaringClass() {
+        return method instanceof Method ? ((Method) method).getDeclaringClass() : testClass;
     }
 
     public String getClassName() {

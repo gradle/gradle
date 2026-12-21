@@ -68,6 +68,22 @@ class FixtureSpockExtensionTest extends Specification {
         ]
     }
 
+    def "knows the class that declares an inherited feature"() {
+        when:
+        def result = run('''
+            abstract class Base extends spock.lang.Specification {
+                def "test"() { expect: true }
+            }
+            class Inner extends Base {
+                @Rule DeclaringClassFixture fixture = new DeclaringClassFixture()
+            }
+        ''')
+
+        then:
+        result.testsSucceededCount == 1
+        EVENTS == ["Inner declared in Base"]
+    }
+
     def "reports test failures without passing them to fixtures, like spock-junit4"() {
         when:
         def result = run('''
