@@ -22,7 +22,7 @@ import org.gradle.api.internal.file.TestFiles;
 import org.gradle.api.internal.provider.Providers;
 import org.gradle.cache.internal.TestDecompressionCoordinators;
 import org.gradle.test.fixtures.file.TestFile;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.util.HashMap;
@@ -34,7 +34,7 @@ import static org.gradle.api.internal.file.TestFiles.fileHasher;
 import static org.gradle.api.internal.file.TestFiles.fileSystem;
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 public class ZipFileTreeTest extends AbstractArchiveFileTreeTest {
     private final TestFile archiveFile = tempDirProvider.getTestDirectory().file("test.zip");
