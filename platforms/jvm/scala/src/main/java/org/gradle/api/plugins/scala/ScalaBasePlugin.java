@@ -41,6 +41,7 @@ import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.ConventionMapping;
 import org.gradle.api.internal.artifacts.configurations.RoleBasedConfigurationContainerInternal;
 import org.gradle.api.internal.project.ProjectInternal;
+import org.gradle.api.internal.provider.FileCollectionConventionMapping;
 import org.gradle.api.internal.tasks.DefaultScalaSourceDirectorySet;
 import org.gradle.api.internal.tasks.DefaultSourceSet;
 import org.gradle.api.model.ObjectFactory;
@@ -58,7 +59,9 @@ import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.scala.IncrementalCompileOptions;
 import org.gradle.api.tasks.scala.ScalaCompile;
+import org.gradle.api.tasks.scala.ScalaCompileParameters;
 import org.gradle.api.tasks.scala.ScalaDoc;
+import org.gradle.api.tasks.scala.ScalaDocParameters;
 import org.gradle.api.tasks.scala.internal.ScalaRuntimeHelper;
 import org.gradle.internal.logging.util.Log4jBannedVersion;
 import org.gradle.jvm.tasks.Jar;
@@ -68,7 +71,6 @@ import org.gradle.language.scala.tasks.AbstractScalaCompile;
 import org.gradle.language.scala.tasks.KeepAliveMode;
 
 import javax.inject.Inject;
-import java.util.concurrent.Callable;
 
 import static org.gradle.api.attributes.Category.CATEGORY_ATTRIBUTE;
 import static org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE;
@@ -391,18 +393,20 @@ public abstract class ScalaBasePlugin implements Plugin<Project> {
         Provider<ResolvableConfiguration> scalaToolchainRuntimeClasspath
     ) {
         project.getTasks().withType(ScalaCompile.class).configureEach(compile -> {
-            ConventionMapping conventionMapping = compile.getConventionMapping();
-            conventionMapping.map("scalaClasspath", (Callable<FileCollection>) () -> getScalaToolchainClasspath(
+            ScalaCompileParameters parameters = compile.getParameters();
+            // The eager getters return the value of the mapping, as convention mapping did
+            parameters.getScalaClasspath().convention(new FileCollectionConventionMapping(() -> getScalaToolchainClasspath(
                 scalaPluginExtension,
                 scalaToolchainRuntimeClasspath,
                 scalaRuntime,
                 compile.getClasspath()
-            ));
-            conventionMapping.map("zincClasspath", (Callable<Configuration>) () -> project.getConfigurations().getAt(ZINC_CONFIGURATION_NAME));
-            conventionMapping.map("scalaCompilerPlugins", (Callable<FileCollection>) () -> project.getConfigurations().getAt(SCALA_COMPILER_PLUGINS_CONFIGURATION_NAME));
+            )));
+            parameters.getZincClasspath().convention(new FileCollectionConventionMapping(() -> project.getConfigurations().getAt(ZINC_CONFIGURATION_NAME)));
+            parameters.getScalaCompilerPlugins().convention(new FileCollectionConventionMapping(() -> project.getConfigurations().getAt(SCALA_COMPILER_PLUGINS_CONFIGURATION_NAME)));
+            ConventionMapping conventionMapping = compile.getConventionMapping();
             conventionMapping.map("sourceCompatibility", () -> computeJavaSourceCompatibilityConvention(javaExtension, compile).toString());
             conventionMapping.map("targetCompatibility", () -> computeJavaTargetCompatibilityConvention(javaExtension, compile).toString());
-            compile.getScalaCompileOptions().getKeepAliveMode().convention(KeepAliveMode.SESSION);
+            parameters.getScalaCompileOptions().getKeepAliveMode().convention(KeepAliveMode.SESSION);
         });
     }
 
@@ -429,14 +433,15 @@ public abstract class ScalaBasePlugin implements Plugin<Project> {
         Provider<ResolvableConfiguration> scalaToolchainRuntimeClasspath
     ) {
         project.getTasks().withType(ScalaDoc.class).configureEach(scalaDoc -> {
-            scalaDoc.getConventionMapping().map("scalaClasspath", (Callable<FileCollection>) () -> getScalaToolchainClasspath(
+            ScalaDocParameters parameters = scalaDoc.getParameters();
+            parameters.getScalaClasspath().convention(new FileCollectionConventionMapping(() -> getScalaToolchainClasspath(
                 scalaPluginExtension,
                 scalaToolchainRuntimeClasspath,
                 scalaRuntime,
                 scalaDoc.getClasspath()
-            ));
+            )));
             scalaDoc.getDestinationDirectory().convention(javaPluginExtension(project).getDocsDir().dir("scaladoc"));
-            scalaDoc.getConventionMapping().map("title", (Callable<String>) () -> ReportUtilities.getApiDocTitleFor(project));
+            parameters.getTitle().convention(project.provider(() -> ReportUtilities.getApiDocTitleFor(project)));
             scalaDoc.getJavaLauncher().convention(getJavaLauncher(project));
         });
     }

@@ -25,6 +25,7 @@ import org.gradle.api.file.FileTree;
 import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.internal.tasks.compile.CleaningJavaCompiler;
+import org.gradle.api.internal.tasks.compile.CompileOptionsAttacher;
 import org.gradle.api.internal.tasks.compile.CompilerForkUtils;
 import org.gradle.api.internal.tasks.compile.HasCompileOptions;
 import org.gradle.api.internal.tasks.scala.DefaultScalaJavaJointCompileSpec;
@@ -91,12 +92,25 @@ public abstract class AbstractScalaCompile extends AbstractCompile implements Ha
     protected AbstractScalaCompile() {
         ObjectFactory objectFactory = getObjectFactory();
         this.scalaCompileOptions = objectFactory.newInstance(ScalaCompileOptions.class);
+        AbstractScalaCompileParameters parameters = getParameters();
+        CompileOptionsAttacher.attachToTask(getOptions(), parameters.getOptions());
+        BaseScalaCompileOptions.attachToTask(scalaCompileOptions, parameters.getScalaCompileOptions());
 
         JavaToolchainService javaToolchainService = getJavaToolchainService();
         getJavaLauncher().convention(javaToolchainService.launcherFor(it -> {}));
 
         CompilerForkUtils.doNotCacheIfForkingViaExecutable(getOptions(), getOutputs());
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract AbstractScalaCompileParameters getParameters();
 
     /**
      * Returns the Scala compilation options.
@@ -144,7 +158,9 @@ public abstract class AbstractScalaCompile extends AbstractCompile implements Ha
      * @since 7.2
      */
     @Nested
-    public abstract Property<JavaLauncher> getJavaLauncher();
+    public Property<JavaLauncher> getJavaLauncher() {
+        return getParameters().getJavaLauncher();
+    }
 
     private boolean isNonIncrementalCompilation() {
         File analysisFile = getScalaCompileOptions().getIncrementalOptions().getAnalysisFile().getAsFile().get();
@@ -295,7 +311,9 @@ public abstract class AbstractScalaCompile extends AbstractCompile implements Ha
      * @since 4.10.1
      */
     @Internal
-    public abstract ConfigurableFileCollection getAnalysisFiles();
+    public ConfigurableFileCollection getAnalysisFiles() {
+        return getParameters().getAnalysisFiles();
+    }
 
     /**
      * Analysis mapping file.
@@ -305,7 +323,9 @@ public abstract class AbstractScalaCompile extends AbstractCompile implements Ha
      * @since 4.10.1
      */
     @LocalState
-    public abstract RegularFileProperty getAnalysisMappingFile();
+    public RegularFileProperty getAnalysisMappingFile() {
+        return getParameters().getAnalysisMappingFile();
+    }
 
     @Inject
     protected abstract Deleter getDeleter();

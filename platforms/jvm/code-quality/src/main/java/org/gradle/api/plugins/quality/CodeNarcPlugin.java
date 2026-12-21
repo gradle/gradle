@@ -19,7 +19,6 @@ import org.gradle.api.Plugin;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.SourceDirectorySet;
-import org.gradle.api.internal.ConventionMapping;
 import org.gradle.api.plugins.GroovyBasePlugin;
 import org.gradle.api.plugins.JvmEcosystemPlugin;
 import org.gradle.api.plugins.quality.internal.AbstractCodeQualityPlugin;
@@ -110,13 +109,13 @@ public abstract class CodeNarcPlugin extends AbstractCodeQualityPlugin<CodeNarc>
     }
 
     private void configureTaskConventionMapping(Configuration configuration, CodeNarc task) {
-        ConventionMapping taskMapping = task.getConventionMapping();
-        taskMapping.map("codenarcClasspath", () -> configuration);
-        taskMapping.map("config", () -> extension.getConfig());
-        taskMapping.map("maxPriority1Violations", () -> extension.getMaxPriority1Violations());
-        taskMapping.map("maxPriority2Violations", () -> extension.getMaxPriority2Violations());
-        taskMapping.map("maxPriority3Violations", () -> extension.getMaxPriority3Violations());
-        task.getIgnoreFailuresProperty().convention(project.provider(() -> extension.isIgnoreFailures()));
+        CodeNarcParameters parameters = task.getParameters();
+        parameters.getCodenarcClasspath().convention(configuration);
+        parameters.getConfig().convention(project.provider(() -> extension.getConfig()));
+        parameters.getMaxPriority1Violations().convention(project.provider(() -> extension.getMaxPriority1Violations()));
+        parameters.getMaxPriority2Violations().convention(project.provider(() -> extension.getMaxPriority2Violations()));
+        parameters.getMaxPriority3Violations().convention(project.provider(() -> extension.getMaxPriority3Violations()));
+        parameters.getIgnoreFailures().convention(project.provider(() -> extension.isIgnoreFailures()));
     }
 
     private void configureReportsConventionMapping(CodeNarc task, final String baseName) {

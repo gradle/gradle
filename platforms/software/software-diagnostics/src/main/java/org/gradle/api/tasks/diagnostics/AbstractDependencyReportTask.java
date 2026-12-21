@@ -20,6 +20,7 @@ import org.gradle.api.Project;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.ConfigurationContainer;
 import org.gradle.api.internal.artifacts.configurations.ConfigurationInternal;
+import org.gradle.api.internal.provider.EagerPropertySupport;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.diagnostics.internal.ConfigurationDetails;
 import org.gradle.api.tasks.diagnostics.internal.ConfigurationFinder;
@@ -28,6 +29,7 @@ import org.gradle.api.tasks.diagnostics.internal.ProjectDetails;
 import org.gradle.api.tasks.diagnostics.internal.ReportRenderer;
 import org.gradle.api.tasks.diagnostics.internal.dependencies.AsciiDependencyReportRenderer;
 import org.gradle.api.tasks.options.Option;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.work.DisableCachingByDefault;
 
@@ -50,7 +52,26 @@ public abstract class AbstractDependencyReportTask extends AbstractProjectBasedR
 
     private DependencyReportRenderer renderer = new AsciiDependencyReportRenderer();
 
-    private transient Set<Configuration> configurations;
+    /**
+     * Creates a new {@code AbstractDependencyReportTask}.
+     *
+     * @since 2.10
+     */
+    @SuppressWarnings("this-escape")
+    public AbstractDependencyReportTask() {
+        // Without a value, the report shows the configurations that can declare dependencies
+        getParameters().getConfigurations().set((Iterable<Configuration>) null);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract AbstractDependencyReportTaskParameters getParameters();
 
     @Override
     @ToBeReplacedByLazyProperty(comment = "Should this be lazy?")
@@ -101,6 +122,7 @@ public abstract class AbstractDependencyReportTask extends AbstractProjectBasedR
     }
 
     private Set<Configuration> getReportConfigurations() {
+        Set<Configuration> configurations = getParameters().getConfigurations().getOrNull();
         return configurations != null ? configurations : getConfigurationsWithDependencies();
     }
 
@@ -113,8 +135,9 @@ public abstract class AbstractDependencyReportTask extends AbstractProjectBasedR
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.configurations")
     public Set<Configuration> getConfigurations() {
-        return configurations;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getConfigurations());
     }
 
     /**
@@ -124,7 +147,7 @@ public abstract class AbstractDependencyReportTask extends AbstractProjectBasedR
      * @since 2.10
      */
     public void setConfigurations(Set<Configuration> configurations) {
-        this.configurations = configurations;
+        EagerPropertySupport.setEager(getParameters().getConfigurations(), configurations);
     }
 
     /**
@@ -136,7 +159,7 @@ public abstract class AbstractDependencyReportTask extends AbstractProjectBasedR
     @ToBeReplacedByLazyProperty
     @Option(option = "configuration", description = "The configuration to generate the report for.")
     public void setConfiguration(String configurationName) {
-        this.configurations = Collections.singleton(ConfigurationFinder.find(getTaskConfigurations(), configurationName));
+        getParameters().getConfigurations().set(Collections.singleton(ConfigurationFinder.find(getTaskConfigurations(), configurationName)));
     }
 
     private Set<Configuration> getConfigurationsWithDependencies() {

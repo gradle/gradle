@@ -16,12 +16,17 @@
 
 package org.gradle.api.tasks.testing.junit;
 
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.internal.provider.ParametersAttachSupport;
+import org.gradle.api.internal.tasks.testing.DetachedParameters;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.testing.TestFrameworkOptions;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Arrays;
-import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
@@ -29,22 +34,45 @@ import java.util.Set;
  * @since 0.7
  */
 public abstract class JUnitOptions extends TestFrameworkOptions {
-    private Set<String> includeCategories = new LinkedHashSet<String>();
 
-    private Set<String> excludeCategories = new LinkedHashSet<String>();
+    // The task attaches the parameters object of its own options. Options that nobody attached create a detached one on first use.
+    @Nullable
+    private JUnitOptionsParameters parameters;
+
+    // Read through @BackedByLazyProperty
+    private JUnitOptionsParameters getParameters() {
+        JUnitOptionsParameters current = parameters;
+        if (current == null) {
+            current = DetachedParameters.create(JUnitOptionsParameters.class);
+            parameters = current;
+        }
+        return current;
+    }
+
+    // Called reflectively by TestFrameworkOptionsSupport
+    @SuppressWarnings("unused")
+    private void attach(JUnitOptionsParameters target) {
+        JUnitOptionsParameters previous = parameters;
+        if (previous == target) {
+            return;
+        }
+        if (previous != null) {
+            ParametersAttachSupport.transferExplicitValues(previous, target, JUnitOptionsParameters.class);
+        }
+        parameters = target;
+    }
 
     /**
      * Copies the options from the source options into the current one.
      * @since 8.0
      */
     public void copyFrom(JUnitOptions other) {
-        replace(this.includeCategories, other.includeCategories);
-        replace(this.excludeCategories, other.excludeCategories);
-    }
-
-    private static void replace(Set<String> target, Set<String> source) {
-        target.clear();
-        target.addAll(source);
+        JUnitOptionsParameters source = other.getParameters();
+        JUnitOptionsParameters target = getParameters();
+        if (source != target) {
+            target.getIncludeCategories().set(source.getIncludeCategories().get());
+            target.getExcludeCategories().set(source.getExcludeCategories().get());
+        }
     }
 
     /**
@@ -53,7 +81,7 @@ public abstract class JUnitOptions extends TestFrameworkOptions {
      * @since 1.6
      */
     public JUnitOptions includeCategories(String... includeCategories) {
-        this.includeCategories.addAll(Arrays.asList(includeCategories));
+        EagerPropertySupport.appendAll(getParameters().getIncludeCategories(), Arrays.asList(includeCategories));
         return this;
     }
 
@@ -63,7 +91,7 @@ public abstract class JUnitOptions extends TestFrameworkOptions {
      * @since 1.6
      */
     public JUnitOptions excludeCategories(String... excludeCategories) {
-        this.excludeCategories.addAll(Arrays.asList(excludeCategories));
+        EagerPropertySupport.appendAll(getParameters().getExcludeCategories(), Arrays.asList(excludeCategories));
         return this;
     }
 
@@ -73,8 +101,9 @@ public abstract class JUnitOptions extends TestFrameworkOptions {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.includeCategories")
     public Set<String> getIncludeCategories() {
-        return includeCategories;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getIncludeCategories());
     }
 
     /**
@@ -82,7 +111,7 @@ public abstract class JUnitOptions extends TestFrameworkOptions {
      * @since 1.6
      */
     public void setIncludeCategories(Set<String> includeCategories) {
-        this.includeCategories = includeCategories;
+        EagerPropertySupport.setEager(getParameters().getIncludeCategories(), includeCategories);
     }
 
     /**
@@ -91,8 +120,9 @@ public abstract class JUnitOptions extends TestFrameworkOptions {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.excludeCategories")
     public Set<String> getExcludeCategories() {
-        return excludeCategories;
+        return EagerPropertySupport.conventionKeepingViewOrNull(getParameters().getExcludeCategories());
     }
 
     /**
@@ -100,8 +130,6 @@ public abstract class JUnitOptions extends TestFrameworkOptions {
      * @since 1.6
      */
     public void setExcludeCategories(Set<String> excludeCategories) {
-        this.excludeCategories = excludeCategories;
+        EagerPropertySupport.setEager(getParameters().getExcludeCategories(), excludeCategories);
     }
-
-
 }

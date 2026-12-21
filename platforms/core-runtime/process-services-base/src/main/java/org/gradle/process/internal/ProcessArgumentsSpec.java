@@ -37,11 +37,19 @@ public class ProcessArgumentsSpec {
     }
 
     private final HasExecutable hasExecutable;
-    private final List<Object> arguments = new ArrayList<>();
-    private final List<CommandLineArgumentProvider> argumentProviders = new ArrayList<>();
+    private List<Object> arguments = new ArrayList<>();
+    private List<CommandLineArgumentProvider> argumentProviders = new ArrayList<>();
 
     public ProcessArgumentsSpec(HasExecutable hasExecutable) {
         this.hasExecutable = hasExecutable;
+    }
+
+    /**
+     * Stores the arguments and the argument providers in the given lists from now on. The lists must already hold the current values.
+     */
+    public void attach(List<Object> arguments, List<CommandLineArgumentProvider> argumentProviders) {
+        this.arguments = arguments;
+        this.argumentProviders = argumentProviders;
     }
 
     public List<String> getCommandLine() {

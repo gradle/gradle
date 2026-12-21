@@ -57,7 +57,19 @@ public abstract class PropertyReportTask extends AbstractProjectBasedReportTask<
     @Input
     @Optional
     @Option(option = "property", description = "A specific property to output")
-    public abstract Property<String> getProperty();
+    public Property<String> getProperty() {
+        return getParameters().getProperty();
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract PropertyReportTaskParameters getParameters();
 
     @Internal
     @Override

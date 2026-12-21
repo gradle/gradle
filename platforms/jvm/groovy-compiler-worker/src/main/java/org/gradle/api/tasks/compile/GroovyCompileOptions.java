@@ -20,8 +20,12 @@ import org.gradle.api.Action;
 import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.internal.provider.EagerPropertySupport;
+import org.gradle.api.internal.provider.ParametersAttachSupport;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.model.ReplacedBy;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.SetProperty;
 import org.gradle.api.tasks.Console;
 import org.gradle.api.tasks.Input;
@@ -31,6 +35,7 @@ import org.gradle.api.tasks.Nested;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.jspecify.annotations.Nullable;
@@ -38,7 +43,6 @@ import org.jspecify.annotations.Nullable;
 import javax.inject.Inject;
 import java.io.File;
 import java.io.Serializable;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -49,28 +53,50 @@ import java.util.Map;
 public abstract class GroovyCompileOptions implements Serializable {
     private static final long serialVersionUID = 0;
 
-    private boolean failOnError = true;
+    // Called by GroovyCompile, which is in the same package and is loaded by the same class loader
+    static void attachToTask(GroovyCompileOptions options, GroovyCompileOptionsParameters parameters) {
+        applyDefaults(parameters);
+        options.attach(parameters);
+    }
 
-    private boolean verbose;
-
-    private boolean listFiles;
-
-    private String encoding = "UTF-8";
-
-    private boolean fork = true;
-
-    private boolean keepStubs;
-
-    private List<String> fileExtensions = ImmutableList.of("java", "groovy");
-
-    private Map<String, Boolean> optimizationOptions = new HashMap<>();
-
-    private boolean javaAnnotationProcessing;
-
-    private boolean parameters;
+    // The owner attaches the parameters object of its task. Options that nobody attached create their own on first use.
+    @Nullable
+    private GroovyCompileOptionsParameters optionsParameters;
 
     @Inject
     protected abstract ObjectFactory getObjectFactory();
+
+    // Read through @BackedByLazyProperty. Not named getParameters(): the public boolean property 'parameters' has that name.
+    private GroovyCompileOptionsParameters getOptionsParameters() {
+        GroovyCompileOptionsParameters current = optionsParameters;
+        if (current == null) {
+            current = getObjectFactory().newInstance(GroovyCompileOptionsParameters.class);
+            applyDefaults(current);
+            attach(current);
+        }
+        return current;
+    }
+
+    private static void applyDefaults(GroovyCompileOptionsParameters parameters) {
+        parameters.getFailOnError().convention(true);
+        parameters.getVerbose().convention(false);
+        parameters.getListFiles().convention(false);
+        parameters.getEncoding().convention("UTF-8");
+        parameters.getFork().convention(true);
+        parameters.getKeepStubs().convention(false);
+        parameters.getFileExtensions().convention(ImmutableList.of("java", "groovy"));
+        parameters.getJavaAnnotationProcessing().convention(false);
+        parameters.getParameters().convention(false);
+    }
+
+    private void attach(GroovyCompileOptionsParameters target) {
+        GroovyCompileOptionsParameters previous = optionsParameters;
+        if (previous != null) {
+            ParametersAttachSupport.transferExplicitValues(previous, target, GroovyCompileOptionsParameters.class);
+        }
+        optionsParameters = target;
+        getForkOptions().attach(target.getForkOptions());
+    }
 
     /**
      * Tells whether the compilation task should fail if compile errors occurred. Defaults to {@code true}.
@@ -78,8 +104,9 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.failOnError")
     public boolean isFailOnError() {
-        return failOnError;
+        return getOptionsParameters().getFailOnError().get();
     }
 
     /**
@@ -87,7 +114,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * @since 0.7
      */
     public void setFailOnError(boolean failOnError) {
-        this.failOnError = failOnError;
+        getOptionsParameters().getFailOnError().set(failOnError);
     }
 
     /**
@@ -96,8 +123,9 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.verbose")
     public boolean isVerbose() {
-        return verbose;
+        return getOptionsParameters().getVerbose().get();
     }
 
     /**
@@ -105,7 +133,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * @since 0.7
      */
     public void setVerbose(boolean verbose) {
-        this.verbose = verbose;
+        getOptionsParameters().getVerbose().set(verbose);
     }
 
     /**
@@ -114,8 +142,9 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.listFiles")
     public boolean isListFiles() {
-        return listFiles;
+        return getOptionsParameters().getListFiles().get();
     }
 
     /**
@@ -123,7 +152,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * @since 0.7
      */
     public void setListFiles(boolean listFiles) {
-        this.listFiles = listFiles;
+        getOptionsParameters().getListFiles().set(listFiles);
     }
 
     /**
@@ -132,8 +161,9 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.encoding")
     public String getEncoding() {
-        return encoding;
+        return getOptionsParameters().getEncoding().getOrNull();
     }
 
     /**
@@ -141,7 +171,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * @since 0.7
      */
     public void setEncoding(String encoding) {
-        this.encoding = encoding;
+        EagerPropertySupport.setEager(getOptionsParameters().getEncoding(), encoding);
     }
 
     /**
@@ -150,8 +180,9 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.fork")
     public boolean isFork() {
-        return fork;
+        return getOptionsParameters().getFork().get();
     }
 
     /**
@@ -159,7 +190,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * @since 0.7
      */
     public void setFork(boolean fork) {
-        this.fork = fork;
+        getOptionsParameters().getFork().set(fork);
     }
 
     /**
@@ -206,7 +237,9 @@ public abstract class GroovyCompileOptions implements Serializable {
     @Optional
     @PathSensitive(PathSensitivity.NONE)
     @InputFile
-    public abstract RegularFileProperty getConfigurationScriptFile();
+    public RegularFileProperty getConfigurationScriptFile() {
+        return getOptionsParameters().getConfigurationScriptFile();
+    }
 
     /**
      * Returns the path to the groovy configuration file.
@@ -245,8 +278,9 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.javaAnnotationProcessing")
     public boolean isJavaAnnotationProcessing() {
-        return javaAnnotationProcessing;
+        return getOptionsParameters().getJavaAnnotationProcessing().get();
     }
 
     /**
@@ -256,7 +290,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * @since 2.5
      */
     public void setJavaAnnotationProcessing(boolean javaAnnotationProcessing) {
-        this.javaAnnotationProcessing = javaAnnotationProcessing;
+        getOptionsParameters().getJavaAnnotationProcessing().set(javaAnnotationProcessing);
     }
 
     /**
@@ -266,8 +300,9 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.parameters")
     public boolean isParameters() {
-        return parameters;
+        return getOptionsParameters().getParameters().get();
     }
 
     /**
@@ -277,7 +312,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * @since 6.1
      */
     public void setParameters(boolean parameters) {
-        this.parameters = parameters;
+        getOptionsParameters().getParameters().set(parameters);
     }
 
     /**
@@ -317,8 +352,10 @@ public abstract class GroovyCompileOptions implements Serializable {
     @Nullable
     @Optional
     @Input
+    @BackedByLazyProperty("optionsParameters.optimizationOptions")
     public Map<String, Boolean> getOptimizationOptions() {
-        return optimizationOptions;
+        MapProperty<String, Boolean> optimizationOptions = getOptionsParameters().getOptimizationOptions();
+        return optimizationOptions.isPresent() ? EagerPropertySupport.conventionKeepingView(optimizationOptions) : null;
     }
 
     /**
@@ -327,7 +364,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * @since 1.1
      */
     public void setOptimizationOptions(@Nullable Map<String, Boolean> optimizationOptions) {
-        this.optimizationOptions = optimizationOptions;
+        EagerPropertySupport.setEager(getOptionsParameters().getOptimizationOptions(), optimizationOptions);
     }
 
     /**
@@ -337,7 +374,9 @@ public abstract class GroovyCompileOptions implements Serializable {
      * @since 7.4
      */
     @Input
-    public abstract SetProperty<String> getDisabledGlobalASTTransformations();
+    public SetProperty<String> getDisabledGlobalASTTransformations() {
+        return getOptionsParameters().getDisabledGlobalASTTransformations();
+    }
 
     /**
      * Returns the directory where Java stubs for Groovy classes will be stored during Java/Groovy joint
@@ -348,7 +387,9 @@ public abstract class GroovyCompileOptions implements Serializable {
     @Incubating
     @Internal
     // TOOD:LPTR Should be just a relative path
-    public abstract DirectoryProperty getStubDirectory();
+    public DirectoryProperty getStubDirectory() {
+        return getOptionsParameters().getStubDirectory();
+    }
 
     /**
      * Returns the directory where Java stubs for Groovy classes will be stored during Java/Groovy joint
@@ -378,8 +419,10 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.fileExtensions")
     public List<String> getFileExtensions() {
-        return fileExtensions;
+        ListProperty<String> fileExtensions = getOptionsParameters().getFileExtensions();
+        return fileExtensions.isPresent() ? EagerPropertySupport.conventionKeepingView(fileExtensions) : null;
     }
 
     /**
@@ -388,7 +431,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * @since 1.1
      */
     public void setFileExtensions(List<String> fileExtensions) {
-        this.fileExtensions = fileExtensions;
+        EagerPropertySupport.setEager(getOptionsParameters().getFileExtensions(), fileExtensions);
     }
 
     /**
@@ -399,8 +442,9 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("optionsParameters.keepStubs")
     public boolean isKeepStubs() {
-        return keepStubs;
+        return getOptionsParameters().getKeepStubs().get();
     }
 
     /**
@@ -410,7 +454,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * @since 1.0
      */
     public void setKeepStubs(boolean keepStubs) {
-        this.keepStubs = keepStubs;
+        getOptionsParameters().getKeepStubs().set(keepStubs);
     }
 
 }

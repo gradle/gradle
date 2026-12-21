@@ -137,18 +137,19 @@ public abstract class PmdPlugin extends AbstractCodeQualityPlugin<Pmd> {
     }
 
     private void configureTaskConventionMapping(Configuration configuration, final Pmd task) {
-        ConventionMapping taskMapping = task.getConventionMapping();
-        taskMapping.map("pmdClasspath", () -> configuration);
-        taskMapping.map("ruleSets", () -> extension.getRuleSets());
-        taskMapping.map("ruleSetConfig", () -> extension.getRuleSetConfig());
-        taskMapping.map("ruleSetFiles", () -> extension.getRuleSetFiles());
-        taskMapping.map("consoleOutput", () -> extension.isConsoleOutput());
+        PmdParameters parameters = task.getParameters();
+        parameters.getPmdClasspath().convention(configuration);
+        parameters.getRuleSets().convention(project.provider(() -> extension.getRuleSets()));
+        parameters.getRuleSetConfig().convention(project.provider(() -> extension.getRuleSetConfig()));
+        // The convention mapping becomes a convention of parameters.ruleSetFiles, and the eager getter keeps returning the collection of the extension
+        task.getConventionMapping().map("ruleSetFiles", () -> extension.getRuleSetFiles());
+        parameters.getConsoleOutput().convention(project.provider(() -> extension.isConsoleOutput()));
 
-        task.getRulesMinimumPriority().convention(extension.getRulesMinimumPriority());
-        task.getMaxFailures().convention(extension.getMaxFailures());
-        task.getIncrementalAnalysis().convention(extension.getIncrementalAnalysis());
-        task.getThreads().convention(extension.getThreads());
-        task.getIgnoreFailuresProperty().convention(project.provider(() -> extension.isIgnoreFailures()));
+        parameters.getRulesMinimumPriority().convention(extension.getRulesMinimumPriority());
+        parameters.getMaxFailures().convention(extension.getMaxFailures());
+        parameters.getIncrementalAnalysis().convention(extension.getIncrementalAnalysis());
+        parameters.getThreads().convention(extension.getThreads());
+        parameters.getIgnoreFailures().convention(project.provider(() -> extension.isIgnoreFailures()));
     }
 
     private void configureReportsConventionMapping(Pmd task, final String baseName) {

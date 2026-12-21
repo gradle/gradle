@@ -36,6 +36,7 @@ import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionP
 import org.gradle.api.internal.artifacts.ivyservice.ivyresolve.strategy.VersionSelectorScheme;
 import org.gradle.api.internal.attributes.AttributeContainerInternal;
 import org.gradle.api.internal.attributes.AttributesFactory;
+import org.gradle.api.internal.provider.EagerPropertySupport;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.specs.Spec;
@@ -57,6 +58,7 @@ import org.gradle.api.tasks.diagnostics.internal.text.StyledTable;
 import org.gradle.api.tasks.options.Option;
 import org.gradle.initialization.StartParameterBuildOptions;
 import org.gradle.internal.graph.GraphRenderer;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.logging.text.StyledTextOutput;
 import org.gradle.internal.logging.text.StyledTextOutputFactory;
@@ -118,9 +120,6 @@ import static org.gradle.internal.logging.text.StyledTextOutput.Style.UserInput;
 @DisableCachingByDefault(because = "Produces only non-cacheable console output")
 public abstract class DependencyInsightReportTask extends DefaultTask {
 
-    private Spec<DependencyResult> dependencySpec;
-    private boolean showSinglePathToDependency;
-    private transient Configuration configuration;
     private final Property<ResolvedComponentResult> rootComponentProperty = getProject().getObjects().property(ResolvedComponentResult.class);
 
     // this field is named with a starting `z` to be serialized after `rootComponentProperty`
@@ -130,6 +129,24 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
     private Provider<AttributeContainer> zConfigurationAttributes;
     private String configurationName;
     private String configurationDescription;
+
+    /**
+     * Creates a new {@code DependencyInsightReportTask}.
+     *
+     * @since 1.2
+     */
+    public DependencyInsightReportTask() {
+        getParameters().getShowSinglePathToDependency().convention(false);
+    }
+
+    /**
+     * The configurable state of this task, in its lazy form.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public abstract DependencyInsightReportTaskParameters getParameters();
 
     /**
      * The root component of the dependency graph to be inspected.
@@ -142,6 +159,7 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
     public Property<ResolvedComponentResult> getRootComponentProperty() {
         // Required to maintain DslObject mapping
         Configuration configuration = getConfiguration();
+        Spec<DependencyResult> dependencySpec = getParameters().getDependencySpec().getOrNull();
         if (!rootComponentProperty.isPresent() && configuration != null && dependencySpec != null) {
             if (getShowingAllVariants().get()) {
                 ConfigurationInternal configurationInternal = (ConfigurationInternal) configuration;
@@ -170,7 +188,7 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
      * @since 1.3
      */
     public void setDependencySpec(@Nullable Spec<DependencyResult> dependencySpec) {
-        this.dependencySpec = dependencySpec;
+        EagerPropertySupport.setEager(getParameters().getDependencySpec(), dependencySpec);
     }
 
     /**
@@ -197,8 +215,9 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.configuration")
     public @Nullable Configuration getConfiguration() {
-        return configuration;
+        return getParameters().getConfiguration().getOrNull();
     }
 
     /**
@@ -206,7 +225,7 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
      * @since 1.2
      */
     public void setConfiguration(@Nullable Configuration configuration) {
-        this.configuration = configuration;
+        EagerPropertySupport.setEager(getParameters().getConfiguration(), configuration);
     }
 
     /**
@@ -232,8 +251,9 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
      */
     @Internal
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.showSinglePathToDependency")
     public boolean isShowSinglePathToDependency() {
-        return showSinglePathToDependency;
+        return getParameters().getShowSinglePathToDependency().get();
     }
 
     /**
@@ -249,7 +269,7 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
      */
     @Option(option = "single-path", description = "Show at most one path to each dependency")
     public void setShowSinglePathToDependency(boolean showSinglePathToDependency) {
-        this.showSinglePathToDependency = showSinglePathToDependency;
+        getParameters().getShowSinglePathToDependency().set(showSinglePathToDependency);
     }
 
     /**
@@ -269,7 +289,9 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
     @Option(option = "all-variants", description = "Show all variants of each dependency")
     @Incubating
     @Internal
-    public abstract Property<Boolean> getShowingAllVariants();
+    public Property<Boolean> getShowingAllVariants() {
+        return getParameters().getShowingAllVariants();
+    }
 
     @Inject
     protected abstract StyledTextOutputFactory getTextOutputFactory();
@@ -334,7 +356,7 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
         RootDependencyRenderer rootRenderer = new RootDependencyRenderer(this, zConfigurationAttributes.get(), getAttributesFactory());
         ReplaceProjectWithConfigurationNameRenderer dependenciesRenderer = new ReplaceProjectWithConfigurationNameRenderer(configurationName);
         DependencyGraphsRenderer dependencyGraphRenderer = new DependencyGraphsRenderer(output, renderer, rootRenderer, dependenciesRenderer);
-        dependencyGraphRenderer.setShowSinglePath(showSinglePathToDependency);
+        dependencyGraphRenderer.setShowSinglePath(isShowSinglePathToDependency());
         dependencyGraphRenderer.render(itemsToRender);
         dependencyGraphRenderer.complete();
     }
@@ -352,7 +374,7 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
                 + "\nIt can be specified from the command line, e.g: '" + getPath() + " --configuration someConf --dependency someDep'");
         }
 
-        if (dependencySpec == null) {
+        if (!getParameters().getDependencySpec().isPresent()) {
             throw new InvalidUserDataException("Dependency insight report cannot be generated because the dependency to show was not specified."
                 + "\nIt can be specified from the command line, e.g: '" + getPath() + " --dependency someDep'");
         }
@@ -360,8 +382,9 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
 
     private Set<DependencyResult> selectDependencies(ResolvedComponentResult rootComponent) {
         final Set<DependencyResult> selectedDependencies = new LinkedHashSet<>();
+        Spec<DependencyResult> dependencySpec = getParameters().getDependencySpec().get();
         eachDependency(rootComponent, dependencyResult -> {
-            if (Objects.requireNonNull(dependencySpec).isSatisfiedBy(dependencyResult)) {
+            if (dependencySpec.isSatisfiedBy(dependencyResult)) {
                 selectedDependencies.add(dependencyResult);
             }
         }, new HashSet<>());

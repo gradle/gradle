@@ -75,6 +75,16 @@ public abstract class JacocoReportBase extends JacocoBase {
         });
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract JacocoReportBaseParameters getParameters();
+
     @Inject
     protected abstract Instantiator getInstantiator();
 
@@ -87,7 +97,9 @@ public abstract class JacocoReportBase extends JacocoBase {
      */
     @PathSensitive(PathSensitivity.NONE)
     @InputFiles
-    public abstract ConfigurableFileCollection getExecutionData();
+    public ConfigurableFileCollection getExecutionData() {
+        return getParameters().getExecutionData();
+    }
 
     /**
      * Source sets that coverage should be reported for.
@@ -96,14 +108,18 @@ public abstract class JacocoReportBase extends JacocoBase {
     @IgnoreEmptyDirectories
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
-    public abstract ConfigurableFileCollection getSourceDirectories();
+    public ConfigurableFileCollection getSourceDirectories() {
+        return getParameters().getSourceDirectories();
+    }
 
     /**
      * Source sets that coverage should be reported for.
      * @since 3.4
      */
     @Classpath
-    public abstract ConfigurableFileCollection getClassDirectories();
+    public ConfigurableFileCollection getClassDirectories() {
+        return getParameters().getClassDirectories();
+    }
 
     /**
      * Additional class dirs that coverage data should be reported for.
@@ -113,7 +129,9 @@ public abstract class JacocoReportBase extends JacocoBase {
     @IgnoreEmptyDirectories
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
-    public abstract ConfigurableFileCollection getAdditionalClassDirs();
+    public ConfigurableFileCollection getAdditionalClassDirs() {
+        return getParameters().getAdditionalClassDirs();
+    }
 
     /**
      * Additional source dirs for the classes coverage data is being reported for.
@@ -123,7 +141,9 @@ public abstract class JacocoReportBase extends JacocoBase {
     @IgnoreEmptyDirectories
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
-    public abstract ConfigurableFileCollection getAdditionalSourceDirs();
+    public ConfigurableFileCollection getAdditionalSourceDirs() {
+        return getParameters().getAdditionalSourceDirs();
+    }
 
     /**
      * The character encoding of the source files.
@@ -133,7 +153,9 @@ public abstract class JacocoReportBase extends JacocoBase {
     @Incubating
     @Optional
     @Input
-    public abstract Property<String> getSourceEncoding();
+    public Property<String> getSourceEncoding() {
+        return getParameters().getSourceEncoding();
+    }
 
     /**
      * Adds execution data files to be used during coverage analysis.

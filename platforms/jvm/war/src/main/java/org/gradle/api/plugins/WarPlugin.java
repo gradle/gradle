@@ -35,6 +35,7 @@ import org.gradle.api.plugins.jvm.JvmTestSuite;
 import org.gradle.api.plugins.jvm.internal.JvmFeatureInternal;
 import org.gradle.api.tasks.TaskProvider;
 import org.gradle.api.tasks.bundling.War;
+import org.gradle.api.tasks.bundling.WarParameters;
 import org.gradle.internal.deprecation.DeprecationLogger;
 
 import javax.inject.Inject;
@@ -91,10 +92,11 @@ public abstract class WarPlugin implements Plugin<Project> {
         this.mainFeature = JavaPluginHelper.getJavaComponent(project).getMainFeature();
 
         project.getTasks().withType(War.class).configureEach(task -> {
-            task.getWebAppDirectory().convention(project.getLayout().getProjectDirectory().dir("src/main/webapp"));
-            task.from(task.getWebAppDirectory());
+            WarParameters parameters = task.getParameters();
+            parameters.getWebAppDirectory().convention(project.getLayout().getProjectDirectory().dir("src/main/webapp"));
+            task.from(parameters.getWebAppDirectory());
             task.dependsOn((Callable<FileCollection>) () -> mainFeature.getSourceSet().getRuntimeClasspath());
-            task.classpath((Callable<FileCollection>) () -> {
+            parameters.getClasspath().from((Callable<FileCollection>) () -> {
                 Configuration providedRuntime = project.getConfigurations().getByName(PROVIDED_RUNTIME_CONFIGURATION_NAME);
                 return mainFeature.getSourceSet().getRuntimeClasspath().minus(providedRuntime);
             });

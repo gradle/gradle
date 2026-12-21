@@ -25,8 +25,10 @@ import org.gradle.api.internal.project.ProjectIdentity;
 import org.gradle.api.internal.project.ProjectInternal;
 import org.gradle.api.internal.project.ProjectTaskLister;
 import org.gradle.api.internal.project.taskfactory.TaskIdentity;
+import org.gradle.api.internal.provider.EagerPropertySupport;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Console;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.diagnostics.internal.AggregateMultiProjectTaskReportModel;
 import org.gradle.api.tasks.diagnostics.internal.DefaultGroupTaskReportModel;
@@ -39,6 +41,7 @@ import org.gradle.api.tasks.diagnostics.internal.TaskReportModel;
 import org.gradle.api.tasks.diagnostics.internal.TaskReportRenderer;
 import org.gradle.api.tasks.options.Option;
 import org.gradle.internal.Try;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.serialization.Cached;
 import org.gradle.util.Path;
@@ -67,11 +70,27 @@ import static java.util.Collections.emptyList;
 @DisableCachingByDefault(because = "Not worth caching")
 public abstract class TaskReportTask extends ConventionReportTask {
 
-    private boolean detail;
-    private String group;
-    private List<String> groups;
     private final Cached<ComputedTaskReportModel> model = Cached.of(this::computeTaskReportModel);
     private transient TaskReportRenderer renderer;
+
+    /**
+     * Creates a new {@code TaskReportTask}.
+     *
+     * @since 0.7
+     */
+    public TaskReportTask() {
+        getParameters().getShowDetail().convention(false);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    @Override
+    public abstract TaskReportTaskParameters getParameters();
 
     @Override
     @ToBeReplacedByLazyProperty
@@ -99,7 +118,7 @@ public abstract class TaskReportTask extends ConventionReportTask {
      */
     @Option(option = "all", description = "Show additional tasks and detail.")
     public void setShowDetail(boolean detail) {
-        this.detail = detail;
+        getParameters().getShowDetail().set(detail);
     }
 
     // TODO config-cache - should invalidate the cache or the filtering and merging should be moved to task execution time
@@ -110,8 +129,9 @@ public abstract class TaskReportTask extends ConventionReportTask {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.showDetail")
     public boolean isDetail() {
-        return detail;
+        return getParameters().getShowDetail().get();
     }
 
     /**
@@ -121,7 +141,7 @@ public abstract class TaskReportTask extends ConventionReportTask {
      */
     @Option(option = "group", description = "Show tasks for a specific group.")
     public void setDisplayGroup(String group) {
-        this.group = group;
+        EagerPropertySupport.setEager(getParameters().getDisplayGroup(), group);
     }
 
     /**
@@ -133,8 +153,9 @@ public abstract class TaskReportTask extends ConventionReportTask {
      */
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.displayGroup")
     public String getDisplayGroup() {
-        return group;
+        return getParameters().getDisplayGroup().getOrNull();
     }
 
     /**
@@ -146,10 +167,7 @@ public abstract class TaskReportTask extends ConventionReportTask {
     @Incubating
     @Option(option = "groups", description = "Show tasks for specific groups (can be used multiple times to specify multiple groups).")
     public void setDisplayGroups(List<String> groups) {
-        if (this.groups == null) {
-            this.groups = new ArrayList<>();
-        }
-        this.groups.addAll(groups);
+        EagerPropertySupport.conventionKeepingView(getParameters().getDisplayGroups()).addAll(groups);
     }
 
     /**
@@ -162,8 +180,9 @@ public abstract class TaskReportTask extends ConventionReportTask {
     @Incubating
     @Console
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.displayGroups")
     public List<String> getDisplayGroups() {
-        return groups == null ? new ArrayList<>() : groups;
+        return EagerPropertySupport.conventionKeepingView(getParameters().getDisplayGroups());
     }
 
     /**
@@ -175,7 +194,9 @@ public abstract class TaskReportTask extends ConventionReportTask {
      */
     @Console
     @Option(option = "types", description = "Show task class types")
-    public abstract Property<Boolean> getShowTypes();
+    public Property<Boolean> getShowTypes() {
+        return getParameters().getShowTypes();
+    }
 
     /**
      * Whether to show where tasks were registered next to their names in the output.
@@ -187,7 +208,9 @@ public abstract class TaskReportTask extends ConventionReportTask {
     @Console
     @Option(option = "provenance", description = "Show task provenance information")
     @Incubating
-    public abstract Property<Boolean> getShowProvenance();
+    public Property<Boolean> getShowProvenance() {
+        return getParameters().getShowProvenance();
+    }
 
     @TaskAction
     void generate() {
@@ -245,7 +268,7 @@ public abstract class TaskReportTask extends ConventionReportTask {
             ProjectDetails.of(project),
             project.getDefaultTasks(),
             taskReportModelFor(project, isDetail()),
-            (Strings.isNullOrEmpty(group) && (groups == null || groups.isEmpty())) ? ruleDetailsFor(project) : emptyList()
+            (Strings.isNullOrEmpty(getDisplayGroup()) && getDisplayGroups().isEmpty()) ? ruleDetailsFor(project) : emptyList()
         );
     }
 

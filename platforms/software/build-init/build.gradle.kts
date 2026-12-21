@@ -30,6 +30,7 @@ dependencies {
 
     implementation(projects.buildInitSpecsApi)
     implementation(projects.loggingApi)
+    implementation(projects.modelCore)
     implementation(projects.platformNative)
     implementation(projects.pluginsJvmTestSuite)
     implementation(projects.serviceLookup)

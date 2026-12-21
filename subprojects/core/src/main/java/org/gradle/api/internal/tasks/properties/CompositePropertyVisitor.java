@@ -67,6 +67,13 @@ public class CompositePropertyVisitor implements PropertyVisitor {
     }
 
     @Override
+    public void visitIgnoredLazyBackedProperty(String propertyName, PropertyValue value) {
+        for (PropertyVisitor visitor : visitors) {
+            visitor.visitIgnoredLazyBackedProperty(propertyName, value);
+        }
+    }
+
+    @Override
     public void visitOutputFileProperty(String propertyName, boolean optional, PropertyValue value, OutputFilePropertyType filePropertyType) {
         for (PropertyVisitor visitor : visitors) {
             visitor.visitOutputFileProperty(propertyName, optional, value, filePropertyType);

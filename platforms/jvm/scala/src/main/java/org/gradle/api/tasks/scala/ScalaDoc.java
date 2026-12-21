@@ -21,6 +21,7 @@ import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
+import org.gradle.api.internal.provider.EagerPropertySupport;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.provider.Property;
@@ -39,6 +40,7 @@ import org.gradle.api.tasks.SourceTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.scala.internal.GenerateScaladoc;
 import org.gradle.api.tasks.scala.internal.ScalaRuntimeHelper;
+import org.gradle.internal.instrumentation.api.annotations.BackedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.jvm.toolchain.JavaLauncher;
@@ -60,10 +62,6 @@ import java.util.List;
 @CacheableTask
 public abstract class ScalaDoc extends SourceTask {
 
-    private FileCollection classpath;
-    private FileCollection scalaClasspath;
-    private String title;
-
     /**
      * Creates a new {@code ScalaDoc}.
      *
@@ -73,7 +71,18 @@ public abstract class ScalaDoc extends SourceTask {
     public ScalaDoc() {
         JavaToolchainService javaToolchainService = getJavaToolchainService();
         getJavaLauncher().convention(javaToolchainService.launcherFor(it -> {}));
+        ScalaDocOptions.attachToTask(getScalaDocOptions(), getParameters().getScalaDocOptions());
     }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 10.0.0
+     */
+    @Override
+    @Incubating
+    @Internal
+    public abstract ScalaDocParameters getParameters();
 
     /**
      * Returns the directory to generate the API documentation into.
@@ -82,7 +91,9 @@ public abstract class ScalaDoc extends SourceTask {
      */
     @Incubating
     @OutputDirectory
-    public abstract DirectoryProperty getDestinationDirectory();
+    public DirectoryProperty getDestinationDirectory() {
+        return getParameters().getDestinationDirectory();
+    }
 
     /**
      * Returns the directory to generate the API documentation into.
@@ -142,7 +153,9 @@ public abstract class ScalaDoc extends SourceTask {
      * @since 7.3
      */
     @Internal
-    public abstract ConfigurableFileCollection getCompilationOutputs();
+    public ConfigurableFileCollection getCompilationOutputs() {
+        return getParameters().getCompilationOutputs();
+    }
 
     /**
      * <p>Returns the classpath to use to locate classes referenced by the documented source.</p>
@@ -152,8 +165,9 @@ public abstract class ScalaDoc extends SourceTask {
      */
     @Classpath
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.classpath")
     public FileCollection getClasspath() {
-        return classpath;
+        return EagerPropertySupport.getEager(getParameters().getClasspath());
     }
 
     /**
@@ -162,7 +176,7 @@ public abstract class ScalaDoc extends SourceTask {
      * @since 0.8
      */
     public void setClasspath(FileCollection classpath) {
-        this.classpath = classpath;
+        getParameters().getClasspath().setFrom(classpath);
     }
 
     /**
@@ -171,8 +185,9 @@ public abstract class ScalaDoc extends SourceTask {
      */
     @Classpath
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.scalaClasspath")
     public FileCollection getScalaClasspath() {
-        return scalaClasspath;
+        return EagerPropertySupport.getEager(getParameters().getScalaClasspath());
     }
 
     /**
@@ -181,7 +196,7 @@ public abstract class ScalaDoc extends SourceTask {
      * @since 0.9
      */
     public void setScalaClasspath(FileCollection scalaClasspath) {
-        this.scalaClasspath = scalaClasspath;
+        getParameters().getScalaClasspath().setFrom(scalaClasspath);
     }
 
     /**
@@ -208,8 +223,9 @@ public abstract class ScalaDoc extends SourceTask {
     @Optional
     @Input
     @ToBeReplacedByLazyProperty
+    @BackedByLazyProperty("parameters.title")
     public String getTitle() {
-        return title;
+        return getParameters().getTitle().getOrNull();
     }
 
     /**
@@ -218,7 +234,7 @@ public abstract class ScalaDoc extends SourceTask {
      * @since 0.8
      */
     public void setTitle(@Nullable String title) {
-        this.title = title;
+        EagerPropertySupport.setEager(getParameters().getTitle(), title);
     }
 
     /**
@@ -228,14 +244,18 @@ public abstract class ScalaDoc extends SourceTask {
      * @since 6.5
      */
     @Internal
-    public abstract Property<String> getMaxMemory();
+    public Property<String> getMaxMemory() {
+        return getParameters().getMaxMemory();
+    }
 
     /**
      * A JavaLauncher used to run the Scaladoc tool.
      * @since 7.2
      */
     @Nested
-    public abstract Property<JavaLauncher> getJavaLauncher();
+    public Property<JavaLauncher> getJavaLauncher() {
+        return getParameters().getJavaLauncher();
+    }
 
     /**
      * Generate.
