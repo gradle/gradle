@@ -17,7 +17,7 @@
 package org.gradle.security.internal
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 

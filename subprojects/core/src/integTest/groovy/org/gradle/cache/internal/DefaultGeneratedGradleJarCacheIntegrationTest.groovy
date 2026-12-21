@@ -28,10 +28,10 @@ import org.gradle.internal.service.ServiceRegistryBuilder
 import org.gradle.internal.service.scopes.GlobalScopeServices
 import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
 import org.gradle.util.GradleVersion
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.concurrent.CountDownLatch
@@ -46,10 +46,10 @@ class DefaultGeneratedGradleJarCacheIntegrationTest extends Specification {
     @Rule
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
-    @Rule
+    @org.junit.Rule
     RedirectStdOutAndErr stdout = new RedirectStdOutAndErr()
 
-    @Rule
+    @org.junit.Rule
     ConcurrentTestUtil concurrent = new ConcurrentTestUtil(8000)
 
     def testInstallation = new CurrentGradleInstallation(new GradleInstallation(IntegrationTestBuildContext.INSTANCE.gradleHomeDir))

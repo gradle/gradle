@@ -21,9 +21,9 @@ import org.gradle.api.internal.DocumentationRegistry
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.BlockingHttpsServer
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.net.ssl.SSLHandshakeException
@@ -33,9 +33,9 @@ class DeprecatedTLSVersionTest extends Specification {
     private static final List<String> MODERN_TLS_VERSIONS = ["TLSv1.2", "TLSv1.3"]
     @Rule
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
-    @Rule
+    @org.junit.Rule
     TestResources resources = new TestResources(temporaryFolder)
-    @Rule
+    @org.junit.Rule
     BlockingHttpsServer server = new BlockingHttpsServer()
     TestKeyStore keyStore = TestKeyStore.init(resources.dir)
     HttpSettings settings = DefaultHttpSettings.builder()
@@ -46,7 +46,7 @@ class DeprecatedTLSVersionTest extends Specification {
 
     private final String supportedTlsVersionsString = String.join(", ", new HttpClientConfigurer(settings).supportedTlsVersions())
 
-    @Rule
+    @org.junit.Rule
     SetSystemProperties properties = new SetSystemProperties(keyStore.getServerAndClientCertSettings())
 
     def "server that only supports deprecated TLS versions"() {

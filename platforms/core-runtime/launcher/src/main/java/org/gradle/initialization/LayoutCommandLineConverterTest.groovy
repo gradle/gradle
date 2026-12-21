@@ -18,7 +18,7 @@ package org.gradle.initialization
 
 import org.gradle.internal.SystemProperties
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import static org.gradle.internal.FileUtils.canonicalize

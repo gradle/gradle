@@ -18,15 +18,15 @@ package org.gradle.integtests.fixtures.executer
 
 import org.gradle.api.logging.configuration.ConsoleOutput
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Specification
 
 @Requires(TestExecutionPreconditions.IsEmbeddedExecutor)
 class InProcessGradleExecuterIntegrationTest extends Specification {
-    @Rule
+    @org.junit.Rule
     RedirectStdOutAndErr outputs = new RedirectStdOutAndErr()
     @Rule
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())

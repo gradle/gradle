@@ -22,6 +22,7 @@ import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.internal.logging.progress.ProgressLoggerFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.tooling.internal.consumer.ConnectionParameters
 import org.gradle.tooling.internal.consumer.DefaultConnectionParameters
 import org.gradle.tooling.internal.consumer.Distribution
@@ -55,7 +56,6 @@ import org.gradle.tooling.internal.protocol.exceptions.InternalUnsupportedBuildA
 import org.gradle.tooling.internal.protocol.test.InternalTestExecutionConnection
 import org.gradle.tooling.internal.protocol.test.InternalTestExecutionRequest
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import org.slf4j.Logger
 import spock.lang.Specification
 

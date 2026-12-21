@@ -19,8 +19,8 @@ import org.gradle.api.DefaultTask
 import org.gradle.api.Project
 import org.gradle.plugins.ide.internal.tooling.eclipse.DefaultEclipseProject
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class TasksFactoryTest extends Specification {

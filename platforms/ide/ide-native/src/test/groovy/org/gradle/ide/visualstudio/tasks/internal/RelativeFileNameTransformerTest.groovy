@@ -18,7 +18,7 @@ package org.gradle.ide.visualstudio.tasks.internal
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
 
 import static org.gradle.util.internal.TextUtil.normaliseFileSeparators

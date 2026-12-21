@@ -50,9 +50,9 @@ import org.gradle.internal.component.external.model.DefaultImmutableCapability
 import org.gradle.internal.id.UniqueId
 import org.gradle.internal.scopeids.id.BuildInvocationScopeId
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.GradleVersion
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 

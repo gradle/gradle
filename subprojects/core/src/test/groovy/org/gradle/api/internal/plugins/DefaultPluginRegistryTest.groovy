@@ -23,8 +23,8 @@ import org.gradle.api.internal.project.TestNonPluginClass
 import org.gradle.api.plugins.InvalidPluginException
 import org.gradle.plugin.use.internal.DefaultPluginId
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.internal.GUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultPluginRegistryTest extends Specification {

@@ -21,8 +21,8 @@ import org.gradle.plugins.ide.api.XmlFileContentMerger
 import org.gradle.plugins.ide.eclipse.model.internal.DefaultResourceFilter
 import org.gradle.plugins.ide.eclipse.model.internal.DefaultResourceFilterMatcher
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class ProjectTest extends Specification {

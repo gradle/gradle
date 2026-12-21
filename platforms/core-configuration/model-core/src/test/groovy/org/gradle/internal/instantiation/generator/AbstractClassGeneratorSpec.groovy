@@ -23,15 +23,15 @@ import org.gradle.internal.instantiation.InstantiatorFactory
 import org.gradle.internal.instantiation.managed.ManagedObjectRegistry
 import org.gradle.internal.service.ServiceLookup
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
-import org.junit.ClassRule
 import spock.lang.Shared
 import spock.lang.Specification
 
 import javax.annotation.Nullable
 
 abstract class AbstractClassGeneratorSpec extends Specification {
-    @ClassRule
+    @Rule
     @Shared
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 

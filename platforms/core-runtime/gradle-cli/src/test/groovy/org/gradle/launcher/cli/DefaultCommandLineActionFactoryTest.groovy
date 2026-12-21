@@ -36,6 +36,7 @@ import org.gradle.internal.service.ServiceRegistry
 import org.gradle.launcher.bootstrap.CommandLineActionFactory
 import org.gradle.launcher.bootstrap.ExecutionListener
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 import org.gradle.util.SetSystemProperties
@@ -43,13 +44,12 @@ import org.gradle.util.internal.DefaultGradleVersion
 import org.gradle.util.internal.KotlinDslVersion
 import org.gradle.util.internal.XdlVersion
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultCommandLineActionFactoryTest extends Specification {
-    @Rule
+    @org.junit.Rule
     public final RedirectStdOutAndErr outputs = new RedirectStdOutAndErr();
-    @Rule
+    @org.junit.Rule
     public final SetSystemProperties sysProperties = new SetSystemProperties();
     @Rule
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass());

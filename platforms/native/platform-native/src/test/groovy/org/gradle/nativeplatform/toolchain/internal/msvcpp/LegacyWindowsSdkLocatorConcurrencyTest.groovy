@@ -21,7 +21,7 @@ import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.concurrent.ContentionGate
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Rule
 
 class LegacyWindowsSdkLocatorConcurrencyTest extends ConcurrentSpec {
 

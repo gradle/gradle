@@ -19,8 +19,8 @@ package org.gradle.ide.xcode.plugins
 import org.gradle.ide.xcode.XcodeExtension
 import org.gradle.ide.xcode.XcodeRootExtension
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.testfixtures.ProjectBuilder
-import org.junit.Rule
 import spock.lang.Specification
 
 

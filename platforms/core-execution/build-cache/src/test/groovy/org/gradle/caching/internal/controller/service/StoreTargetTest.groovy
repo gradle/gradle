@@ -17,8 +17,8 @@
 package org.gradle.caching.internal.controller.service
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import spock.lang.Specification
-import org.junit.Rule
 
 class StoreTargetTest extends Specification {
 

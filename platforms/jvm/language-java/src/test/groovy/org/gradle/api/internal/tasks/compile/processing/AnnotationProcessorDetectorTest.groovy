@@ -22,8 +22,8 @@ import org.gradle.api.internal.tasks.compile.incremental.processing.IncrementalA
 import org.gradle.api.logging.Logger
 import org.gradle.cache.internal.TestFileContentCacheFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.JarUtils
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.api.internal.tasks.compile.processing.AnnotationProcessorDetector.INCREMENTAL_PROCESSOR_DECLARATION
