@@ -24,7 +24,7 @@ import org.gradle.util.SetSystemProperties
 
 abstract class AbstractRedirectResolveBaseIntegrationTest extends AbstractHttpDependencyResolutionTest {
     @Rule SetSystemProperties systemProperties = new SetSystemProperties()
-    @org.junit.Rule HttpServer backingServer = new HttpServer()
+    @Rule HttpServer backingServer = new HttpServer()
 
     abstract String getFrontServerBaseUrl();
 

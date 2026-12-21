@@ -41,7 +41,7 @@ abstract class MavenConversionIntegrationTest extends AbstractInitIntegrationSpe
     @Rule
     public final SetSystemProperties systemProperties = new SetSystemProperties()
 
-    @org.junit.Rule
+    @Rule
     public final HttpServer server = new HttpServer()
 
     @Override

@@ -25,7 +25,7 @@ import org.gradle.test.matchers.UserAgentMatcher
 import org.gradle.util.GradleVersion
 
 class AbstractHttpScriptPluginIntegrationSpec extends AbstractIntegrationSpec {
-    @org.junit.Rule
+    @Rule
     HttpServer server = new HttpServer()
     @Rule
     TestResources resources = new TestResources(temporaryFolder)

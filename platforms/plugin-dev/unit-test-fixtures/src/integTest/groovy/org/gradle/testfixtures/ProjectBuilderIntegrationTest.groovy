@@ -29,7 +29,7 @@ import java.util.concurrent.TimeUnit
 
 class ProjectBuilderIntegrationTest extends AbstractIntegrationSpec {
     @Rule SetSystemProperties systemProperties
-    @org.junit.Rule HttpServer server
+    @Rule HttpServer server
 
     Project project
 

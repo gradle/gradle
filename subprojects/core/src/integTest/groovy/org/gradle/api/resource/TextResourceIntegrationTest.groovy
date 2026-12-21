@@ -30,7 +30,7 @@ class TextResourceIntegrationTest extends AbstractIntegrationSpec {
     @Rule
     TestResources resource = new TestResources(temporaryFolder)
 
-    @org.junit.Rule
+    @Rule
     public final HttpServer server = new HttpServer()
 
     def "string backed text resource"() {

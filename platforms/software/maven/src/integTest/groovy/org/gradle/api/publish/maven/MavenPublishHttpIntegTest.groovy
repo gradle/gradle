@@ -20,11 +20,11 @@ import org.gradle.api.credentials.Credentials
 import org.gradle.api.credentials.PasswordCredentials
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.AuthScheme
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.MavenHttpModule
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
-import org.junit.Rule
 import spock.lang.Issue
 
 class MavenPublishHttpIntegTest extends AbstractMavenPublishIntegTest {

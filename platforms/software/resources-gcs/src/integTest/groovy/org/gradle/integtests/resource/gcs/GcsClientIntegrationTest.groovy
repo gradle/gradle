@@ -39,7 +39,7 @@ class GcsClientIntegrationTest extends Specification {
     @Rule
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
-    @org.junit.Rule
+    @Rule
     final GcsServer server = new GcsServer(temporaryFolder)
 
     def "should perform put, get and list on an Gcs bucket"() {

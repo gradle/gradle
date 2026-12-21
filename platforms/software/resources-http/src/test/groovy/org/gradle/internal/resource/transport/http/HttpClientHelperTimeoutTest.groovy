@@ -30,7 +30,7 @@ import static org.gradle.internal.resource.transport.http.JavaSystemPropertiesHt
 class HttpClientHelperTimeoutTest extends Specification {
 
     @Rule SetSystemProperties systemProperties = new SetSystemProperties((SOCKET_TIMEOUT_SYSTEM_PROPERTY): "500")
-    @org.junit.Rule HttpServer httpServer = new HttpServer()
+    @Rule HttpServer httpServer = new HttpServer()
     @Subject HttpClient client = new ApacheCommonsHttpClientFactory(new DocumentationRegistry()).createClient(httpSettings)
 
     def "throws exception if socket timeout is reached"() {

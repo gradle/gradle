@@ -16,6 +16,7 @@
 
 package org.gradle.internal.resource.transport.http
 
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.test.fixtures.server.http.HttpRequest
 import org.gradle.test.fixtures.server.http.HttpResponse
 
@@ -25,7 +26,6 @@ import org.gradle.api.logging.LogLevel
 import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.test.fixtures.server.http.HttpServer
-import org.junit.Rule
 import spock.lang.Specification
 
 
@@ -34,7 +34,7 @@ class CookieHeaderTest extends Specification {
     @Rule
     HttpServer httpServer = new HttpServer()
     CollectingTestOutputEventListener listener = new CollectingTestOutputEventListener()
-    @Rule
+    @org.junit.Rule
     ConfigureLogging logging = new ConfigureLogging(listener, LogLevel.WARN)
     SslContextFactory sslContextFactory = new DefaultSslContextFactory()
     HttpSettings settings = DefaultHttpSettings.builder()

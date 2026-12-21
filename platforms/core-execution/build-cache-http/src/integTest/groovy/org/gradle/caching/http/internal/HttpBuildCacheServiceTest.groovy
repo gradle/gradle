@@ -52,10 +52,10 @@ class HttpBuildCacheServiceTest extends Specification {
         511 // network authentication required
     ]
 
-    @org.junit.Rule
-    HttpServer server = new HttpServer()
     @Rule
     TestNameTestDirectoryProvider tempDir = new TestNameTestDirectoryProvider(getClass())
+    @Rule
+    HttpServer server = new HttpServer()
 
     BuildCacheServiceFactory.Describer buildCacheDescriber
     HttpClientFactory httpClientFactory = new ApacheCommonsHttpClientFactory(new DocumentationRegistry())

@@ -50,7 +50,7 @@ class S3ClientIntegrationTest extends Specification {
     @Shared
     DefaultAwsCredentials awsCredentials = TestCredentialUtil.defaultAwsCredentials()
 
-    @org.junit.Rule
+    @Rule
     public final S3Server server = new S3Server(temporaryFolder)
 
     def setup() {
