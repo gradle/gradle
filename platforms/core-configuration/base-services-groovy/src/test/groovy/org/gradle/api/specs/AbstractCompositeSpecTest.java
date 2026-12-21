@@ -16,14 +16,14 @@
 package org.gradle.api.specs;
 
 import org.gradle.util.internal.CollectionUtils;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.Assert.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 public abstract class AbstractCompositeSpecTest {
     private Spec spec1;
@@ -33,7 +33,7 @@ public abstract class AbstractCompositeSpecTest {
 
     public abstract org.gradle.api.specs.CompositeSpec<Object> createOtherCompositeSpec(Spec<Object>... specs);
 
-    @Before
+    @BeforeEach
     public void setUp() {
         spec1 = new Spec<Object>() {
             public boolean isSatisfiedBy(Object o) {
@@ -50,7 +50,7 @@ public abstract class AbstractCompositeSpecTest {
     @Test
     public void init() {
         org.gradle.api.specs.CompositeSpec<Object> compositeSpec = createCompositeSpec(spec1, spec2);
-        Assert.assertEquals(CollectionUtils.flattenCollections(spec1, spec2), compositeSpec.getSpecs());
+        Assertions.assertEquals(CollectionUtils.flattenCollections(spec1, spec2), compositeSpec.getSpecs());
     }
 
     protected Spec<Object>[] createAtomicElements(boolean... satisfies) {
