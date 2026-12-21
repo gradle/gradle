@@ -16,7 +16,7 @@
 
 package org.gradle.kotlin.dsl.compile
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class BuildSrcScriptCompileAvoidanceIntegrationTest : AbstractCompileAvoidanceIntegrationTest() {
