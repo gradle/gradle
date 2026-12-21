@@ -53,7 +53,7 @@ class DefaultJavaForkOptionsTest extends Specification {
     private final ObjectFactory objectFactory = TestUtil.objectFactory(tmpDir.testDirectory)
     private DefaultJavaForkOptions options
     final CollectingTestOutputEventListener outputEventListener = new CollectingTestOutputEventListener()
-    @org.junit.Rule
+    @Rule
     final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
     final diagnosticsFactory = new NoOpProblemDiagnosticsFactory()
 

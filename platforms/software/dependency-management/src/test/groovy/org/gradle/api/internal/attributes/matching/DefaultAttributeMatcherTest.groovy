@@ -32,11 +32,11 @@ import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.operations.BuildOperationProgressEventEmitter
 import org.gradle.internal.problems.NoOpProblemDiagnosticsFactory
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.GradleVersion
 import org.gradle.util.SnapshotTestUtil
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.inject.Inject

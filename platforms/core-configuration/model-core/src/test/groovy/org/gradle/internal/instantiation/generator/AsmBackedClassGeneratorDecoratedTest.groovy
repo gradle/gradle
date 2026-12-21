@@ -32,9 +32,9 @@ import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler
 import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.state.ModelObject
+import org.gradle.test.fixtures.lifecycle.Rule
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.ConfigureUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 import java.lang.annotation.Annotation
