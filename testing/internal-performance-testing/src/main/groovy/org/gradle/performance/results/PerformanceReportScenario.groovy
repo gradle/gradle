@@ -113,33 +113,21 @@ class PerformanceReportScenario {
         return !crossBuild && !currentExecutions.empty && currentExecutions.every { it.confidentToSayBetter() }
     }
 
-    /**
-     * Whether this pipeline's own measurements (from the DB, not the possibly-stale result JSON status) show a
-     * regression by the same criterion the performance test itself fails on. This is the signal used to fail the
-     * build. Deliberately NOT {@code confidentToSayWorse()}: that is the weak >90%-confidence NEARLY-FAILED display
-     * heuristic, and gating on it fails scenarios whose own test assertion passed.
-     *
-     * Requires *every* current execution to regress, not just any: a flaky scenario is retried in-pipeline
-     * ({@code testRetry.maxRetries = 1} on CI), so both the failing attempt and its passing retry are recorded as
-     * current executions here. Gating on {@code any} would re-fail a scenario that regressed once and recovered on
-     * retry - exactly the flakiness the test-retry mechanism is meant to tolerate. Only a regression that holds
-     * across all of this pipeline's measurements fails the build.
-     */
-    boolean isRegressedByMeasurement() {
-        return !crossBuild && !currentExecutions.empty && currentExecutions.every { it.regressedSignificantly() }
+    boolean isRegressedInThisPipeline() {
+        return !crossBuild && isRegressed()
     }
 
     /**
      * Whether this pipeline ran the scenario and it failed without producing a measurement - it errored out (an
      * Android Studio sync that cannot start, a test project that no longer builds) rather than regressing.
      *
-     * Such a run records no comparable measurement, so {@link #isRegressedByMeasurement()} cannot see it and nothing
+     * Such a run records no comparable measurement, so {@link #isRegressedInThisPipeline()} cannot see it and nothing
      * else gates on it. The evidence is the execution row the runner writes from its {@code finally} block, stamped
      * with the id of the build that actually ran it: a build-cache hit forks no test JVM, so it can neither write nor
      * replay one, and a result restored from the cache is still correctly ignored.
      *
      * Requires that no in-pipeline run *did* measure, so a scenario that errors once and succeeds on the in-pipeline
-     * retry ({@code testRetry.maxRetries = 1} on CI) stays green, consistent with {@link #isRegressedByMeasurement()}.
+     * retry ({@code testRetry.maxRetries = 1} on CI) stays green, consistent with {@link #isRegressedInThisPipeline()}.
      */
     boolean isErroredInThisPipeline() {
         return !crossBuild && !currentUnmeasuredExecutions.empty && currentExecutions.empty
@@ -155,6 +143,10 @@ class PerformanceReportScenario {
 
     boolean isSuccessful() {
         return teamCityExecutions.every { it.isSuccessful() }
+    }
+
+    boolean isPassedOnRetry() {
+        return !isSuccessful() && teamCityExecutions.any { it.isSuccessful() }
     }
 
     boolean isAboutToRegress() {
