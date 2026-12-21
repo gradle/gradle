@@ -252,6 +252,28 @@ Plugins compiled against earlier Gradle versions that call the removed methods o
 
 The Tooling API keeps its own `ProblemGroup.getParent()`, which clients use to show the group hierarchy.
 
+[[removal_of_boolean_is_getter_properties]]
+=== Methods with an `is` prefix and a `Boolean` return type are no longer properties
+
+Gradle 10.0.0 no longer treats a method like `Boolean isFoo()` as the getter of a property `foo`.
+This follows the Java Bean specification and Groovy 4, and was <<upgrading_version_8.adoc#groovy_boolean_properties,deprecated in Gradle 8.13>>.
+Methods like `boolean isFoo()` with a primitive `boolean` return type are still property getters.
+
+For a `Boolean isFoo()` method:
+
+- Reading `foo` in the Groovy DSL fails with an unknown property error, or with a write-only property error if there is a `setFoo()` method.
+Calling `isFoo()` directly, as Java and Kotlin code does, still works.
+- Annotations like `@Input` on the method fail validation, and Gradle no longer tracks the value as an input.
+- Gradle no longer applies convention mapping to the method or adds other generated behavior to it.
+
+To keep the property, add a `Boolean getFoo()` method, or change the return type to `boolean`.
+
+The 8.x deprecation advice was to keep the old `isFoo()` method annotated with `@ReplacedBy` or `@Internal`.
+These annotations no longer have an effect, since the method is no longer a property.
+Gradle 10.0.0 emits a deprecation warning for them at runtime, and they will fail validation in Gradle 11.
+The `validatePlugins` task reports them as a validation warning, which fails the task unless `failOnWarning` is set to `false`.
+Remove them from the `isFoo()` method.
+
 [[removal_of_pmd_target_jdk]]
 === Removal of `targetJdk` on the PMD plugin
 

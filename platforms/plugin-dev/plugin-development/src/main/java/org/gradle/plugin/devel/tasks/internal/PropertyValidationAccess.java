@@ -30,6 +30,7 @@ import org.gradle.internal.properties.annotations.PropertyMetadata;
 import org.gradle.internal.properties.annotations.TypeMetadata;
 import org.gradle.internal.properties.annotations.TypeMetadataStore;
 import org.gradle.internal.properties.annotations.TypeMetadataWalker;
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting;
 import org.gradle.internal.reflect.validation.TypeValidationContext;
 import org.gradle.internal.service.DefaultServiceLocator;
 import org.gradle.internal.service.ServiceRegistration;
@@ -67,6 +68,7 @@ public class PropertyValidationAccess {
                 registration.add(DefaultManagedFactoryRegistry.class, new DefaultManagedFactoryRegistry());
                 registration.add(OutputPropertyRoleAnnotationHandler.class);
                 registration.add(DefaultInstantiatorFactory.class);
+                registration.add(TypeAnnotationDeprecationReporting.class, TypeAnnotationDeprecationReporting.VALIDATION_WARNING);
                 List<GradleModuleServices> servicesProviders = new DefaultServiceLocator(false, getClass().getClassLoader()).getAll(GradleModuleServices.class);
                 for (GradleModuleServices services : servicesProviders) {
                     services.registerGlobalServices(registration);

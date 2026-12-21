@@ -23,6 +23,7 @@ import org.gradle.api.file.FileCollection
 import org.gradle.cache.internal.TestCrossBuildInMemoryCacheFactory
 import org.gradle.internal.reflect.DefaultTypeValidationContext
 import org.gradle.internal.reflect.annotations.AnnotationCategory
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting
 import org.gradle.internal.reflect.validation.TypeValidationProblemRenderer
 import org.gradle.internal.reflect.validation.ValidationMessageChecker
 import org.gradle.util.TestUtil
@@ -76,6 +77,7 @@ class DefaultTypeAnnotationMetadataStoreTest extends Specification implements Va
         [Ignored, Ignored2],
         [],
         { Method method -> method.isAnnotationPresent(Generated) },
+        TypeAnnotationDeprecationReporting.VALIDATION_WARNING,
         new TestCrossBuildInMemoryCacheFactory())
 
     def "finds not-annotated properties"() {
@@ -952,6 +954,73 @@ class DefaultTypeAnnotationMetadataStoreTest extends Specification implements Va
 
         @Large
         void setSomething(String something) {}
+    }
+
+    def "does not treat Boolean 'is' method as a property"() {
+        expect:
+        assertProperties TypeWithBoxedBooleanIsMethod, [:]
+    }
+
+    @SuppressWarnings("GroovyUnusedDeclaration")
+    private static class TypeWithBoxedBooleanIsMethod {
+        Boolean isBool() { true }
+    }
+
+    def "fails on property annotations on Boolean 'is' method"() {
+        expect:
+        assertProperties TypeWithAnnotatedBoxedBooleanIsMethod, [:], [
+            strict(methodShouldNotBeAnnotatedMessage { type(TypeWithAnnotatedBoxedBooleanIsMethod.canonicalName).kind('function').method('isBool').annotation('Small').includeLink() }),
+        ]
+    }
+
+    @SuppressWarnings("GroovyUnusedDeclaration")
+    private static class TypeWithAnnotatedBoxedBooleanIsMethod {
+        @Small
+        Boolean isBool() { true }
+    }
+
+    def "warns without failing about @Ignored on Boolean 'is' method"() {
+        expect:
+        assertProperties TypeWithIgnoredBoxedBooleanIsMethod, [:], [
+            "Type '${TypeWithIgnoredBoxedBooleanIsMethod.canonicalName}' function 'isBool()' should not be annotated with: @Ignored, @Ignored2.\n\n" +
+                "Reason: Methods with an 'is' prefix and a Boolean return type are not properties, so these annotations have no effect. This will fail with an error in Gradle 11.\n\n" +
+                "Possible solution: Remove the annotations.\n\n" +
+                learnAt("upgrading_major_version_10", "removal_of_boolean_is_getter_properties"),
+        ]
+    }
+
+    @SuppressWarnings("GroovyUnusedDeclaration")
+    private static class TypeWithIgnoredBoxedBooleanIsMethod {
+        @Ignored
+        @Ignored2
+        Boolean isBool() { true }
+    }
+
+    def "fails on @Ignored together with a property annotation on Boolean 'is' method"() {
+        expect:
+        assertProperties TypeWithIgnoredAndAnnotatedBoxedBooleanIsMethod, [:], [
+            strict(methodShouldNotBeAnnotatedMessage { type(TypeWithIgnoredAndAnnotatedBoxedBooleanIsMethod.canonicalName).kind('function').method('isBool').annotation('Ignored, @Small').includeLink() }),
+        ]
+    }
+
+    @SuppressWarnings("GroovyUnusedDeclaration")
+    private static class TypeWithIgnoredAndAnnotatedBoxedBooleanIsMethod {
+        @Ignored
+        @Small
+        Boolean isBool() { true }
+    }
+
+    def "fails on @Ignored on a non-property method that is not a Boolean 'is' method"() {
+        expect:
+        assertProperties TypeWithIgnoredNonPropertyMethod, [:], [
+            strict(methodShouldNotBeAnnotatedMessage { type(TypeWithIgnoredNonPropertyMethod.canonicalName).kind('function').method('isString').annotation('Ignored').includeLink() }),
+        ]
+    }
+
+    @SuppressWarnings("GroovyUnusedDeclaration")
+    private static class TypeWithIgnoredNonPropertyMethod {
+        @Ignored
+        String isString() { "string" }
     }
 
     def "warns about function annotations on fields or property methods"() {

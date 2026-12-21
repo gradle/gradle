@@ -38,6 +38,7 @@ import org.gradle.internal.properties.annotations.MissingPropertyAnnotationHandl
 import org.gradle.internal.properties.annotations.NoOpPropertyAnnotationHandler
 import org.gradle.internal.properties.annotations.TestPropertyTypeResolver
 import org.gradle.internal.properties.bean.DefaultPropertyWalker
+import org.gradle.internal.reflect.annotations.TypeAnnotationDeprecationReporting
 import org.gradle.internal.reflect.annotations.impl.DefaultTypeAnnotationMetadataStore
 import org.gradle.test.fixtures.AbstractProjectBuilderSpec
 import org.gradle.test.fixtures.file.TestFile
@@ -60,6 +61,7 @@ abstract class AbstractTaskInputsAndOutputsTest extends AbstractProjectBuilderSp
         [Internal],
         [],
         { false },
+        TypeAnnotationDeprecationReporting.VALIDATION_WARNING,
         cacheFactory
     )
     def propertyHandlers = [new NoOpPropertyAnnotationHandler(Internal)]
