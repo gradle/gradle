@@ -20,7 +20,6 @@ import groovy.xml.XmlSlurper
 import org.gradle.api.internal.tasks.testing.report.VerifiesGenericTestReportResults
 import org.gradle.api.tasks.testing.TestResult
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
-import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import spock.lang.Issue
 
 import static org.gradle.testing.nonclassbased.AbstractNonClassBasedTestingIntegrationTest.DEFAULT_DEFINITIONS_LOCATION
@@ -153,19 +152,11 @@ class CucumberNonClassBasedTestingIntegrationTest extends AbstractIntegrationSpe
     }
 
     @Issue("https://github.com/gradle/gradle/issues/37850")
-    def "test-retry plugin can filter a failed Cucumber scenario by class+method name"() {
+    def "test retry can select a failed Cucumber scenario that is defined by a file"() {
         given:
-        settingsFile << """
-            pluginManagement {
-                repositories {
-                    ${RepoScriptBlockUtil.gradlePluginRepositoryDefinition()}
-                }
-            }
-        """
         buildFile << """
             plugins {
                 id 'java'
-                id 'org.gradle.test-retry' version '1.6.5'
             }
 
             ${mavenCentralRepository()}
@@ -193,23 +184,15 @@ class CucumberNonClassBasedTestingIntegrationTest extends AbstractIntegrationSpe
         writeAlwaysFailingCucumberStepDefinitions()
 
         when:
-        // The scenario always fails; we expect the build to fail. The point of this test is to verify
-        // that the test-retry plugin can *identify* the failed scenario (className non-empty) and
-        // call TestFilter.includeTest() without tripping DefaultTestFilter.validateName.
-        // Before the fix, this would throw "Selected test name cannot be null or empty." on the
-        // attempted retry, masking the actual scenario failure.
+        // The scenario always fails, so the build fails. The point of this test is that the retry can select the failed scenario.
+        // A scenario has no class and no method, which used to fail the retry with "Selected test name cannot be null or empty."
         fails("test")
 
         then:
-        def result = resultsFor()
-        result.testPath(":src/test/resources/helloworld.feature:Hello World /one").onlyRoot().assertHasResult(TestResult.ResultType.FAILURE)
-
-        // The retry plugin successfully formed a className+methodName pair from the descriptor —
-        // the scenario name shows up in the retry plugin's output, proving the className contract.
-        failure.assertHasErrorOutput("helloworld.feature")
-        failure.assertHasErrorOutput("Say hello /two/three")
-        // Pre-fix regression marker; must not appear.
+        failure.assertHasCause("There were failing tests")
         failure.assertNotOutput("Selected test name cannot be null or empty")
+        // The scenario ran in the first round and in the retry
+        file("attempts.txt").text.length() == 2
     }
 
     private writeAlwaysFailingCucumberStepDefinitions(String path = "src/test/java") {
@@ -230,7 +213,12 @@ class CucumberNonClassBasedTestingIntegrationTest extends AbstractIntegrationSpe
 
                 @Then("^it should answer with Howdy World")
                 public void it_should_answer_with() {
-                    throw new AssertionError("Intentional failure to trigger test-retry");
+                    try {
+                        java.nio.file.Files.write(java.nio.file.Paths.get("attempts.txt"), "x".getBytes(), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+                    } catch (java.io.IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                    throw new AssertionError("Intentional failure to trigger test retry");
                 }
             }
         """

@@ -19,6 +19,7 @@ package org.gradle.api.internal.tasks.testing.testng;
 import org.gradle.api.internal.tasks.testing.ClassTestDefinition;
 import org.gradle.api.internal.tasks.testing.TestDefinitionProcessor;
 import org.gradle.api.internal.tasks.testing.WorkerTestDefinitionProcessorFactory;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.internal.actor.ActorFactory;
 import org.gradle.internal.id.IdGenerator;
 import org.gradle.internal.time.Clock;
@@ -43,7 +44,7 @@ class TestNgTestDefinitionProcessorFactory implements WorkerTestDefinitionProces
     }
 
     @Override
-    public TestDefinitionProcessor<ClassTestDefinition> create(IdGenerator<?> idGenerator, ActorFactory actorFactory, Clock clock) {
-        return new TestNGTestDefinitionProcessor(testReportDir, options, suiteFiles, idGenerator, clock, actorFactory);
+    public TestDefinitionProcessor<ClassTestDefinition> create(IdGenerator<?> idGenerator, ActorFactory actorFactory, Clock clock, TestRetrySelectorResolver retrySelectorResolver) {
+        return new TestNGTestDefinitionProcessor(testReportDir, options, suiteFiles, idGenerator, clock, actorFactory, retrySelectorResolver);
     }
 }

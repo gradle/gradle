@@ -21,6 +21,8 @@ import org.gradle.api.internal.tasks.testing.TestDefinitionProcessor;
 import org.gradle.api.internal.tasks.testing.TestDefinition;
 import org.gradle.api.internal.tasks.testing.TestResultProcessor;
 import org.gradle.api.internal.tasks.testing.WorkerTestDefinitionProcessorFactory;
+import org.gradle.api.internal.tasks.testing.retry.TestRetryClassCriteria;
+import org.gradle.api.internal.tasks.testing.retry.TestRetrySelectorResolver;
 import org.gradle.internal.Cast;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.actor.ActorFactory;
@@ -69,6 +71,7 @@ public class TestWorker<D extends TestDefinition> implements Action<WorkerProces
     private static final String WORK_THREAD_NAME = "Test worker";
 
     private final WorkerTestDefinitionProcessorFactory<D> factory;
+    private final TestRetryClassCriteria retryClassCriteria;
     private final BlockingQueue<Runnable> runQueue = new ArrayBlockingQueue<Runnable>(1);
     private TestDefinitionProcessor<D> processor;
     private TestResultProcessor resultProcessor;
@@ -80,8 +83,12 @@ public class TestWorker<D extends TestDefinition> implements Action<WorkerProces
      */
     private volatile State state = State.INITIALIZING;
 
-    public TestWorker(WorkerTestDefinitionProcessorFactory<D> factory) {
+    /**
+     * @param retryClassCriteria which test classes may be retried and which are retried as a whole
+     */
+    public TestWorker(WorkerTestDefinitionProcessorFactory<D> factory, TestRetryClassCriteria retryClassCriteria) {
         this.factory = factory;
+        this.retryClassCriteria = retryClassCriteria;
     }
 
     @Override
@@ -94,7 +101,7 @@ public class TestWorker<D extends TestDefinition> implements Action<WorkerProces
 
         System.setProperty(WORKER_ID_SYS_PROPERTY, workerProcessContext.getWorkerId().toString());
 
-        ManagedServiceRegistry testServices = TestFrameworkServiceRegistry.create(workerProcessContext);
+        ManagedServiceRegistry testServices = TestFrameworkServiceRegistry.create(workerProcessContext, retryClassCriteria);
         startReceivingTests(workerProcessContext, testServices);
 
         try {
@@ -134,7 +141,8 @@ public class TestWorker<D extends TestDefinition> implements Action<WorkerProces
         TestDefinitionProcessor<D> targetProcessor = factory.create(
             testServices.get(IdGenerator.class),
             testServices.get(ActorFactory.class),
-            testServices.get(Clock.class)
+            testServices.get(Clock.class),
+            testServices.get(TestRetrySelectorResolver.class)
         );
         IdGenerator<Object> idGenerator = Cast.uncheckedNonnullCast(testServices.get(IdGenerator.class));
 
@@ -215,17 +223,24 @@ public class TestWorker<D extends TestDefinition> implements Action<WorkerProces
 
     private static class TestFrameworkServiceRegistry implements ServiceRegistrationProvider {
 
-        public static ManagedServiceRegistry create(WorkerProcessContext workerProcessContext) {
+        public static ManagedServiceRegistry create(WorkerProcessContext workerProcessContext, TestRetryClassCriteria retryClassCriteria) {
             return ServiceRegistryBuilder.builder()
                 .displayName("test framework services")
-                .provider(new TestFrameworkServiceRegistry(workerProcessContext))
+                .provider(new TestFrameworkServiceRegistry(workerProcessContext, retryClassCriteria))
                 .build();
         }
 
         private final WorkerProcessContext workerProcessContext;
+        private final TestRetryClassCriteria retryClassCriteria;
 
-        public TestFrameworkServiceRegistry(WorkerProcessContext workerProcessContext) {
+        public TestFrameworkServiceRegistry(WorkerProcessContext workerProcessContext, TestRetryClassCriteria retryClassCriteria) {
             this.workerProcessContext = workerProcessContext;
+            this.retryClassCriteria = retryClassCriteria;
+        }
+
+        @Provides
+        protected TestRetrySelectorResolver createTestRetrySelectorResolver() {
+            return new TestRetrySelectorResolver(retryClassCriteria);
         }
 
         @Provides

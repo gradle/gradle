@@ -65,6 +65,11 @@ public class TestState {
 
     public void completed(TestCompleteEvent event) {
         this.completeEvent = event;
+        if (event.isChildFailuresResolved()) {
+            // The failed tests passed when they were retried, so they do not make this suite fail.
+            // The failures of the tests themselves are still reported.
+            failedChild = false;
+        }
         resultType = isFailed() ? TestResult.ResultType.FAILURE
                 : event.getResultType() != null ? event.getResultType() : TestResult.ResultType.SUCCESS;
 
