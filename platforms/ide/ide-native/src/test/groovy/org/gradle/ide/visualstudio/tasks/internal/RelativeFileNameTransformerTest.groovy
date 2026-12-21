@@ -18,7 +18,7 @@ package org.gradle.ide.visualstudio.tasks.internal
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
@@ -26,7 +26,7 @@ import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
 class RelativeFileNameTransformerTest extends Specification {
     static rootDir = new File("root")
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider testDir = new TestNameTestDirectoryProvider(getClass())
 
     def "returns canonical path where file outside of root"() {

@@ -17,14 +17,14 @@
 package org.gradle.api.internal.changedetection.state
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.nio.file.Files
 
 class BuildSessionScopeFileTimeStampInspectorTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     File workDir
     BuildSessionScopeFileTimeStampInspector timestampInspector

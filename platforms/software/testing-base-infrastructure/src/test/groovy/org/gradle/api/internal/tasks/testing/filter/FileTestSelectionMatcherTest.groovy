@@ -18,14 +18,14 @@ package org.gradle.api.internal.tasks.testing.filter
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 /**
  * Unit tests for {@link FileTestSelectionMatcher}.
  */
 class FileTestSelectionMatcherTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(FileTestSelectionMatcherTest.class)
 
     def "matchesFile with no patterns"() {

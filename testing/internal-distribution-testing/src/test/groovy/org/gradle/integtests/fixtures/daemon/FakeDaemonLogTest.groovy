@@ -17,14 +17,14 @@
 package org.gradle.integtests.fixtures.daemon
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.charset.Charset
 
 class FakeDaemonLogTest extends Specification {
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider testNameTestDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
 
     def "can read fake log for appropriate version"() {

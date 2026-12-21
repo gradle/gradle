@@ -35,8 +35,8 @@ import org.gradle.internal.operations.NoOpBuildOperationProgressEventEmitter
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.internal.snapshot.FileSystemSnapshot
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.Path
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.file.Files
@@ -69,7 +69,7 @@ class DefaultBuildCacheControllerTest extends Specification {
     def operations = new TestBuildOperationRunner()
     def buildOperationProgressEmitter = new NoOpBuildOperationProgressEventEmitter()
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     interface Local extends BuildCacheService, LocalBuildCacheService {}

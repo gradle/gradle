@@ -19,10 +19,10 @@ package org.gradle.nativeplatform.toolchain.internal.gcc
 import org.gradle.nativeplatform.toolchain.internal.OptionsFileArgsWriter
 import org.gradle.nativeplatform.toolchain.internal.OptionsFileArgsWriterTest
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 class GccOptionsFileArgsWriterTest extends OptionsFileArgsWriterTest {
-    @Rule final TestNameTestDirectoryProvider tmpDirProvider = new TestNameTestDirectoryProvider(getClass())
+    @Fixture final TestNameTestDirectoryProvider tmpDirProvider = new TestNameTestDirectoryProvider(getClass())
 
     OptionsFileArgsWriter getArgsWriter() {
         new GccOptionsFileArgsWriter(tmpDirProvider.getTestDirectory())

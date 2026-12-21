@@ -20,11 +20,11 @@ import org.gradle.ide.xcode.fixtures.SchemeFile
 import org.gradle.internal.xml.XmlTransformer
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class XcodeSchemeFileTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
 
     def generator = new XcodeSchemeFile(new XmlTransformer())

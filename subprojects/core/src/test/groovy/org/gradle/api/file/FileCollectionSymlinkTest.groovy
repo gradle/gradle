@@ -18,12 +18,12 @@ package org.gradle.api.file
 import org.gradle.api.Project
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import org.gradle.testfixtures.ProjectBuilder
 import org.gradle.util.UsesNativeServices
-import org.junit.ClassRule
 import spock.lang.Shared
 import spock.lang.Specification
 
@@ -31,7 +31,7 @@ import spock.lang.Specification
 @UsesNativeServices
 class FileCollectionSymlinkTest extends Specification {
     @Shared Project project = ProjectBuilder.builder().build()
-    @Shared @ClassRule TestNameTestDirectoryProvider temporaryFolder = TestNameTestDirectoryProvider.newInstance(getClass())
+    @Shared @Fixture TestNameTestDirectoryProvider temporaryFolder = TestNameTestDirectoryProvider.newInstance(getClass())
     @Shared TestFile baseDir = temporaryFolder.createDir('baseDir')
     @Shared TestFile file = baseDir.file("file")
     @Shared TestFile symlink = baseDir.file("symlink")

@@ -22,13 +22,13 @@ import org.gradle.api.file.FileVisitor
 import org.gradle.api.internal.file.FileTreeInternal
 import org.gradle.internal.nativeintegration.filesystem.FileSystem
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 @UsesNativeServices
 class GeneratedSingletonFileTreeSpec extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def fileSystem = Stub(FileSystem)
 

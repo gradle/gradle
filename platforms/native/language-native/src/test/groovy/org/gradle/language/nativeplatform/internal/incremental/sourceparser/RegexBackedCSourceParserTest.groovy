@@ -25,11 +25,11 @@ import org.gradle.language.nativeplatform.internal.Macro
 import org.gradle.language.nativeplatform.internal.MacroFunction
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class RegexBackedCSourceParserTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     CSourceParser parser = new RegexBackedCSourceParser()
 

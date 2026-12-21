@@ -39,7 +39,7 @@ import org.gradle.internal.snapshot.DirectorySnapshot
 import org.gradle.internal.snapshot.RegularFileSnapshot
 import org.gradle.internal.snapshot.SnapshotVisitorUtil
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.time.Duration
@@ -50,7 +50,7 @@ import static org.gradle.internal.file.TreeType.FILE
 
 class DefaultBuildCacheControllerPackOperationExecutorTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def packer = Mock(BuildCacheEntryPacker)

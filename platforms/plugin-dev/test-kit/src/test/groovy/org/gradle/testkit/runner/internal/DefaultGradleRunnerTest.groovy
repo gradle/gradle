@@ -18,6 +18,7 @@ package org.gradle.testkit.runner.internal
 
 import org.gradle.api.GradleException
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 import org.gradle.testkit.runner.InvalidRunnerConfigurationException
@@ -36,7 +37,7 @@ class DefaultGradleRunnerTest extends Specification {
 
     @Rule
     SetSystemProperties sysProp = new SetSystemProperties()
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
     GradleExecutor gradleExecutor = Mock(GradleExecutor)
     TestKitDirProvider testKitDirProvider = Mock(TestKitDirProvider)

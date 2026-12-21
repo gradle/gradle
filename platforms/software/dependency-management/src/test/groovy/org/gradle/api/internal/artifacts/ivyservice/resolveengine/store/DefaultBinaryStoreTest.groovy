@@ -18,12 +18,12 @@ package org.gradle.api.internal.artifacts.ivyservice.resolveengine.store
 
 import org.gradle.cache.internal.BinaryStore
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class DefaultBinaryStoreTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
 
     def "stores binary data"() {
         def store = new DefaultBinaryStore(temp.file("foo.bin"))

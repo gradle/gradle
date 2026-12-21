@@ -19,12 +19,12 @@ package org.gradle.internal.daemon.serialization
 import org.gradle.internal.classloader.VisitableURLClassLoader
 import org.gradle.internal.classpath.CachedClasspathTransformer
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.tooling.internal.provider.serialization.PayloadClassLoaderFactory
-import org.junit.Rule
 import spock.lang.Specification
 
 class DaemonSidePayloadClassLoaderFactoryTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def factory = Mock(PayloadClassLoaderFactory)
     def classpathTransformer = Mock(CachedClasspathTransformer)

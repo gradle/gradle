@@ -22,7 +22,7 @@ import org.gradle.internal.classpath.ClassPath
 import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.Opcodes
@@ -31,7 +31,7 @@ import spock.lang.Specification
 import static org.gradle.util.internal.TextUtil.normaliseLineSeparators
 
 class SimpleGeneratedJavaClassCompilerTest extends Specification {
-    @Rule
+    @Fixture
     private final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     private final TestFile srcDir = tmpDir.createDir("sources")

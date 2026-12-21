@@ -50,9 +50,9 @@ import org.gradle.internal.component.external.model.DefaultImmutableCapability
 import org.gradle.internal.id.UniqueId
 import org.gradle.internal.scopeids.id.BuildInvocationScopeId
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -75,7 +75,7 @@ class GradleModuleMetadataWriterTest extends Specification {
         DefaultImmutableVersionConstraint.of(version, "", "", rejects)
     }
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def buildId = UniqueId.generate()
     def id = DefaultModuleVersionIdentifier.newId("group", "module", "1.2")

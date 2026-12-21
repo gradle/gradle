@@ -26,16 +26,16 @@ import org.gradle.language.nativeplatform.internal.IncludeDirectives
 import org.gradle.language.nativeplatform.internal.incremental.sourceparser.TestIncludeParser
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.UsesNativeServices
 import org.jspecify.annotations.NonNull
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.annotation.Nullable
 
 @UsesNativeServices
 class IncrementalCompileProcessorTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def includesParser = Mock(SourceIncludesParser)

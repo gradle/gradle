@@ -32,14 +32,14 @@ import org.gradle.internal.snapshot.SnapshottingFilter
 import org.gradle.internal.vfs.FileSystemAccess
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.internal.snapshot.SnapshotVisitResult.CONTINUE
 
 @CleanupTestDirectory
 class FileSystemSnapshotFilterTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = TestNameTestDirectoryProvider.newInstance(getClass())
 
     FileSystemAccess fileSystemAccess = TestFiles.fileSystemAccess()

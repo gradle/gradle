@@ -18,11 +18,11 @@ package org.gradle.plugins.ide.idea.model
 
 import groovy.xml.XmlNodePrinter
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class ProjectLibraryTest extends Specification {
-    @Rule TestNameTestDirectoryProvider testDirProvider = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider testDirProvider = new TestNameTestDirectoryProvider(getClass())
 
     def "has friendly defaults"() {
         def library = new ProjectLibrary()

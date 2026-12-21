@@ -18,14 +18,14 @@ package org.gradle.internal.watch.vfs.impl
 
 import org.gradle.internal.snapshot.TestSnapshotFixture
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.internal.watch.registry.impl.SnapshotWatchedDirectoryFinder.getDirectoryToWatch
 
 class SnapshotWatchedDirectoryFinderTest extends Specification implements TestSnapshotFixture {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def "resolves directory to watch from snapshot"() {

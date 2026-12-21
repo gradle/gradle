@@ -18,11 +18,11 @@ package org.gradle.nativeplatform.internal
 
 import org.gradle.internal.file.RelativeFilePathResolver
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class CompilerOutputFileNamingSchemeTest extends Specification {
-    @Rule final TestNameTestDirectoryProvider tmpDirProvider = new TestNameTestDirectoryProvider(getClass())
+    @Fixture final TestNameTestDirectoryProvider tmpDirProvider = new TestNameTestDirectoryProvider(getClass())
 
     def resolver = Mock(RelativeFilePathResolver)
     def compilerOutputFileNamingScheme = new CompilerOutputFileNamingSchemeFactory(resolver).create()

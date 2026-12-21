@@ -19,13 +19,13 @@ package org.gradle.internal.resource.local
 import org.gradle.internal.Factory
 import org.gradle.internal.hash.Hashing
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class LazyLocallyAvailableResourceCandidatesTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider tmp = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmp = new TestNameTestDirectoryProvider(getClass())
 
     def "does not query factory until necessary"() {
         given:

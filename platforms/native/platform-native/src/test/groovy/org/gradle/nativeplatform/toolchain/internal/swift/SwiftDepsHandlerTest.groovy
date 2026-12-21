@@ -17,16 +17,16 @@
 package org.gradle.nativeplatform.toolchain.internal.swift
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 
 @Requires(OsTestPreconditions.NotWindows)
 class SwiftDepsHandlerTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     File moduleSwiftDeps

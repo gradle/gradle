@@ -23,12 +23,12 @@ import org.gradle.nativeplatform.toolchain.internal.msvcpp.version.VisualStudioV
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.concurrent.ContentionGate
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.VersionNumber
-import org.junit.Rule
 
 class DefaultVisualStudioLocatorConcurrencyTest extends ConcurrentSpec {
 
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     final VisualStudioVersionLocator commandLineLocator = Stub(VisualStudioVersionLocator)
     final VisualStudioVersionLocator windowsRegistryLocator = Stub(VisualStudioVersionLocator)
     final VisualStudioLocator visualStudioLocator = new DefaultVisualStudioLocator(commandLineLocator, windowsRegistryLocator, Stub(VisualStudioVersionLocator), Stub(VisualStudioMetaDataProvider), Stub(SystemInfo))

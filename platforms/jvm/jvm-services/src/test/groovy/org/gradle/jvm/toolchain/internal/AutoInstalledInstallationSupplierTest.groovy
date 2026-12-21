@@ -20,14 +20,14 @@ package org.gradle.jvm.toolchain.internal
 import org.gradle.api.internal.provider.Providers
 import org.gradle.api.provider.ProviderFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.api.internal.file.TestFiles.systemSpecificAbsolutePath
 
 class AutoInstalledInstallationSupplierTest extends Specification {
 
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def "supplies no installations for absent property"() {

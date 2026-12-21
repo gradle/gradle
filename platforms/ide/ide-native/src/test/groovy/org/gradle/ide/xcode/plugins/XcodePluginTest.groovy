@@ -19,13 +19,13 @@ package org.gradle.ide.xcode.plugins
 import org.gradle.ide.xcode.XcodeExtension
 import org.gradle.ide.xcode.XcodeRootExtension
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.ProjectBuilder
-import org.junit.Rule
 import spock.lang.Specification
 
 
 class XcodePluginTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def projectDir = tmpDir.createDir("project")
     def project = ProjectBuilder.builder().withProjectDir(projectDir).withName("root").build()

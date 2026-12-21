@@ -18,12 +18,12 @@ package org.gradle.cache.internal.scopes
 
 import org.gradle.cache.internal.VersionStrategy
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultCacheScopeMappingTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def userHomeCaches = tmpDir.createDir("caches")
     def rootDir = tmpDir.createDir("root")

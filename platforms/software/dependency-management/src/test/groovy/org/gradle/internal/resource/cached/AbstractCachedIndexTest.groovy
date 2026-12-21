@@ -22,7 +22,7 @@ import org.gradle.internal.serialize.Decoder
 import org.gradle.internal.serialize.Encoder
 import org.gradle.internal.serialize.Serializer
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 import spock.lang.Subject
 
@@ -30,7 +30,7 @@ import static org.gradle.internal.serialize.BaseSerializerFactory.STRING_SERIALI
 
 class AbstractCachedIndexTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     static final CACHE_NAME = "my-cache"
     def cacheAccessCoordinator = new ArtifactCacheLockingAccessCoordinatorStub()

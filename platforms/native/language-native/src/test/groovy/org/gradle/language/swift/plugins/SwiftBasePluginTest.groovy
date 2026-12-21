@@ -43,12 +43,12 @@ import org.gradle.nativeplatform.toolchain.internal.tools.CommandLineToolSearchR
 import org.gradle.swiftpm.internal.NativeProjectPublication
 import org.gradle.swiftpm.internal.SwiftPmTarget
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.ProjectBuilder
-import org.junit.Rule
 import spock.lang.Specification
 
 class SwiftBasePluginTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def projectDir = tmpDir.createDir("project")
     ProjectInternal project = ProjectBuilder.builder().withProjectDir(projectDir).withName("test").build()

@@ -17,12 +17,12 @@
 package org.gradle.launcher.daemon.diagnostics
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class DaemonDiagnosticsTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
 
     def "tailing the daemon log is always safe"() {
         given:

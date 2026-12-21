@@ -19,7 +19,7 @@ package org.gradle.caching.internal.packaging.impl
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.internal.file.TreeType.DIRECTORY
@@ -27,7 +27,7 @@ import static org.gradle.internal.file.TreeType.FILE
 
 @CleanupTestDirectory
 class DefaultTarPackerFileSystemSupportTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     def deleter = TestFiles.deleter()
     def fileSystemSupport = new DefaultTarPackerFileSystemSupport(deleter)

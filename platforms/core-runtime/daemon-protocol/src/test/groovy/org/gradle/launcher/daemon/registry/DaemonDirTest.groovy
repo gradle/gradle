@@ -17,9 +17,9 @@
 package org.gradle.launcher.daemon.registry
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.file.Files
@@ -27,7 +27,7 @@ import java.nio.file.attribute.PosixFilePermissions
 
 @Requires(OsTestPreconditions.NotWindows)
 class DaemonDirTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmp = new TestNameTestDirectoryProvider(getClass())
 
     def "creates the versioned directory accessible only to the owner"() {

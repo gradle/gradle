@@ -20,14 +20,14 @@ import org.gradle.api.file.FileVisitor
 import org.gradle.api.internal.file.FileTreeInternal
 import org.gradle.api.specs.Spec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.UsesNativeServices
-import org.junit.ClassRule
 import spock.lang.Shared
 import spock.lang.Specification
 
 @UsesNativeServices
 class SingleIncludePatternFileTreeSpec extends Specification {
-    @Shared @ClassRule TestNameTestDirectoryProvider tempDir = new TestNameTestDirectoryProvider(SingleIncludePatternFileTreeSpec)
+    @Shared @Fixture TestNameTestDirectoryProvider tempDir = new TestNameTestDirectoryProvider(SingleIncludePatternFileTreeSpec)
 
     def visitor = Mock(FileVisitor)
 

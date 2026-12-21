@@ -21,9 +21,9 @@ import org.gradle.api.tasks.diagnostics.internal.ProjectDetails
 import org.gradle.api.tasks.diagnostics.internal.ReportRenderer
 import org.gradle.internal.logging.text.StyledTextOutput
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.WrapUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.util.TestUtil.createChildProject
@@ -33,7 +33,7 @@ class AbstractReportTaskTest extends Specification {
     def renderer = Mock(ReportRenderer)
     private TestReportTask task
 
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider tmpDir = TestNameTestDirectoryProvider.newInstance(getClass())
     private ProjectInternal project = TestUtil.create(tmpDir).rootProject()
     private ProjectDetails projectDetails = ProjectDetails.of(project)

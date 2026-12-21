@@ -18,15 +18,15 @@ package org.gradle.tooling.internal.provider
 
 import org.gradle.internal.classloader.ClasspathUtil
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestClassLoader
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 abstract class AbstractClassGraphSpec extends Specification {
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     /**
      * Returns the classpath for the given classes.

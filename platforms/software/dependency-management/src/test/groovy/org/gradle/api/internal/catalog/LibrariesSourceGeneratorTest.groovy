@@ -37,9 +37,9 @@ import org.gradle.internal.isolation.TestIsolatableFactory
 import org.gradle.internal.management.VersionCatalogBuilderInternal
 import org.gradle.process.ExecOperations
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 import java.util.function.Supplier
@@ -48,7 +48,7 @@ import static org.gradle.api.internal.catalog.AbstractSourceGenerator.toJavaName
 
 class LibrariesSourceGeneratorTest extends AbstractVersionCatalogTest {
 
-    @Rule
+    @Fixture
     private final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     private GeneratedSource sources

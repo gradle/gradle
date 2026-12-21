@@ -18,8 +18,8 @@ package org.gradle.internal.instrumentation.processor
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.intellij.lang.annotations.Language
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.tools.Diagnostic
@@ -32,7 +32,7 @@ import javax.tools.ToolProvider
 
 class ConfigurationCacheInstrumentationProcessorTest extends Specification {
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     final TestFile srcDir = temporaryFolder.createDir('src')
     final TestFile outDir = temporaryFolder.createDir('out')

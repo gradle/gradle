@@ -28,16 +28,16 @@ import org.gradle.nativeplatform.Linkage
 import org.gradle.nativeplatform.tasks.CreateStaticLibrary
 import org.gradle.nativeplatform.tasks.LinkSharedLibrary
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.ProjectBuilder
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Ignore
 import spock.lang.Specification
 
 @UsesNativeServices
 @Ignore("https://github.com/gradle/gradle-private/issues/3818")
 class CppLibraryPluginTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def projectDir = tmpDir.createDir("project")
     def project = ProjectBuilder.builder().withProjectDir(projectDir).withName("testLib").build()

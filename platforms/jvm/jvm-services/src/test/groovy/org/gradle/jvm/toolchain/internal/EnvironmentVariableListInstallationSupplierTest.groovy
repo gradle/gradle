@@ -20,12 +20,12 @@ package org.gradle.jvm.toolchain.internal
 import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.file.IdentityFileResolver
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 import spock.lang.Subject
 
 class EnvironmentVariableListInstallationSupplierTest extends Specification {
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     final jdk8 = tmpDir.createDir("jdk8")
     final jdk9 = tmpDir.createDir("jdk9")

@@ -19,9 +19,9 @@ package org.gradle.internal.jvm.inspection
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -30,7 +30,7 @@ import spock.lang.Specification
  */
 class JvmInstallationMetadataTest extends Specification {
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     @Issue("https://github.com/gradle/gradle/issues/36118")

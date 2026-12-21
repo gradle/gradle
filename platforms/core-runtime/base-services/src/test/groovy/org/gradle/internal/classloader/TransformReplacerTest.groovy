@@ -21,10 +21,10 @@ import org.gradle.api.JavaVersion
 import org.gradle.internal.classloader.TransformReplacer.MarkerResource
 import org.gradle.internal.classpath.TransformedClassPath
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.security.CodeSigner
@@ -34,7 +34,7 @@ import java.security.ProtectionDomain
 import static org.gradle.util.JarUtils.jar
 
 class TransformReplacerTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
     def testDir = testDirectoryProvider.testDirectory
 

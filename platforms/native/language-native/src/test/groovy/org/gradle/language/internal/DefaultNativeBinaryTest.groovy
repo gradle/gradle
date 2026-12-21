@@ -23,16 +23,16 @@ import org.gradle.language.nativeplatform.internal.Names
 import org.gradle.nativeplatform.TargetMachine
 import org.gradle.nativeplatform.toolchain.NativeToolChain
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.inject.Inject
 
 @UsesNativeServices
 class DefaultNativeBinaryTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def project = TestUtil.createRootProject(tmpDir.testDirectory)
     def implementation = project.configurations.dependencyScope("implementation").get()

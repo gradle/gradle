@@ -35,15 +35,15 @@ import org.gradle.api.tasks.util.PatternFilterable
 import org.gradle.api.tasks.util.PatternSet
 import org.gradle.api.tasks.util.internal.PatternSetFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.junit.Assert
-import org.junit.ClassRule
 import spock.lang.Shared
 import spock.lang.Specification
 
 import java.util.concurrent.Callable
 
 class DefaultFileCollectionFactoryTest extends Specification {
-    @ClassRule
+    @Fixture
     @Shared
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def factory = new DefaultFileCollectionFactory(TestFiles.pathToFileResolver(tmpDir.testDirectory), TestFiles.taskDependencyFactory(), TestFiles.directoryFileTreeFactory(), Stub(PatternSetFactory), Stub(PropertyHost), TestFiles.fileSystem())

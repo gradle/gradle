@@ -31,9 +31,9 @@ import org.gradle.internal.component.model.Exclude
 import org.gradle.internal.resource.ExternalResource
 import org.gradle.internal.resource.local.LocallyAvailableExternalResource
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.AttributeTestUtil
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.stream.Collectors
@@ -118,7 +118,7 @@ class GradleModuleMetadataParserTest extends Specification {
         UNKNOWN_FILE_VALUES: UNKNOWN_FILE_VALUES
     ]
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def identifierFactory = new DefaultImmutableModuleIdentifierFactory()

@@ -19,7 +19,7 @@ import org.gradle.internal.concurrent.CompositeStoppable
 import org.gradle.test.fixtures.file.LeaksFileHandles
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
@@ -28,7 +28,7 @@ import spock.lang.Specification
 @LeaksFileHandles
 // This test keeps the jars locked on Windows JDK 1.7
 class CurrentGradleInstallationLocatorTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     List<Closeable> loaders = []
 

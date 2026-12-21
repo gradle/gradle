@@ -23,6 +23,7 @@ import org.gradle.internal.scripts.DefaultScriptFileResolver
 import org.gradle.internal.scripts.ScriptFileResolver
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.Path
 import org.junit.Rule
 import org.junit.rules.TestName
@@ -39,7 +40,7 @@ class DefaultProjectDescriptorTest extends Specification {
     @Rule
     final TestName testName = new TestName()
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     final TestFile testDirectory = tmpDir.testDirectory

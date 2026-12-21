@@ -20,6 +20,7 @@ package org.gradle.vcs.git.internal
 import org.eclipse.jgit.revwalk.RevCommit
 import org.gradle.api.GradleException
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
@@ -38,6 +39,7 @@ class GitVersionControlSystemSpec extends Specification {
     private RevCommit c1
     private RevCommit c2
 
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     GitFileRepository repo = new GitFileRepository(tmpDir.getTestDirectory())
     GitFileRepository repo2 = new GitFileRepository(tmpDir.getTestDirectory().file('other'))
@@ -46,7 +48,7 @@ class GitVersionControlSystemSpec extends Specification {
 
     // Directory clean up needs to happen after all of the repos have closed
     @Rule
-    RuleChain rules = RuleChain.outerRule(tmpDir).around(repo).around(repo2).around(submoduleRepo).around(submoduleRepo2)
+    RuleChain rules = RuleChain.outerRule(repo).around(repo2).around(submoduleRepo).around(submoduleRepo2)
 
     def setup() {
         gitVcs = new GitVersionControlSystem()

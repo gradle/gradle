@@ -21,6 +21,7 @@ import org.gradle.api.internal.DocumentationRegistry
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpsServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
@@ -40,7 +41,7 @@ import java.security.UnrecoverableKeyException
 class HttpClientSSLTest extends Specification {
     @Rule
     SetSystemProperties properties = new SetSystemProperties()
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     @Rule
     TestResources resources = new TestResources(temporaryFolder)

@@ -21,14 +21,14 @@ import org.gradle.cache.CleanupProgressMonitor
 import org.gradle.internal.file.nio.ModificationTimeFileAccessTimeJournal
 import org.gradle.internal.time.TimestampSuppliers
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 import spock.lang.Subject
 
 import java.util.concurrent.TimeUnit
 
 class LeastRecentlyUsedCacheCleanupTest extends Specification {
-    @Rule TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     def cacheDir = temporaryFolder.file("cache-dir").createDir()
     def cleanableStore = Stub(CleanableStore) {
         getBaseDir() >> cacheDir

@@ -21,11 +21,11 @@ import org.gradle.api.Transformer
 import org.gradle.internal.xml.XmlTransformer
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class VisualStudioFiltersFileTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
 
     Transformer<String, File> fileNameTransformer = { it.name } as Transformer<String, File>

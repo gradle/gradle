@@ -25,8 +25,8 @@ import org.gradle.configuration.ConfigurationTargetIdentifier
 import org.gradle.internal.code.TestUserCodeApplicationContext
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 
@@ -44,7 +44,7 @@ class DefaultPluginContainerTest extends Specification {
     @Subject
     def container = pluginManager.pluginContainer
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
     private Class<?> plugin1Class = classLoader.parseClass("""
         import org.gradle.api.Plugin

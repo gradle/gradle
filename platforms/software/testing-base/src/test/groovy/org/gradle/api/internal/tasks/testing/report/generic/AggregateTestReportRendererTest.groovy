@@ -17,12 +17,12 @@
 package org.gradle.api.internal.tasks.testing.report.generic
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class AggregateTestReportRendererTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def "links to reports relative to the aggregate report"() {

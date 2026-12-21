@@ -18,7 +18,7 @@ package org.gradle.internal.installation
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
@@ -28,7 +28,7 @@ class GradleRuntimeShadedJarDetectorTest extends Specification {
 
     private static final String CLASS_NAME = 'org/gradle/test/Registry'
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def jarFile = tmpDir.file('lib.jar')

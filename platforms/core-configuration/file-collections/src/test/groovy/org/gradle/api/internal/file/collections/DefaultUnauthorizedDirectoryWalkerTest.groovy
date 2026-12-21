@@ -20,10 +20,10 @@ import org.gradle.api.file.FileVisitor
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.api.tasks.util.PatternSet
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -33,7 +33,7 @@ import java.nio.file.AccessDeniedException
 @Issue('https://github.com/gradle/gradle/issues/2639')
 class DefaultUnauthorizedDirectoryWalkerTest extends Specification {
 
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def rootDir

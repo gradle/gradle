@@ -17,13 +17,13 @@ package org.gradle.api.tasks.diagnostics
 
 import org.gradle.api.tasks.diagnostics.internal.PropertyReportRenderer
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class PropertyReportTaskTest extends Specification {
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     private PropertyReportRenderer renderer

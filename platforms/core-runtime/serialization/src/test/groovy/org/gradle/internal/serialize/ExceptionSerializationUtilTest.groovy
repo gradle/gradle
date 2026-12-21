@@ -18,14 +18,14 @@ package org.gradle.internal.serialize
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import javax.tools.ToolProvider
 import java.util.concurrent.Callable
 
 class ExceptionSerializationUtilTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def "falls back to the standard cause when an exception method signature cannot be resolved"() {

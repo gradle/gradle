@@ -23,6 +23,7 @@ import org.gradle.launcher.configuration.BuildLayoutResult
 import org.gradle.launcher.configuration.InitialProperties
 import org.gradle.launcher.daemon.configuration.DaemonBuildOptions
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
 import org.junit.Rule
 import spock.lang.Specification
@@ -30,7 +31,7 @@ import spock.lang.Specification
 class LayoutToPropertiesConverterTest extends Specification {
     @Rule
     SetSystemProperties sysProperties = new SetSystemProperties()
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
     def converter = new LayoutToPropertiesConverter(new BuildLayoutFactory())
     def gradleDistribution = temp.createDir("gradleDistribution")

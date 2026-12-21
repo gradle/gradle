@@ -18,14 +18,14 @@ package org.gradle.initialization
 import org.gradle.api.InvalidUserDataException
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.util.internal.WrapUtil.toSet
 
 @CleanupTestDirectory
 class ProjectDirectoryProjectSpecTest extends Specification {
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass());
     private final File dir = temporaryFolder.createDir("build");
     private final ProjectDirectoryProjectSpec spec = new ProjectDirectoryProjectSpec(dir, false);

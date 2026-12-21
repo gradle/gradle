@@ -25,8 +25,8 @@ import org.gradle.api.internal.provider.PropertyHost
 import org.gradle.api.java.archives.ManifestMergeSpec
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultManifestTest extends Specification {
@@ -35,7 +35,7 @@ class DefaultManifestTest extends Specification {
     def fileResolver = Mock(FileResolver)
     DefaultManifest gradleManifest = newManifest()
 
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def testInitWithFileResolver() {

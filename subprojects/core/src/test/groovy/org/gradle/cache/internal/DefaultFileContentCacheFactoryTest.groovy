@@ -31,17 +31,17 @@ import org.gradle.internal.serialize.BaseSerializerFactory
 import org.gradle.internal.service.scopes.Scope
 import org.gradle.internal.vfs.FileSystemAccess
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.internal.TestInMemoryCacheFactory
 import org.gradle.util.GradleVersion
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.annotation.Nullable
 
 @UsesNativeServices
 class DefaultFileContentCacheFactoryTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def listenerManager = new DefaultListenerManager(Scope.Build)
     def fileSystemAccess = Mock(FileSystemAccess)

@@ -18,11 +18,11 @@ package org.gradle.internal.operations.logging
 
 import org.gradle.api.logging.Logger
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class DefaultBuildOperationLoggerFactoryTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDirProvider = new TestNameTestDirectoryProvider(getClass())
 
     Logger logger = Mock()

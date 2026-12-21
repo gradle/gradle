@@ -21,7 +21,7 @@ import org.gradle.api.resources.MissingResourceException
 import org.gradle.internal.file.RelativeFilePathResolver
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.nio.charset.Charset
@@ -33,7 +33,7 @@ class UriTextResourceTest extends Specification {
     private File file
     private URI fileUri
     private RelativeFilePathResolver resolver = Mock()
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def setup() {

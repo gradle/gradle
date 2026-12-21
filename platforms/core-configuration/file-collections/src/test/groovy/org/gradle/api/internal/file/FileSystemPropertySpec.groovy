@@ -21,10 +21,10 @@ import org.gradle.api.file.FileSystemLocation
 import org.gradle.api.internal.provider.PropertySpec
 import org.gradle.api.internal.provider.Providers
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 abstract class FileSystemPropertySpec<T extends FileSystemLocation> extends PropertySpec<T> {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def resolver = TestFiles.resolver(tmpDir.testDirectory)
     def fileCollectionFactory = TestFiles.fileCollectionFactory(tmpDir.testDirectory)

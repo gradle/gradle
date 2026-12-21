@@ -23,15 +23,15 @@ import org.gradle.api.internal.file.collections.MinimalFileTree
 import org.gradle.api.provider.Provider
 import org.gradle.cache.internal.TestDecompressionCoordinators
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 /**
  * Tests core functionality in {@link AbstractArchiveFileTree} using a minimal test implementation.
  */
 class AbstractArchiveFileTreeSpec extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def "visits structure when backing file is known"() {

@@ -22,15 +22,15 @@ import org.gradle.api.internal.file.temp.TemporaryFileProvider
 import org.gradle.internal.jvm.JavaModuleDetector
 import org.gradle.internal.jvm.Jvm
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
 import java.nio.charset.Charset
 
 class JavaExecHandleBuilderTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     final TemporaryFileProvider temporaryFileProvider = TestFiles.tmpDirTemporaryFileProvider(tmpDir.testDirectory)
     JavaExecHandleBuilder builder = new JavaExecHandleBuilder(

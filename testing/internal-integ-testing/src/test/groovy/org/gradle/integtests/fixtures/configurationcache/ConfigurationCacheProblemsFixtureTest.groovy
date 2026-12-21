@@ -28,7 +28,7 @@ import org.gradle.problems.internal.report.model.JsTraceField
 import org.gradle.problems.internal.report.model.JsTraceTask
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.integtests.fixtures.configurationcache.ConfigurationCacheProblemsFixture.resolveConfigurationCacheReport
@@ -39,7 +39,7 @@ import static org.gradle.integtests.fixtures.configurationcache.ConfigurationCac
 class ConfigurationCacheProblemsFixtureTest extends Specification {
     private static final String NEWLINE = System.lineSeparator()
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider dirProvider = new TestNameTestDirectoryProvider(getClass())
 
     private TestFile rootDir = dirProvider.createDir()

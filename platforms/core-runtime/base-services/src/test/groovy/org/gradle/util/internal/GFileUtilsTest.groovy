@@ -18,7 +18,7 @@ package org.gradle.util.internal
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.nio.file.FileSystem
@@ -33,7 +33,7 @@ import static org.gradle.util.internal.GFileUtils.touch
 
 class GFileUtilsTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
 
     def "mkdirs succeeds if directory already exists"() {

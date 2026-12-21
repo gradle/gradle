@@ -27,8 +27,8 @@ import org.gradle.internal.serialize.Decoder
 import org.gradle.internal.serialize.Encoder
 import org.gradle.internal.serialize.Serializer
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.BuildCommencedTimeProvider
-import org.junit.Rule
 import spock.lang.Specification
 import spock.lang.Subject
 
@@ -37,7 +37,7 @@ import java.util.function.Supplier
 
 class DefaultModuleArtifactCacheTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider folder = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider folder = new TestNameTestDirectoryProvider(getClass())
 
     ArtifactCacheLockingAccessCoordinator cacheAccessCoordinator = Mock(ArtifactCacheLockingAccessCoordinator)
     BuildCommencedTimeProvider timeProvider = Mock(BuildCommencedTimeProvider)

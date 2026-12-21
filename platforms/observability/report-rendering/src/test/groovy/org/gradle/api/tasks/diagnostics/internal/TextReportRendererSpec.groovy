@@ -19,14 +19,14 @@ import org.gradle.internal.logging.text.StreamingStyledTextOutput
 import org.gradle.internal.logging.text.TestStyledTextOutput
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.util.Matchers.containsLine
 
 @CleanupTestDirectory
 class TextReportRendererSpec extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass());
     private final TextReportRenderer renderer = new TextReportRenderer();
 

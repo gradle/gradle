@@ -27,7 +27,7 @@ import org.gradle.performance.results.PerformanceTestResult
 import org.gradle.profiler.flamegraph.DifferentialStacksGenerator
 import org.gradle.profiler.flamegraph.FlameGraphGenerator
 import org.gradle.test.fixtures.file.CleanupTestDirectory
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 @CleanupTestDirectory
@@ -37,7 +37,7 @@ abstract class AbstractPerformanceTest extends Specification {
     GradleProfilerReporter gradleProfilerReporter
     DataReporter<PerformanceTestResult> dataReporter
 
-    @Rule
+    @Fixture
     PerformanceTestDirectoryProvider temporaryFolder = new PerformanceTestDirectoryProvider(getClass())
 
     protected DifferentialStacksGenerator differentialStacksGenerator

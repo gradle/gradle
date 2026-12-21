@@ -26,12 +26,12 @@ import org.gradle.process.internal.ClientExecHandleBuilderFactory
 import org.gradle.process.internal.ExecHandle
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.spockframework.runtime.SpockAssertionError
 import spock.lang.Specification
 
 class DefaultJvmMetadataDetectorTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     TestFile tmpDir

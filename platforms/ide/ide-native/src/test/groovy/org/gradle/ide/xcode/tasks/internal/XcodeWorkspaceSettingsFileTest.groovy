@@ -21,11 +21,11 @@ import org.gradle.api.internal.PropertyListTransformer
 import org.gradle.ide.xcode.fixtures.WorkspaceSettingsFile
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class XcodeWorkspaceSettingsFileTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
 
     def generator = new XcodeWorkspaceSettingsFile(new PropertyListTransformer<NSDictionary>())
