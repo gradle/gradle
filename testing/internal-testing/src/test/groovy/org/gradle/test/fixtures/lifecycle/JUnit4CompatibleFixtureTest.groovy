@@ -64,6 +64,31 @@ class JUnit4CompatibleFixtureTest extends Specification {
         EVENTS == ["before f test(Sample) ISSUE-1", "after f boom"]
     }
 
+    def "reports a TestAbortedException as a skip in a JUnit 4 test"() {
+        when:
+        def result = run('''
+            class AbortingFixture extends RecordingFixture implements JUnit4CompatibleFixture {
+                AbortingFixture(String name) { super(name) }
+
+                @Override
+                void before(FixtureContext context) {
+                    super.before(context)
+                    throw new org.opentest4j.TestAbortedException("not here")
+                }
+            }
+            class Sample {
+                @Rule public AbortingFixture fixture = new AbortingFixture("f")
+
+                @Test void test() {}
+            }
+        ''')
+
+        then:
+        result.testsFailedCount == 0
+        result.testsAbortedCount == 1
+        EVENTS == ["before f test(Sample)"]
+    }
+
     def "runs as a JUnit 4 rule in a Spock specification"() {
         when:
         def result = run('''
