@@ -1,3 +1,68 @@
 {
-    "acceptedApiChanges": []
+    "acceptedApiChanges": [
+        {
+            "type": "org.gradle.api.Script",
+            "member": "Method org.gradle.api.Script.apply(org.gradle.api.Action)",
+            "acceptation": "Action-taking equivalent of an existing Closure-taking method",
+            "changes": [
+                "Method added to interface"
+            ]
+        },
+        {
+            "type": "org.gradle.api.Script",
+            "member": "Method org.gradle.api.Script.buildscript(org.gradle.api.Action)",
+            "acceptation": "Action-taking equivalent of an existing Closure-taking method",
+            "changes": [
+                "Method added to interface"
+            ]
+        },
+        {
+            "type": "org.gradle.api.Script",
+            "member": "Method org.gradle.api.Script.copy(org.gradle.api.Action)",
+            "acceptation": "Action-taking equivalent of an existing Closure-taking method",
+            "changes": [
+                "Method added to interface"
+            ]
+        },
+        {
+            "type": "org.gradle.api.Script",
+            "member": "Method org.gradle.api.Script.copySpec(org.gradle.api.Action)",
+            "acceptation": "Action-taking equivalent of an existing Closure-taking method",
+            "changes": [
+                "Method added to interface"
+            ]
+        },
+        {
+            "type": "org.gradle.api.Script",
+            "member": "Method org.gradle.api.Script.fileTree(java.lang.Object,org.gradle.api.Action)",
+            "acceptation": "Action-taking equivalent of an existing Closure-taking method",
+            "changes": [
+                "Method added to interface"
+            ]
+        },
+        {
+            "type": "org.gradle.api.Script",
+            "member": "Method org.gradle.api.Script.files(java.lang.Object,org.gradle.api.Action)",
+            "acceptation": "Action-taking equivalent of an existing Closure-taking method",
+            "changes": [
+                "Method added to interface"
+            ]
+        },
+        {
+            "type": "org.gradle.api.Task",
+            "member": "Method org.gradle.api.Task.configure(org.gradle.api.Action)",
+            "acceptation": "Action-taking equivalent of an existing Closure-taking method",
+            "changes": [
+                "Method now provides default implementation"
+            ]
+        },
+        {
+            "type": "org.gradle.plugins.signing.signatory.SignatoryProvider",
+            "member": "Method org.gradle.plugins.signing.signatory.SignatoryProvider.configure(org.gradle.plugins.signing.SigningExtension,org.gradle.api.Action)",
+            "acceptation": "Action-taking equivalent of an existing Closure-taking method",
+            "changes": [
+                "Method now provides default implementation"
+            ]
+        }
+    ]
 }

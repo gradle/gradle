@@ -594,7 +594,6 @@ public interface Task extends Comparable<Task>, ExtensionAware, Named {
      * @see #configure(Closure)
      * @since 9.10.0
      */
-    @Incubating
     default Task configure(Action<? super Task> configureAction) {
         configureAction.execute(this);
         return this;

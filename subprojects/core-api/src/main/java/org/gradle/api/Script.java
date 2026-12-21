@@ -67,7 +67,6 @@ public interface Script {
      * @see #apply(Closure)
      * @since 9.10.0
      */
-    @Incubating
     void apply(Action<? super ObjectConfigurationAction> action);
 
     /**
@@ -122,7 +121,6 @@ public interface Script {
      * @see #buildscript(Closure)
      * @since 9.10.0
      */
-    @Incubating
     void buildscript(Action<? super ScriptHandler> configureAction);
 
     /**
@@ -191,7 +189,6 @@ public interface Script {
      * @see #files(Object, Closure)
      * @since 9.10.0
      */
-    @Incubating
     ConfigurableFileCollection files(Object paths, Action<? super ConfigurableFileCollection> configureAction);
 
     /**
@@ -270,7 +267,6 @@ public interface Script {
      * @see #fileTree(Object, Closure)
      * @since 9.10.0
      */
-    @Incubating
     ConfigurableFileTree fileTree(Object baseDir, Action<? super ConfigurableFileTree> configureAction);
 
     /**
@@ -365,7 +361,6 @@ public interface Script {
      * @see #copy(Closure)
      * @since 9.10.0
      */
-    @Incubating
     WorkResult copy(Action<? super CopySpec> action);
 
     /**
@@ -388,7 +383,6 @@ public interface Script {
      * @see #copySpec(Closure)
      * @since 9.10.0
      */
-    @Incubating
     CopySpec copySpec(Action<? super CopySpec> action);
 
     /**

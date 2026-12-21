@@ -17,7 +17,6 @@ package org.gradle.plugins.signing.signatory;
 
 import groovy.lang.Closure;
 import org.gradle.api.Action;
-import org.gradle.api.Incubating;
 import org.gradle.api.Project;
 import org.gradle.plugins.signing.SigningExtension;
 
@@ -51,7 +50,6 @@ public interface SignatoryProvider<T extends Signatory> {
      * @see SigningExtension#signatories(Action)
      * @since 9.10.0
      */
-    @Incubating
     default void configure(SigningExtension settings, Action<? super SignatoryProvider<T>> action) {
         action.execute(this);
     }
