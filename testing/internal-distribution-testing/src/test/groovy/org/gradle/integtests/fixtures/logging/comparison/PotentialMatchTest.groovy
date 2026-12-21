@@ -85,4 +85,24 @@ class PotentialMatchTest extends Specification {
                                                                                                  "       10: x",
                                                                                                  "       11: y"]
     }
+
+    def "formats differing lines like JUnit 4 ComparisonFailure"() {
+        expect:
+        PotentialMatch.compactComparison(expected, actual) == message
+
+        where:
+        expected                                                          | actual                                                            | message
+        "c"                                                               | "d"                                                               | "expected:<[c]> but was:<[d]>"
+        "abc"                                                             | "abd"                                                             | "expected:<ab[c]> but was:<ab[d]>"
+        "abc"                                                             | "xbc"                                                             | "expected:<[a]bc> but was:<[x]bc>"
+        "abc"                                                             | "abcdef"                                                          | "expected:<abc[]> but was:<abc[def]>"
+        "abcdef"                                                          | "abc"                                                             | "expected:<abc[def]> but was:<abc[]>"
+        ""                                                                | "x"                                                               | "expected:<[]> but was:<[x]>"
+        "x"                                                               | ""                                                                | "expected:<[x]> but was:<[]>"
+        "0123456789012345678901234567890A0123456789012345678901234567890" | "0123456789012345678901234567890B0123456789012345678901234567890" | "expected:<...12345678901234567890[A]01234567890123456789...> but was:<...12345678901234567890[B]01234567890123456789...>"
+        "0123456789012345678901234567890AA"                               | "0123456789012345678901234567890B"                                | "expected:<...12345678901234567890[AA]> but was:<...12345678901234567890[B]>"
+        "A0123456789012345678901234567890"                                | "BB0123456789012345678901234567890"                               | "expected:<[A]01234567890123456789...> but was:<[BB]01234567890123456789...>"
+        "Task :compileJava UP-TO-DATE"                                    | "Task :compileJava FROM-CACHE"                                    | "expected:<Task :compileJava [UP-TO-DAT]E> but was:<Task :compileJava [FROM-CACH]E>"
+        "aXbXc"                                                           | "aYbYc"                                                           | "expected:<a[XbX]c> but was:<a[YbY]c>"
+    }
 }

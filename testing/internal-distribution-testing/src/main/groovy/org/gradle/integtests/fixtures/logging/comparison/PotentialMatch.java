@@ -19,7 +19,6 @@ package org.gradle.integtests.fixtures.logging.comparison;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Preconditions;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.ComparisonFailure;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -122,7 +121,36 @@ public class PotentialMatch {
     static String buildComparison(String expectedLine, String actualLine, int padding) {
         int comparisonPadding = BEGIN_MATCH_INDICATOR.length() + MISMATCHED_LINE_INDICATOR.length() + END_MATCH_INDICATOR.length() + 4 + padding;
 
-        return StringUtils.leftPad(new ComparisonFailure("", expectedLine, actualLine).getMessage(), comparisonPadding, ' ');
+        return StringUtils.leftPad(compactComparison(expectedLine, actualLine), comparisonPadding, ' ');
+    }
+
+    /**
+     * Formats two differing lines like JUnit 4's ComparisonFailure did.
+     */
+    @VisibleForTesting
+    static String compactComparison(String expected, String actual) {
+        int maxContext = 20;
+        int prefixLength = 0;
+        int end = Math.min(expected.length(), actual.length());
+        while (prefixLength < end && expected.charAt(prefixLength) == actual.charAt(prefixLength)) {
+            prefixLength++;
+        }
+        int suffixLength = 0;
+        while (suffixLength < end - prefixLength
+            && expected.charAt(expected.length() - 1 - suffixLength) == actual.charAt(actual.length() - 1 - suffixLength)) {
+            suffixLength++;
+        }
+        String prefix = expected.substring(0, prefixLength);
+        String suffix = expected.substring(expected.length() - suffixLength);
+        if (prefix.length() > maxContext) {
+            prefix = "..." + prefix.substring(prefix.length() - maxContext);
+        }
+        if (suffix.length() > maxContext) {
+            suffix = suffix.substring(0, maxContext) + "...";
+        }
+        String expectedDiff = expected.substring(prefixLength, expected.length() - suffixLength);
+        String actualDiff = actual.substring(prefixLength, actual.length() - suffixLength);
+        return "expected:<" + prefix + "[" + expectedDiff + "]" + suffix + "> but was:<" + prefix + "[" + actualDiff + "]" + suffix + ">";
     }
 
     private int calcLineNumberPadding(int startLineNum, int endLineNum) {
