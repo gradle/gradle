@@ -18,12 +18,12 @@ package org.gradle.internal.classpath
 
 import org.gradle.internal.configuration.inputs.InstrumentedInputs
 import org.gradle.internal.configuration.inputs.InstrumentedInputsListener
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class InstrumentedTest extends Specification {
-    @Rule
+    @Fixture
     final SetSystemProperties systemProperties = new SetSystemProperties()
 
     def cleanup() {

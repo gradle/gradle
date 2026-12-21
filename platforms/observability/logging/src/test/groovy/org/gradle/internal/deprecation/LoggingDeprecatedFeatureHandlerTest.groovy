@@ -38,6 +38,7 @@ import org.gradle.problems.Location
 import org.gradle.problems.ProblemDiagnostics
 import org.gradle.problems.buildtree.ProblemDiagnosticsFactory
 import org.gradle.problems.buildtree.ProblemStream
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestProblems
 import org.gradle.util.TestUtil
@@ -51,7 +52,7 @@ class LoggingDeprecatedFeatureHandlerTest extends Specification {
     final outputEventListener = new CollectingTestOutputEventListener()
     @Rule
     final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
-    @Rule
+    @Fixture
     SetSystemProperties systemProperties = new SetSystemProperties()
     final problemStream = Mock(ProblemStream)
     final diagnosticsFactory = Stub(ProblemDiagnosticsFactory)

@@ -16,12 +16,12 @@
 
 package org.gradle.cache.internal
 
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class HeapProportionalCacheSizerTest extends Specification {
-    @Rule
+    @Fixture
     SetSystemProperties systemProperties = new SetSystemProperties()
 
     def "scaled value should be always larger than or equal to granularity"() {

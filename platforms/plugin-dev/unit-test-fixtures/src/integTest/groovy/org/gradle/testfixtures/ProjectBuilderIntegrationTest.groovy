@@ -18,6 +18,7 @@ package org.gradle.testfixtures
 
 import org.gradle.api.Project
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
 import org.gradle.testfixtures.internal.ProjectBuilderImpl
@@ -28,7 +29,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class ProjectBuilderIntegrationTest extends AbstractIntegrationSpec {
-    @Rule SetSystemProperties systemProperties
+    @Fixture SetSystemProperties systemProperties
     @Rule HttpServer server
 
     Project project

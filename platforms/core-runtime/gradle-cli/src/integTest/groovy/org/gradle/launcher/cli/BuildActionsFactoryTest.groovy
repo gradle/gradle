@@ -54,12 +54,11 @@ import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.tooling.internal.provider.RunInProcess
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 @UsesNativeServices
 class BuildActionsFactoryTest extends Specification {
-    @Rule
+    @Fixture
     public final SetSystemProperties sysProperties = new SetSystemProperties();
     @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass());

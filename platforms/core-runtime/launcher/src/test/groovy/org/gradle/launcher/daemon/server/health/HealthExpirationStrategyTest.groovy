@@ -19,8 +19,8 @@ package org.gradle.launcher.daemon.server.health
 import org.gradle.launcher.daemon.server.expiry.DaemonExpirationResult
 import org.gradle.launcher.daemon.server.health.gc.GarbageCollectionStats
 import org.gradle.launcher.daemon.server.health.gc.GarbageCollectorMonitoringStrategy
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import org.slf4j.Logger
 import spock.lang.Specification
 
@@ -32,7 +32,7 @@ import static org.gradle.launcher.daemon.server.expiry.DaemonExpirationStatus.IM
  */
 class HealthExpirationStrategyTest extends Specification {
 
-    @Rule
+    @Fixture
     SetSystemProperties props = new SetSystemProperties()
 
     GarbageCollectorMonitoringStrategy strategy = strategy(2.0, 80, 90, 5.0)

@@ -17,12 +17,12 @@
 package org.gradle.launcher.cli.converter
 
 import org.gradle.cli.CommandLineParser
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class InitialPropertiesConverterTest extends Specification {
-    @Rule final SetSystemProperties systemProperties = new SetSystemProperties([
+    @Fixture final SetSystemProperties systemProperties = new SetSystemProperties([
         "file.encoding": "UTF-8"
     ])
 

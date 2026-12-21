@@ -17,6 +17,7 @@
 package org.gradle.integtests.tooling.fixture
 
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
 import org.gradle.util.SetSystemProperties
 import org.junit.Rule
@@ -33,7 +34,7 @@ import java.util.zip.ZipFile
  */
 class ToolingApiDistributionResolverTest extends Specification {
 
-    @Rule
+    @Fixture
     SetSystemProperties setSystemProperties = new SetSystemProperties()
 
     @Rule

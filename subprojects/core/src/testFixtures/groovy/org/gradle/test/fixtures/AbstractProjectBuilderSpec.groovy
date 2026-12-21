@@ -34,7 +34,6 @@ import org.gradle.testfixtures.internal.ProjectBuilderImpl
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.function.Predicate
@@ -58,7 +57,7 @@ abstract class AbstractProjectBuilderSpec extends Specification {
     @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = TestNameTestDirectoryProvider.newInstance(getClass())
 
-    @Rule SetSystemProperties systemProperties
+    @Fixture SetSystemProperties systemProperties
 
     private ProjectInternal rootProject
     ServiceRegistry executionServices

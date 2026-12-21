@@ -50,7 +50,7 @@ import spock.lang.Specification
 class DefaultCommandLineActionFactoryTest extends Specification {
     @Rule
     public final RedirectStdOutAndErr outputs = new RedirectStdOutAndErr();
-    @Rule
+    @Fixture
     public final SetSystemProperties sysProperties = new SetSystemProperties();
     @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass());

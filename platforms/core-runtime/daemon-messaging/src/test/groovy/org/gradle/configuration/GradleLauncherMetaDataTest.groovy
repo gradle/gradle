@@ -15,12 +15,12 @@
  */
 package org.gradle.configuration
 
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
-import org.junit.Rule
 import org.gradle.util.SetSystemProperties
 
 class GradleLauncherMetaDataTest extends Specification {
-    @Rule public final SetSystemProperties sysProps = new SetSystemProperties()
+    @Fixture public final SetSystemProperties sysProps = new SetSystemProperties()
 
     def usesSystemPropertyToDetermineApplicationName() {
         System.setProperty("org.gradle.appname", "some-gradle-launcher")

@@ -90,7 +90,7 @@ abstract class ToolingApiSpecification extends Specification implements CommonTe
      */
     public static final List NORMALIZED_BUILD_JVM_OPTS = ["-Dfile.encoding=UTF-8", "-Duser.country=US", "-Duser.language=en", "-Duser.variant"]
 
-    @Rule
+    @Fixture
     public final SetSystemProperties sysProperties = new SetSystemProperties()
 
     TestOutputStream stderr = new TestOutputStream()

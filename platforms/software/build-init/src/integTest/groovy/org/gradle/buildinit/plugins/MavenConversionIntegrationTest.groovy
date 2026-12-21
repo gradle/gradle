@@ -23,6 +23,7 @@ import org.gradle.buildinit.plugins.internal.modifiers.BuildInitDsl
 import org.gradle.integtests.fixtures.DefaultTestExecutionResult
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.MavenHttpModule
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
@@ -38,7 +39,7 @@ abstract class MavenConversionIntegrationTest extends AbstractInitIntegrationSpe
     @Rule
     public final TestResources resources = new TestResources(temporaryFolder)
 
-    @Rule
+    @Fixture
     public final SetSystemProperties systemProperties = new SetSystemProperties()
 
     @Rule

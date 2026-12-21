@@ -24,13 +24,12 @@ import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.Matchers
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class JvmTest extends Specification {
     @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
-    @Rule
+    @Fixture
     SetSystemProperties sysProp = new SetSystemProperties()
     OperatingSystem os = Mock() {
         getExecutableName(_) >> { String name ->

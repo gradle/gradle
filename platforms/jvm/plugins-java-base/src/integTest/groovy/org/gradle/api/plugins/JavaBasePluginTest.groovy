@@ -32,9 +32,9 @@ import org.gradle.api.tasks.testing.Test
 import org.gradle.internal.component.model.DefaultMultipleCandidateResult
 import org.gradle.test.fixtures.AbstractProjectBuilderSpec
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.gradle.api.file.FileCollectionMatchers.sameCollection
@@ -42,7 +42,7 @@ import static org.gradle.api.reflect.TypeOf.typeOf
 import static org.gradle.util.internal.WrapUtil.toLinkedSet
 
 class JavaBasePluginTest extends AbstractProjectBuilderSpec {
-    @Rule
+    @Fixture
     public SetSystemProperties sysProperties = new SetSystemProperties()
 
     def "applies base plugins and adds convention and extensions"() {

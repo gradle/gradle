@@ -18,11 +18,11 @@ package org.gradle.process.internal.worker.child
 
 import org.gradle.integtests.fixtures.RedirectStdIn
 import org.gradle.internal.stream.EncodedStream
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.security.AllPermission
@@ -31,7 +31,7 @@ import java.security.Permission
 @RedirectStdIn
 @Requires(JdkVersionTestPreconditions.Jdk8OrEarlier)
 class BootstrapSecurityManagerTest extends Specification {
-    @Rule SetSystemProperties systemProperties
+    @Fixture SetSystemProperties systemProperties
 
     def cleanup() {
         System.securityManager = null

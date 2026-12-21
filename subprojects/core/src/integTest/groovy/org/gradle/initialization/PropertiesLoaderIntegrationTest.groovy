@@ -17,14 +17,14 @@
 package org.gradle.initialization
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Issue
 
 class PropertiesLoaderIntegrationTest extends AbstractIntegrationSpec {
-    @Rule SetSystemProperties systemProperties = new SetSystemProperties()
+    @Fixture SetSystemProperties systemProperties = new SetSystemProperties()
 
     def "build property set on command line takes precedence over properties file"() {
         when:

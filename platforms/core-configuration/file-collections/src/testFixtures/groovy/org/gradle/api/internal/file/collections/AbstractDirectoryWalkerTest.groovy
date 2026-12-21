@@ -28,7 +28,6 @@ import org.gradle.test.preconditions.FileSystemTestPreconditions
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -39,7 +38,7 @@ abstract class AbstractDirectoryWalkerTest<T> extends Specification {
     @Fixture
     public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
-    @Rule
+    @Fixture
     SetSystemProperties setSystemPropertiesRule
 
     protected abstract List<T> getWalkers()

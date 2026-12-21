@@ -17,10 +17,10 @@
 package org.gradle.api.publish.maven
 
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.maven.MavenLocalRepository
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 /**
@@ -28,7 +28,7 @@ import spock.lang.Issue
  */
 class MavenPublishBasicIntegTest extends AbstractMavenPublishIntegTest {
 
-    @Rule
+    @Fixture
     SetSystemProperties sysProp = new SetSystemProperties()
 
     MavenLocalRepository localM2Repo
