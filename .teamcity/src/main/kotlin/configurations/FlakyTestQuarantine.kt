@@ -21,6 +21,14 @@ import model.Stage
 import model.StageName
 import model.TestCoverage
 import model.TestType
+import model.crossVersionTestParallelizationMethod
+
+// Version boundaries a cross-version quarantine build is split at when it runs without TestDistribution
+val FLAKY_QUARANTINE_CROSS_VERSION_BOUNDARIES =
+    listOf(
+        "8.0",
+        "9.0",
+    )
 
 class FlakyTestQuarantineTrigger(
     model: CIBuildModel,
@@ -34,11 +42,9 @@ class FlakyTestQuarantineTrigger(
         applyDefaultSettings()
 
         dependencies {
-            snapshotDependencies(
-                flakyTestQuarantineProject.buildTypes.map {
-                    it as BaseGradleBuildType
-                },
-            )
+            val buildTypes = flakyTestQuarantineProject.buildTypes.map { it as BaseGradleBuildType }
+            val coveredByComposite = buildTypes.filterIsInstance<FlakyTestQuarantineSplits>().flatMap { it.splits }.toSet()
+            snapshotDependencies(buildTypes - coveredByComposite)
         }
     })
 
@@ -54,8 +60,19 @@ class FlakyTestQuarantineProject(
             .filter { it.stageName <= StageName.READY_FOR_RELEASE }
             .flatMap { it.functionalTests }
             .filter { it.os == os }
-            .forEach {
-                buildType(FlakyTestQuarantine(model, stage, it))
+            .forEach { testCoverage ->
+                if (testCoverage.testType == TestType.ALL_VERSIONS_CROSS_VERSION &&
+                    crossVersionTestParallelizationMethod(os) == ParallelizationMethod.None
+                ) {
+                    val splits =
+                        (listOf("0.0") + FLAKY_QUARANTINE_CROSS_VERSION_BOUNDARIES + "99.0")
+                            .zipWithNext { start, end -> listOf(start, end) }
+                            .mapIndexed { index, range -> FlakyTestQuarantine(model, stage, testCoverage, range, index + 1) }
+                    splits.forEach(this::buildType)
+                    buildType(FlakyTestQuarantineSplits(model, testCoverage, splits))
+                } else {
+                    buildType(FlakyTestQuarantine(model, stage, testCoverage))
+                }
             }
 
         model.stages
@@ -66,15 +83,36 @@ class FlakyTestQuarantineProject(
             .forEach(this::buildType)
     })
 
+// Keeps the unsplit build's ID, and so its history, as a composite of the version-range splits
+class FlakyTestQuarantineSplits(
+    model: CIBuildModel,
+    testCoverage: TestCoverage,
+    val splits: List<FlakyTestQuarantine>,
+) : OsAwareBaseGradleBuildType(os = testCoverage.os, init = {
+        id("${model.projectId}_FlakyQuarantine_${testCoverage.asId(model)}")
+        name = "Flaky Test Quarantine - ${testCoverage.asName()}"
+        type = Type.COMPOSITE
+
+        applyDefaultSettings()
+
+        dependencies {
+            snapshotDependencies(splits)
+        }
+    })
+
 class FlakyTestQuarantine(
     model: CIBuildModel,
     stage: Stage,
     testCoverage: TestCoverage,
+    versionRange: List<String>? = null,
+    rangeIndex: Int = 0,
 ) : OsAwareBaseGradleBuildType(os = testCoverage.os, stage = stage, init = {
         val os = os
         val arch = testCoverage.arch
-        id("${model.projectId}_FlakyQuarantine_${testCoverage.asId(model)}")
-        name = "Flaky Test Quarantine - ${testCoverage.asName()}"
+        val idSuffix = if (versionRange == null) "" else "_$rangeIndex"
+        val nameSuffix = versionRange?.let { " (${it[0]} <= gradle <${it[1]})" } ?: ""
+        id("${model.projectId}_FlakyQuarantine_${testCoverage.asId(model)}$idSuffix")
+        name = "Flaky Test Quarantine - ${testCoverage.asName()}$nameSuffix"
         description = "Run all flaky tests skipped multiple times"
 
         // A quarantine build runs every test task of its coverage on a single agent, and
@@ -121,6 +159,7 @@ class FlakyTestQuarantine(
                         ":distributions-integ-tests:configCacheTest",
                     ) +
                     listOf(extraParameters) +
+                    listOfNotNull(versionRange?.let { "-PonlyTestGradleVersion=${it[0]}-${it[1]}" }) +
                     functionalTestParameters(os, arch) +
                     listOf(buildScanTagParam(FUNCTIONAL_TEST_TAG), stage.getBuildScanCustomValueParam())
             ).joinToString(separator = " ")
