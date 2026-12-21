@@ -17,7 +17,6 @@
 package org.gradle.smoketests
 
 import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
-import org.gradle.util.GradleVersion
 
 class SigstoreSmokeTest extends AbstractPluginValidatingSmokeTest {
 
@@ -57,10 +56,7 @@ class SigstoreSmokeTest extends AbstractPluginValidatingSmokeTest {
         when:
         // Actually running sigstore's signing tasks requires authentication,
         // so just make sure configuration works correctly
-        def result = runner('tasks', '--all')
-            .expectLegacyDeprecationWarning("The 'val name by creating { }' property delegate syntax has been deprecated. This is scheduled to be removed in Gradle 10. Use 'val element = create(name) { }' instead. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#kotlin_dsl_delegated_properties")
-            .expectLegacyDeprecationWarning("The 'val name by creating { }' property delegate syntax has been deprecated. This is scheduled to be removed in Gradle 10. Use 'val element = create(name) { }' instead. Consult the upgrading guide for further information: https://docs.gradle.org/${GradleVersion.current().version}/userguide/upgrading_version_9.html#kotlin_dsl_delegated_properties")
-            .run()
+        def result = runner('tasks', '--all').run()
 
         then:
         result.output.contains("sigstoreSignMavenPublication - Sign all artifacts in maven publication in Sigstore")

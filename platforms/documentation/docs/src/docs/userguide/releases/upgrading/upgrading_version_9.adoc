@@ -2534,6 +2534,8 @@ processResources {
 [[kotlin_dsl_delegated_properties]]
 ==== Deprecation of Kotlin DSL delegated properties
 
+NOTE: This deprecation was removed in Gradle 9.10.0.
+
 All Kotlin DSL property delegate extensions have been deprecated and will be removed in Gradle 10. This includes container delegates (`by registering`, `by creating`, `by existing`, `by getting`), property delegates (`by project`, `by settings`, `by extra`), and value delegates (`Property<T>` and `ConfigurableFileCollection` getValue/setValue operators).
 
 Use the explicit API instead.

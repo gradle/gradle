@@ -171,9 +171,7 @@ Access them in `build.gradle[.kts]`:
 // Simple names (no dots) — available as top-level properties
 println("Build number: $buildNumber")    // from system.buildNumber
 
-// Names containing dots — use the project.ext map
-val vcsNumber: String by project.ext     // from system.vcsNumber
-// or:
+// Names containing dots — use findProperty
 project.findProperty("build.vcs.number.1")
 ----
 
