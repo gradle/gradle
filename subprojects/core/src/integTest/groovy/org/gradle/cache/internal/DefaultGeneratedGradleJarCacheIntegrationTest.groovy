@@ -32,7 +32,6 @@ import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
 import org.gradle.util.GradleVersion
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.concurrent.CountDownLatch
@@ -50,7 +49,7 @@ class DefaultGeneratedGradleJarCacheIntegrationTest extends Specification {
     @Fixture
     RedirectStdOutAndErr stdout = new RedirectStdOutAndErr()
 
-    @Rule
+    @Fixture
     ConcurrentTestUtil concurrent = new ConcurrentTestUtil(8000)
 
     def testInstallation = new CurrentGradleInstallation(new GradleInstallation(IntegrationTestBuildContext.INSTANCE.gradleHomeDir))
