@@ -21,6 +21,7 @@ import org.gradle.api.Named;
 import org.gradle.api.NamedDomainObjectSet;
 import org.gradle.api.Namer;
 import org.gradle.api.internal.collections.CollectionFilter;
+import org.gradle.api.internal.collections.ElementTypeAdapter;
 import org.gradle.api.internal.collections.SortedSetElementSource;
 import org.gradle.api.specs.Spec;
 import org.gradle.api.specs.Specs;
@@ -33,7 +34,11 @@ public class DefaultNamedDomainObjectSet<T> extends DefaultNamedDomainObjectColl
     private final MutationGuard parentMutationGuard;
 
     public DefaultNamedDomainObjectSet(Class<? extends T> type, Instantiator instantiator, Namer<? super T> namer, CollectionCallbackActionDecorator decorator) {
-        super(type, new SortedSetElementSource<T>(new Namer.Comparator<T>(namer)), instantiator, namer, decorator);
+        this(type, instantiator, namer, decorator, ElementTypeAdapter.IDENTITY);
+    }
+
+    protected DefaultNamedDomainObjectSet(Class<? extends T> type, Instantiator instantiator, Namer<? super T> namer, CollectionCallbackActionDecorator decorator, ElementTypeAdapter typeAdapter) {
+        super(type, SortedSetElementSource.create(new Namer.Comparator<T>(namer), typeAdapter), instantiator, namer, decorator, typeAdapter);
         this.parentMutationGuard = MutationGuards.identity();
     }
 

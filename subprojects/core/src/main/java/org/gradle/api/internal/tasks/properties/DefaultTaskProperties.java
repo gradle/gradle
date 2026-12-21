@@ -17,6 +17,7 @@
 package org.gradle.api.internal.tasks.properties;
 
 import com.google.common.collect.ImmutableSortedSet;
+import org.gradle.api.DefaultTask;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.TaskInternal;
 import org.gradle.api.internal.file.FileCollectionFactory;
@@ -79,7 +80,8 @@ public class DefaultTaskProperties implements TaskProperties {
                 validationVisitor,
                 destroyablesVisitor,
                 localStateVisitor,
-                serviceReferencesVisitor
+                serviceReferencesVisitor,
+                task instanceof DefaultTask && ((DefaultTask) task).hasActionsOfEagerType() ? new ChangeablePropertiesVisitor() : new PropertyVisitor() {}
             ));
         } catch (Exception e) {
             throw new TaskExecutionException(task, e);
@@ -95,6 +97,30 @@ public class DefaultTaskProperties implements TaskProperties {
             destroyablesVisitor.getFiles(),
             validationVisitor.getTaskPropertySpecs(),
             validationContext);
+    }
+
+    /**
+     * Actions that were written for a task type with eager properties can still change them.
+     */
+    private static class ChangeablePropertiesVisitor implements PropertyVisitor {
+        @Override
+        public void visitInputProperty(String propertyName, PropertyValue value, boolean optional) {
+            value.allowChangesAfterFinalization();
+        }
+
+        @Override
+        public void visitInputFileProperty(
+            String propertyName,
+            boolean optional,
+            InputBehavior behavior,
+            DirectorySensitivity directorySensitivity,
+            LineEndingSensitivity lineEndingSensitivity,
+            @Nullable FileNormalizer fileNormalizer,
+            PropertyValue value,
+            InputFilePropertyType filePropertyType
+        ) {
+            value.allowChangesAfterFinalization();
+        }
     }
 
     private DefaultTaskProperties(

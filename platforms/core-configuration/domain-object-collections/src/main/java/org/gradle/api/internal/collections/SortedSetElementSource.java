@@ -42,6 +42,7 @@ import java.util.TreeSet;
 
 public class SortedSetElementSource<T> implements ElementSource<T> {
     private final TreeSet<T> values;
+    private ElementTypeAdapter typeAdapter = ElementTypeAdapter.IDENTITY;
     // Note the juggling of pending is a memory optimization to save retained LinkedHashSets
     // Each DomainObjectSet has a pending set and a Configuration has several DomainObjectSets
     // And a Project has many Configurations.
@@ -49,6 +50,12 @@ public class SortedSetElementSource<T> implements ElementSource<T> {
     private Action<T> addRealizedAction;
     private EventSubscriptionVerifier<T> subscriptionVerifier = type -> false;
     private final MutationGuard lazyGuard = new DefaultMutationGuard();
+
+    public static <T> SortedSetElementSource<T> create(Comparator<T> comparator, ElementTypeAdapter typeAdapter) {
+        SortedSetElementSource<T> source = new SortedSetElementSource<>(comparator);
+        source.typeAdapter = typeAdapter;
+        return source;
+    }
 
     public SortedSetElementSource(Comparator<T> comparator) {
         this.values = new TreeSet<T>(comparator);
@@ -171,7 +178,7 @@ public class SortedSetElementSource<T> implements ElementSource<T> {
         if (!pending.isEmpty()) {
             List<Collectors.TypedCollector<T>> copied = new ArrayList<>();
             for (Collectors.TypedCollector<T> collector : pending) {
-                if (collector.getType() == null || type.isAssignableFrom(collector.getType())) {
+                if (collector.getType() == null || typeAdapter.isCompatible(type, collector.getType())) {
                     copied.add(collector);
                 }
             }

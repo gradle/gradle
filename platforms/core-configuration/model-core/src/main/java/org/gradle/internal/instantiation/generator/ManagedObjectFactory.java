@@ -25,6 +25,7 @@ import org.gradle.internal.instantiation.managed.ManagedObjectRegistry;
 import org.gradle.internal.serialization.Cached;
 import org.gradle.internal.service.ServiceLookup;
 import org.gradle.internal.state.ModelObject;
+import org.gradle.internal.state.ModelObjectView;
 import org.gradle.internal.state.OwnerAware;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -49,7 +50,7 @@ public class ManagedObjectFactory {
 
     // Also called from generated code
     public static <T> T attachOwner(T instance, ModelObject owner, String propertyName) {
-        if (instance instanceof OwnerAware) {
+        if (instance instanceof OwnerAware && !(owner instanceof ModelObjectView)) {
             ((OwnerAware) instance).attachOwner(owner, displayNameFor(owner, propertyName));
         }
         return instance;
@@ -67,7 +68,9 @@ public class ManagedObjectFactory {
     // Called from generated code
     @SuppressWarnings("unused")
     public void applyRole(Object value, ModelObject owner) {
-        roleHandler.applyRoleTo(owner, value);
+        if (!(owner instanceof ModelObjectView)) {
+            roleHandler.applyRoleTo(owner, value);
+        }
     }
 
     // Called from generated code

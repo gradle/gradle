@@ -44,10 +44,10 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 8.0
      */
     public void copyFrom(JUnitPlatformOptions other) {
-        replace(this.includeEngines, other.includeEngines);
-        replace(this.excludeEngines, other.excludeEngines);
-        replace(this.includeTags, other.includeTags);
-        replace(this.excludeTags, other.excludeTags);
+        replace(getIncludeEngines(), other.getIncludeEngines());
+        replace(getExcludeEngines(), other.getExcludeEngines());
+        replace(getIncludeTags(), other.getIncludeTags());
+        replace(getExcludeTags(), other.getExcludeTags());
     }
 
     private static void replace(Set<String> target, Set<String> source) {
@@ -62,7 +62,7 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public JUnitPlatformOptions includeEngines(String... includeEngines) {
-        this.includeEngines.addAll(Arrays.asList(includeEngines));
+        getIncludeEngines().addAll(Arrays.asList(includeEngines));
         return this;
     }
 
@@ -73,7 +73,7 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public JUnitPlatformOptions includeTags(String... includeTags) {
-        this.includeTags.addAll(Arrays.asList(includeTags));
+        getIncludeTags().addAll(Arrays.asList(includeTags));
         return this;
     }
 
@@ -84,7 +84,7 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public JUnitPlatformOptions excludeEngines(String... excludeEngines) {
-        this.excludeEngines.addAll(Arrays.asList(excludeEngines));
+        getExcludeEngines().addAll(Arrays.asList(excludeEngines));
         return this;
     }
 
@@ -95,7 +95,7 @@ public abstract class JUnitPlatformOptions extends TestFrameworkOptions {
      * @since 4.6
      */
     public JUnitPlatformOptions excludeTags(String... excludeTags) {
-        this.excludeTags.addAll(Arrays.asList(excludeTags));
+        getExcludeTags().addAll(Arrays.asList(excludeTags));
         return this;
     }
 

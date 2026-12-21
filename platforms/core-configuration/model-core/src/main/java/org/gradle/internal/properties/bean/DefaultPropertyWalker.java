@@ -146,6 +146,13 @@ public class DefaultPropertyWalker implements PropertyWalker {
             }
         }
 
+        @Override
+        public void allowChangesAfterFinalization() {
+            if (isConfigurable()) {
+                ((HasConfigurableValueInternal) cachedInvoker.get()).markAsUpgradedProperty();
+            }
+        }
+
         private boolean isProvider() {
             return Provider.class.isAssignableFrom(declaredType);
         }

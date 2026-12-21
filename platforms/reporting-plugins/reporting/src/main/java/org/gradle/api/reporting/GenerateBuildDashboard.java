@@ -24,6 +24,7 @@ import org.gradle.api.NamedDomainObjectSet;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.internal.ConfigurationCacheDegradation;
+import org.gradle.api.internal.tasks.TaskViews;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.reporting.internal.BuildDashboardGenerator;
 import org.gradle.api.reporting.internal.DefaultBuildDashboardReports;
@@ -108,10 +109,11 @@ public abstract class GenerateBuildDashboard extends DefaultTask implements Repo
                 project.getTasks().all(new Action<Task>() {
                     @Override
                     public void execute(Task task) {
-                        if (!(task instanceof Reporting)) {
+                        Reporting<?> reporting = TaskViews.INSTANCE.adapt(Reporting.class, task);
+                        if (reporting == null) {
                             return;
                         }
-                        reports.add(Cast.uncheckedNonnullCast(task));
+                        reports.add(Cast.uncheckedNonnullCast(reporting));
                     }
                 });
             }

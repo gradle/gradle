@@ -18,6 +18,7 @@ package org.gradle.api.plugins.internal;
 import org.gradle.api.JavaVersion;
 import org.gradle.api.NamedDomainObjectProvider;
 import org.gradle.api.Project;
+import org.gradle.api.Task;
 import org.gradle.api.artifacts.Configuration;
 import org.gradle.api.artifacts.ConsumableConfiguration;
 import org.gradle.api.attributes.AttributeContainer;
@@ -27,6 +28,8 @@ import org.gradle.api.attributes.DocsType;
 import org.gradle.api.attributes.Usage;
 import org.gradle.api.capabilities.Capability;
 import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.file.Directory;
+import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.SourceDirectorySet;
 import org.gradle.api.internal.ConventionMapping;
 import org.gradle.api.internal.plugins.DslObject;
@@ -54,6 +57,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -82,19 +86,33 @@ public class JvmPluginsHelper {
     public static void configureAnnotationProcessorPath(final SourceSet sourceSet, SourceDirectorySet sourceDirectorySet, CompileOptions options, final Project target) {
         final ConventionMapping conventionMapping = new DslObject(options).getConventionMapping();
         conventionMapping.map("annotationProcessorPath", sourceSet::getAnnotationProcessorPath);
-        String annotationProcessorGeneratedSourcesChildPath = "generated/sources/annotationProcessor/" + sourceDirectorySet.getName() + "/" + sourceSet.getName();
-        options.getGeneratedSourceOutputDirectory().convention(target.getLayout().getBuildDirectory().dir(annotationProcessorGeneratedSourcesChildPath));
+        options.getGeneratedSourceOutputDirectory().convention(annotationProcessorOutputDirectory(sourceSet, sourceDirectorySet, target));
+    }
+
+    public static Provider<Directory> annotationProcessorOutputDirectory(SourceSet sourceSet, SourceDirectorySet sourceDirectorySet, Project target) {
+        return target.getLayout().getBuildDirectory().dir("generated/sources/annotationProcessor/" + sourceDirectorySet.getName() + "/" + sourceSet.getName());
     }
 
     public static void configureOutputDirectoryForSourceSet(final SourceSet sourceSet, final SourceDirectorySet sourceDirectorySet, final Project target, TaskProvider<? extends AbstractCompile> compileTask, Provider<CompileOptions> options) {
+        configureOutputDirectoryForSourceSet(sourceSet, sourceDirectorySet, target, compileTask, AbstractCompile::getDestinationDirectory, options.flatMap(CompileOptions::getGeneratedSourceOutputDirectory));
+    }
+
+    public static <T extends Task> void configureOutputDirectoryForSourceSet(
+        SourceSet sourceSet,
+        SourceDirectorySet sourceDirectorySet,
+        Project target,
+        TaskProvider<T> compileTask,
+        Function<T, DirectoryProperty> destinationDirectory,
+        Provider<Directory> generatedSourcesDirectory
+    ) {
         final String sourceSetChildPath = "classes/" + sourceDirectorySet.getName() + "/" + sourceSet.getName();
         sourceDirectorySet.getDestinationDirectory().convention(target.getLayout().getBuildDirectory().dir(sourceSetChildPath));
 
         DefaultSourceSetOutput sourceSetOutput = Cast.cast(DefaultSourceSetOutput.class, sourceSet.getOutput());
         sourceSetOutput.getClassesDirs().from(sourceDirectorySet.getDestinationDirectory());
         sourceSetOutput.getClassesDirs().builtBy(compileTask);
-        sourceSetOutput.getGeneratedSourcesDirs().from(options.flatMap(CompileOptions::getGeneratedSourceOutputDirectory));
-        sourceDirectorySet.compiledBy(compileTask, AbstractCompile::getDestinationDirectory);
+        sourceSetOutput.getGeneratedSourcesDirs().from(generatedSourcesDirectory);
+        sourceDirectorySet.compiledBy(compileTask, destinationDirectory);
     }
 
     public static void configureJavaDocTask(String displayName, SourceSet sourceSet, TaskContainer tasks, @Nullable JavaPluginExtension javaPluginExtension) {

@@ -32,6 +32,7 @@ import org.gradle.api.UnknownDomainObjectException;
 import org.gradle.api.internal.collections.CollectionEventRegister;
 import org.gradle.api.internal.collections.CollectionFilter;
 import org.gradle.api.internal.collections.ElementSource;
+import org.gradle.api.internal.collections.ElementTypeAdapter;
 import org.gradle.api.internal.plugins.DslObject;
 import org.gradle.api.internal.provider.AbstractMinimalProvider;
 import org.gradle.api.internal.provider.ProviderInternal;
@@ -85,7 +86,12 @@ public class DefaultNamedDomainObjectCollection<T> extends DefaultDomainObjectCo
 
     @SuppressWarnings("this-escape")
     public DefaultNamedDomainObjectCollection(Class<? extends T> type, ElementSource<T> store, Instantiator instantiator, Namer<? super T> namer, CollectionCallbackActionDecorator callbackActionDecorator) {
-        super(type, store, callbackActionDecorator);
+        this(type, store, instantiator, namer, callbackActionDecorator, ElementTypeAdapter.IDENTITY);
+    }
+
+    @SuppressWarnings("this-escape")
+    protected DefaultNamedDomainObjectCollection(Class<? extends T> type, ElementSource<T> store, Instantiator instantiator, Namer<? super T> namer, CollectionCallbackActionDecorator callbackActionDecorator, ElementTypeAdapter typeAdapter) {
+        super(type, store, callbackActionDecorator, typeAdapter);
         this.instantiator = instantiator;
         this.namer = namer;
         this.index = new UnfilteredIndex<T>();
@@ -778,7 +784,7 @@ public class DefaultNamedDomainObjectCollection<T> extends DefaultDomainObjectCo
                 return false;
             }
             if (provider != null) {
-                return provider.getType() != null && elementFilter.getType().isAssignableFrom(provider.getType());
+                return provider.getType() != null && elementFilter.isCompatible(provider.getType());
             }
             return false;
         }

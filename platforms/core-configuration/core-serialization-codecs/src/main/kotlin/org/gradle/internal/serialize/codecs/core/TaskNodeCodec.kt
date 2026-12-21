@@ -16,6 +16,7 @@
 
 package org.gradle.internal.serialize.codecs.core
 
+import org.gradle.api.DefaultTask
 import org.gradle.api.Task
 import org.gradle.api.file.FileCollection
 import org.gradle.api.internal.GeneratedSubclasses
@@ -29,6 +30,7 @@ import org.gradle.api.internal.provider.Providers
 import org.gradle.api.internal.tasks.TaskDestroyablesInternal
 import org.gradle.api.internal.tasks.TaskInputFilePropertyBuilderInternal
 import org.gradle.api.internal.tasks.TaskLocalStateInternal
+import org.gradle.api.internal.tasks.TaskViews
 import org.gradle.api.internal.tasks.properties.FileParameterUtils
 import org.gradle.api.logging.StandardOutputListener
 import org.gradle.api.provider.HasConfigurableValue
@@ -108,6 +110,7 @@ class TaskNodeCodec(
             writeLong(task.taskIdentity.id)
             writeUserCodeSource(task.taskIdentity.userCodeSource)
             writeNullableString(task.reasonTaskIsIncompatibleWithConfigurationCache.orElse(null))
+            writeBoolean((task as? DefaultTask)?.shouldGiveOutView() == true)
 
             // Interesting fact: changing the order in which stuff is written may break builds,
             // if writing something triggers a side effect that modifies stuff written later.
@@ -115,6 +118,8 @@ class TaskNodeCodec(
             // At least one dependency management test was relying on the callback modifying a list referenced by the task action.
             withDebugFrame({ taskType.name }) {
                 withTaskOf(taskType, task, userTypesCodec) {
+                    writeStateHoldingViewOf(task)
+                    write((task as? DefaultTask)?.sharedStateForSerialization())
                     writeUpToDateSpec(task)
                     writeCacheabilitySpecs(task)
                     writeReasonNotToTrackState(task)
@@ -130,6 +135,36 @@ class TaskNodeCodec(
                     writeRequiredServices(task)
                     writeTaskLoggingListeners(task)
                 }
+            }
+        }
+    }
+
+    /**
+     * The state of a task with eager properties is in its lazy view.
+     */
+    private
+    suspend fun WriteContext.writeStateHoldingViewOf(task: TaskInternal) {
+        val view = stateHoldingViewOf(task)
+        writeBoolean(view != null)
+        if (view != null) {
+            beanStateWriterFor(view.javaClass).run {
+                writeStateOf(view)
+            }
+        }
+    }
+
+    private
+    fun stateHoldingViewOf(task: TaskInternal): Task? =
+        (task as? DefaultTask)
+            ?.takeIf { it.hasCounterpartView() && TaskViews.isStateHolder(TaskViews.viewTypeOf(it.javaClass)!!) }
+            ?.counterpartView()
+
+    private
+    suspend fun ReadContext.readStateHoldingViewOf(task: Task) {
+        if (readBoolean()) {
+            val view = (task as DefaultTask).counterpartViewForRestore()
+            beanStateReaderFor(view.javaClass).run {
+                readStateOf(view)
             }
         }
     }
@@ -152,10 +187,16 @@ class TaskNodeCodec(
         val uniqueId = readLong()
         val userCodeSource = readUserCodeSource()
         val incompatibleReason = readNullableString()
+        val shouldGiveOutView = readBoolean()
 
         val task = createTask(project, taskName, taskType, uniqueId, incompatibleReason, userCodeSource)
+        if (shouldGiveOutView) {
+            (task as DefaultTask).setRegisteredAsView(true)
+        }
 
         withTaskOf(taskType, task, userTypesCodec) {
+            readStateHoldingViewOf(task)
+            (task as? DefaultTask)?.restoreSharedState(read()?.uncheckedCast())
             readUpToDateSpec(task)
             readCacheabilitySpecs(task)
             readReasonNotToTrackState(task)

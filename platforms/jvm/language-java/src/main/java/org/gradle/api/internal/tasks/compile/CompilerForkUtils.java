@@ -28,4 +28,11 @@ public class CompilerForkUtils {
             spec(element -> compileOptions.isFork() && compileOptions.getForkOptions().getExecutable() != null)
         );
     }
+
+    public static void doNotCacheIfForkingViaExecutable(org.gradle.api.tasks.compile.v2.CompileOptions compileOptions, TaskOutputs outputs) {
+        outputs.doNotCacheIf(
+            "Forking compiler via ForkOptions.executable",
+            spec(element -> compileOptions.getFork().get() && compileOptions.getForkOptions().getExecutable().isPresent())
+        );
+    }
 }

@@ -26,6 +26,7 @@ import org.gradle.process.internal.JvmDebugSpec.DefaultJvmDebugSpec;
 import org.gradle.process.internal.JvmDebugSpec.JavaDebugOptionsBackedSpec;
 import org.gradle.util.internal.ArgumentsSplitter;
 import org.gradle.util.internal.GUtil;
+import org.jspecify.annotations.NullMarked;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -222,7 +223,7 @@ public class JvmOptions {
         }
     }
 
-    private static List<String> collectDebugArgs(Iterable<?> arguments) {
+    public static List<String> collectDebugArgs(Iterable<?> arguments) {
         List<String> debugArgs = new ArrayList<>();
         for (Object extraJvmArg : arguments) {
             String extraJvmArgString = extraJvmArg.toString();
@@ -252,30 +253,85 @@ public class JvmOptions {
     }
 
     private void addExtraJvmArgs(Iterable<?> arguments) {
+        parseJvmArgs(arguments, new JvmArgumentsVisitor() {
+            @Override
+            public void enableAssertions(boolean enabled) {
+                assertionsEnabled = enabled;
+            }
+
+            @Override
+            public void minHeapSize(String heapSize) {
+                minHeapSize = heapSize;
+            }
+
+            @Override
+            public void maxHeapSize(String heapSize) {
+                maxHeapSize = heapSize;
+            }
+
+            @Override
+            public void bootstrapClasspath(Object... classpath) {
+                setBootstrapClasspath(classpath);
+            }
+
+            @Override
+            public void systemProperty(String name, String value) {
+                JvmOptions.this.systemProperty(name, value);
+            }
+
+            @Override
+            public void jvmArg(String argument) {
+                extraJvmArgs.add(argument);
+            }
+        });
+    }
+
+    /**
+     * Receives the options that JVM arguments set, see {@link #parseJvmArgs}.
+     */
+    @NullMarked
+    public interface JvmArgumentsVisitor {
+        void enableAssertions(boolean enabled);
+
+        void minHeapSize(String heapSize);
+
+        void maxHeapSize(String heapSize);
+
+        void bootstrapClasspath(Object... classpath);
+
+        void systemProperty(String name, String value);
+
+        void jvmArg(String argument);
+    }
+
+    /**
+     * Passes the options that have their own setter, such as {@code -Xmx}, {@code -D} or {@code -ea}, to these setters, and the other arguments to {@link JvmArgumentsVisitor#jvmArg}.
+     */
+    public static void parseJvmArgs(Iterable<?> arguments, JvmArgumentsVisitor visitor) {
         for (Object argument : arguments) {
             String argStr = argument.toString();
 
             if (argStr.equals("-ea") || argStr.equals("-enableassertions")) {
-                assertionsEnabled = true;
+                visitor.enableAssertions(true);
             } else if (argStr.equals("-da") || argStr.equals("-disableassertions")) {
-                assertionsEnabled = false;
+                visitor.enableAssertions(false);
             } else if (argStr.startsWith(XMS_PREFIX)) {
-                minHeapSize = argStr.substring(XMS_PREFIX.length());
+                visitor.minHeapSize(argStr.substring(XMS_PREFIX.length()));
             } else if (argStr.startsWith(XMX_PREFIX)) {
-                maxHeapSize = argStr.substring(XMX_PREFIX.length());
+                visitor.maxHeapSize(argStr.substring(XMX_PREFIX.length()));
             } else if (argStr.startsWith(BOOTCLASSPATH_PREFIX)) {
                 String[] bootClasspath = StringUtils.split(argStr.substring(BOOTCLASSPATH_PREFIX.length()), File.pathSeparatorChar);
-                setBootstrapClasspath((Object[]) bootClasspath);
+                visitor.bootstrapClasspath((Object[]) bootClasspath);
             } else if (argStr.startsWith("-D")) {
                 String keyValue = argStr.substring(2);
                 int equalsIndex = keyValue.indexOf("=");
                 if (equalsIndex == -1) {
-                    systemProperty(keyValue, "");
+                    visitor.systemProperty(keyValue, "");
                 } else {
-                    systemProperty(keyValue.substring(0, equalsIndex), keyValue.substring(equalsIndex + 1));
+                    visitor.systemProperty(keyValue.substring(0, equalsIndex), keyValue.substring(equalsIndex + 1));
                 }
             } else {
-                extraJvmArgs.add(argStr);
+                visitor.jvmArg(argStr);
             }
         }
     }

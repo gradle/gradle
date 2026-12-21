@@ -15,6 +15,7 @@
  */
 package org.gradle.api.internal.project.taskfactory;
 
+import org.gradle.api.DefaultTask;
 import org.gradle.api.Task;
 import org.gradle.api.internal.TaskInternal;
 import org.gradle.api.internal.project.ProjectInternal;
@@ -45,6 +46,11 @@ public class AnnotationProcessingTaskFactory implements ITaskFactory {
     @Override
     public <S extends Task> S create(TaskIdentity<S> taskIdentity, @Nullable Object[] constructorArgs) {
         return process(taskFactory.create(taskIdentity, constructorArgs));
+    }
+
+    @Override
+    public <V extends Task> V createView(DefaultTask viewedTask, Class<V> viewType, boolean invokeConstructor) {
+        return taskFactory.createView(viewedTask, viewType, invokeConstructor);
     }
 
     private <S extends Task> S process(S task) {

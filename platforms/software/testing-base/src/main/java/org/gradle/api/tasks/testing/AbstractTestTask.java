@@ -16,57 +16,26 @@
 
 package org.gradle.api.tasks.testing;
 
-import com.google.common.base.Joiner;
-import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableSet;
 import groovy.lang.Closure;
 import groovy.lang.DelegatesTo;
 import org.gradle.api.Action;
-import org.gradle.api.GradleException;
 import org.gradle.api.Incubating;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.internal.ConventionTask;
-import org.gradle.api.internal.exceptions.MarkedVerificationException;
-import org.gradle.api.internal.tasks.testing.DefaultTestTaskReports;
-import org.gradle.api.internal.tasks.testing.FailFastTestListenerInternal;
-import org.gradle.api.internal.tasks.testing.GeneratedTestReport;
-import org.gradle.api.internal.tasks.testing.MultiTestReportGenerator;
-import org.gradle.api.internal.tasks.testing.TestEventReporterFactoryInternal;
+import org.gradle.api.internal.tasks.testing.DefaultLazyTestTaskReports;
 import org.gradle.api.internal.tasks.testing.TestExecuter;
 import org.gradle.api.internal.tasks.testing.TestExecutionSpec;
-import org.gradle.api.internal.tasks.testing.TestReportGenerator;
-import org.gradle.api.internal.tasks.testing.TestResultProcessor;
-import org.gradle.api.internal.tasks.testing.TestWorkerFailureException;
+import org.gradle.api.internal.tasks.testing.TestTaskReportsAdapter;
+import org.gradle.api.internal.tasks.testing.TestTaskSharedState;
+import org.gradle.api.internal.tasks.testing.TestTaskWork;
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter;
-import org.gradle.api.internal.tasks.testing.junit.result.JUnitXmlResultOptions;
-import org.gradle.api.internal.tasks.testing.junit.result.TestEventReporterAsListener;
-import org.gradle.api.internal.tasks.testing.logging.DefaultTestLoggingContainer;
-import org.gradle.api.internal.tasks.testing.logging.FullExceptionFormatter;
-import org.gradle.api.internal.tasks.testing.logging.ShortExceptionFormatter;
-import org.gradle.api.internal.tasks.testing.logging.TestCountLogger;
-import org.gradle.api.internal.tasks.testing.logging.TestEventLogger;
-import org.gradle.api.internal.tasks.testing.logging.TestExceptionFormatter;
-import org.gradle.api.internal.tasks.testing.logging.TestWorkerProgressListener;
+import org.gradle.api.internal.tasks.testing.logging.DefaultLazyTestLoggingContainer;
+import org.gradle.api.internal.tasks.testing.logging.TestLoggingContainerAdapter;
 import org.gradle.api.internal.tasks.testing.report.TestReporter;
-import org.gradle.api.internal.tasks.testing.report.generic.CustomEntryProblems;
-import org.gradle.api.internal.tasks.testing.report.generic.DefaultCustomHtmlReportEntries;
-import org.gradle.api.internal.tasks.testing.report.generic.GenericHtmlTestReportGenerator;
-import org.gradle.api.internal.tasks.testing.report.generic.IsolatedCustomEntry;
-import org.gradle.api.internal.tasks.testing.report.generic.JunitXmlTestReportGenerator;
-import org.gradle.api.internal.tasks.testing.report.generic.TestTreeModelResultsProvider;
-import org.gradle.api.internal.tasks.testing.results.StateTrackingTestResultProcessor;
-import org.gradle.api.internal.tasks.testing.results.SynchronizedTestListenerInternal;
-import org.gradle.api.internal.tasks.testing.results.TestListenerAdapter;
-import org.gradle.api.internal.tasks.testing.results.TestListenerInternal;
-import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResult;
-import org.gradle.api.internal.tasks.testing.results.serializable.SerializableTestResultStore;
 import org.gradle.api.invocation.Gradle;
-import org.gradle.api.logging.LogLevel;
 import org.gradle.api.model.ObjectFactory;
-import org.gradle.api.problems.Problems;
 import org.gradle.api.provider.Property;
-import org.gradle.api.reporting.DirectoryReport;
 import org.gradle.api.reporting.Reporting;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
@@ -75,18 +44,11 @@ import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.VerificationTask;
 import org.gradle.api.tasks.options.Option;
-import org.gradle.api.tasks.testing.logging.TestLogging;
 import org.gradle.api.tasks.testing.logging.TestLoggingContainer;
-import org.gradle.internal.Cast;
 import org.gradle.internal.Describables;
-import org.gradle.internal.UncheckedException;
 import org.gradle.internal.deprecation.DeprecationLogger;
-import org.gradle.internal.dispatch.Dispatch;
-import org.gradle.internal.dispatch.MethodInvocation;
-import org.gradle.internal.event.ListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
-import org.gradle.internal.logging.progress.ProgressLogger;
 import org.gradle.internal.logging.progress.ProgressLoggerFactory;
 import org.gradle.internal.logging.text.StyledTextOutputFactory;
 import org.gradle.internal.nativeintegration.network.HostnameLookup;
@@ -97,17 +59,9 @@ import org.gradle.listener.ClosureBackedMethodInvocationDispatch;
 import org.gradle.util.internal.ClosureBackedAction;
 import org.gradle.util.internal.ConfigureUtil;
 import org.gradle.work.DisableCachingByDefault;
-import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.LinkedList;
 import java.util.List;
 
 /**
@@ -126,70 +80,11 @@ import java.util.List;
 @DisableCachingByDefault(because = "Abstract super-class, not to be instantiated directly")
 public abstract class AbstractTestTask extends ConventionTask implements VerificationTask, Reporting<TestTaskReports> {
 
-    /**
-     * Wraps a list of listeners to subscribe, and lazily configures an anonymous broadcaster with those listeners when requested.
-     * Instances of this class are suitable for serialization (as long as listeners are serializable as well).
-     */
-    private class BroadcastSubscriptions<T> {
-        private final Class<T> listenerClass;
-        private final List<Object> subscribedListeners = new LinkedList<Object>();
-        private transient ListenerBroadcast<T> broadcaster;
-
-        private BroadcastSubscriptions(Class<T> listenerClass) {
-            this.listenerClass = listenerClass;
-        }
-
-        @SuppressWarnings("unchecked")
-        ListenerBroadcast<T> get() {
-            if (broadcaster == null) {
-                broadcaster = getListenerManager().createAnonymousBroadcaster(listenerClass);
-                for (Object listener : subscribedListeners) {
-                    if (listenerClass.isInstance(listener)) {
-                        broadcaster.add((T) listener);
-                    } else {
-                        broadcaster.add((Dispatch<MethodInvocation>) listener);
-                    }
-                }
-            }
-            return broadcaster;
-        }
-
-        void addListener(T listener) {
-            subscribedListeners.add(listener);
-            if (broadcaster != null) {
-                broadcaster.add(listener);
-            }
-        }
-
-        void addListener(Dispatch<MethodInvocation> listener) {
-            subscribedListeners.add(listener);
-            if (broadcaster != null) {
-                broadcaster.add(listener);
-            }
-        }
-
-        void removeListener(Object listener) {
-            subscribedListeners.remove(listener);
-            if (broadcaster != null) {
-                broadcaster.remove(listener);
-            }
-        }
-
-        void removeAllListeners() {
-            subscribedListeners.clear();
-            if (broadcaster != null) {
-                broadcaster.removeAll();
-            }
-        }
-    }
-
     private final DefaultTestFilter filter;
-    private final TestTaskReports reports;
-    private final BroadcastSubscriptions<TestListener> testListenerSubscriptions;
-    private final BroadcastSubscriptions<TestOutputListener> testOutputListenerSubscriptions;
-    private final BroadcastSubscriptions<TestMetadataListener> testMetadataListenerSubscriptions;
-    private final TestLoggingContainer testLogging;
-    private TestReporter testReporter;
+    private org.gradle.api.tasks.testing.reports.v2.@Nullable TestTaskReports lazyReports;
+    private transient @Nullable TestTaskReports reports;
+    private org.gradle.api.tasks.testing.logging.v2.@Nullable TestLoggingContainer lazyTestLogging;
+    private transient @Nullable TestLoggingContainer testLogging;
     private boolean ignoreFailures;
     private boolean failFast;
 
@@ -201,15 +96,6 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     @SuppressWarnings("this-escape")
     public AbstractTestTask() {
         ObjectFactory objectFactory = getObjectFactory();
-        testLogging = objectFactory.newInstance(DefaultTestLoggingContainer.class);
-        testListenerSubscriptions = new BroadcastSubscriptions<>(TestListener.class);
-        testOutputListenerSubscriptions = new BroadcastSubscriptions<>(TestOutputListener.class);
-        testMetadataListenerSubscriptions = new BroadcastSubscriptions<>(TestMetadataListener.class);
-
-        reports = getObjectFactory().newInstance(DefaultTestTaskReports.class, Describables.quoted("Task", getIdentityPath()));
-        reports.getJunitXml().getRequired().set(true);
-        reports.getHtml().getRequired().set(true);
-
         filter = objectFactory.newInstance(DefaultTestFilter.class);
         getFailOnNoDiscoveredTests().convention(true);
     }
@@ -283,17 +169,11 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Deprecated
     void setTestReporter(TestReporter testReporter) {
-        this.testReporter = testReporter;
+        sharedState().setTestReporter(testReporter);
     }
 
-    // only way I know of to determine current log level
-    private LogLevel determineCurrentLogLevel() {
-        for (LogLevel level : LogLevel.values()) {
-            if (getLogger().isEnabled(level)) {
-                return level;
-            }
-        }
-        throw new AssertionError("could not determine current log level");
+    private TestTaskSharedState sharedState() {
+        return getOrCreateSharedState(TestTaskSharedState.class, TestTaskSharedState::new);
     }
 
     /**
@@ -313,11 +193,11 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      * @since 4.4
      */
     public void addTestListener(TestListener listener) {
-        testListenerSubscriptions.addListener(listener);
+        sharedState().getTestListeners().addListener(listener);
     }
 
     private void addDispatchAsTestListener(String methodName, Closure closure) {
-        testListenerSubscriptions.addListener(new ClosureBackedMethodInvocationDispatch(methodName, closure));
+        sharedState().getTestListeners().addListener(new ClosureBackedMethodInvocationDispatch(methodName, closure));
     }
 
     /**
@@ -327,11 +207,11 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      * @since 4.4
      */
     public void addTestOutputListener(TestOutputListener listener) {
-        testOutputListenerSubscriptions.addListener(listener);
+        sharedState().getTestOutputListeners().addListener(listener);
     }
 
     private void addDispatchAsTestOutputListener(String methodName, Closure closure) {
-        testOutputListenerSubscriptions.addListener(new ClosureBackedMethodInvocationDispatch(methodName, closure));
+        sharedState().getTestOutputListeners().addListener(new ClosureBackedMethodInvocationDispatch(methodName, closure));
     }
 
     /**
@@ -342,7 +222,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Incubating
     public void addTestMetadataListener(TestMetadataListener listener) {
-        testMetadataListenerSubscriptions.addListener(listener);
+        sharedState().getTestMetadataListeners().addListener(listener);
     }
 
     /**
@@ -354,7 +234,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      * @since 4.4
      */
     public void removeTestListener(TestListener listener) {
-        testListenerSubscriptions.removeListener(listener);
+        sharedState().getTestListeners().removeListener(listener);
     }
 
     /**
@@ -366,7 +246,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      * @since 4.4
      */
     public void removeTestOutputListener(TestOutputListener listener) {
-        testOutputListenerSubscriptions.removeListener(listener);
+        sharedState().getTestOutputListeners().removeListener(listener);
     }
 
     /**
@@ -379,7 +259,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Incubating
     public void removeTestMetadataListener(TestMetadataListener listener) {
-        testMetadataListenerSubscriptions.removeListener(listener);
+        sharedState().getTestMetadataListeners().removeListener(listener);
     }
 
     /**
@@ -398,17 +278,6 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     @Override
     public void setIgnoreFailures(boolean ignoreFailures) {
         this.ignoreFailures = ignoreFailures;
-    }
-
-    private TestExceptionFormatter getExceptionFormatter(TestLogging testLogging) {
-        switch (testLogging.getExceptionFormat()) {
-            case SHORT:
-                return new ShortExceptionFormatter(testLogging);
-            case FULL:
-                return new FullExceptionFormatter(testLogging);
-            default:
-                throw new AssertionError();
-        }
     }
 
     /**
@@ -527,6 +396,12 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Nested
     public TestLoggingContainer getTestLogging() {
+        if (testLogging == null) {
+            if (lazyTestLogging == null) {
+                lazyTestLogging = getObjectFactory().newInstance(DefaultLazyTestLoggingContainer.class);
+            }
+            testLogging = getObjectFactory().newInstance(TestLoggingContainerAdapter.class, lazyTestLogging);
+        }
         return testLogging;
     }
 
@@ -546,7 +421,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      * @since 4.4
      */
     public void testLogging(@DelegatesTo(TestLoggingContainer.class) Closure closure) {
-        ConfigureUtil.configure(closure, testLogging);
+        ConfigureUtil.configure(closure, getTestLogging());
     }
 
     /**
@@ -565,7 +440,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      * @since 4.4
      */
     public void testLogging(Action<? super TestLoggingContainer> action) {
-        action.execute(testLogging);
+        action.execute(getTestLogging());
     }
 
     /**
@@ -575,185 +450,48 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @TaskAction
     public void executeTests() {
-        LogLevel currentLevel = determineCurrentLogLevel();
-        TestLogging levelLogging = getTestLogging().get(currentLevel);
-        TestExceptionFormatter exceptionFormatter = getExceptionFormatter(levelLogging);
-        TestEventLogger eventLogger = new TestEventLogger(getTextOutputFactory(), currentLevel, levelLogging, exceptionFormatter);
-        addTestListener(eventLogger);
-        addTestOutputListener(eventLogger);
-
-        TestExecutionSpec executionSpec = createTestExecutionSpec();
-
-        final File binaryResultsDir = getBinaryResultsDirectory().getAsFile().get();
-        FileSystemOperations fs = getFileSystemOperations();
-        fs.delete(spec -> spec.delete(binaryResultsDir));
-
-        try {
-            Files.createDirectories(binaryResultsDir.toPath());
-        } catch (IOException e) {
-            throw UncheckedException.throwAsUncheckedException(e);
-        }
-
-        // Log number of completed, skipped, and failed tests to console, and update live as count changes
-        TestCountLogger testCountLogger = new TestCountLogger(getProgressLoggerFactory());
-        addTestListener(testCountLogger);
-
-        // Adapt all listeners registered with addTestListener() and addTestOutputListener() to TestListenerInternal
-        ListenerBroadcast<@NonNull TestListenerInternal> testListenerInternalBroadcaster = getListenerManager().createAnonymousBroadcaster(TestListenerInternal.class);
-        testListenerInternalBroadcaster.add(new TestListenerAdapter(testListenerSubscriptions.get().getSource(), testOutputListenerSubscriptions.get().getSource(), testMetadataListenerSubscriptions.get().getSource()));
-
-        // Log to the console which tests are currently executing, and update live as current tests change
-        ProgressLogger parentProgressLogger = getProgressLoggerFactory().newOperation(AbstractTestTask.class);
-        parentProgressLogger.setDescription("Test Execution");
-        parentProgressLogger.started();
-        TestWorkerProgressListener testWorkerProgressListener = new TestWorkerProgressListener(getProgressLoggerFactory(), parentProgressLogger);
-        testListenerInternalBroadcaster.add(testWorkerProgressListener);
-
-        TestReportGenerator reportGenerator = createReportGenerator();
-        try (TestEventReporterAsListener reporterAsListener = new TestEventReporterAsListener(descriptor -> ((TestEventReporterFactoryInternal) getTestEventReporterFactory()).createInternalTestEventReporter(
-            ignored -> descriptor,
-            getBinaryResultsDirectory().get(),
-            reportGenerator,
-            testListenerInternalBroadcaster,
-            getReportEntrySkipLevels(),
-            false
-        ))) {
-            TestExecuter<TestExecutionSpec> testExecuter = Cast.uncheckedNonnullCast(createTestExecuter());
-            // Note: We don't have concurrency that requires a synchronized listener, but plugins that replace the test executer may.
-            // KGP is known to be one such plugin, see their `TCServiceMessagesClient`.
-            // This wrapper does not guarantee correctness from other parts of the system, but it restores previous behavior.
-            // It is recommended that plugins handle synchronization themselves and migrate to the new TestEventReporter APIs.
-            TestListenerInternal resultProcessorDelegate = new SynchronizedTestListenerInternal(reporterAsListener);
-            if (failFast) {
-                resultProcessorDelegate = new FailFastTestListenerInternal(testExecuter, resultProcessorDelegate);
-            }
-
-            TestResultProcessor resultProcessor = new StateTrackingTestResultProcessor(resultProcessorDelegate);
-
-            try {
-                testExecuter.execute(executionSpec, resultProcessor);
-            } finally {
-                parentProgressLogger.completed();
-                testWorkerProgressListener.completeAll();
-                testListenerSubscriptions.removeAllListeners();
-                testOutputListenerSubscriptions.removeAllListeners();
-                testListenerInternalBroadcaster.removeAll();
-            }
-
-            maybeEmitFailureFromResults(testCountLogger);
-        }
-    }
-
-    @Nullable
-    private TestReportGenerator createReportGenerator() {
-        List<TestReportGenerator> reportGenerators = new ArrayList<>();
-
-        DirectoryReport html = reports.getHtml();
-        File outputLocation = html.getOutputLocation().get().getAsFile();
-        if (html.getRequired().get()) {
-            DefaultCustomHtmlReportEntries entries = (DefaultCustomHtmlReportEntries) reports.getCustomHtmlReportEntries();
-            if (testReporter != null) {
-                if (!entries.isEmpty()) {
-                    IllegalStateException failure = new IllegalStateException(
-                        "Cannot add custom entries to the HTML test report of " + this + ", as it uses a custom TestReporter."
-                    );
-                    throw CustomEntryProblems.createFailure(
-                        getServices().get(Problems.class),
-                        failure,
-                        CustomEntryProblems.CUSTOM_TEST_REPORTER,
-                        failure.getMessage(),
-                        ImmutableList.of("Remove the custom TestReporter.", "Remove the custom entries of the HTML report.")
-                    );
+        new TestTaskWork(
+            this,
+            getServices(),
+            sharedState(),
+            ((TestLoggingContainerAdapter) getTestLogging()).lazy(),
+            ((TestTaskReportsAdapter) getReports()).lazy(),
+            getBinaryResultsDirectory(),
+            (DefaultTestFilter) getFilter(),
+            getFailFast(),
+            getIgnoreFailures(),
+            getFailOnNoDiscoveredTests().get(),
+            new TestTaskWork.Hooks() {
+                @Override
+                public TestExecuter<? extends TestExecutionSpec> createTestExecuter() {
+                    return AbstractTestTask.this.createTestExecuter();
                 }
-                // Map results for legacy reporting interface
-                reportGenerators.add(new CustomTestReportingGenerator(
-                    outputLocation,
-                    testReporter,
-                    getServices().get(SerializableTestResult.Codec.class)
-                ));
-            } else {
-                List<IsolatedCustomEntry> customEntries = entries.isolate();
-                reportGenerators.add(getObjectFactory().newInstance(GenericHtmlTestReportGenerator.class, outputLocation.toPath(), customEntries));
-            }
-        } else {
-            getLogger().info("Test report disabled, omitting generation of the HTML test report.");
-        }
 
-        JUnitXmlReport junitXml = reports.getJunitXml();
-        if (junitXml.getRequired().get()) {
-            JUnitXmlResultOptions xmlResultOptions = new JUnitXmlResultOptions(
-                junitXml.isOutputPerTestCase(),
-                junitXml.getMergeReruns().get(),
-                junitXml.getIncludeSystemOutLog().get(),
-                junitXml.getIncludeSystemErrLog().get()
-            );
-            reportGenerators.add(getObjectFactory().newInstance(JunitXmlTestReportGenerator.class, junitXml.getOutputLocation().get().getAsFile().toPath(), xmlResultOptions));
-        }
-
-        if (reportGenerators.isEmpty()) {
-            return null;
-        } else if (reportGenerators.size() == 1) {
-            return reportGenerators.get(0);
-        } else {
-            // Using get(0) prefers the HTML report if present
-            return new MultiTestReportGenerator(reportGenerators.get(0), ImmutableSet.copyOf(reportGenerators.subList(1, reportGenerators.size())));
-        }
-    }
-
-    /**
-     * Emit failures computed from the collected test results. May throw an exception or log warnings.
-     * <p>
-     * Note that this may print warnings or throw exceptions even if no test fails, e.g. if no tests were discovered.
-     * The task should still fail in that case.
-     * </p>
-     *
-     * @param testCountLogger the collected test result counts
-     */
-    private void maybeEmitFailureFromResults(TestCountLogger testCountLogger) {
-        TestWorkerFailureException workerFailure = testCountLogger.getWorkerFailure();
-        if (workerFailure != null) {
-            throw workerFailure;
-        }
-
-        if (testCountLogger.hadFailures()) {
-            if (getIgnoreFailures()) {
-                return;
-            }
-            throw new MarkedVerificationException("There were failing tests.");
-        }
-
-        if (testCountLogger.getTotalTests() == 0) {
-            // No tests were executed, the following rules apply:
-            // - If there are no filters, and no tests or test suites were discovered, fail
-            // - If there are filters and the task is configured to fail when no tests match the filters, throw an exception
-            // - Otherwise, this is fine - the task should succeed with no warnings or errors
-            if (testsAreNotFiltered()) {
-                if (testCountLogger.getTotalDiscoveredItems() == 0 && getFailOnNoDiscoveredTests().get()) {
-                    throw new GradleException("There are test sources present and no filters are applied, but the test task did not discover any tests to execute. This is likely due to a misconfiguration. Please check your test configuration. If this is not a misconfiguration, this error can be disabled by setting the 'failOnNoDiscoveredTests' property to false.");
+                @Override
+                public TestExecutionSpec createTestExecutionSpec() {
+                    return AbstractTestTask.this.createTestExecutionSpec();
                 }
-            } else if (shouldFailOnNoMatchingTests()) {
-                throw new GradleException(createNoMatchingTestErrorMessage());
-            }
-        }
-    }
 
-    private boolean shouldFailOnNoMatchingTests() {
-        return patternFiltersSpecified() && filter.isFailOnNoMatchingTests();
+                @Override
+                public int getReportEntrySkipLevels() {
+                    return AbstractTestTask.this.getReportEntrySkipLevels();
+                }
+
+                @Override
+                public List<String> getNoMatchingTestErrorReasons() {
+                    return AbstractTestTask.this.getNoMatchingTestErrorReasons();
+                }
+
+                @Override
+                public boolean testsAreNotFiltered() {
+                    return AbstractTestTask.this.testsAreNotFiltered();
+                }
+            }
+        ).execute();
     }
 
     boolean testsAreNotFiltered() {
-        return !patternFiltersSpecified();
-    }
-
-    private boolean patternFiltersSpecified() {
-        return !filter.getIncludePatterns().isEmpty()
-            || !filter.getCommandLineIncludePatterns().isEmpty()
-            || !filter.getExcludePatterns().isEmpty();
-    }
-
-    private String createNoMatchingTestErrorMessage() {
-        return "No tests found for given includes: "
-            + Joiner.on(' ').join(getNoMatchingTestErrorReasons());
+        return !TestTaskWork.patternFiltersSpecified((DefaultTestFilter) getFilter());
     }
 
     /**
@@ -763,14 +501,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Internal
     protected List<String> getNoMatchingTestErrorReasons() {
-        List<String> reasons = new ArrayList<String>();
-        if (!getFilter().getIncludePatterns().isEmpty()) {
-            reasons.add(getFilter().getIncludePatterns() + "(filter.includeTestsMatching)");
-        }
-        if (!filter.getCommandLineIncludePatterns().isEmpty()) {
-            reasons.add(filter.getCommandLineIncludePatterns() + "(--tests filter)");
-        }
-        return reasons;
+        return TestTaskWork.filterErrorReasons((DefaultTestFilter) getFilter());
     }
 
     /**
@@ -783,7 +514,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Option(option = "tests", description = "Sets test class or method name to be included (in addition to the test task filters), '*' is supported.")
     public AbstractTestTask setTestNameIncludePatterns(List<String> testNamePattern) {
-        filter.setCommandLineIncludePatterns(testNamePattern);
+        ((DefaultTestFilter) getFilter()).setCommandLineIncludePatterns(testNamePattern);
         return this;
     }
 
@@ -804,6 +535,14 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
     @Override
     @Nested
     public TestTaskReports getReports() {
+        if (reports == null) {
+            if (lazyReports == null) {
+                lazyReports = getObjectFactory().newInstance(DefaultLazyTestTaskReports.class, Describables.quoted("Task", getIdentityPath()));
+                lazyReports.getJunitXml().getRequired().set(true);
+                lazyReports.getHtml().getRequired().set(true);
+            }
+            reports = getObjectFactory().newInstance(TestTaskReportsAdapter.class, lazyReports);
+        }
         return reports;
     }
 
@@ -826,6 +565,7 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Override
     public TestTaskReports reports(Action<? super TestTaskReports> configureAction) {
+        TestTaskReports reports = getReports();
         configureAction.execute(reports);
         return reports;
     }
@@ -848,33 +588,4 @@ public abstract class AbstractTestTask extends ConventionTask implements Verific
      */
     @Input
     abstract public Property<Boolean> getFailOnNoDiscoveredTests();
-
-    /**
-     * Internal {@link TestReportGenerator} implementation that wires results to the provided {@link TestReporter}.
-     */
-    @NullMarked
-    private static final class CustomTestReportingGenerator implements TestReportGenerator {
-        private final File outputDir;
-        private final TestReporter testReporter;
-        private final SerializableTestResult.Codec resultCodec;
-
-        private CustomTestReportingGenerator(File outputDir, TestReporter testReporter, SerializableTestResult.Codec resultCodec) {
-            this.outputDir = outputDir;
-            this.testReporter = testReporter;
-            this.resultCodec = resultCodec;
-        }
-
-        @Override
-        public GeneratedTestReport generate(List<Path> resultsDirectories) {
-            if (resultsDirectories.size() > 1) {
-                throw new IllegalArgumentException("CustomTestReportingGenerator can only generate a report from a single results directory. Found: " + resultsDirectories);
-            }
-            TestTreeModelResultsProvider.useResultsFrom(
-                new SerializableTestResultStore(resultsDirectories.get(0), resultCodec),
-                resultsProvider -> testReporter.generateReport(resultsProvider, outputDir)
-            );
-            return new GeneratedTestReport(GeneratedTestReport.Kind.HTML, outputDir.toPath().resolve("index.html"));
-        }
-    }
-
 }
