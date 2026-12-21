@@ -27,14 +27,14 @@ import org.gradle.features.binding.ProjectTypeBindingBuilder
 import org.gradle.integtests.fixtures.RepoScriptBlockUtil
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.test.fixtures.dsl.GradleDsl
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 import static org.hamcrest.Matchers.containsString
 
 class ErrorHandlingOnReflectiveCallsSpec extends AbstractKotlinIntegrationTest {
 
-    @Before
+    @BeforeEach
     void clearDefaultSettings() {
         if (!file("settings.gradle.kts").delete()) {
             throw new RuntimeException("Failed to delete default settings script")
