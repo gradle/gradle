@@ -26,15 +26,11 @@ import org.hamcrest.CoreMatchers
 
 abstract class AbstractProxyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
     @Rule SetSystemProperties systemProperties = new SetSystemProperties()
-    protected TestProxyServer testProxyServer
+    @Rule protected TestProxyServer testProxyServer = new TestProxyServer()
     def MavenHttpModule module
 
-    @org.junit.Rule
     TestProxyServer getProxyServer() {
-        if (testProxyServer == null) {
-            testProxyServer = new TestProxyServer()
-        }
-        return testProxyServer
+        testProxyServer
     }
 
     abstract MavenHttpRepository getRepo()

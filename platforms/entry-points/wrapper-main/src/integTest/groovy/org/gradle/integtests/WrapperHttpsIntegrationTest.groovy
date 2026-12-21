@@ -44,7 +44,7 @@ class WrapperHttpsIntegrationTest extends AbstractWrapperIntegrationSpec {
     private static final String DEFAULT_TOKEN = "token"
     @Rule
     BlockingHttpsServer server = new BlockingHttpsServer()
-    @org.junit.Rule
+    @Rule
     TestProxyServer proxyServer = new TestProxyServer()
     @Rule
     TestResources resources = new TestResources(temporaryFolder)

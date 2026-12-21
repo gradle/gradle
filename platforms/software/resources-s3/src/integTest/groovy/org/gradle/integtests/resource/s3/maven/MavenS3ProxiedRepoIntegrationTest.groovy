@@ -25,7 +25,7 @@ import org.gradle.util.SetSystemProperties
 
 class MavenS3ProxiedRepoIntegrationTest extends AbstractS3DependencyResolutionTest {
 
-    @org.junit.Rule
+    @Rule
     TestProxyServer proxyServer = new TestProxyServer()
     @Rule
     SetSystemProperties systemProperties = new SetSystemProperties()

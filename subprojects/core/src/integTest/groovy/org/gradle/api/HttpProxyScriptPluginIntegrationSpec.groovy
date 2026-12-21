@@ -28,7 +28,7 @@ import org.hamcrest.CoreMatchers
 class HttpProxyScriptPluginIntegrationSpec extends AbstractIntegrationSpec {
     @Rule SetSystemProperties systemProperties = new SetSystemProperties()
     @Rule TestResources resources = new TestResources(temporaryFolder)
-    @org.junit.Rule TestProxyServer testProxyServer = new TestProxyServer()
+    @Rule TestProxyServer testProxyServer = new TestProxyServer()
     @Rule HttpServer server = new HttpServer()
 
     def setup() {
