@@ -40,15 +40,15 @@ import org.gradle.internal.logging.text.TestStyledTextOutputFactory
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.internal.service.ServiceRegistry
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.Path
-import org.junit.Rule
 
 /**
  * Tests {@link DefaultBuildWorkExecutor}.
  */
 class DefaultBuildWorkExecutorTest extends AbstractExecutionPlanSpec {
 
-    @Rule
+    @Fixture
     ConcurrentTestUtil concurrent = new ConcurrentTestUtil()
 
     ServiceRegistry buildScopeServices = Stub(ServiceRegistry) {
