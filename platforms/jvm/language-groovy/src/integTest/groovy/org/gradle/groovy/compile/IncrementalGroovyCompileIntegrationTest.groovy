@@ -18,12 +18,12 @@ package org.gradle.groovy.compile
 import org.gradle.integtests.fixtures.AbstractIntegrationTest
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.integtests.fixtures.executer.ExecutionFailure
-import org.junit.Rule
-import org.junit.Test
+import org.gradle.test.fixtures.lifecycle.Fixture
+import org.junit.jupiter.api.Test
 
 class IncrementalGroovyCompileIntegrationTest extends AbstractIntegrationTest {
 
-    @Rule public final TestResources resources = new TestResources(testDirectoryProvider)
+    @Fixture public final TestResources resources = new TestResources(testDirectoryProvider)
 
     @Test
     void recompilesSourceWhenPropertiesChange() {
