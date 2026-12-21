@@ -17,12 +17,11 @@ package org.gradle.docs.asciidoctor
 
 import org.asciidoctor.Options
 import org.asciidoctor.SafeMode
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
+import spock.lang.TempDir
 
 class MarkdownConverterTest extends AbstractAsciidoctorTest {
-    @Rule
-    TemporaryFolder tmpDir = new TemporaryFolder()
+    @TempDir
+    File tmpDir
 
     private String toMarkdown(String asciidoc) {
         asciidoctor.convert(asciidoc, Options.builder()
@@ -154,15 +153,15 @@ Apply it.
 
     def "keeps only the Kotlin DSL variant of a multi-language sample"() {
         given:
-        tmpDir.newFolder("sample", "kotlin")
-        tmpDir.newFolder("sample", "groovy")
-        tmpDir.newFile("sample/kotlin/build.gradle.kts") << 'plugins { id("java") }\n'
-        tmpDir.newFile("sample/groovy/build.gradle") << "plugins { id 'java' }\n"
+        new File(tmpDir, "sample/kotlin").mkdirs()
+        new File(tmpDir, "sample/groovy").mkdirs()
+        new File(tmpDir, "sample/kotlin/build.gradle.kts") << 'plugins { id("java") }\n'
+        new File(tmpDir, "sample/groovy/build.gradle") << "plugins { id 'java' }\n"
 
         when:
         String md = toMarkdown("""
 = Doc
-:samples-dir: ${tmpDir.root.canonicalPath}
+:samples-dir: ${tmpDir.canonicalPath}
 
 ====
 include::sample[dir="sample/kotlin",files="build.gradle.kts[]"]
@@ -178,13 +177,13 @@ include::sample[dir="sample/groovy",files="build.gradle[]"]
 
     def "keeps a Groovy DSL sample that has no Kotlin DSL variant"() {
         given:
-        tmpDir.newFolder("sample", "groovy")
-        tmpDir.newFile("sample/groovy/build.gradle") << "plugins { id 'java' }\n"
+        new File(tmpDir, "sample/groovy").mkdirs()
+        new File(tmpDir, "sample/groovy/build.gradle") << "plugins { id 'java' }\n"
 
         when:
         String md = toMarkdown("""
 = Doc
-:samples-dir: ${tmpDir.root.canonicalPath}
+:samples-dir: ${tmpDir.canonicalPath}
 
 ====
 include::sample[dir="sample/groovy",files="build.gradle[]"]

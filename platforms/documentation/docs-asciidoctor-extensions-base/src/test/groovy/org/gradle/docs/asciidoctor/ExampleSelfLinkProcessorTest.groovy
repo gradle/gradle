@@ -16,15 +16,14 @@
 package org.gradle.docs.asciidoctor
 
 import org.asciidoctor.Options
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
+import spock.lang.TempDir
 
 class ExampleSelfLinkProcessorTest extends AbstractAsciidoctorTest {
-    @Rule
-    TemporaryFolder tmpDir = new TemporaryFolder()
+    @TempDir
+    File tmpDir
 
     def setup() {
-        tmpDir.newFolder("src", "samples")
+        new File(tmpDir, "src/samples").mkdirs()
     }
 
     def "renders example with title adding link to self"() {
