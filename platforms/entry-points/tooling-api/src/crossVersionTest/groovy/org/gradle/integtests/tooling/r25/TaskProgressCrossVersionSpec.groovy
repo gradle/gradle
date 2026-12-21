@@ -148,7 +148,7 @@ class TaskProgressCrossVersionSpec extends ToolingApiSpecification implements Wi
         buildFile << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             compileTestJava.options.fork = true  // forked as 'Gradle Test Executor 1'
         """
 

@@ -37,7 +37,7 @@ class ToolingApiEclipseModelTestSourcesCrossVersionSpec extends ToolingApiSpecif
 
             dependencies {
                 implementation 'com.google.guava:guava:21.0'
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
         file('src/main/java').mkdirs()
@@ -209,7 +209,7 @@ class ToolingApiEclipseModelTestSourcesCrossVersionSpec extends ToolingApiSpecif
 
             dependencies {
                 compileOnly 'com.google.guava:guava:33.8.0-jre'
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
 
             eclipse {

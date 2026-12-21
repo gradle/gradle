@@ -425,7 +425,7 @@ class LoggingBuildOperationProgressIntegTest extends AbstractIntegrationSpec {
 
             ${mavenCentralRepository()}
             dependencies {
-                testImplementation 'junit:junit:4.10'
+                testImplementation 'junit:junit:4.13.2'
             }
 
         """

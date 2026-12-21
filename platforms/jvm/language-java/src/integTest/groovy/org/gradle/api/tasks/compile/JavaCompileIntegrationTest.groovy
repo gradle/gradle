@@ -221,7 +221,7 @@ class JavaCompileIntegrationTest extends AbstractIntegrationSpec {
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation "junit:junit:4.13"
+                testImplementation "junit:junit:4.13.2"
             }
         """
 
@@ -333,7 +333,7 @@ class JavaCompileIntegrationTest extends AbstractIntegrationSpec {
 
             dependencies {
                 implementation 'org.apache.commons:commons-lang3:3.4'
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
         file('src/main/java/Text.java') << '''import org.apache.commons.lang3.StringUtils;
@@ -371,7 +371,7 @@ class JavaCompileIntegrationTest extends AbstractIntegrationSpec {
 
             dependencies {
                 implementation 'org.apache.commons:commons-lang3:3.4'
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
         file('src/main/java/Text.java') << '''import org.apache.commons.lang3.StringUtils;
@@ -409,7 +409,7 @@ class JavaCompileIntegrationTest extends AbstractIntegrationSpec {
 
             dependencies {
                 implementation 'org.apache.commons:commons-lang3:3.4'
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
         file('src/main/java/Text.java') << '''import org.apache.commons.lang3.StringUtils;

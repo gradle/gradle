@@ -124,7 +124,7 @@ class ConfigurationCacheToolingApiInvocationIntegrationTest extends AbstractConf
                 id("java")
             }
             ${mavenCentralRepository()}
-            dependencies { testImplementation("junit:junit:4.13") }
+            dependencies { testImplementation("junit:junit:4.13.2") }
             println("script log statement")
         """
         file("src/test/java/my/MyTest.java") << """

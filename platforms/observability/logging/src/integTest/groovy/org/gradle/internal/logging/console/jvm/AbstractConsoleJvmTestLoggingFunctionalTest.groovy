@@ -169,7 +169,7 @@ abstract class AbstractConsoleJvmTestLoggingFunctionalTest extends AbstractInteg
             ${mavenCentralRepository(GradleDsl.KOTLIN)}
 
             dependencies {
-                testImplementation("junit:junit:4.13")
+                testImplementation("junit:junit:4.13.2")
             }
 
             tasks.test {
@@ -213,7 +213,7 @@ abstract class AbstractConsoleJvmTestLoggingFunctionalTest extends AbstractInteg
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
     }

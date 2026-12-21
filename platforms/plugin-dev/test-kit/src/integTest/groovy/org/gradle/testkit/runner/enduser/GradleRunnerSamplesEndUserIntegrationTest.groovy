@@ -44,7 +44,7 @@ class GradleRunnerSamplesEndUserIntegrationTest extends BaseTestKitEndUserIntegr
         executer.withRepositoryMirrors()
         buildFile << """
             dependencies {
-                testImplementation 'junit:junit:4.13.1'
+                testImplementation 'junit:junit:4.13.2'
             }
 
             ${mavenCentralRepository()}

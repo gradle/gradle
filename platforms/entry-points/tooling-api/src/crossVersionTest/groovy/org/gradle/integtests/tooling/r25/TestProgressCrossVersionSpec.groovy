@@ -121,7 +121,7 @@ class TestProgressCrossVersionSpec extends ToolingApiSpecification implements Wi
         buildFile << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             compileTestJava.options.fork = true  // forked as 'Gradle Test Executor 1'
         """
 
@@ -188,7 +188,7 @@ class TestProgressCrossVersionSpec extends ToolingApiSpecification implements Wi
         buildFile << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             compileTestJava.options.fork = true  // forked as 'Gradle Test Executor 1'
             test.ignoreFailures = true
         """
@@ -266,7 +266,7 @@ class TestProgressCrossVersionSpec extends ToolingApiSpecification implements Wi
         buildFile << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             compileTestJava.options.fork = true  // forked as 'Gradle Test Executor 1'
         """
 
@@ -298,7 +298,7 @@ class TestProgressCrossVersionSpec extends ToolingApiSpecification implements Wi
         buildFile << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             compileTestJava.options.fork = true  // forked as 'Gradle Test Executor 1'
             test.maxParallelForks = 2
         """
@@ -370,7 +370,7 @@ class TestProgressCrossVersionSpec extends ToolingApiSpecification implements Wi
             it.file('build.gradle') << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             compileTestJava.options.fork = true
             test.maxParallelForks = 2
             test.ignoreFailures = true
@@ -519,7 +519,7 @@ class TestProgressCrossVersionSpec extends ToolingApiSpecification implements Wi
         buildFile << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             compileTestJava.options.fork = true  // forked as 'Gradle Test Executor 1'
         """
 

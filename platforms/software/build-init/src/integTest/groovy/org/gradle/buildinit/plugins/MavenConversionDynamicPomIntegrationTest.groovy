@@ -205,7 +205,7 @@ abstract class MavenConversionDynamicPomIntegrationTest extends AbstractInitInte
                     <dependency>
                         <groupId>junit</groupId>
                         <artifactId>junit</artifactId>
-                        <version>4.13.1</version>
+                        <version>4.13.2</version>
                         <scope>test</scope>
                     </dependency>
                 </dependencies>

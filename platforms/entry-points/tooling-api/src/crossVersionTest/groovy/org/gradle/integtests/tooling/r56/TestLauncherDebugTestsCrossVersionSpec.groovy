@@ -34,7 +34,7 @@ class TestLauncherDebugTestsCrossVersionSpec extends ToolingApiSpecification imp
         buildFile << """
             plugins { id 'java-library' }
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
         """
         file('src/test/java/example/MyTest.java').text = """
             package example;

@@ -189,7 +189,7 @@ abstract class AbstractIntegrationSpec extends Specification implements CommonTe
     }
 
     String getTestJunitCoordinates() {
-        return "junit:junit:4.13"
+        return "junit:junit:4.13.2"
     }
 
     BuildGradleKtsTestFile getBuildKotlinFile() {

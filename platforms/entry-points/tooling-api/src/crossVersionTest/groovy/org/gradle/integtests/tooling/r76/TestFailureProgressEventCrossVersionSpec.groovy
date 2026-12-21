@@ -98,7 +98,7 @@ class TestFailureProgressEventCrossVersionSpec extends ToolingApiSpecification {
             ${mavenCentralRepository()}
 
             dependencies {
-                testImplementation 'junit:junit:4.13'
+                testImplementation 'junit:junit:4.13.2'
             }
         """
         file('src/test/java/FailingTest.java') << '''

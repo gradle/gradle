@@ -46,7 +46,7 @@ class EclipseWtpEarAndWebAndEjbProjectIntegrationTest extends AbstractEclipseInt
 
                 dependencies {
                     providedCompile 'javax.servlet:javax.servlet-api:3.1.0'
-                    testImplementation "junit:junit:4.13"
+                    testImplementation "junit:junit:4.13.2"
                 }
             }
             project(':java') {
@@ -56,7 +56,7 @@ class EclipseWtpEarAndWebAndEjbProjectIntegrationTest extends AbstractEclipseInt
                     implementation 'com.google.guava:guava:33.8.0-jre'
                     implementation files('foo')
                     implementation 'javax.servlet:javax.servlet-api:3.1.0'
-                    testImplementation "junit:junit:4.13"
+                    testImplementation "junit:junit:4.13.2"
                 }
             }
         """

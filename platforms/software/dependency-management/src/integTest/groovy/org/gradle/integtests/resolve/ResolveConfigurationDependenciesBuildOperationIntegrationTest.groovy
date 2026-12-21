@@ -718,7 +718,7 @@ class ResolveConfigurationDependenciesBuildOperationIntegrationTest extends Abst
 
             dependencies {
                 implementation 'org.foo:good:1.0'
-                testImplementation 'junit:junit:4.11'
+                testImplementation 'junit:junit:4.13.2'
             }
 
             task resolve1(type: Sync) {

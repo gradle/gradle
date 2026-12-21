@@ -67,7 +67,7 @@ class TestProgressDaemonErrorsCrossVersionSpec extends ToolingApiSpecification i
         buildFile << """
             apply plugin: 'java'
             ${mavenCentralRepository()}
-            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13' }
+            dependencies { ${testImplementationConfiguration} 'junit:junit:4.13.2' }
             test.doLast {
                 ${server.callFromBuild('sync')}
                 Thread.sleep(120000)

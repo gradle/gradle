@@ -358,8 +358,8 @@ class VersionCatalogIntegrationTest extends AbstractIntegrationSpec implements V
                 versionCatalog {
                     library("my-lib", "org:foo:1.0")
                     library("junit4", "junit", "junit").version {
-                        require "[4.13.1, 5["
-                        prefer "4.13.1"
+                        require "[4.13.2, 5["
+                        prefer "4.13.2"
                     }
                     version("lib", "1.1")
                     library("other", "org", "bar").versionRef("lib")
