@@ -25,7 +25,9 @@ import org.gradle.api.internal.file.FileCollectionSpec
 import org.gradle.api.internal.file.FileCollectionStructureVisitor
 import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.internal.file.TestFiles
+import org.gradle.api.internal.file.UnsetAwareFileCollection
 import org.gradle.api.internal.provider.PropertyHost
+import org.gradle.api.internal.provider.views.ConfigurableFileCollectionListView
 import org.gradle.api.internal.tasks.DefaultTaskDependencyFactory
 import org.gradle.api.internal.tasks.TaskDependencyResolveContext
 import org.gradle.api.internal.tasks.TaskResolver
@@ -479,6 +481,80 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
         then:
         collection.files as List == [file3, file2, file5]
         !collection.explicit
+    }
+
+    def "is null for bridges only while it has neither an explicit value nor a convention"() {
+        expect:
+        UnsetAwareFileCollection.orNullIfUnset(collection) == null
+
+        when:
+        collection.convention()
+        then:
+        UnsetAwareFileCollection.orNullIfUnset(collection).is(collection)
+
+        when:
+        collection.unsetConvention()
+        then:
+        UnsetAwareFileCollection.orNullIfUnset(collection) == null
+
+        when:
+        collection.setFrom()
+        then:
+        UnsetAwareFileCollection.orNullIfUnset(collection).is(collection)
+
+        when:
+        collection.unset()
+        then:
+        UnsetAwareFileCollection.orNullIfUnset(collection) == null
+
+        when:
+        collection.from("src")
+        then:
+        UnsetAwareFileCollection.orNullIfUnset(collection).is(collection)
+    }
+
+    def "list view of the collection reads the files and writes through"() {
+        given:
+        def resolver = Stub(FileResolver)
+        _ * resolver.resolve(_) >> { File f -> f }
+        def collection = new DefaultConfigurableFileCollection("<display>", resolver, taskDependencyFactory, patternSetFactory, host)
+        def a = new File("a")
+        def b = new File("b")
+        def c = new File("c")
+        List<File> view = new ConfigurableFileCollectionListView(collection)
+
+        expect:
+        view.empty
+
+        when:
+        view.add(a)
+        view.addAll([b, c])
+        then:
+        view == [a, b, c]
+        collection.files as List == [a, b, c]
+
+        when:
+        view.remove(b)
+        view.set(0, c)
+        view.add(0, b)
+        then:
+        collection.files as List == [b, c]
+
+        when:
+        collection.from(a)
+        then:
+        view == [b, c, a]
+
+        when:
+        collection.setFrom(view)
+        then:
+        collection.files as List == [b, c, a]
+
+        when:
+        view.clear()
+        then:
+        collection.files.empty
+        collection.explicit
     }
 
     def "elements provider tracks changes to content"() {
@@ -2050,7 +2126,7 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
     }
 
     @Issue("https://github.com/gradle/gradle/issues/8755#issuecomment-2075260802")
-    def "self-referencing using minus operator leads to StackOverflowError"() {
+    def "can subtract from collection using minus operator"() {
         given:
         def file1 = new File("1")
         def file2 = new File("2")
@@ -2060,17 +2136,15 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
         def child1 = containing(file1)
 
         when:
-        collection.setFrom(child1 - collection)
-        collection.files
+        collection.setFrom(collection - child1)
 
         then:
-        thrown StackOverflowError
+        collection.files as List == [file2]
 
         when:
-        collection.setFrom(collection - child1)
-        collection.files
+        collection.setFrom(containing(file1, file2) - collection)
 
         then:
-        thrown StackOverflowError
+        collection.files as List == [file1]
     }
 }

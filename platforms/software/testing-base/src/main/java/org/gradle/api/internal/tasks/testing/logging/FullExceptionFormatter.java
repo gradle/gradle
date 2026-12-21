@@ -27,6 +27,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 
 public class FullExceptionFormatter implements TestExceptionFormatter {
     private static final String INDENT = "    ";
@@ -61,7 +62,7 @@ public class FullExceptionFormatter implements TestExceptionFormatter {
         String stackTraceIndent = exceptionIndent + INDENT;
         List<StackTraceElement> stackTrace = null;
 
-        if (testLogging.getShowStackTraces()) {
+        if (testLogging.getShowStackTraces().get()) {
             stackTrace = filterStackTrace(exception, descriptor);
             int commonElements = countCommonElements(stackTrace, parentTrace);
             for (int i = 0; i < stackTrace.size() - commonElements; i++) {
@@ -79,7 +80,7 @@ public class FullExceptionFormatter implements TestExceptionFormatter {
             }
         }
 
-        if (testLogging.getShowCauses() && exception.getCause() != null) {
+        if (testLogging.getShowCauses().get() && exception.getCause() != null) {
             printException(descriptor, exception.getCause(), stackTrace, exceptionLevel + 1, builder);
         }
     }
@@ -92,7 +93,7 @@ public class FullExceptionFormatter implements TestExceptionFormatter {
 
     private Spec<StackTraceElement> createCompositeFilter(TestDescriptor descriptor) {
         List<Spec<StackTraceElement>> filters = new ArrayList<Spec<StackTraceElement>>();
-        for (TestStackTraceFilter type : testLogging.getStackTraceFilters()) {
+        for (TestStackTraceFilter type : new TreeSet<>(testLogging.getStackTraceFilters().get())) {
             filters.add(createFilter(descriptor, type));
         }
         return new AndSpec<StackTraceElement>(filters);

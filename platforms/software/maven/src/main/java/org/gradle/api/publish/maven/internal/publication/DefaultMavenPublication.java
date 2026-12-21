@@ -16,6 +16,7 @@
 
 package org.gradle.api.publish.maven.internal.publication;
 
+import com.google.common.base.Strings;
 import org.gradle.api.Action;
 import org.gradle.api.DomainObjectCollection;
 import org.gradle.api.DomainObjectSet;
@@ -37,6 +38,8 @@ import org.gradle.api.internal.attributes.ImmutableAttributes;
 import org.gradle.api.internal.component.SoftwareComponentInternal;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.project.ProjectInternal;
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.PropertyHost;
 import org.gradle.api.internal.tasks.TaskDependencyFactory;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
@@ -140,7 +143,7 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
 
         this.pom = objectFactory.newInstance(DefaultMavenPom.class);
         this.pom.getWriteGradleMetadataMarker().set(providerFactory.provider(this::writeGradleMetadataMarker));
-        this.pom.getPackagingProperty().convention(providerFactory.provider(this::determinePackagingFromArtifacts));
+        this.pom.getPackaging().convention(providerFactory.provider(this::determinePackagingFromArtifacts));
         this.pom.getDependencies().set(
             getComponent()
                 .flatMap(component -> mavenComponentParser.parseDependencies(component, versionMappingStrategy, getCoordinates()))
@@ -310,8 +313,8 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
     }
 
     @Override
-    public String getGroupId() {
-        return pom.getCoordinates().getGroupId().get();
+    public Property<String> getGroupId() {
+        return pom.getCoordinates().getGroupId();
     }
 
     @Override
@@ -320,8 +323,8 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
     }
 
     @Override
-    public String getArtifactId() {
-        return pom.getCoordinates().getArtifactId().get();
+    public Property<String> getArtifactId() {
+        return pom.getCoordinates().getArtifactId();
     }
 
     @Override
@@ -330,8 +333,8 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
     }
 
     @Override
-    public String getVersion() {
-        return pom.getCoordinates().getVersion().get();
+    public Property<String> getVersion() {
+        return pom.getCoordinates().getVersion();
     }
 
     @Override
@@ -401,7 +404,7 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
         return new MavenNormalizedPublication(
             name,
             pom.getCoordinates(),
-            pom.getPackaging(),
+            pom.getPackaging().get(),
             normalizedArtifactFor(getPomArtifact(), normalizedArtifacts),
             normalizedArtifactFor(determineMainArtifact(), normalizedArtifacts),
             new LinkedHashSet<>(normalizedArtifacts.values())
@@ -465,7 +468,7 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
     private String determinePackagingFromArtifacts() {
         Set<MavenArtifact> unclassifiedArtifacts = getUnclassifiedArtifactsWithExtension();
         if (unclassifiedArtifacts.size() == 1) {
-            return unclassifiedArtifacts.iterator().next().getExtension();
+            return unclassifiedArtifacts.iterator().next().getExtension().get();
         }
         return "pom";
     }
@@ -482,8 +485,8 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
         }
         for (MavenArtifact unclassifiedArtifact : unclassifiedArtifacts) {
             // With multiple unclassified artifacts, choose the one with extension matching pom packaging
-            String packaging = pom.getPackaging();
-            if (unclassifiedArtifact.getExtension().equals(packaging)) {
+            String packaging = pom.getPackaging().get();
+            if (unclassifiedArtifact.getExtension().get().equals(packaging)) {
                 return unclassifiedArtifact;
             }
         }
@@ -496,16 +499,18 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
     }
 
     private static boolean hasNoClassifier(MavenArtifact element) {
-        return element.getClassifier() == null || element.getClassifier().length() == 0;
+        String classifier = element.getClassifier().getOrNull();
+        return classifier == null || classifier.length() == 0;
     }
 
     private static boolean hasExtension(MavenArtifact element) {
-        return element.getExtension() != null && element.getExtension().length() > 0;
+        String extension = element.getExtension().getOrNull();
+        return extension != null && extension.length() > 0;
     }
 
     @Override
     public ModuleVersionIdentifier getCoordinates() {
-        return DefaultModuleVersionIdentifier.newId(getGroupId(), getArtifactId(), getVersion());
+        return DefaultModuleVersionIdentifier.newId(getGroupId().get(), getArtifactId().get(), getVersion().get());
     }
 
     @Nullable
@@ -590,14 +595,14 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
         public SerializableMavenArtifact(MavenArtifact artifact) {
             PublicationArtifactInternal artifactInternal = (PublicationArtifactInternal) artifact;
             this.file = artifact.getFile();
-            this.extension = artifact.getExtension();
-            this.classifier = artifact.getClassifier();
+            this.extension = artifact.getExtension().getOrNull();
+            this.classifier = Strings.emptyToNull(artifact.getClassifier().getOrNull());
             this.shouldBePublished = artifactInternal.shouldBePublished();
         }
 
         @Override
-        public String getExtension() {
-            return extension;
+        public Property<String> getExtension() {
+            return fixedProperty(extension);
         }
 
         @Override
@@ -605,10 +610,15 @@ public abstract class DefaultMavenPublication implements MavenPublicationInterna
             throw new IllegalStateException();
         }
 
-        @Nullable
         @Override
-        public String getClassifier() {
-            return classifier;
+        public Property<String> getClassifier() {
+            return fixedProperty(classifier);
+        }
+
+        private static Property<String> fixedProperty(@Nullable String value) {
+            Property<String> property = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
+            property.set(value);
+            return property;
         }
 
         @Override

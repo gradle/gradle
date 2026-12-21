@@ -64,14 +64,14 @@ class DefaultJavaForkOptionsTest extends Specification {
 
     def "provides correct default values"() {
         expect:
-        options.jvmArgs.isEmpty()
-        options.systemProperties.isEmpty()
-        options.minHeapSize == null
-        options.maxHeapSize == null
+        options.jvmArgs.get().isEmpty()
+        options.systemProperties.get().isEmpty()
+        !options.minHeapSize.present
+        !options.maxHeapSize.present
         options.bootstrapClasspath.files.isEmpty()
-        !options.enableAssertions
-        !options.debug
-        options.allJvmArgs == [fileEncodingProperty(), *localeProperties()]
+        !options.enableAssertions.get()
+        !options.debug.get()
+        options.allJvmArgs.get() == [fileEncodingProperty(), *localeProperties()]
     }
 
     def "converts jvmArgs to String on get"() {
@@ -79,7 +79,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.jvmArgs = [12, "${1 + 2}"]
 
         then:
-        options.jvmArgs == ['12', '3']
+        options.jvmArgs.get() == ['12', '3']
     }
 
     def "setAllJvmArgs cleans jvmArgumentProviders"() {
@@ -93,22 +93,22 @@ class DefaultJavaForkOptionsTest extends Specification {
         when:
         options.jvmArgumentProviders << jvmArgumentProvider
         then:
-        options.allJvmArgs == ['argFromProvider', fileEncodingProperty(), *localeProperties()]
+        options.allJvmArgs.get() == ['argFromProvider', fileEncodingProperty(), *localeProperties()]
 
         when:
         options.allJvmArgs = ['arg1']
         then:
-        options.allJvmArgs == ['arg1', fileEncodingProperty(), *localeProperties()]
+        options.allJvmArgs.get() == ['arg1', fileEncodingProperty(), *localeProperties()]
 
         when:
         options.jvmArgumentProviders << jvmArgumentProvider
         then:
-        options.allJvmArgs == ['arg1', 'argFromProvider', fileEncodingProperty(), *localeProperties()]
+        options.allJvmArgs.get() == ['arg1', 'argFromProvider', fileEncodingProperty(), *localeProperties()]
 
         when:
         options.setAllJvmArgs(ImmutableSet.of("arg2"))
         then:
-        options.allJvmArgs == ['arg2', fileEncodingProperty(), *localeProperties()]
+        options.allJvmArgs.get() == ['arg2', fileEncodingProperty(), *localeProperties()]
 
         and:
         def events = outputEventListener.events.findAll { it.logLevel == LogLevel.WARN }
@@ -122,7 +122,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.jvmArgs('arg3')
 
         then:
-        options.jvmArgs == ['arg1', 'arg2', 'arg3']
+        options.jvmArgs.get() == ['arg1', 'arg2', 'arg3']
     }
 
     def "can set system properties"() {
@@ -130,7 +130,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.systemProperties = [key: 12, key2: "value", key3: null]
 
         then:
-        options.systemProperties == [key: 12, key2: "value", key3: null]
+        options.systemProperties.get() == [key: 12, key2: "value", key3: '']
     }
 
     def "can add system properties"() {
@@ -139,7 +139,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.systemProperty('key2', 'value2')
 
         then:
-        options.systemProperties == [key: 12, key2: 'value2']
+        options.systemProperties.get() == [key: 12, key2: 'value2']
     }
 
     def "all jvm args include system properties as string"() {
@@ -148,7 +148,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.jvmArgs('arg1')
 
         then:
-        options.allJvmArgs == ['-Dkey=12', '-Dkey2', '-Dkey3=value', 'arg1', fileEncodingProperty(), *localeProperties()]
+        options.allJvmArgs.get() == ['-Dkey=12', '-Dkey2', '-Dkey3=value', 'arg1', fileEncodingProperty(), *localeProperties()]
     }
 
     def "system properties are updated when added using jvmArgs"() {
@@ -157,19 +157,19 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.jvmArgs('-Dkey=new value', '-Dkey2')
 
         then:
-        options.systemProperties == [key: 'new value', key2: '']
+        options.systemProperties.get() == [key: 'new value', key2: '']
 
         when:
         options.allJvmArgs = []
 
         then:
-        options.systemProperties == [:]
+        options.systemProperties.get() == [:]
 
         when:
         options.allJvmArgs = ['-Dkey=value']
 
         then:
-        options.systemProperties == [key: 'value']
+        options.systemProperties.get() == [key: 'value']
     }
 
     def "allJvmArgs includes minHeapSize"() {
@@ -178,7 +178,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.jvmArgs('arg1')
 
         then:
-        options.allJvmArgs == ['arg1', '-Xms64m', fileEncodingProperty(), *localeProperties()]
+        options.allJvmArgs.get() == ['arg1', '-Xms64m', fileEncodingProperty(), *localeProperties()]
     }
 
     def "allJvmArgs includes maxHeapSize"() {
@@ -187,7 +187,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.jvmArgs('arg1')
 
         then:
-        options.allJvmArgs == ['arg1', '-Xmx1g', fileEncodingProperty(), *localeProperties()]
+        options.allJvmArgs.get() == ['arg1', '-Xmx1g', fileEncodingProperty(), *localeProperties()]
     }
 
     def "allJvmArgs include jvmArgumentProviders"() {
@@ -207,7 +207,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.jvmArgs('arg1')
 
         then:
-        options.allJvmArgs == ['arg1', 'argFromProvider1', 'argFromProvider2', 'argFromProvider3', fileEncodingProperty(), *localeProperties()]
+        options.allJvmArgs.get() == ['arg1', 'argFromProvider1', 'argFromProvider2', 'argFromProvider3', fileEncodingProperty(), *localeProperties()]
     }
 
     def "minHeapSize is updated when set using jvmArgs"() {
@@ -216,44 +216,44 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.jvmArgs('-Xms128m')
 
         then:
-        options.minHeapSize == '128m'
+        options.minHeapSize.get() == '128m'
 
         when:
         options.allJvmArgs = []
 
         then:
-        options.minHeapSize == null
+        !options.minHeapSize.present
 
         when:
         options.allJvmArgs = ['-Xms92m']
 
         then:
-        options.minHeapSize == '92m'
+        options.minHeapSize.get() == '92m'
     }
 
     def "maxHeapSizeIsUpdatedWhenSetUsingJvmArgs"() {
         options.maxHeapSize = '1g'
         options.jvmArgs('-Xmx1024m')
 
-        assertThat(options.maxHeapSize, equalTo('1024m'))
+        assertThat(options.maxHeapSize.get(), equalTo('1024m'))
 
         options.allJvmArgs = []
 
-        assertThat(options.maxHeapSize, nullValue())
+        assertThat(options.maxHeapSize.getOrNull(), nullValue())
 
         options.allJvmArgs = ['-Xmx1g']
 
-        assertThat(options.maxHeapSize, equalTo('1g'))
+        assertThat(options.maxHeapSize.get(), equalTo('1g'))
     }
 
     def "allJvmArgs includes assertionsEnabled"() {
         given:
-        assert options.allJvmArgs == [fileEncodingProperty(), *localeProperties()]
+        assert options.allJvmArgs.get() == [fileEncodingProperty(), *localeProperties()]
         when:
         options.enableAssertions = true
 
         then:
-        options.allJvmArgs == [fileEncodingProperty(), *localeProperties(), '-ea']
+        options.allJvmArgs.get() == [fileEncodingProperty(), *localeProperties(), '-ea']
     }
 
     def "assertionsEnabled is updated when set using jvmArgs"() {
@@ -261,37 +261,37 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.jvmArgs('-ea')
 
         then:
-        options.enableAssertions
-        options.jvmArgs == []
+        options.enableAssertions.get()
+        options.jvmArgs.get() == []
 
         when:
         options.allJvmArgs = []
 
         then:
-        !options.enableAssertions
+        !options.enableAssertions.get()
 
         when:
         options.jvmArgs('-enableassertions')
 
         then:
-        options.enableAssertions
+        options.enableAssertions.get()
 
         when:
         options.allJvmArgs = ['-da']
 
         then:
-        !options.enableAssertions
+        !options.enableAssertions.get()
     }
 
     def "allJvmArgs includes debug args"() {
         given:
-        assert options.allJvmArgs == [fileEncodingProperty(), *localeProperties()]
+        assert options.allJvmArgs.get() == [fileEncodingProperty(), *localeProperties()]
 
         when:
         options.debug = true
 
         then:
-        options.allJvmArgs == [fileEncodingProperty(), *localeProperties(), '-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=5005']
+        options.allJvmArgs.get() == [fileEncodingProperty(), *localeProperties(), '-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=5005']
     }
 
     def "can set debug options"() {
@@ -314,7 +314,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         }
 
         then:
-        '-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=11111' in options.allJvmArgs
+        '-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=11111' in options.allJvmArgs.get()
     }
 
     def "allJvmArgs includes debug options host if it is set"() {
@@ -328,7 +328,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         }
 
         then:
-        "-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=$address".toString() in options.allJvmArgs
+        "-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=$address".toString() in options.allJvmArgs.get()
 
         where:
         host        | address
@@ -365,7 +365,7 @@ class DefaultJavaForkOptionsTest extends Specification {
         options.bootstrapClasspath(files)
 
         then:
-        options.allJvmArgs == ['-Xbootclasspath:' + files.join(System.properties['path.separator']), fileEncodingProperty(), *localeProperties()]
+        options.allJvmArgs.get() == ['-Xbootclasspath:' + files.join(System.properties['path.separator']), fileEncodingProperty(), *localeProperties()]
     }
 
     def "can set bootstrapClasspath via allJvmArgs"() {

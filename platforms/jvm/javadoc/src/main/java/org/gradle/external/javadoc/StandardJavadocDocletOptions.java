@@ -16,20 +16,30 @@
 
 package org.gradle.external.javadoc;
 
-import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import org.gradle.api.Incubating;
+import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.internal.provider.views.ConfigurableFileCollectionListView;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.MapProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Classpath;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.InputFile;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.external.javadoc.internal.GroupsJavadocOptionFileOption;
 import org.gradle.external.javadoc.internal.JavadocOptionFile;
 import org.gradle.external.javadoc.internal.LinksOfflineJavadocOptionFileOption;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
+import javax.inject.Inject;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,7 +56,7 @@ import static org.gradle.api.tasks.PathSensitivity.NAME_ONLY;
  * Provides the options for the standard Javadoc doclet.
  * @since 0.7
  */
-public class StandardJavadocDocletOptions extends CoreJavadocOptions implements MinimalJavadocOptions {
+public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions implements MinimalJavadocOptions {
     private static final String OPTION_D = "d";
     private static final String OPTION_USE = "use";
     private static final String OPTION_VERSION = "version";
@@ -83,46 +93,6 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
     private static final String OPTION_NOTIMESTAMP = "notimestamp";
     private static final String OPTION_NOCOMMENT = "nocomment";
 
-    private final JavadocOptionFileOption<File> destinationDirectory;
-    private final JavadocOptionFileOption<Boolean> use;
-    private final JavadocOptionFileOption<Boolean> version;
-    private final JavadocOptionFileOption<Boolean> author;
-    private final JavadocOptionFileOption<Boolean> splitIndex;
-    private final JavadocOptionFileOption<String> windowTitle;
-    private final JavadocOptionFileOption<String> header;
-    private final JavadocOptionFileOption<String> docTitle;
-    private final JavadocOptionFileOption<String> footer;
-    private final JavadocOptionFileOption<String> bottom;
-    private final JavadocOptionFileOption<List<String>> links;
-    private final JavadocOptionFileOption<List<JavadocOfflineLink>> linksOffline;
-    private final JavadocOptionFileOption<Boolean> linkSource;
-    private final JavadocOptionFileOption<Map<String, List<String>>> groups;
-    private final JavadocOptionFileOption<Boolean> noDeprecated;
-    private final JavadocOptionFileOption<Boolean> noDeprecatedList;
-    private final JavadocOptionFileOption<Boolean> noSince;
-    private final JavadocOptionFileOption<Boolean> noTree;
-    private final JavadocOptionFileOption<Boolean> noIndex;
-    private final JavadocOptionFileOption<Boolean> noHelp;
-    private final JavadocOptionFileOption<Boolean> noNavBar;
-    private final JavadocOptionFileOption<File> helpFile;
-    private final JavadocOptionFileOption<File> stylesheetFile;
-    private final JavadocOptionFileOption<Boolean> serialWarn;
-    private final JavadocOptionFileOption<String> charSet;
-    private final JavadocOptionFileOption<String> docEncoding;
-    private final JavadocOptionFileOption<Boolean> keyWords;
-    private final JavadocOptionFileOption<List<String>> tags;
-    private final JavadocOptionFileOption<List<String>> taglets;
-    private final JavadocOptionFileOption<List<File>> tagletPath;
-    private final JavadocOptionFileOption<Boolean> docFilesSubDirs;
-    private final JavadocOptionFileOption<List<String>> excludeDocFilesSubDir;
-    private final JavadocOptionFileOption<List<String>> noQualifiers;
-    /**
-     * The no timestamp.
-     *
-     * @since 0.7
-     */
-    public final JavadocOptionFileOption<Boolean> noTimestamp;
-    private final JavadocOptionFileOption<Boolean> noComment;
 
     /**
      * Standard options which are known, and have corresponding fields in this class.
@@ -137,6 +107,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      *
      * @since 0.7
      */
+    @Inject
     public StandardJavadocDocletOptions() {
         this(new JavadocOptionFile());
     }
@@ -150,43 +121,46 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
     public StandardJavadocDocletOptions(JavadocOptionFile javadocOptionFile) {
         super(javadocOptionFile);
 
-        destinationDirectory = addFileOption(OPTION_D);
-        use = addBooleanOption(OPTION_USE);
-        version = addBooleanOption(OPTION_VERSION);
-        author = addBooleanOption(OPTION_AUTHOR);
-        splitIndex = addBooleanOption(OPTION_SPLITINDEX);
-        header = addStringOption(OPTION_HEADER);
-        windowTitle = addStringOption(OPTION_WINDOWTITLE);
-        docTitle = addStringOption(OPTION_DOCTITLE);
-        footer = addStringOption(OPTION_FOOTER);
-        bottom = addStringOption(OPTION_BOTTOM);
-        links = addMultilineStringsOption(OPTION_LINK);
-        linksOffline = addOption(new LinksOfflineJavadocOptionFileOption(OPTION_LINKOFFLINE, new ArrayList<>()));
-        linkSource = addBooleanOption(OPTION_LINKSOURCE);
-        groups = addOption(new GroupsJavadocOptionFileOption(OPTION_GROUP, new LinkedHashMap<>()));
-        noDeprecated = addBooleanOption(OPTION_NODEPRECATED);
-        noDeprecatedList = addBooleanOption(OPTION_NODEPRECATEDLIST);
-        noSince = addBooleanOption(OPTION_NOSINCE);
-        noTree = addBooleanOption(OPTION_NOTREE);
-        noIndex = addBooleanOption(OPTION_NOINDEX);
-        noHelp = addBooleanOption(OPTION_NOHELP);
-        noNavBar = addBooleanOption(OPTION_NONAVBAR);
-        helpFile = addFileOption(OPTION_HELPFILE);
-        stylesheetFile = addFileOption(OPTION_STYLESHEETFILE);
-        serialWarn = addBooleanOption(OPTION_SERIALWARN);
-        charSet = addStringOption(OPTION_CHARSET);
-        docEncoding = addStringOption(OPTION_DOENCODING);
-        keyWords = addBooleanOption(OPTION_KEYWORDS);
-        tags = addMultilineStringsOption(OPTION_TAG);
-        taglets = addMultilineStringsOption(OPTION_TAGLET);
-        tagletPath = addPathOption(OPTION_TAGLETPATH);
-        docFilesSubDirs = addBooleanOption(OPTION_DOCFILESSUBDIRS);
-        excludeDocFilesSubDir = addStringsOption(OPTION_EXCLUDEDOCFILESSUBDIR, ":");
-        noQualifiers = addStringsOption(OPTION_NOQUALIFIER, ":");
-        noTimestamp = addBooleanOption(OPTION_NOTIMESTAMP, true);
-        noComment = addBooleanOption(OPTION_NOCOMMENT);
+        addFileOption(OPTION_D);
+        addBooleanOption(OPTION_USE);
+        addBooleanOption(OPTION_VERSION);
+        addBooleanOption(OPTION_AUTHOR);
+        addBooleanOption(OPTION_SPLITINDEX);
+        addStringOption(OPTION_HEADER);
+        addStringOption(OPTION_WINDOWTITLE);
+        addStringOption(OPTION_DOCTITLE);
+        addStringOption(OPTION_FOOTER);
+        addStringOption(OPTION_BOTTOM);
+        addMultilineStringsOption(OPTION_LINK);
+        addOption(new LinksOfflineJavadocOptionFileOption(OPTION_LINKOFFLINE, new ArrayList<>()));
+        addBooleanOption(OPTION_LINKSOURCE);
+        addOption(new GroupsJavadocOptionFileOption(OPTION_GROUP, new LinkedHashMap<>()));
+        addBooleanOption(OPTION_NODEPRECATED);
+        addBooleanOption(OPTION_NODEPRECATEDLIST);
+        addBooleanOption(OPTION_NOSINCE);
+        addBooleanOption(OPTION_NOTREE);
+        addBooleanOption(OPTION_NOINDEX);
+        addBooleanOption(OPTION_NOHELP);
+        addBooleanOption(OPTION_NONAVBAR);
+        addFileOption(OPTION_HELPFILE);
+        addFileOption(OPTION_STYLESHEETFILE);
+        addBooleanOption(OPTION_SERIALWARN);
+        addStringOption(OPTION_CHARSET);
+        addStringOption(OPTION_DOENCODING);
+        addBooleanOption(OPTION_KEYWORDS);
+        addMultilineStringsOption(OPTION_TAG);
+        addMultilineStringsOption(OPTION_TAGLET);
+        addPathOption(OPTION_TAGLETPATH);
+        addBooleanOption(OPTION_DOCFILESSUBDIRS);
+        addStringsOption(OPTION_EXCLUDEDOCFILESSUBDIR, ":");
+        addStringsOption(OPTION_NOQUALIFIER, ":");
+        addBooleanOption(OPTION_NOTIMESTAMP, true);
+        addBooleanOption(OPTION_NOCOMMENT);
 
         knownStandardOptionNames = Collections.unmodifiableSet(new HashSet<>(Sets.difference(optionFile.getOptions().keySet(), knownCoreOptionNames)));
+        optionFile.addKnownOptionNames(knownStandardOptionNames);
+
+        setStandardConventions();
     }
 
     /**
@@ -203,46 +177,76 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      *
      * @since 3.4
      */
+    @SuppressWarnings("this-escape")
     public StandardJavadocDocletOptions(StandardJavadocDocletOptions original, JavadocOptionFile optionFile) {
         super(original, optionFile);
 
-        destinationDirectory = optionFile.getOption(OPTION_D);
-        use = optionFile.getOption(OPTION_USE);
-        version = optionFile.getOption(OPTION_VERSION);
-        author = optionFile.getOption(OPTION_AUTHOR);
-        splitIndex = optionFile.getOption(OPTION_SPLITINDEX);
-        header = optionFile.getOption(OPTION_HEADER);
-        windowTitle = optionFile.getOption(OPTION_WINDOWTITLE);
-        docTitle = optionFile.getOption(OPTION_DOCTITLE);
-        footer = optionFile.getOption(OPTION_FOOTER);
-        bottom = optionFile.getOption(OPTION_BOTTOM);
-        links = optionFile.getOption(OPTION_LINK);
-        linksOffline = optionFile.getOption(OPTION_LINKOFFLINE);
-        linkSource = optionFile.getOption(OPTION_LINKSOURCE);
-        groups = optionFile.getOption(OPTION_GROUP);
-        noDeprecated = optionFile.getOption(OPTION_NODEPRECATED);
-        noDeprecatedList = optionFile.getOption(OPTION_NODEPRECATEDLIST);
-        noSince = optionFile.getOption(OPTION_NOSINCE);
-        noTree = optionFile.getOption(OPTION_NOTREE);
-        noIndex = optionFile.getOption(OPTION_NOINDEX);
-        noHelp = optionFile.getOption(OPTION_NOHELP);
-        noNavBar = optionFile.getOption(OPTION_NONAVBAR);
-        helpFile = optionFile.getOption(OPTION_HELPFILE);
-        stylesheetFile = optionFile.getOption(OPTION_STYLESHEETFILE);
-        serialWarn = optionFile.getOption(OPTION_SERIALWARN);
-        charSet = optionFile.getOption(OPTION_CHARSET);
-        docEncoding = optionFile.getOption(OPTION_DOENCODING);
-        keyWords = optionFile.getOption(OPTION_KEYWORDS);
-        tags = optionFile.getOption(OPTION_TAG);
-        taglets = optionFile.getOption(OPTION_TAGLET);
-        tagletPath = optionFile.getOption(OPTION_TAGLETPATH);
-        docFilesSubDirs = optionFile.getOption(OPTION_DOCFILESSUBDIRS);
-        excludeDocFilesSubDir = optionFile.getOption(OPTION_EXCLUDEDOCFILESSUBDIR);
-        noQualifiers = optionFile.getOption(OPTION_NOQUALIFIER);
-        noTimestamp = optionFile.getOption(OPTION_NOTIMESTAMP);
-        noComment = optionFile.getOption(OPTION_NOCOMMENT);
-
         knownStandardOptionNames = original.knownStandardOptionNames;
+
+        setStandardConventions();
+
+        getDestinationDirectory().set(original.getDestinationDirectory().getOrNull());
+        getUse().set(original.getUse().get());
+        getVersion().set(original.getVersion().get());
+        getAuthor().set(original.getAuthor().get());
+        getSplitIndex().set(original.getSplitIndex().get());
+        getHeader().set(original.getHeader().getOrNull());
+        getWindowTitle().set(original.getWindowTitle().getOrNull());
+        getDocTitle().set(original.getDocTitle().getOrNull());
+        getFooter().set(original.getFooter().getOrNull());
+        getBottom().set(original.getBottom().getOrNull());
+        getLinks().set(original.getLinks().getOrNull());
+        getLinksOffline().set(original.getLinksOffline().getOrNull());
+        getLinkSource().set(original.getLinkSource().get());
+        getGroups().set(original.getGroups().getOrNull());
+        getNoDeprecated().set(original.getNoDeprecated().get());
+        getNoDeprecatedList().set(original.getNoDeprecatedList().get());
+        getNoSince().set(original.getNoSince().get());
+        getNoTree().set(original.getNoTree().get());
+        getNoIndex().set(original.getNoIndex().get());
+        getNoHelp().set(original.getNoHelp().get());
+        getNoNavBar().set(original.getNoNavBar().get());
+        getHelpFile().set(original.getHelpFile().getOrNull());
+        getStylesheetFile().set(original.getStylesheetFile().getOrNull());
+        getSerialWarn().set(original.getSerialWarn().get());
+        getCharSet().set(original.getCharSet().getOrNull());
+        getDocEncoding().set(original.getDocEncoding().getOrNull());
+        getKeyWords().set(original.getKeyWords().get());
+        getTags().set(original.getTags().getOrNull());
+        getTaglets().set(original.getTaglets().getOrNull());
+        getTagletPath().setFrom(original.getTagletPath().getFiles());
+        getDocFilesSubDirs().set(original.getDocFilesSubDirs().get());
+        getExcludeDocFilesSubDir().set(original.getExcludeDocFilesSubDir().getOrNull());
+        getNoQualifiers().set(original.getNoQualifiers().getOrNull());
+        getNoTimestamp().set(original.getNoTimestamp().get());
+        getNoComment().set(original.getNoComment().get());
+    }
+
+    private void setStandardConventions() {
+        getUse().convention(false);
+        getVersion().convention(false);
+        getAuthor().convention(false);
+        getSplitIndex().convention(false);
+        getLinkSource().convention(false);
+        getNoDeprecated().convention(false);
+        getNoDeprecatedList().convention(false);
+        getNoSince().convention(false);
+        getNoTree().convention(false);
+        getNoIndex().convention(false);
+        getNoHelp().convention(false);
+        getNoNavBar().convention(false);
+        getSerialWarn().convention(false);
+        getKeyWords().convention(false);
+        getDocFilesSubDirs().convention(false);
+        getNoTimestamp().convention(true);
+        getNoComment().convention(false);
+        getLinks().convention(Collections.emptyList());
+        getLinksOffline().convention(Collections.emptyList());
+        getTags().convention(Collections.emptyList());
+        getTaglets().convention(Collections.emptyList());
+        getExcludeDocFilesSubDir().convention(Collections.emptyList());
+        getNoQualifiers().convention(Collections.emptyList());
+        getGroups().convention(Collections.emptyMap());
     }
 
     /**
@@ -254,32 +258,24 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
     public StandardJavadocDocletOptions(MinimalJavadocOptions original) {
         this();
 
-        setOverview(original.getOverview());
-        setMemberLevel(original.getMemberLevel());
-        setDoclet(original.getDoclet());
-        setDocletpath(copyOrNull(original.getDocletpath()));
-        setSource(original.getSource());
-        setClasspath(copyOrNull(original.getClasspath()));
-        setBootClasspath(copyOrNull(original.getBootClasspath()));
-        setExtDirs(copyOrNull(original.getExtDirs()));
-        setOutputLevel(original.getOutputLevel());
-        setBreakIterator(original.isBreakIterator());
-        setLocale(original.getLocale());
-        setEncoding(original.getEncoding());
-        setJFlags(copyOrNull(original.getJFlags()));
-        setOptionFiles(copyOrNull(original.getOptionFiles()));
-        setDestinationDirectory(original.getDestinationDirectory());
-        setWindowTitle(original.getWindowTitle());
-        setHeader(original.getHeader());
-        setSourceNames(copyOrNull(original.getSourceNames()));
-    }
-
-    private static <T> List<T> copyOrNull(List<T> items) {
-        if (items == null) {
-            return null;
-        } else {
-            return Lists.newArrayList(items);
-        }
+        getOverview().set(original.getOverview().getOrNull());
+        getMemberLevel().set(original.getMemberLevel().getOrNull());
+        getDoclet().set(original.getDoclet().getOrNull());
+        getDocletpath().setFrom(original.getDocletpath().getFiles());
+        getSource().set(original.getSource().getOrNull());
+        getClasspath().setFrom(original.getClasspath().getFiles());
+        getBootClasspath().setFrom(original.getBootClasspath().getFiles());
+        getExtDirs().setFrom(original.getExtDirs().getFiles());
+        getOutputLevel().set(original.getOutputLevel().getOrNull());
+        getBreakIterator().set(original.getBreakIterator().getOrNull());
+        getLocale().set(original.getLocale().getOrNull());
+        getEncoding().set(original.getEncoding().getOrNull());
+        getJFlags().set(original.getJFlags().getOrNull());
+        getOptionFiles().setFrom(original.getOptionFiles().getFiles());
+        getDestinationDirectory().set(original.getDestinationDirectory().getOrNull());
+        getWindowTitle().set(original.getWindowTitle().getOrNull());
+        getHeader().set(original.getHeader().getOrNull());
+        getSourceNames().set(original.getSourceNames().getOrNull());
     }
 
     /**
@@ -292,6 +288,52 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
     @Override
     public Set<String> knownOptionNames() {
         return Sets.union(knownCoreOptionNames, knownStandardOptionNames);
+    }
+
+    @Override
+    void setKnownOptionValues(JavadocOptionFile resolved) {
+        super.setKnownOptionValues(resolved);
+        setKnownOptionValue(resolved, OPTION_D, getDestinationDirectory().getAsFile().getOrNull());
+        setKnownOptionValue(resolved, OPTION_USE, getUse().get());
+        setKnownOptionValue(resolved, OPTION_VERSION, getVersion().get());
+        setKnownOptionValue(resolved, OPTION_AUTHOR, getAuthor().get());
+        setKnownOptionValue(resolved, OPTION_SPLITINDEX, getSplitIndex().get());
+        setKnownOptionValue(resolved, OPTION_HEADER, getHeader().getOrNull());
+        setKnownOptionValue(resolved, OPTION_WINDOWTITLE, getWindowTitle().getOrNull());
+        setKnownOptionValue(resolved, OPTION_DOCTITLE, getDocTitle().getOrNull());
+        setKnownOptionValue(resolved, OPTION_FOOTER, getFooter().getOrNull());
+        setKnownOptionValue(resolved, OPTION_BOTTOM, getBottom().getOrNull());
+        setKnownOptionValue(resolved, OPTION_LINK, new ArrayList<>(getLinks().get()));
+        setKnownOptionValue(resolved, OPTION_LINKOFFLINE, new ArrayList<>(getLinksOffline().get()));
+        setKnownOptionValue(resolved, OPTION_LINKSOURCE, getLinkSource().get());
+        setKnownOptionValue(resolved, OPTION_GROUP, groupsOf(getGroups()));
+        setKnownOptionValue(resolved, OPTION_NODEPRECATED, getNoDeprecated().get());
+        setKnownOptionValue(resolved, OPTION_NODEPRECATEDLIST, getNoDeprecatedList().get());
+        setKnownOptionValue(resolved, OPTION_NOSINCE, getNoSince().get());
+        setKnownOptionValue(resolved, OPTION_NOTREE, getNoTree().get());
+        setKnownOptionValue(resolved, OPTION_NOINDEX, getNoIndex().get());
+        setKnownOptionValue(resolved, OPTION_NOHELP, getNoHelp().get());
+        setKnownOptionValue(resolved, OPTION_NONAVBAR, getNoNavBar().get());
+        setKnownOptionValue(resolved, OPTION_HELPFILE, getHelpFile().getAsFile().getOrNull());
+        setKnownOptionValue(resolved, OPTION_STYLESHEETFILE, getStylesheetFile().getAsFile().getOrNull());
+        setKnownOptionValue(resolved, OPTION_SERIALWARN, getSerialWarn().get());
+        setKnownOptionValue(resolved, OPTION_CHARSET, getCharSet().getOrNull());
+        setKnownOptionValue(resolved, OPTION_DOENCODING, getDocEncoding().getOrNull());
+        setKnownOptionValue(resolved, OPTION_KEYWORDS, getKeyWords().get());
+        setKnownOptionValue(resolved, OPTION_TAG, new ArrayList<>(getTags().get()));
+        setKnownOptionValue(resolved, OPTION_TAGLET, new ArrayList<>(getTaglets().get()));
+        setKnownOptionValue(resolved, OPTION_TAGLETPATH, filesOf(getTagletPath()));
+        setKnownOptionValue(resolved, OPTION_DOCFILESSUBDIRS, getDocFilesSubDirs().get());
+        setKnownOptionValue(resolved, OPTION_EXCLUDEDOCFILESSUBDIR, new ArrayList<>(getExcludeDocFilesSubDir().get()));
+        setKnownOptionValue(resolved, OPTION_NOQUALIFIER, new ArrayList<>(getNoQualifiers().get()));
+        setKnownOptionValue(resolved, OPTION_NOTIMESTAMP, getNoTimestamp().get());
+        setKnownOptionValue(resolved, OPTION_NOCOMMENT, getNoComment().get());
+    }
+
+    private static Map<String, List<String>> groupsOf(MapProperty<String, List<String>> groups) {
+        Map<String, List<String>> value = new LinkedHashMap<>();
+        groups.get().forEach((name, packages) -> value.put(name, new ArrayList<>(packages)));
+        return value;
     }
 
     /**
@@ -307,14 +349,11 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * javadoc -d /user/doc com.mypackage
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public File getDestinationDirectory() {
-        return destinationDirectory.getValue();
-    }
+    public abstract DirectoryProperty getDestinationDirectory();
 
     @Override
     public void setDestinationDirectory(File directory) {
-        this.destinationDirectory.setValue(directory);
+        getDestinationDirectory().fileValue(directory);
     }
 
     @Override
@@ -343,9 +382,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isUse() {
-        return use.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getUse();
+
+    /**
+     * Same as {@link #getUse()}. Kept so that Kotlin {@code isUse = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsUse() {
+        return getUse();
     }
 
     /**
@@ -354,7 +402,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setUse(boolean use) {
-        this.use.setValue(use);
+        getUse().set(use);
     }
 
     /**
@@ -384,9 +432,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isVersion() {
-        return version.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getVersion();
+
+    /**
+     * Same as {@link #getVersion()}. Kept so that Kotlin {@code isVersion = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsVersion() {
+        return getVersion();
     }
 
     /**
@@ -395,7 +452,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setVersion(boolean version) {
-        this.version.setValue(version);
+        getVersion().set(version);
     }
 
     /**
@@ -424,9 +481,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isAuthor() {
-        return author.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getAuthor();
+
+    /**
+     * Same as {@link #getAuthor()}. Kept so that Kotlin {@code isAuthor = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsAuthor() {
+        return getAuthor();
     }
 
     /**
@@ -435,7 +501,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setAuthor(boolean author) {
-        this.author.setValue(author);
+        getAuthor().set(author);
     }
 
     /**
@@ -465,9 +531,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isSplitIndex() {
-        return splitIndex.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getSplitIndex();
+
+    /**
+     * Same as {@link #getSplitIndex()}. Kept so that Kotlin {@code isSplitIndex = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsSplitIndex() {
+        return getSplitIndex();
     }
 
     /**
@@ -476,7 +551,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setSplitIndex(boolean splitIndex) {
-        this.splitIndex.setValue(splitIndex);
+        getSplitIndex().set(splitIndex);
     }
 
     /**
@@ -509,14 +584,11 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * javadoc -windowtitle "Java 2 Platform" com.mypackage
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public String getWindowTitle() {
-        return windowTitle.getValue();
-    }
+    public abstract Property<String> getWindowTitle();
 
     @Override
     public void setWindowTitle(String windowTitle) {
-        this.windowTitle.setValue(windowTitle);
+        getWindowTitle().set(windowTitle);
     }
 
     @Override
@@ -534,14 +606,11 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * javadoc -header "<b>Java 2 Platform </b><br>v1.4" com.mypackage
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public String getHeader() {
-        return header.getValue();
-    }
+    public abstract Property<String> getHeader();
 
     @Override
     public void setHeader(String header) {
-        this.header.setValue(header);
+        getHeader().set(header);
     }
 
     @Override
@@ -560,11 +629,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * javadoc -doctitle "Java&lt;sup&gt;&lt;font size=\"-2\"&gt;TM&lt;/font&gt;&lt;/sup&gt;" com.mypackage
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public String getDocTitle() {
-        return docTitle.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract Property<String> getDocTitle();
 
     /**
      * Sets the doc title.
@@ -572,7 +639,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setDocTitle(@Nullable String docTitle) {
-        this.docTitle.setValue(docTitle);
+        getDocTitle().set(docTitle);
     }
 
     /**
@@ -593,11 +660,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * though if it does, it must be enclosed in quotes. Any internal quotation marks within footer may have to be escaped.
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public String getFooter() {
-        return footer.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract Property<String> getFooter();
 
     /**
      * Sets the footer.
@@ -605,7 +670,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setFooter(@Nullable String footer) {
-        this.footer.setValue(footer);
+        getFooter().set(footer);
     }
 
     /**
@@ -627,11 +692,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * Any internal quotation marks within text may have to be escaped.
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public String getBottom() {
-        return bottom.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract Property<String> getBottom();
 
     /**
      * Sets the bottom.
@@ -639,7 +702,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setBottom(@Nullable String bottom) {
-        this.bottom.setValue(bottom);
+        getBottom().set(bottom);
     }
 
     /**
@@ -672,11 +735,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * do this only if everyone wanting to access the generated documentation shares the same file system.
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public List<String> getLinks() {
-        return links.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract ListProperty<String> getLinks();
 
     /**
      * Sets the links.
@@ -684,7 +745,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setLinks(@Nullable List<String> links) {
-        this.links.setValue(links);
+        getLinks().set(links);
     }
 
     /**
@@ -693,7 +754,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public StandardJavadocDocletOptions links(String... links) {
-        this.links.getValue().addAll(Arrays.asList(links));
+        getLinks().addAll(Arrays.asList(links));
         return this;
     }
 
@@ -732,11 +793,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * make it relative to the current directory from where javadoc was run. Do not include the package-list filename.
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public List<JavadocOfflineLink> getLinksOffline() {
-        return linksOffline.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract ListProperty<JavadocOfflineLink> getLinksOffline();
 
     /**
      * Sets the links offline.
@@ -744,7 +803,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setLinksOffline(@Nullable List<JavadocOfflineLink> linksOffline) {
-        this.linksOffline.setValue(linksOffline);
+        getLinksOffline().set(linksOffline);
     }
 
     /**
@@ -753,7 +812,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public StandardJavadocDocletOptions linksOffline(String extDocUrl, String packageListLoc) {
-        this.linksOffline.getValue().add(new JavadocOfflineLink(extDocUrl, packageListLoc));
+        getLinksOffline().add(new JavadocOfflineLink(extDocUrl, packageListLoc));
         return this;
     }
 
@@ -782,9 +841,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isLinkSource() {
-        return linkSource.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getLinkSource();
+
+    /**
+     * Same as {@link #getLinkSource()}. Kept so that Kotlin {@code isLinkSource = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsLinkSource() {
+        return getLinkSource();
     }
 
     /**
@@ -793,7 +861,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setLinkSource(boolean linkSource) {
-        this.linkSource.setValue(linkSource);
+        getLinkSource().set(linkSource);
     }
 
     /**
@@ -858,11 +926,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * <br>java.new
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public Map<String, List<String>> getGroups() {
-        return groups.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract MapProperty<String, List<String>> getGroups();
 
     /**
      * Sets the groups.
@@ -870,7 +936,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setGroups(@Nullable Map<String, List<String>> groups) {
-        this.groups.setValue(groups);
+        getGroups().set(groups);
     }
 
     /**
@@ -889,7 +955,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public StandardJavadocDocletOptions group(String groupName, List<String> packagePatterns) {
-        this.groups.getValue().put(groupName, packagePatterns);
+        getGroups().put(groupName, packagePatterns);
         return this;
     }
 
@@ -920,9 +986,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isNoDeprecated() {
-        return noDeprecated.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getNoDeprecated();
+
+    /**
+     * Same as {@link #getNoDeprecated()}. Kept so that Kotlin {@code isNoDeprecated = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsNoDeprecated() {
+        return getNoDeprecated();
     }
 
     /**
@@ -931,7 +1006,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setNoDeprecated(boolean noDeprecated) {
-        this.noDeprecated.setValue(noDeprecated);
+        getNoDeprecated().set(noDeprecated);
     }
 
     /**
@@ -963,9 +1038,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isNoDeprecatedList() {
-        return noDeprecatedList.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getNoDeprecatedList();
+
+    /**
+     * Same as {@link #getNoDeprecatedList()}. Kept so that Kotlin {@code isNoDeprecatedList = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsNoDeprecatedList() {
+        return getNoDeprecatedList();
     }
 
     /**
@@ -974,7 +1058,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setNoDeprecatedList(boolean noDeprecatedList) {
-        this.noDeprecatedList.setValue(noDeprecatedList);
+        getNoDeprecatedList().set(noDeprecatedList);
     }
 
     /**
@@ -1004,9 +1088,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isNoSince() {
-        return noSince.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getNoSince();
+
+    /**
+     * Same as {@link #getNoSince()}. Kept so that Kotlin {@code isNoSince = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsNoSince() {
+        return getNoSince();
     }
 
     /**
@@ -1015,7 +1108,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setNoSince(boolean noSince) {
-        this.noSince.setValue(noSince);
+        getNoSince().set(noSince);
     }
 
     /**
@@ -1046,9 +1139,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isNoTree() {
-        return noTree.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getNoTree();
+
+    /**
+     * Same as {@link #getNoTree()}. Kept so that Kotlin {@code isNoTree = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsNoTree() {
+        return getNoTree();
     }
 
     /**
@@ -1057,7 +1159,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setNoTree(boolean noTree) {
-        this.noTree.setValue(noTree);
+        getNoTree().set(noTree);
     }
 
     /**
@@ -1086,9 +1188,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isNoIndex() {
-        return noIndex.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getNoIndex();
+
+    /**
+     * Same as {@link #getNoIndex()}. Kept so that Kotlin {@code isNoIndex = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsNoIndex() {
+        return getNoIndex();
     }
 
     /**
@@ -1097,7 +1208,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setNoIndex(boolean noIndex) {
-        this.noIndex.setValue(noIndex);
+        getNoIndex().set(noIndex);
     }
 
     /**
@@ -1126,9 +1237,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isNoHelp() {
-        return noHelp.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getNoHelp();
+
+    /**
+     * Same as {@link #getNoHelp()}. Kept so that Kotlin {@code isNoHelp = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsNoHelp() {
+        return getNoHelp();
     }
 
     /**
@@ -1137,7 +1257,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setNoHelp(boolean noHelp) {
-        this.noHelp.setValue(noHelp);
+        getNoHelp().set(noHelp);
     }
 
     /**
@@ -1169,9 +1289,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isNoNavBar() {
-        return noNavBar.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getNoNavBar();
+
+    /**
+     * Same as {@link #getNoNavBar()}. Kept so that Kotlin {@code isNoNavBar = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsNoNavBar() {
+        return getNoNavBar();
     }
 
     /**
@@ -1180,7 +1309,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setNoNavBar(boolean noNavBar) {
-        this.noNavBar.setValue(noNavBar);
+        getNoNavBar().set(noNavBar);
     }
 
     /**
@@ -1210,11 +1339,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * javadoc -helpfile C:/user/myhelp.html java.awt
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @PathSensitive(NAME_ONLY) @InputFile
-    public File getHelpFile() {
-        return helpFile.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @PathSensitive(NAME_ONLY) @InputFile
+    public abstract RegularFileProperty getHelpFile();
 
     /**
      * Sets the help file.
@@ -1222,7 +1349,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setHelpFile(@Nullable File helpFile) {
-        this.helpFile.setValue(helpFile);
+        getHelpFile().fileValue(helpFile);
     }
 
     /**
@@ -1243,11 +1370,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * javadoc -stylesheetfile C:/user/mystylesheet.css com.mypackage
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @PathSensitive(NAME_ONLY) @InputFile
-    public File getStylesheetFile() {
-        return stylesheetFile.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @PathSensitive(NAME_ONLY) @InputFile
+    public abstract RegularFileProperty getStylesheetFile();
 
     /**
      * Sets the stylesheet file.
@@ -1255,7 +1380,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setStylesheetFile(@Nullable File stylesheetFile) {
-        this.stylesheetFile.setValue(stylesheetFile);
+        getStylesheetFile().fileValue(stylesheetFile);
     }
 
     /**
@@ -1278,9 +1403,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isSerialWarn() {
-        return serialWarn.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getSerialWarn();
+
+    /**
+     * Same as {@link #getSerialWarn()}. Kept so that Kotlin {@code isSerialWarn = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsSerialWarn() {
+        return getSerialWarn();
     }
 
     /**
@@ -1289,7 +1423,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setSerialWarn(boolean serialWarn) {
-        this.serialWarn.setValue(serialWarn);
+        getSerialWarn().set(serialWarn);
     }
 
     /**
@@ -1326,11 +1460,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * Also see -encoding and -docencoding.
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public String getCharSet() {
-        return charSet.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract Property<String> getCharSet();
 
     /**
      * Sets the char set.
@@ -1338,7 +1470,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setCharSet(@Nullable String charSet) {
-        this.charSet.setValue(charSet);
+        getCharSet().set(charSet);
     }
 
     /**
@@ -1361,11 +1493,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * Also see -encoding and -charset.
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public String getDocEncoding() {
-        return docEncoding.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract Property<String> getDocEncoding();
 
     /**
      * Sets the doc encoding.
@@ -1373,7 +1503,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setDocEncoding(@Nullable String docEncoding) {
-        this.docEncoding.setValue(docEncoding);
+        getDocEncoding().set(docEncoding);
     }
 
     /**
@@ -1391,9 +1521,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isKeyWords() {
-        return keyWords.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getKeyWords();
+
+    /**
+     * Same as {@link #getKeyWords()}. Kept so that Kotlin {@code isKeyWords = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsKeyWords() {
+        return getKeyWords();
     }
 
     /**
@@ -1402,7 +1541,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setKeyWords(boolean keyWords) {
-        this.keyWords.setValue(keyWords);
+        getKeyWords().set(keyWords);
     }
 
     /**
@@ -1428,11 +1567,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * -tag tagname:Xaoptcmf:"taghead".
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public List<String> getTags() {
-        return tags.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract ListProperty<String> getTags();
 
     /**
      * Sets the tags.
@@ -1440,7 +1577,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setTags(@Nullable List<String> tags) {
-        this.tags.setValue(tags);
+        getTags().set(tags);
     }
 
     /**
@@ -1449,7 +1586,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public StandardJavadocDocletOptions tags(List<String> tags) {
-        this.tags.getValue().addAll(tags);
+        getTags().addAll(new ArrayList<>(tags));
         return this;
     }
 
@@ -1475,11 +1612,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * -taglet class.
      * @since 1.0
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public List<String> getTaglets() {
-        return taglets.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract ListProperty<String> getTaglets();
 
     /**
      * Sets the taglets.
@@ -1487,7 +1622,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 1.0
      */
     public void setTaglets(@Nullable List<String> taglets) {
-        this.taglets.setValue(taglets);
+        getTaglets().set(taglets);
     }
 
     /**
@@ -1496,7 +1631,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 1.0
      */
     public StandardJavadocDocletOptions taglets(List<String> taglets) {
-        this.taglets.getValue().addAll(taglets);
+        getTaglets().addAll(new ArrayList<>(taglets));
         return this;
     }
 
@@ -1513,10 +1648,16 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * -tagletpath tagletpathlist.
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Classpath
-    public List<File> getTagletPath() {
-        return tagletPath.getValue();
+    @ReplacesEagerProperty(adapter = TagletPathAdapter.class)
+    @Optional @Classpath
+    public abstract ConfigurableFileCollection getTagletPath();
+
+    @NullMarked
+    static class TagletPathAdapter {
+        @BytecodeUpgrade
+        static List<File> getTagletPath(StandardJavadocDocletOptions self) {
+            return new ConfigurableFileCollectionListView(self.getTagletPath());
+        }
     }
 
     /**
@@ -1525,7 +1666,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setTagletPath(@Nullable List<File> tagletPath) {
-        this.tagletPath.setValue(tagletPath);
+        setFiles(getTagletPath(), tagletPath);
     }
 
     /**
@@ -1534,7 +1675,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public StandardJavadocDocletOptions tagletPath(List<File> tagletPath) {
-        this.tagletPath.getValue().addAll(tagletPath);
+        getTagletPath().from(tagletPath.toArray());
         return this;
     }
 
@@ -1552,9 +1693,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isDocFilesSubDirs() {
-        return docFilesSubDirs.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getDocFilesSubDirs();
+
+    /**
+     * Same as {@link #getDocFilesSubDirs()}. Kept so that Kotlin {@code isDocFilesSubDirs = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsDocFilesSubDirs() {
+        return getDocFilesSubDirs();
     }
 
     /**
@@ -1563,7 +1713,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setDocFilesSubDirs(boolean docFilesSubDirs) {
-        this.docFilesSubDirs.setValue(docFilesSubDirs);
+        getDocFilesSubDirs().set(docFilesSubDirs);
     }
 
     /**
@@ -1589,11 +1739,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * -excludedocfilessubdir name1:name2...
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public List<String> getExcludeDocFilesSubDir() {
-        return excludeDocFilesSubDir.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract ListProperty<String> getExcludeDocFilesSubDir();
 
     /**
      * Sets the exclude doc files sub dir.
@@ -1601,7 +1749,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setExcludeDocFilesSubDir(@Nullable List<String> excludeDocFilesSubDir) {
-        this.excludeDocFilesSubDir.setValue(excludeDocFilesSubDir);
+        getExcludeDocFilesSubDir().set(excludeDocFilesSubDir);
     }
 
     /**
@@ -1610,7 +1758,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public StandardJavadocDocletOptions excludeDocFilesSubDir(List<String> excludeDocFilesSubDir) {
-        this.excludeDocFilesSubDir.getValue().addAll(excludeDocFilesSubDir);
+        getExcludeDocFilesSubDir().addAll(new ArrayList<>(excludeDocFilesSubDir));
         return this;
     }
 
@@ -1627,11 +1775,9 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * -noqualifier all | packagename1:packagename2:...
      * @since 0.7
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public List<String> getNoQualifiers() {
-        return noQualifiers.getValue();
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract ListProperty<String> getNoQualifiers();
 
     /**
      * Sets the no qualifiers.
@@ -1639,7 +1785,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setNoQualifiers(@Nullable List<String> noQualifiers) {
-        this.noQualifiers.setValue(noQualifiers);
+        getNoQualifiers().set(noQualifiers);
     }
 
     /**
@@ -1648,7 +1794,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public StandardJavadocDocletOptions noQualifier(List<String> noQualifiers) {
-        this.noQualifiers.getValue().addAll(noQualifiers);
+        getNoQualifiers().addAll(new ArrayList<>(noQualifiers));
         return this;
     }
 
@@ -1667,9 +1813,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isNoTimestamp() {
-        return noTimestamp.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getNoTimestamp();
+
+    /**
+     * Same as {@link #getNoTimestamp()}. Kept so that Kotlin {@code isNoTimestamp = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsNoTimestamp() {
+        return getNoTimestamp();
     }
 
     /**
@@ -1678,7 +1833,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setNoTimestamp(boolean noTimestamp) {
-        this.noTimestamp.setValue(noTimestamp);
+        getNoTimestamp().set(noTimestamp);
     }
 
     /**
@@ -1705,9 +1860,18 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isNoComment() {
-        return noComment.getValue();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getNoComment();
+
+    /**
+     * Same as {@link #getNoComment()}. Kept so that Kotlin {@code isNoComment = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsNoComment() {
+        return getNoComment();
     }
 
     /**
@@ -1716,7 +1880,7 @@ public class StandardJavadocDocletOptions extends CoreJavadocOptions implements 
      * @since 0.7
      */
     public void setNoComment(boolean noComment) {
-        this.noComment.setValue(noComment);
+        getNoComment().set(noComment);
     }
 
     /**

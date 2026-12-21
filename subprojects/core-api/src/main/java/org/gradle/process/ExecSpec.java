@@ -15,7 +15,8 @@
  */
 package org.gradle.process;
 
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 import java.util.List;
 
@@ -106,14 +107,14 @@ public interface ExecSpec extends BaseExecSpec {
      * Returns the arguments for the command to be executed. Defaults to an empty list.
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty
-    List<String> getArgs();
+    @ReplacesEagerProperty(adapter = ExecSpecAdapters.ArgsAdapter.class)
+    ListProperty<String> getArgs();
 
     /**
      * Argument providers for the application.
      *
      * @since 4.6
      */
-    @ToBeReplacedByLazyProperty
-    List<CommandLineArgumentProvider> getArgumentProviders();
+    @ReplacesEagerProperty
+    ListProperty<CommandLineArgumentProvider> getArgumentProviders();
 }

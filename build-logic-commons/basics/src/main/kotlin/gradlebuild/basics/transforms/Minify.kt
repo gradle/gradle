@@ -107,13 +107,13 @@ abstract class Minify : TransformAction<Minify.Parameters> {
             rules.writeText(minifyRules(artifact, input, spec, output).joinToString("\n"))
             val log = ByteArrayOutputStream()
             val result = execOperations.javaexec {
-                classpath = parameters.minifierClasspath
+                setClasspath(parameters.minifierClasspath)
                 mainClass.set("proguard.ProGuard")
-                maxHeapSize = "3g"
+                setMaxHeapSize("3g")
                 args("@${rules.absolutePath}")
-                standardOutput = log
-                errorOutput = log
-                isIgnoreExitValue = true
+                setStandardOutput(log)
+                setErrorOutput(log)
+                setIgnoreExitValue(true)
             }
             if (result.exitValue != 0) {
                 throw IllegalStateException("Could not minify $artifact:\n$log")

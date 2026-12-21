@@ -42,17 +42,18 @@ public class MinimalScalaCompileOptions implements Serializable {
     private final KeepAliveMode keepAliveMode;
 
     public MinimalScalaCompileOptions(BaseScalaCompileOptions compileOptions) {
-        this.failOnError = compileOptions.isFailOnError();
-        this.deprecation = compileOptions.isDeprecation();
-        this.unchecked = compileOptions.isUnchecked();
-        this.debugLevel = compileOptions.getDebugLevel();
-        this.optimize = compileOptions.isOptimize();
-        this.encoding = compileOptions.getEncoding();
-        this.force = compileOptions.isForce();
-        this.additionalParameters = ImmutableList.copyOf(compileOptions.getAdditionalParameters());
-        this.listFiles = compileOptions.isListFiles();
-        this.loggingLevel = compileOptions.getLoggingLevel();
-        this.loggingPhases = compileOptions.getLoggingPhases() == null ? null : ImmutableList.copyOf(compileOptions.getLoggingPhases());
+        this.failOnError = compileOptions.getFailOnError().get();
+        this.deprecation = compileOptions.getDeprecation().get();
+        this.unchecked = compileOptions.getUnchecked().get();
+        this.debugLevel = compileOptions.getDebugLevel().getOrNull();
+        this.optimize = compileOptions.getOptimize().get();
+        this.encoding = compileOptions.getEncoding().getOrNull();
+        this.force = compileOptions.getForce().get();
+        this.additionalParameters = ImmutableList.copyOf(compileOptions.getAdditionalParameters().get());
+        this.listFiles = compileOptions.getListFiles().get();
+        this.loggingLevel = compileOptions.getLoggingLevel().getOrNull();
+        List<String> phases = compileOptions.getLoggingPhases().getOrNull();
+        this.loggingPhases = phases == null ? null : ImmutableList.copyOf(phases);
         this.forkOptions = new MinimalScalaCompilerDaemonForkOptions(compileOptions.getForkOptions());
         this.incrementalOptions = compileOptions.getIncrementalOptions();
         this.keepAliveMode = compileOptions.getKeepAliveMode().get();

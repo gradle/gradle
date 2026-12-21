@@ -27,7 +27,7 @@ public class JavaExecExecutableUtils {
 
     @Nullable
     public static JavaToolchainSpec getExecutableOverrideToolchainSpec(JavaExec task, PropertyFactory propertyFactory) {
-        String customExecutable = task.getExecutable();
+        String customExecutable = task.getExecutable().getOrNull();
         if (customExecutable != null) {
             return new SpecificExecutableToolchainSpec(propertyFactory, JavaExecutableUtils.resolveExecutable(customExecutable));
         }

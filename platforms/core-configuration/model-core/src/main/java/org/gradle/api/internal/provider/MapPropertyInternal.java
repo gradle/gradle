@@ -17,11 +17,12 @@
 package org.gradle.api.internal.provider;
 
 import org.gradle.api.Incubating;
+import org.gradle.api.internal.provider.views.InsertableMapProperty;
 import org.gradle.api.provider.Provider;
 
 import java.util.Map;
 
-public interface MapPropertyInternal<K, V> {
+public interface MapPropertyInternal<K, V> extends InsertableMapProperty<K, V> {
     /**
      * Adds a map entry to the property value.
      *
@@ -33,6 +34,7 @@ public interface MapPropertyInternal<K, V> {
      * @param key the key
      * @param value the value
      */
+    @Override
     @Incubating
     void insert(K key, V value);
 
@@ -63,6 +65,7 @@ public interface MapPropertyInternal<K, V> {
      *
      * @param entries a {@link Map} containing the entries to add
      */
+    @Override
     @Incubating
     void insertAll(Map<? extends K, ? extends V> entries);
 

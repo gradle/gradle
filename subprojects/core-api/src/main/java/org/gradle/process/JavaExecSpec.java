@@ -16,6 +16,7 @@
 package org.gradle.process;
 
 import org.gradle.api.Incubating;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.provider.ListProperty;
@@ -30,7 +31,6 @@ import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.Acce
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation.RemovedIn;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -81,9 +81,9 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
      * Returns the arguments passed to the main class to be executed.
      * @since 0.9
      */
-    @ToBeReplacedByLazyProperty
+    @ReplacesEagerProperty(adapter = ExecSpecAdapters.JavaArgsAdapter.class)
     @Optional @Input
-    List<String> getArgs();
+    ListProperty<String> getArgs();
 
     /**
      * Adds args for the main class to be executed.
@@ -131,8 +131,8 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
      * @since 4.6
      */
     @Nested
-    @ToBeReplacedByLazyProperty
-    List<CommandLineArgumentProvider> getArgumentProviders();
+    @ReplacesEagerProperty
+    ListProperty<CommandLineArgumentProvider> getArgumentProviders();
 
     /**
      * Adds elements to the classpath for executing the main class.
@@ -149,8 +149,8 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
      * @since 0.9
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    FileCollection getClasspath();
+    @ReplacesEagerProperty
+    ConfigurableFileCollection getClasspath();
 
     /**
      * Sets the classpath for executing the main class.

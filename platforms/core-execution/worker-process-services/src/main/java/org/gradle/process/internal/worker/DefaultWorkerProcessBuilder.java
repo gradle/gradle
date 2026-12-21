@@ -265,14 +265,14 @@ public class DefaultWorkerProcessBuilder implements WorkerProcessBuilder {
         }
 
         javaCommand.args("'" + displayName + "'");
-        if (javaCommand.getMaxHeapSize() == null) {
+        if (!javaCommand.getMaxHeapSize().isPresent()) {
             javaCommand.setMaxHeapSize("512m");
         }
         ExecHandle execHandle = javaCommand.build();
 
         workerProcess.setExecHandle(execHandle);
 
-        return new MemoryRequestingWorkerProcess(workerProcess, memoryManager, MemoryAmount.parseNotation(javaCommand.getMaxHeapSize()));
+        return new MemoryRequestingWorkerProcess(workerProcess, memoryManager, MemoryAmount.parseNotation(javaCommand.getMaxHeapSize().get()));
     }
 
     private static class MemoryRequestingWorkerProcess implements WorkerProcess {

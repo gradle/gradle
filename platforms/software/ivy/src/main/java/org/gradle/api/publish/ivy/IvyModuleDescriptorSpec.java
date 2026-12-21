@@ -18,9 +18,10 @@ package org.gradle.api.publish.ivy;
 
 import org.gradle.api.Action;
 import org.gradle.api.XmlProvider;
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Nested;
 import org.gradle.internal.HasInternalProtocol;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -79,9 +80,8 @@ public interface IvyModuleDescriptorSpec {
      * Returns the status for this publication.
      * @since 2.1
      */
-    @Nullable
-    @ToBeReplacedByLazyProperty
-    String getStatus();
+    @ReplacesEagerProperty
+    Property<String> getStatus();
 
     /**
      * Sets the status for this publication.
@@ -93,9 +93,8 @@ public interface IvyModuleDescriptorSpec {
      * Returns the branch for this publication
      * @since 2.1
      */
-    @Nullable
-    @ToBeReplacedByLazyProperty
-    String getBranch();
+    @ReplacesEagerProperty
+    Property<String> getBranch();
 
     /**
      * Sets the branch for this publication

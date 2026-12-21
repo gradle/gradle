@@ -54,7 +54,7 @@ class JavaExecWithLongCommandLineIntegrationTest extends AbstractIntegrationSpec
 
             tasks.register("runWithExecOperations") {
                 dependsOn sourceSets.main.runtimeClasspath
-                def runExecutable = run.executable ? run.executable : null
+                def runExecutable = run.executable.orNull
                 def runClasspath = run.classpath
                 def runMain = run.mainClass
                 def runArgs = run.args

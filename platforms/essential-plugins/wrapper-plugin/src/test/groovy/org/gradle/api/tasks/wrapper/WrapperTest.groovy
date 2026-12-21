@@ -76,16 +76,16 @@ class WrapperTest extends AbstractTaskTest {
         wrapper = createTask(Wrapper.class)
 
         expect:
-        new File(getProject().getProjectDir(), TARGET_WRAPPER_FINAL + "/gradle-wrapper.jar") == wrapper.getJarFile()
-        new File(getProject().getProjectDir(), "gradlew") == wrapper.getScriptFile()
+        new File(getProject().getProjectDir(), TARGET_WRAPPER_FINAL + "/gradle-wrapper.jar") == wrapper.getJarFile().get().asFile
+        new File(getProject().getProjectDir(), "gradlew") == wrapper.getScriptFile().get().asFile
         new File(getProject().getProjectDir(), "gradlew.bat") == wrapper.getBatchScript()
-        GradleVersion.current().getVersion() == wrapper.getGradleVersion()
-        Wrapper.DEFAULT_DISTRIBUTION_PARENT_NAME == wrapper.getDistributionPath()
-        Wrapper.DEFAULT_DISTRIBUTION_PARENT_NAME == wrapper.getArchivePath()
-        Wrapper.PathBase.GRADLE_USER_HOME == wrapper.getDistributionBase()
-        Wrapper.PathBase.GRADLE_USER_HOME == wrapper.getArchiveBase()
-        wrapper.getDistributionUrl() != null
-        wrapper.getDistributionSha256Sum() == null
+        GradleVersion.current().getVersion() == wrapper.getGradleVersion().get()
+        Wrapper.DEFAULT_DISTRIBUTION_PARENT_NAME == wrapper.getDistributionPath().get()
+        Wrapper.DEFAULT_DISTRIBUTION_PARENT_NAME == wrapper.getArchivePath().get()
+        Wrapper.PathBase.GRADLE_USER_HOME == wrapper.getDistributionBase().get()
+        Wrapper.PathBase.GRADLE_USER_HOME == wrapper.getArchiveBase().get()
+        wrapper.getDistributionUrl().getOrNull() != null
+        wrapper.getDistributionSha256Sum().getOrNull() == null
         10000 == wrapper.getNetworkTimeout().get()
         wrapper.getValidateDistributionUrl().get()
         0 == wrapper.getRetries().get()
@@ -123,7 +123,7 @@ class WrapperTest extends AbstractTaskTest {
         wrapper.setGradleVersion(version)
 
         then:
-        wrapper.getDistributionUrl() == getBaseUrl() + downloadUrlSuffix
+        wrapper.getDistributionUrl().get() == getBaseUrl() + downloadUrlSuffix
 
         where:
         version                     | request                       | reply                                              | downloadUrlSuffix
@@ -143,7 +143,7 @@ class WrapperTest extends AbstractTaskTest {
         wrapper.setDistributionUrl("http://some-url")
 
         expect:
-        "http://some-url" == wrapper.getDistributionUrl()
+        "http://some-url" == wrapper.getDistributionUrl().get()
     }
 
     @Issue("https://github.com/gradle/gradle/issues/36172")
@@ -155,18 +155,18 @@ class WrapperTest extends AbstractTaskTest {
         GUtil.saveProperties([(WrapperExecutor.DISTRIBUTION_URL_PROPERTY): "dists/gradle-8.0-all.zip"] as Properties, expectedTargetWrapperProperties)
 
         expect:
-        wrapper.getDistributionType() == Wrapper.DistributionType.ALL
+        wrapper.getDistributionType().get() == Wrapper.DistributionType.ALL
     }
 
     @Issue("https://github.com/gradle/gradle/issues/36172")
-    def "does not infer distribution type from existing properties when distribution url is explicitly configured"() {
+    def "infers distribution type from existing properties even when distribution url is explicitly configured"() {
         given:
         expectedTargetWrapperProperties.parentFile.mkdirs()
         GUtil.saveProperties([(WrapperExecutor.DISTRIBUTION_URL_PROPERTY): "dists/gradle-8.0-all.zip"] as Properties, expectedTargetWrapperProperties)
         wrapper.setDistributionUrl("https://example.org/custom.zip")
 
         expect:
-        wrapper.getDistributionType() == Wrapper.DistributionType.BIN
+        wrapper.getDistributionType().get() == Wrapper.DistributionType.ALL
     }
 
     def "uses explicitly defined distribution sha256 sum"() {
@@ -174,7 +174,7 @@ class WrapperTest extends AbstractTaskTest {
         wrapper.setDistributionSha256Sum("somehash")
 
         expect:
-        "somehash" == wrapper.getDistributionSha256Sum()
+        "somehash" == wrapper.getDistributionSha256Sum().get()
     }
 
     def "uses defined network timeout"() {
@@ -221,12 +221,12 @@ class WrapperTest extends AbstractTaskTest {
 
         then:
         decompressDir.file(GradleWrapperMain.class.getName().replace(".", "/") + ".class").assertIsFile()
-        properties.getProperty(WrapperExecutor.DISTRIBUTION_URL_PROPERTY) == wrapper.getDistributionUrl()
-        properties.getProperty(WrapperExecutor.DISTRIBUTION_SHA_256_SUM) == wrapper.getDistributionSha256Sum()
-        properties.getProperty(WrapperExecutor.DISTRIBUTION_BASE_PROPERTY) == wrapper.getDistributionBase().toString()
-        properties.getProperty(WrapperExecutor.DISTRIBUTION_PATH_PROPERTY) == wrapper.getDistributionPath()
-        properties.getProperty(WrapperExecutor.ZIP_STORE_BASE_PROPERTY) == wrapper.getArchiveBase().toString()
-        properties.getProperty(WrapperExecutor.ZIP_STORE_PATH_PROPERTY) == wrapper.getArchivePath()
+        properties.getProperty(WrapperExecutor.DISTRIBUTION_URL_PROPERTY) == wrapper.getDistributionUrl().get()
+        properties.getProperty(WrapperExecutor.DISTRIBUTION_SHA_256_SUM) == wrapper.getDistributionSha256Sum().get()
+        properties.getProperty(WrapperExecutor.DISTRIBUTION_BASE_PROPERTY) == wrapper.getDistributionBase().get().toString()
+        properties.getProperty(WrapperExecutor.DISTRIBUTION_PATH_PROPERTY) == wrapper.getDistributionPath().get()
+        properties.getProperty(WrapperExecutor.ZIP_STORE_BASE_PROPERTY) == wrapper.getArchiveBase().get().toString()
+        properties.getProperty(WrapperExecutor.ZIP_STORE_PATH_PROPERTY) == wrapper.getArchivePath().get()
     }
 
     def "execute with networkTimeout set"() {
@@ -287,7 +287,7 @@ class WrapperTest extends AbstractTaskTest {
         properties.getProperty(WrapperExecutor.VALIDATE_DISTRIBUTION_URL) == "false"
         properties.getProperty(WrapperExecutor.RETRIES_PROPERTY) == "5"
         properties.getProperty(WrapperExecutor.RETRY_BACK_OFF_PROPERTY) == "1500"
-        properties.getProperty(WrapperExecutor.DISTRIBUTION_URL_PROPERTY) == wrapper.getDistributionUrl()
+        properties.getProperty(WrapperExecutor.DISTRIBUTION_URL_PROPERTY) == wrapper.getDistributionUrl().get()
     }
 
     @Issue("https://github.com/gradle/gradle/issues/36172")
@@ -347,12 +347,12 @@ class WrapperTest extends AbstractTaskTest {
 
         then:
         unjarDir.file(GradleWrapperMain.class.getName().replace(".", "/") + ".class").assertIsFile()
-        properties.getProperty(WrapperExecutor.DISTRIBUTION_URL_PROPERTY) == wrapper.getDistributionUrl()
-        properties.getProperty(WrapperExecutor.DISTRIBUTION_SHA_256_SUM) == wrapper.getDistributionSha256Sum()
-        properties.getProperty(WrapperExecutor.DISTRIBUTION_BASE_PROPERTY) == wrapper.getDistributionBase().toString()
-        properties.getProperty(WrapperExecutor.DISTRIBUTION_PATH_PROPERTY) == wrapper.getDistributionPath()
-        properties.getProperty(WrapperExecutor.ZIP_STORE_BASE_PROPERTY) == wrapper.getArchiveBase().toString()
-        properties.getProperty(WrapperExecutor.ZIP_STORE_PATH_PROPERTY) == wrapper.getArchivePath()
+        properties.getProperty(WrapperExecutor.DISTRIBUTION_URL_PROPERTY) == wrapper.getDistributionUrl().get()
+        properties.getProperty(WrapperExecutor.DISTRIBUTION_SHA_256_SUM) == wrapper.getDistributionSha256Sum().get()
+        properties.getProperty(WrapperExecutor.DISTRIBUTION_BASE_PROPERTY) == wrapper.getDistributionBase().get().toString()
+        properties.getProperty(WrapperExecutor.DISTRIBUTION_PATH_PROPERTY) == wrapper.getDistributionPath().get()
+        properties.getProperty(WrapperExecutor.ZIP_STORE_BASE_PROPERTY) == wrapper.getArchiveBase().get().toString()
+        properties.getProperty(WrapperExecutor.ZIP_STORE_PATH_PROPERTY) == wrapper.getArchivePath().get()
     }
 
     def "distributionUrl should not contain small dotless I letter when locale has small dotless I letter"() {
@@ -364,7 +364,7 @@ class WrapperTest extends AbstractTaskTest {
 
         when:
         execute(wrapper)
-        String distributionUrl = wrapper.getDistributionUrl()
+        String distributionUrl = wrapper.getDistributionUrl().get()
 
         then:
         !distributionUrl.contains("\u0131")

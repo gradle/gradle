@@ -76,12 +76,14 @@ sourceSets.main {
     resources.srcDir(xdlCodegen.flatMap { it.outputDir.dir("resources") })
 }
 
-// As the plugin does: a default only, which a build that sets an encoding keeps. An unset encoding is
-// the platform's, US-ASCII in a POSIX locale: javac then reports each `—` or `…` of a generated doc
-// comment as an unmappable character, and javadoc fails on it.
+// An unset encoding is the platform's, US-ASCII in a POSIX locale: javac then reports each `—` or `…`
+// of a generated doc comment as an unmappable character, and javadoc fails on it.
+// A plain set, not a default only as the plugin does: `options.encoding` changes type between the Gradle
+// that runs this build and the one it builds, so it cannot be read. A build script's own setting runs
+// later and still wins.
 tasks.compileJava {
-    if (options.encoding == null) options.encoding = Charsets.UTF_8.name()
+    options.encoding = Charsets.UTF_8.name()
 }
 tasks.javadoc {
-    if (options.encoding == null) options.encoding = Charsets.UTF_8.name()
+    options.encoding = Charsets.UTF_8.name()
 }

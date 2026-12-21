@@ -37,7 +37,7 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.authentication.Authentication;
 import org.gradle.internal.event.ListenerManager;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.serialization.Cached;
 import org.gradle.internal.serialization.Transient;
 import org.gradle.internal.service.ServiceRegistry;
@@ -68,7 +68,7 @@ public abstract class PublishToMavenRepository extends AbstractPublishToMaven {
      * @since 1.4
      */
     @Internal
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "we need a better way to handle this, see https://github.com/gradle/gradle/pull/30665#pullrequestreview-2329667058")
     public MavenArtifactRepository getRepository() {
         return repository.get();
     }
@@ -101,7 +101,7 @@ public abstract class PublishToMavenRepository extends AbstractPublishToMaven {
         PublishSpec spec = this.spec.get();
         MavenNormalizedPublication publication = spec.publication;
         MavenArtifactRepository repository = spec.repository.get(getServices());
-        getDuplicatePublicationTracker().checkCanPublish(publication, repository.getUrl(), repository.getName());
+        getDuplicatePublicationTracker().checkCanPublish(publication, repository.getUrl().getOrNull(), repository.getName());
         doPublish(publication, repository);
     }
 
@@ -173,7 +173,7 @@ public abstract class PublishToMavenRepository extends AbstractPublishToMaven {
 
             private Object writeReplace() {
                 CredentialsSpec credentialsSpec = repository.getConfiguredCredentials().map(it -> CredentialsSpec.of(repository.getName(), it)).getOrNull();
-                return new DefaultRepositorySpec(repository.getName(), repository.getUrl(), repository.isAllowInsecureProtocol(), credentialsSpec, repository.getConfiguredAuthentication());
+                return new DefaultRepositorySpec(repository.getName(), repository.getUrl().getOrNull(), repository.getAllowInsecureProtocol().get(), credentialsSpec, repository.getConfiguredAuthentication());
             }
         }
 

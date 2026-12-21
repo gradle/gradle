@@ -26,6 +26,7 @@ import org.gradle.api.file.FileTree;
 import org.gradle.api.file.ProjectLayout;
 import org.gradle.api.internal.file.FileOperations;
 import org.gradle.api.internal.file.FileTreeInternal;
+import org.gradle.api.internal.file.UnsetAwareFileCollection;
 import org.gradle.api.internal.file.temp.TemporaryFileProvider;
 import org.gradle.api.internal.tasks.compile.CleaningJavaCompiler;
 import org.gradle.api.internal.tasks.compile.CommandLineJavaCompileSpec;
@@ -58,7 +59,9 @@ import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.WorkResult;
 import org.gradle.internal.buildoption.FeatureFlags;
 import org.gradle.internal.file.Deleter;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.jvm.toolchain.JavaInstallationMetadata;
 import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
@@ -67,6 +70,8 @@ import org.gradle.util.internal.GFileUtils;
 import org.gradle.util.internal.IncubationLogger;
 import org.gradle.work.Incremental;
 import org.gradle.work.InputChanges;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
@@ -82,7 +87,6 @@ import static org.gradle.api.internal.FeaturePreviews.Feature.GROOVY_COMPILATION
 @CacheableTask
 public abstract class GroovyCompile extends AbstractCompile implements HasCompileOptions {
 
-    private FileCollection groovyClasspath;
     private final FileCollection stableSources;
     private File previousCompilationDataFile;
 
@@ -95,7 +99,7 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
     public GroovyCompile() {
         this.stableSources = getObjectFactory().fileCollection().from((Callable<FileTree>) this::getSource);
 
-        getOptions().setIncremental(false);
+        getOptions().getIncremental().convention(false);
         getOptions().getIncrementalAfterFailure().convention(true);
 
         getJavaLauncher().convention(getJavaToolchainService().launcherFor(it -> {}));
@@ -110,12 +114,9 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
     @Override
     @CompileClasspath
     @Incremental
-    @ToBeReplacedByLazyProperty
-    public FileCollection getClasspath() {
-        // Note that @CompileClasspath here is an approximation and must be fixed before de-incubating getAstTransformationClasspath()
-        // See https://github.com/gradle/gradle/pull/9513
-        return super.getClasspath();
-    }
+    // Note that @CompileClasspath here is an approximation and must be fixed before de-incubating getAstTransformationClasspath()
+    // See https://github.com/gradle/gradle/pull/9513
+    public abstract ConfigurableFileCollection getClasspath();
 
     /**
      * The classpath containing AST transformations and their dependencies.
@@ -242,12 +243,12 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
         spec.setTempDir(getTemporaryDir());
         spec.setCompileClasspath(ImmutableList.copyOf(determineGroovyCompileClasspath()));
         configureCompatibilityOptions(spec);
-        spec.setAnnotationProcessorPath(Lists.newArrayList(getOptions().getAnnotationProcessorPath() == null ? getProjectLayout().files() : getOptions().getAnnotationProcessorPath()));
+        spec.setAnnotationProcessorPath(Lists.newArrayList(getOptions().getAnnotationProcessorPath()));
         spec.setGroovyClasspath(Lists.newArrayList(getGroovyClasspath()));
         spec.setCompileOptions(getOptions());
         spec.setGroovyCompileOptions(new MinimalGroovyCompileOptions(getGroovyOptions()));
         spec.getCompileOptions().setSupportsCompilerApi(true);
-        if (getOptions().isIncremental()) {
+        if (getOptions().getIncremental().get()) {
             validateIncrementalCompilationOptions(sourceRoots, spec.annotationProcessingConfigured());
             spec.getCompileOptions().setPreviousCompilationDataFile(getPreviousCompilationData());
         }
@@ -307,7 +308,7 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
      */
     @Override
     @Internal("tracked via stableSources")
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only FileTree view of the source")
     public FileTree getSource() {
         return super.getSource();
     }
@@ -338,9 +339,16 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
      * @since 0.7
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getGroovyClasspath() {
-        return groovyClasspath;
+    @ReplacesEagerProperty(adapter = GroovyClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getGroovyClasspath();
+
+    @NullMarked
+    static class GroovyClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getGroovyClasspath(GroovyCompile self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getGroovyClasspath());
+        }
     }
 
     /**
@@ -350,7 +358,11 @@ public abstract class GroovyCompile extends AbstractCompile implements HasCompil
      * @since 0.7
      */
     public void setGroovyClasspath(FileCollection groovyClasspath) {
-        this.groovyClasspath = groovyClasspath;
+        if (groovyClasspath == null) {
+            getGroovyClasspath().setFrom();
+        } else {
+            getGroovyClasspath().setFrom(groovyClasspath);
+        }
     }
 
     /**

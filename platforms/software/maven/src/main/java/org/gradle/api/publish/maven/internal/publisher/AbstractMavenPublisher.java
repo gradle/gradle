@@ -103,11 +103,11 @@ abstract class AbstractMavenPublisher implements MavenPublisher {
 
     private static void publishArtifactsAndMetadata(MavenNormalizedPublication publication, ModuleArtifactPublisher artifactPublisher) {
         if (publication.getMainArtifact() != null) {
-            artifactPublisher.publish(null, publication.getMainArtifact().getExtension(), publication.getMainArtifact().getFile());
+            artifactPublisher.publish(null, publication.getMainArtifact().getExtension().getOrNull(), publication.getMainArtifact().getFile());
         }
         artifactPublisher.publish(null, "pom", publication.getPomArtifact().getFile());
         for (MavenArtifact artifact : publication.getAdditionalArtifacts()) {
-            artifactPublisher.publish(artifact.getClassifier(), artifact.getExtension(), artifact.getFile());
+            artifactPublisher.publish(artifact.getClassifier().getOrNull(), artifact.getExtension().getOrNull(), artifact.getFile());
         }
     }
 

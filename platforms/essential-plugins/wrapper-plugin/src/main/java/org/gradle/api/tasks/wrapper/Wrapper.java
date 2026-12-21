@@ -19,11 +19,13 @@ package org.gradle.api.tasks.wrapper;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.Incubating;
+import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.internal.file.FileLookup;
 import org.gradle.api.internal.file.FileOperations;
 import org.gradle.api.internal.file.FileResolver;
 import org.gradle.api.internal.lambdas.SerializableLambdas;
 import org.gradle.api.internal.lambdas.SerializableLambdas.SerializableTransformer;
+import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
@@ -39,7 +41,8 @@ import org.gradle.api.tasks.wrapper.internal.WrapperDefaults;
 import org.gradle.api.tasks.wrapper.internal.WrapperGenerator;
 import org.gradle.internal.UncheckedException;
 import org.gradle.internal.deprecation.DeprecationLogger;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.util.GradleVersion;
 import org.gradle.util.internal.WrapperDistributionUrlConverter;
 import org.gradle.work.DisableCachingByDefault;
@@ -122,21 +125,7 @@ public abstract class Wrapper extends DefaultTask {
 
     private final GradleVersionResolver gradleVersionResolver;
 
-    private Object scriptFile = WrapperDefaults.SCRIPT_PATH;
-    private Object jarFile = WrapperDefaults.JAR_FILE_PATH;
-    private String distributionPath = DEFAULT_DISTRIBUTION_PARENT_NAME;
-    private PathBase distributionBase = WrapperDefaults.DISTRIBUTION_BASE;
-    private String distributionUrl;
-    private String distributionSha256Sum;
-    private DistributionType distributionType = WrapperDefaults.DISTRIBUTION_TYPE;
-    private String archivePath = WrapperDefaults.ARCHIVE_PATH;
-    private PathBase archiveBase = WrapperDefaults.ARCHIVE_BASE;
     private boolean distributionUrlConfigured = false;
-    private boolean distributionTypeConfigured = false;
-    private boolean distributionPathConfigured = false;
-    private boolean distributionBaseConfigured = false;
-    private boolean archivePathConfigured = false;
-    private boolean archiveBaseConfigured = false;
     private final boolean isOffline = getProject().getGradle().getStartParameter().isOffline();
     private final Provider<Properties> existingProperties;
 
@@ -147,10 +136,28 @@ public abstract class Wrapper extends DefaultTask {
      */
     @SuppressWarnings("this-escape")
     public Wrapper() {
+        GradleVersionResolver versionResolver = new GradleVersionResolver(getProject().getResources().getText());
+        gradleVersionResolver = versionResolver;
+        getScriptFile().convention(getProject().getLayout().getProjectDirectory().file(WrapperDefaults.SCRIPT_PATH));
+        getJarFile().convention(getProject().getLayout().getProjectDirectory().file(WrapperDefaults.JAR_FILE_PATH));
         Provider<File> propertiesFile = getProviders().provider(SerializableLambdas.callable(this::getPropertiesFile));
         existingProperties = getProviders().of(ExistingWrapperProperties.class, spec ->
             spec.getParameters().getPropertiesFile().fileProvider(propertiesFile)
         );
+        getDistributionPath().convention(existingProperty(WrapperExecutor.DISTRIBUTION_PATH_PROPERTY, value -> value)
+            .orElse(DEFAULT_DISTRIBUTION_PARENT_NAME));
+        getDistributionBase().convention(existingProperty(WrapperExecutor.DISTRIBUTION_BASE_PROPERTY, Wrapper::parsePathBase)
+            .orElse(WrapperDefaults.DISTRIBUTION_BASE));
+        getDistributionType().convention(existingProperty(WrapperExecutor.DISTRIBUTION_URL_PROPERTY, WrapperGenerator::getDistributionType)
+            .orElse(WrapperDefaults.DISTRIBUTION_TYPE));
+        getArchivePath().convention(existingProperty(WrapperExecutor.ZIP_STORE_PATH_PROPERTY, value -> value)
+            .orElse(WrapperDefaults.ARCHIVE_PATH));
+        getArchiveBase().convention(existingProperty(WrapperExecutor.ZIP_STORE_BASE_PROPERTY, Wrapper::parsePathBase)
+            .orElse(WrapperDefaults.ARCHIVE_BASE));
+        getGradleVersion().convention(GradleVersion.current().getVersion());
+        getDistributionUrl().convention(getGradleVersion().zip(getDistributionType(), SerializableLambdas.bifunction((version, type) ->
+            WrapperGenerator.getDistributionUrl(resolveGradleVersion(versionResolver, version), type)
+        )));
         getNetworkTimeout().convention(existingProperty(WrapperExecutor.NETWORK_TIMEOUT_PROPERTY, Integer::valueOf)
             .orElse(WrapperDefaults.NETWORK_TIMEOUT));
         getValidateDistributionUrl().convention(existingProperty(WrapperExecutor.VALIDATE_DISTRIBUTION_URL, Wrapper::parseBoolean)
@@ -159,14 +166,12 @@ public abstract class Wrapper extends DefaultTask {
             .orElse(WrapperDefaults.RETRIES));
         getRetryBackOffMs().convention(existingProperty(WrapperExecutor.RETRY_BACK_OFF_PROPERTY, Integer::valueOf)
             .orElse(WrapperDefaults.RETRY_BACK_OFF_MS));
-
-        gradleVersionResolver = new GradleVersionResolver(getProject().getResources().getText());
     }
 
     @TaskAction
     void generate() {
-        File jarFileDestination = getJarFile();
-        File unixScript = getScriptFile();
+        File jarFileDestination = getJarFile().get().getAsFile();
+        File unixScript = getScriptFile().get().getAsFile();
         FileResolver resolver = getFileLookup().getFileResolver(unixScript.getParentFile());
         String jarFileRelativePath = resolver.resolveAsRelativePath(jarFileDestination);
         File propertiesFile = getPropertiesFile();
@@ -176,13 +181,13 @@ public abstract class Wrapper extends DefaultTask {
         validateDistributionUrl(propertiesFile.getParentFile());
 
         WrapperGenerator.generate(
-            getArchiveBase(), getArchivePath(),
-            getDistributionBase(), getDistributionPath(),
+            getArchiveBase().get(), getArchivePath().get(),
+            getDistributionBase().get(), getDistributionPath().get(),
             getDistributionSha256Sum(existingWrapperProperties),
             propertiesFile,
             jarFileDestination, jarFileRelativePath,
             unixScript, getBatchScript(),
-            getDistributionUrl(),
+            getDistributionUrl().get(),
             getValidateDistributionUrl().get(),
             getNetworkTimeout().getOrNull(),
             getRetries().getOrNull(),
@@ -215,40 +220,8 @@ public abstract class Wrapper extends DefaultTask {
         throw new IllegalArgumentException("Expected 'true' or 'false'.");
     }
 
-    private PathBase resolveDistributionBase(@Nullable Properties properties) {
-        return properties == null
-            ? distributionBase
-            : resolvePathBase(properties, WrapperExecutor.DISTRIBUTION_BASE_PROPERTY, distributionBase);
-    }
-
-    private String resolveDistributionPath(@Nullable Properties properties) {
-        return properties == null
-            ? distributionPath
-            : properties.getProperty(WrapperExecutor.DISTRIBUTION_PATH_PROPERTY, distributionPath);
-    }
-
-    private PathBase resolveArchiveBase(@Nullable Properties properties) {
-        return properties == null
-            ? archiveBase
-            : resolvePathBase(properties, WrapperExecutor.ZIP_STORE_BASE_PROPERTY, archiveBase);
-    }
-
-    private String resolveArchivePath(@Nullable Properties properties) {
-        return properties == null
-            ? archivePath
-            : properties.getProperty(WrapperExecutor.ZIP_STORE_PATH_PROPERTY, archivePath);
-    }
-
-    private PathBase resolvePathBase(Properties properties, String propertyName, PathBase defaultValue) {
-        String value = properties.getProperty(propertyName);
-        if (value == null) {
-            return defaultValue;
-        }
-        try {
-            return PathBase.valueOf(value.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            throw new GradleException(String.format(Locale.ROOT, "Invalid value '%s' for property '%s' in '%s'.", value, propertyName, getPropertiesFile()), e);
-        }
+    private static PathBase parsePathBase(String value) {
+        return PathBase.valueOf(value.toUpperCase(Locale.ROOT));
     }
 
     private void checkProperties(@Nullable Properties properties) {
@@ -257,7 +230,7 @@ public abstract class Wrapper extends DefaultTask {
             : null;
 
         if (!isCurrentVersion() &&
-            distributionSha256Sum == null &&
+            getDistributionSha256Sum().getOrNull() == null &&
             checksumProperty != null) {
             throw new GradleException("gradle-wrapper.properties contains distributionSha256Sum property, but the wrapper configuration does not have one. Specify one in the wrapper task configuration or with the --gradle-distribution-sha256-sum task option. You can find checksums for all Gradle releases at https://gradle.org/release-checksums");
         }
@@ -266,8 +239,8 @@ public abstract class Wrapper extends DefaultTask {
     private static final String DISTRIBUTION_URL_EXCEPTION_MESSAGE = "Test of distribution url %s failed. Please check the values set with --gradle-distribution-url and --gradle-version.";
 
     private void validateDistributionUrl(File uriRoot) {
-        if (distributionUrlConfigured && getValidateDistributionUrl().get()) {
-            URI uri = getDistributionUri(uriRoot, getDistributionUrl());
+        if (isDistributionUrlConfigured() && getValidateDistributionUrl().get()) {
+            URI uri = getDistributionUri(uriRoot, getDistributionUrl().get());
             if (uri.getScheme().equals("file")) {
                 if (!Files.exists(Paths.get(uri).toAbsolutePath())) {
                     throw UncheckedException.throwAsUncheckedException(new IOException(String.format(DISTRIBUTION_URL_EXCEPTION_MESSAGE, WrapperDistributionUrlConverter.safeUriDisplay(uri))), true);
@@ -291,6 +264,7 @@ public abstract class Wrapper extends DefaultTask {
     }
 
     private String getDistributionSha256Sum(Properties properties) {
+        String distributionSha256Sum = getDistributionSha256Sum().getOrNull();
         if (distributionSha256Sum != null) {
             return distributionSha256Sum;
         } else if (isCurrentVersion() && properties != null) {
@@ -305,10 +279,8 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.9
      */
     @OutputFile
-    @ToBeReplacedByLazyProperty
-    public File getScriptFile() {
-        return getServices().get(FileOperations.class).file(scriptFile);
-    }
+    @ReplacesEagerProperty
+    public abstract RegularFileProperty getScriptFile();
 
     /**
      * The file to write the wrapper script to.
@@ -316,7 +288,7 @@ public abstract class Wrapper extends DefaultTask {
      * @since 4.0
      */
     public void setScriptFile(File scriptFile) {
-        this.scriptFile = scriptFile;
+        getScriptFile().fileValue(scriptFile);
     }
 
     /**
@@ -324,7 +296,7 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.9
      */
     public void setScriptFile(Object scriptFile) {
-        this.scriptFile = scriptFile;
+        getScriptFile().fileProvider(resolvedLazily(scriptFile));
     }
 
     /**
@@ -332,9 +304,9 @@ public abstract class Wrapper extends DefaultTask {
      * @since 1.0
      */
     @OutputFile
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only computed value")
     public File getBatchScript() {
-        return WrapperGenerator.getBatchScript(getScriptFile());
+        return WrapperGenerator.getBatchScript(getScriptFile().get().getAsFile());
     }
 
     /**
@@ -342,10 +314,8 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.9
      */
     @OutputFile
-    @ToBeReplacedByLazyProperty
-    public File getJarFile() {
-        return getServices().get(FileOperations.class).file(jarFile);
-    }
+    @ReplacesEagerProperty
+    public abstract RegularFileProperty getJarFile();
 
     /**
      * The file to write the wrapper jar file to.
@@ -353,7 +323,7 @@ public abstract class Wrapper extends DefaultTask {
      * @since 4.0
      */
     public void setJarFile(File jarFile) {
-        this.jarFile = jarFile;
+        getJarFile().fileValue(jarFile);
     }
 
     /**
@@ -361,7 +331,12 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.9
      */
     public void setJarFile(Object jarFile) {
-        this.jarFile = jarFile;
+        getJarFile().fileProvider(resolvedLazily(jarFile));
+    }
+
+    private Provider<File> resolvedLazily(Object path) {
+        FileOperations fileOperations = getServices().get(FileOperations.class);
+        return getProviders().provider(SerializableLambdas.callable(() -> fileOperations.file(path)));
     }
 
     /**
@@ -369,9 +344,9 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.9
      */
     @OutputFile
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only computed value")
     public File getPropertiesFile() {
-        return WrapperGenerator.getPropertiesFile(getJarFile());
+        return WrapperGenerator.getPropertiesFile(getJarFile().get().getAsFile());
     }
 
     /**
@@ -384,10 +359,8 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getDistributionPath() {
-        return distributionPathConfigured ? distributionPath : resolveDistributionPath(existingProperties.getOrNull());
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getDistributionPath();
 
     /**
      * Sets the path where the gradle distributions needed by the wrapper are unzipped. The path is relative to the
@@ -397,8 +370,7 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.7
      */
     public void setDistributionPath(String distributionPath) {
-        this.distributionPathConfigured = true;
-        this.distributionPath = distributionPath;
+        getDistributionPath().set(distributionPath);
     }
 
     /**
@@ -409,10 +381,8 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getGradleVersion() {
-        return getResolvedGradleVersion().getVersion();
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getGradleVersion();
 
     /**
      * The version of the gradle distribution required by the wrapper.
@@ -427,7 +397,10 @@ public abstract class Wrapper extends DefaultTask {
         "The following labels are allowed: latest, release-candidate, release-milestone, release-nightly, and nightly.")
     public void setGradleVersion(String gradleVersion) {
         distributionUrlConfigured = true;
-        setUnresolvedGradleVersion(gradleVersion);
+        gradleVersionResolver.setGradleVersionRequest(gradleVersion);
+        GradleVersionResolver versionResolver = gradleVersionResolver;
+        // A label such as "latest" is resolved on each run, also when the configuration cache is reused
+        getGradleVersion().set(Providers.changing(() -> resolveGradleVersion(versionResolver, gradleVersion).getVersion()));
     }
 
     /**
@@ -438,20 +411,8 @@ public abstract class Wrapper extends DefaultTask {
      * @since 3.1
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public DistributionType getDistributionType() {
-        if (distributionTypeConfigured || distributionUrl != null) {
-            return distributionType;
-        }
-        Properties properties = existingProperties.getOrNull();
-        if (properties != null) {
-            DistributionType existingDistributionType = WrapperGenerator.getDistributionType(properties.getProperty(WrapperExecutor.DISTRIBUTION_URL_PROPERTY));
-            if (existingDistributionType != null) {
-                return existingDistributionType;
-            }
-        }
-        return distributionType;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<DistributionType> getDistributionType();
 
     /**
      * The type of the Gradle distribution to be used by the wrapper. By default, this is {@link DistributionType#BIN}
@@ -463,8 +424,7 @@ public abstract class Wrapper extends DefaultTask {
      */
     @Option(option = "distribution-type", description = "The type of the Gradle distribution to be used by the wrapper.")
     public void setDistributionType(DistributionType distributionType) {
-        this.distributionTypeConfigured = true;
-        this.distributionType = distributionType;
+        getDistributionType().set(distributionType);
     }
 
     /**
@@ -497,25 +457,27 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.9.1
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getDistributionUrl() {
-        if (distributionUrl != null) {
-            return distributionUrl;
-        }
-
-        return WrapperGenerator.getDistributionUrl(getResolvedGradleVersion(), getDistributionType());
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getDistributionUrl();
 
     private boolean isCurrentVersion() {
-        return GradleVersion.current().equals(getResolvedGradleVersion());
+        return GradleVersion.current().equals(resolveGradleVersion(getGradleVersion().get()));
     }
 
-    private GradleVersion getResolvedGradleVersion() {
-        return gradleVersionResolver.getGradleVersion();
+    private GradleVersion resolveGradleVersion(String gradleVersion) {
+        return resolveGradleVersion(gradleVersionResolver, gradleVersion);
     }
 
-    private void setUnresolvedGradleVersion(String gradleVersion) {
-        this.gradleVersionResolver.setGradleVersionRequest(gradleVersion);
+    private static GradleVersion resolveGradleVersion(GradleVersionResolver resolver, String gradleVersion) {
+        resolver.setGradleVersionRequest(gradleVersion);
+        return resolver.getGradleVersion();
+    }
+
+    // The properties can be set without the setters, for example with Kotlin assignment
+    private boolean isDistributionUrlConfigured() {
+        return distributionUrlConfigured || !getDistributionUrl().get().equals(
+            WrapperGenerator.getDistributionUrl(GradleVersion.current(), getDistributionType().get())
+        );
     }
 
     /**
@@ -537,7 +499,7 @@ public abstract class Wrapper extends DefaultTask {
     @Option(option = "gradle-distribution-url", description = "The URL to download the Gradle distribution from.")
     public void setDistributionUrl(String url) {
         distributionUrlConfigured = true;
-        this.distributionUrl = url;
+        getDistributionUrl().set(url);
     }
 
     /**
@@ -551,13 +513,10 @@ public abstract class Wrapper extends DefaultTask {
      *
      * @since 4.5
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getDistributionSha256Sum() {
-        return distributionSha256Sum;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getDistributionSha256Sum();
 
     /**
      * The SHA-256 hash sum of the gradle distribution.
@@ -572,7 +531,7 @@ public abstract class Wrapper extends DefaultTask {
      */
     @Option(option = "gradle-distribution-sha256-sum", description = "The SHA-256 hash sum of the gradle distribution.")
     public void setDistributionSha256Sum(@Nullable String distributionSha256Sum) {
-        this.distributionSha256Sum = distributionSha256Sum;
+        getDistributionSha256Sum().set(distributionSha256Sum);
     }
 
     /**
@@ -582,10 +541,8 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public PathBase getDistributionBase() {
-        return distributionBaseConfigured ? distributionBase : resolveDistributionBase(existingProperties.getOrNull());
-    }
+    @ReplacesEagerProperty
+    public abstract Property<PathBase> getDistributionBase();
 
     /**
      * The distribution base specifies whether the unpacked wrapper distribution should be stored in the project or in
@@ -593,8 +550,7 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.7
      */
     public void setDistributionBase(PathBase distributionBase) {
-        this.distributionBaseConfigured = true;
-        this.distributionBase = distributionBase;
+        getDistributionBase().set(distributionBase);
     }
 
     /**
@@ -604,10 +560,8 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getArchivePath() {
-        return archivePathConfigured ? archivePath : resolveArchivePath(existingProperties.getOrNull());
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getArchivePath();
 
     /**
      * Set's the path where the gradle distributions archive should be saved (i.e. the parent dir). The path is relative
@@ -615,8 +569,7 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.7
      */
     public void setArchivePath(String archivePath) {
-        this.archivePathConfigured = true;
-        this.archivePath = archivePath;
+        getArchivePath().set(archivePath);
     }
 
     /**
@@ -626,10 +579,8 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.7
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public PathBase getArchiveBase() {
-        return archiveBaseConfigured ? archiveBase : resolveArchiveBase(existingProperties.getOrNull());
-    }
+    @ReplacesEagerProperty
+    public abstract Property<PathBase> getArchiveBase();
 
     /**
      * The archive base specifies whether the unpacked wrapper distribution should be stored in the project or in the
@@ -637,8 +588,7 @@ public abstract class Wrapper extends DefaultTask {
      * @since 0.7
      */
     public void setArchiveBase(PathBase archiveBase) {
-        this.archiveBaseConfigured = true;
-        this.archiveBase = archiveBase;
+        getArchiveBase().set(archiveBase);
     }
 
     /**

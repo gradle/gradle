@@ -8,7 +8,7 @@ abstract class ExecFailureDetails : TaskLifecycleListener<Exec> { // <1>
 
     override fun afterExecution(task: Exec, state: TaskState) { // <4>
         if (state.failure != null) {
-            println("Command: ${task.commandLine.joinToString(" ")}")
+            println("Command: ${task.commandLine.get().joinToString(" ")}")
             println("Working directory: ${task.workingDir}")
             println("Failed after ${TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime)} ms")
         }

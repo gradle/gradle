@@ -20,6 +20,9 @@ import org.gradle.api.InvalidUserCodeException;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.artifacts.repositories.UrlArtifactRepository;
 import org.gradle.api.internal.file.FileResolver;
+import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.ProviderFactory;
 import org.gradle.internal.deprecation.Documentation;
 import org.gradle.internal.uri.UriDisplay;
 import org.gradle.internal.service.scopes.Scope;
@@ -31,61 +34,81 @@ import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.net.URI;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 public class DefaultUrlArtifactRepository {
 
-    private @Nullable Object url;
-    private @Nullable URI resolvedUrl;
-    private boolean allowInsecureProtocol;
+    private final Property<URI> url;
+    private final Property<Boolean> allowInsecureProtocol;
     private final FileResolver fileResolver;
+    private final ProviderFactory providerFactory;
     private final String repositoryType;
     private final Supplier<String> displayNameSupplier;
+    private @Nullable URI resolvedUrl;
+    private @Nullable URI urlSeenByLastCheck;
 
     DefaultUrlArtifactRepository(
         FileResolver fileResolver,
+        ObjectFactory objectFactory,
+        ProviderFactory providerFactory,
         final String repositoryType,
         final Supplier<String> displayNameSupplier
     ) {
         this.fileResolver = fileResolver;
+        this.providerFactory = providerFactory;
         this.repositoryType = repositoryType;
         this.displayNameSupplier = displayNameSupplier;
+        this.url = objectFactory.property(URI.class);
+        this.allowInsecureProtocol = objectFactory.property(Boolean.class).convention(false);
     }
 
-    public URI getUrl() {
-        if (url == null) {
-            return null;
-        }
+    public Property<URI> getUrl() {
+        return url;
+    }
 
+    public void setUrl(@Nullable URI url) {
+        this.url.set(url);
+    }
+
+    public void setUrl(@Nullable Object url) {
+        if (url == null) {
+            this.url.set((URI) null);
+        } else {
+            this.url.set(providerFactory.provider(() -> resolve(url)));
+        }
+    }
+
+    private URI resolve(Object url) {
         // We must always resolve the URL in case the backing Object is live/mutable
         // However, we always try to return the same URI instance if the backing object hasn't changed
         URI latestUrl = fileResolver.resolveUri(url);
-        if (!latestUrl.equals(resolvedUrl)) {
-            resolvedUrl = latestUrl;
+        URI previousUrl = resolvedUrl;
+        if (latestUrl.equals(previousUrl)) {
+            return previousUrl;
         }
-
-        return resolvedUrl;
+        resolvedUrl = latestUrl;
+        return latestUrl;
     }
 
-    public void setUrl(URI url) {
-        this.url = url;
+    /**
+     * Whether the URL changed since the previous call. The URL can be changed through its property,
+     * without a setter that invalidates the state derived from it.
+     */
+    boolean isUrlChangedSinceLastCheck() {
+        URI current = url.getOrNull();
+        boolean changed = !Objects.equals(current, urlSeenByLastCheck);
+        urlSeenByLastCheck = current;
+        return changed;
     }
 
-    public void setUrl(Object url) {
-        this.url = url;
-    }
-
-    public void setAllowInsecureProtocol(boolean allowInsecureProtocol) {
-        this.allowInsecureProtocol = allowInsecureProtocol;
-    }
-
-    public boolean isAllowInsecureProtocol() {
+    public Property<Boolean> getAllowInsecureProtocol() {
         return allowInsecureProtocol;
     }
 
     @NonNull
     public URI validateUrl() {
-        URI rootUri = getUrl();
+        URI rootUri = url.getOrNull();
         if (rootUri == null) {
             throw new InvalidUserDataException(String.format(
                 "You must specify a URL for a %s repository.",
@@ -127,7 +150,7 @@ public class DefaultUrlArtifactRepository {
     }
 
     HttpRedirectVerifier createRedirectVerifier() {
-        return createRedirectVerifier(getUrl());
+        return createRedirectVerifier(url.getOrNull());
     }
 
     /**
@@ -139,7 +162,7 @@ public class DefaultUrlArtifactRepository {
         return HttpRedirectVerifierFactory
             .create(
                 uri,
-                allowInsecureProtocol,
+                allowInsecureProtocol.get(),
                 this::throwExceptionDueToInsecureProtocol,
                 redirection -> throwExceptionDueToInsecureRedirect(uri, redirection)
             );
@@ -148,14 +171,18 @@ public class DefaultUrlArtifactRepository {
     @ServiceScope(Scope.Project.class)
     public static class Factory {
         private final FileResolver fileResolver;
+        private final ObjectFactory objectFactory;
+        private final ProviderFactory providerFactory;
 
         @Inject
-        public Factory(FileResolver fileResolver) {
+        public Factory(FileResolver fileResolver, ObjectFactory objectFactory, ProviderFactory providerFactory) {
             this.fileResolver = fileResolver;
+            this.objectFactory = objectFactory;
+            this.providerFactory = providerFactory;
         }
 
         DefaultUrlArtifactRepository create(String repositoryType, Supplier<String> displayNameSupplier) {
-            return new DefaultUrlArtifactRepository(fileResolver, repositoryType, displayNameSupplier);
+            return new DefaultUrlArtifactRepository(fileResolver, objectFactory, providerFactory, repositoryType, displayNameSupplier);
         }
     }
 }

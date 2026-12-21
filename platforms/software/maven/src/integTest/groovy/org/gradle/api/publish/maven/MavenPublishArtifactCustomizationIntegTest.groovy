@@ -108,7 +108,7 @@ class MavenPublishArtifactCustomizationIntegTest extends AbstractMavenPublishInt
                 }
             }
             publications.maven.artifacts.each {
-                if (it.extension == 'jar') {
+                if (it.extension.get() == 'jar') {
                     it.classifier = 'classified'
                 }
             }
@@ -439,7 +439,7 @@ Cannot publish module metadata because an artifact from the 'java' component has
             }
 """, """
             publishing.publications.mavenCustom.artifacts.each {
-                if (it.extension == "html") {
+                if (it.extension.get() == "html") {
                     it.classifier = "docs"
                     it.builtBy customFileTask
                 }

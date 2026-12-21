@@ -25,4 +25,26 @@ public class JavaCallerForCallInterceptionFilteringTest {
     public static void doTestBytecodeUpgrade(CallInterceptionFilteringTestReceiver receiver) {
         receiver.testBytecodeUpgrade();
     }
+
+    public static String doTestInstrumentationViaSuper() {
+        SuperCallingReceiver receiver = new SuperCallingReceiver();
+        receiver.superTestInstrumentation();
+        return receiver.intercepted;
+    }
+
+    public static String doTestBytecodeUpgradeViaSuper() {
+        SuperCallingReceiver receiver = new SuperCallingReceiver();
+        receiver.superTestBytecodeUpgrade();
+        return receiver.intercepted;
+    }
+
+    public static class SuperCallingReceiver extends CallInterceptionFilteringTestReceiver {
+        public void superTestInstrumentation() {
+            super.testInstrumentation();
+        }
+
+        public void superTestBytecodeUpgrade() {
+            super.testBytecodeUpgrade();
+        }
+    }
 }

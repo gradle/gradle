@@ -21,6 +21,7 @@ import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
+import org.gradle.api.internal.file.UnsetAwareFileCollection;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.model.ReplacedBy;
 import org.gradle.api.provider.Property;
@@ -39,14 +40,16 @@ import org.gradle.api.tasks.SourceTask;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.scala.internal.GenerateScaladoc;
 import org.gradle.api.tasks.scala.internal.ScalaRuntimeHelper;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
 import org.gradle.process.JavaForkOptions;
 import org.gradle.util.internal.GUtil;
 import org.gradle.workers.WorkQueue;
 import org.gradle.workers.WorkerExecutor;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
@@ -59,10 +62,6 @@ import java.util.List;
  */
 @CacheableTask
 public abstract class ScalaDoc extends SourceTask {
-
-    private FileCollection classpath;
-    private FileCollection scalaClasspath;
-    private String title;
 
     /**
      * Creates a new {@code ScalaDoc}.
@@ -115,7 +114,7 @@ public abstract class ScalaDoc extends SourceTask {
      */
     @PathSensitive(PathSensitivity.RELATIVE)
     @Override
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only FileTree view of the source")
     public FileTree getSource() {
         return super.getSource();
     }
@@ -151,9 +150,16 @@ public abstract class ScalaDoc extends SourceTask {
      * @since 0.8
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getClasspath() {
-        return classpath;
+    @ReplacesEagerProperty(adapter = ClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getClasspath();
+
+    @NullMarked
+    static class ClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getClasspath(ScalaDoc self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getClasspath());
+        }
     }
 
     /**
@@ -162,7 +168,11 @@ public abstract class ScalaDoc extends SourceTask {
      * @since 0.8
      */
     public void setClasspath(FileCollection classpath) {
-        this.classpath = classpath;
+        if (classpath == null) {
+            getClasspath().setFrom();
+        } else {
+            getClasspath().setFrom(classpath);
+        }
     }
 
     /**
@@ -170,9 +180,16 @@ public abstract class ScalaDoc extends SourceTask {
      * @since 0.9
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getScalaClasspath() {
-        return scalaClasspath;
+    @ReplacesEagerProperty(adapter = ScalaClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getScalaClasspath();
+
+    @NullMarked
+    static class ScalaClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getScalaClasspath(ScalaDoc self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getScalaClasspath());
+        }
     }
 
     /**
@@ -181,7 +198,11 @@ public abstract class ScalaDoc extends SourceTask {
      * @since 0.9
      */
     public void setScalaClasspath(FileCollection scalaClasspath) {
-        this.scalaClasspath = scalaClasspath;
+        if (scalaClasspath == null) {
+            getScalaClasspath().setFrom();
+        } else {
+            getScalaClasspath().setFrom(scalaClasspath);
+        }
     }
 
     /**
@@ -204,13 +225,10 @@ public abstract class ScalaDoc extends SourceTask {
      * Returns the documentation title.
      * @since 0.8
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getTitle() {
-        return title;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getTitle();
 
     /**
      * Sets the title.
@@ -218,7 +236,7 @@ public abstract class ScalaDoc extends SourceTask {
      * @since 0.8
      */
     public void setTitle(@Nullable String title) {
-        this.title = title;
+        getTitle().set(title);
     }
 
     /**
@@ -245,9 +263,8 @@ public abstract class ScalaDoc extends SourceTask {
     @TaskAction
     protected void generate() {
         ScalaDocOptions options = getScalaDocOptions();
-        if (!GUtil.isTrue(options.getDocTitle())) {
-            options.setDocTitle(getTitle());
-        }
+        String configuredDocTitle = options.getDocTitle().getOrNull();
+        String docTitle = GUtil.isTrue(configuredDocTitle) ? configuredDocTitle : getTitle().getOrNull();
 
         WorkQueue queue = getWorkerExecutor().processIsolation(worker -> {
             worker.getClasspath().from(getScalaClasspath());
@@ -271,22 +288,21 @@ public abstract class ScalaDoc extends SourceTask {
             } else {
                 parameters.getSources().from(getSource());
 
-                if (options.isDeprecation()) {
+                if (options.getDeprecation().get()) {
                     parameters.getOptions().add("-deprecation");
                 }
 
-                if (options.isUnchecked()) {
+                if (options.getUnchecked().get()) {
                     parameters.getOptions().add("-unchecked");
                 }
             }
 
-            String footer = options.getFooter();
+            String footer = options.getFooter().getOrNull();
             if (footer != null) {
                 parameters.getOptions().add("-doc-footer");
                 parameters.getOptions().add(footer);
             }
 
-            String docTitle = options.getDocTitle();
             if (docTitle != null) {
                 parameters.getOptions().add("-doc-title");
                 parameters.getOptions().add(docTitle);
@@ -298,7 +314,7 @@ public abstract class ScalaDoc extends SourceTask {
             // options.getHeader();
             // options.getWindowTitle();
 
-            List<String> additionalParameters = options.getAdditionalParameters();
+            List<String> additionalParameters = options.getAdditionalParameters().getOrNull();
             if (additionalParameters != null) {
                 parameters.getOptions().addAll(additionalParameters);
             }

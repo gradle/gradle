@@ -16,8 +16,12 @@
 
 package org.gradle.internal.jacoco.rules;
 
-import com.google.common.collect.ImmutableList;
 import org.gradle.api.Action;
+import org.gradle.api.internal.provider.DefaultListProperty;
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.PropertyHost;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.testing.jacoco.tasks.rules.JacocoLimit;
 import org.gradle.testing.jacoco.tasks.rules.JacocoViolationRule;
 import org.jspecify.annotations.Nullable;
@@ -25,53 +29,54 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 public class JacocoViolationRuleImpl implements JacocoViolationRule {
 
-    private boolean enabled = true;
-    private String scope = "BUNDLE";
-    private List<String> includes = ImmutableList.of("*");
-    private List<String> excludes = ImmutableList.of();
+    private final Property<Boolean> enabled = new DefaultProperty<>(PropertyHost.NO_OP, Boolean.class).convention(true);
+    private final Property<String> element = new DefaultProperty<>(PropertyHost.NO_OP, String.class).convention("BUNDLE");
+    private final ListProperty<String> includes = new DefaultListProperty<>(PropertyHost.NO_OP, String.class).convention(Collections.singletonList("*"));
+    private final ListProperty<String> excludes = new DefaultListProperty<>(PropertyHost.NO_OP, String.class).convention(Collections.emptyList());
     private final List<JacocoLimit> limits = new ArrayList<JacocoLimit>();
 
     @Override
-    public boolean isEnabled() {
+    public Property<Boolean> getEnabled() {
         return enabled;
     }
 
     @Override
     public void setEnabled(boolean enabled) {
-        this.enabled = enabled;
+        this.enabled.set(enabled);
     }
 
     @Override
     public void setElement(String element) {
-        this.scope = element;
+        this.element.set(element);
     }
 
     @Override
-    public String getElement() {
-        return scope;
+    public Property<String> getElement() {
+        return element;
     }
 
     @Override
     public void setIncludes(List<String> includes) {
-        this.includes = includes;
+        this.includes.set(includes);
     }
 
     @Override
-    public List<String> getIncludes() {
-        return Collections.unmodifiableList(includes);
+    public ListProperty<String> getIncludes() {
+        return includes;
     }
 
     @Override
     public void setExcludes(List<String> excludes) {
-        this.excludes = excludes;
+        this.excludes.set(excludes);
     }
 
     @Override
-    public List<String> getExcludes() {
-        return Collections.unmodifiableList(excludes);
+    public ListProperty<String> getExcludes() {
+        return excludes;
     }
 
     @Override
@@ -88,7 +93,6 @@ public class JacocoViolationRuleImpl implements JacocoViolationRule {
     }
 
     @Override
-    @SuppressWarnings("ReferenceEquality") //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
     public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
@@ -98,29 +102,15 @@ public class JacocoViolationRuleImpl implements JacocoViolationRule {
         }
 
         JacocoViolationRuleImpl that = (JacocoViolationRuleImpl) o;
-
-        if (enabled != that.enabled) {
-            return false;
-        }
-        if (scope != that.scope) {
-            return false;
-        }
-        if (includes != null ? !includes.equals(that.includes) : that.includes != null) {
-            return false;
-        }
-        if (excludes != null ? !excludes.equals(that.excludes) : that.excludes != null) {
-            return false;
-        }
-        return limits != null ? limits.equals(that.limits) : that.limits == null;
+        return Objects.equals(enabled.getOrNull(), that.enabled.getOrNull())
+            && Objects.equals(element.getOrNull(), that.element.getOrNull())
+            && Objects.equals(includes.getOrNull(), that.includes.getOrNull())
+            && Objects.equals(excludes.getOrNull(), that.excludes.getOrNull())
+            && limits.equals(that.limits);
     }
 
     @Override
     public int hashCode() {
-        int result = enabled ? 1 : 0;
-        result = 31 * result + (scope != null ? scope.hashCode() : 0);
-        result = 31 * result + (includes != null ? includes.hashCode() : 0);
-        result = 31 * result + (excludes != null ? excludes.hashCode() : 0);
-        result = 31 * result + (limits != null ? limits.hashCode() : 0);
-        return result;
+        return Objects.hash(enabled.getOrNull(), element.getOrNull(), includes.getOrNull(), excludes.getOrNull(), limits);
     }
 }

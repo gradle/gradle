@@ -20,11 +20,15 @@ import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableMap;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.RegularFileProperty;
+import org.gradle.api.internal.provider.Providers;
+import org.gradle.api.provider.MapProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.internal.IoActions;
-import org.gradle.internal.UncheckedException;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.util.PropertiesUtils;
 import org.gradle.util.internal.DeferredUtil;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 import java.io.BufferedOutputStream;
@@ -33,7 +37,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.Charset;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.Callable;
@@ -57,11 +61,18 @@ import java.util.concurrent.Callable;
  */
 @CacheableTask
 public abstract class WriteProperties extends DefaultTask {
-    private final Map<String, Callable<String>> deferredProperties = new HashMap<>();
-    private final Map<String, String> properties = new HashMap<>();
-    private String lineSeparator = "\n";
-    private String comment;
-    private String encoding = "ISO_8859_1";
+
+    /**
+     * Creates a new {@code WriteProperties} task.
+     *
+     * @since 3.3
+     */
+    @SuppressWarnings("this-escape")
+    public WriteProperties() {
+        getProperties().convention(Collections.emptyMap());
+        getLineSeparator().convention("\n");
+        getEncoding().convention("ISO_8859_1");
+    }
 
     /**
      * Returns an immutable view of properties to be written to the properties file.
@@ -69,18 +80,15 @@ public abstract class WriteProperties extends DefaultTask {
      * @since 3.3
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public Map<String, String> getProperties() {
-        ImmutableMap.Builder<String, String> propertiesBuilder = ImmutableMap.builder();
-        propertiesBuilder.putAll(properties);
-        try {
-            for (Map.Entry<String, Callable<String>> e : deferredProperties.entrySet()) {
-                propertiesBuilder.put(e.getKey(), e.getValue().call());
-            }
-        } catch (Exception e) {
-            throw UncheckedException.throwAsUncheckedException(e);
+    @ReplacesEagerProperty(adapter = PropertiesAdapter.class)
+    public abstract MapProperty<String, String> getProperties();
+
+    @NullMarked
+    static class PropertiesAdapter {
+        @BytecodeUpgrade
+        static Map<String, String> getProperties(WriteProperties self) {
+            return ImmutableMap.copyOf(self.getProperties().get());
         }
-        return propertiesBuilder.build();
     }
 
     /**
@@ -91,8 +99,7 @@ public abstract class WriteProperties extends DefaultTask {
      * @since 3.3
      */
     public void setProperties(Map<String, Object> properties) {
-        this.properties.clear();
-        this.deferredProperties.clear();
+        getProperties().empty();
         properties(properties);
     }
 
@@ -113,18 +120,13 @@ public abstract class WriteProperties extends DefaultTask {
     public void property(final String name, final Object value) {
         checkForNullValue(name, value);
         if (DeferredUtil.isDeferred(value)) {
-            deferredProperties.put(name, new Callable<String>() {
-                @Override
-                public String call() throws Exception {
-                    Object futureValue = DeferredUtil.unpack(value);
-                    checkForNullValue(name, futureValue);
-                    return String.valueOf(futureValue);
-                }
-            });
-            properties.remove(name);
+            getProperties().put(name, Providers.changing(() -> {
+                Object futureValue = DeferredUtil.unpack(value);
+                checkForNullValue(name, futureValue);
+                return String.valueOf(futureValue);
+            }));
         } else {
-            properties.put(name, String.valueOf(value));
-            deferredProperties.remove(name);
+            getProperties().put(name, String.valueOf(value));
         }
     }
 
@@ -150,37 +152,32 @@ public abstract class WriteProperties extends DefaultTask {
      * @since 3.3
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getLineSeparator() {
-        return lineSeparator;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getLineSeparator();
 
     /**
      * Sets the line separator to be used when creating the properties file.
      * @since 3.3
      */
     public void setLineSeparator(String lineSeparator) {
-        this.lineSeparator = lineSeparator;
+        getLineSeparator().set(lineSeparator);
     }
 
     /**
      * Returns the optional comment to add at the beginning of the properties file.
      * @since 3.3
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getComment() {
-        return comment;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getComment();
 
     /**
      * Sets the optional comment to add at the beginning of the properties file.
      * @since 3.3
      */
     public void setComment(@Nullable String comment) {
-        this.comment = comment;
+        getComment().set(comment);
     }
 
     /**
@@ -189,10 +186,8 @@ public abstract class WriteProperties extends DefaultTask {
      * @since 3.3
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getEncoding() {
-        return encoding;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getEncoding();
 
     /**
      * Sets the encoding used to write the properties file. Defaults to {@literal ISO_8859_1}.
@@ -200,7 +195,7 @@ public abstract class WriteProperties extends DefaultTask {
      * @since 3.3
      */
     public void setEncoding(String encoding) {
-        this.encoding = encoding;
+        getEncoding().set(encoding);
     }
 
     /**
@@ -218,13 +213,13 @@ public abstract class WriteProperties extends DefaultTask {
      */
     @TaskAction
     public void writeProperties() throws IOException {
-        Charset charset = Charset.forName(getEncoding());
+        Charset charset = Charset.forName(getEncoding().get());
         File file = getDestinationFile().getAsFile().get();
         OutputStream out = new BufferedOutputStream(new FileOutputStream(file));
         try {
             Properties propertiesToWrite = new Properties();
-            propertiesToWrite.putAll(getProperties());
-            PropertiesUtils.store(propertiesToWrite, out, getComment(), charset, getLineSeparator());
+            propertiesToWrite.putAll(getProperties().get());
+            PropertiesUtils.store(propertiesToWrite, out, getComment().getOrNull(), charset, getLineSeparator().get());
         } finally {
             IoActions.closeQuietly(out);
         }

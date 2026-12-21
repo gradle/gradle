@@ -56,7 +56,7 @@ public class MavenRemotePublisher extends AbstractMavenPublisher {
     @Override
     public void publish(MavenNormalizedPublication publication, @Nullable MavenArtifactRepository artifactRepository) {
         assert artifactRepository != null;
-        URI repositoryUrl = artifactRepository.getUrl();
+        URI repositoryUrl = artifactRepository.getUrl().getOrNull();
         LOGGER.info("Publishing to repository '{}' ({})", artifactRepository.getName(), UriDisplay.maskUserInfo(repositoryUrl));
 
         String protocol = repositoryUrl.getScheme().toLowerCase(Locale.ROOT);
@@ -88,8 +88,8 @@ public class MavenRemotePublisher extends AbstractMavenPublisher {
         String timestampVersion = version.replace("SNAPSHOT", snapshot.getTimestamp() + "-" + snapshot.getBuildNumber());
         for (MavenArtifact artifact : publication.getAllArtifacts()) {
             SnapshotVersion sv = new SnapshotVersion();
-            sv.setClassifier(artifact.getClassifier());
-            sv.setExtension(artifact.getExtension());
+            sv.setClassifier(artifact.getClassifier().getOrNull());
+            sv.setExtension(artifact.getExtension().getOrNull());
             sv.setVersion(timestampVersion);
             sv.setUpdated(versioning.getLastUpdated());
 

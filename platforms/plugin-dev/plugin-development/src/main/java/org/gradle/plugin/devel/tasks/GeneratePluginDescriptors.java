@@ -54,7 +54,7 @@ public abstract class GeneratePluginDescriptors extends DefaultTask {
     @SuppressWarnings("this-escape")
     public GeneratePluginDescriptors() {
         implementationClassById = getDeclarations().map(declarations -> declarations.stream()
-            .collect(Collectors.toMap(PluginDeclaration::getId, PluginDeclaration::getImplementationClass, (a, b) -> b, LinkedHashMap::new))
+            .collect(Collectors.toMap(declaration -> declaration.getId().get(), declaration -> declaration.getImplementationClass().get(), (a, b) -> b, LinkedHashMap::new))
         );
     }
 

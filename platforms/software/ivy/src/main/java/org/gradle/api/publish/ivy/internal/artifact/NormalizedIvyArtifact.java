@@ -16,7 +16,11 @@
 
 package org.gradle.api.publish.ivy.internal.artifact;
 
+import com.google.common.base.Strings;
+import org.gradle.api.internal.provider.DefaultProperty;
 import org.gradle.api.internal.provider.DefaultProvider;
+import org.gradle.api.internal.provider.PropertyHost;
+import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.TaskDependency;
 import org.jspecify.annotations.NonNull;
@@ -37,18 +41,18 @@ public class NormalizedIvyArtifact implements IvyArtifactInternal, Serializable 
     private final Provider<Boolean> shouldBePublished;
 
     public NormalizedIvyArtifact(IvyArtifactInternal artifact) {
-        this.name = artifact.getName();
-        this.type = artifact.getType();
-        this.conf = artifact.getConf();
+        this.name = artifact.getName().get();
+        this.type = artifact.getType().get();
+        this.conf = Strings.emptyToNull(artifact.getConf().getOrNull());
         this.file = artifact.getFile();
-        this.extension = artifact.getExtension();
-        this.classifier = artifact.getClassifier();
+        this.extension = artifact.getExtension().get();
+        this.classifier = Strings.emptyToNull(artifact.getClassifier().getOrNull());
         this.shouldBePublished = new DefaultProvider<>(artifact::shouldBePublished);
     }
 
     @Override
-    public String getName() {
-        return name;
+    public Property<String> getName() {
+        return fixedProperty(name);
     }
 
     @Override
@@ -57,8 +61,8 @@ public class NormalizedIvyArtifact implements IvyArtifactInternal, Serializable 
     }
 
     @Override
-    public String getType() {
-        return type;
+    public Property<String> getType() {
+        return fixedProperty(type);
     }
 
     @Override
@@ -66,10 +70,9 @@ public class NormalizedIvyArtifact implements IvyArtifactInternal, Serializable 
         throw new IllegalStateException();
     }
 
-    @Nullable
     @Override
-    public String getConf() {
-        return conf;
+    public Property<String> getConf() {
+        return fixedProperty(conf);
     }
 
     @Override
@@ -78,8 +81,8 @@ public class NormalizedIvyArtifact implements IvyArtifactInternal, Serializable 
     }
 
     @Override
-    public String getExtension() {
-        return extension;
+    public Property<String> getExtension() {
+        return fixedProperty(extension);
     }
 
     @Override
@@ -87,10 +90,9 @@ public class NormalizedIvyArtifact implements IvyArtifactInternal, Serializable 
         throw new IllegalStateException();
     }
 
-    @Nullable
     @Override
-    public String getClassifier() {
-        return classifier;
+    public Property<String> getClassifier() {
+        return fixedProperty(classifier);
     }
 
     @Override
@@ -122,5 +124,11 @@ public class NormalizedIvyArtifact implements IvyArtifactInternal, Serializable 
     @Override
     public NormalizedIvyArtifact asNormalisedArtifact() {
         return this;
+    }
+
+    private static Property<String> fixedProperty(@Nullable String value) {
+        Property<String> property = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
+        property.set(value);
+        return property;
     }
 }

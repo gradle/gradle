@@ -17,15 +17,19 @@
 package org.gradle.external.javadoc;
 
 import org.gradle.api.Incubating;
+import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.Input;
 import org.gradle.external.javadoc.internal.JavadocOptionFile;
 import org.gradle.external.javadoc.internal.JavadocOptionFileOptionInternal;
 import org.gradle.external.javadoc.internal.JavadocOptionFileOptionInternalAdapter;
 import org.gradle.internal.Cast;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.process.ExecSpec;
 import org.gradle.util.internal.GFileUtils;
 import org.gradle.util.internal.GUtil;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -63,23 +67,6 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      */
     protected final JavadocOptionFile optionFile;
 
-    private final JavadocOptionFileOption<String> overview;
-    private final JavadocOptionFileOption<JavadocMemberLevel> memberLevel;
-    private final JavadocOptionFileOption<String> doclet;
-    private final JavadocOptionFileOption<List<File>> docletpath;
-    private final JavadocOptionFileOption<String> source; // TODO bind with the sourceCompatibility property
-    private final JavadocOptionFileOption<List<File>> classpath; // TODO link to runtime configuration ?
-    private final JavadocOptionFileOption<List<File>> modulePath;
-    private final JavadocOptionFileOption<List<File>> bootClasspath;
-    private final JavadocOptionFileOption<List<File>> extDirs;
-    private final JavadocOptionFileOption<JavadocOutputLevel> outputLevel;
-    private final JavadocOptionFileOption<Boolean> breakIterator;
-    private final JavadocOptionFileOption<String> locale;
-    private final JavadocOptionFileOption<String> encoding;
-    private final OptionLessJavadocOptionFileOption<List<String>> sourceNames;
-    private List<String> jFlags = new ArrayList<>();
-    private List<File> optionFiles = new ArrayList<>();
-
     /**
      * Core options which are known, and have corresponding fields in this class.
      *
@@ -106,23 +93,25 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
     protected CoreJavadocOptions(JavadocOptionFile optionFile) {
         this.optionFile = optionFile;
 
-        overview = addStringOption(OPTION_OVERVIEW);
-        memberLevel = addEnumOption(OPTION_MEMBERLEVEL);
-        doclet = addStringOption(OPTION_DOCLET);
-        docletpath = addPathOption(OPTION_DOCLETPATH);
-        source = addStringOption(OPTION_SOURCE);
-        classpath = addPathOption(OPTION_CLASSPATH);
-        modulePath = addPathOption(OPTION_MODULE_PATH);
-        bootClasspath = addPathOption(OPTION_BOOTCLASSPATH);
-        extDirs = addPathOption(OPTION_EXTDIRS);
-        outputLevel = addEnumOption(OPTION_OUTPUTLEVEL, JavadocOutputLevel.QUIET);
-        breakIterator = addBooleanOption(OPTION_BREAKITERATOR);
-        locale = addStringOption(OPTION_LOCALE);
-        encoding = addStringOption(OPTION_ENCODING);
-
-        sourceNames = optionFile.getSourceNames();
+        // The options keep their place in the file, their values come from the properties
+        addStringOption(OPTION_OVERVIEW);
+        addEnumOption(OPTION_MEMBERLEVEL);
+        addStringOption(OPTION_DOCLET);
+        addPathOption(OPTION_DOCLETPATH);
+        addStringOption(OPTION_SOURCE);
+        addPathOption(OPTION_CLASSPATH);
+        addPathOption(OPTION_MODULE_PATH);
+        addPathOption(OPTION_BOOTCLASSPATH);
+        addPathOption(OPTION_EXTDIRS);
+        addEnumOption(OPTION_OUTPUTLEVEL);
+        addBooleanOption(OPTION_BREAKITERATOR);
+        addStringOption(OPTION_LOCALE);
+        addStringOption(OPTION_ENCODING);
 
         knownCoreOptionNames = Collections.unmodifiableSet(new HashSet<>(optionFile.getOptions().keySet()));
+        optionFile.addKnownOptionNames(knownCoreOptionNames);
+
+        setConventions();
     }
 
     /**
@@ -130,28 +119,36 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      *
      * @since 3.4
      */
+    @SuppressWarnings("this-escape")
     protected CoreJavadocOptions(CoreJavadocOptions original, JavadocOptionFile optionFile) {
         this.optionFile = optionFile;
-
-        overview = optionFile.getOption(OPTION_OVERVIEW);
-        memberLevel = optionFile.getOption(OPTION_MEMBERLEVEL);
-        doclet = optionFile.getOption(OPTION_DOCLET);
-        docletpath = optionFile.getOption(OPTION_DOCLETPATH);
-        source = optionFile.getOption(OPTION_SOURCE);
-        classpath = optionFile.getOption(OPTION_CLASSPATH);
-        modulePath = optionFile.getOption(OPTION_MODULE_PATH);
-        bootClasspath = optionFile.getOption(OPTION_BOOTCLASSPATH);
-        extDirs = optionFile.getOption(OPTION_EXTDIRS);
-        outputLevel = optionFile.getOption(OPTION_OUTPUTLEVEL);
-        breakIterator = optionFile.getOption(OPTION_BREAKITERATOR);
-        locale = optionFile.getOption(OPTION_LOCALE);
-        encoding = optionFile.getOption(OPTION_ENCODING);
-
-        sourceNames = optionFile.getSourceNames();
-        jFlags = original.jFlags;
-        optionFiles = original.optionFiles;
-
         knownCoreOptionNames = original.knownCoreOptionNames;
+
+        setConventions();
+
+        getOverview().set(original.getOverview().getOrNull());
+        getMemberLevel().set(original.getMemberLevel().getOrNull());
+        getDoclet().set(original.getDoclet().getOrNull());
+        getDocletpath().setFrom(original.getDocletpath().getFiles());
+        getSource().set(original.getSource().getOrNull());
+        getClasspath().setFrom(original.getClasspath().getFiles());
+        getModulePath().setFrom(original.getModulePath().getFiles());
+        getBootClasspath().setFrom(original.getBootClasspath().getFiles());
+        getExtDirs().setFrom(original.getExtDirs().getFiles());
+        getOutputLevel().set(original.getOutputLevel().getOrNull());
+        getBreakIterator().set(original.getBreakIterator().get());
+        getLocale().set(original.getLocale().getOrNull());
+        getEncoding().set(original.getEncoding().getOrNull());
+        getSourceNames().set(original.getSourceNames().get());
+        getJFlags().set(original.getJFlags().get());
+        getOptionFiles().setFrom(original.getOptionFiles().getFiles());
+    }
+
+    private void setConventions() {
+        getOutputLevel().convention(JavadocOutputLevel.QUIET);
+        getBreakIterator().convention(false);
+        getSourceNames().convention(Collections.emptyList());
+        getJFlags().convention(Collections.emptyList());
     }
 
     /**
@@ -186,14 +183,11 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * The title on the overview page is set by -doctitle.
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public String getOverview() {
-        return overview.getValue();
-    }
+    public abstract Property<String> getOverview();
 
     @Override
     public void setOverview(String overview) {
-        this.overview.setValue(overview);
+        getOverview().set(overview);
     }
 
     /**
@@ -211,14 +205,11 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * Switch to set the members that should be included in the Javadoc. (-public, -protected, -package, -private)
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public JavadocMemberLevel getMemberLevel() {
-        return memberLevel.getValue();
-    }
+    public abstract Property<JavadocMemberLevel> getMemberLevel();
 
     @Override
     public void setMemberLevel(JavadocMemberLevel memberLevel) {
-        this.memberLevel.setValue(memberLevel);
+        getMemberLevel().set(memberLevel);
     }
 
     @Override
@@ -266,14 +257,11 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * For full, working examples of running a particular doclet, see Running the MIF Doclet.
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public String getDoclet() {
-        return doclet.getValue();
-    }
+    public abstract Property<String> getDoclet();
 
     @Override
     public void setDoclet(String doclet) {
-        this.doclet.setValue(doclet);
+        getDoclet().set(doclet);
     }
 
     @Override
@@ -302,19 +290,16 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * For full, working examples of running a particular doclet, see Running the MIF Doclet.
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<File> getDocletpath() {
-        return docletpath.getValue();
-    }
+    public abstract ConfigurableFileCollection getDocletpath();
 
     @Override
     public void setDocletpath(List<File> docletpath) {
-        this.docletpath.setValue(docletpath);
+        setFiles(getDocletpath(), docletpath);
     }
 
     @Override
     public MinimalJavadocOptions docletpath(File... docletpath) {
-        this.docletpath.getValue().addAll(Arrays.asList(docletpath));
+        getDocletpath().from((Object[]) docletpath);
         return this;
     }
 
@@ -331,14 +316,11 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * Use the value of release corresponding to that used when compiling the code with javac.
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public String getSource() {
-        return source.getValue();
-    }
+    public abstract Property<String> getSource();
 
     @Override
     public void setSource(String source) {
-        this.source.setValue(source);
+        getSource().set(source);
     }
 
     @Override
@@ -372,42 +354,36 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * bootstrap classes, see How Classes Are Found.
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<File> getClasspath() {
-        return classpath.getValue();
-    }
+    public abstract ConfigurableFileCollection getClasspath();
 
     @Override
     public void setClasspath(List<File> classpath) {
-        this.classpath.setValue(classpath);
+        setFiles(getClasspath(), classpath);
     }
 
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<File> getModulePath() {
-        return modulePath.getValue();
-    }
+    public abstract ConfigurableFileCollection getModulePath();
 
     @Override
     public void setModulePath(List<File> modulePath) {
-        this.modulePath.setValue(modulePath);
+        setFiles(getModulePath(), modulePath);
     }
 
     @Override
     public MinimalJavadocOptions modulePath(List<File> modulePath) {
-        this.modulePath.getValue().addAll(modulePath);
+        getModulePath().from(modulePath.toArray());
         return this;
     }
 
     @Override
     public MinimalJavadocOptions classpath(List<File> classpath) {
-        this.classpath.getValue().addAll(classpath);
+        getClasspath().from(classpath.toArray());
         return this;
     }
 
     @Override
     public MinimalJavadocOptions classpath(File... classpath) {
-        this.classpath.getValue().addAll(Arrays.asList(classpath));
+        getClasspath().from((Object[]) classpath);
         return this;
     }
 
@@ -418,19 +394,16 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * See How Classes Are Found. for more details. Separate directories in classpathlist with semicolons (;).
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<File> getBootClasspath() {
-        return bootClasspath.getValue();
-    }
+    public abstract ConfigurableFileCollection getBootClasspath();
 
     @Override
     public void setBootClasspath(List<File> bootClasspath) {
-        this.bootClasspath.setValue(bootClasspath);
+        setFiles(getBootClasspath(), bootClasspath);
     }
 
     @Override
     public MinimalJavadocOptions bootClasspath(File... bootClasspath) {
-        this.bootClasspath.getValue().addAll(Arrays.asList(bootClasspath));
+        getBootClasspath().from((Object[]) bootClasspath);
         return this;
     }
 
@@ -443,19 +416,16 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * See -classpath (above) for more details. Separate directories in dirlist with semicolons (;).
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<File> getExtDirs() {
-        return extDirs.getValue();
-    }
+    public abstract ConfigurableFileCollection getExtDirs();
 
     @Override
     public void setExtDirs(List<File> extDirs) {
-        this.extDirs.setValue(extDirs);
+        setFiles(getExtDirs(), extDirs);
     }
 
     @Override
     public MinimalJavadocOptions extDirs(File... extDirs) {
-        this.extDirs.getValue().addAll(Arrays.asList(extDirs));
+        getExtDirs().from((Object[]) extDirs);
         return this;
     }
 
@@ -463,14 +433,11 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * Control the Javadoc output level (-verbose or -quiet).
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public JavadocOutputLevel getOutputLevel() {
-        return outputLevel.getValue();
-    }
+    public abstract Property<JavadocOutputLevel> getOutputLevel();
 
     @Override
     public void setOutputLevel(JavadocOutputLevel outputLevel) {
-        this.outputLevel.setValue(outputLevel);
+        getOutputLevel().set(outputLevel);
     }
 
     @Override
@@ -480,9 +447,8 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
     }
 
     @Override
-    @ToBeReplacedByLazyProperty
-    public boolean isVerbose() {
-        return outputLevel.getValue() == JavadocOutputLevel.VERBOSE;
+    public Provider<Boolean> getVerbose() {
+        return getOutputLevel().map(outputLevel -> outputLevel == JavadocOutputLevel.VERBOSE);
     }
 
     @Override
@@ -521,14 +487,11 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      *           We regret any extra work and confusion this has caused.
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public boolean isBreakIterator() {
-        return breakIterator.getValue();
-    }
+    public abstract Property<Boolean> getBreakIterator();
 
     @Override
     public void setBreakIterator(boolean breakIterator) {
-        this.breakIterator.setValue(breakIterator);
+        getBreakIterator().set(breakIterator);
     }
 
     @Override
@@ -562,14 +525,11 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * It does not determine the locale of the doc comment text specified in the source files of the documented classes.
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public String getLocale() {
-        return locale.getValue();
-    }
+    public abstract Property<String> getLocale();
 
     @Override
     public void setLocale(String locale) {
-        this.locale.setValue(locale);
+        getLocale().set(locale);
     }
 
     @Override
@@ -586,14 +546,11 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * Also see -docencoding and -charset.
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public String getEncoding() {
-        return encoding.getValue();
-    }
+    public abstract Property<String> getEncoding();
 
     @Override
     public void setEncoding(String encoding) {
-        this.encoding.setValue(encoding);
+        getEncoding().set(encoding);
     }
 
     @Override
@@ -603,19 +560,16 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
     }
 
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<String> getSourceNames() {
-        return sourceNames.getValue();
-    }
+    public abstract ListProperty<String> getSourceNames();
 
     @Override
     public void setSourceNames(List<String> sourceNames) {
-        this.sourceNames.setValue(sourceNames);
+        getSourceNames().set(sourceNames);
     }
 
     @Override
     public MinimalJavadocOptions sourceNames(String... sourceNames) {
-        this.sourceNames.getValue().addAll(Arrays.asList(sourceNames));
+        getSourceNames().addAll(Arrays.asList(sourceNames));
         return this;
     }
 
@@ -639,49 +593,80 @@ public abstract class CoreJavadocOptions implements MinimalJavadocOptions {
      * (The version number of the standard doclet appears in its output stream.)
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<String> getJFlags() {
-        return jFlags;
-    }
+    public abstract ListProperty<String> getJFlags();
 
     @Override
     public void setJFlags(List<String> jFlags) {
-        this.jFlags = jFlags;
+        getJFlags().set(jFlags);
     }
 
     @Override
     public MinimalJavadocOptions jFlags(String... jFlags) {
-        this.jFlags.addAll(Arrays.asList(jFlags));
+        getJFlags().addAll(Arrays.asList(jFlags));
         return this;
     }
 
     @Override
     public void contributeCommandLineOptions(ExecSpec execHandleBuilder) {
         execHandleBuilder
-            .args(GUtil.prefix("-J", jFlags)) // J flags can not be set in the option file
-            .args(GUtil.prefix("@", GFileUtils.toPaths(optionFiles))); // add additional option files
+            .args(GUtil.prefix("-J", getJFlags().get())) // J flags can not be set in the option file
+            .args(GUtil.prefix("@", GFileUtils.toPaths(getOptionFiles().getFiles()))); // add additional option files
     }
 
     @Override
-    @ToBeReplacedByLazyProperty
-    public List<File> getOptionFiles() {
-        return optionFiles;
-    }
+    public abstract ConfigurableFileCollection getOptionFiles();
 
     @Override
     public void setOptionFiles(List<File> optionFiles) {
-        this.optionFiles = optionFiles;
+        setFiles(getOptionFiles(), optionFiles);
     }
 
     @Override
     public MinimalJavadocOptions optionFiles(File... argumentFiles) {
-        this.optionFiles.addAll(Arrays.asList(argumentFiles));
+        getOptionFiles().from((Object[]) argumentFiles);
         return this;
     }
 
     @Override
     public final void write(File outputFile) throws IOException {
-        optionFile.write(outputFile);
+        JavadocOptionFile resolved = new JavadocOptionFile(optionFile);
+        setKnownOptionValues(resolved);
+        resolved.write(outputFile);
+    }
+
+    void setKnownOptionValues(JavadocOptionFile resolved) {
+        setKnownOptionValue(resolved, OPTION_OVERVIEW, getOverview().getOrNull());
+        setKnownOptionValue(resolved, OPTION_MEMBERLEVEL, getMemberLevel().getOrNull());
+        setKnownOptionValue(resolved, OPTION_DOCLET, getDoclet().getOrNull());
+        setKnownOptionValue(resolved, OPTION_DOCLETPATH, filesOf(getDocletpath()));
+        setKnownOptionValue(resolved, OPTION_SOURCE, getSource().getOrNull());
+        setKnownOptionValue(resolved, OPTION_CLASSPATH, filesOf(getClasspath()));
+        setKnownOptionValue(resolved, OPTION_MODULE_PATH, filesOf(getModulePath()));
+        setKnownOptionValue(resolved, OPTION_BOOTCLASSPATH, filesOf(getBootClasspath()));
+        setKnownOptionValue(resolved, OPTION_EXTDIRS, filesOf(getExtDirs()));
+        setKnownOptionValue(resolved, OPTION_OUTPUTLEVEL, getOutputLevel().getOrNull());
+        setKnownOptionValue(resolved, OPTION_BREAKITERATOR, getBreakIterator().get());
+        setKnownOptionValue(resolved, OPTION_LOCALE, getLocale().getOrNull());
+        setKnownOptionValue(resolved, OPTION_ENCODING, getEncoding().getOrNull());
+        resolved.getSourceNames().setValue(new ArrayList<>(getSourceNames().get()));
+    }
+
+    static <T> void setKnownOptionValue(JavadocOptionFile resolved, String option, @Nullable T value) {
+        if (resolved.isKnownOption(option)) {
+            resolved.<T>getOption(option).setValue(value);
+        }
+    }
+
+    static List<File> filesOf(ConfigurableFileCollection files) {
+        return new ArrayList<>(files.getFiles());
+    }
+
+    static void setFiles(ConfigurableFileCollection files, @Nullable List<File> value) {
+        if (value == null) {
+            files.setFrom();
+        } else {
+            files.setFrom(value);
+        }
     }
 
     /**

@@ -127,8 +127,8 @@ abstract class JvmCompileExtension {
             // in order to not make structuring this more convoluted.
             description = "Runs tests that exercise the Java $version multi-release classes on JDK $testJvmVersion"
             group = LifecycleBasePlugin.VERIFICATION_GROUP
-            testClassesDirs = versionedTest.output.classesDirs
-            classpath = versionedTest.runtimeClasspath
+            setTestClassesDirs(versionedTest.output.classesDirs)
+            setClasspath(versionedTest.runtimeClasspath)
             javaLauncher = project.the<JavaToolchainService>().launcherFor {
                 languageVersion = JavaLanguageVersion.of(testJvmVersion)
             }

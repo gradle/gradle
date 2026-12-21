@@ -51,6 +51,7 @@ import org.gradle.api.internal.artifacts.repositories.resolver.MavenResolver;
 import org.gradle.api.internal.artifacts.repositories.resolver.ResourcePattern;
 import org.gradle.api.internal.artifacts.repositories.resolver.VersionLister;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.Property;
 import org.gradle.api.provider.ProviderFactory;
 import org.gradle.authentication.Authentication;
 import org.gradle.internal.Cast;
@@ -72,12 +73,12 @@ import org.gradle.internal.isolation.IsolatableFactory;
 import org.gradle.internal.reflect.Instantiator;
 import org.gradle.internal.resolve.result.BuildableModuleComponentMetaDataResolveResult;
 import org.gradle.internal.resolve.result.BuildableModuleVersionListingResolveResult;
-import org.gradle.internal.uri.UriDisplay;
 import org.gradle.internal.resource.local.FileResourceRepository;
 import org.gradle.internal.resource.local.FileStore;
 import org.gradle.internal.resource.local.LocallyAvailableResourceFinder;
 import org.gradle.internal.resource.transport.RepositoryTransport;
 import org.gradle.internal.resource.transport.RepositoryTransportFactory;
+import org.gradle.internal.uri.UriDisplay;
 import org.gradle.internal.verifier.HttpRedirectVerifier;
 import org.jspecify.annotations.NonNull;
 
@@ -155,7 +156,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
     }
 
     @Override
-    public URI getUrl() {
+    public Property<URI> getUrl() {
         return urlArtifactRepository.getUrl();
     }
 
@@ -174,12 +175,19 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
     @Override
     public void setAllowInsecureProtocol(boolean allowInsecureProtocol) {
         invalidateDescriptor();
-        urlArtifactRepository.setAllowInsecureProtocol(allowInsecureProtocol);
+        urlArtifactRepository.getAllowInsecureProtocol().set(allowInsecureProtocol);
     }
 
     @Override
-    public boolean isAllowInsecureProtocol() {
-        return urlArtifactRepository.isAllowInsecureProtocol();
+    public Property<Boolean> getAllowInsecureProtocol() {
+        return urlArtifactRepository.getAllowInsecureProtocol();
+    }
+
+    @Override
+    protected void invalidateDescriptorIfInputsChanged() {
+        if (urlArtifactRepository.isUrlChangedSinceLastCheck()) {
+            invalidateDescriptor();
+        }
     }
 
     @Override
@@ -195,7 +203,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
     @Override
     protected Collection<URI> getRepositoryUrls() {
         ImmutableList.Builder<URI> builder = ImmutableList.builder();
-        URI root = getUrl();
+        URI root = getUrl().getOrNull();
         if (root != null) {
             builder.add(root);
         }
@@ -228,7 +236,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
         RepositoryTransport transport = getTransportForResolution(rootUri.getScheme());
         MavenMetadataLoader mavenMetadataLoader = new MavenMetadataLoader(transport.getResourceAccessor(), resourcesFileStore);
         ImmutableMetadataSources metadataSources = createMetadataSources(mavenMetadataLoader);
-        Instantiator injector = createInjectorForMetadataSuppliers(transport, instantiatorFactory, getUrl(), resourcesFileStore);
+        Instantiator injector = createInjectorForMetadataSuppliers(transport, instantiatorFactory, getUrl().getOrNull(), resourcesFileStore);
         InstantiatingAction<ComponentMetadataSupplierDetails> supplier = createComponentMetadataSupplierFactory(injector, isolatableFactory);
         InstantiatingAction<ComponentMetadataListerDetails> lister = createComponentMetadataVersionLister(injector, isolatableFactory);
         return new MavenResolver(getDescriptor(), rootUri, transport, locallyAvailableResourceFinder, artifactFileStore, metadataSources, MavenMetadataArtifactProvider.INSTANCE, mavenMetadataLoader, supplier, lister, injector, checksumService, getAllowInsecureContinueWhenDisabled().get());
@@ -303,7 +311,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
     public RepositoryTransport getTransport(String scheme) {
         // Maven mirrors apply to resolution only, never to deployment, so this keeps the
         // repository's own credentials and protocol rules. Publishing uses it.
-        return transportFactory.createTransport(Collections.singleton(scheme), getName(), getConfiguredAuthentication(), urlArtifactRepository.createRedirectVerifier(), isAllowInsecureProtocol());
+        return transportFactory.createTransport(Collections.singleton(scheme), getName(), getConfiguredAuthentication(), urlArtifactRepository.createRedirectVerifier(), getAllowInsecureProtocol().get());
     }
 
     /**
@@ -312,7 +320,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
      * mirror's too.
      */
     private RepositoryTransport getTransportForResolution(String scheme) {
-        return transportFactory.createTransport(Collections.singleton(scheme), getName(), getAuthenticationsForUrlInUse(), createRedirectVerifierForUrlInUse(), isAllowInsecureProtocol());
+        return transportFactory.createTransport(Collections.singleton(scheme), getName(), getAuthenticationsForUrlInUse(), createRedirectVerifierForUrlInUse(), getAllowInsecureProtocol().get());
     }
 
     /**
@@ -321,7 +329,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
      * {@code http} mirror of an {@code https} repository through with no opt-in.
      */
     private HttpRedirectVerifier createRedirectVerifierForUrlInUse() {
-        URI originalUrl = urlArtifactRepository.getUrl();
+        URI originalUrl = urlArtifactRepository.getUrl().getOrNull();
         if (originalUrl == null) {
             return urlArtifactRepository.createRedirectVerifier();
         }
@@ -340,7 +348,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
      * settings.xml {@code <server>} entry matching the mirror id.
      */
     private Collection<Authentication> getAuthenticationsForUrlInUse() {
-        URI originalUrl = urlArtifactRepository.getUrl();
+        URI originalUrl = urlArtifactRepository.getUrl().getOrNull();
         if (originalUrl == null) {
             return getConfiguredAuthentication();
         }
@@ -406,7 +414,7 @@ public abstract class DefaultMavenArtifactRepository extends AbstractAuthenticat
     static class DefaultDescriber implements Transformer<String, MavenArtifactRepository> {
         @Override
         public String transform(MavenArtifactRepository repository) {
-            URI url = repository.getUrl();
+            URI url = repository.getUrl().getOrNull();
             if (url == null) {
                 return repository.getName();
             }

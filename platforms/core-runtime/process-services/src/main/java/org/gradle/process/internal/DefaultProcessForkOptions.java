@@ -15,7 +15,6 @@
  */
 package org.gradle.process.internal;
 
-import com.google.common.collect.Maps;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileSystemLocation;
@@ -25,10 +24,15 @@ import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.file.FileResolver;
 import org.gradle.api.internal.file.collections.DefaultDirectoryFileTreeFactory;
 import org.gradle.api.internal.lambdas.SerializableLambdas.SerializableTransformer;
+import org.gradle.api.internal.provider.DefaultMapProperty;
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.MapPropertyInternal;
 import org.gradle.api.internal.provider.PropertyHost;
 import org.gradle.api.internal.provider.Providers;
 import org.gradle.api.internal.tasks.DefaultTaskDependencyFactory;
 import org.gradle.api.model.ObjectFactory;
+import org.gradle.api.provider.MapProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.util.internal.PatternSets;
 import org.gradle.internal.file.PathToFileResolver;
@@ -39,13 +43,14 @@ import org.jspecify.annotations.NullMarked;
 import javax.inject.Inject;
 import java.io.File;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class DefaultProcessForkOptions implements ProcessForkOptions {
     protected final PathToFileResolver resolver;
-    private Object executable;
+    private final Property<String> executable;
     private final DirectoryProperty workingDir;
-    private Map<String, Object> environment;
+    private final MapProperty<String, Object> environment;
 
     /**
      * Kept for backward compatibility with some external plugins (e.g. KGP). Use {@link #DefaultProcessForkOptions(ObjectFactory, PathToFileResolver)} instead.
@@ -54,37 +59,68 @@ public class DefaultProcessForkOptions implements ProcessForkOptions {
      */
     @Deprecated
     public DefaultProcessForkOptions(PathToFileResolver resolver) {
-        this(resolver, SimplePropertyFactory.directoryProperty((FileResolver) resolver), SimplePropertyFactory.directoryProperty((FileResolver) resolver));
+        this(
+            resolver,
+            new DefaultProperty<>(PropertyHost.NO_OP, String.class),
+            SimplePropertyFactory.directoryProperty((FileResolver) resolver),
+            SimplePropertyFactory.directoryProperty((FileResolver) resolver),
+            new DefaultMapProperty<>(PropertyHost.NO_OP, String.class, Object.class)
+        );
     }
 
     @Inject
     public DefaultProcessForkOptions(ObjectFactory objectFactory, PathToFileResolver resolver) {
-        this(resolver, objectFactory.directoryProperty(), objectFactory.directoryProperty());
+        this(
+            resolver,
+            objectFactory.property(String.class),
+            objectFactory.directoryProperty(),
+            objectFactory.directoryProperty(),
+            objectFactory.mapProperty(String.class, Object.class)
+        );
     }
 
-    private DefaultProcessForkOptions(PathToFileResolver resolver, DirectoryProperty defaultWorkingDir, DirectoryProperty workingDir) {
+    private DefaultProcessForkOptions(
+        PathToFileResolver resolver,
+        Property<String> executable,
+        DirectoryProperty defaultWorkingDir,
+        DirectoryProperty workingDir,
+        MapProperty<String, Object> environment
+    ) {
         this.resolver = resolver;
+        this.executable = executable;
         this.workingDir = workingDir.convention(defaultWorkingDir.fileProvider(Providers.changing(() -> resolver.resolve("."))));
+        this.environment = environment.convention(Providers.changing(DefaultProcessForkOptions::currentEnvironment));
+    }
+
+    private static Map<String, ?> currentEnvironment() {
+        return System.getenv();
     }
 
     @Override
-    public String getExecutable() {
-        return executable == null ? null : executable.toString();
+    public Property<String> getExecutable() {
+        return executable;
     }
 
     @Override
     public void setExecutable(String executable) {
-        this.executable = executable;
+        getExecutable().set(executable);
     }
 
     @Override
     public void setExecutable(Object executable) {
-        this.executable = executable;
+        executable(executable);
     }
 
     @Override
     public ProcessForkOptions executable(Object executable) {
-        setExecutable(executable);
+        if (executable == null || executable instanceof String) {
+            getExecutable().set((String) executable);
+        } else if (executable instanceof Provider) {
+            getExecutable().set(((Provider<?>) executable).map(String::valueOf));
+        } else {
+            // Resolved on read, as Gradle 9 did with the stored object
+            getExecutable().set(Providers.changing(executable::toString));
+        }
         return this;
     }
 
@@ -130,15 +166,12 @@ public class DefaultProcessForkOptions implements ProcessForkOptions {
     }
 
     @Override
-    public Map<String, Object> getEnvironment() {
-        if (environment == null) {
-            setEnvironment(getInheritableEnvironment());
-        }
+    public MapProperty<String, Object> getEnvironment() {
         return environment;
     }
 
     protected Map<String, ?> getInheritableEnvironment() {
-        return System.getenv();
+        return currentEnvironment();
     }
 
     public Map<String, String> getActualEnvironment() {
@@ -147,7 +180,7 @@ public class DefaultProcessForkOptions implements ProcessForkOptions {
 
     public static Map<String, String> getActualEnvironment(ProcessForkOptions forkOptions) {
         Map<String, String> actual = new HashMap<>();
-        for (Map.Entry<String, Object> entry : forkOptions.getEnvironment().entrySet()) {
+        for (Map.Entry<String, Object> entry : forkOptions.getEnvironment().get().entrySet()) {
             actual.put(entry.getKey(), String.valueOf(entry.getValue()));
         }
         return actual;
@@ -155,26 +188,41 @@ public class DefaultProcessForkOptions implements ProcessForkOptions {
 
     @Override
     public void setEnvironment(Map<String, ?> environmentVariables) {
-        environment = Maps.newHashMap(environmentVariables);
+        Map<String, Object> environment = new LinkedHashMap<>();
+        environmentVariables.forEach((name, value) -> environment.put(name, nullAsString(value)));
+        getEnvironment().set(environment);
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public ProcessForkOptions environment(String name, Object value) {
-        getEnvironment().put(name, value);
+        MapPropertyInternal<String, Object> environment = (MapPropertyInternal<String, Object>) getEnvironment();
+        if (value instanceof Provider) {
+            environment.insert(name, (Provider<?>) value);
+        } else {
+            environment.insert(name, nullAsString(value));
+        }
         return this;
+    }
+
+    /**
+     * Gradle 9 kept a {@code null} value, and the process received it as the string {@code "null"}. A map property cannot hold {@code null}.
+     */
+    private static Object nullAsString(Object value) {
+        return value == null ? String.valueOf((Object) null) : value;
     }
 
     @Override
     public ProcessForkOptions environment(Map<String, ?> environmentVariables) {
-        getEnvironment().putAll(environmentVariables);
+        environmentVariables.forEach(this::environment);
         return this;
     }
 
     @Override
     public ProcessForkOptions copyTo(ProcessForkOptions target) {
-        target.setExecutable(executable);
+        target.setExecutable((Object) getExecutable().getOrNull());
         target.getWorkingDirectory().set(getWorkingDirectory());
-        target.setEnvironment(getEnvironment());
+        target.setEnvironment(getEnvironment().get());
         return this;
     }
 

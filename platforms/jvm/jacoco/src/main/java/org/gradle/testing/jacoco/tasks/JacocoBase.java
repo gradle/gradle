@@ -16,10 +16,15 @@
 package org.gradle.testing.jacoco.tasks;
 
 import org.gradle.api.DefaultTask;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
+import org.gradle.api.internal.file.UnsetAwareFileCollection;
 import org.gradle.api.tasks.Classpath;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.work.DisableCachingByDefault;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Base class for Jacoco tasks.
@@ -28,16 +33,21 @@ import org.gradle.work.DisableCachingByDefault;
 @DisableCachingByDefault(because = "Abstract super-class, not to be instantiated directly")
 public abstract class JacocoBase extends DefaultTask {
 
-    private FileCollection jacocoClasspath;
-
     /**
      * Classpath containing Jacoco classes for use by the task.
      * @since 1.6
      */
     @Classpath
-    @ToBeReplacedByLazyProperty
-    public FileCollection getJacocoClasspath() {
-        return jacocoClasspath;
+    @ReplacesEagerProperty(adapter = JacocoClasspathAdapter.class)
+    public abstract ConfigurableFileCollection getJacocoClasspath();
+
+    @NullMarked
+    static class JacocoClasspathAdapter {
+        @BytecodeUpgrade
+        @Nullable
+        static FileCollection getJacocoClasspath(JacocoBase self) {
+            return UnsetAwareFileCollection.orNullIfUnset(self.getJacocoClasspath());
+        }
     }
 
     /**
@@ -46,6 +56,10 @@ public abstract class JacocoBase extends DefaultTask {
      * @since 1.6
      */
     public void setJacocoClasspath(FileCollection jacocoClasspath) {
-        this.jacocoClasspath = jacocoClasspath;
+        if (jacocoClasspath == null) {
+            getJacocoClasspath().setFrom();
+        } else {
+            getJacocoClasspath().setFrom(jacocoClasspath);
+        }
     }
 }

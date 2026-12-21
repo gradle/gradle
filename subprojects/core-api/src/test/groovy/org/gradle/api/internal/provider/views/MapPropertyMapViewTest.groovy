@@ -28,6 +28,40 @@ class MapPropertyMapViewTest extends Specification {
         mapProperty = TestUtil.propertyFactory().mapProperty(String, String)
     }
 
+    def "#method keeps the convention of the backed property (#state)"() {
+        given:
+        initialize(mapProperty)
+        Map<String, String> map = new MapPropertyMapView<>(mapProperty)
+
+        when:
+        put(map)
+
+        then:
+        mapProperty.get() == expected
+
+        where:
+        method   | state            | initialize                                         | put                        | expected
+        "put"    | "no value"       | { MapProperty p -> }                               | { it.put("b", "2") }       | [b: "2"]
+        "put"    | "convention"     | { MapProperty p -> p.convention([a: "1"]) }        | { it.put("b", "2") }       | [a: "1", b: "2"]
+        "put"    | "explicit value" | { MapProperty p -> p.set([a: "1"]) }               | { it.put("b", "2") }       | [a: "1", b: "2"]
+        "putAll" | "no value"       | { MapProperty p -> }                               | { it.putAll([b: "2"]) }    | [b: "2"]
+        "putAll" | "convention"     | { MapProperty p -> p.convention([a: "1"]) }        | { it.putAll([b: "2"]) }    | [a: "1", b: "2"]
+        "putAll" | "explicit value" | { MapProperty p -> p.set([a: "1"]) }               | { it.putAll([b: "2"]) }    | [a: "1", b: "2"]
+    }
+
+    def "setting a view on its own property keeps the value"() {
+        given:
+        mapProperty.convention([a: "1"])
+        Map<String, String> map = new MapPropertyMapView<>(mapProperty)
+
+        when:
+        map.put("b", "2")
+        mapProperty.set(map)
+
+        then:
+        mapProperty.get() == [a: "1", b: "2"]
+    }
+
     def "map modification operations should be visible on backed provider"() {
         given:
         mapProperty.put("first", "value1")

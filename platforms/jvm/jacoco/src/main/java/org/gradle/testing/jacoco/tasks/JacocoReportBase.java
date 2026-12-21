@@ -158,7 +158,7 @@ public abstract class JacocoReportBase extends JacocoBase {
                 executionData(new Callable<File>() {
                     @Override
                     public File call() {
-                        return extension.getDestinationFile();
+                        return extension.getDestinationFile().getAsFile().getOrNull();
                     }
                 });
                 mustRunAfter(task);

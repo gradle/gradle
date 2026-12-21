@@ -32,7 +32,8 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.bundling.Jar;
 import org.gradle.internal.execution.OutputChangeListener;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.plugins.ear.descriptor.DeploymentDescriptor;
 import org.gradle.plugins.ear.descriptor.EarModule;
 import org.gradle.plugins.ear.descriptor.internal.DefaultDeploymentDescriptor;
@@ -66,7 +67,6 @@ public abstract class Ear extends Jar {
      */
     public static final String EAR_EXTENSION = "ear";
 
-    private String libDirName;
     private DeploymentDescriptor deploymentDescriptor;
     private CopySpec lib;
 
@@ -78,10 +78,10 @@ public abstract class Ear extends Jar {
     @SuppressWarnings({"this-escape", "DefaultCharset"}) //TODO: evaluate errorprone suppression (https://github.com/gradle/gradle/issues/35864)
     public Ear() {
         getArchiveExtension().set(EAR_EXTENSION);
-        setMetadataCharset("UTF-8");
+        getMetadataCharset().convention("UTF-8");
         getGenerateDeploymentDescriptor().convention(true);
         lib = getRootSpec().addChildBeforeSpec(getMainSpec()).into(
-            callable(() -> GUtil.elvis(getLibDirName(), DEFAULT_LIB_DIR_NAME))
+            callable(() -> GUtil.elvis(getLibDirName().getOrNull(), DEFAULT_LIB_DIR_NAME))
         );
         getMainSpec().appendCachingSafeCopyAction(action(details -> {
             if (getGenerateDeploymentDescriptor().get()) {
@@ -99,11 +99,7 @@ public abstract class Ear extends Jar {
         descriptorChild.from(callable(() -> {
             final DeploymentDescriptor descriptor = getDeploymentDescriptor();
             if (descriptor != null && getGenerateDeploymentDescriptor().get()) {
-                if (descriptor.getLibraryDirectory() == null) {
-                    descriptor.setLibraryDirectory(getLibDirName());
-                }
-
-                String descriptorFileName = descriptor.getFileName();
+                String descriptorFileName = descriptor.getFileName().get();
                 if (descriptorFileName.contains("/") || descriptorFileName.contains(File.separator)) {
                     throw new InvalidUserDataException("Deployment descriptor file name must be a simple name but was " + descriptorFileName);
                 }
@@ -154,7 +150,7 @@ public abstract class Ear extends Jar {
 
     private void checkIfShouldGenerateDeploymentDescriptor(FileCopyDetails details) {
         DeploymentDescriptor deploymentDescriptor = getDeploymentDescriptor();
-        String descriptorPath = deploymentDescriptor != null ? "META-INF/" + deploymentDescriptor.getFileName() : null;
+        String descriptorPath = deploymentDescriptor != null ? "META-INF/" + deploymentDescriptor.getFileName().get() : null;
         if (details.getPath().equalsIgnoreCase(descriptorPath)) {
             // the deployment descriptor already exists; no need to generate it
             setDeploymentDescriptor(null);
@@ -197,6 +193,7 @@ public abstract class Ear extends Jar {
     private DeploymentDescriptor forceDeploymentDescriptor() {
         if (deploymentDescriptor == null) {
             deploymentDescriptor = getObjectFactory().newInstance(DefaultDeploymentDescriptor.class);
+            deploymentDescriptor.getLibraryDirectory().convention(getLibDirName());
         }
         return deploymentDescriptor;
     }
@@ -206,7 +203,7 @@ public abstract class Ear extends Jar {
      * @since 1.0
      */
     @Internal
-    @ToBeReplacedByLazyProperty(comment = "Should this be lazy?")
+    @NotToBeReplacedByLazyProperty(because = "Read-only nested CopySpec")
     public CopySpec getLib() {
         return ((CopySpecInternal) lib).addChild();
     }
@@ -243,13 +240,10 @@ public abstract class Ear extends Jar {
      * The name of the library directory in the EAR file. Default is "lib".
      * @since 1.0
      */
-    @Nullable
     @Optional
     @Input
-    @ToBeReplacedByLazyProperty
-    public String getLibDirName() {
-        return libDirName;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<String> getLibDirName();
 
     /**
      * Sets the lib dir name.
@@ -257,7 +251,7 @@ public abstract class Ear extends Jar {
      * @since 1.0
      */
     public void setLibDirName(@Nullable String libDirName) {
-        this.libDirName = libDirName;
+        getLibDirName().set(libDirName);
     }
 
     /**
@@ -273,7 +267,7 @@ public abstract class Ear extends Jar {
      * @since 1.0
      */
     @Internal
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Nested DeploymentDescriptor")
     public DeploymentDescriptor getDeploymentDescriptor() {
         return deploymentDescriptor;
     }
@@ -285,6 +279,9 @@ public abstract class Ear extends Jar {
      */
     public void setDeploymentDescriptor(DeploymentDescriptor deploymentDescriptor) {
         this.deploymentDescriptor = deploymentDescriptor;
+        if (deploymentDescriptor != null) {
+            deploymentDescriptor.getLibraryDirectory().convention(getLibDirName());
+        }
     }
 
     /**

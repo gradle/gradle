@@ -11,10 +11,10 @@ dependencies {
     api(projects.coreApi)
 
     api(projects.internalInstrumentationApi)
+    api(projects.stdlibJavaExtensions)
     api(libs.jspecify)
 
     implementation(projects.daemonServerWorker)
-    implementation(projects.stdlibJavaExtensions)
     implementation(libs.guava)
 }
 

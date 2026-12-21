@@ -66,7 +66,7 @@ abstract class IvyPluginPublishingPlugin implements Plugin<Project> {
             @Override
             public void execute(PublishingExtension publishing) {
                 final GradlePluginDevelopmentExtension pluginDevelopment = project.getExtensions().getByType(GradlePluginDevelopmentExtension.class);
-                if (!pluginDevelopment.isAutomatedPublishing()) {
+                if (!pluginDevelopment.getAutomatedPublishing().get()) {
                     return;
                 }
                 SoftwareComponent mainComponent = project.getComponents().getByName("java");
@@ -89,15 +89,15 @@ abstract class IvyPluginPublishingPlugin implements Plugin<Project> {
     }
 
     private void createIvyMarkerPublication(final PluginDeclaration declaration, final IvyPublication mainPublication, PublicationContainer publications) {
-        String pluginId = declaration.getId();
+        String pluginId = declaration.getId().get();
         IvyPublicationInternal publication = (IvyPublicationInternal) publications.create(declaration.getName() + "PluginMarkerIvy", IvyPublication.class);
         publication.setAlias(true);
         publication.setOrganisation(pluginId);
         publication.setModule(pluginId + PLUGIN_MARKER_SUFFIX);
 
-        Provider<String> organisation = getProviderFactory().provider(mainPublication::getOrganisation);
-        Provider<String> module = getProviderFactory().provider(mainPublication::getModule);
-        Provider<String> revision = getProviderFactory().provider(mainPublication::getRevision);
+        Provider<String> organisation = getProviderFactory().provider(() -> mainPublication.getOrganisation().get());
+        Provider<String> module = getProviderFactory().provider(() -> mainPublication.getModule().get());
+        Provider<String> revision = getProviderFactory().provider(() -> mainPublication.getRevision().get());
 
         publication.descriptor(new Action<IvyModuleDescriptorSpec>() {
             @Override

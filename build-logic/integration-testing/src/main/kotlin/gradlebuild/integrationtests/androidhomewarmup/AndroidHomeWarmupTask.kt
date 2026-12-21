@@ -155,10 +155,12 @@ abstract class AndroidHomeWarmupTask : DefaultTask() {
 
         val result: ExecResult = execOperations.exec {
             workingDir = projectDir
-            executable = gradleExecutable
-            args = listOf("build", "--no-daemon", "--quiet", "-x", "lint", "-x", "lintDebug", "-x", "lintRelease") +
-                RepositoryMirrors.nestedBuildArguments(rootProjectDir.get().asFile)
-            isIgnoreExitValue = false
+            setExecutable(gradleExecutable)
+            setArgs(
+                listOf("build", "--no-daemon", "--quiet", "-x", "lint", "-x", "lintDebug", "-x", "lintRelease") +
+                    RepositoryMirrors.nestedBuildArguments(rootProjectDir.get().asFile)
+            )
+            setIgnoreExitValue(false)
         }
 
         if (result.exitValue != 0) {

@@ -17,6 +17,7 @@ package org.gradle.groovy.scripts.internal;
 
 import org.codehaus.groovy.ast.stmt.Statement;
 import org.codehaus.groovy.control.CompilationUnit;
+import org.gradle.api.internal.provider.support.CompoundAssignmentTransformer;
 import org.gradle.api.specs.Spec;
 import org.gradle.configuration.ScriptTarget;
 import org.gradle.groovy.scripts.Transformer;
@@ -44,5 +45,6 @@ public class BuildScriptTransformer implements Transformer {
         new TaskDefinitionScriptTransformer().register(compilationUnit);
         new FixMainScriptTransformer().register(compilationUnit);
         new StatementLabelsScriptTransformer().register(compilationUnit);
+        new CompoundAssignmentTransformer().register(compilationUnit);
     }
 }

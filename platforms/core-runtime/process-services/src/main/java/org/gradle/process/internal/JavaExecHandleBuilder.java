@@ -26,6 +26,7 @@ import org.gradle.api.logging.Logger;
 import org.gradle.api.logging.Logging;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ListProperty;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.internal.jvm.JavaModuleDetector;
@@ -94,15 +95,15 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         this.javaOptions = javaOptions;
         this.modularity = new DefaultModularitySpec(objectFactory);
         this.execHandleBuilder = execHandleBuilder;
-        setExecutable(javaOptions.getExecutable());
+        setExecutable(javaOptions.getExecutable().getOrNull());
     }
 
     public List<String> getAllJvmArgs() {
         return getAllJvmArgs(this.classpath);
     }
 
-    private List<String> getAllJvmArgs(FileCollection realClasspath) {
-        List<String> allArgs = new ArrayList<>(javaOptions.getAllJvmArgs());
+    List<String> getAllJvmArgs(FileCollection realClasspath) {
+        List<String> allArgs = new ArrayList<>(javaOptions.getAllJvmArgs().get());
         boolean runAsModule = modularity.getInferModulePath().get() && mainModule.isPresent();
 
         if (runAsModule) {
@@ -154,7 +155,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         }
     }
 
-    public List<String> getJvmArgs() {
+    public ListProperty<String> getJvmArgs() {
         return javaOptions.getJvmArgs();
     }
 
@@ -180,7 +181,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         return jvmArguments;
     }
 
-    public Map<String, @Nullable Object> getSystemProperties() {
+    public MapProperty<String, Object> getSystemProperties() {
         return javaOptions.getSystemProperties();
     }
 
@@ -198,7 +199,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         return this;
     }
 
-    public FileCollection getBootstrapClasspath() {
+    public ConfigurableFileCollection getBootstrapClasspath() {
         return javaOptions.getBootstrapClasspath();
     }
 
@@ -211,7 +212,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         return this;
     }
 
-    public String getMinHeapSize() {
+    public Property<String> getMinHeapSize() {
         return javaOptions.getMinHeapSize();
     }
 
@@ -219,7 +220,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         javaOptions.setMinHeapSize(heapSize);
     }
 
-    public String getDefaultCharacterEncoding() {
+    public Property<String> getDefaultCharacterEncoding() {
         return javaOptions.getDefaultCharacterEncoding();
     }
 
@@ -227,7 +228,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         javaOptions.setDefaultCharacterEncoding(defaultCharacterEncoding);
     }
 
-    public String getMaxHeapSize() {
+    public Property<String> getMaxHeapSize() {
         return javaOptions.getMaxHeapSize();
     }
 
@@ -235,7 +236,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         javaOptions.setMaxHeapSize(heapSize);
     }
 
-    public boolean getEnableAssertions() {
+    public Property<Boolean> getEnableAssertions() {
         return javaOptions.getEnableAssertions();
     }
 
@@ -243,7 +244,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         javaOptions.setEnableAssertions(enabled);
     }
 
-    public boolean getDebug() {
+    public Property<Boolean> getDebug() {
         return javaOptions.getDebug();
     }
 
@@ -262,6 +263,10 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
 
     @Override
     public String getExecutable() {
+        return javaOptions.getExecutable().getOrNull();
+    }
+
+    public Property<String> getExecutableProperty() {
         return javaOptions.getExecutable();
     }
 
@@ -291,7 +296,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         javaOptions.setWorkingDir(dir);
     }
 
-    public Map<String, Object> getEnvironment() {
+    public MapProperty<String, Object> getEnvironment() {
         return javaOptions.getEnvironment();
     }
 
@@ -378,7 +383,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         return arguments;
     }
 
-    public List<CommandLineArgumentProvider> getJvmArgumentProviders() {
+    public ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders() {
         return javaOptions.getJvmArgumentProviders();
     }
 
@@ -532,7 +537,7 @@ public class JavaExecHandleBuilder implements BaseExecHandleBuilder, ProcessArgu
         // to support copy from JavaOptions, and thus we have to copy them to execHandleBuilder here
         execHandleBuilder.setExecutable(getExecutable());
         execHandleBuilder.setWorkingDir(getWorkingDirectory().get().getAsFile());
-        execHandleBuilder.setEnvironment(getEnvironment());
+        execHandleBuilder.setEnvironment(getEnvironment().get());
         return execHandleBuilder.buildWithEffectiveArguments(getEffectiveArguments());
     }
 }

@@ -61,6 +61,7 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
                 expectProjectDependencyNotationDeprecationIf(VersionNumber.parse(agpVersion).baseVersion < VersionNumber.parse("9.3.0"))
                 expectSetVisibleDeprecationIf(expectSetVisible)
             }
+            .expectChangingPropertyValueAtExecutionTimeDeprecationWarning("task ':app:testDebugUnitTest' property 'systemProperties'")
             .build()
 
         then:
@@ -102,6 +103,7 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
                 expectProjectDependencyNotationDeprecationIf(GradleContextualExecuter.isNotConfigCache() && VersionNumber.parse(agpVersion).baseVersion < VersionNumber.parse("9.3.0"))
                 expectSetVisibleDeprecationIf(expectSetVisible && GradleContextualExecuter.isNotConfigCache())
             }
+            .expectChangingPropertyValueAtExecutionTimeDeprecationWarning("task ':app:testDebugUnitTest' property 'systemProperties'")
             .build()
 
         then: 'dependent sources are recompiled'
@@ -126,7 +128,9 @@ class AndroidPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implemen
             .deprecations(AndroidDeprecations) {
                 expectProjectDependencyNotationDeprecationIf(GradleContextualExecuter.isNotConfigCache() && VersionNumber.parse(agpVersion).baseVersion < VersionNumber.parse("9.3.0"))
                 expectSetVisibleDeprecationIf(expectSetVisible && GradleContextualExecuter.isNotConfigCache())
-            }.build()
+            }
+            .maybeExpectChangingPropertyValueAtExecutionTimeDeprecationWarning("task ':app:testDebugUnitTest' property 'systemProperties'")
+            .build()
 
         then:
         result.task(':app:compileDebugJavaWithJavac').outcome == TaskOutcome.SUCCESS

@@ -33,6 +33,7 @@ import gradlebuild.basics.testJavaVendor
 import gradlebuild.basics.testJavaVersion
 import gradlebuild.basics.testing.excludeSpockAnnotation
 import gradlebuild.basics.testing.includeSpockAnnotation
+import gradlebuild.basics.testing.systemPropertyValue
 import gradlebuild.filterEnvironmentVariables
 import gradlebuild.identity.extension.GradleModuleExtension
 import gradlebuild.identity.extension.DEFAULT_TARGET_JVM_VERSION
@@ -262,7 +263,7 @@ fun Test.inheritedEnvVars(): List<String> = when {
     else -> emptyList()
 }
 
-fun Test.usesEmbeddedExecuter() = systemProperties["org.gradle.integtest.executer"]?.equals("embedded") ?: false
+fun Test.usesEmbeddedExecuter() = systemPropertyValue("org.gradle.integtest.executer")?.equals("embedded") ?: false
 
 fun Test.configureRerun() {
     if (project.rerunAllTests.get()) {
@@ -416,6 +417,6 @@ fun TaskContainer.registerCITestDistributionLifecycleTasks() {
 // https://github.com/gradle/gradle-private/issues/3380
 fun Test.configureAndroidUserHome() {
     val androidUserHomeForTest = project.layout.buildDirectory.dir("androidUserHomeForTest/$name").get().asFile.absolutePath
-    environment["ANDROID_PREFS_ROOT"] = androidUserHomeForTest
-    environment["ANDROID_USER_HOME"] = androidUserHomeForTest
+    environment("ANDROID_PREFS_ROOT", androidUserHomeForTest)
+    environment("ANDROID_USER_HOME", androidUserHomeForTest)
 }

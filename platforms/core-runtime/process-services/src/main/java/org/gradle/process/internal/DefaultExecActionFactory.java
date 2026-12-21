@@ -138,7 +138,7 @@ public class DefaultExecActionFactory implements ExecFactory {
     @Override
     public JavaForkOptionsInternal newJavaForkOptions() {
         final DefaultJavaForkOptions forkOptions = objectFactory.newInstance(DefaultJavaForkOptions.class, objectFactory, fileResolver, fileCollectionFactory);
-        if (forkOptions.getExecutable() == null) {
+        if (!forkOptions.getExecutable().isPresent()) {
             forkOptions.setExecutable(Jvm.current().getJavaExecutable());
         }
         return forkOptions;
@@ -157,7 +157,7 @@ public class DefaultExecActionFactory implements ExecFactory {
     public JavaExecAction newDecoratedJavaExecAction() {
         final JavaForkOptionsInternal forkOptions = newDecoratedJavaForkOptions();
         forkOptions.setExecutable(Jvm.current().getJavaExecutable());
-        DefaultJavaExecAction javaExecAction = instantiator.newInstance(DefaultJavaExecAction.class, newJavaExec());
+        DefaultJavaExecAction javaExecAction = instantiator.newInstance(DefaultJavaExecAction.class, newJavaExec(), fileCollectionFactory);
         ExecHandleListener listener = getExecHandleListener();
         if (listener != null) {
             javaExecAction.listener(listener);
@@ -193,7 +193,7 @@ public class DefaultExecActionFactory implements ExecFactory {
 
     @Override
     public JavaExecAction newJavaExecAction() {
-        return new DefaultJavaExecAction(newJavaExec());
+        return new DefaultJavaExecAction(newJavaExec(), fileCollectionFactory);
     }
 
     @Override

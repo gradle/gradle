@@ -102,13 +102,13 @@ class XdlGradlePlugin : Plugin<Project> {
             // This default and that of `javadoc` apply only when the build has set no encoding by then. A build that
             // sets one later replaces them.
             target.tasks.named(main.compileJavaTaskName, JavaCompile::class.java) { compile ->
-                if (compile.options.encoding == null) compile.options.encoding = GENERATED_CHARSET.name()
+                if (!compile.options.encoding.isPresent) compile.options.encoding.set(GENERATED_CHARSET.name())
             }
         }
         // `javadoc` reads the generated Java with the rest of `main`. Gradle's compile task reports an unmappable
         // character and succeeds, but the javadoc tool exits, and `failOnError` fails the build.
         target.tasks.named(JavaPlugin.JAVADOC_TASK_NAME, Javadoc::class.java) { javadoc ->
-            if (javadoc.options.encoding == null) javadoc.options.encoding = GENERATED_CHARSET.name()
+            if (!javadoc.options.encoding.isPresent) javadoc.options.encoding.set(GENERATED_CHARSET.name())
         }
     }
 
@@ -121,10 +121,10 @@ class XdlGradlePlugin : Plugin<Project> {
         val gradlePlugin = target.extensions.getByType(GradlePluginDevelopmentExtension::class.java)
         for (registration in registrations.get()) {
             gradlePlugin.plugins.register(registration.pluginId) { declaration ->
-                declaration.id = registration.pluginId
-                declaration.implementationClass = registration.implementationClass
-                registration.displayName?.let { declaration.displayName = it }
-                registration.description?.let { declaration.description = it }
+                declaration.id.set(registration.pluginId)
+                declaration.implementationClass.set(registration.implementationClass)
+                registration.displayName?.let { declaration.displayName.set(it) }
+                registration.description?.let { declaration.description.set(it) }
                 if (registration.tags.isNotEmpty()) declaration.tags.set(registration.tags)
             }
         }

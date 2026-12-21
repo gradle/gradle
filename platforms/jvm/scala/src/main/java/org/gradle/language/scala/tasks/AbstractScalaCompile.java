@@ -51,7 +51,7 @@ import org.gradle.internal.buildevents.BuildStartedTime;
 import org.gradle.internal.classpath.CachedClasspathTransformer;
 import org.gradle.internal.classpath.DefaultClassPath;
 import org.gradle.internal.file.Deleter;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.jvm.toolchain.JavaInstallationMetadata;
 import org.gradle.jvm.toolchain.JavaLauncher;
 import org.gradle.jvm.toolchain.JavaToolchainService;
@@ -187,9 +187,7 @@ public abstract class AbstractScalaCompile extends AbstractCompile implements Ha
         configureCompatibilityOptions(spec);
         spec.setCompileOptions(getOptions());
         spec.setScalaCompileOptions(new MinimalScalaCompileOptions(scalaCompileOptions));
-        spec.setAnnotationProcessorPath(getOptions().getAnnotationProcessorPath() == null
-            ? ImmutableList.of()
-            : ImmutableList.copyOf(getOptions().getAnnotationProcessorPath()));
+        spec.setAnnotationProcessorPath(ImmutableList.copyOf(getOptions().getAnnotationProcessorPath()));
         spec.setBuildStartTimestamp(getServices().get(BuildStartedTime.class).getStartTime());
         return spec;
     }
@@ -263,7 +261,7 @@ public abstract class AbstractScalaCompile extends AbstractCompile implements Ha
     @Override
     // Java source files are supported, too. Therefore, we should care about the relative path.
     @PathSensitive(PathSensitivity.RELATIVE)
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only FileTree view of the source")
     public FileTree getSource() {
         return super.getSource();
     }

@@ -167,7 +167,7 @@ public class IvyComponentParser {
                     seenArtifacts.put(key, ivyArtifact);
                     artifacts.add(ivyArtifact);
                 } else {
-                    ivyArtifact.setConf(ivyArtifact.getConf() + "," + conf);
+                    ivyArtifact.setConf(ivyArtifact.getConf().get() + "," + conf);
                 }
             }
         }

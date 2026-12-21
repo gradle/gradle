@@ -39,10 +39,10 @@ class JUnitPlatformOptionsTest extends Specification {
 
         then:
         with(target) {
-            includeEngines =~ ["sourceIncludedCategory"]
-            excludeEngines =~ ["sourceExcludedCategory"]
-            includeTags =~ ["sourceIncludedTag"]
-            excludeTags =~ ["sourceExcludedTag"]
+            includeEngines.get() =~ ["sourceIncludedCategory"]
+            excludeEngines.get() =~ ["sourceExcludedCategory"]
+            includeTags.get() =~ ["sourceIncludedTag"]
+            excludeTags.get() =~ ["sourceExcludedTag"]
         }
     }
 

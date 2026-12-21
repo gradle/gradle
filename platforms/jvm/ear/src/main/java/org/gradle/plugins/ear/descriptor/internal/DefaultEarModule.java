@@ -19,44 +19,48 @@ import com.google.common.base.Objects;
 import groovy.namespace.QName;
 import groovy.util.Node;
 import org.apache.commons.lang3.StringUtils;
+import org.gradle.api.internal.provider.DefaultProperty;
+import org.gradle.api.internal.provider.PropertyHost;
+import org.gradle.api.provider.Property;
 import org.gradle.plugins.ear.descriptor.EarModule;
 import org.jspecify.annotations.Nullable;
 
 public class DefaultEarModule implements EarModule {
 
-    private String path;
-    private String altDeployDescriptor;
+    private final Property<String> path = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
+    private final Property<String> altDeployDescriptor = new DefaultProperty<>(PropertyHost.NO_OP, String.class);
 
     public DefaultEarModule() {
     }
 
     public DefaultEarModule(String path) {
-        this.path = path;
+        this.path.set(path);
     }
 
     @Override
-    public String getPath() {
+    public Property<String> getPath() {
         return path;
     }
 
     @Override
     public void setPath(String path) {
-        this.path = path;
+        this.path.set(path);
     }
 
     @Override
-    public String getAltDeployDescriptor() {
+    public Property<String> getAltDeployDescriptor() {
         return altDeployDescriptor;
     }
 
     @Override
     public void setAltDeployDescriptor(String altDeployDescriptor) {
-        this.altDeployDescriptor = altDeployDescriptor;
+        this.altDeployDescriptor.set(altDeployDescriptor);
     }
 
     @Override
     public Node toXmlNode(Node parentModule, Object name) {
-        Node node = new Node(parentModule, name, path);
+        Node node = new Node(parentModule, name, path.getOrNull());
+        String altDeployDescriptor = this.altDeployDescriptor.getOrNull();
         if (StringUtils.isNotEmpty(altDeployDescriptor)) {
             new Node(parentModule, nodeNameFor("alt-dd", name), altDeployDescriptor);
         }
@@ -72,6 +76,8 @@ public class DefaultEarModule implements EarModule {
 
     @Override
     public int hashCode() {
+        String path = this.path.getOrNull();
+        String altDeployDescriptor = this.altDeployDescriptor.getOrNull();
         int result;
         result = path != null ? path.hashCode() : 0;
         result = 31 * result + (altDeployDescriptor != null ? altDeployDescriptor.hashCode() : 0);
@@ -87,6 +93,6 @@ public class DefaultEarModule implements EarModule {
             return false;
         }
         DefaultEarModule that = (DefaultEarModule) o;
-        return Objects.equal(path, that.path) && Objects.equal(altDeployDescriptor, that.altDeployDescriptor);
+        return Objects.equal(path.getOrNull(), that.path.getOrNull()) && Objects.equal(altDeployDescriptor.getOrNull(), that.altDeployDescriptor.getOrNull());
     }
 }

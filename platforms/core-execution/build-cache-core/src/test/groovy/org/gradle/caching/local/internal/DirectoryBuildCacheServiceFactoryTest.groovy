@@ -32,6 +32,7 @@ import org.gradle.caching.local.DirectoryBuildCache
 import org.gradle.internal.file.FileAccessTimeJournal
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
 import org.junit.Rule
 import spock.lang.Specification
@@ -67,7 +68,7 @@ class DirectoryBuildCacheServiceFactoryTest extends Specification {
         def service = factory.createBuildCacheService(config, buildCacheDescriber)
         then:
         service instanceof DirectoryBuildCacheService
-        1 * config.getDirectory() >> null
+        1 * config.getDirectory() >> TestUtil.objectFactory().directoryProperty()
         1 * globalScopedCache.baseDirForCrossVersionCache("build-cache-1") >> cacheDir
         1 * cacheRepository.cache(cacheDir) >> cacheBuilder
         1 * cacheConfigurations.getCleanup() >> cacheCleanup
@@ -90,7 +91,7 @@ class DirectoryBuildCacheServiceFactoryTest extends Specification {
         def service = factory.createBuildCacheService(config, buildCacheDescriber)
         then:
         service instanceof DirectoryBuildCacheService
-        1 * config.getDirectory() >> cacheDir
+        1 * config.getDirectory() >> TestUtil.objectFactory().directoryProperty().fileValue(cacheDir)
         1 * resolver.resolve(cacheDir) >> cacheDir
         1 * cacheRepository.cache(cacheDir) >> cacheBuilder
         1 * cacheConfigurations.getCleanup() >> cacheCleanup

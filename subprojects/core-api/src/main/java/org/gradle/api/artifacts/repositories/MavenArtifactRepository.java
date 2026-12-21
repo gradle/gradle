@@ -16,9 +16,9 @@
 package org.gradle.api.artifacts.repositories;
 
 import org.gradle.api.Action;
+import org.gradle.api.provider.Property;
 import org.gradle.declarative.dsl.model.annotations.HiddenInDefinition;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 
 import java.net.URI;
 
@@ -36,8 +36,7 @@ public interface MavenArtifactRepository extends ArtifactRepository, UrlArtifact
      * @return The URL.
      */
     @Override
-    @ToBeReplacedByLazyProperty
-    URI getUrl();
+    Property<URI> getUrl();
 
     /**
      * Sets the base URL of this repository. This URL is used to find both POMs and artifact files.

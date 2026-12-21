@@ -15,10 +15,12 @@
  */
 package org.gradle.api.tasks.testing;
 
+import org.gradle.api.Incubating;
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.SetProperty;
 import org.gradle.api.tasks.Input;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
-
-import java.util.Set;
+import org.gradle.api.tasks.Internal;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 /**
  * Allows filtering tests for execution.
@@ -107,8 +109,8 @@ public interface TestFilter {
      * @since 1.10
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    Set<String> getIncludePatterns();
+    @ReplacesEagerProperty
+    SetProperty<String> getIncludePatterns();
 
     /**
      * Returns the excluded test name patterns. They can be class or method names and may contain wildcard '*'.
@@ -119,8 +121,8 @@ public interface TestFilter {
      * @since 5.0
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    Set<String> getExcludePatterns();
+    @ReplacesEagerProperty
+    SetProperty<String> getExcludePatterns();
 
     /**
      * Sets the test name patterns to be included in the filter. Wildcard '*' is supported. Replaces any existing test name patterns.
@@ -173,6 +175,17 @@ public interface TestFilter {
      * @since 2.6
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    boolean isFailOnNoMatchingTests();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    Property<Boolean> getFailOnNoMatchingTests();
+
+    /**
+     * Same as {@link #getFailOnNoMatchingTests()}. Kept so that Kotlin {@code isFailOnNoMatchingTests = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    default Property<Boolean> getIsFailOnNoMatchingTests() {
+        return getFailOnNoMatchingTests();
+    }
 }

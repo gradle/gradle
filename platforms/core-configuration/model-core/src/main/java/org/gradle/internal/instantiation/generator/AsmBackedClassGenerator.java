@@ -30,6 +30,7 @@ import org.gradle.api.internal.ConventionMapping;
 import org.gradle.api.internal.DynamicObjectAware;
 import org.gradle.api.internal.GeneratedSubclass;
 import org.gradle.api.internal.IConventionAware;
+import org.gradle.api.internal.coerce.StringToEnumTransformer;
 import org.gradle.api.internal.provider.DefaultProperty;
 import org.gradle.api.internal.provider.support.LazyGroovySupport;
 import org.gradle.api.invocation.Gradle;
@@ -90,6 +91,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 import static groovy.lang.MetaProperty.getSetterName;
 import static org.gradle.model.internal.asm.AsmClassGeneratorUtils.getterSignature;
@@ -102,6 +104,7 @@ import static org.objectweb.asm.Opcodes.ACC_PUBLIC;
 import static org.objectweb.asm.Opcodes.ACC_STATIC;
 import static org.objectweb.asm.Opcodes.ACC_SYNTHETIC;
 import static org.objectweb.asm.Opcodes.ACC_TRANSIENT;
+import static org.objectweb.asm.Opcodes.IF_ACMPNE;
 import static org.objectweb.asm.Opcodes.V1_8;
 import static org.objectweb.asm.Type.BOOLEAN_TYPE;
 import static org.objectweb.asm.Type.INT_TYPE;
@@ -481,6 +484,9 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
         private static final Type ACTION_TYPE = getType(Action.class);
         private static final Type ISOLATED_ACTION_TYPE = getType(IsolatedAction.class);
         private static final Type LAZY_GROOVY_SUPPORT_TYPE = getType(LazyGroovySupport.class);
+        private static final Type CHAR_SEQUENCE_TYPE = getType(CharSequence.class);
+        private static final Type STRING_TO_ENUM_TRANSFORMER_TYPE = getType(StringToEnumTransformer.class);
+        private static final String RETURN_ENUM_FROM_CLASS_OBJECT = getMethodDescriptor(getType(Enum.class), CLASS_TYPE, OBJECT_TYPE);
         private static final Type MANAGED_TYPE = getType(Managed.class);
         private static final Type DESCRIBABLE_TYPE = getType(Describable.class);
         private static final Type DISPLAY_NAME_TYPE = getType(DisplayName.class);
@@ -938,16 +944,91 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 return;
             }
 
+            if (property.getOverridableSetters().stream().anyMatch(setter ->
+                setter.getParameterCount() == 1
+                    && setter.getParameterTypes()[0].equals(Object.class)
+                    && setter.getReturnType().equals(Void.TYPE))) {
+                return;
+            }
+
+            Method typedSetter = findTypedSetter(property);
+
             // GENERATE public void set<Name>(Object p) {
+            //    if (p == <getter>()) { return; } // only when the type declares a setter
+            //    if (p == null) { this.set<Name>((<T>) null); return; } // only when the type declares one setter set<Name>(T)
+            //    if (p instanceof CharSequence) { this.set<Name>((<T>) StringToEnumTransformer.toEnumValue(<T>.class, p)); return; } // only when <T> is an enum
             //    ((LazyGroovySupport)<getter>()).setFromAnyValue(p);
             // }
             addSetter(getSetterName(property.getName()), RETURN_VOID_FROM_OBJECT, methodVisitor -> new MethodVisitorScope(methodVisitor) {{
+                if (!property.getSetters().isEmpty()) {
+                    // Groovy `x = x` was a no-op with the eager getter that the setter belonged to; setFromAnyValue would reject the property as its own value
+                    Label notSelf = new Label();
+                    _ALOAD(1);
+                    _ALOAD(0);
+                    _INVOKEVIRTUAL(generatedType, getter.getName(), getMethodDescriptor(getType(getter.getReturnType())));
+                    visitJumpInsn(IF_ACMPNE, notSelf);
+                    _RETURN();
+                    visitLabel(notSelf);
+                }
+
+                if (typedSetter != null) {
+                    // Groovy picks set<Name>(Object) for `x = null`, so null must still reach the setter's own null handling
+                    Label notNull = new Label();
+                    _ALOAD(1);
+                    _IFNONNULL(notNull);
+                    _ALOAD(0);
+                    _ACONST_NULL();
+                    _INVOKEVIRTUAL(generatedType, typedSetter.getName(), getMethodDescriptor(typedSetter));
+                    if (!typedSetter.getReturnType().equals(Void.TYPE)) {
+                        _POP();
+                    }
+                    _RETURN();
+                    visitLabel(notNull);
+
+                    Class<?> parameterType = typedSetter.getParameterTypes()[0];
+                    if (parameterType.isEnum()) {
+                        // Groovy also picks set<Name>(Object) for `x = 'name'`; the eager setter converted silently, so skip setFromAnyValue's deprecation
+                        Type enumType = getType(parameterType);
+                        Label notCharSequence = new Label();
+                        _ALOAD(1);
+                        _INSTANCEOF(CHAR_SEQUENCE_TYPE);
+                        _IFEQ(notCharSequence);
+                        _ALOAD(0);
+                        _LDC(enumType);
+                        _ALOAD(1);
+                        _INVOKESTATIC(STRING_TO_ENUM_TRANSFORMER_TYPE, "toEnumValue", RETURN_ENUM_FROM_CLASS_OBJECT);
+                        _CHECKCAST(enumType);
+                        _INVOKEVIRTUAL(generatedType, typedSetter.getName(), getMethodDescriptor(typedSetter));
+                        if (!typedSetter.getReturnType().equals(Void.TYPE)) {
+                            _POP();
+                        }
+                        _RETURN();
+                        visitLabel(notCharSequence);
+                    }
+                }
                 _ALOAD(0);
                 _INVOKEVIRTUAL(generatedType, getter.getName(), getMethodDescriptor(getType(getter.getReturnType())));
                 _CHECKCAST(LAZY_GROOVY_SUPPORT_TYPE);
                 _ALOAD(1);
                 _INVOKEINTERFACE(LAZY_GROOVY_SUPPORT_TYPE, "setFromAnyValue", ClassBuilderImpl.RETURN_VOID_FROM_OBJECT);
             }});
+        }
+
+        @Nullable
+        private Method findTypedSetter(PropertyMetadata property) {
+            List<Method> candidates = property.getSetters().stream()
+                .filter(setter -> !Modifier.isAbstract(setter.getModifiers())
+                    && setter.getParameterCount() == 1
+                    && !setter.getParameterTypes()[0].isPrimitive()
+                    && !setter.getParameterTypes()[0].equals(Object.class))
+                .collect(Collectors.toList());
+            if (candidates.stream().map(setter -> setter.getParameterTypes()[0]).distinct().count() != 1) {
+                return null;
+            }
+            // A covariant override of a fluent setter is listed next to the overridden one
+            return candidates.stream()
+                .reduce((a, b) -> a.getDeclaringClass().isAssignableFrom(b.getDeclaringClass()) ? b : a)
+                .get();
         }
 
         /**

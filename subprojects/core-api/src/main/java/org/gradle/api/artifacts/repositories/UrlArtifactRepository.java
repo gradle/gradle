@@ -16,8 +16,9 @@
 
 package org.gradle.api.artifacts.repositories;
 
+import org.gradle.api.Incubating;
 import org.gradle.api.provider.Property;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 import java.net.URI;
 
@@ -34,8 +35,8 @@ public interface UrlArtifactRepository {
      * @return The URL.
      * @since 6.0
      */
-    @ToBeReplacedByLazyProperty
-    URI getUrl();
+    @ReplacesEagerProperty
+    Property<URI> getUrl();
 
     /**
      * Sets the base URL of this repository.
@@ -72,14 +73,24 @@ public interface UrlArtifactRepository {
      * <a href="https://medium.com/bugbountywriteup/want-to-take-over-the-java-ecosystem-all-you-need-is-a-mitm-1fc329d898fb">Want to take over the Java ecosystem? All you need is a MITM!</a>
      * @since 6.0
      */
-    @ToBeReplacedByLazyProperty
-    boolean isAllowInsecureProtocol();
+    @ReplacesEagerProperty(originalType = boolean.class)
+    Property<Boolean> getAllowInsecureProtocol();
+
+    /**
+     * Same as {@link #getAllowInsecureProtocol()}. Kept so that Kotlin {@code isAllowInsecureProtocol = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    default Property<Boolean> getIsAllowInsecureProtocol() {
+        return getAllowInsecureProtocol();
+    }
 
     /**
      * Specifies whether it is acceptable to communicate with a repository over an insecure HTTP connection,
      * or with an SFTP server whose host key cannot be verified.
      *
-     * @see #isAllowInsecureProtocol()
+     * @see #getAllowInsecureProtocol()
      * @since 6.0
      */
     void setAllowInsecureProtocol(boolean allowInsecureProtocol);

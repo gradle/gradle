@@ -29,7 +29,7 @@ import java.util.Set;
  * Implementation of Set, that is used for Property upgrades
  */
 @NotThreadSafe
-public class SetPropertySetView<E> extends AbstractSet<E> {
+public class SetPropertySetView<E> extends AbstractSet<E> implements PropertyView {
 
     private final SetProperty<E> delegate;
 
@@ -38,9 +38,14 @@ public class SetPropertySetView<E> extends AbstractSet<E> {
     }
 
     @Override
+    public boolean isViewOf(Object property) {
+        return delegate == property;
+    }
+
+    @Override
     public boolean add(E e) {
         boolean added = !contains(e);
-        delegate.add(e);
+        appendable().append(e);
         return added;
     }
 
@@ -120,5 +125,10 @@ public class SetPropertySetView<E> extends AbstractSet<E> {
     @Override
     public int size() {
         return delegate.get().size();
+    }
+
+    @SuppressWarnings("unchecked")
+    private AppendableCollectionProperty<E> appendable() {
+        return (AppendableCollectionProperty<E>) delegate;
     }
 }

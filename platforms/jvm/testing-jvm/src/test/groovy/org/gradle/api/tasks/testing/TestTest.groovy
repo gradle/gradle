@@ -96,7 +96,7 @@ class TestTest extends AbstractConventionTaskTest {
         test.getIncludes().isEmpty()
         test.getExcludes().isEmpty()
         !test.getIgnoreFailures()
-        !test.getFailFast()
+        !test.getFailFast().get()
     }
 
     def "test execute()"() {
@@ -176,7 +176,7 @@ class TestTest extends AbstractConventionTaskTest {
         test.setMaxParallelForks(4)
 
         then:
-        test.getMaxParallelForks() == 1
+        test.createTestExecutionSpec().maxParallelForks == 1
     }
 
     def "test includes"() {
@@ -227,7 +227,7 @@ class TestTest extends AbstractConventionTaskTest {
         then:
         test.includes.empty
         test.excludes.empty
-        test.filter.includePatterns == [TEST_PATTERN_1] as Set
+        test.filter.includePatterns.get() == [TEST_PATTERN_1] as Set
         test.filter.commandLineIncludePatterns == [TEST_PATTERN_2] as Set
     }
 
@@ -241,7 +241,7 @@ class TestTest extends AbstractConventionTaskTest {
         then:
         test.includes.empty
         test.excludes.empty
-        test.filter.includePatterns == [TEST_PATTERN_1] as Set
+        test.filter.includePatterns.get() == [TEST_PATTERN_1] as Set
         test.filter.commandLineIncludePatterns == [TEST_PATTERN_2] as Set
     }
 
@@ -257,7 +257,7 @@ class TestTest extends AbstractConventionTaskTest {
         test.copyTo(javaForkOptions)
 
         then:
-        javaForkOptions.getJvmArgs() == ['First', 'Second']
+        javaForkOptions.getJvmArgs().get() == ['First', 'Second']
     }
 
     @Requires(InstalledJdkTestPreconditions.JavaHomeWithDifferentVersionAvailable)
@@ -276,7 +276,7 @@ class TestTest extends AbstractConventionTaskTest {
         test.javaLauncher.set(launcher)
 
         then:
-        test.getJavaVersion().majorVersion == Integer.toString(jdk.javaVersionMajor)
+        test.getJavaVersion().get().majorVersion == Integer.toString(jdk.javaVersionMajor)
     }
 
     private void assertIsDirectoryTree(FileTreeInternal classFiles, Set<String> includes, Set<String> excludes) {
@@ -335,10 +335,10 @@ class TestTest extends AbstractConventionTaskTest {
 
         when:
         testTask.executable = executableDir.absolutePath
-        testTask.javaVersion
+        testTask.javaVersion.get()
 
         then:
-        def e = thrown(AbstractProperty.PropertyQueryException)
+        def e = thrown(InvalidUserDataException)
         def cause = TestUtil.getRootCause(e) as InvalidUserDataException
         cause.message.contains("The configured executable is a directory")
         cause.message.contains(executableDir.name)
@@ -350,7 +350,7 @@ class TestTest extends AbstractConventionTaskTest {
 
         when:
         testTask.executable = invalidJavac.absolutePath
-        testTask.javaVersion
+        testTask.javaVersion.get()
 
         then:
         def e = thrown(AbstractProperty.PropertyQueryException)

@@ -182,6 +182,19 @@ class SmokeTestGradleRunner extends GradleRunner {
         return this
     }
 
+    SmokeTestGradleRunner expectChangingPropertyValueAtExecutionTimeDeprecationWarning(String propertyDisplayName) {
+        return expectDeprecationWarning(changingPropertyValueAtExecutionTimeDeprecationWarning(propertyDisplayName), "https://github.com/gradle/gradle/issues/30948")
+    }
+
+    SmokeTestGradleRunner maybeExpectChangingPropertyValueAtExecutionTimeDeprecationWarning(String propertyDisplayName) {
+        return maybeExpectLegacyDeprecationWarning(changingPropertyValueAtExecutionTimeDeprecationWarning(propertyDisplayName))
+    }
+
+    private static String changingPropertyValueAtExecutionTimeDeprecationWarning(String propertyDisplayName) {
+        return "Changing property value of $propertyDisplayName at execution time. This behavior has been deprecated. " +
+            "Starting with Gradle 11, changing property value of $propertyDisplayName at execution time will become an error."
+    }
+
     /**
      * Maybe expect a deprecation warning to appear when {@link #build()} or {@link #buildAndFail()} is called
      * for an old version of a third-party plugin if the given condition is true.

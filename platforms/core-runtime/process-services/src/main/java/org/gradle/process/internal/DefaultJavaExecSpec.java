@@ -23,34 +23,38 @@ import org.gradle.api.jvm.ModularitySpec;
 import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
 import org.gradle.internal.file.PathToFileResolver;
 import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.JavaExecSpec;
 
-import javax.inject.Inject;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import javax.inject.Inject;
 
+import static org.gradle.process.internal.DefaultExecSpec.checkOutputStream;
+import static org.gradle.process.internal.DefaultExecSpec.checkStandardInput;
 import static org.gradle.process.internal.DefaultExecSpec.copyBaseExecSpecTo;
 
 
-public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaExecSpec, ProcessArgumentsSpec.HasExecutable {
+public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaExecSpec {
 
-    private boolean ignoreExitValue;
-    private final ProcessStreamsSpec streamsSpec = new ProcessStreamsSpec();
-    private final ProcessArgumentsSpec argumentsSpec = new ProcessArgumentsSpec(this);
+    private final Property<Boolean> ignoreExitValue;
+    private final Property<InputStream> standardInput;
+    private final Property<OutputStream> standardOutput;
+    private final Property<OutputStream> errorOutput;
+    private final ListProperty<String> args;
+    private final ListProperty<CommandLineArgumentProvider> argumentProviders;
 
     private final Property<String> mainClass;
     private final Property<String> mainModule;
     private final ModularitySpec modularity;
     private final ListProperty<String> jvmArguments;
-
-    private final FileCollectionFactory fileCollectionFactory;
-    private ConfigurableFileCollection classpath;
+    private final ConfigurableFileCollection classpath;
 
     @Inject
     @SuppressWarnings("this-escape")
@@ -60,18 +64,30 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
         FileCollectionFactory fileCollectionFactory
     ) {
         super(objectFactory, resolver, fileCollectionFactory);
+        this.ignoreExitValue = objectFactory.property(Boolean.class).convention(false);
+        this.standardInput = objectFactory.property(InputStream.class);
+        this.standardOutput = objectFactory.property(OutputStream.class);
+        this.errorOutput = objectFactory.property(OutputStream.class);
+        this.args = objectFactory.listProperty(String.class).convention(Collections.emptyList());
+        this.argumentProviders = objectFactory.listProperty(CommandLineArgumentProvider.class).convention(Collections.emptyList());
         this.jvmArguments = objectFactory.listProperty(String.class);
         this.mainClass = objectFactory.property(String.class);
         this.mainModule = objectFactory.property(String.class);
         this.modularity = objectFactory.newInstance(DefaultModularitySpec.class);
-        this.fileCollectionFactory = fileCollectionFactory;
         this.classpath = fileCollectionFactory.configurableFiles("classpath");
     }
 
     public void copyTo(JavaExecSpec targetSpec) {
+        copyTo(targetSpec, getJvmArgs().get());
+    }
+
+    /**
+     * Copies this spec to the target, with the given JVM arguments in place of {@link #getJvmArgs()}.
+     */
+    public void copyTo(JavaExecSpec targetSpec, Iterable<?> jvmArguments) {
         // JavaExecSpec
-        targetSpec.setArgs(getArgs());
-        targetSpec.getArgumentProviders().addAll(getArgumentProviders());
+        targetSpec.setArgs(getArgs().get());
+        targetSpec.getArgumentProviders().addAll(getArgumentProviders().get());
         targetSpec.getMainClass().set(getMainClass());
         targetSpec.getMainModule().set(getMainModule());
         targetSpec.getModularity().getInferModulePath().set(getModularity().getInferModulePath());
@@ -79,46 +95,46 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
         // BaseExecSpec
         copyBaseExecSpecTo(this, targetSpec);
         // Java fork options
-        super.copyTo(targetSpec);
+        super.copyTo(targetSpec, jvmArguments);
     }
 
     @Override
-    public List<String> getCommandLine() {
-        return argumentsSpec.getCommandLine();
+    public Provider<List<String>> getCommandLine() {
+        return ExecArguments.commandLine(getExecutable(), getArgs(), getArgumentProviders());
     }
 
     @Override
     public JavaExecSpec args(Object... args) {
-        argumentsSpec.args(args);
+        ExecArguments.add(getArgs(), args);
         return this;
     }
 
     @Override
     public JavaExecSpec args(Iterable<?> args) {
-        argumentsSpec.args(args);
+        ExecArguments.add(getArgs(), args);
         return this;
     }
 
     @Override
     public JavaExecSpec setArgs(List<String> arguments) {
-        argumentsSpec.setArgs(arguments);
+        ExecArguments.set(getArgs(), arguments);
         return this;
     }
 
     @Override
     public JavaExecSpec setArgs(Iterable<?> arguments) {
-        argumentsSpec.setArgs(arguments);
+        ExecArguments.set(getArgs(), arguments);
         return this;
     }
 
     @Override
-    public List<String> getArgs() {
-        return argumentsSpec.getArgs();
+    public ListProperty<String> getArgs() {
+        return args;
     }
 
     @Override
-    public List<CommandLineArgumentProvider> getArgumentProviders() {
-        return argumentsSpec.getArgumentProviders();
+    public ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
+        return argumentProviders;
     }
 
     @Override
@@ -128,66 +144,67 @@ public class DefaultJavaExecSpec extends DefaultJavaForkOptions implements JavaE
     }
 
     @Override
-    public FileCollection getClasspath() {
+    public ConfigurableFileCollection getClasspath() {
         return classpath;
     }
 
     @Override
     public JavaExecSpec setClasspath(FileCollection classpath) {
-        this.classpath = fileCollectionFactory.configurableFiles("classpath");
         this.classpath.setFrom(classpath);
         return this;
     }
 
     @Override
-    public boolean isIgnoreExitValue() {
+    public Property<Boolean> getIgnoreExitValue() {
         return ignoreExitValue;
     }
 
     @Override
     public JavaExecSpec setIgnoreExitValue(boolean ignoreExitValue) {
-        this.ignoreExitValue = ignoreExitValue;
+        getIgnoreExitValue().set(ignoreExitValue);
         return this;
     }
 
     @Override
-    public InputStream getStandardInput() {
-        return streamsSpec.getStandardInput();
+    public Property<InputStream> getStandardInput() {
+        return standardInput;
     }
 
     @Override
     public JavaExecSpec setStandardInput(InputStream standardInput) {
-        streamsSpec.setStandardInput(standardInput);
+        getStandardInput().set(checkStandardInput(standardInput));
         return this;
     }
 
     @Override
-    public OutputStream getStandardOutput() {
-        return streamsSpec.getStandardOutput();
+    public Property<OutputStream> getStandardOutput() {
+        return standardOutput;
     }
 
     @Override
     public JavaExecSpec setStandardOutput(OutputStream standardOutput) {
-        streamsSpec.setStandardOutput(standardOutput);
+        getStandardOutput().set(checkOutputStream(standardOutput));
         return this;
     }
 
     @Override
-    public OutputStream getErrorOutput() {
-        return streamsSpec.getErrorOutput();
+    public Property<OutputStream> getErrorOutput() {
+        return errorOutput;
     }
 
     @Override
     public JavaExecSpec setErrorOutput(OutputStream errorOutput) {
-        streamsSpec.setErrorOutput(errorOutput);
+        getErrorOutput().set(checkOutputStream(errorOutput));
         return this;
     }
 
     @Override
-    public List<String> getAllJvmArgs() {
-        List<String> allJvmArgs = new ArrayList<>(super.getAllJvmArgs());
-        allJvmArgs.addAll(getJvmArguments().get());
-        return Collections.unmodifiableList(allJvmArgs);
+    public Provider<List<String>> getAllJvmArgs() {
+        return super.getAllJvmArgs().zip(getJvmArguments(), (allJvmArgs, jvmArguments) -> {
+            List<String> result = new ArrayList<>(allJvmArgs);
+            result.addAll(jvmArguments);
+            return Collections.unmodifiableList(result);
+        });
     }
 
     @Override

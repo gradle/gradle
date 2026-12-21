@@ -15,37 +15,37 @@
  */
 package org.gradle.api.tasks.compile
 
-
+import org.gradle.util.TestUtil
 import spock.lang.Specification
 
 public class BaseForkOptionsTest extends Specification {
     def 'JVM options are filtered properly even with bad input'() {
-	    def options = new BaseForkOptions()
+	    def options = TestUtil.newInstance(BaseForkOptions)
 
         options.jvmArgs = ['', '\n', ' ']
 
         expect:
-        options.jvmArgs.isEmpty()
+        options.jvmArgs.get().isEmpty()
     }
 
     def 'JVM options are preserved if they are not bad'() {
-        def options = new BaseForkOptions()
+        def options = TestUtil.newInstance(BaseForkOptions)
 
         options.jvmArgs = ['x', '', 'y']
 
         expect:
-        options.jvmArgs.size() == 2
-        options.jvmArgs[0] == 'x'
-        options.jvmArgs[1] == 'y'
+        options.jvmArgs.get().size() == 2
+        options.jvmArgs.get()[0] == 'x'
+        options.jvmArgs.get()[1] == 'y'
     }
 
     def 'JVM options preserve newline character at the end of an option'() {
-        def options = new BaseForkOptions()
+        def options = TestUtil.newInstance(BaseForkOptions)
 
         options.jvmArgs = ['-Dline.separator=\n']
 
         expect:
-        options.jvmArgs.size() == 1
-        options.jvmArgs[0] == '-Dline.separator=\n'
+        options.jvmArgs.get().size() == 1
+        options.jvmArgs.get()[0] == '-Dline.separator=\n'
     }
 }

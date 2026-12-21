@@ -91,7 +91,7 @@ class DefaultIvyPublicationTest extends Specification {
         def publication = createPublication()
 
         then:
-        publication.descriptor.status == "integration"
+        publication.descriptor.status.get() == "integration"
     }
 
     def "empty publishableFiles and artifacts when no component is added"() {
@@ -322,9 +322,9 @@ class DefaultIvyPublicationTest extends Specification {
         coordinates.revision.get() == "revision2"
 
         and:
-        publication.organisation== "organisation2"
-        publication.module == "module2"
-        publication.revision == "revision2"
+        publication.organisation.get() == "organisation2"
+        publication.module.get() == "module2"
+        publication.revision.get() == "revision2"
 
         and:
         publication.coordinates.group == "organisation2"

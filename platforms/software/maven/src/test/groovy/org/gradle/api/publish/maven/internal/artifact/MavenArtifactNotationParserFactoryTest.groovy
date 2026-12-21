@@ -88,8 +88,8 @@ class MavenArtifactNotationParserFactoryTest extends AbstractProjectBuilderSpec 
         def mavenArtifact = parser.parseNotation(publishArtifact)
 
         then:
-        mavenArtifact.extension == publishArtifact.extension
-        mavenArtifact.classifier == publishArtifact.classifier
+        mavenArtifact.extension.getOrNull() == publishArtifact.extension
+        mavenArtifact.classifier.getOrNull() == publishArtifact.classifier
         mavenArtifact.file == publishArtifact.file
 
         and:
@@ -101,8 +101,8 @@ class MavenArtifactNotationParserFactoryTest extends AbstractProjectBuilderSpec 
         MavenArtifact mavenArtifact = parser.parseNotation(source: publishArtifact)
 
         then:
-        mavenArtifact.extension == publishArtifact.extension
-        mavenArtifact.classifier == publishArtifact.classifier
+        mavenArtifact.extension.getOrNull() == publishArtifact.extension
+        mavenArtifact.classifier.getOrNull() == publishArtifact.classifier
         mavenArtifact.file == publishArtifact.file
 
         and:
@@ -115,8 +115,8 @@ class MavenArtifactNotationParserFactoryTest extends AbstractProjectBuilderSpec 
 
         then:
         mavenArtifact.file == publishArtifact.file
-        mavenArtifact.extension == "ext"
-        mavenArtifact.classifier == "classy"
+        mavenArtifact.extension.getOrNull() == "ext"
+        mavenArtifact.classifier.getOrNull() == "classy"
 
         and:
         mavenArtifact.buildDependencies.getDependencies(task) == dependencies
@@ -133,9 +133,9 @@ class MavenArtifactNotationParserFactoryTest extends AbstractProjectBuilderSpec 
         fileNotationParser.parseNotation('some-file') >> file
 
         and:
-        mavenArtifact.extension == "zip"
+        mavenArtifact.extension.getOrNull() == "zip"
         mavenArtifact.file == file
-        mavenArtifact.classifier == null
+        mavenArtifact.classifier.getOrNull() == null
     }
 
     def "creates MavenArtifact for ArchivePublishArtifact"() {
@@ -150,8 +150,8 @@ class MavenArtifactNotationParserFactoryTest extends AbstractProjectBuilderSpec 
         MavenArtifact mavenArtifact = parser.parseNotation(archive)
 
         then:
-        mavenArtifact.extension == artifactExtension
-        mavenArtifact.classifier == artifactClassifier
+        mavenArtifact.extension.getOrNull() == artifactExtension
+        mavenArtifact.classifier.getOrNull() == artifactClassifier
         mavenArtifact.file == archive.archiveFile.get().asFile
         mavenArtifact.buildDependencies.getDependencies(null) == [archive] as Set
 
@@ -171,9 +171,9 @@ class MavenArtifactNotationParserFactoryTest extends AbstractProjectBuilderSpec 
         MavenArtifact mavenArtifact = parser.parseNotation('some-file')
 
         then:
-        mavenArtifact.extension == extension
+        mavenArtifact.extension.getOrNull() == extension
         mavenArtifact.file == file
-        mavenArtifact.classifier == null
+        mavenArtifact.classifier.getOrNull() == null
 
         where:
         fileName                       | extension

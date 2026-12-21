@@ -111,7 +111,7 @@ val credentialsKeywords = listOf(
 
 
 fun Test.filterEnvironmentVariables(inheritedEnvVars: List<String>) {
-    environment = makePropagatedEnvironment()
+    val environment = makePropagatedEnvironment()
     environment.forEach { (key, _) ->
         require(credentialsKeywords.none { key.contains(it, true) }) { "Found sensitive data in filtered environment variables: $key" }
     }
@@ -121,6 +121,7 @@ fun Test.filterEnvironmentVariables(inheritedEnvVars: List<String>) {
             environment[envVar] = it
         }
     }
+    setEnvironment(environment)
 }
 
 

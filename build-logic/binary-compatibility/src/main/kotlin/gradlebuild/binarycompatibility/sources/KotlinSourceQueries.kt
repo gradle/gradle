@@ -504,6 +504,10 @@ fun CtClass.isLikelyEquivalentTo(ktTypeReference: KtTypeReference, typeParameter
             ?: (name == "java.lang.Object")
     }
 
+    if (isArray) {
+        return ktTypeRawName == "Array" || ktTypeRawName == componentType.name.mapJavaTypeToKotlinType() + "Array"
+    }
+
     val thisTypeAsKt = name.mapJavaTypeToKotlinType()
     return thisTypeAsKt.endsWith(ktTypeRawName)
 }

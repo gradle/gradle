@@ -16,18 +16,19 @@
 package org.gradle.api.tasks.bundling;
 
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.gradle.api.Incubating;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.internal.DocumentationRegistry;
 import org.gradle.api.internal.file.archive.ZipCopyAction;
 import org.gradle.api.internal.file.copy.CopyAction;
 import org.gradle.api.internal.file.copy.DefaultZipCompressor;
 import org.gradle.api.internal.file.copy.ZipCompressor;
+import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.Optional;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.work.DisableCachingByDefault;
-import org.jspecify.annotations.Nullable;
 
 import java.nio.charset.Charset;
 
@@ -45,9 +46,6 @@ public abstract class Zip extends AbstractArchiveTask {
      * @since 0.7
      */
     public static final String ZIP_EXTENSION = "zip";
-    private ZipEntryCompression entryCompression = ZipEntryCompression.DEFLATED;
-    private boolean allowZip64;
-    private String metadataCharset;
 
     /**
      * Creates a new {@code Zip}.
@@ -57,7 +55,8 @@ public abstract class Zip extends AbstractArchiveTask {
     @SuppressWarnings("this-escape")
     public Zip() {
         getArchiveExtension().set(ZIP_EXTENSION);
-        allowZip64 = false;
+        getEntryCompression().convention(ZipEntryCompression.DEFLATED);
+        getZip64().convention(false);
     }
 
     /**
@@ -67,6 +66,8 @@ public abstract class Zip extends AbstractArchiveTask {
      */
     @Internal
     protected ZipCompressor getCompressor() {
+        ZipEntryCompression entryCompression = getEntryCompression().get();
+        boolean allowZip64 = getZip64().get();
         switch (entryCompression) {
             case DEFLATED:
                 return new DefaultZipCompressor(allowZip64, ZipArchiveOutputStream.DEFLATED);
@@ -79,8 +80,12 @@ public abstract class Zip extends AbstractArchiveTask {
 
     @Override
     protected CopyAction createCopyAction() {
+        String metadataCharset = getMetadataCharset().getOrNull();
+        if (metadataCharset != null) {
+            checkMetadataCharsetSupported(metadataCharset);
+        }
         DocumentationRegistry documentationRegistry = getServices().get(DocumentationRegistry.class);
-        return new ZipCopyAction(getArchiveFile().get().getAsFile(), getCompressor(), documentationRegistry, metadataCharset, isPreserveFileTimestamps(), getReproducibleFileTimestamp());
+        return new ZipCopyAction(getArchiveFile().get().getAsFile(), getCompressor(), documentationRegistry, metadataCharset, getPreserveFileTimestamps().get(), getReproducibleFileTimestamp());
     }
 
     /**
@@ -91,10 +96,8 @@ public abstract class Zip extends AbstractArchiveTask {
      * @since 1.5
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public ZipEntryCompression getEntryCompression() {
-        return entryCompression;
-    }
+    @ReplacesEagerProperty
+    public abstract Property<ZipEntryCompression> getEntryCompression();
 
     /**
      * Sets the compression level of the entries of the archive. If set to {@link ZipEntryCompression#DEFLATED} (the default), each entry is
@@ -104,17 +107,17 @@ public abstract class Zip extends AbstractArchiveTask {
      * @since 1.5
      */
     public void setEntryCompression(ZipEntryCompression entryCompression) {
-        this.entryCompression = entryCompression;
+        getEntryCompression().set(entryCompression);
     }
 
     /**
      * Enables building zips with more than 65535 files or bigger than 4GB.
      *
-     * @see #isZip64()
+     * @see #getZip64()
      * @since 1.12
      */
     public void setZip64(boolean allowZip64) {
-        this.allowZip64 = allowZip64;
+        getZip64().set(allowZip64);
     }
 
     /**
@@ -130,9 +133,18 @@ public abstract class Zip extends AbstractArchiveTask {
      * @since 1.12
      */
     @Input
-    @ToBeReplacedByLazyProperty
-    public boolean isZip64() {
-        return allowZip64;
+    @ReplacesEagerProperty(originalType = boolean.class)
+    public abstract Property<Boolean> getZip64();
+
+    /**
+     * Same as {@link #getZip64()}. Kept so that Kotlin {@code isZip64 = true} keeps working.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    @Internal
+    public Property<Boolean> getIsZip64() {
+        return getZip64();
     }
 
     /**
@@ -142,11 +154,9 @@ public abstract class Zip extends AbstractArchiveTask {
      * @return null if using the platform's default character set for ZIP metadata
      * @since 2.14
      */
-    @ToBeReplacedByLazyProperty
-    @Nullable @Optional @Input
-    public String getMetadataCharset() {
-        return this.metadataCharset;
-    }
+    @ReplacesEagerProperty
+    @Optional @Input
+    public abstract Property<String> getMetadataCharset();
 
     /**
      * The character set used to encode ZIP metadata like file names.
@@ -159,10 +169,14 @@ public abstract class Zip extends AbstractArchiveTask {
         if (metadataCharset == null) {
             throw new InvalidUserDataException("metadataCharset must not be null");
         }
+        checkMetadataCharsetSupported(metadataCharset);
+        getMetadataCharset().set(metadataCharset);
+    }
+
+    private static void checkMetadataCharsetSupported(String metadataCharset) {
         if (!Charset.isSupported(metadataCharset)) {
             throw new InvalidUserDataException(String.format("Charset for metadataCharset '%s' is not supported by your JVM", metadataCharset));
         }
-        this.metadataCharset = metadataCharset;
     }
 
 }

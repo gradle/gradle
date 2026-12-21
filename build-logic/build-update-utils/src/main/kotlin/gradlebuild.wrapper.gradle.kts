@@ -11,7 +11,9 @@ tasks.withType<Wrapper>().configureEach {
     inputs.property("jvmOpts", jvmOpts)
     doLast {
         val optsEnvVar = "DEFAULT_JVM_OPTS"
-        scriptFile.writeText(scriptFile.readText().replace("$optsEnvVar='", "$optsEnvVar='$jvmOpts "))
+        // `scriptFile` changes type between the Gradle that runs this build and the one it builds; `batchScript` is a File in both
+        val unixScript = batchScript.resolveSibling(batchScript.nameWithoutExtension)
+        unixScript.writeText(unixScript.readText().replace("$optsEnvVar='", "$optsEnvVar='$jvmOpts "))
         batchScript.writeText(batchScript.readText().replace("set $optsEnvVar=", "set $optsEnvVar=$jvmOpts "))
     }
 }

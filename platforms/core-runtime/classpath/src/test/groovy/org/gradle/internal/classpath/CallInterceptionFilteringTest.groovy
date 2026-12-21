@@ -28,14 +28,16 @@ import static org.gradle.internal.classpath.BasicCallInterceptionTestInterceptor
 import static org.gradle.internal.classpath.GroovyCallInterceptorsProvider.ClassLoaderSourceGroovyCallInterceptorsProvider
 import static org.gradle.internal.classpath.InstrumentedClasses.nestedClassesOf
 import static org.gradle.internal.classpath.JavaCallerForCallInterceptionFilteringTest.doTestBytecodeUpgrade
+import static org.gradle.internal.classpath.JavaCallerForCallInterceptionFilteringTest.doTestBytecodeUpgradeViaSuper
 import static org.gradle.internal.classpath.JavaCallerForCallInterceptionFilteringTest.doTestInstrumentation
+import static org.gradle.internal.classpath.JavaCallerForCallInterceptionFilteringTest.doTestInstrumentationViaSuper
 import static org.gradle.internal.classpath.intercept.JvmBytecodeInterceptorFactoryProvider.ClassLoaderSourceJvmBytecodeInterceptorFactoryProvider
 import static org.gradle.internal.classpath.intercept.JvmBytecodeInterceptorFactoryProvider.DEFAULT
 
 class CallInterceptionFilteringTest extends AbstractCallInterceptionTest {
     @Override
     protected Predicate<String> shouldInstrumentAndReloadClassByName() {
-        nestedClassesOf(CallInterceptionFilteringTest) | isEqual(JavaCallerForCallInterceptionFilteringTest.class.name)
+        nestedClassesOf(CallInterceptionFilteringTest) | isEqual(JavaCallerForCallInterceptionFilteringTest.class.name) | isEqual(JavaCallerForCallInterceptionFilteringTest.SuperCallingReceiver.class.name)
     }
 
     @Override
@@ -117,5 +119,23 @@ class CallInterceptionFilteringTest extends AbstractCallInterceptionTest {
 
         "instrumentation " | "Groovy dynamic dispatch " | { testInstrumentation() }     | true           | "testInstrumentation()"
         "bytecode upgrade" | "Groovy dynamic dispatch"  | { testBytecodeUpgrade() }     | true           | "testBytecodeUpgrade()"
+    }
+
+    def 'intercepts a super call with #method from Java only for bytecode upgrades with #filter filter'() {
+        given:
+        bytecodeInterceptorFilter = filter
+        resetInterceptors()
+
+        when:
+        def intercepted = instrumentedClasses.instrumentedClosure(invocation).call()
+
+        then:
+        intercepted == expected
+
+        where:
+        method             | filter                                         | invocation                             | expected
+        "instrumentation"  | BytecodeInterceptorFilter.ALL                  | { doTestInstrumentationViaSuper() }    | null
+        "bytecode upgrade" | BytecodeInterceptorFilter.ALL                  | { doTestBytecodeUpgradeViaSuper() }    | "testBytecodeUpgrade()"
+        "bytecode upgrade" | BytecodeInterceptorFilter.INSTRUMENTATION_ONLY | { doTestBytecodeUpgradeViaSuper() }    | null
     }
 }

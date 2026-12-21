@@ -19,6 +19,7 @@ package org.gradle.api.tasks.compile;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.ImmutableList;
 import org.gradle.api.JavaVersion;
+import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.file.FileTree;
 import org.gradle.api.file.ProjectLayout;
@@ -57,7 +58,7 @@ import org.gradle.api.tasks.SkipWhenEmpty;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.api.tasks.WorkResult;
 import org.gradle.internal.file.Deleter;
-import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
+import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.internal.jvm.JavaModuleDetector;
 import org.gradle.internal.operations.BuildOperationRunner;
@@ -129,7 +130,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
      */
     @Override
     @Internal("tracked via stableSources")
-    @ToBeReplacedByLazyProperty
+    @NotToBeReplacedByLazyProperty(because = "Read-only FileTree view of the source")
     public FileTree getSource() {
         return super.getSource();
     }
@@ -151,7 +152,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
     @TaskAction
     protected void compile(InputChanges inputs) {
         DefaultJavaCompileSpec spec = createSpec();
-        if (!getOptions().isIncremental()) {
+        if (!getOptions().getIncremental().get()) {
             performFullCompilation(spec);
         } else {
             performIncrementalCompilation(inputs, spec);
@@ -238,7 +239,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
         List<File> sourcesRoots = CompilationSourceDirs.inferSourceRoots((FileTreeInternal) getStableSources().getAsFileTree());
         JavaModuleDetector javaModuleDetector = getJavaModuleDetector();
         boolean isModule = JavaModuleDetector.isModuleSource(getModularity().getInferModulePath().get(), sourcesRoots);
-        boolean isSourcepathUserDefined = getOptions().getSourcepath() != null && !getOptions().getSourcepath().isEmpty();
+        boolean isSourcepathUserDefined = !getOptions().getSourcepath().isEmpty();
 
         DefaultJavaCompileSpec spec = new DefaultJavaCompileSpecFactory(getOptions(), getToolchain()).create();
 
@@ -248,11 +249,11 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
         spec.setCompileClasspath(ImmutableList.copyOf(javaModuleDetector.inferClasspath(isModule, getClasspath())));
         spec.setModulePath(ImmutableList.copyOf(javaModuleDetector.inferModulePath(isModule, getClasspath())));
 
-        if (isModule && !isSourcepathUserDefined) {
-            getOptions().setSourcepath(getProjectLayout().files(sourcesRoots));
-        }
-        spec.setAnnotationProcessorPath(getOptions().getAnnotationProcessorPath() == null ? ImmutableList.of() : ImmutableList.copyOf(getOptions().getAnnotationProcessorPath()));
+        spec.setAnnotationProcessorPath(ImmutableList.copyOf(getOptions().getAnnotationProcessorPath()));
         configureCompileOptions(spec);
+        if (isModule && !isSourcepathUserDefined) {
+            spec.getCompileOptions().setSourcepath(ImmutableList.copyOf(getProjectLayout().files(sourcesRoots).getFiles()));
+        }
         spec.setSourcesRoots(sourcesRoots);
 
         if (!isToolchainCompatibleWithJava8()) {
@@ -262,7 +263,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
     }
 
     private void validateForkOptionsMatchToolchain() {
-        if (!getOptions().isFork()) {
+        if (!getOptions().getFork().get()) {
             return;
         }
 
@@ -271,7 +272,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
 
         ForkOptions forkOptions = getOptions().getForkOptions();
         @SuppressWarnings("deprecation")
-        File customJavaHome = forkOptions.getJavaHome();
+        File customJavaHome = forkOptions.getJavaHome().getAsFile().getOrNull();
         if (customJavaHome != null) {
             JavaExecutableUtils.validateMatchingFiles(
                 customJavaHome, "Toolchain from `javaHome` property on `ForkOptions`",
@@ -279,7 +280,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
             );
         }
 
-        String customExecutablePath = forkOptions.getExecutable();
+        String customExecutablePath = forkOptions.getExecutable().getOrNull();
         if (customExecutablePath != null) {
             // We do not match the custom executable against the compiler executable from the toolchain (javac),
             // because the custom executable can be set to the path of another tool in the toolchain such as a launcher (java).
@@ -353,10 +354,7 @@ public abstract class JavaCompile extends AbstractCompile implements HasCompileO
     @Override
     @CompileClasspath
     @Incremental
-    @ToBeReplacedByLazyProperty
-    public FileCollection getClasspath() {
-        return super.getClasspath();
-    }
+    public abstract ConfigurableFileCollection getClasspath();
 
     /**
      * The sources for incremental change detection.

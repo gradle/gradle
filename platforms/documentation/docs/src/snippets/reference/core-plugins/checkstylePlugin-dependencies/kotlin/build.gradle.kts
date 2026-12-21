@@ -19,7 +19,7 @@ checkstyle {
 }
 
 dependencies {
-    checkstyle("com.puppycrawl.tools:checkstyle:${checkstyle.toolVersion}")
+    checkstyle("com.puppycrawl.tools:checkstyle:${checkstyle.toolVersion.get()}")
     checkstyle("group:artifact:version")
 }
 // end::add-dependency[]

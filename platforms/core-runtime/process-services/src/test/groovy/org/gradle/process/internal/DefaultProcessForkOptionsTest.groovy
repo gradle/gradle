@@ -30,8 +30,8 @@ class DefaultProcessForkOptionsTest extends Specification {
 
     def defaultValues() {
         expect:
-        options.executable == null
-        !options.environment.empty
+        !options.executable.present
+        !options.environment.get().empty
     }
 
     def resolvesWorkingDirectoryOnGet() {
@@ -56,20 +56,20 @@ class DefaultProcessForkOptionsTest extends Specification {
         options.environment = [:]
 
         then:
-        options.environment == [:]
+        options.environment.get() == [:]
 
         when:
         options.environment('key', 12)
 
         then:
-        options.environment == [key: 12]
+        options.environment.get() == [key: 12]
         options.actualEnvironment == [key: '12']
 
         when:
         options.environment(key2: "value")
 
         then:
-        options.environment == [key: 12, key2: "value"]
+        options.environment.get() == [key: 12, key2: "value"]
     }
 
     def canCopyToTargetOptions() {
@@ -83,7 +83,7 @@ class DefaultProcessForkOptionsTest extends Specification {
 
         then:
         target.getWorkingDirectory().get().asFile == baseDir.absoluteFile
-        target.executable == 'executable'
-        target.environment == [key: '12']
+        target.executable.get() == 'executable'
+        target.environment.get() == [key: '12']
     }
 }

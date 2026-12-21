@@ -19,9 +19,9 @@ operator fun File.div(child: String): File =
 fun ExecOperations.execAndGetStdout(workingDir: File, ignoreExitValue: Boolean, vararg args: String): String {
     val out = ByteArrayOutputStream()
     exec {
-        isIgnoreExitValue = ignoreExitValue
+        setIgnoreExitValue(ignoreExitValue)
         commandLine(*args)
-        standardOutput = out
+        setStandardOutput(out)
         this.workingDir = workingDir
     }
     return out.toString().trim()

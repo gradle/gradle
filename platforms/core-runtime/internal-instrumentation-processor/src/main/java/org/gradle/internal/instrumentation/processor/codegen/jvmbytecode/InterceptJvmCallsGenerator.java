@@ -113,7 +113,10 @@ public class InterceptJvmCallsGenerator extends RequestGroupingInstrumentationCl
         );
 
         MethodSpec.Builder visitMethodInsnBuilder = getVisitMethodInsnBuilder();
-        generateVisitMethodInsnCode(visitMethodInsnBuilder, typeFieldByOwner, requestsByOwner, onProcessedRequest, onFailure);
+        InvocationMatcher opcodeMatcher = interceptorType == BytecodeInterceptorType.BYTECODE_UPGRADE
+            ? InterceptJvmCallsGenerator::matchOpcodeExpressionWithSuperCalls
+            : InterceptJvmCallsGenerator::matchOpcodeExpression;
+        generateVisitMethodInsnCode(visitMethodInsnBuilder, typeFieldByOwner, requestsByOwner, opcodeMatcher, onProcessedRequest, onFailure);
 
         MethodSpec.Builder findBridgeMethodBuilder = getFindBridgeMethodBuilder();
         generateFindBridgeMethodBuilderCode(findBridgeMethodBuilder, typeFieldByOwner, requestsByOwner, onProcessedRequest, onFailure);
@@ -161,6 +164,7 @@ public class InterceptJvmCallsGenerator extends RequestGroupingInstrumentationCl
         MethodSpec.Builder method,
         Map<Type, FieldSpec> typeFieldByOwner,
         Map<CallableOwnerInfo, List<CallInterceptionRequest>> requestsByOwner,
+        InvocationMatcher opcodeMatcher,
         Consumer<? super CallInterceptionRequest> onProcessedRequest,
         Consumer<? super FailureInfo> onFailure
     ) {
@@ -170,7 +174,7 @@ public class InterceptJvmCallsGenerator extends RequestGroupingInstrumentationCl
             typeFieldByOwner,
             requests,
             code,
-            InterceptJvmCallsGenerator::matchOpcodeExpression,
+            opcodeMatcher,
             InterceptJvmCallsGenerator::generateInterceptedInvocation,
             InterceptJvmCallsGenerator::generateKotlinDefaultInvocation,
             onProcessedRequest,
@@ -438,6 +442,15 @@ public class InterceptJvmCallsGenerator extends RequestGroupingInstrumentationCl
             default:
                 throw new Failure("Could not determine the opcode for intercepting the call");
         }
+    }
+
+    // Also matches super calls: a subclass compiled against an older Gradle version may override a replaced accessor and call `super`.
+    // The receiver is on the stack as for a virtual call. A call of the class's own private method has the class itself as owner.
+    private static CodeBlock matchOpcodeExpressionWithSuperCalls(CallableInfo interceptedCallable) {
+        if (interceptedCallable.getKind() == CallableKindInfo.INSTANCE_METHOD) {
+            return CodeBlock.of("(opcode == $1T.INVOKEVIRTUAL || opcode == $1T.INVOKEINTERFACE || (opcode == $1T.INVOKESPECIAL && !owner.equals(className)))", Opcodes.class);
+        }
+        return matchOpcodeExpression(interceptedCallable);
     }
 
     // TODO: move validation earlier?
