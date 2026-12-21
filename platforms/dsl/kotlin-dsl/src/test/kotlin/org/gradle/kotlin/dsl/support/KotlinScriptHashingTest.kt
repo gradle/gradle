@@ -20,7 +20,9 @@ import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.not
 import org.hamcrest.CoreMatchers.nullValue
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import java.util.concurrent.TimeUnit
 
 
 class KotlinScriptHashingTest {
@@ -81,7 +83,8 @@ class KotlinScriptHashingTest {
         }
     }
 
-    @Test(timeout = 30_000)
+    @Test
+    @Timeout(30, unit = TimeUnit.SECONDS)
     fun `package scanner does not fail on truncated or malformed headers`() {
         val samples = headers.map { it + "package my.conv" + body } + malformedHeaders
         for (sample in samples.flatMap(::variantsOf)) {

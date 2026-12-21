@@ -23,9 +23,8 @@ import org.hamcrest.Matchers.equalTo
 import org.jetbrains.kotlin.buildtools.api.ExperimentalBuildToolsApi
 import org.jetbrains.kotlin.buildtools.api.KotlinToolchains
 import org.jetbrains.kotlin.buildtools.api.jvm.JvmPlatformToolchain
-import org.junit.Rule
-import org.junit.Test
-import org.junit.rules.TemporaryFolder
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.jar.JarEntry
@@ -34,8 +33,8 @@ import java.util.jar.JarOutputStream
 
 class BtaClasspathSnapshotterTest {
 
-    @get:Rule
-    val tmp = TemporaryFolder()
+    @TempDir
+    lateinit var tmp: Path
 
     @Test
     fun `snapshots a classpath entry identically across independent build sessions`() {
@@ -45,8 +44,8 @@ class BtaClasspathSnapshotterTest {
         // it — otherwise the other layer would silently read different bytes for the same input.
         val classpathEntry = jarOf("kotlin/Unit.class", "kotlin/Pair.class", "kotlin/Triple.class")
 
-        val firstSnapshot = tmp.newFile("first.snapshot").toPath()
-        val secondSnapshot = tmp.newFile("second.snapshot").toPath()
+        val firstSnapshot = Files.createFile(tmp.resolve("first.snapshot"))
+        val secondSnapshot = Files.createFile(tmp.resolve("second.snapshot"))
 
         val firstRollup = inFreshSession { jvm, session ->
             BtaClasspathSnapshotter.snapshot(jvm, session, classpathEntry, firstSnapshot)
@@ -74,7 +73,7 @@ class BtaClasspathSnapshotterTest {
     }
 
     private fun jarOf(vararg classResources: String): Path {
-        val jar = tmp.newFile("entry.jar")
+        val jar = Files.createFile(tmp.resolve("entry.jar")).toFile()
         JarOutputStream(jar.outputStream()).use { out ->
             classResources.forEach { resource ->
                 out.putNextEntry(JarEntry(resource))
