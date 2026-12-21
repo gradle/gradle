@@ -28,7 +28,6 @@ import org.gradle.test.fixtures.maven.MavenFileRepository
 import org.gradle.test.fixtures.server.http.AuthScheme
 import org.gradle.test.fixtures.server.http.MavenHttpModule
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
-import org.junit.Test
 
 class ResolveConfigurationDependenciesBuildOperationIntegrationTest extends AbstractHttpDependencyResolutionTest {
 
@@ -733,7 +732,7 @@ class ResolveConfigurationDependenciesBuildOperationIntegrationTest extends Abst
         """
         file("src/main/java/Thing.java") << "public class Thing { }"
         file("src/test/java/ThingTest.java") << """
-            import ${Test.name};
+            import org.junit.Test;
             public class ThingTest {
                 @Test
                 public void ok() { }

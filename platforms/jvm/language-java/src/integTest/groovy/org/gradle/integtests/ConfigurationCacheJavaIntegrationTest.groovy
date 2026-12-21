@@ -23,7 +23,6 @@ import org.gradle.test.fixtures.archive.JarTestFixture
 import org.gradle.test.fixtures.archive.ZipTestFixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Test
 
 import static org.hamcrest.CoreMatchers.containsString
 
@@ -406,7 +405,7 @@ class ConfigurationCacheJavaIntegrationTest extends AbstractIntegrationSpec {
             dependencies { testImplementation "junit:junit:4.13.2" }
         """
         file("src/test/java/ThingTest.java") << """
-            import ${Test.name};
+            import org.junit.Test;
 
             public class ThingTest {
                 @Test
