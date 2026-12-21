@@ -104,6 +104,9 @@ dependencies {
     implementation(libs.configurationCacheReportFixtures) {
         because("The configuration cache report fixture reads the report data the library writes")
     }
+    testImplementation(testLibs.junitPlatform) {
+        because("Tests run Jupiter tests through the launcher")
+    }
     testImplementation(libs.configurationCacheReport) {
         because("The configuration cache report fixture is tested against reports the library writes")
     }
