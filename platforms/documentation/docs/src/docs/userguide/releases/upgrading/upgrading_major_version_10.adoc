@@ -78,6 +78,11 @@ Users should review their code for compatibility with link:https://kotlinlang.or
 
 This upgrade also includes an important change for build-logic and plugin authors: support for Kotlin language versions 2.0 and 2.1 has been removed, and Kotlin language version 2.2 is deprecated.
 
+[[upgrade_to_slf4j_2_0_20]]
+=== Upgrade to SLF4J 2.0.20
+
+SLF4J has been updated from 2.0.17 to https://www.slf4j.org/news.html#2.0.20[2.0.20].
+
 [[plugin_changes_10]]
 == Plugin changes
 
