@@ -37,7 +37,7 @@ import org.gradle.kotlin.dsl.support.KotlinScriptHost
 import org.gradle.kotlin.dsl.support.loggerFor
 import org.gradle.plugin.management.PluginManagementSpec
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.mockito.kotlin.KStubbing
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
@@ -48,7 +48,7 @@ import java.io.File
 
 abstract class TestWithCompiler : TestWithTempFiles() {
 
-    @Rule
+    @Fixture
     @JvmField
     val tmpDir = TestNameTestDirectoryProvider(this::class.java)
 

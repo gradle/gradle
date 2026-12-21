@@ -25,7 +25,7 @@ import org.hamcrest.CoreMatchers.hasItem
 import org.hamcrest.CoreMatchers.hasItems
 import org.hamcrest.MatcherAssert.assertThat
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class NamedContainersDslTest : AbstractDslTest() {
