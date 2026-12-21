@@ -51,7 +51,6 @@ import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Ignore
 import spock.lang.Issue
 import spock.lang.Specification
@@ -87,7 +86,7 @@ class DefaultScriptCompilationHandlerTest extends Specification {
     private ImportsReader importsReader
     @Fixture
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
-    @Rule
+    @Fixture
     public SetSystemProperties systemProperties = new SetSystemProperties()
 
     def setup() {

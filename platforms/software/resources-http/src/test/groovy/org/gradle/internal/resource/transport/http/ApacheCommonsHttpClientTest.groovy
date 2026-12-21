@@ -27,14 +27,14 @@ import org.apache.http.protocol.HttpContext
 import org.apache.http.ssl.SSLContexts
 import org.gradle.api.internal.DocumentationRegistry
 import org.gradle.internal.resource.HttpErrorStatusCodeException
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
 class ApacheCommonsHttpClientTest extends Specification {
 
-    @Rule SetSystemProperties sysProp = new SetSystemProperties()
+    @Fixture SetSystemProperties sysProp = new SetSystemProperties()
 
     private ApacheCommonsHttpClient client
 

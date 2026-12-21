@@ -18,6 +18,7 @@
 package org.gradle.integtests.resource.s3.maven
 
 import org.gradle.integtests.resource.s3.AbstractS3DependencyResolutionTest
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.TestProxyServer
 import org.gradle.integtests.resource.s3.fixtures.MavenS3Module
 import org.gradle.util.SetSystemProperties
@@ -27,7 +28,7 @@ class MavenS3ProxiedRepoIntegrationTest extends AbstractS3DependencyResolutionTe
 
     @Rule
     TestProxyServer proxyServer = new TestProxyServer()
-    @Rule
+    @Fixture
     SetSystemProperties systemProperties = new SetSystemProperties()
 
     final String artifactVersion = "1.85"

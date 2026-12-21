@@ -25,11 +25,10 @@ import org.gradle.launcher.daemon.configuration.DaemonBuildOptions
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 class LayoutToPropertiesConverterTest extends Specification {
-    @Rule
+    @Fixture
     SetSystemProperties sysProperties = new SetSystemProperties()
     @Fixture
     TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())

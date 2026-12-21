@@ -21,14 +21,13 @@ import org.gradle.internal.SystemProperties
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.internal.FileUtils.canonicalize
 
 class BuildLayoutParametersTest extends Specification {
 
-    @Rule SetSystemProperties props = new SetSystemProperties()
+    @Fixture SetSystemProperties props = new SetSystemProperties()
     @Fixture TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
 
     def "has reasonable defaults"() {

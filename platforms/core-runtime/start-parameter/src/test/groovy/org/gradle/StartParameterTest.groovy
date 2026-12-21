@@ -27,7 +27,6 @@ import org.gradle.test.fixtures.ExpectDeprecation
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.regex.Pattern
@@ -37,7 +36,7 @@ import static org.hamcrest.MatcherAssert.assertThat
 
 class StartParameterTest extends Specification {
     @Fixture private TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
-    @Rule private SetSystemProperties systemProperties = new SetSystemProperties()
+    @Fixture private SetSystemProperties systemProperties = new SetSystemProperties()
 
     @ExpectDeprecation("Creating a StartParameter instance directly has been deprecated")
     void "constructing a StartParameter directly emits a deprecation warning"() {

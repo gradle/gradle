@@ -20,10 +20,9 @@ import org.gradle.test.fixtures.concurrent.ContentionGate
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 
 class SystemPropertiesIntegrationTest extends ConcurrentSpec {
-    @Rule SetSystemProperties properties = new SetSystemProperties()
+    @Fixture SetSystemProperties properties = new SetSystemProperties()
     @Fixture TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def "sets a system property for the duration of a Factory operation"() {
