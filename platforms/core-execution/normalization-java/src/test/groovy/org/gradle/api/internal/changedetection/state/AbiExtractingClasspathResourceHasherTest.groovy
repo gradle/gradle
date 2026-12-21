@@ -23,18 +23,13 @@ import org.gradle.internal.fingerprint.hashing.ZipEntryContext
 import org.gradle.internal.hash.Hashing
 import org.gradle.internal.snapshot.RegularFileSnapshot
 import org.gradle.internal.tools.api.ApiClassExtractor
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
 import spock.lang.Issue
 import spock.lang.Specification
+import spock.lang.TempDir
 
 class AbiExtractingClasspathResourceHasherTest extends Specification {
-    @Rule
-    TemporaryFolder temporaryDirectory = new TemporaryFolder()
-
-    def setup() {
-        temporaryDirectory.create()
-    }
+    @TempDir
+    File temporaryDirectory
 
     @Issue("https://github.com/gradle/gradle/issues/20398")
     def "falls back to full file hash when abi extraction fails for a regular file"() {
@@ -45,7 +40,7 @@ class AbiExtractingClasspathResourceHasherTest extends Specification {
         def fileSnapshot = Mock(RegularFileSnapshot)
 
         given:
-        def file = temporaryDirectory.newFile('String.class')
+        def file = new File(temporaryDirectory, 'String.class')
         file.bytes = bytesOf(String.class)
 
         when:
@@ -97,7 +92,7 @@ class AbiExtractingClasspathResourceHasherTest extends Specification {
         def fileSnapshot = Mock(RegularFileSnapshot)
 
         given:
-        def file = temporaryDirectory.newFile('String.class')
+        def file = new File(temporaryDirectory, 'String.class')
         file.bytes = bytesOf(String.class)
 
         when:
