@@ -24,6 +24,7 @@ import org.gradle.internal.build.BuildState
 import org.gradle.internal.operations.ProgressDisplayName
 import org.gradle.internal.operations.TestBuildOperationRunner
 import org.gradle.internal.resource.TextFileResourceLoader
+import org.gradle.internal.resource.TextResource
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.junit.Rule
 import spock.lang.Issue
@@ -37,7 +38,9 @@ class InitScriptHandlerTest extends Specification {
     def executor = new TestBuildOperationRunner()
     def gradle = Mock(GradleInternal)
     def startParameter = Stub(StartParameterInternal)
-    def resourceLoader = Stub(TextFileResourceLoader)
+    def resourceLoader = Stub(TextFileResourceLoader) {
+        loadFile(_, _) >> { String description, File file -> Stub(TextResource) { getFile() >> file } }
+    }
     def handler = new InitScriptHandler(processor, executor, resourceLoader)
     BuildState gradleOwner = null
 

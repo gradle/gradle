@@ -58,18 +58,26 @@ public abstract class JacocoTaskExtension {
      */
     public enum Output {
         /**
+         * The agent writes execution data to a local file.
+         *
          * @since 1.6
          */
         FILE,
         /**
+         * The agent listens for TCP connections to serve execution data.
+         *
          * @since 1.6
          */
         TCP_SERVER,
         /**
+         * The agent connects to a TCP server to send execution data.
+         *
          * @since 1.6
          */
         TCP_CLIENT,
         /**
+         * The agent does not produce any execution data output.
+         *
          * @since 1.6
          */
         NONE;

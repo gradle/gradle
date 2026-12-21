@@ -557,7 +557,7 @@ class DefaultConfigurableFileCollectionSpec extends FileCollectionSpec {
         def dependencies = collection.buildDependencies.getDependencies(null)
 
         then:
-        dependencies.toList() == [taskA, taskB]
+        dependencies == [taskA, taskB] as Set
         1 * fileCollectionMock.visitDependencies(_) >> { TaskDependencyResolveContext context -> context.add(taskA) }
         1 * taskResolver.resolveTask(Path.path("b")) >> taskB
         0 * _

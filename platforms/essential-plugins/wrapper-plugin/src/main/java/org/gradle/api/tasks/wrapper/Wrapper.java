@@ -106,10 +106,14 @@ public abstract class Wrapper extends DefaultTask {
      */
     public enum PathBase {
         /**
+         * The path is relative to the project directory.
+         *
          * @since 0.7
          */
         PROJECT,
         /**
+         * The path is relative to the Gradle user home directory.
+         *
          * @since 0.7
          */
         GRADLE_USER_HOME

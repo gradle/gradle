@@ -23,14 +23,20 @@ package org.gradle.tooling.events.test;
 public enum JvmTestKind {
 
     /**
+     * A test suite.
+     *
      * @since 2.4
      */
     SUITE("Test suite"),
     /**
+     * An atomic test.
+     *
      * @since 2.4
      */
     ATOMIC("Atomic test"),
     /**
+     * A test of unknown kind.
+     *
      * @since 2.4
      */
     UNKNOWN("Unknown test kind");

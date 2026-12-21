@@ -32,14 +32,20 @@ public interface TestResult {
      */
     enum ResultType {
         /**
+         * The test succeeded.
+         *
          * @since 0.9
          */
         SUCCESS,
         /**
+         * The test failed.
+         *
          * @since 0.9
          */
         FAILURE,
         /**
+         * The test was skipped.
+         *
          * @since 0.9
          */
         SKIPPED

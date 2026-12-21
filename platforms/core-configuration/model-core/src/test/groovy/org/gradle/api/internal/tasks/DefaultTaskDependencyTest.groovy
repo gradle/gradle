@@ -90,7 +90,7 @@ class DefaultTaskDependencyTest extends Specification {
         then:
         result == toSet(otherTask)
         1 * closure.call(new Object[] { null }) >> { arg -> throw new NullPointerException() }
-        1 * closure.call(task) >> { arg -> task }
+        1 * closure.call(task) >> { arg -> otherTask }
     }
 
     def "can depend on a closure that returns null"() {
