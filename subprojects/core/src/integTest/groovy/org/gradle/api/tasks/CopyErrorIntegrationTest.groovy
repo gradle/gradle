@@ -22,8 +22,8 @@ import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 
 class CopyErrorIntegrationTest extends AbstractIntegrationTest {
 
@@ -59,9 +59,9 @@ The following types/formats are supported:
         TestFile link = testFile('src/file')
         link.createLink(testFile('missing'))
 
-        Assert.assertFalse(link.isDirectory())
-        Assert.assertFalse(link.isFile())
-        Assert.assertFalse(link.exists())
+        Assertions.assertFalse(link.isDirectory())
+        Assertions.assertFalse(link.isFile())
+        Assertions.assertFalse(link.exists())
 
         testFile('build.gradle') << '''
             task copy(type: Copy) {
@@ -83,10 +83,10 @@ The following types/formats are supported:
         dir.permissions = '-w-r--r--'
 
         try {
-            Assert.assertTrue("$dir exists", dir.exists())
-            Assert.assertTrue("$dir is a directory", dir.isDirectory())
-            Assert.assertFalse("$dir is not readable", dir.canRead())
-            Assert.assertTrue("$dir is writable", dir.canWrite())
+            Assertions.assertTrue(dir.exists(), "$dir exists")
+            Assertions.assertTrue(dir.isDirectory(), "$dir is a directory")
+            Assertions.assertFalse(dir.canRead(), "$dir is not readable")
+            Assertions.assertTrue(dir.canWrite(), "$dir is writable")
 
             testFile('build.gradle') << '''
                 task copy(type: Copy) {
