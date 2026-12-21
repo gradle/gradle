@@ -16,7 +16,7 @@
 
 package org.gradle.integtests.fixtures.executer;
 
-import junit.framework.AssertionFailedError;
+import org.opentest4j.AssertionFailedError;
 
 import java.util.List;
 
