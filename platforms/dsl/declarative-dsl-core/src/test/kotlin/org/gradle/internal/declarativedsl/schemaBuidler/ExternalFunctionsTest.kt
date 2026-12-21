@@ -22,8 +22,8 @@ import org.gradle.internal.declarativedsl.assertIs
 import org.gradle.internal.declarativedsl.demo.resolve
 import org.gradle.internal.declarativedsl.schemaBuilder.FixedTopLevelFunctionDiscovery
 import org.gradle.internal.declarativedsl.schemaBuilder.schemaFromTypes
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 import kotlin.reflect.KFunction
 import kotlin.reflect.jvm.kotlinFunction
 
@@ -32,7 +32,7 @@ class ExternalFunctionsTest {
     fun `can import the Kotlin listOf function`() {
         val rhs = schema.resolve("""myStrings = listOf("one", "two")""").assignments.single().rhs
         assertIs<ObjectOrigin.FunctionInvocationOrigin>(rhs)
-        Assert.assertEquals("listOf", rhs.function.simpleName)
+        Assertions.assertEquals("listOf", rhs.function.simpleName)
         assertIs<ObjectOrigin.GroupedVarargValue>(rhs.parameterBindings.bindingMap.values.single().objectOrigin)
     }
 
