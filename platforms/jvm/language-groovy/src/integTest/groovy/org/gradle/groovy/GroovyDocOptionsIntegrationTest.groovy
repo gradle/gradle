@@ -22,7 +22,7 @@ import org.gradle.testing.fixture.GroovyCoverage
 import org.gradle.util.internal.VersionNumber
 
 import static org.gradle.util.internal.GroovyDependencyUtil.groovyModuleDependency
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 @TargetCoverage({ GroovyCoverage.SUPPORTS_GROOVYDOC })
 class GroovyDocOptionsIntegrationTest extends MultiVersionIntegrationSpec {

@@ -24,7 +24,7 @@ import org.gradle.nativeplatform.fixtures.ToolChainRequirement
 import org.gradle.nativeplatform.fixtures.app.SwiftApp
 import org.gradle.test.fixtures.Flaky
 import org.gradle.test.fixtures.file.DoesNotSupportNonAsciiPaths
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 @RequiresInstalledToolChain(ToolChainRequirement.SWIFTC)
 @DoesNotSupportNonAsciiPaths(reason = "swiftc does not support these paths")
@@ -283,7 +283,7 @@ class SwiftIncrementalCompileIntegrationTest extends AbstractInstalledToolChainI
         given:
         def swiftc3 = AvailableToolChains.getToolChain(ToolChainRequirement.SWIFTC_3)
         def swiftc4 = AvailableToolChains.getToolChain(ToolChainRequirement.SWIFTC_4)
-        Assume.assumeNotNull(swiftc3, swiftc4)
+        Assumptions.assumeTrue(swiftc3 != null && swiftc4 != null)
 
         initScript.text = """
             gradle.lifecycle.beforeProject { p ->

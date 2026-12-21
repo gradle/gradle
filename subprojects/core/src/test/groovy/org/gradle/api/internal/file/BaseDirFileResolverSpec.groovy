@@ -26,7 +26,7 @@ import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import org.gradle.util.UsesNativeServices
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Specification
 
 import java.util.concurrent.Callable
@@ -123,7 +123,7 @@ class BaseDirFileResolverSpec extends Specification {
     def "does not normalize windows 8.3 names"() {
         createFile(new File(tmpDir.testDirectory, 'dir/file-with-long-name.txt'))
         def path = new File(tmpDir.testDirectory, 'dir/FILE-W~1.TXT')
-        Assume.assumeTrue(path.exists() && path.file)
+        Assumptions.assumeTrue(path.exists() && path.file)
 
         expect:
         normalize(path) == path

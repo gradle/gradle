@@ -22,7 +22,7 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.AvailableJavaHomes
 import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
 import org.gradle.internal.jvm.Jvm
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 class CodeNarcCompilationClasspathIntegrationTest extends AbstractIntegrationSpec implements JavaToolchainFixture {
@@ -55,7 +55,7 @@ class CodeNarcCompilationClasspathIntegrationTest extends AbstractIntegrationSpe
 
     def "an informative error is shown when a compilation classpath is specified on a CodeNarc task when using an incompatible CodeNarc version"() {
         def jvm = AvailableJavaHomes.getJdkInRange(Range.atMost(15)) // UNSUPPORTED_COMPILATION_CLASSPATH_VERSION does not support JVM < 16
-        Assume.assumeNotNull(jvm)
+        Assumptions.assumeTrue(jvm != null)
         withInstallations(jvm)
 
         given:

@@ -23,7 +23,7 @@ import org.gradle.internal.jvm.Jvm
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.internal.TextUtil
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 @Requires([TestExecutionPreconditions.NotParallelExecutor])
@@ -34,7 +34,7 @@ class JavaCompileParallelIntegrationTest extends AbstractIntegrationSpec {
         def projectNames = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
 
         List<Jvm> java8CompatibleJdks = AvailableJavaHomes.getAvailableJdks { it.getJavaMajorVersion() >= 8 }
-        Assume.assumeTrue(java8CompatibleJdks.size() >= 2)
+        Assumptions.assumeTrue(java8CompatibleJdks.size() >= 2)
         def jdks = Iterables.cycle(java8CompatibleJdks).iterator()
 
         settingsFile """

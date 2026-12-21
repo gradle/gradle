@@ -26,7 +26,7 @@ import org.gradle.internal.jvm.Jvm
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.util.internal.TextUtil
 import org.gradle.util.internal.VersionNumber
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.scala.ScalaCompilationFixture.scalaDependency
 
@@ -105,7 +105,7 @@ class ScalaCompileJavaToolchainIntegrationTest1 extends AbstractScalaCompileJava
     }
 
     def "can compile source and run tests using Java #jdk.javaVersionMajor for Scala "() {
-        Assume.assumeTrue(ScalaCoverage.scalaVersionsSupportedByJdk(jdk.javaVersion).contains(version))
+        Assumptions.assumeTrue(ScalaCoverage.scalaVersionsSupportedByJdk(jdk.javaVersion).contains(version))
 
         configureJavaPluginToolchainVersion(jdk)
 

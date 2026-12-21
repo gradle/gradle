@@ -25,7 +25,7 @@ import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.tooling.ProjectConnection
 import org.gradle.tooling.ResultHandler
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 @ToolingApiVersion(">=8.13")
@@ -197,7 +197,7 @@ class JvmArgumentPassingCrossVersionSpec extends ToolingApiSpecification {
     @Issue("https://youtrack.jetbrains.com/issue/IDEA-364072")
     def "Can configure debug mode in gradle.properties"() {
         given:
-        Assume.assumeTrue(debugPortIsFree())
+        Assumptions.assumeTrue(debugPortIsFree())
         requireIsolatedUserHome()
         def gradlePropertyText = "org.gradle.debug=true"
         def isolatedPropertiesFile = file("user-home-dir").file("gradle.properties")

@@ -20,7 +20,7 @@ import org.gradle.language.LanguageTaskNames
 import org.gradle.nativeplatform.fixtures.AbstractInstalledToolChainIntegrationSpec
 import org.gradle.nativeplatform.fixtures.RequiresInstalledToolChain
 import org.gradle.nativeplatform.fixtures.ToolChainRequirement
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.nativeplatform.MachineArchitecture.X86
 import static org.gradle.nativeplatform.MachineArchitecture.X86_64
@@ -59,7 +59,7 @@ abstract class AbstractNativeUnitTestIntegrationTest extends AbstractInstalledTo
 
     @RequiresInstalledToolChain(ToolChainRequirement.SUPPORTS_32_AND_64)
     def "runs tests when #task lifecycle task executes and target machines are specified on the component under test"() {
-        Assume.assumeFalse(componentUnderTestDsl == null)
+        Assumptions.assumeFalse(componentUnderTestDsl == null)
 
         given:
         makeSingleProject()
@@ -83,7 +83,7 @@ abstract class AbstractNativeUnitTestIntegrationTest extends AbstractInstalledTo
 
     @RequiresInstalledToolChain(ToolChainRequirement.SUPPORTS_32_AND_64)
     def "runs tests when #task lifecycle task executes and target machines are specified on both main component and test component"() {
-        Assume.assumeFalse(componentUnderTestDsl == null)
+        Assumptions.assumeFalse(componentUnderTestDsl == null)
 
         given:
         makeSingleProject()
@@ -126,7 +126,7 @@ abstract class AbstractNativeUnitTestIntegrationTest extends AbstractInstalledTo
     }
 
     def "fails when target machines are specified on the test component that do not match those on the main component"() {
-        Assume.assumeFalse(componentUnderTestDsl == null)
+        Assumptions.assumeFalse(componentUnderTestDsl == null)
 
         given:
         makeSingleProject()

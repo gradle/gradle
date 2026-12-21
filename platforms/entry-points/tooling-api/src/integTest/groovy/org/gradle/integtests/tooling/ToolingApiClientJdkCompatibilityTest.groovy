@@ -25,7 +25,7 @@ import org.gradle.test.fixtures.file.TestFile
 import org.gradle.util.GradleVersion
 import org.gradle.util.internal.TextUtil
 import org.jspecify.annotations.Nullable
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.tooling.internal.consumer.DefaultGradleConnector.MINIMUM_SUPPORTED_GRADLE_VERSION
 
@@ -153,7 +153,7 @@ abstract class ToolingApiClientJdkCompatibilityTest extends AbstractIntegrationS
     def "tapi client can launch task with Gradle and Java combination"(JavaVersion gradleDaemonJdkVersion, String gradleVersion) {
         given:
         def gradleDaemonJdk = AvailableJavaHomes.getJdk(gradleDaemonJdkVersion)
-        Assume.assumeTrue(gradleDaemonJdk != null)
+        Assumptions.assumeTrue(gradleDaemonJdk != null)
 
         testProject.file("build.gradle") << "println 'Hello from ' + gradle.gradleVersion"
         createProject(gradleDaemonJdk, gradleVersion, """
@@ -192,7 +192,7 @@ abstract class ToolingApiClientJdkCompatibilityTest extends AbstractIntegrationS
     def "tapi client can run build action with Gradle and Java combination"(JavaVersion gradleDaemonJdkVersion, String gradleVersion) {
         given:
         def gradleDaemonJdk = AvailableJavaHomes.getJdk(gradleDaemonJdkVersion)
-        Assume.assumeTrue(gradleDaemonJdk != null)
+        Assumptions.assumeTrue(gradleDaemonJdk != null)
         withCompatibilityBuildAction()
         createProject(gradleDaemonJdk, gradleVersion, runCompatibilityBuildAction())
 
@@ -217,7 +217,7 @@ abstract class ToolingApiClientJdkCompatibilityTest extends AbstractIntegrationS
     def "tapi client cannot run build action with Gradle and Java combination"(JavaVersion gradleDaemonJdkVersion, String gradleVersion) {
         given:
         def gradleDaemonJdk = AvailableJavaHomes.getJdk(gradleDaemonJdkVersion)
-        Assume.assumeTrue(gradleDaemonJdk != null)
+        Assumptions.assumeTrue(gradleDaemonJdk != null)
         withCompatibilityBuildAction()
         createProject(gradleDaemonJdk, gradleVersion, runCompatibilityBuildAction())
 

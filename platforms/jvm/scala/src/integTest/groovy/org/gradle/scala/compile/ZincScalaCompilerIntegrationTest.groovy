@@ -20,12 +20,11 @@ import org.gradle.integtests.fixtures.ScalaCoverage
 import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.InstalledJdkTestPreconditions
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 import static org.gradle.scala.ScalaCompilationFixture.scalaDependency
 import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
-import static org.hamcrest.core.IsNull.notNullValue
 
 @TargetCoverage({ ScalaCoverage.SUPPORTED_BY_JDK })
 class ZincScalaCompilerIntegrationTest extends BasicZincScalaCompilerIntegrationTest {
@@ -33,7 +32,7 @@ class ZincScalaCompilerIntegrationTest extends BasicZincScalaCompilerIntegration
     @Requires(InstalledJdkTestPreconditions.DifferentJdkAvailable)
     def "respects fork options settings and ignores executable"() {
         def differentJvm = AvailableJavaHomes.differentJdk
-        Assume.assumeThat(differentJvm, notNullValue())
+        Assumptions.assumeTrue(differentJvm != null)
         def differentJavaExecutablePath = normaliseFileSeparators(differentJvm.javaExecutable.absolutePath)
 
         file("build.gradle") << """
@@ -111,7 +110,7 @@ class ZincScalaCompilerIntegrationTest extends BasicZincScalaCompilerIntegration
 
     @Issue("https://github.com/gradle/gradle/issues/39310")
     def "deletes TASTy files of removed Scala 3 classes when compiling incrementally"() {
-        Assume.assumeTrue(versionNumber.major >= 3)
+        Assumptions.assumeTrue(versionNumber.major >= 3)
 
         file("src/main/scala/Person.scala") << """class Person"""
         file("src/main/scala/Removed.scala") << """class Removed"""
@@ -250,7 +249,7 @@ class ZincScalaCompilerIntegrationTest extends BasicZincScalaCompilerIntegration
     @Issue("https://github.com/gradle/gradle/issues/13535")
     def doNotPropagateWorkerClasspathToCompilationClasspath() {
         // scala 2.12 is used because for 2.13 this particular case is ok
-        Assume.assumeTrue(versionNumber.major == 2 && versionNumber.minor == 12)
+        Assumptions.assumeTrue(versionNumber.major == 2 && versionNumber.minor == 12)
 
         file("src/main/scala/ScalaXml.scala") << """
             import scala.xml.Text

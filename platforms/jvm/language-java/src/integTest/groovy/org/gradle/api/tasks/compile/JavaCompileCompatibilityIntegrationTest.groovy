@@ -27,7 +27,7 @@ import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.gradle.util.internal.TextUtil
 import spock.lang.Issue
 
-import static org.junit.Assume.assumeNotNull
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 class JavaCompileCompatibilityIntegrationTest extends AbstractIntegrationSpec implements JavaToolchainFixture {
 
@@ -136,7 +136,7 @@ class JavaCompileCompatibilityIntegrationTest extends AbstractIntegrationSpec im
     def "uses source and target compatibility from toolchain defined by forkOptions #forkOption"() {
         def currentJdk = Jvm.current()
         def earlierJdk = AvailableJavaHomes.getDifferentVersion { it.languageVersion < currentJdk.javaVersion }
-        assumeNotNull(earlierJdk)
+        assumeTrue(earlierJdk != null)
 
         def path = TextUtil.normaliseFileSeparators(earlierJdk.javaHome.absolutePath.toString() + appendPath)
 

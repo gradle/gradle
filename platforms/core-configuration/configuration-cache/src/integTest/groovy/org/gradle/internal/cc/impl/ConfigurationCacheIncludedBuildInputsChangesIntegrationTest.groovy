@@ -22,15 +22,15 @@ import org.gradle.internal.cc.impl.fixtures.BuildLogicChangeFixture
 import org.gradle.internal.cc.impl.inputs.undeclared.EnvVariableInjection
 import org.gradle.util.internal.ToBeImplemented
 
-import static org.junit.Assume.assumeFalse
+import static org.junit.jupiter.api.Assumptions.assumeFalse
 
 class ConfigurationCacheIncludedBuildInputsChangesIntegrationTest extends AbstractConfigurationCacheIntegrationTest {
 
     def "invalidates cache upon change to #inputName used by included build"() {
 
         assumeFalse(
-            'property from gradle.properties is not available to included build',
-            inputName == 'gradle.properties'
+            inputName == 'gradle.properties',
+            'property from gradle.properties is not available to included build'
         )
 
         given:

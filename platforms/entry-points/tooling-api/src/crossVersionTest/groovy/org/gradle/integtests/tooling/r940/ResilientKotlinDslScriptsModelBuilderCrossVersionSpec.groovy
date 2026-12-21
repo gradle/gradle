@@ -30,7 +30,7 @@ import org.gradle.tooling.ProjectConnection
 import org.gradle.tooling.model.kotlin.dsl.KotlinDslScriptModel
 import org.gradle.util.GradleVersion
 import org.gradle.util.internal.ToBeImplemented
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 import java.util.function.Function
@@ -1236,18 +1236,18 @@ class ResilientKotlinDslScriptsModelBuilderCrossVersionSpec extends KotlinDslPlu
     // expectations apply to other target versions. A null untilVersion is unbounded.
     private void skipUnlessExpectationsApply(String fromVersion, String untilVersion) {
         def target = targetVersion.baseVersion
-        Assume.assumeTrue(
-            "Expectations apply to Gradle >=${fromVersion}" + (untilVersion ? " <${untilVersion}" : ""),
-            target >= GradleVersion.version(fromVersion) && (untilVersion == null || target < GradleVersion.version(untilVersion))
+        Assumptions.assumeTrue(
+            target >= GradleVersion.version(fromVersion) && (untilVersion == null || target < GradleVersion.version(untilVersion)),
+            "Expectations apply to Gradle >=${fromVersion}" + (untilVersion ? " <${untilVersion}" : "")
         )
     }
 
     // Call from the top of each test's given: block. Isolated Projects model fetching with
     // failing projects relies on the partial-result-discard and deadlock fix added in Gradle 9.7.
     private void skipIfIpNotSupported(List<String> extraGradleProperties) {
-        Assume.assumeFalse(
-            "Isolated Projects resilient Kotlin DSL model requires Gradle 9.7+ on the daemon side",
-            extraGradleProperties == IP_FLAGS && targetVersion.baseVersion < GradleVersion.version("9.7")
+        Assumptions.assumeFalse(
+            extraGradleProperties == IP_FLAGS && targetVersion.baseVersion < GradleVersion.version("9.7"),
+            "Isolated Projects resilient Kotlin DSL model requires Gradle 9.7+ on the daemon side"
         )
     }
 

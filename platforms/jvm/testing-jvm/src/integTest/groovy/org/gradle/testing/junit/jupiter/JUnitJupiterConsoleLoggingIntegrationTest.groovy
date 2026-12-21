@@ -21,7 +21,7 @@ import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.testing.fixture.JUnitCoverage
 import org.gradle.testing.junit.AbstractJUnitConsoleLoggingIntegrationTest
 import org.gradle.util.internal.VersionNumber
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.testing.fixture.JUnitCoverage.JUNIT_JUPITER
 
@@ -29,7 +29,7 @@ import static org.gradle.testing.fixture.JUnitCoverage.JUNIT_JUPITER
 class JUnitJupiterConsoleLoggingIntegrationTest extends AbstractJUnitConsoleLoggingIntegrationTest implements JUnitJupiterMultiVersionTest {
 
     def "failure during JUnit platform initialization is written to console when granularity is set"() {
-        Assume.assumeTrue("Non-existent test engine is only an error after 5.9.0", VersionNumber.parse(MultiVersionIntegrationSpec.version) >= VersionNumber.parse("5.9.0"))
+        Assumptions.assumeTrue(VersionNumber.parse(MultiVersionIntegrationSpec.version) >= VersionNumber.parse("5.9.0"), "Non-existent test engine is only an error after 5.9.0")
 
         buildFile.text = """
             apply plugin: "groovy"

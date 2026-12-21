@@ -22,7 +22,7 @@ import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.test.precondition.Requires
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 /**
@@ -59,9 +59,9 @@ class TaskbarProgressResetFunctionalTest extends AbstractIntegrationSpec {
         // cancelled (https://github.com/gradle/gradle-private/issues/5153). Skip rather
         // than fail where the signal is undeliverable; the test still runs wherever
         // SIGINT works (locally, interactive shells, or any agent where it is delivered).
-        Assume.assumeTrue(
-            "SIGINT is ignored (SIG_IGN) in this process tree, so it cannot cancel the build; see gradle-private#5153",
-            sigintDeliverableToForkedChild())
+        Assumptions.assumeTrue(
+            sigintDeliverableToForkedChild(),
+            "SIGINT is ignored (SIG_IGN) in this process tree, so it cannot cancel the build; see gradle-private#5153")
 
         // The task creates a marker file once it's running, then sleeps.
         // We wait for the marker so the build is actually executing (cancellable) when

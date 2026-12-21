@@ -23,7 +23,7 @@ import org.gradle.nativeplatform.fixtures.HostPlatform
 import org.gradle.nativeplatform.fixtures.ToolChainRequirement
 import org.gradle.nativeplatform.fixtures.app.CppApp
 import org.gradle.nativeplatform.fixtures.app.CppCompilerDetectingTestApp
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 class CppMissingToolchainIntegrationTest extends AbstractIntegrationSpec implements HostPlatform {
     def "user receives reasonable error message when no tool chains are available"() {
@@ -81,9 +81,9 @@ class CppMissingToolchainIntegrationTest extends AbstractIntegrationSpec impleme
 
     def "can build with Clang when gcc is available but g++ is not available"() {
         def gcc = AvailableToolChains.getToolChain(ToolChainRequirement.GCC)
-        Assume.assumeTrue(gcc != null)
+        Assumptions.assumeTrue(gcc != null)
         def clang = AvailableToolChains.getToolChain(ToolChainRequirement.CLANG)
-        Assume.assumeTrue(clang != null)
+        Assumptions.assumeTrue(clang != null)
 
         buildFile << """
             apply plugin: 'cpp-application'

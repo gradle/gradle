@@ -18,7 +18,7 @@ package org.gradle.internal.cc.impl.inputs.undeclared
 
 import org.gradle.internal.cc.impl.AbstractConfigurationCacheIntegrationTest
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.internal.cc.impl.inputs.undeclared.FileUtils.testFileName
 import static org.gradle.internal.cc.impl.inputs.undeclared.FileUtils.testFilePath
@@ -147,7 +147,7 @@ abstract class AbstractUndeclaredBuildInputsIntegrationTest extends AbstractConf
     }
 
     def "reports undeclared file system entry check for File.#kind"() {
-        Assume.assumeFalse("cannot use the file APIs in restricted DSL", isRestrictedDsl())
+        Assumptions.assumeFalse(isRestrictedDsl(), "cannot use the file APIs in restricted DSL")
 
         def configurationCache = newConfigurationCacheFixture()
 
@@ -214,7 +214,7 @@ abstract class AbstractUndeclaredBuildInputsIntegrationTest extends AbstractConf
     }
 
     def "reports reading directory contents with #filterOptions"() {
-        Assume.assumeFalse("cannot use the file APIs in restricted DSL", isRestrictedDsl())
+        Assumptions.assumeFalse(isRestrictedDsl(), "cannot use the file APIs in restricted DSL")
 
         def configurationCache = newConfigurationCacheFixture()
 
@@ -261,7 +261,7 @@ abstract class AbstractUndeclaredBuildInputsIntegrationTest extends AbstractConf
     }
 
     def "reports reading file on #testCase"() {
-        Assume.assumeFalse("cannot use the file APIs in restricted DSL", isRestrictedDsl())
+        Assumptions.assumeFalse(isRestrictedDsl(), "cannot use the file APIs in restricted DSL")
 
         def configurationCache = newConfigurationCacheFixture()
 

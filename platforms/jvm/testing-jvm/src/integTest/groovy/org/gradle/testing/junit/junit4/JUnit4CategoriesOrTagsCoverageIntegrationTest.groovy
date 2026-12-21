@@ -23,7 +23,7 @@ import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 import org.gradle.util.internal.VersionNumber
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 import static org.gradle.testing.fixture.JUnitCoverage.JUNIT4_CATEGORIES
@@ -74,7 +74,7 @@ class JUnit4CategoriesOrTagsCoverageIntegrationTest extends AbstractJUnit4Catego
 
     def "supports categories and null test class description"() {
         // Our custom runner class won't work with JUnit < 4.11
-        Assume.assumeTrue(VersionNumber.parse(version) >= VersionNumber.parse('4.11'))
+        Assumptions.assumeTrue(VersionNumber.parse(version) >= VersionNumber.parse('4.11'))
 
         given:
         file('src/test/java/org/gradle/CategoryA.java') << """

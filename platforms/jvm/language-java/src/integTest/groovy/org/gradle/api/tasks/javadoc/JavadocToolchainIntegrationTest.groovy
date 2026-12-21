@@ -30,7 +30,7 @@ import static org.gradle.integtests.fixtures.SuggestionsMessages.GET_HELP
 import static org.gradle.integtests.fixtures.SuggestionsMessages.INFO_DEBUG
 import static org.gradle.integtests.fixtures.SuggestionsMessages.SCAN
 import static org.gradle.integtests.fixtures.SuggestionsMessages.STACKTRACE_MESSAGE
-import static org.junit.Assume.assumeNotNull
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 class JavadocToolchainIntegrationTest extends AbstractIntegrationSpec implements JavaToolchainFixture {
 
@@ -212,7 +212,7 @@ class JavadocToolchainIntegrationTest extends AbstractIntegrationSpec implements
 
     def "fails if no toolchain has a javadoc tool"() {
         def jre = AvailableJavaHomes.differentVersionJreOnly
-        assumeNotNull(jre)
+        assumeTrue(jre != null)
         buildFile << """
             apply plugin: "java"
 

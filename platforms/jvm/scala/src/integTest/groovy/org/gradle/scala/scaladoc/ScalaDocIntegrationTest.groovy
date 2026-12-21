@@ -25,7 +25,7 @@ import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
 import org.gradle.scala.ScalaCompilationFixture
 import org.gradle.util.internal.VersionNumber
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.api.JavaVersion.VERSION_11
 import static org.gradle.api.JavaVersion.VERSION_1_8
@@ -40,7 +40,7 @@ class ScalaDocIntegrationTest extends MultiVersionIntegrationSpec implements Dir
         def currentScalaVersion = version.toString()
         def otherVersion = ScalaCoverage.SUPPORTED_BY_JDK.find { it != currentScalaVersion }
         // Occasionally there can be no other version of scala supported by this JDK
-        Assume.assumeNotNull(otherVersion)
+        Assumptions.assumeTrue(otherVersion != null)
         return otherVersion
     }
 

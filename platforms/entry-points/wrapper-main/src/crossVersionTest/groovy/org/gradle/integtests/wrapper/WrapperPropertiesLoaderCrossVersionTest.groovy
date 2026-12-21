@@ -26,7 +26,7 @@ import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.util.GradleVersion
 import spock.lang.Issue
 
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 @SuppressWarnings("IntegrationTestFixtures")
 @TargetVersions("6.2.2+")
@@ -41,7 +41,7 @@ class WrapperPropertiesLoaderCrossVersionTest extends CrossVersionIntegrationSpe
         given:
         GradleDistribution wrapperVersion = previous
         GradleDistribution executionVersion = current
-        assumeTrue "skipping execute version $executionVersion.version.version as it is <6.0", executionVersion.version >= GradleVersion.version("6.0")
+        assumeTrue(executionVersion.version >= GradleVersion.version("6.0"), "skipping execute version $executionVersion.version.version as it is <6.0")
 
         requireOwnGradleUserHomeDir()
 

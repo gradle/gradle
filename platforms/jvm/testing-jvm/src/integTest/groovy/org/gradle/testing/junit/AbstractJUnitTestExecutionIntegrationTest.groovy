@@ -26,7 +26,7 @@ import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.gradle.testing.fixture.AbstractTestingMultiVersionIntegrationTest
 import org.gradle.testing.fixture.MultiJvmTestCompatibility
 import org.gradle.util.internal.VersionNumber
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 import static org.hamcrest.CoreMatchers.containsString
@@ -350,7 +350,7 @@ abstract class AbstractJUnitTestExecutionIntegrationTest extends AbstractTesting
     @Issue("https://issues.gradle.org/browse/GRADLE-2962")
     @Requires(InstalledJdkTestPreconditions.Java11HomeAvailable)
     def "incompatible user versions of classes that we also use don't affect test execution"() {
-        Assume.assumeTrue(VersionNumber.parse(version) < VersionNumber.version(6)) // Vintage 6 requires Java 17
+        Assumptions.assumeTrue(VersionNumber.parse(version) < VersionNumber.version(6)) // Vintage 6 requires Java 17
 
         // These dependencies are quite particular.
         // Both jars contain 'com.google.common.collect.ImmutableCollection'
@@ -472,7 +472,7 @@ abstract class AbstractJUnitTestExecutionIntegrationTest extends AbstractTesting
     @Issue("https://github.com/gradle/gradle/issues/5305")
     @Requires(InstalledJdkTestPreconditions.Java11HomeAvailable)
     def "test can install an irreplaceable SecurityManager"() {
-        Assume.assumeTrue(VersionNumber.parse(version) < VersionNumber.version(6)) // Vintage 6 requires Java 17
+        Assumptions.assumeTrue(VersionNumber.parse(version) < VersionNumber.version(6)) // Vintage 6 requires Java 17
 
         given:
         executer

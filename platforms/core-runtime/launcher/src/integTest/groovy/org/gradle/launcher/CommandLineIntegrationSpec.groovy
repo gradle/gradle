@@ -24,7 +24,7 @@ import org.gradle.test.fixtures.Flaky
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 import spock.lang.Timeout
 
@@ -83,7 +83,7 @@ class CommandLineIntegrationSpec extends AbstractIntegrationSpec {
     @Requires(TestExecutionPreconditions.NotEmbeddedExecutor)
     def "can debug with org.gradle.debug=true"() {
         given:
-        Assume.assumeTrue(debugPortIsFree())
+        Assumptions.assumeTrue(debugPortIsFree())
         JDWPUtil jdwpClient = new JDWPUtil(5005)
 
         when:
@@ -130,7 +130,7 @@ class CommandLineIntegrationSpec extends AbstractIntegrationSpec {
         JDWPUtil jdwpClient = new JDWPUtil()
 
         def jdwpHost = JDWPUtil.nonLoopbackAddress()
-        Assume.assumeNotNull(jdwpHost)
+        Assumptions.assumeTrue(jdwpHost != null)
         jdwpClient.host = jdwpHost
 
 
@@ -166,7 +166,7 @@ class CommandLineIntegrationSpec extends AbstractIntegrationSpec {
         JDWPUtil jdwpClient = new JDWPUtil()
 
         def address = JDWPUtil.nonLoopbackAddress()
-        Assume.assumeNotNull(address)
+        Assumptions.assumeTrue(address != null)
         jdwpClient.host = address
 
         when:

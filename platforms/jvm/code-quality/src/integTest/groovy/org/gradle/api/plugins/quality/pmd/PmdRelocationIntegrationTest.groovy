@@ -23,7 +23,7 @@ import org.gradle.quality.integtest.fixtures.PmdCoverage
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.util.internal.VersionNumber
 
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 class PmdRelocationIntegrationTest extends AbstractProjectRelocationIntegrationTest {
 

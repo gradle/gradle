@@ -64,7 +64,7 @@ import spock.util.environment.RestoreSystemProperties
 
 import java.time.Duration
 
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 
 class S3ClientTest extends Specification {

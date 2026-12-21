@@ -19,7 +19,7 @@ import org.gradle.integtests.fixtures.AvailableJavaHomes
 import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.internal.jvm.Jvm
 import org.gradle.testing.fixture.GroovyCoverage
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
 
@@ -29,7 +29,7 @@ class ToolchainDaemonGroovyCompilerIntegrationTest extends AbstractToolchainGroo
 
     def "respects fork options settings and ignores executable"() {
         Jvm differentJvm = AvailableJavaHomes.differentJdkWithValidJre
-        Assume.assumeNotNull(differentJvm)
+        Assumptions.assumeTrue(differentJvm != null)
         def differentJavacExecutablePath = normaliseFileSeparators(differentJvm.javacExecutable.absolutePath)
 
         file("src/main/groovy/JavaThing.java") << "public class JavaThing {}"

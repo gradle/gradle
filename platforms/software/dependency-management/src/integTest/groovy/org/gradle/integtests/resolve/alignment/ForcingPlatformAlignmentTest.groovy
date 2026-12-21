@@ -19,7 +19,7 @@ import org.gradle.integtests.fixtures.GradleMetadataResolveRunner
 import org.gradle.integtests.fixtures.RequiredFeature
 import org.gradle.integtests.fixtures.executer.IntegrationTestBuildContext
 import org.gradle.integtests.fixtures.publish.RemoteRepositorySpec
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 @RequiredFeature(feature = GradleMetadataResolveRunner.REPOSITORY_TYPE, value = "ivy")
@@ -45,7 +45,7 @@ class ForcingPlatformAlignmentMavenWithoutGradleMetadataTest extends ForcingPlat
 abstract class ForcingPlatformAlignmentTest extends AbstractAlignmentSpec {
 
     def setup() {
-        Assume.assumeTrue(IntegrationTestBuildContext.embedded)
+        Assumptions.assumeTrue(IntegrationTestBuildContext.embedded)
         repoSpec.metaClass.platform = this.&platform.curry(repoSpec)
     }
 

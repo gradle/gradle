@@ -25,7 +25,7 @@ import org.gradle.internal.jvm.Jvm
 import org.gradle.quality.integtest.fixtures.CodeNarcCoverage
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.util.internal.VersionNumber
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 /**
  * Tests to ensure toolchains specified by the {@code CodeNarcPlugin} and
@@ -125,7 +125,7 @@ class CodeNarcPluginToolchainsIntegrationTest extends MultiVersionIntegrationSpe
     }
 
     private void assumeToolchainJdkIsCompatibleWithCodeNarcVersion(JavaVersion javaVersion) {
-        Assume.assumeTrue(versionNumber in CodeNarcCoverage.getSupportedVersionsByJdk(javaVersion).collect { VersionNumber.parse(it) })
+        Assumptions.assumeTrue(versionNumber in CodeNarcCoverage.getSupportedVersionsByJdk(javaVersion).collect { VersionNumber.parse(it) })
     }
 
     Jvm setupExecutorForToolchains() {

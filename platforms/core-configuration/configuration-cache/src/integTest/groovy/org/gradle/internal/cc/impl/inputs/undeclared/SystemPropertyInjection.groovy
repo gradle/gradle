@@ -18,7 +18,7 @@ package org.gradle.internal.cc.impl.inputs.undeclared
 
 import org.gradle.integtests.fixtures.executer.IntegrationTestBuildContext
 import org.gradle.internal.cc.impl.AbstractConfigurationCacheIntegrationTest
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 abstract class SystemPropertyInjection extends BuildInputInjection {
     List<String> getGradleArgs() {
@@ -70,7 +70,7 @@ abstract class SystemPropertyInjection extends BuildInputInjection {
 
             @Override
             void setup(AbstractConfigurationCacheIntegrationTest test) {
-                Assume.assumeFalse("The embedded executer will fall back to forking a process", IntegrationTestBuildContext.embedded)
+                Assumptions.assumeFalse(IntegrationTestBuildContext.embedded, "The embedded executer will fall back to forking a process")
                 test.executer.requireDaemon().requireIsolatedDaemons()
                 test.executer.withCommandLineGradleOpts("-D${prop}=${value}")
             }

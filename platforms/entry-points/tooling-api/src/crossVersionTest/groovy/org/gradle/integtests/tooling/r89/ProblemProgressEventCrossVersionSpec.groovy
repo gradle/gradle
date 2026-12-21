@@ -33,7 +33,7 @@ import org.gradle.tooling.events.problems.Severity
 import org.gradle.tooling.events.problems.SingleProblemEvent
 import org.gradle.tooling.events.problems.TaskPathLocation
 import org.gradle.util.GradleVersion
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.integtests.fixtures.AvailableJavaHomes.getJdk17
 import static org.gradle.integtests.fixtures.AvailableJavaHomes.getJdk21
@@ -199,7 +199,7 @@ class ProblemProgressEventCrossVersionSpec extends ToolingApiSpecification {
 
     def "Can use problems service in model builder and get failure objects"() {
         given:
-        Assume.assumeTrue(javaHome != null)
+        Assumptions.assumeTrue(javaHome != null)
         buildFile getBuildScriptSampleContent(false, false, targetVersion)
         ProblemProgressListener listener = new ProblemProgressListener()
 

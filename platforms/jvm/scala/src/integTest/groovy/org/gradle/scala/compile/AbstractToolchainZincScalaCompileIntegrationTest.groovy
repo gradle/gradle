@@ -19,7 +19,7 @@ package org.gradle.scala.compile
 
 import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
 import org.gradle.internal.jvm.Jvm
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 abstract class AbstractToolchainZincScalaCompileIntegrationTest extends BasicZincScalaCompilerIntegrationTest implements JavaToolchainFixture {
 
@@ -27,7 +27,7 @@ abstract class AbstractToolchainZincScalaCompileIntegrationTest extends BasicZin
 
     def setup() {
         jdk = computeJdkForTest()
-        Assume.assumeNotNull(jdk)
+        Assumptions.assumeTrue(jdk != null)
         executer.beforeExecute {
             withInstallations(jdk)
         }

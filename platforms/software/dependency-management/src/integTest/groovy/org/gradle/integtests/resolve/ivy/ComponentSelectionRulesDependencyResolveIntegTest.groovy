@@ -17,7 +17,7 @@
 package org.gradle.integtests.resolve.ivy
 
 import org.gradle.integtests.fixtures.GradleMetadataResolveRunner
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 class ComponentSelectionRulesDependencyResolveIntegTest extends AbstractComponentSelectionRulesIntegrationTest {
@@ -27,7 +27,7 @@ class ComponentSelectionRulesDependencyResolveIntegTest extends AbstractComponen
 
     def "uses '#rule' rule to choose component for #selector"() {
         given:
-        Assume.assumeTrue isWellBehaved(mavenCompatible, gradleCompatible)
+        Assumptions.assumeTrue isWellBehaved(mavenCompatible, gradleCompatible)
 
         buildFile << """
             dependencies {
@@ -118,7 +118,7 @@ class ComponentSelectionRulesDependencyResolveIntegTest extends AbstractComponen
 
     def "uses '#rule' rule to reject all candidates for dynamic version #selector"() {
         given:
-        Assume.assumeTrue isWellBehaved(mavenCompatible)
+        Assumptions.assumeTrue isWellBehaved(mavenCompatible)
 
         buildFile << """
 
@@ -257,7 +257,7 @@ Required by:
 
     def "uses '#rule' rule to reject candidate for static version #selector"() {
         given:
-        Assume.assumeTrue isWellBehaved(mavenCompatible, gradleCompatible)
+        Assumptions.assumeTrue isWellBehaved(mavenCompatible, gradleCompatible)
 
         buildFile << """
             dependencies {
@@ -374,7 +374,7 @@ Required by:
 
     def "can control selection of components by module rule #rule for #selector"() {
         given:
-        Assume.assumeTrue isWellBehaved(mavenCompatible, gradleCompatible)
+        Assumptions.assumeTrue isWellBehaved(mavenCompatible, gradleCompatible)
 
         buildFile << """
             dependencies {

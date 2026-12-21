@@ -24,8 +24,8 @@ import org.gradle.testing.fixture.TestNGCoverage
 import org.gradle.util.internal.VersionNumber
 
 import static org.hamcrest.CoreMatchers.containsString
-import static org.junit.Assume.assumeFalse
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeFalse
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 class TestNGFailurePolicyIntegrationTest extends AbstractTestNGVersionIntegrationTest {
 

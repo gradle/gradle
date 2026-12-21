@@ -28,7 +28,7 @@ import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 import org.gradle.workers.fixtures.OptionsVerifier
 import org.gradle.workers.fixtures.WorkerExecutorFixture
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 import spock.lang.Issue
 
 import static org.gradle.api.internal.file.TestFiles.systemSpecificAbsolutePath
@@ -172,7 +172,7 @@ class WorkerDaemonIntegrationTest extends AbstractWorkerExecutorIntegrationTest 
     @Requires(InstalledJdkTestPreconditions.Java11HomeAvailable)
     def "worker daemons honor different executable specified in fork options"() {
         def differentJvm = AvailableJavaHomes.differentJdkWithValidJre
-        Assume.assumeNotNull(differentJvm)
+        Assumptions.assumeTrue(differentJvm != null)
         def differentJavacExecutablePath = normaliseFileSeparators(differentJvm.getJavaExecutable().absolutePath)
         def workAction = getWorkActionThatVerifiesExecutable(differentJvm)
 

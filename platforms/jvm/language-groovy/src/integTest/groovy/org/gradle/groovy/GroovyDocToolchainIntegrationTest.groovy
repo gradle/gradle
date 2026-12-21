@@ -22,7 +22,7 @@ import org.gradle.integtests.fixtures.TargetCoverage
 import org.gradle.integtests.fixtures.jvm.JavaToolchainFixture
 import org.gradle.internal.jvm.Jvm
 import org.gradle.testing.fixture.GroovyCoverage
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.util.internal.GroovyDependencyUtil.groovyModuleDependency
 
@@ -52,7 +52,7 @@ class GroovyDocToolchainIntegrationTest extends MultiVersionIntegrationSpec impl
     def "uses #what toolchain #when for Groovy "() {
         def currentJdk = Jvm.current()
         def otherJdk = AvailableJavaHomes.getDifferentVersion { GroovyCoverage.supportsJavaVersion(version, it.languageVersion) }
-        Assume.assumeTrue("Requires a JDK different from the current one that is supported by Groovy $version", otherJdk != null)
+        Assumptions.assumeTrue(otherJdk != null, "Requires a JDK different from the current one that is supported by Groovy $version")
         def selectJdk = { it == "other" ? otherJdk : it == "current" ? currentJdk : null }
 
         if (withTool != null) {
@@ -83,7 +83,7 @@ class GroovyDocToolchainIntegrationTest extends MultiVersionIntegrationSpec impl
     def "up-to-date depends on the toolchain for Groovy "() {
         def currentJdk = Jvm.current()
         def otherJdk = AvailableJavaHomes.getDifferentVersion { GroovyCoverage.supportsJavaVersion(version, it.languageVersion) }
-        Assume.assumeTrue("Requires a JDK different from the current one that is supported by Groovy $version", otherJdk != null)
+        Assumptions.assumeTrue(otherJdk != null, "Requires a JDK different from the current one that is supported by Groovy $version")
 
         buildFile << """
             groovydoc {

@@ -19,7 +19,7 @@ package org.gradle.internal.cc.impl.isolated
 import org.gradle.integtests.fixtures.build.KotlinDslTestProjectInitiation
 import org.gradle.kotlin.dsl.tooling.fixtures.FetchKotlinDslScriptsModelForAllBuilds
 import org.gradle.tooling.model.kotlin.dsl.KotlinDslScriptsModel
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import static org.gradle.kotlin.dsl.tooling.fixtures.KotlinDslModelChecker.checkBuildTreeScriptsModels
 import static org.gradle.kotlin.dsl.tooling.fixtures.KotlinDslModelChecker.checkKotlinDslScriptsModel
@@ -31,7 +31,7 @@ class IsolatedProjectsToolingApiKotlinDslBrokenScriptsIntegrationTest extends Ab
         // build can't determine project structure, so no model is produced at all (the fetch throws) —
         // unlike a settings *runtime* error, which lenient mode tolerates, and unlike build/init compile
         // errors, which degrade gracefully.
-        Assume.assumeFalse(scriptKind == ScriptKind.SETTINGS && scriptError == ScriptError.COMPILE)
+        Assumptions.assumeFalse(scriptKind == ScriptKind.SETTINGS && scriptError == ScriptError.COMPILE)
 
         withSettings("""
             ${scriptErrorSnippet(scriptKind, ScriptKind.SETTINGS, scriptError)}
