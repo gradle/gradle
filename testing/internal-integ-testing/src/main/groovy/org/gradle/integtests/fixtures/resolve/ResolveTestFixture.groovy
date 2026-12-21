@@ -24,7 +24,7 @@ import org.gradle.integtests.fixtures.GroovyBuildScriptLanguage
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.util.Path
 import org.jspecify.annotations.Nullable
-import org.junit.ComparisonFailure
+import org.opentest4j.AssertionFailedError
 
 /**
  * A test fixture that produces Groovy build logic that resolves a configuration
@@ -786,7 +786,7 @@ class ResolveTestFixture {
             def missingFromActual = Joiner.on("\n").join(expectedSorted - actualSorted)
             def missingFromExpected = Joiner.on("\n").join(actualSorted - expectedSorted)
 
-            throw new ComparisonFailure("Result contains unexpected $compType (expected ${expectedSorted.size()}, was ${actualSorted.size()})\n\nMissing from actual:\n" + missingFromActual + "\nMissing from expected:\n" + missingFromExpected + "\n\nExpected:\n" + expectedFormatted + "\n\nActual:\n" + actualFormatted + "\n\n", expectedFormatted, actualFormatted);
+            throw new AssertionFailedError("Result contains unexpected $compType (expected ${expectedSorted.size()}, was ${actualSorted.size()})\n\nMissing from actual:\n" + missingFromActual + "\nMissing from expected:\n" + missingFromExpected + "\n\nExpected:\n" + expectedFormatted + "\n\nActual:\n" + actualFormatted + "\n\n", expectedFormatted, actualFormatted);
         }
 
     }

@@ -18,7 +18,7 @@ package org.gradle.integtests.fixtures.configurationcache
 
 import groovy.transform.PackageScope
 import groovy.transform.ToString
-import junit.framework.AssertionFailedError
+import org.opentest4j.AssertionFailedError
 import org.gradle.api.Action
 import org.gradle.api.internal.DocumentationRegistry
 import org.gradle.integtests.fixtures.executer.LogContent
