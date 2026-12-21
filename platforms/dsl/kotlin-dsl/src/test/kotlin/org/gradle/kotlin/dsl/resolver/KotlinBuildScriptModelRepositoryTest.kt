@@ -32,7 +32,7 @@ import org.hamcrest.CoreMatchers.nullValue
 import org.hamcrest.CoreMatchers.sameInstance
 import org.hamcrest.MatcherAssert.assertThat
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 import java.io.File
 
