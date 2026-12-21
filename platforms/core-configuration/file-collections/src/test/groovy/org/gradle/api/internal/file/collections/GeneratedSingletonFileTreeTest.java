@@ -22,10 +22,10 @@ import org.gradle.internal.MutableReference;
 import org.gradle.internal.UncheckedException;
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider;
+import org.gradle.test.fixtures.lifecycle.Rule;
 import org.gradle.testfixtures.internal.NativeServicesTestFixture;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.io.IOException;
@@ -36,9 +36,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.gradle.api.file.FileVisitorUtil.assertVisits;
 import static org.gradle.util.internal.WrapUtil.toList;
 import static org.hamcrest.CoreMatchers.equalTo;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class GeneratedSingletonFileTreeTest {
 
@@ -52,7 +52,7 @@ public class GeneratedSingletonFileTreeTest {
         }
     };
 
-    @Before
+    @BeforeEach
     public void setup() {
         NativeServicesTestFixture.initialize();
     }
