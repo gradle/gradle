@@ -17,10 +17,10 @@
 package org.gradle.api.internal.file;
 
 import org.gradle.api.file.ConfigurableUserClassFilePermissions;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 @SuppressWarnings("OctalInteger")
 public class DefaultConfigurableFilePermissionsTest {
@@ -144,9 +144,9 @@ public class DefaultConfigurableFilePermissionsTest {
     }
 
     private static void assertPermissions(ConfigurableUserClassFilePermissions permission, boolean read, boolean write, boolean execute) {
-        assertEquals("READ permission incorrect", read, permission.getRead());
-        assertEquals("WRITE permission incorrect", write, permission.getWrite());
-        assertEquals("EXECUTE permission incorrect", execute, permission.getExecute());
+        assertEquals(read, permission.getRead(), "READ permission incorrect");
+        assertEquals(write, permission.getWrite(), "WRITE permission incorrect");
+        assertEquals(execute, permission.getExecute(), "EXECUTE permission incorrect");
     }
 
     private static void assertInvalidUnixPermission(String unixPermission, String errorMessage) {
