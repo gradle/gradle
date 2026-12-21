@@ -47,7 +47,7 @@ class DefaultGeneratedGradleJarCacheIntegrationTest extends Specification {
     @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
-    @Rule
+    @Fixture
     RedirectStdOutAndErr stdout = new RedirectStdOutAndErr()
 
     @Rule

@@ -22,12 +22,11 @@ import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Specification
 
 @Requires(TestExecutionPreconditions.IsEmbeddedExecutor)
 class InProcessGradleExecuterIntegrationTest extends Specification {
-    @Rule
+    @Fixture
     RedirectStdOutAndErr outputs = new RedirectStdOutAndErr()
     @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
