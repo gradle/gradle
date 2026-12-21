@@ -91,7 +91,7 @@ abstract class GenerateAutoTestedSamplesTestTask @Inject constructor(@Internal v
             """
 package org.gradle.samples
 import org.gradle.integtests.fixtures.AbstractAutoTestedSamplesTest
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 class ${className} extends AbstractAutoTestedSamplesTest {
     private static final String FILE_CONTENT = '''
