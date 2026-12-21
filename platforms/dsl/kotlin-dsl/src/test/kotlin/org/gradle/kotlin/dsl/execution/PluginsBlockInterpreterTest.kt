@@ -20,7 +20,7 @@ import org.gradle.kotlin.dsl.execution.ResidualProgram.PluginRequestSpec
 import org.gradle.kotlin.dsl.fixtures.testCorePluginIds
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class PluginsBlockInterpreterTest {
