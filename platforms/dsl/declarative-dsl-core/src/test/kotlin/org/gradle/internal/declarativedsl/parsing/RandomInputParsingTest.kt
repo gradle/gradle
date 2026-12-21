@@ -4,43 +4,31 @@ import org.gradle.internal.declarativedsl.language.ParsingError
 import org.gradle.internal.declarativedsl.language.SingleFailureResult
 import org.gradle.internal.declarativedsl.language.SourceData
 import org.gradle.internal.declarativedsl.language.UnsupportedConstruct
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.junit.runners.Parameterized
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
 import java.util.stream.Collectors
 
-@RunWith(Parameterized::class)
-class RandomInputParsingTest(
-    @Suppress("unused") private val id: String, // used in test case name
-    private val file: File
-) {
+class RandomInputParsingTest {
 
     companion object {
         @JvmStatic
-        @Parameterized.Parameters(name = "{0}")
-        fun data(): List<Any> {
-            val parameters = mutableListOf<Any>()
-
+        fun data(): List<Arguments> {
             val inputDirectory = this::class.java.getResource("random")?.file?.let { File(it) } ?: error("missing input folder")
-            inputDirectory.walk().forEach {
-                if (it.isFile) {
-                    parameters.add(arrayOf<Any>(it.relativeTo(inputDirectory).toString(), it))
-                }
-            }
-
-            return parameters
+            return inputDirectory.walk().filter { it.isFile }.map { Arguments.of(it.relativeTo(inputDirectory).toString(), it) }.toList()
         }
     }
 
-    @Test
-    fun test() {
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("data")
+    fun test(id: String, file: File) {
         val input = file.readText(Charsets.UTF_8).unescapeUnicode()
         val parsingResult = ParseTestUtil.parse(input)
         assertTrue(
-            "Failures while parsing file $id: ${format(parsingResult.allFailures)}",
-            parsingResult.allFailures.isEmpty()
+            parsingResult.allFailures.isEmpty(),
+            "Failures while parsing file $id: ${format(parsingResult.allFailures)}"
         )
     }
 
