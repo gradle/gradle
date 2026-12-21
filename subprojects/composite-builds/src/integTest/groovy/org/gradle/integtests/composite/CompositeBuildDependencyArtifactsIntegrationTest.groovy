@@ -18,8 +18,8 @@ package org.gradle.integtests.composite
 
 import org.gradle.integtests.fixtures.build.BuildTestFile
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 /**
  * Tests for resolving dependency artifacts with substitution within a composite build.
@@ -636,7 +636,7 @@ class CompositeBuildDependencyArtifactsIntegrationTest extends AbstractComposite
             .assertHasCause("jar task failed")
     }
 
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     def "builds artifacts and reports failures for dependency on multiple subprojects where one fails"() {

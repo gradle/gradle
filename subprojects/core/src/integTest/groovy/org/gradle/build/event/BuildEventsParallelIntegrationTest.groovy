@@ -18,17 +18,17 @@ package org.gradle.build.event
 
 import org.gradle.api.services.BuildServiceParameters
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.tooling.events.FinishEvent
 import org.gradle.tooling.events.OperationCompletionListener
 import org.gradle.tooling.events.task.TaskFinishEvent
-import org.junit.Rule
 import spock.lang.Issue
 
 import java.util.concurrent.atomic.AtomicInteger
 
 class BuildEventsParallelIntegrationTest extends AbstractIntegrationSpec {
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     def setup() {

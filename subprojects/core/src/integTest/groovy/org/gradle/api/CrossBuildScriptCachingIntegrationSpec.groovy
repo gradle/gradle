@@ -27,11 +27,11 @@ import org.gradle.internal.scripts.CompileScriptBuildOperationType
 import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.fixtures.Flaky
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Issue
 
 import java.util.regex.Pattern
@@ -42,7 +42,7 @@ class CrossBuildScriptCachingIntegrationSpec extends AbstractIntegrationSpec {
     File cachesDir
     File scriptCachesDir
     File remappedCachesDir
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
     def buildOperations = new BuildOperationsFixture(executer, testDirectoryProvider)
     private TestFile homeDirectory = testDirectoryProvider.getTestDirectory().file("user-home")

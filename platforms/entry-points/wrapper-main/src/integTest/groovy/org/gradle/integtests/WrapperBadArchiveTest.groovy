@@ -18,10 +18,10 @@ package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.executer.ExecutionResult
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Rule
 import spock.lang.Issue
 
 import static org.gradle.integtests.WrapperChecksumVerificationTest.getDistributionHash
@@ -34,7 +34,7 @@ class WrapperBadArchiveTest extends AbstractWrapperIntegrationSpec {
     private static final String GRADLE_BIN_HASH = "/gradle-bin.zip.sha256"
     private static final String BAD_ARCHIVE_CONTENT = "bad archive content"
 
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     TestFile badArchive = file("bad-archive.zip") << BAD_ARCHIVE_CONTENT

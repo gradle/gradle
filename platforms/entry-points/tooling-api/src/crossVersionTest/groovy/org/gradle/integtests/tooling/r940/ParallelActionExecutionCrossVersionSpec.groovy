@@ -18,12 +18,12 @@ package org.gradle.integtests.tooling.r940
 
 import org.gradle.integtests.tooling.fixture.TargetGradleVersion
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 @TargetGradleVersion(">=9.4.0")
 class ParallelActionExecutionCrossVersionSpec extends ToolingApiSpecification {
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     def setup() {

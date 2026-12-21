@@ -43,7 +43,7 @@ class WrapperHttpsIntegrationTest extends AbstractWrapperIntegrationSpec {
     private static final String DEFAULT_USER = "jdoe"
     private static final String DEFAULT_PASSWORD = "changeit"
     private static final String DEFAULT_TOKEN = "token"
-    @Rule
+    @Fixture
     BlockingHttpsServer server = new BlockingHttpsServer()
     @Rule
     TestProxyServer proxyServer = new TestProxyServer()

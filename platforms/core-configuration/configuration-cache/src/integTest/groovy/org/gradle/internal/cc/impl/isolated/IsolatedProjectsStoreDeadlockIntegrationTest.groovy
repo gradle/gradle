@@ -18,14 +18,14 @@ package org.gradle.internal.cc.impl.isolated
 
 import org.gradle.api.provider.ValueSource
 import org.gradle.api.provider.ValueSourceParameters
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Timeout
 
 class IsolatedProjectsStoreDeadlockIntegrationTest extends AbstractIsolatedProjectsIntegrationTest {
 
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer(30_000)
 
     def setup() {

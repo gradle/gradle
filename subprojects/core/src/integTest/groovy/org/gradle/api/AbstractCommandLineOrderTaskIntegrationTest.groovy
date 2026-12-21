@@ -18,11 +18,11 @@ package org.gradle.api
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 abstract class AbstractCommandLineOrderTaskIntegrationTest extends AbstractIntegrationSpec {
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     enum ProductionType { OUTPUT, LOCAL_STATE }

@@ -17,8 +17,8 @@
 package org.gradle.integtests.composite
 
 import org.gradle.integtests.fixtures.build.BuildTestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 import spock.lang.Issue
 
 class CompositeBuildTaskFailureIntegrationTest extends AbstractCompositeBuildIntegrationTest {
@@ -106,7 +106,7 @@ class CompositeBuildTaskFailureIntegrationTest extends AbstractCompositeBuildInt
         failure.assertHasCause("Compilation failed; see the compiler output below.")
     }
 
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     def "build fails when tasks in multiple builds fails"() {

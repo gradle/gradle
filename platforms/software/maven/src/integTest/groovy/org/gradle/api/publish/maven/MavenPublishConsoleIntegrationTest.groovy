@@ -20,11 +20,11 @@ import org.gradle.api.logging.configuration.ConsoleOutput
 import org.gradle.integtests.fixtures.RichConsoleStyling
 import org.gradle.integtests.fixtures.publish.maven.AbstractMavenPublishIntegTest
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 class MavenPublishConsoleIntegrationTest extends AbstractMavenPublishIntegTest {
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     def setup() {

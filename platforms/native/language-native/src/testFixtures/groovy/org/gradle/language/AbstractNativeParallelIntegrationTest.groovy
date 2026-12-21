@@ -21,11 +21,11 @@ import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.api.internal.tasks.execution.ExecuteTaskBuildOperationType
 import org.gradle.internal.operations.trace.BuildOperationRecord
 import org.gradle.nativeplatform.fixtures.AbstractInstalledToolChainIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 abstract class AbstractNativeParallelIntegrationTest extends AbstractInstalledToolChainIntegrationSpec {
-    @Rule BlockingHttpServer server = new BlockingHttpServer()
+    @Fixture BlockingHttpServer server = new BlockingHttpServer()
     BuildOperationsFixture buildOperations = new BuildOperationsFixture(executer, temporaryFolder)
 
     def setup() {

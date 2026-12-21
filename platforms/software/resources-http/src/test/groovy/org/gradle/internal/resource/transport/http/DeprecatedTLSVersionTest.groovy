@@ -24,7 +24,6 @@ import org.gradle.test.fixtures.keystore.TestKeyStore
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpsServer
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.net.ssl.SSLHandshakeException
@@ -36,7 +35,7 @@ class DeprecatedTLSVersionTest extends Specification {
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     @Fixture
     TestResources resources = new TestResources(temporaryFolder)
-    @Rule
+    @Fixture
     BlockingHttpsServer server = new BlockingHttpsServer()
     TestKeyStore keyStore = TestKeyStore.init(resources.dir)
     HttpSettings settings = DefaultHttpSettings.builder()

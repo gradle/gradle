@@ -21,6 +21,7 @@ import org.gradle.integtests.tooling.fixture.ProgressEvents
 import org.gradle.integtests.tooling.fixture.TargetGradleVersion
 import org.gradle.integtests.tooling.fixture.ToolingApiSpecification
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.tooling.BuildException
 import org.gradle.tooling.events.BinaryPluginIdentifier
@@ -28,7 +29,6 @@ import org.gradle.tooling.events.OperationType
 import org.gradle.tooling.events.ScriptPluginIdentifier
 import org.gradle.tooling.events.configuration.ProjectConfigurationOperationResult
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Timeout
 
 import java.time.Duration
@@ -42,7 +42,7 @@ class ProjectConfigurationProgressEventCrossVersionSpec extends ToolingApiSpecif
 
     ProgressEvents events = ProgressEvents.create()
 
-    @Rule
+    @Fixture
     public BlockingHttpServer server = new BlockingHttpServer()
 
     def setup() {

@@ -16,12 +16,12 @@
 
 package org.gradle.ide.sync
 
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
-import org.junit.Rule
 
 class IsolatedProjectsParallelSyncTest extends AbstractIdeSyncTest {
 
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer(5_000)
 
     def setup() {

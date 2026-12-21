@@ -21,10 +21,10 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.RichConsoleStyling
 import org.gradle.integtests.fixtures.executer.LogContent
 import org.gradle.test.fixtures.ConcurrentTestUtil
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Rule
 import spock.lang.Issue
 
 import java.util.regex.Pattern
@@ -33,7 +33,7 @@ import java.util.regex.Pattern
 @Issue("https://github.com/gradle/gradle/issues/39559")
 class RichConsoleWorkerLineTimeFunctionalTest extends AbstractIntegrationSpec {
 
-    @Rule
+    @Fixture
     BlockingHttpServer server = new BlockingHttpServer()
 
     def "shows how long a worker line has run"() {

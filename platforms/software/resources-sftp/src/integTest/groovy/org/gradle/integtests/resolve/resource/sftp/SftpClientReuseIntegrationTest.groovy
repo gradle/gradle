@@ -20,11 +20,10 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.test.fixtures.server.sftp.SFTPServer
-import org.junit.Rule
 
 class SftpClientReuseIntegrationTest extends AbstractIntegrationSpec {
     @Fixture final SFTPServer sftpServer = new SFTPServer(temporaryFolder)
-    @Rule final BlockingHttpServer coordinator = new BlockingHttpServer()
+    @Fixture final BlockingHttpServer coordinator = new BlockingHttpServer()
 
     def setup() {
         sftpServer.trustHostKey(executer)

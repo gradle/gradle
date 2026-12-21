@@ -16,9 +16,9 @@
 package org.gradle.testing.nonclassbased
 
 import org.gradle.integtests.fixtures.timeout.IntegrationTestTimeout
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.testing.ParallelTestExecutionIntegrationTest
-import org.junit.Rule
 
 /**
  * Tests that exercise and demonstrate parallel execution of Non-Class-Based Testing using the {@code Test} task
@@ -29,7 +29,7 @@ import org.junit.Rule
  */
 @IntegrationTestTimeout(300)
 class ParallelNonClassBasedTestExecutionIntegrationTest extends AbstractNonClassBasedTestingIntegrationTest {
-    @Rule
+    @Fixture
     public final BlockingHttpServer blockingServer = new BlockingHttpServer()
 
 
