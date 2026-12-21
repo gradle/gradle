@@ -16,6 +16,7 @@
 package org.gradle.internal
 
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
+import org.gradle.test.fixtures.concurrent.ContentionGate
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.util.SetSystemProperties
 import org.junit.Rule
@@ -64,23 +65,26 @@ class SystemPropertiesIntegrationTest extends ConcurrentSpec {
     }
 
     def "withProperty and withProperties are never run concurrently"() {
-        final int threadCount = 100
         def id = UUID.randomUUID().toString()
+        def gate = new ContentionGate()
 
         when:
         async {
-            threadCount.times { i ->
-                start {
-                    SystemProperties.instance.withSystemProperty(id, "bar", {"baz"})
-                }
-                start {
-                    SystemProperties.instance.withSystemProperties {
-                        System.properties.each {
-                            assert it.key != id
-                        }
+            start {
+                SystemProperties.instance.withSystemProperty(id, "bar", {
+                    instant.propertySet
+                    gate.hold { "baz" }
+                })
+            }
+            start {
+                thread.blockUntil.propertySet
+                SystemProperties.instance.withSystemProperties {
+                    System.properties.each {
+                        assert it.key != id
                     }
                 }
             }
+            gate.awaitContention()
         }
 
         then:
@@ -88,23 +92,26 @@ class SystemPropertiesIntegrationTest extends ConcurrentSpec {
     }
 
     def "withProperties(Map) and withProperties are never run concurrently"() {
-        final int threadCount = 100
         def id = UUID.randomUUID().toString()
+        def gate = new ContentionGate()
 
         when:
         async {
-            threadCount.times { i ->
-                start {
-                    SystemProperties.instance.withSystemProperties((id): "bar", {"baz"})
-                }
-                start {
-                    SystemProperties.instance.withSystemProperties {
-                        System.properties.each {
-                            assert it.key != id
-                        }
+            start {
+                SystemProperties.instance.withSystemProperties((id): "bar", {
+                    instant.propertySet
+                    gate.hold { "baz" }
+                })
+            }
+            start {
+                thread.blockUntil.propertySet
+                SystemProperties.instance.withSystemProperties {
+                    System.properties.each {
+                        assert it.key != id
                     }
                 }
             }
+            gate.awaitContention()
         }
 
         then:

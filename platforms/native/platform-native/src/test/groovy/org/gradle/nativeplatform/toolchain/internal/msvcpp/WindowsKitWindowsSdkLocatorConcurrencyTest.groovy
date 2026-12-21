@@ -49,11 +49,7 @@ class WindowsKitWindowsSdkLocatorConcurrencyTest extends ConcurrentSpec {
         }
 
         when:
-        async {
-            start { results << windowsSdkLocator.locateComponent(null) }
-            start { results << windowsSdkLocator.locateComponent(null) }
-            gate.awaitContention()
-        }
+        contend(gate) { results << windowsSdkLocator.locateComponent(null) }
 
         then:
         gate.entries == 1

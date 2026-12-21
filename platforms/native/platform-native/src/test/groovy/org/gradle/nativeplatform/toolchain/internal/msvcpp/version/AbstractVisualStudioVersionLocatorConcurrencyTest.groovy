@@ -38,11 +38,7 @@ class AbstractVisualStudioVersionLocatorConcurrencyTest extends ConcurrentSpec {
         }
 
         when:
-        async {
-            start { results << locator.visualStudioInstalls }
-            start { results << locator.visualStudioInstalls }
-            gate.awaitContention()
-        }
+        contend(gate) { results << locator.visualStudioInstalls }
 
         then:
         gate.entries == 1
