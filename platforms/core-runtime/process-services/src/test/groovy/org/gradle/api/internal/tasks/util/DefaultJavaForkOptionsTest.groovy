@@ -36,7 +36,6 @@ import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.charset.Charset
@@ -54,7 +53,7 @@ class DefaultJavaForkOptionsTest extends Specification {
     private final ObjectFactory objectFactory = TestUtil.objectFactory(tmpDir.testDirectory)
     private DefaultJavaForkOptions options
     final CollectingTestOutputEventListener outputEventListener = new CollectingTestOutputEventListener()
-    @Rule
+    @Fixture
     final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
     final diagnosticsFactory = new NoOpProblemDiagnosticsFactory()
 

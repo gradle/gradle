@@ -32,9 +32,9 @@ import org.gradle.internal.logging.ConfigureLogging
 import org.gradle.internal.logging.TestOutputEventListener
 import org.gradle.internal.nativeintegration.filesystem.FileSystem
 import org.gradle.internal.reflect.Instantiator
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.ClosureBackedAction
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Shared
 import spock.lang.Specification
 
@@ -52,7 +52,7 @@ class DuplicateHandlingCopyActionExecutorTest extends Specification {
     }
 
     def outputEventListener = new TestOutputEventListener()
-    @Rule ConfigureLogging logging = new ConfigureLogging(outputEventListener)
+    @Fixture ConfigureLogging logging = new ConfigureLogging(outputEventListener)
 
     @Shared Instantiator instantiator = TestUtil.instantiatorFactory().decorateLenient()
     def executer = new CopyActionExecuter(instantiator, TestUtil.propertyFactory(), fileSystem, false, TestFiles.documentationRegistry())

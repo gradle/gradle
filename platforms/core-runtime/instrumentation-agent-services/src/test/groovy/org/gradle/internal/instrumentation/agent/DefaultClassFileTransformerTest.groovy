@@ -20,7 +20,7 @@ import org.gradle.api.logging.LogLevel
 import org.gradle.internal.classloader.InstrumentingClassLoader
 import org.gradle.internal.logging.CollectingTestOutputEventListener
 import org.gradle.internal.logging.ConfigureLogging
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.security.ProtectionDomain
@@ -31,7 +31,7 @@ class DefaultClassFileTransformerTest extends Specification {
     private static final String INTERNAL_NAME = TestClass.name.replace('.', '/')
 
     final CollectingTestOutputEventListener outputEventListener = new CollectingTestOutputEventListener()
-    @Rule
+    @Fixture
     final ConfigureLogging logging = new ConfigureLogging(outputEventListener)
 
     final DefaultClassFileTransformer transformer = new DefaultClassFileTransformer()
