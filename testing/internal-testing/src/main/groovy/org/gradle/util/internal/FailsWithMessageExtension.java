@@ -15,7 +15,7 @@
  */
 package org.gradle.util.internal;
 
-import junit.framework.ComparisonFailure;
+import org.opentest4j.AssertionFailedError;
 import org.spockframework.runtime.ConditionFailedWithExceptionError;
 import org.spockframework.runtime.WrongExceptionThrownError;
 import org.spockframework.runtime.extension.IAnnotationDrivenExtension;
@@ -53,7 +53,7 @@ public class FailsWithMessageExtension implements IAnnotationDrivenExtension<Fai
                 throw new WrongExceptionThrownError(annotation.type(), t);
             }
             if (!annotation.message().equals(t.getMessage())) {
-                throw new ComparisonFailure("Unexpected message for exception.", annotation.message(), t.getMessage());
+                throw new AssertionFailedError("Unexpected message for exception.", annotation.message(), t.getMessage());
             }
         }
     }

@@ -25,7 +25,7 @@ import org.hamcrest.Matcher
 import static org.hamcrest.CoreMatchers.equalTo
 import static org.hamcrest.CoreMatchers.hasItem
 import static org.hamcrest.MatcherAssert.assertThat
-import static org.junit.Assert.assertEquals
+import static org.junit.jupiter.api.Assertions.assertEquals
 
 class ArchiveTestFixture {
     private final ListMultimap<String, String> filesByRelativePath = LinkedListMultimap.create()
@@ -65,7 +65,7 @@ class ArchiveTestFixture {
         assertContainsFile(relativePath)
         def actualOccurrences = filesByRelativePath.get(relativePath).size()
         def failureMessage = String.format("Incorrect count for file '%s': expected %s, got %s", relativePath, occurrences, actualOccurrences)
-        assertEquals(failureMessage, occurrences, actualOccurrences)
+        assertEquals(occurrences, actualOccurrences, failureMessage)
         this
     }
 
