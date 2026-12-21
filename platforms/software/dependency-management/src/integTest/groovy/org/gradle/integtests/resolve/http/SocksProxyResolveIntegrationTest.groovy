@@ -24,11 +24,10 @@ import org.gradle.test.fixtures.server.http.SocksProxyServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.hamcrest.CoreMatchers
-import org.junit.Rule
 
 @Requires(value = TestExecutionPreconditions.NotEmbeddedExecutor, reason = "Socks proxy for localhost breaks unrelated connections")
 class SocksProxyResolveIntegrationTest extends AbstractHttpDependencyResolutionTest {
-    @Rule
+    @Fixture
     SocksProxyServer proxyServer = new SocksProxyServer()
     @Fixture
     TestResources resources = new TestResources(temporaryFolder)
