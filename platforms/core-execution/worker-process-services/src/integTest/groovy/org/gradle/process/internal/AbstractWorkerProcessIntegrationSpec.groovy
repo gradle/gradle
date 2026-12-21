@@ -58,7 +58,6 @@ import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.internal.NativeServicesTestFixture
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Shared
 import spock.lang.Specification
 
@@ -75,7 +74,7 @@ abstract class AbstractWorkerProcessIntegrationSpec extends Specification {
     final MessagingServer server = services.get(MessagingServer.class)
     @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
-    @Rule
+    @Fixture
     final RedirectStdOutAndErr stdout = new RedirectStdOutAndErr()
     final CacheFactory factory = services.get(CacheFactory.class)
     final GlobalCacheDir globalCacheDir = new GlobalCacheDir({ tmpDir.testDirectory })

@@ -17,9 +17,9 @@
 package org.gradle.testkit.runner
 
 import org.gradle.integtests.fixtures.executer.OutputScrapingExecutionResult
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testkit.runner.fixtures.InspectsBuildOutput
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Timeout
 
 import java.util.concurrent.TimeUnit
@@ -30,7 +30,7 @@ class GradleRunnerCaptureOutputIntegrationTest extends BaseGradleRunnerIntegrati
     static final String OUT = "-- out --"
     static final String ERR = "-- err --"
 
-    @Rule
+    @Fixture
     RedirectStdOutAndErr stdStreams = new RedirectStdOutAndErr()
 
     def "can capture stdout and stderr"() {

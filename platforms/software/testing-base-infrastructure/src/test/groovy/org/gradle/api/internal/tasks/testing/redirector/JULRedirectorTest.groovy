@@ -18,8 +18,8 @@ package org.gradle.api.internal.tasks.testing.redirector
 
 import org.apache.commons.io.IOUtils
 import org.gradle.internal.SystemProperties
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.logging.Formatter
@@ -31,7 +31,7 @@ import java.util.logging.Logger
 class JULRedirectorTest extends Specification {
     private static final String EOL = SystemProperties.instance.lineSeparator
 
-    @Rule public final RedirectStdOutAndErr outputs = new RedirectStdOutAndErr()
+    @Fixture public final RedirectStdOutAndErr outputs = new RedirectStdOutAndErr()
     private DefaultStandardOutputRedirector redirector = new JULRedirector()
     private final StandardOutputRedirector.OutputListener stdOutListener = Mock()
     private final StandardOutputRedirector.OutputListener stdErrListener = Mock()

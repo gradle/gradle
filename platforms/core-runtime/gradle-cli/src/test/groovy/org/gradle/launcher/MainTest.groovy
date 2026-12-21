@@ -18,13 +18,13 @@ package org.gradle.launcher
 import org.gradle.launcher.bootstrap.CommandLineActionFactory
 import org.gradle.launcher.bootstrap.ExecutionCompleter
 import org.gradle.launcher.cli.DefaultCommandLineActionFactory
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Specification
 
 class MainTest extends Specification {
 
-    @Rule
+    @Fixture
     final RedirectStdOutAndErr outputs = new RedirectStdOutAndErr()
 
     CommandLineActionFactory.CommandLineExecution actionImpl

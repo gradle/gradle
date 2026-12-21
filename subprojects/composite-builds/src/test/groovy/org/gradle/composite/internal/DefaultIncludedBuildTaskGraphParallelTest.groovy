@@ -78,10 +78,10 @@ import org.gradle.internal.work.DefaultWorkerLeaseService
 import org.gradle.internal.work.DefaultWorkerLimits
 import org.gradle.internal.work.ResourceLockStatistics
 import org.gradle.internal.work.WorkerLeaseService
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Shared
 import spock.lang.Timeout
 
@@ -95,7 +95,7 @@ class DefaultIncludedBuildTaskGraphParallelTest extends AbstractIncludedBuildTas
     static final int MONITOR_POLL_TIME = 100
     static final int SLOW_NODE_EXECUTION_TIME = MONITOR_POLL_TIME * 4
 
-    @Rule
+    @Fixture
     RedirectStdOutAndErr stdout = new RedirectStdOutAndErr()
 
     // Use a reasonable number of workers to catch issues with contention

@@ -23,12 +23,12 @@ import org.gradle.internal.logging.config.LoggingRouter
 import org.gradle.internal.logging.config.LoggingSourceSystem
 import org.gradle.internal.logging.config.LoggingSystem
 import org.gradle.internal.logging.events.OutputEventListener
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultLoggingManagerTest extends Specification {
-    @Rule
+    @Fixture
     public final RedirectStdOutAndErr outputs = new RedirectStdOutAndErr();
     private final def slf4jLoggingSystem = Mock(LoggingSourceSystem)
     private final def javaUtilLoggingSystem = Mock(LoggingSourceSystem)

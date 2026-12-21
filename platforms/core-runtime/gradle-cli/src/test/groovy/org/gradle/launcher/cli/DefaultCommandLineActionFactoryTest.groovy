@@ -44,11 +44,10 @@ import org.gradle.util.internal.DefaultGradleVersion
 import org.gradle.util.internal.KotlinDslVersion
 import org.gradle.util.internal.XdlVersion
 import org.gradle.util.internal.RedirectStdOutAndErr
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultCommandLineActionFactoryTest extends Specification {
-    @Rule
+    @Fixture
     public final RedirectStdOutAndErr outputs = new RedirectStdOutAndErr();
     @Fixture
     public final SetSystemProperties sysProperties = new SetSystemProperties();

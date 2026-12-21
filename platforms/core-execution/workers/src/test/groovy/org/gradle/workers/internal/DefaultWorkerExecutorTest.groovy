@@ -36,13 +36,12 @@ import org.gradle.util.internal.RedirectStdOutAndErr
 import org.gradle.workers.WorkAction
 import org.gradle.workers.WorkParameters
 import org.gradle.workers.WorkerSpec
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
 @UsesNativeServices
 class DefaultWorkerExecutorTest extends Specification {
-    @Rule
+    @Fixture
     RedirectStdOutAndErr output = new RedirectStdOutAndErr()
     @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())

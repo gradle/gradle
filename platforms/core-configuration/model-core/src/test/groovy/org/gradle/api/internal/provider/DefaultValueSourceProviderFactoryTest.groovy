@@ -32,10 +32,10 @@ import org.gradle.internal.state.Managed
 import org.gradle.problems.buildtree.ProblemStream
 import org.gradle.process.ExecOperations
 import org.gradle.process.ExecResult
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.RedirectStdOutAndErr
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Issue
 
 import javax.inject.Inject
@@ -44,7 +44,7 @@ import static org.gradle.api.internal.provider.ValueSourceProviderFactory.ValueL
 
 class DefaultValueSourceProviderFactoryTest extends ValueSourceBasedSpec {
 
-    @Rule
+    @Fixture
     RedirectStdOutAndErr outputs = new RedirectStdOutAndErr()
     def progressEventEmitter = Mock(BuildOperationProgressEventEmitter)
 
