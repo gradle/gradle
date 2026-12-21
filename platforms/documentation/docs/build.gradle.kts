@@ -68,7 +68,7 @@ dependencies {
 
     testImplementation(project(":base-services"))
     testImplementation(project(":core"))
-    testImplementation(libs.jsoup)
+    testImplementation(testLibs.jsoup)
 
     docsTestImplementation(platform(project(":distributions-dependencies")))
     docsTestImplementation(project(":internal-integ-testing"))

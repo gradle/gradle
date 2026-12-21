@@ -37,7 +37,7 @@ dependencies {
 
     testFixturesImplementation(testFixtures(projects.logging))
 
-    testImplementation(libs.jsoup)
+    testImplementation(testLibs.jsoup)
     testImplementation(testFixtures(projects.core))
     testImplementation(testFixtures(projects.logging))
 

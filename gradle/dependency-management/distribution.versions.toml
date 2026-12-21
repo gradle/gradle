@@ -32,7 +32,6 @@ jnr = "0.10.4!!"
 joda = "2.14.0!!"
 jquery = "3.7.1!!" # used in resoures
 jsch = "0.2.16!!"
-jsoup = "1.23.2!!"
 jspecify = "1.0.1!!"
 jsr305 = "3.0.2!!"
 kotlinxSerialization = "1.11.0!!"
@@ -133,7 +132,6 @@ jnrConstants = { group = "com.github.jnr", name = "jnr-constants", version.ref =
 joda = { group = "joda-time", name = "joda-time", version.ref = "joda" }
 jquery = { group = "jquery", name = "jquery.min", version.ref = "jquery" }
 jsch = { group = "com.github.mwiede", name = "jsch", version.ref = "jsch" }
-jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 jspecify = { group = "org.jspecify", name = "jspecify", version.ref = "jspecify" }
 jsr305 = { group = "com.google.code.findbugs", name = "jsr305", version.ref = "jsr305" }
 julToSlf4j = { group = "org.slf4j", name = "jul-to-slf4j", version.ref = "slf4j" }

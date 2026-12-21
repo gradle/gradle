@@ -24,7 +24,7 @@ dependencies {
     integTestImplementation(libs.groovy)
     integTestImplementation(libs.guava)
     integTestImplementation(libs.jgit)
-    integTestImplementation(libs.jsoup)
+    integTestImplementation(testLibs.jsoup)
     integTestImplementation(libs.slf4jApi)
     integTestImplementation(testLibs.samplesCheck)
     integTestImplementation(testFixtures(projects.core))
