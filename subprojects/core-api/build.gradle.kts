@@ -36,7 +36,6 @@ dependencies {
 
     runtimeOnly(libs.kotlinReflect)
 
-    testImplementation(libs.ant)
     testImplementation(libs.asm)
     testImplementation(libs.asmCommons)
     testImplementation(testFixtures(projects.core))

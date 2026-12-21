@@ -64,6 +64,12 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
             ${DirectoryScanner.name}.addDefaultExclude('**/${EXCLUDED_FILE_NAME}')
             ${DirectoryScanner.name}.removeDefaultExclude('**/.gitignore')
         """
+        buildFile """
+            // DirectoryScanner is static, so undo the change for later builds in this process
+            copyTask.doLast {
+                ${DirectoryScanner.name}.resetDefaultExcludes()
+            }
+        """
 
         when:
         run "copyTask"
@@ -112,6 +118,7 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
         "block, set" | "fileSystem { excludedPatterns = ['**/${EXCLUDED_FILE_NAME}'] }"
     }
 
+    @Issue("https://github.com/gradle/gradle/issues/27225")
     def "included patterns of the root settings and of the buildSrc settings switch off built-in default excludes"() {
         file("input/.gitignore").text = "some content"
         file("input/.gitattributes").text = "some content"

@@ -16,7 +16,6 @@
 
 package org.gradle.internal.file
 
-import org.apache.tools.ant.DirectoryScanner
 import org.gradle.BuildListener
 import org.gradle.api.initialization.Settings
 import org.gradle.api.initialization.files.FileSystemSettings
@@ -55,11 +54,6 @@ class DefaultFileSystemDefaultExcludesProviderTest extends Specification {
         listenerManager.createAnonymousBroadcaster(FileSystemDefaultExcludesListener) >> broadcaster
         listenerManager.addListener(_) >> { args -> listeners << args[0] }
         return new DefaultFileSystemDefaultExcludesProvider(listenerManager, state)
-    }
-
-    def cleanup() {
-        // Gradle copies the default excludes to the DirectoryScanner, which is static
-        DirectoryScanner.resetDefaultExcludes()
     }
 
     def "starts from the Gradle-owned baseline and broadcasts it"() {

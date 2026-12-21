@@ -16,7 +16,6 @@
 
 package org.gradle.internal.cc.impl.fixtures
 
-import org.apache.tools.ant.DirectoryScanner
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.dsl.GradleDsl
 import org.gradle.test.fixtures.file.TestFile
@@ -132,16 +131,6 @@ class DefaultExcludesFixture {
         static String addDefaultExcludeForSettings(String excludedFileName) {
             """
             fileSystem.excludedPatterns.add("**/${excludedFileName}")
-            """
-        }
-
-        /**
-         * Snippet for a build.gradle(.kts) file that adds a default exclude to Ant's DirectoryScanner.
-         * Gradle ignores it.
-         */
-        static String addDirectoryScannerDefaultExclude(String excludedFileName) {
-            """
-            ${DirectoryScanner.name}.addDefaultExclude("**/${excludedFileName}")
             """
         }
     }

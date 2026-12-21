@@ -17,7 +17,6 @@
 package org.gradle.internal.cc.impl
 
 import org.gradle.internal.cc.impl.fixtures.DefaultExcludesFixture
-import org.gradle.test.fixtures.dsl.GradleDsl
 
 class ConfigurationCacheFileSystemDefaultExcludesTest extends AbstractConfigurationCacheIntegrationTest {
 
@@ -53,43 +52,5 @@ class ConfigurationCacheFileSystemDefaultExcludesTest extends AbstractConfigurat
 
         where:
         spec << DefaultExcludesFixture.specs()
-    }
-
-    def "a DirectoryScanner default exclude added in build#dsl has no effect"() {
-        given:
-        def configurationCache = newConfigurationCacheFixture()
-        def spec = new DefaultExcludesFixture.Spec(
-            Collections.singletonList(new DefaultExcludesFixture.RootBuildLocation()),
-            dsl
-        )
-        spec.setup(this)
-
-        def excludedByBuildScriptFileName = "excluded-by-build-script.txt"
-        def excludedByBuildScriptFile = file("input/${excludedByBuildScriptFileName}")
-        def excludedByBuildScriptFileCopy = file("build/output/${excludedByBuildScriptFileName}")
-        excludedByBuildScriptFile.text = "input"
-
-        getBuildFile(dsl) << DefaultExcludesFixture.DefaultExcludesLocation.addDirectoryScannerDefaultExclude(excludedByBuildScriptFileName)
-
-        when:
-        configurationCacheRun spec.copyTask
-
-        then:
-        configurationCache.assertStateStored()
-        !spec.excludedFilesCopies.any { it.exists() }
-        spec.includedFilesCopies.every { it.exists() }
-        excludedByBuildScriptFileCopy.exists()
-
-        when:
-        excludedByBuildScriptFile.text = "Changed!"
-        configurationCacheRun spec.copyTask
-
-        then:
-        configurationCache.assertStateLoaded()
-        result.assertTasksScheduled(":$spec.copyTask")
-        excludedByBuildScriptFileCopy.exists()
-
-        where:
-        dsl << [GradleDsl.GROOVY, GradleDsl.KOTLIN]
     }
 }

@@ -533,6 +533,9 @@ Changing them through `org.apache.tools.ant.DirectoryScanner` was <<upgrading_ve
 Calls such as `DirectoryScanner.addDefaultExclude(...)` and `DirectoryScanner.removeDefaultExclude(...)` now have no effect on Gradle, and Gradle logs no warning for them.
 A build that still relies on them copies, archives and snapshots a different set of files than before.
 
+Gradle also no longer writes its default excludes to `DirectoryScanner`.
+Code that uses Ant classes directly gets the default excludes of Ant.
+
 Use link:{javadocPath}/org/gradle/api/initialization/Settings.html#getFileSystem()[`fileSystem`] in the settings script instead.
 Replace `DirectoryScanner.addDefaultExclude(pattern)` with `excludedPatterns.add(pattern)`, and `DirectoryScanner.removeDefaultExclude(pattern)` with `includedPatterns.add(pattern)`:
 

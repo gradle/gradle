@@ -18,7 +18,6 @@ package org.gradle.internal.file;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Sets;
-import org.apache.tools.ant.DirectoryScanner;
 import org.gradle.api.initialization.files.FileSystemSettings;
 import org.gradle.internal.file.excludes.GradleDefaultExcludes;
 import org.gradle.internal.service.scopes.Scope;
@@ -86,21 +85,6 @@ public class FileSystemDefaultExcludesState {
         Set<String> resolved = new LinkedHashSet<>(GradleDefaultExcludes.DEFAULT_EXCLUDES);
         resolved.addAll(excludedPatterns);
         resolved.removeAll(includedPatterns);
-        copyToDirectoryScanner(resolved);
         return ImmutableList.copyOf(resolved);
-    }
-
-    /**
-     * Gives Ant tasks that run in this process the same default excludes.
-     */
-    private static void copyToDirectoryScanner(Set<String> excludes) {
-        for (String oldExclude : DirectoryScanner.getDefaultExcludes()) {
-            if (!excludes.contains(oldExclude)) {
-                DirectoryScanner.removeDefaultExclude(oldExclude);
-            }
-        }
-        for (String exclude : excludes) {
-            DirectoryScanner.addDefaultExclude(exclude);
-        }
     }
 }

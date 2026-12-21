@@ -16,7 +16,6 @@
 
 package org.gradle.api.tasks.util
 
-import org.apache.tools.ant.DirectoryScanner
 import org.gradle.api.file.FileTreeElement
 import org.gradle.api.file.RelativePath
 import org.gradle.api.specs.Spec
@@ -107,21 +106,6 @@ class PatternSetTest extends AbstractTestForPatternSet {
 
         then:
         excluded file('X')
-    }
-
-    def "ignores a change of the DirectoryScanner default excludes"() {
-        when:
-        DirectoryScanner.defaultExcludes.each {
-            DirectoryScanner.removeDefaultExclude(it)
-        }
-        DirectoryScanner.addDefaultExclude('*X*')
-
-        then:
-        excluded dir('.svn')
-        included file('X')
-
-        cleanup:
-        DirectoryScanner.resetDefaultExcludes()
     }
 
     def createsSpecForIncludePatterns() {
