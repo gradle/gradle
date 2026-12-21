@@ -18,7 +18,7 @@ package org.gradle.internal.cc.impl.serialization.codecs
 
 import org.hamcrest.CoreMatchers.sameInstance
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import spock.lang.Issue
 
 

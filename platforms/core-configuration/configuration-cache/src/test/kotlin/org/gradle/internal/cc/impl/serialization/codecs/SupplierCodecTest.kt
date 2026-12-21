@@ -16,7 +16,7 @@
 
 package org.gradle.internal.cc.impl.serialization.codecs
 
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import java.util.function.Supplier
 
 

@@ -30,9 +30,9 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.startsWith
-import org.junit.Assert.assertThrows
-import org.junit.Assert.fail
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.fail
 
 class BindingsBackedCodecTest : AbstractUserTypeCodecTest() {
     @Test

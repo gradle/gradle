@@ -17,8 +17,8 @@
 package org.gradle.internal.cc.impl.problems
 
 import org.gradle.internal.cc.impl.problems.ConfigurationCacheProblems.DegradationSummary
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 class ConfigurationCacheProblemsDegradationSummaryTest {
     @Test
