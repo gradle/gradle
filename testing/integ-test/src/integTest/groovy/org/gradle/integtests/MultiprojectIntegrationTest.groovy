@@ -17,7 +17,7 @@ package org.gradle.integtests
 
 import org.gradle.integtests.fixtures.AbstractIntegrationTest
 import org.gradle.integtests.fixtures.modes.UnsupportedWithIsolatedProjects
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 class MultiprojectIntegrationTest extends AbstractIntegrationTest {
     @UnsupportedWithIsolatedProjects(because = "Configures all projects from the root project, which Isolated Projects does not allow")
