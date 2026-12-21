@@ -16,7 +16,10 @@
 
 package org.gradle.nativeplatform.test.cpp;
 
+import org.gradle.api.Action;
+import org.gradle.api.Incubating;
 import org.gradle.api.provider.Provider;
+import org.gradle.language.ComponentDependencies;
 import org.gradle.language.cpp.CppComponent;
 import org.gradle.nativeplatform.test.TestSuiteComponent;
 
@@ -31,4 +34,12 @@ public interface CppTestSuite extends CppComponent, TestSuiteComponent {
      */
     @Override
     Provider<? extends CppTestExecutable> getTestBinary();
+
+    /**
+     * Configures the dependencies of this test suite.
+     *
+     * @since 10.0.0
+     */
+    @Incubating
+    void dependencies(Action<? super ComponentDependencies> action);
 }
