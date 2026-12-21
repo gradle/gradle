@@ -27,7 +27,6 @@ class BuildLogicTest(
                     stage.getBuildScanCustomValueParam(),
                     buildScanTagParam("BuildLogicTest"),
                     "-Dorg.gradle.java.installations.auto-download=false",
-                    "-Porg.gradle.java.installations.auto-download=false",
                 ).joinToString(" "),
         )
     }) {

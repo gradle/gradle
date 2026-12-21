@@ -702,3 +702,16 @@ def checkTasks = tasks.findAll { it.name.startsWith("check") }
 // Use instead:
 def checkTasks = tasks.matching { it.name.startsWith("check") }
 ----
+
+[[removal_of_toolchain_project_properties]]
+=== Configuring toolchains with project properties no longer supported
+
+Gradle 10.0.0 fails the build when a toolchain configuration property, such as `org.gradle.java.installations.paths` or `org.gradle.java.installations.auto-detect`, is set as a <<build_environment.adoc#sec:project_properties, project property>> on the command line with `-P`.
+This was <<upgrading_version_9.adoc#toolchain-project-properties, deprecated in the 9.x line>>.
+
+Set these properties as <<build_environment.adoc#sec:gradle_configuration_properties, Gradle properties>> with `-D` instead:
+
+[source,text]
+----
+-Dorg.gradle.java.installations.auto-detect=false
+----

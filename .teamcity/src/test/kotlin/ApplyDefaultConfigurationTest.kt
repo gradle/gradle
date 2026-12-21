@@ -190,11 +190,8 @@ class ApplyDefaultConfigurationTest {
             "--continue $extraParameters -Dscan.tag.Check",
             "-Dscan.tag.PullRequestFeedback -PteamCityBuildId=%teamcity.build.id%",
             "-Dorg.gradle.java.installations.auto-download=false",
-            "-Porg.gradle.java.installations.auto-download=false",
             "-Dorg.gradle.java.installations.auto-detect=false",
-            "-Porg.gradle.java.installations.auto-detect=false",
             "\"-Dorg.gradle.java.installations.paths=$expectedInstallationPaths\"",
-            "\"-Porg.gradle.java.installations.paths=$expectedInstallationPaths\"",
         ).joinToString(" ")
     }
 }

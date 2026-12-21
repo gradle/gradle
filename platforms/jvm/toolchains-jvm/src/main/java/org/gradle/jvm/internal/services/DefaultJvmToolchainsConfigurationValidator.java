@@ -20,7 +20,6 @@ import org.gradle.StartParameter;
 import org.gradle.api.InvalidUserDataException;
 import org.gradle.api.internal.StartParameterInternal;
 import org.gradle.initialization.JvmToolchainsConfigurationValidator;
-import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.jvm.toolchain.internal.AutoInstalledInstallationSupplier;
 import org.gradle.jvm.toolchain.internal.EnvironmentVariableListInstallationSupplier;
 import org.gradle.jvm.toolchain.internal.IntellijInstallationSupplier;
@@ -43,7 +42,7 @@ public class DefaultJvmToolchainsConfigurationValidator implements JvmToolchains
      * ToolchainBuildOptions takes care of capturing toolchain configuration system properties in the launcher and
      * shipping them to the daemon as project properties in {@link StartParameter}.  So, whether a property is set as
      * a system property or as a project property, it should still be available as a "Gradle property".  Here we check
-     * if it was specified as a project property, but not a system property, and, if so, emit a deprecation warning.
+     * if it was specified as a project property, but not a system property, and, if so, throw an error.
      *
      * It's conceivable that it could be set as both a system property and a project property for migration purposes,
      * which is fine.  If so, we ensure that they have the same value, and if not, throw an exception.
@@ -64,7 +63,8 @@ public class DefaultJvmToolchainsConfigurationValidator implements JvmToolchains
                     );
                 }
             } else {
-                emitDeprecatedWarning(propertyName, projectProperty);
+                throw new InvalidUserDataException("Specifying '" + propertyName + "' as a project property on the command line is no longer supported. " +
+                    "Instead, specify it as a Gradle property: '-D" + propertyName + "=" + projectProperty + "'.");
             }
         }
     }
@@ -82,13 +82,4 @@ public class DefaultJvmToolchainsConfigurationValidator implements JvmToolchains
             validatePropertyConfiguration(IntellijInstallationSupplier.INTELLIJ_JDK_DIR_PROPERTY);
         }
     }
-
-    private static void emitDeprecatedWarning(String propertyName, String value) {
-        DeprecationLogger.deprecateAction("Specifying '" + propertyName + "' as a project property on the command line")
-            .withAdvice("Instead, specify it as a Gradle property: '-D" + propertyName + "=" + value + "'.")
-            .willBeRemovedInGradle10()
-            .withUpgradeGuideSection(9, "toolchain-project-properties")
-            .nagUser();
-    }
-
 }
