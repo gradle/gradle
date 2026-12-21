@@ -159,6 +159,40 @@ plugins {
 }
 ----
 
+[[lowest_supported_develocity_plugin_version_change_10]]
+=== Lowest supported Develocity plugin version change
+
+Starting with Gradle 10.0.0, the minimum supported Develocity plugin version is 4.0.
+Use of earlier versions was <<upgrading_version_9.adoc#deprecated_develocity_plugin_pre_4_0,deprecated in Gradle 9.6.0>>.
+For Gradle 9.x, the minimum supported version was 3.13.1.
+
+Gradle disables all 3.x plugin versions and prints a message:
+
+----
+Develocity plugin 3.19.2 has been disabled as it is incompatible with this version of Gradle. Upgrade to Develocity plugin 4.0 or newer to restore functionality.
+----
+
+A build with a disabled plugin publishes no Build Scan.
+If it configures Develocity features on a task, such as test retry or Test Distribution, it fails with an error.
+
+With Groovy DSL, the error is like one of these:
+
+----
+No signature of method: [...].testRetry() is applicable for argument types: [...]
+No signature of method: [...].develocity() is applicable for argument types: [...]
+Could not get unknown property 'develocity' for task [...]
+----
+
+With Kotlin DSL, the error is like this:
+
+----
+Extension of type 'DevelocityTestConfiguration' does not exist. Currently registered extension types: [...]
+----
+
+To fix both, upgrade to the link:https://plugins.gradle.org/plugin/com.gradle.develocity[latest Develocity plugin].
+The `com.gradle.enterprise` plugin ends at version 3.19.2.
+If your build applies it, replace it with `com.gradle.develocity` and follow the link:https://gradle.com/help/gradle-plugin-develocity-migration[migration guide].
+
 [[removed_apis_and_features_10]]
 == Removed APIs and features
 

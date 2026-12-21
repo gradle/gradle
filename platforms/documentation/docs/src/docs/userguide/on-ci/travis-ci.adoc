@@ -142,7 +142,7 @@ Travis CI sets `CI=true` automatically, which can be used to gate publication:
 [source,kotlin]
 ----
 plugins {
-    id("com.gradle.develocity") version "3.18.1"
+    id("com.gradle.develocity") version "4.6.2"
 }
 
 develocity {
