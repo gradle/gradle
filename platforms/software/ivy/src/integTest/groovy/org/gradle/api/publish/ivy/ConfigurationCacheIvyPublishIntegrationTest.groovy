@@ -18,12 +18,12 @@ package org.gradle.api.publish.ivy
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.ivy.IvyRepository
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.IvyHttpRepository
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.internal.GUtil
-import org.junit.Rule
 
 import static org.gradle.test.fixtures.server.http.HttpServer.SupportedHash.SHA1
 import static org.gradle.test.fixtures.server.http.HttpServer.SupportedHash.SHA256
@@ -36,7 +36,7 @@ class ConfigurationCacheIvyPublishIntegrationTest extends AbstractIntegrationSpe
 
     def configurationCache = newConfigurationCacheFixture()
 
-    @Rule
+    @Fixture
     public final HttpServer server = new HttpServer().tap {
         supportedHashes = EnumSet.of(SHA1, SHA256, SHA512)
     }

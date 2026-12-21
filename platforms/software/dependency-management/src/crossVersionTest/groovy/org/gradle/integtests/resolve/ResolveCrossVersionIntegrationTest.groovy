@@ -18,15 +18,15 @@ package org.gradle.integtests.resolve
 import org.gradle.integtests.fixtures.CrossVersionIntegrationSpec
 import org.gradle.test.fixtures.file.LeaksFileHandles
 import org.gradle.test.fixtures.ivy.IvyFileRepository
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.IvyHttpRepository
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
-import org.junit.Rule
 import spock.lang.Issue
 
 @LeaksFileHandles
 class ResolveCrossVersionIntegrationTest extends CrossVersionIntegrationSpec {
-    @Rule
+    @Fixture
     HttpServer server = new HttpServer()
     def mavenHttpRepo = new MavenHttpRepository(server, mavenRepo)
     def ivyHttpRepo = new IvyHttpRepository(server, new IvyFileRepository(file("ivy-repo")))

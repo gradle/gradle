@@ -29,7 +29,7 @@ class HttpProxyScriptPluginIntegrationSpec extends AbstractIntegrationSpec {
     @Fixture SetSystemProperties systemProperties = new SetSystemProperties()
     @Fixture TestResources resources = new TestResources(temporaryFolder)
     @org.junit.Rule TestProxyServer testProxyServer = new TestProxyServer()
-    @org.junit.Rule HttpServer server = new HttpServer()
+    @Fixture HttpServer server = new HttpServer()
 
     def setup() {
         settingsFile << "rootProject.name = 'project'"

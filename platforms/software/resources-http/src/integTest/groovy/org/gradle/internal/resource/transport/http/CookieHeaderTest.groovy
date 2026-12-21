@@ -16,6 +16,7 @@
 
 package org.gradle.internal.resource.transport.http
 
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpRequest
 import org.gradle.test.fixtures.server.http.HttpResponse
 
@@ -31,7 +32,7 @@ import spock.lang.Specification
 
 class CookieHeaderTest extends Specification {
 
-    @Rule
+    @Fixture
     HttpServer httpServer = new HttpServer()
     CollectingTestOutputEventListener listener = new CollectingTestOutputEventListener()
     @Rule

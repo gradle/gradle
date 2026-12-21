@@ -23,14 +23,13 @@ import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
 import org.gradle.testfixtures.internal.ProjectBuilderImpl
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class ProjectBuilderIntegrationTest extends AbstractIntegrationSpec {
     @Fixture SetSystemProperties systemProperties
-    @Rule HttpServer server
+    @Fixture HttpServer server
 
     Project project
 

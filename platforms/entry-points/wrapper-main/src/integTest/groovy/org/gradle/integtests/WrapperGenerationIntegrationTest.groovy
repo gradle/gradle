@@ -22,12 +22,12 @@ import org.gradle.internal.hash.HashCode
 import org.gradle.internal.hash.Hashing
 import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.fixtures.archive.ZipTestFixture
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.internal.TextUtil
 import org.gradle.util.internal.ToBeImplemented
-import org.junit.Rule
 import spock.lang.Issue
 
 import java.nio.charset.StandardCharsets
@@ -466,7 +466,7 @@ distributionBase=PROJECT
         }
     }
 
-    @Rule
+    @Fixture
     HttpServer httpServer = new HttpServer()
 
     @Requires(TestExecutionPreconditions.NotEmbeddedExecutor)

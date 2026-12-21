@@ -17,13 +17,13 @@
 package org.gradle.integtests.resolve.resource.sftp.ivy
 
 import org.gradle.integtests.resolve.ivy.AbstractIvyRemoteRepoResolveIntegrationTest
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.RepositoryServer
 import org.gradle.test.fixtures.server.sftp.SFTPServer
-import org.junit.Rule
 
 class IvySftpRepoResolveIntegrationTest extends AbstractIvyRemoteRepoResolveIntegrationTest {
 
-    @Rule
+    @Fixture
     SFTPServer server = new SFTPServer(temporaryFolder)
 
     @Override

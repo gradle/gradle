@@ -19,11 +19,11 @@ package org.gradle.integtests.resolve
 import groovy.transform.Canonical
 import org.gradle.api.tasks.TasksWithInputsAndOutputs
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Rule
 
 import java.util.concurrent.TimeUnit
 
@@ -31,7 +31,7 @@ import static org.gradle.api.internal.artifacts.verification.DependencyVerificat
 
 @Requires(value = TestExecutionPreconditions.NotConfigCached, reason = "handles CC explicitly")
 class ConfigurationCacheDependencyResolutionFeaturesIntegrationTest extends AbstractIntegrationSpec implements TasksWithInputsAndOutputs {
-    @Rule
+    @Fixture
     HttpServer server = new HttpServer()
     def remoteRepo = new MavenHttpRepository(server, mavenRepo)
     def configurationCache = newConfigurationCacheFixture()

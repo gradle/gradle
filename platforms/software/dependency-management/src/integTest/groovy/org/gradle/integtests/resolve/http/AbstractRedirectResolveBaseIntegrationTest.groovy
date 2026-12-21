@@ -21,11 +21,10 @@ import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 
 abstract class AbstractRedirectResolveBaseIntegrationTest extends AbstractHttpDependencyResolutionTest {
     @Fixture SetSystemProperties systemProperties = new SetSystemProperties()
-    @Rule HttpServer backingServer = new HttpServer()
+    @Fixture HttpServer backingServer = new HttpServer()
 
     abstract String getFrontServerBaseUrl();
 

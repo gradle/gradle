@@ -17,12 +17,12 @@
 package org.gradle.api.resource
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
-import org.junit.Rule
 import spock.lang.Issue
 
 class BrokenTextResourceIntegrationTest extends AbstractIntegrationSpec {
-    @Rule
+    @Fixture
     public final HttpServer server = new HttpServer()
 
     def setup() {

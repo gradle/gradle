@@ -22,15 +22,15 @@ import org.gradle.integtests.fixtures.BuildCacheOperationFixtures
 import org.gradle.integtests.fixtures.BuildOperationsFixture
 import org.gradle.integtests.fixtures.DirectoryBuildCacheFixture
 import org.gradle.test.fixtures.dsl.GradleDsl
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.maven.MavenFileRepository
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.MavenHttpRepository
-import org.junit.Rule
 import spock.lang.Issue
 
 class JavaCompileAvoidanceWithBuildCacheServiceIntegrationTest extends AbstractIntegrationSpec implements DirectoryBuildCacheFixture {
 
-    @Rule
+    @Fixture
     HttpServer server
 
     def "classes from cache are used when dependent class is changed in ABI compatible way"() {

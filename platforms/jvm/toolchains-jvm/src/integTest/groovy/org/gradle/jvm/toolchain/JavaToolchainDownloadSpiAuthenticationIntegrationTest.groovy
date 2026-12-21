@@ -19,8 +19,8 @@ package org.gradle.jvm.toolchain
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
-import org.junit.Rule
 
 import static JavaToolchainDownloadUtil.applyToolchainResolverPlugin
 import static JavaToolchainDownloadUtil.singleUrlResolverCode
@@ -28,7 +28,7 @@ import static org.gradle.jvm.toolchain.JavaToolchainDownloadUtil.DEFAULT_PLUGIN
 
 class JavaToolchainDownloadSpiAuthenticationIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule
+    @Fixture
     HttpServer server
 
     TestFile toolchainArchive

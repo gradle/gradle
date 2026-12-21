@@ -19,15 +19,15 @@
 package org.gradle.api.publish.ivy
 
 import org.gradle.test.fixtures.keystore.TestKeyStore
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
 import org.gradle.test.fixtures.server.http.IvyHttpModule
 import org.gradle.test.fixtures.server.http.IvyHttpRepository
-import org.junit.Rule
 
 class IvyPublishHttpsIntegTest extends AbstractIvyPublishIntegTest {
     TestKeyStore keyStore
 
-    @Rule public final HttpServer server = new HttpServer()
+    @Fixture public final HttpServer server = new HttpServer()
 
     IvyHttpRepository ivyRemoteRepo
     IvyHttpModule module

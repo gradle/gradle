@@ -18,12 +18,12 @@ package org.gradle.api.publish.ivy
 
 import org.gradle.test.fixtures.ivy.IvyFileRepository
 import org.gradle.test.fixtures.ivy.IvyModule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpServer
-import org.junit.Rule
 
 class IvyPublishMultipleRepositoriesIntegTest extends AbstractIvyPublishIntegTest {
 
-    @Rule HttpServer server
+    @Fixture HttpServer server
 
     String moduleName = "publish"
     String org = "org.gradle"
