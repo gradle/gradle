@@ -75,7 +75,7 @@ import org.gradle.api.provider.SetProperty;
  *     <code>excludedPatterns.addAll(extension.getPatterns())</code>.</li>
  * </ul>
  *
- * @since 9.10.0
+ * @since 10.0.0
  */
 @Incubating
 public interface FileSystemSettings {
@@ -115,7 +115,7 @@ public interface FileSystemSettings {
      *
      * <p>To exclude files by their path, use the <code>exclude</code> method of the task or file tree.</p>
      *
-     * @since 9.10.0
+     * @since 10.0.0
      */
     SetProperty<String> getExcludedPatterns();
 
@@ -135,7 +135,7 @@ public interface FileSystemSettings {
      * }
      * </pre>
      *
-     * @since 9.10.0
+     * @since 10.0.0
      */
     SetProperty<String> getIncludedPatterns();
 }

@@ -489,7 +489,7 @@ public interface Settings extends PluginAware, ExtensionAware {
      * <p>The patterns apply to all builds of a composite, see {@link FileSystemSettings}.</p>
      *
      * @return the file-system settings
-     * @since 9.10.0
+     * @since 10.0.0
      */
     @Incubating
     @HiddenInDefinition
@@ -508,7 +508,7 @@ public interface Settings extends PluginAware, ExtensionAware {
      * </pre>
      *
      * @param action the configuration to apply
-     * @since 9.10.0
+     * @since 10.0.0
      */
     @Incubating
     @HiddenInDefinition
