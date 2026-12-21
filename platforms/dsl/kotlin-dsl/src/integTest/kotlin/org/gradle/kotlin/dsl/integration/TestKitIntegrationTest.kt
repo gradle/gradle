@@ -21,7 +21,7 @@ import org.gradle.kotlin.dsl.fixtures.normalisedPath
 import org.gradle.test.fixtures.file.LeaksFileHandles
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestExecutionPreconditions
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 
 class TestKitIntegrationTest : AbstractKotlinIntegrationTest() {
