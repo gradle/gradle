@@ -37,7 +37,7 @@ import org.gradle.util.TestUtil.objectFactory
 import org.gradle.util.TestUtil.propertyFactory
 import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import java.util.function.Consumer
