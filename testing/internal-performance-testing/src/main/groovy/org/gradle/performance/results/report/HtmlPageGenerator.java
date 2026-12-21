@@ -64,13 +64,7 @@ public abstract class HtmlPageGenerator<T> extends ReportRenderer<T, Writer> {
             .href(rootDir + "css/style.css")
             .end();
         html.script()
-            .src(rootDir + "js/jquery.min.js")
-            .end();
-        html.script()
-            .src(rootDir + "js/jquery.flot.min.js")
-            .end();
-        html.script()
-            .src(rootDir + "js/jquery.flot.selection.min.js")
+            .src(rootDir + "js/d3.min.js")
             .end();
         html.script()
             .src(rootDir + "js/performanceTable.js")
