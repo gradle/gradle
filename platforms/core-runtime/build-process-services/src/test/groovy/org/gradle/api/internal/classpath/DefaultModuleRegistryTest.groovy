@@ -20,13 +20,13 @@ import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.internal.installation.GradleInstallation
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.GUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultModuleRegistryTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     TestFile distDir = tmpDir.createDir("dist")
     TestFile libDir = distDir.createDir("lib")

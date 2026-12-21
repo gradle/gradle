@@ -19,10 +19,10 @@ package org.gradle.internal
 import org.apache.commons.io.FileSystem
 import org.gradle.api.Action
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.file.FileSystemException
@@ -35,7 +35,7 @@ import static org.gradle.internal.IoActions.writeTextFile
 
 class IoActionsTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider tmp = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmp = new TestNameTestDirectoryProvider(getClass())
 
     def "can use file action to write to text file"() {
         given:

@@ -19,7 +19,9 @@ package org.gradle.test.fixtures.file;
 import groovy.lang.Closure;
 import org.gradle.api.GradleException;
 import org.gradle.test.fixtures.ConcurrentTestUtil;
-import org.junit.rules.TestRule;
+import org.gradle.test.fixtures.lifecycle.FixtureContext;
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.jspecify.annotations.Nullable;
 import org.junit.runner.Description;
 import org.junit.runners.model.Statement;
 
@@ -29,13 +31,13 @@ import java.util.regex.Pattern;
 
 
 /**
- * A JUnit rule which provides a unique temporary folder for the test.
+ * A test fixture which provides a unique temporary folder for the test.
  *
  * Note: to avoid 260 char path length limitation on Windows, we should keep the test dir path as short as possible,
  * ideally less than 90 chars (from repo root to test dir root, e.g. "core/build/tmp/teŝt files/{TestClass}/{testMethod}/qqlj8"),
  * or less than 40 chars for "{TestClass}/{testMethod}/qqlj8"
  */
-public abstract class AbstractTestDirectoryProvider implements TestRule, TestDirectoryProvider {
+public abstract class AbstractTestDirectoryProvider implements JUnit4CompatibleFixture, TestDirectoryProvider {
     protected final TestFile root;
     private final String className;
 
@@ -80,12 +82,42 @@ public abstract class AbstractTestDirectoryProvider implements TestRule, TestDir
     }
 
     @Override
-    public Statement apply(final Statement base, Description description) {
-        init(description.getMethodName());
-
-        return new TestDirectoryCleaningStatement(base, description);
+    public void before(FixtureContext context) {
+        init(context.getMethodName());
     }
 
+    @Override
+    public void after(FixtureContext context, @Nullable Throwable failure) {
+        // Keep the directory of a failed test for inspection
+        if (failure == null) {
+            cleanup(context.getTestClass(), context.getAnnotation(LeaksFileHandles.class), context.getDisplayName());
+        }
+    }
+
+    private void cleanup(Class<?> testClass, @Nullable LeaksFileHandles methodAnnotation, String displayName) {
+        try {
+            cleanup();
+        } catch (Exception e) {
+            String message = "Couldn't delete test dir for `" + displayName + "` (test is holding files open). "
+                + "In order to find out which files are held open, you may find `org.gradle.integtests.fixtures.executer.GradleExecuter.withFileLeakDetection` useful.";
+            if (suppressCleanupErrors || testClass.getAnnotation(LeaksFileHandles.class) != null || methodAnnotation != null) {
+                System.err.println(message);
+                e.printStackTrace(System.err);
+            } else {
+                throw new GradleException(message, e);
+            }
+        }
+    }
+
+    @Override
+    public Statement apply(Statement base, Description description) {
+        init(description.getMethodName());
+        return new TestDirectoryCleaningStatement(JUnit4CompatibleFixture.super.apply(base, description), description);
+    }
+
+    /**
+     * Lets a JUnit 4 rule that swallows an expected failure still clean up. Goes away with JUnit 4.
+     */
     public class TestDirectoryCleaningStatement extends Statement {
         private final Statement base;
         private final Description description;
@@ -96,50 +128,18 @@ public abstract class AbstractTestDirectoryProvider implements TestRule, TestDir
         }
 
         public void cleanup() {
-            try {
-                AbstractTestDirectoryProvider.this.cleanup();
-            } catch (Exception e) {
-                if (suppressCleanupErrors()) {
-                    System.err.println(cleanupErrorMessage());
-                    e.printStackTrace(System.err);
-                } else {
-                    throw new GradleException(cleanupErrorMessage(), e);
-                }
-            }
+            AbstractTestDirectoryProvider.this.cleanup(description.getTestClass(), description.getAnnotation(LeaksFileHandles.class), description.getDisplayName());
         }
 
         @Override
         public void evaluate() throws Throwable {
-            // implicitly don't clean up if this throws exceptions
-            // so that we can inspect the test directory
             base.evaluate();
-
-            cleanup();
-        }
-
-        private boolean suppressCleanupErrors() {
-            return suppressCleanupErrors
-                || testClass().getAnnotation(LeaksFileHandles.class) != null
-                || description.getAnnotation(LeaksFileHandles.class) != null;
-        }
-
-        private Class<?> testClass() {
-            return description.getTestClass();
-        }
-
-        private String cleanupErrorMessage() {
-            return "Couldn't delete test dir for `" + displayName() + "` (test is holding files open). "
-                + "In order to find out which files are held open, you may find `org.gradle.integtests.fixtures.executer.GradleExecuter.withFileLeakDetection` useful.";
-        }
-
-        private String displayName() {
-            return description.getDisplayName();
         }
     }
 
-    protected void init(String methodName) {
+    protected void init(@Nullable String methodName) {
         if (methodName == null) {
-            // must be a @ClassRule; use the rule's class name instead
+            // a fixture around the whole test class; use the fixture's class name instead
             methodName = getClass().getSimpleName();
         }
         if (prefix == null) {

@@ -20,11 +20,11 @@ import org.gradle.api.internal.cache.StringInterner
 import org.gradle.internal.hash.TestFileHasher
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.nio.file.NoSuchFileException
@@ -32,7 +32,7 @@ import java.nio.file.NoSuchFileException
 @UsesNativeServices
 @CleanupTestDirectory(fieldName = "tmpDir")
 class DirectorySnapshotterStatisticsTest extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def fileHasher = new TestFileHasher()

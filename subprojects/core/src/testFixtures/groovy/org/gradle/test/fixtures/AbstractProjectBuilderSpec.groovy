@@ -29,6 +29,7 @@ import org.gradle.internal.execution.impl.DefaultWorkValidationContext
 import org.gradle.internal.service.ServiceRegistry
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.internal.ProjectBuilderImpl
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestUtil
@@ -54,7 +55,7 @@ abstract class AbstractProjectBuilderSpec extends Specification {
 
     // Naming the field "temporaryFolder" since that is the default field intercepted by the
     // @CleanupTestDirectory annotation.
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = TestNameTestDirectoryProvider.newInstance(getClass())
 
     @Rule SetSystemProperties systemProperties

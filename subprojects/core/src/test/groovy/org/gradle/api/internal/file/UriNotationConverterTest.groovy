@@ -19,10 +19,10 @@ package org.gradle.api.internal.file
 
 import org.gradle.internal.typeconversion.UnsupportedNotationException
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -30,7 +30,7 @@ import static org.gradle.util.internal.TextUtil.toPlatformLineSeparators
 
 class UriNotationConverterTest extends Specification {
 
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider folder = new TestNameTestDirectoryProvider(getClass());
 
     def "files are skipped"() {

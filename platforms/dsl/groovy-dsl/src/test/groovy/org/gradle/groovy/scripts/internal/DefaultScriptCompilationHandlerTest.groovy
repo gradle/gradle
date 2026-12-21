@@ -48,6 +48,7 @@ import org.gradle.internal.resource.StringTextResource
 import org.gradle.internal.resource.TextResource
 import org.gradle.internal.serialize.kryo.KryoBackedDecoder
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.SetSystemProperties
 import org.gradle.util.TestUtil
 import org.junit.Rule
@@ -84,7 +85,7 @@ class DefaultScriptCompilationHandlerTest extends Specification {
     private Class<? extends Script> expectedScriptClass
 
     private ImportsReader importsReader
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     @Rule
     public SetSystemProperties systemProperties = new SetSystemProperties()

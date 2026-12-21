@@ -16,11 +16,11 @@
 package org.gradle.initialization
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class DistributionInitScriptFinderTest extends Specification {
-    @Rule final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     final def distDir = tmpDir.createDir("gradle-home")
     final DistributionInitScriptFinder finder = new DistributionInitScriptFinder(distDir)
 

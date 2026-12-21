@@ -16,13 +16,13 @@
 
 package org.gradle.test.fixtures.file
 
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 @CleanupTestDirectory
 abstract class WorkspaceTest extends Specification {
 
-    @Rule final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
+    @Fixture final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     TestFile getTestDirectory() {
         temporaryFolder.testDirectory

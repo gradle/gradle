@@ -19,14 +19,14 @@ package org.gradle.internal.classpath
 import org.gradle.api.internal.file.TestFiles
 import org.gradle.internal.file.FileException
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Specification
 
 class ClasspathWalkerTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(ClasspathWalkerTest.class)
     def walker = new ClasspathWalker(TestFiles.fileSystem())
 

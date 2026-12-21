@@ -32,7 +32,7 @@ import org.gradle.internal.hash.Hasher
 import org.gradle.test.fixtures.archive.JarTestFixture
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.objectweb.asm.ClassVisitor
 import spock.lang.Specification
 
@@ -45,7 +45,7 @@ import static org.gradle.internal.classpath.transforms.ClasspathElementTransform
 import static org.gradle.util.JarUtils.jar
 
 class ClasspathElementTransformTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
     def testDir = testDirectoryProvider.testDirectory
     def classpathBuilder = new DefaultClasspathBuilder(TestFiles.tmpDirTemporaryFileProvider(testDirectoryProvider.createDir("tmp")))

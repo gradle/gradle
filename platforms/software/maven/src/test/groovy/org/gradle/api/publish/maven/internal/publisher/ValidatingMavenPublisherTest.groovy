@@ -27,15 +27,15 @@ import org.gradle.api.publish.maven.internal.publication.MavenPomInternal
 import org.gradle.api.publish.maven.internal.tasks.MavenPomFileGenerator
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import static java.util.Collections.emptySet
 import static org.gradle.util.internal.CollectionUtils.toSet
 
 class ValidatingMavenPublisherTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider testDir = new TestNameTestDirectoryProvider(getClass())
 
     def delegate = Mock(MavenPublisher)

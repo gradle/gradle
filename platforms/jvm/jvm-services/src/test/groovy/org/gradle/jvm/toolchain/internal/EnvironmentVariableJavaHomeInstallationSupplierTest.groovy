@@ -17,12 +17,12 @@
 package org.gradle.jvm.toolchain.internal
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class EnvironmentVariableJavaHomeInstallationSupplierTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def "supplies no installations for not defined or empty JAVA_HOME property"() {
         when:

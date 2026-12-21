@@ -22,7 +22,7 @@ import org.apache.maven.settings.io.DefaultSettingsWriter
 import org.codehaus.plexus.util.xml.Xpp3DomBuilder
 import org.gradle.internal.resource.local.FileResourceListener
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 /**
@@ -36,7 +36,7 @@ class DefaultMavenSettingsProviderTest extends Specification {
     static final String ENCRYPTED_MASTER = '{+w6zW/gzt3sHKDw2TQ/+vG1479GJ02Z9URESmQqxB26cQ14p5hMV9v+66BoSriyN}'
     static final String ENCRYPTED_PASSWORD = '{0HkYKhjpO2IH/9BoIL1EsU4QYSX9MtFNu23gH81yTeY=}'
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def userSettingsFile = tmpDir.file("settings.xml")

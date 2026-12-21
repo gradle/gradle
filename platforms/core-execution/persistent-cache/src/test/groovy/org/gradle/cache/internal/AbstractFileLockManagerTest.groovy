@@ -27,10 +27,10 @@ import org.gradle.cache.internal.locklistener.FileLockContentionHandler
 import org.gradle.internal.concurrent.CompositeStoppable
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.util.function.LongSupplier
@@ -40,7 +40,7 @@ import static org.gradle.cache.FileLockManager.LockMode.Exclusive
 import static org.gradle.cache.FileLockManager.LockMode.Shared
 
 abstract class AbstractFileLockManagerTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def metaDataProvider = Mock(ProcessMetaDataProvider)
     def generator = Stub(LongSupplier)

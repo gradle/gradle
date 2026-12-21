@@ -20,15 +20,15 @@ package org.gradle.jvm.toolchain.internal
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
-import org.junit.Rule
 import spock.lang.Specification
 
 @CleanupTestDirectory
 class LinuxInstallationSupplierTest extends Specification {
-    @Rule
+    @Fixture
     private final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def candidates = temporaryFolder.createDir("linux")

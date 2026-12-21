@@ -18,7 +18,7 @@ package org.gradle.internal.file.nio
 
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 import spock.lang.Subject
 
@@ -26,7 +26,7 @@ class ModificationTimeFileAccessTimeJournalTest extends Specification {
 
     static final long FIXED_TIMESTAMP = 42_000
 
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     @Subject ModificationTimeFileAccessTimeJournal journal = new ModificationTimeFileAccessTimeJournal()
 
     def "updates modification time"() {

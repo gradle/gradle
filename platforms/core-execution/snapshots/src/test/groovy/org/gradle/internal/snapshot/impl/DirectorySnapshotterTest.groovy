@@ -34,12 +34,12 @@ import org.gradle.internal.snapshot.SnapshotVisitorUtil
 import org.gradle.internal.snapshot.SnapshottingFilter
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -49,7 +49,7 @@ import java.util.function.Consumer
 @UsesNativeServices
 @CleanupTestDirectory(fieldName = "tmpDir")
 class DirectorySnapshotterTest extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def fileHasher = new TestFileHasher()

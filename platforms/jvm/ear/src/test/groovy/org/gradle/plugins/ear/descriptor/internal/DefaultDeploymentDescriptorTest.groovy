@@ -21,8 +21,8 @@ import org.gradle.api.internal.file.FileResolver
 import org.gradle.api.model.ObjectFactory
 import org.gradle.plugins.ear.descriptor.EarSecurityRole
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import javax.xml.parsers.DocumentBuilderFactory
@@ -33,7 +33,7 @@ class DefaultDeploymentDescriptorTest extends Specification {
     private ObjectFactory objectFactory = TestUtil.objectFactory()
 
     def descriptor = new DefaultDeploymentDescriptor({ it } as FileResolver, objectFactory)
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def "writes default descriptor"() {
         def file = tmpDir.file("out.xml")

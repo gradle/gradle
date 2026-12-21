@@ -19,13 +19,13 @@ package org.gradle.internal.classpath
 
 import org.gradle.test.fixtures.archive.ZipTestFixture
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.util.zip.ZipEntry
 
 class InPlaceClasspathBuilderTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(InPlaceClasspathBuilderTest)
     InPlaceClasspathBuilder builder = new InPlaceClasspathBuilder()
 

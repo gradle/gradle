@@ -27,8 +27,8 @@ import org.gradle.api.internal.artifacts.dsl.dependencies.ProjectFinder
 import org.gradle.api.internal.classpath.EffectiveClassPath
 import org.gradle.internal.classpath.DefaultClassPath
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.Path
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.api.internal.catalog.AbstractSourceGenerator.toJavaName
@@ -44,7 +44,7 @@ class ProjectAccessorsSourceGeneratorTest extends Specification {
         resolveIdentityPath(_ as String) >> { args -> Path.path(args[0]) }
     }
 
-    @Rule
+    @Fixture
     private final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def "generates accessors for a single project"() {

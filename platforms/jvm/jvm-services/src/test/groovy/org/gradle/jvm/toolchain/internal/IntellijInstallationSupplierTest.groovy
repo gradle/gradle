@@ -19,13 +19,13 @@ package org.gradle.jvm.toolchain.internal
 
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 import spock.lang.Subject
 
 class IntellijInstallationSupplierTest extends Specification {
 
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def toolchainConfiguration = Mock(ToolchainConfiguration)

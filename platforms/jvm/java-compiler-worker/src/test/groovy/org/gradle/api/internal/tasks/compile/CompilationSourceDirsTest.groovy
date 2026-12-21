@@ -17,11 +17,11 @@
 package org.gradle.api.internal.tasks.compile
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class CompilationSourceDirsTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
 
     def compilationSourceDirs = new CompilationSourceDirs(["src/main/java", "src/main/java2"].collect { temp.file(it) })

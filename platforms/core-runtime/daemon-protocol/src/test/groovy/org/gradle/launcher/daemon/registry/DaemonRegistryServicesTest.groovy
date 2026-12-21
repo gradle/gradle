@@ -29,6 +29,7 @@ import org.gradle.launcher.daemon.context.DefaultDaemonContext
 import org.gradle.launcher.daemon.startup.DaemonPriority
 import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.junit.Rule
 import spock.lang.Specification
 
@@ -36,7 +37,7 @@ import static org.gradle.internal.nativeintegration.services.NativeServices.Nati
 import static org.gradle.launcher.daemon.server.api.DaemonState.Idle
 
 class DaemonRegistryServicesTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmp = new TestNameTestDirectoryProvider(getClass())
     @Rule
     ConcurrentTestUtil concurrent = new ConcurrentTestUtil()

@@ -19,13 +19,13 @@ package org.gradle.integtests.tooling
 import org.gradle.integtests.fixtures.AutoTestedSamplesUtil
 import org.gradle.internal.classloader.ClasspathUtil
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.tooling.model.Element
-import org.junit.Rule
 import spock.lang.Specification
 
 class AutoTestedSamplesToolingApiTest extends Specification {
 
-    @Rule public final TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
+    @Fixture public final TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
 
     void runSamples() {
         expect:

@@ -18,12 +18,12 @@ package org.gradle.nativeplatform.toolchain.internal.msvcpp.version
 
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.VersionNumber
-import org.junit.Rule
 import spock.lang.Specification
 
 class SystemPathVersionLocatorTest extends Specification {
-    @Rule TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def os = Mock(OperatingSystem)
     def versionDeterminer = Mock(VisualStudioMetaDataProvider)

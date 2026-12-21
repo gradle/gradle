@@ -31,15 +31,15 @@ import org.gradle.api.internal.tasks.TaskDependencyResolveContext
 import org.gradle.api.tasks.bundling.AbstractArchiveTask
 import org.gradle.internal.typeconversion.UnsupportedNotationException
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import java.awt.*
 
 class PublishArtifactNotationParserFactoryTest extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     final DependencyMetaDataProvider provider = Mock()
     final PublishArtifactNotationParserFactory publishArtifactNotationParserFactory = new PublishArtifactNotationParserFactory(TestUtil.objectFactory(), provider, TestFiles.resolver(tmpDir.getTestDirectory()), TestFiles.taskDependencyFactory())

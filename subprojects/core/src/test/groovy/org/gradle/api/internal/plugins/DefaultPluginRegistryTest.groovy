@@ -23,12 +23,12 @@ import org.gradle.api.internal.project.TestNonPluginClass
 import org.gradle.api.plugins.InvalidPluginException
 import org.gradle.plugin.use.internal.DefaultPluginId
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.GUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class DefaultPluginRegistryTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider testDir = new TestNameTestDirectoryProvider(getClass())
     def classLoader = Mock(ClassLoader)
     def classLoaderScope = Stub(ClassLoaderScope) {

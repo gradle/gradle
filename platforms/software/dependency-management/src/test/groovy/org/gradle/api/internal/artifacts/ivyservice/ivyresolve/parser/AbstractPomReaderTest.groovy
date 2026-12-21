@@ -23,11 +23,11 @@ import org.gradle.internal.resource.local.LocalFileStandInExternalResource
 import org.gradle.internal.resource.local.LocallyAvailableExternalResource
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 abstract class AbstractPomReaderTest extends Specification {
-    @Rule public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     PomReader pomReader
     TestFile pomFile
     LocallyAvailableExternalResource locallyAvailableExternalResource

@@ -28,14 +28,14 @@ import org.gradle.internal.actor.TestActorFactory
 import org.gradle.internal.id.LongIdGenerator
 import org.gradle.internal.time.Time
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Ignore
 import spock.lang.Specification
 import spock.lang.Subject
 
 class TestNGTestDefinitionProcessorTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider dir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider dir = new TestNameTestDirectoryProvider(getClass())
 
     def processor = Mock(TestResultProcessor)
     def filterSpec = Spy(new TestFilterSpec([] as Set, [] as Set, [] as Set))

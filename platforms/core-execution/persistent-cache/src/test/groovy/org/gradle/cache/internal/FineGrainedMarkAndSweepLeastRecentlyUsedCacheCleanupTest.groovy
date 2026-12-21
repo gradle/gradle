@@ -21,7 +21,7 @@ import org.gradle.cache.FineGrainedPersistentCache
 import org.gradle.internal.file.nio.ModificationTimeFileAccessTimeJournal
 import org.gradle.internal.time.TimestampSuppliers
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 import spock.lang.Subject
 
@@ -31,7 +31,7 @@ import java.util.function.Supplier
 import static org.gradle.cache.FineGrainedPersistentCache.LOCKS_DIR_RELATIVE_PATH
 
 class FineGrainedMarkAndSweepLeastRecentlyUsedCacheCleanupTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     private int entryId = 0

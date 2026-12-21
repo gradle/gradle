@@ -18,7 +18,7 @@ package org.gradle.initialization.buildsrc
 
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static BuildSrcDetector.isValidBuildSrcBuild
@@ -27,7 +27,7 @@ import static org.gradle.internal.scripts.ScriptFileUtil.getValidSettingsFileNam
 
 class BuildSrcDetectorTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
 
     def "ignores buildSrc file that is not a directory"() {

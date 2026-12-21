@@ -17,13 +17,13 @@
 package org.gradle.api.internal.file
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.UsesNativeServices
-import org.junit.Rule
 import spock.lang.Specification
 
 @UsesNativeServices // via DirectoryFileTree
 abstract class FileCollectionSpec extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider testDir = new TestNameTestDirectoryProvider(getClass())
 
     abstract AbstractFileCollection containing(File... files)

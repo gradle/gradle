@@ -17,11 +17,11 @@
 package org.gradle.api.internal.file.archive.impl
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class StreamZipInputTest extends Specification implements ZipFileFixture {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def "cannot read from a zip entry stream a second time"() {

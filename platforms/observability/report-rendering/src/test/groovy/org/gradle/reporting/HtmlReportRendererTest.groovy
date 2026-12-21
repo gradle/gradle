@@ -17,12 +17,12 @@ package org.gradle.reporting
 
 import org.gradle.internal.html.SimpleHtmlWriter
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class HtmlReportRendererTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     final HtmlReportRenderer renderer = new HtmlReportRenderer()
 

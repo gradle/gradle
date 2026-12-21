@@ -21,7 +21,7 @@ import org.gradle.cache.CleanupProgressMonitor
 import org.gradle.launcher.daemon.logging.DaemonLogConstants
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 import spock.lang.Subject
 
@@ -31,7 +31,7 @@ import static org.gradle.cache.internal.DaemonLogCleanupAction.DEFAULT_RETENTION
 
 class DaemonLogCleanupActionTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def daemonBaseDir = temporaryFolder.createDir("daemon")

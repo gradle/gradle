@@ -18,7 +18,7 @@ package org.gradle.initialization
 
 import org.gradle.internal.SystemProperties
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.internal.FileUtils.canonicalize
@@ -26,7 +26,7 @@ import static org.gradle.internal.FileUtils.canonicalize
 class LayoutCommandLineConverterTest extends Specification {
 
     def converter = new LayoutCommandLineConverter()
-    @Rule TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider temp = new TestNameTestDirectoryProvider(getClass())
 
     def convert(String... args) {
         converter.convert(Arrays.asList(args), new BuildLayoutParameters())

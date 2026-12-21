@@ -45,13 +45,13 @@ import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.file.TestWorkspaceBuilder
 import org.gradle.test.fixtures.ivy.IvyFileRepository
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.maven.M2Installation
 import org.gradle.test.fixtures.maven.MavenFileRepository
 import org.gradle.test.fixtures.maven.MavenLocalRepository
 import org.gradle.util.Matchers
 import org.hamcrest.Matcher
 import org.intellij.lang.annotations.Language
-import org.junit.Rule
 import org.opentest4j.AssertionFailedError
 import spock.lang.Specification
 
@@ -74,7 +74,7 @@ import static org.gradle.util.Matchers.matchesRegexp
 @IntegrationTestTimeout(DEFAULT_TIMEOUT_SECONDS)
 abstract class AbstractIntegrationSpec extends Specification implements CommonTestFilesFixture, LanguageSpecificTestFileFixture, HasGradleExecutor {
 
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     private TestFile testDirOverride = null
 

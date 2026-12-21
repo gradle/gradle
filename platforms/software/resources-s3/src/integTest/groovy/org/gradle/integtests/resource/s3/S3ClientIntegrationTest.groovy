@@ -28,6 +28,7 @@ import org.gradle.internal.resource.local.FileReadableContent
 import org.gradle.internal.resource.transport.aws.s3.S3Client
 import org.gradle.internal.resource.transport.aws.s3.S3ConnectionProperties
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
@@ -44,7 +45,7 @@ class S3ClientIntegrationTest extends Specification {
     final String secret = 'gradle-secret-key'
     final String bucketName = 'org.gradle.artifacts'
 
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     @Shared

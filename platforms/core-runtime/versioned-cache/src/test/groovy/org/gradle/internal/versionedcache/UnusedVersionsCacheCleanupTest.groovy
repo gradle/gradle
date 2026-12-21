@@ -22,8 +22,8 @@ import org.gradle.cache.internal.CacheVersion
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
-import org.junit.Rule
 import spock.lang.Specification
 
 @CleanupTestDirectory
@@ -31,7 +31,7 @@ class UnusedVersionsCacheCleanupTest extends Specification {
 
     static final String CACHE_NAME = "cache"
 
-    @Rule TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def usedGradleVersions = Stub(UsedGradleVersions)
     def progressMonitor = Mock(CleanupProgressMonitor)

@@ -21,6 +21,7 @@ import org.gradle.api.file.FileVisitor
 import org.gradle.api.tasks.util.PatternSet
 import org.gradle.internal.nativeintegration.filesystem.FileSystem
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
@@ -35,7 +36,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 @UsesNativeServices
 abstract class AbstractDirectoryWalkerTest<T> extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     @Rule

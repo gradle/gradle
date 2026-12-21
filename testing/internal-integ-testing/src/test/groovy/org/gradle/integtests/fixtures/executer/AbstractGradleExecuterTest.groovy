@@ -19,15 +19,15 @@ package org.gradle.integtests.fixtures.executer
 
 import org.gradle.process.internal.JvmOptions
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.GradleVersion
 import org.gradle.util.UsesNativeServices
 import org.junit.Assume
-import org.junit.Rule
 import spock.lang.Specification
 
 @UsesNativeServices
 class AbstractGradleExecuterTest extends Specification {
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider testDir = new TestNameTestDirectoryProvider(getClass());
 
     def gradleDistribution = Mock(GradleDistribution) {

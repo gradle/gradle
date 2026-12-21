@@ -39,8 +39,8 @@ import org.gradle.test.fixtures.archive.ZipTestFixture
 import org.gradle.test.fixtures.concurrent.ConcurrentSpec
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.testfixtures.internal.TestInMemoryCacheFactory
-import org.junit.Rule
 import org.objectweb.asm.ClassVisitor
 import spock.lang.Subject
 
@@ -52,7 +52,7 @@ class DefaultCachedClasspathTransformerTest extends ConcurrentSpec {
     private static final String HASH_DIR = "ab79dd9299030c40a02ea93d20b84eb8"
     private static final String HASH_COPYING_TRANSFORM_ON_JAR = "o_1f5b1eae547bef94b883b9b49cacc47c"
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
     def testDir = testDirectoryProvider.testDirectory
 

@@ -27,7 +27,7 @@ import org.gradle.launcher.daemon.context.DefaultDaemonContext
 import org.gradle.launcher.daemon.server.expiry.DaemonExpirationStatus
 import org.gradle.launcher.daemon.startup.DaemonPriority
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.internal.nativeintegration.services.NativeServices.NativeServicesMode
@@ -36,7 +36,7 @@ import static org.gradle.launcher.daemon.server.api.DaemonState.Idle
 
 class PersistentDaemonRegistryTest extends Specification {
 
-    @Rule TestNameTestDirectoryProvider tmp = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider tmp = new TestNameTestDirectoryProvider(getClass())
 
     int addressCounter = 0
     def lockManager = DefaultFileLockManagerTestHelper.createDefaultFileLockManager()

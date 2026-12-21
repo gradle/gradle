@@ -22,7 +22,7 @@ import org.gradle.api.provider.ProviderFactory
 import org.gradle.internal.SystemProperties
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import static org.gradle.api.internal.file.TestFiles.systemSpecificAbsolutePath
@@ -31,7 +31,7 @@ import static org.gradle.util.internal.TextUtil.normaliseFileSeparators
 @CleanupTestDirectory
 class MavenToolchainsInstallationSupplierTest extends Specification {
 
-    @Rule
+    @Fixture
     public final TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass());
 
     def userHome = temporaryFolder.getTestDirectory().getCanonicalPath()

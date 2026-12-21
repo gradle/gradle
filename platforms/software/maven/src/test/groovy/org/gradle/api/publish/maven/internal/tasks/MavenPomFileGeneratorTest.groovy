@@ -28,13 +28,13 @@ import org.gradle.api.publish.maven.internal.publication.DefaultMavenPom
 import org.gradle.api.publish.maven.internal.publication.MavenPomInternal
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 class MavenPomFileGeneratorTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider testDirectoryProvider = new TestNameTestDirectoryProvider(getClass())
     def pom = newPom()
 

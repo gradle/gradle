@@ -22,15 +22,15 @@ import org.gradle.api.internal.tasks.compile.incremental.processing.IncrementalA
 import org.gradle.api.logging.Logger
 import org.gradle.cache.internal.TestFileContentCacheFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.JarUtils
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.api.internal.tasks.compile.processing.AnnotationProcessorDetector.INCREMENTAL_PROCESSOR_DECLARATION
 import static org.gradle.api.internal.tasks.compile.processing.AnnotationProcessorDetector.PROCESSOR_DECLARATION
 
 class AnnotationProcessorDetectorTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     Logger logger = Mock(Logger) {

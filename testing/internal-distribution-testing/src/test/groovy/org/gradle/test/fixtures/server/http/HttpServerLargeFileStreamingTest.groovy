@@ -17,7 +17,7 @@
 package org.gradle.test.fixtures.server.http
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 /**
@@ -32,7 +32,7 @@ import spock.lang.Specification
  * created instantly and occupies effectively no disk.
  */
 class HttpServerLargeFileStreamingTest extends Specification {
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def server = new HttpServer()

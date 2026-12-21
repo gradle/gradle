@@ -21,11 +21,11 @@ import org.gradle.internal.logging.text.DiagnosticsVisitor
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.nativeplatform.toolchain.internal.ToolType
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 class ToolSearchPathTest extends Specification {
-    @Rule def TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
+    @Fixture def TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def os = Stub(OperatingSystem)
     def registry = new ToolSearchPath(os)
 

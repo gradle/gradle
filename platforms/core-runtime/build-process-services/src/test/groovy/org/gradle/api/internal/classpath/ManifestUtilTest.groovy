@@ -17,7 +17,7 @@
 package org.gradle.api.internal.classpath
 
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import spock.lang.Specification
 
 import java.util.jar.Attributes
@@ -26,7 +26,7 @@ import java.util.jar.Manifest
 import java.util.zip.ZipEntry
 
 public class ManifestUtilTest extends Specification {
-    @Rule
+    @Fixture
     final TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
     def jarFile = tmpDir.file("mydir/jarfile.jar").createFile()
 

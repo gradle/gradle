@@ -18,7 +18,7 @@ package org.gradle.plugins.ide.eclipse.model
 import org.gradle.internal.xml.XmlTransformer
 import org.gradle.plugins.ide.eclipse.model.Facet.FacetType
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.xmlunit.builder.DiffBuilder
 import org.xmlunit.diff.ComparisonType
 import org.xmlunit.diff.DifferenceEvaluators
@@ -29,7 +29,7 @@ public class WtpFacetTest extends Specification {
 
     private final WtpFacet facet = new WtpFacet(new XmlTransformer())
 
-    @Rule
+    @Fixture
     public TestNameTestDirectoryProvider tmpDir = new TestNameTestDirectoryProvider(getClass())
 
     def "load existing XML file"() {

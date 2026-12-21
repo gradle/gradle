@@ -30,8 +30,8 @@ import org.gradle.internal.actor.TestActorFactory
 import org.gradle.internal.id.LongIdGenerator
 import org.gradle.internal.time.Time
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.junit.AssumptionViolatedException
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 import spock.lang.Subject
@@ -40,7 +40,7 @@ import static org.gradle.api.tasks.testing.TestResult.ResultType.SKIPPED
 
 class JUnitTestDefinitionProcessorTest extends Specification {
 
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider tmp = new TestNameTestDirectoryProvider(getClass())
 
     def processor = Mock(TestResultProcessor)

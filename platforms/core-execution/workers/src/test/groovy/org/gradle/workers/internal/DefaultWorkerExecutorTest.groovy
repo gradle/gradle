@@ -30,6 +30,7 @@ import org.gradle.internal.work.ConditionalExecutionQueue
 import org.gradle.internal.work.WorkerThreadRegistry
 import org.gradle.process.internal.worker.child.WorkerDirectoryProvider
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.UsesNativeServices
 import org.gradle.util.internal.RedirectStdOutAndErr
 import org.gradle.workers.WorkAction
@@ -43,7 +44,7 @@ import spock.lang.Specification
 class DefaultWorkerExecutorTest extends Specification {
     @Rule
     RedirectStdOutAndErr output = new RedirectStdOutAndErr()
-    @Rule
+    @Fixture
     TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
 
     def workerDaemonFactory = Mock(WorkerFactory)

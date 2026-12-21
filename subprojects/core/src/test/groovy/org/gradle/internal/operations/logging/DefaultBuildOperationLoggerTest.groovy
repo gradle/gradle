@@ -19,15 +19,15 @@ import org.gradle.api.logging.Logger
 import org.gradle.internal.logging.ConsoleRenderer
 import org.gradle.test.fixtures.file.CleanupTestDirectory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.TextUtil
-import org.junit.Rule
 import spock.lang.Specification
 
 import static org.gradle.api.logging.LogLevel.*
 
 @CleanupTestDirectory
 class DefaultBuildOperationLoggerTest extends Specification {
-    @Rule TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
+    @Fixture TestNameTestDirectoryProvider temporaryFolder = new TestNameTestDirectoryProvider(getClass())
     Logger logger = Mock()
 
     def outputFile = temporaryFolder.file("test-output.txt")
