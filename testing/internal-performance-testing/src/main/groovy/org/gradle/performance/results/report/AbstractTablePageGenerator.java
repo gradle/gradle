@@ -74,7 +74,7 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
                     body();
                         div().id("accordion").classAttr("mx-auto");
                         renderTableHeader();
-                        renderTable("Cross version scenarios", "Compare the performance of the same build on different code versions.", determineBaseline(), getCrossVersionScenarios());
+                        renderTable("Cross version scenarios", "Compare the performance of the same build on different code versions.", determineComparedVersions(), getCrossVersionScenarios());
                         renderTable("Cross build scenarios", "Compare the performance of different builds", Optional.empty(), getCrossBuildScenarios());
                         renderPopoverDiv();
                     end();
@@ -145,11 +145,11 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
                 end();
             }
 
-            private void renderTable(String title, String description, Optional<String> baselineVersion, List<PerformanceReportScenario> scenarios) {
+            private void renderTable(String title, String description, Optional<String> comparedVersions, List<PerformanceReportScenario> scenarios) {
                 div().classAttr("row alert alert-primary m-0");
                     div().classAttr("col-12 p-0").text(title);
                         i().classAttr("fa fa-info-circle").attr("data-toggle", "tooltip").title(description).text(" ").end();
-                        baselineVersion.ifPresent(version -> b().text("(vs " + version + ")").end());
+                        comparedVersions.ifPresent(versions -> b().text("(" + versions + ")").end());
                     end();
                 end();
                 scenarios.forEach(scenario -> renderScenario(counter.incrementAndGet(), scenario));
@@ -246,7 +246,7 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
                         th().text("Date").end();
                         th().text("Commit").end();
                         renderVersionHeader(scenario.getHistoryExecutions().isEmpty() ? "" : scenario.getHistoryExecutions().get(0).getBaseVersion().getName());
-                        renderVersionHeader(scenario.getHistoryExecutions().isEmpty() ? "" : scenario.getHistoryExecutions().get(0).getCurrentVersion().getName());
+                        renderVersionHeader(scenario.getHistoryExecutions().isEmpty() ? "" : currentVersionHeader(scenario, scenario.getHistoryExecutions().get(0)));
                         th().text("Difference").end();
                         th().text("Confidence").end();
                     end();
@@ -267,6 +267,14 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
                 end();
             }
 
+            private String currentVersionHeader(PerformanceReportScenario scenario, PerformanceReportScenarioHistoryExecution execution) {
+                String name = execution.getCurrentVersion().getName();
+                if (scenario.isCrossBuild() || execution.getVersionUnderTest() == null) {
+                    return name;
+                }
+                return name + " (" + execution.getVersionUnderTest() + ")";
+            }
+
             private void renderVersionHeader(String version) {
                 th();
                     colspan("2").text(version);
@@ -275,12 +283,20 @@ public abstract class AbstractTablePageGenerator extends HtmlPageGenerator<Resul
             // @formatter:on
     }
 
-    private Optional<String> determineBaseline() {
+    private Optional<String> determineComparedVersions() {
         return executionDataProvider.getReportScenarios().stream()
             .filter(scenario -> !scenario.getCrossBuild())
             .flatMap(scenario -> scenario.getHistoryExecutions().stream())
             .filter(execution -> DEPENDENCY_PERFORMANCE_TEST_TEAM_CITY_BUILD_IDS.contains(execution.getTeamCityBuildId()))
             .findFirst()
-            .map(execution -> execution.getBaseVersion().getName());
+            .map(AbstractTablePageGenerator::comparedVersions);
+    }
+
+    private static String comparedVersions(PerformanceReportScenarioHistoryExecution execution) {
+        String baseline = execution.getBaseVersion().getName();
+        if (execution.getVersionUnderTest() == null) {
+            return "vs " + baseline;
+        }
+        return "Gradle " + execution.getVersionUnderTest() + " vs " + baseline;
     }
 }

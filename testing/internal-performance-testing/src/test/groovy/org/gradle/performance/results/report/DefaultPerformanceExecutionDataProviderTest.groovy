@@ -113,7 +113,7 @@ class DefaultPerformanceExecutionDataProviderTest extends ResultSpecification {
         // build on it either; it is only a NEARLY-FAILED warning. (Gating on the >90%-confidence display heuristic is
         // exactly what wrongly failed trigger build 115184380 with 9 nearly-failed scenarios.)
         def nearlyFailed = new PerformanceReportScenarioHistoryExecution(
-            new Date().getTime(), 'build-1', COMMIT, millisOperationList([1000] * 10), millisOperationList([1005] * 10))
+            new Date().getTime(), 'build-1', COMMIT, '9.10-test', millisOperationList([1000] * 10), millisOperationList([1005] * 10))
 
         when:
         def scenario = new PerformanceReportScenario([teamCityExecution], [nearlyFailed], [], false, ['build-1'] as Set, COMMIT)
@@ -237,12 +237,12 @@ class DefaultPerformanceExecutionDataProviderTest extends ResultSpecification {
 
     private PerformanceReportScenarioHistoryExecution regressedExecution(String teamCityBuildId, String commitId) {
         // current markedly slower than baseline (1s -> 2s, +100%): fails the test-failure criterion outright
-        return new PerformanceReportScenarioHistoryExecution(new Date().getTime(), teamCityBuildId, commitId, measuredOperationList([1, 1, 1]), measuredOperationList([2, 2, 2]))
+        return new PerformanceReportScenarioHistoryExecution(new Date().getTime(), teamCityBuildId, commitId, '9.10-test', measuredOperationList([1, 1, 1]), measuredOperationList([2, 2, 2]))
     }
 
     private PerformanceReportScenarioHistoryExecution improvedExecution(String teamCityBuildId, String commitId) {
         // current markedly faster than baseline (2s -> 1s, -50%): the opposite verdict, e.g. a passing retry
-        return new PerformanceReportScenarioHistoryExecution(new Date().getTime(), teamCityBuildId, commitId, measuredOperationList([2, 2, 2]), measuredOperationList([1, 1, 1]))
+        return new PerformanceReportScenarioHistoryExecution(new Date().getTime(), teamCityBuildId, commitId, '9.10-test', measuredOperationList([2, 2, 2]), measuredOperationList([1, 1, 1]))
     }
 
     private MeasuredOperationList millisOperationList(List<Integer> millis) {
