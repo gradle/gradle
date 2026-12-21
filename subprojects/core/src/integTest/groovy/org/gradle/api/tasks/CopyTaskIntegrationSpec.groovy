@@ -1009,9 +1009,21 @@ class CopyTaskIntegrationSpec extends AbstractIntegrationSpec {
         given:
         buildFile '''
             class PrefixingFilter extends FilterReader {
+                String prefix
+                private final Reader source
+                private Reader transformedReader
                 PrefixingFilter(Reader input) {
-                    super(new StringReader(input.text.readLines().collect { 'line: ' + it }.join('\\n')))
+                    super(input)
+                    source = input
                 }
+                private Reader transformed() {
+                    if (transformedReader == null) {
+                        transformedReader = new StringReader(source.text.readLines().collect { prefix + it }.join('\\n'))
+                    }
+                    transformedReader
+                }
+                int read() { transformed().read() }
+                int read(char[] cbuf, int off, int len) { transformed().read(cbuf, off, len) }
             }
 
             task copy(type: Copy) {
@@ -1019,7 +1031,7 @@ class CopyTaskIntegrationSpec extends AbstractIntegrationSpec {
                 rename '(.*).a', '\$1.renamed'
                 eachFile { fcd -> if (fcd.path.contains('/ignore/')) { fcd.exclude() } }
                 eachFile { fcd -> if (fcd.relativePath.segments.length > 1) { fcd.relativePath = fcd.relativePath.prepend('prefix') }}
-                filter(PrefixingFilter)
+                filter(PrefixingFilter, prefix: 'line: ')
                 eachFile { fcd -> fcd.filter { it.replaceAll('^line:', 'prefix:') } }
                 from ('src') {
                     rename '(.*).renamed', '\$1.renamed_twice'
