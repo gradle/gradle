@@ -12,8 +12,8 @@ import org.gradle.test.preconditions.TestExecutionPreconditions
 import org.gradle.util.GradleVersion
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.junit.Assume.assumeTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Test
 import java.io.File
 
 class SourceDistributionResolverIntegrationTest : AbstractKotlinIntegrationTest() {
@@ -446,13 +446,13 @@ class SourceDistributionResolverIntegrationTest : AbstractKotlinIntegrationTest(
 
     private fun srcDistributionOrSkip(): File {
         val srcDistribution = IntegrationTestBuildContext.INSTANCE.srcDistribution
-        assumeTrue("srcDistribution is not available for this test execution.", srcDistribution != null)
+        assumeTrue(srcDistribution != null, "srcDistribution is not available for this test execution.")
         return srcDistribution!!
     }
 
     private fun binDistributionOrSkip(): File {
         val binDistribution = IntegrationTestBuildContext.INSTANCE.binDistribution
-        assumeTrue("binDistribution is not available for this test execution.", binDistribution != null)
+        assumeTrue(binDistribution != null, "binDistribution is not available for this test execution.")
         return binDistribution!!
     }
 
