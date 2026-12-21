@@ -16,7 +16,7 @@
 
 package org.gradle.integtests.tooling.fixture
 
-import junit.framework.AssertionFailedError
+import org.opentest4j.AssertionFailedError
 import org.gradle.api.specs.Spec
 import org.gradle.internal.os.OperatingSystem
 import org.gradle.test.fixtures.resource.RemoteArtifact
