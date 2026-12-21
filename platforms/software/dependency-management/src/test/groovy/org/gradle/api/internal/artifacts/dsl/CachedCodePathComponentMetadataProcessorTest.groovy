@@ -49,7 +49,7 @@ import org.gradle.util.AttributeTestUtil
 import org.gradle.util.TestUtil
 import org.gradle.util.internal.BuildCommencedTimeProvider
 import org.gradle.util.internal.SimpleMapInterner
-import org.junit.Assert
+import org.junit.jupiter.api.Assertions
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -159,7 +159,7 @@ class CachedCodePathComponentMetadataProcessorTest extends Specification {
                 mavenMetadataFactory.create(DefaultModuleComponentIdentifier.newId(module, "version"), []) :
                 metadataKind == "ivy" ?
                     ivyMetadataFactory.create(DefaultModuleComponentIdentifier.newId(module, "version"), [])
-                    : Assert.fail("unexpected metadataKind")
+                    : Assertions.fail("unexpected metadataKind")
         for (final def variant in variants) {
             metadata.addVariant(variant)
         }

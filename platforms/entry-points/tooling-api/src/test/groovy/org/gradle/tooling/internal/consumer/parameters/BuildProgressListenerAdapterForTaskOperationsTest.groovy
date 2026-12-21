@@ -40,7 +40,7 @@ import org.gradle.tooling.internal.protocol.events.InternalTaskSkippedResult
 import org.gradle.tooling.internal.protocol.events.InternalTaskSuccessResult
 import org.gradle.tooling.internal.protocol.events.InternalTaskWithExtraInfoDescriptor
 
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class BuildProgressListenerAdapterForTaskOperationsTest extends Specification {
 

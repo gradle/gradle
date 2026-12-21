@@ -24,7 +24,7 @@ import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import spock.lang.Issue
 
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class CopyPermissionsIntegrationTest extends AbstractIntegrationSpec implements UnreadableCopyDestinationFixture {
 

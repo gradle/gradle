@@ -40,7 +40,7 @@ import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.Path
 import org.gradle.util.TestUtil
 
-import static org.junit.Assert.assertTrue
+import static org.junit.jupiter.api.Assertions.assertTrue
 
 class DefaultProjectStateRegistryTest extends ConcurrentSpec {
 

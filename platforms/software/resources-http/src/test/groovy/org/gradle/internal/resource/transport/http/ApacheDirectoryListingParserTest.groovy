@@ -21,7 +21,7 @@ import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.util.internal.Resources
 import spock.lang.Specification
 
-import static org.junit.Assert.assertNotNull
+import static org.junit.jupiter.api.Assertions.assertNotNull
 
 class ApacheDirectoryListingParserTest extends Specification {
     @Fixture

@@ -36,7 +36,7 @@ import org.gradle.api.tasks.util.PatternSet
 import org.gradle.api.tasks.util.internal.PatternSetFactory
 import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
 import org.gradle.test.fixtures.lifecycle.Fixture
-import org.junit.Assert
+import org.junit.jupiter.api.Assertions
 import spock.lang.Shared
 import spock.lang.Specification
 
@@ -398,28 +398,28 @@ class DefaultFileCollectionFactoryTest extends Specification {
     static class BrokenVisitor implements FileCollectionStructureVisitor, FileVisitor {
         @Override
         void visitDir(FileVisitDetails dirDetails) {
-            Assert.fail()
+            Assertions.fail()
         }
 
         @Override
         void visitFile(FileVisitDetails fileDetails) {
-            Assert.fail()
+            Assertions.fail()
         }
 
         @Override
         void visitCollection(FileCollectionInternal.Source source, Iterable<File> contents) {
-            Assert.fail()
+            Assertions.fail()
         }
 
 
         @Override
         void visitFileTree(File root, PatternSet patterns, FileTreeInternal fileTree) {
-            Assert.fail()
+            Assertions.fail()
         }
 
         @Override
         void visitFileTreeBackedByFile(File file, FileTreeInternal fileTree, FileSystemMirroringFileTree sourceTree) {
-            Assert.fail()
+            Assertions.fail()
         }
     }
 }
