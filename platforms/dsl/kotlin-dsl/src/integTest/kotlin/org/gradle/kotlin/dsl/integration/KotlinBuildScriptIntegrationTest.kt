@@ -9,9 +9,8 @@ import org.hamcrest.CoreMatchers.allOf
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.MatcherAssert.assertThat
-import org.hamcrest.Matchers.greaterThanOrEqualTo
-import org.junit.Assume.assumeThat
-import org.junit.Test
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.Test
 import spock.lang.Issue
 import java.io.StringWriter
 
@@ -513,7 +512,7 @@ class KotlinBuildScriptIntegrationTest : AbstractKotlinIntegrationTest() {
     @Test
     fun `can use new jdk api`() {
         // SequencedCollection was introduced in JDK 21
-        assumeThat(JavaVersion.current(), greaterThanOrEqualTo(JavaVersion.VERSION_21))
+        assumeTrue(JavaVersion.current() >= JavaVersion.VERSION_21)
         withBuildScript(
             """
             val col = listOf(1, 2, 3) as java.util.SequencedCollection<Int>
