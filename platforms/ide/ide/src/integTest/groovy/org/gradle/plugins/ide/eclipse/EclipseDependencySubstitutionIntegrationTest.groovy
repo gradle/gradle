@@ -16,8 +16,8 @@
 package org.gradle.plugins.ide.eclipse
 
 import org.gradle.integtests.fixtures.TestResources
-import org.junit.Rule
-import org.junit.Test
+import org.gradle.test.fixtures.lifecycle.Rule
+import org.junit.jupiter.api.Test
 
 class EclipseDependencySubstitutionIntegrationTest extends AbstractEclipseIntegrationTest {
     @Rule

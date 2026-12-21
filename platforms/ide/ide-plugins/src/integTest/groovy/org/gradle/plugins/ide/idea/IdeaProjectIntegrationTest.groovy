@@ -18,8 +18,8 @@ package org.gradle.plugins.ide.idea
 
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.plugins.ide.AbstractIdeIntegrationTest
-import org.junit.Rule
-import org.junit.Test
+import org.gradle.test.fixtures.lifecycle.Rule
+import org.junit.jupiter.api.Test
 import org.gradle.integtests.fixtures.modes.ToBeFixedForIsolatedProjects
 
 class IdeaProjectIntegrationTest extends AbstractIdeIntegrationTest {

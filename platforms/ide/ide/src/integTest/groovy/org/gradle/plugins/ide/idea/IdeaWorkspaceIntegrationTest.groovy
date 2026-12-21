@@ -17,7 +17,7 @@
 package org.gradle.plugins.ide.idea
 
 import org.gradle.plugins.ide.AbstractIdeIntegrationTest
-import org.junit.Test
+import org.junit.jupiter.api.Test
 
 class IdeaWorkspaceIntegrationTest extends AbstractIdeIntegrationTest {
 

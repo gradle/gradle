@@ -21,9 +21,9 @@ import org.gradle.integtests.fixtures.TestResources
 import org.gradle.plugins.ide.eclipse.internal.EclipsePluginConstants
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.util.internal.TextUtil
-import org.junit.ComparisonFailure
-import org.junit.Rule
-import org.junit.Test
+import org.opentest4j.AssertionFailedError
+import org.gradle.test.fixtures.lifecycle.Rule
+import org.junit.jupiter.api.Test
 import org.xmlunit.builder.DiffBuilder
 import org.xmlunit.diff.DefaultNodeMatcher
 import org.xmlunit.diff.Diff
@@ -530,7 +530,7 @@ class EclipseIntegrationTest extends AbstractEclipseIntegrationTest {
         if (diff.hasDifferences()) {
             println "EXPECTED:\n${expectedXml}"
             println "ACTUAL:\n${actualXml}"
-            throw new ComparisonFailure("Comparison failure: expected: $expectedFile, actual: $actualFile"
+            throw new AssertionFailedError("Comparison failure: expected: $expectedFile, actual: $actualFile"
                 + "\nUnexpected content for generated actualFile: ${diff}", expectedXml, actualXml)
         }
     }
