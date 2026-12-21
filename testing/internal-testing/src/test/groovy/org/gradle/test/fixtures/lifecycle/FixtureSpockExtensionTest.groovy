@@ -26,7 +26,7 @@ import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass
 import static org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder.request
 
 class FixtureSpockExtensionTest extends Specification {
-    static final List<String> EVENTS = []
+    static final List<String> EVENTS = RecordingFixture.EVENTS
 
     def setup() {
         EVENTS.clear()
@@ -173,38 +173,5 @@ class FixtureSpockExtensionTest extends Specification {
 
         then:
         result.failures[0].exception.message.contains("@Fixture field 'notAFixture' does not implement LifecycleFixture")
-    }
-}
-
-class RecordingFixture implements LifecycleFixture {
-    final String name
-    final boolean failBefore
-    final boolean failAfter
-
-    RecordingFixture() {
-        this("default")
-    }
-
-    RecordingFixture(String name, boolean failBefore = false, boolean failAfter = false) {
-        this.name = name
-        this.failBefore = failBefore
-        this.failAfter = failAfter
-    }
-
-    @Override
-    void before(FixtureContext context) {
-        def issue = context.getAnnotation(spock.lang.Issue)
-        FixtureSpockExtensionTest.EVENTS << "before $name ${context.displayName}${issue ? " " + issue.value()[0] : ""}".toString()
-        if (failBefore) {
-            throw new IllegalStateException("$name failed")
-        }
-    }
-
-    @Override
-    void after(FixtureContext context, Throwable failure) {
-        FixtureSpockExtensionTest.EVENTS << "after $name ${failure?.message}".toString()
-        if (failAfter) {
-            throw new IllegalStateException("$name after failed")
-        }
     }
 }
