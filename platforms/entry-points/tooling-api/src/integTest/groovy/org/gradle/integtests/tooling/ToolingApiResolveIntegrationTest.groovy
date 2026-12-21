@@ -58,7 +58,7 @@ class ToolingApiResolveIntegrationTest extends AbstractIntegrationSpec {
         succeeds 'resolve'
 
         then:
-        outputContains("[gradle-tooling-api-${tapiVersion}.jar, slf4j-api-2.0.17.jar]")
+        outputContains("[gradle-tooling-api-${tapiVersion}.jar, slf4j-api-2.0.20.jar]")
 
         where:
         configuration << ['compileClasspath', 'runtimeClasspath', 'customConf']
