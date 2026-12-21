@@ -3278,7 +3278,7 @@ The following APIs are deprecated and will be removed in Gradle 10.0.0:
 - `AbstractTestTask.beforeTest(Closure)` can be replaced with `AbstractTestTask.addTestListener(TestListener)`
 - `AbstractTestTask.afterTest(Closure)` can be replaced with `AbstractTestTask.addTestListener(TestListener)`
 - `AbstractTestTask.beforeSuite(Closure)` can be replaced with `AbstractTestTask.addTestListener(TestListener)`
-- `AbstractTestTask.beforeSuite(Closure)` can be replaced with `AbstractTestTask.addTestListener(TestListener)`
+- `AbstractTestTask.afterSuite(Closure)` can be replaced with `AbstractTestTask.addTestListener(TestListener)`
 - `Test.testFramework(Closure)` can be replaced with `Test.options(Action)`
 
 [[deprecate_apply_false_in_precompiled_script_plugins]]
