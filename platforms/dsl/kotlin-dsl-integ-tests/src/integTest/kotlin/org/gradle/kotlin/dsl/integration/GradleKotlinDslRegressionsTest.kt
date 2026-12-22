@@ -20,7 +20,7 @@ import org.gradle.integtests.fixtures.RepoScriptBlockUtil.mavenCentralRepository
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.test.fixtures.dsl.GradleDsl.KOTLIN
 import org.gradle.util.GradleVersion
-import org.junit.Test
+import org.junit.jupiter.api.Test
 import spock.lang.Issue
 
 
