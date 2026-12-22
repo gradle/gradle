@@ -28,7 +28,7 @@ import org.gradle.performance.results.CrossVersionResultsStore
 import org.gradle.profiler.BuildMutator
 import org.gradle.profiler.ScenarioContext
 import org.gradle.test.fixtures.file.CleanupTestDirectory
-import org.junit.Rule
+import org.gradle.test.fixtures.lifecycle.Fixture
 
 import static org.gradle.performance.results.ResultsStoreHelper.createResultsStoreWhenDatabaseAvailable
 
@@ -47,7 +47,7 @@ class AbstractCrossVersionPerformanceTest extends AbstractPerformanceTest {
 
     private CrossVersionPerformanceTestRunner runner
 
-    @Rule
+    @Fixture
     PerformanceTestIdProvider performanceTestIdProvider = new PerformanceTestIdProvider()
 
     def setup() {
