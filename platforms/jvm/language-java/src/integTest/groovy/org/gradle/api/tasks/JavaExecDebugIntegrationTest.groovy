@@ -21,11 +21,11 @@ import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.jvm.JDWPUtil
 import org.gradle.test.fixtures.ConcurrentTestUtil
 import org.gradle.test.fixtures.Flaky
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.JdkVersionTestPreconditions
 
 import org.junit.Assume
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Timeout
 
@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit
 @Flaky(because = "https://github.com/gradle/gradle-private/issues/3612")
 class JavaExecDebugIntegrationTest extends AbstractIntegrationSpec {
 
-    @Rule
+    @Fixture
     JDWPUtil debugClient = new JDWPUtil()
 
     def setup() {
