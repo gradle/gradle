@@ -47,6 +47,7 @@ dependencies {
     api(testLibs.junit) {
         because("Part of the public API, used by spock AST transformer")
     }
+    api(testLibs.junit5JupiterApi)
     api(providedLibs.mavenResolverApi) {
         because("For ApiMavenResolver. API we interact with to resolve Maven graphs & artifacts")
     }
@@ -113,7 +114,6 @@ dependencies {
     implementation(libs.groovyJson)
     implementation(libs.guava)
     implementation(libs.inject)
-    implementation(testLibs.junit5JupiterApi)
     implementation(testLibs.littleproxy)
     implementation(testLibs.mavenResolverSupplier) {
         because("For ApiMavenResolver. Wires together implementation for maven-resolver-api")
