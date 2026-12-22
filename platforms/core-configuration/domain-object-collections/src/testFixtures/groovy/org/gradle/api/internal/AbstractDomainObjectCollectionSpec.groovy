@@ -41,7 +41,7 @@ import static org.gradle.util.Matchers.hasMessage
 import static org.gradle.util.internal.WrapUtil.toList
 import static org.hamcrest.CoreMatchers.startsWith
 import static org.hamcrest.MatcherAssert.assertThat
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 abstract class AbstractDomainObjectCollectionSpec<T> extends Specification implements ProviderAssertions {
 
@@ -81,19 +81,19 @@ abstract class AbstractDomainObjectCollectionSpec<T> extends Specification imple
     abstract boolean isElementRemovalAllowed()
 
     void containerAllowsElementAddition() {
-        assumeTrue("the container doesn't allow direct element addition", isDirectElementAdditionAllowed())
+        assumeTrue(isDirectElementAdditionAllowed(), "the container doesn't allow direct element addition")
     }
 
     void containerAllowsElementRemoval() {
-        assumeTrue("the container doesn't allow element removal", isElementRemovalAllowed())
+        assumeTrue(isElementRemovalAllowed(), "the container doesn't allow element removal")
     }
 
     void containerAllowsExternalProviders() {
-        assumeTrue("the container doesn't allow external provider to be added", isExternalProviderAllowed())
+        assumeTrue(isExternalProviderAllowed(), "the container doesn't allow external provider to be added")
     }
 
     void containerSupportsBuildOperations() {
-        assumeTrue("the container doesn't support build operations", isSupportsBuildOperations())
+        assumeTrue(isSupportsBuildOperations(), "the container doesn't support build operations")
     }
 
     protected void addToContainer(T element) {
