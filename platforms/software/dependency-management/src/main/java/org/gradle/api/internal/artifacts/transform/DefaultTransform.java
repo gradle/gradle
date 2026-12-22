@@ -45,6 +45,7 @@ import org.gradle.internal.Describables;
 import org.gradle.internal.execution.InputFingerprinter;
 import org.gradle.internal.execution.InputVisitor.InputFileValueSupplier;
 import org.gradle.internal.execution.WorkValidationException;
+import org.gradle.internal.execution.WorkValidationUtils;
 import org.gradle.internal.execution.model.InputNormalizer;
 import org.gradle.internal.fingerprint.CurrentFileCollectionFingerprint;
 import org.gradle.internal.fingerprint.DirectorySensitivity;
@@ -317,7 +318,7 @@ public class DefaultTransform implements Transform {
         boolean cacheable,
         ProblemsInternal problems
     ) {
-        DefaultTypeValidationContext validationContext = DefaultTypeValidationContext.withoutRootType(cacheable, problems);
+        DefaultTypeValidationContext validationContext = DefaultTypeValidationContext.withRootType(getParameterObjectType(parameterObject), cacheable, problems);
         InputFingerprinter.Result result = inputFingerprinter.fingerprintInputProperties(
             ImmutableSortedMap.of(),
             ImmutableSortedMap.of(),
@@ -400,6 +401,7 @@ public class DefaultTransform implements Transform {
                 getParameterObjectDisplayName(parameterObject), validationMessages.size());
             throw problems.getReporter().throwing(exception, validationMessages);
         }
+        WorkValidationUtils.reportAsDeprecation(validationContext.getWarnings(), false);
 
         for (Map.Entry<String, ValueSnapshot> entry : result.getValueSnapshots().entrySet()) {
             hasher.putString(entry.getKey());
@@ -412,7 +414,11 @@ public class DefaultTransform implements Transform {
     }
 
     private static String getParameterObjectDisplayName(Object parameterObject) {
-        return ModelType.of(new DslObject(parameterObject).getDeclaredType()).getDisplayName();
+        return ModelType.of(getParameterObjectType(parameterObject)).getDisplayName();
+    }
+
+    private static Class<?> getParameterObjectType(Object parameterObject) {
+        return new DslObject(parameterObject).getDeclaredType();
     }
 
     private ServiceLookup servicesForTransformAction(Provider<FileSystemLocation> inputArtifactProvider, TransformDependencies transformDependencies, @Nullable InputChanges inputChanges) {

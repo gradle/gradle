@@ -16,8 +16,7 @@
 
 package org.gradle.smoketests
 
-
-import org.gradle.internal.reflect.validation.ValidationMessageChecker
+import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
 
 /**
  * For these tests to run you need to set ANDROID_SDK_ROOT to your Android SDK directory
@@ -29,7 +28,7 @@ import org.gradle.internal.reflect.validation.ValidationMessageChecker
  * To run your tests against all AGP versions from agp-versions.properties, use higher version of java by setting -PtestJavaVersion=<version>
  * See {@link org.gradle.integtests.fixtures.versions.AndroidGradlePluginVersions#assumeCurrentJavaVersionIsSupportedBy() assumeCurrentJavaVersionIsSupportedBy} for more details
  */
-class AndroidCommunityPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implements ValidationMessageChecker {
+class AndroidCommunityPluginsSmokeTest extends AbstractPluginValidatingSmokeTest implements WithKotlinGradlePluginValidationProblems {
 
     private static final String ANDROID_PLUGIN_VERSION_FOR_TESTS = AGP_VERSIONS.latestStable
 
@@ -72,9 +71,20 @@ class AndroidCommunityPluginsSmokeTest extends AbstractPluginValidatingSmokeTest
         AGP_VERSIONS.assumeCurrentJavaVersionIsSupportedBy(ANDROID_PLUGIN_VERSION_FOR_TESTS)
         configureAndroidProject(testedPluginId, version)
 
+        def kotlinVersion = kotlinVersionOfAndroidGradlePlugin(ANDROID_PLUGIN_VERSION_FOR_TESTS)
+        def kotlinGradlePluginWarnings = kotlinGradlePluginValidationWarnings(kotlinVersion)
+        def kotlinGradlePluginIds = ['org.jetbrains.kotlin.gradle.plugin.KotlinBaseApiPlugin_Decorated']
+        if (kotlinVersion >= KotlinGradlePluginVersions.KOTLIN_2_4_0) {
+            kotlinGradlePluginIds << 'org.jetbrains.kotlin.gradle.plugin.BuildMetricsPlugin_Decorated'
+        }
         validatePlugins {
             passing {
                 true
+            }
+            kotlinGradlePluginIds.each { pluginId ->
+                onPlugin(pluginId) {
+                    passesWithWarnings(kotlinGradlePluginWarnings)
+                }
             }
         }
     }
