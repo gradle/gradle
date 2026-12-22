@@ -22,7 +22,8 @@
     </server>
     <buildScan>
         <publishing>
-            <onlyIf>true</onlyIf>
+            <!-- Without a server, the extension prompts to publish to the public one -->
+            <onlyIf><![CDATA[env['DEVELOCITY_SERVER_URL'] != null]]></onlyIf>
         </publishing>
         <values>
             <value>

@@ -9,16 +9,23 @@ import configurations.ParallelizationMethod
 import java.io.File
 
 /**
+ * Splits all versions, from 0.0 to 99.0, into [start, end) ranges at the given boundaries.
+ */
+fun versionRanges(boundaries: List<String>): List<List<String>> =
+    (listOf("0.0") + boundaries + "99.0").zipWithNext { start, end -> listOf(start, end) }
+
+/**
  * QuickCrossVersionTest only tests the last minor for each major version in the range.
  */
 val QUICK_CROSS_VERSION_BUCKETS =
-    listOf(
-        listOf("0.0", "5.0"), // 0.0 <= version < 5.0
-        listOf("5.0", "6.0"), // 5.0 <=version < 6.0
-        listOf("6.0", "7.0"), // 6.0 <=version < 7.0
-        listOf("7.0", "8.0"), // 7.0 <=version < 8.0
-        listOf("8.0", "9.0"), // 8.0 <=version < 9.0
-        listOf("9.0", "99.0"), // 9.0 <=version < 99.0
+    versionRanges(
+        listOf(
+            "5.0",
+            "6.0",
+            "7.0",
+            "8.0",
+            "9.0",
+        ),
     )
 
 /**
@@ -29,21 +36,22 @@ val QUICK_CROSS_VERSION_BUCKETS =
  * therefore balanced by version count, weighted by how many subprojects test each version.
  */
 val ALL_CROSS_VERSION_BUCKETS =
-    listOf(
-        listOf("0.0", "5.0"), // 0.0 <= version < 5.0
-        listOf("5.0", "6.0"), // 5.0 <=version < 6.0
-        listOf("6.0", "6.5"), // 6.0 <=version < 6.5
-        listOf("6.5", "7.0"), // 6.5 <=version < 7.0
-        listOf("7.0", "7.4"), // 7.0 <=version < 7.4
-        listOf("7.4", "8.0"), // 7.4 <=version < 8.0
-        listOf("8.0", "8.3"), // 8.0 <=version < 8.3
-        listOf("8.3", "8.6"), // 8.3 <=version < 8.6
-        listOf("8.6", "8.9"), // 8.6 <=version < 8.9
-        listOf("8.9", "8.12"), // 8.9 <=version < 8.12
-        listOf("8.12", "9.0"), // 8.12 <=version < 9.0
-        listOf("9.0", "9.3"), // 9.0 <=version < 9.3
-        listOf("9.3", "9.5"), // 9.3 <=version < 9.5
-        listOf("9.5", "99.0"), // 9.5 <=version < 99.0
+    versionRanges(
+        listOf(
+            "5.0",
+            "6.0",
+            "6.5",
+            "7.0",
+            "7.4",
+            "8.0",
+            "8.3",
+            "8.6",
+            "8.9",
+            "8.12",
+            "9.0",
+            "9.3",
+            "9.5",
+        ),
     )
 
 /**
@@ -57,37 +65,38 @@ val ALL_CROSS_VERSION_BUCKETS =
  * with every new minor version, so a new bucket has to be split off it regularly.
  */
 val ALL_CROSS_VERSION_BUCKETS_WITHOUT_TEST_DISTRIBUTION =
-    listOf(
-        listOf("0.0", "5.2"), // 0.0 <= version < 5.2
-        listOf("5.2", "6.0"), // 5.2 <=version < 6.0
-        listOf("6.0", "6.4"), // 6.0 <=version < 6.4
-        listOf("6.4", "6.7"), // 6.4 <=version < 6.7
-        listOf("6.7", "7.0"), // 6.7 <=version < 7.0
-        listOf("7.0", "7.2"), // 7.0 <=version < 7.2
-        listOf("7.2", "7.4"), // 7.2 <=version < 7.4
-        listOf("7.4", "7.6"), // 7.4 <=version < 7.6
-        listOf("7.6", "8.1"), // 7.6 <=version < 8.1
-        listOf("8.1", "8.2"), // 8.1 <=version < 8.2
-        listOf("8.2", "8.3"), // 8.2 <=version < 8.3
-        listOf("8.3", "8.4"), // 8.3 <=version < 8.4
-        listOf("8.4", "8.5"), // 8.4 <=version < 8.5
-        listOf("8.5", "8.6"), // 8.5 <=version < 8.6
-        listOf("8.6", "8.7"), // 8.6 <=version < 8.7
-        listOf("8.7", "8.8"), // 8.7 <=version < 8.8
-        listOf("8.8", "8.9"), // 8.8 <=version < 8.9
-        listOf("8.9", "8.10"), // 8.9 <=version < 8.10
-        listOf("8.10", "8.11"), // 8.10 <=version < 8.11
-        listOf("8.11", "8.12"), // 8.11 <=version < 8.12
-        listOf("8.12", "8.13"), // 8.12 <=version < 8.13
-        listOf("8.13", "8.14"), // 8.13 <=version < 8.14
-        listOf("8.14", "9.0"), // 8.14 <=version < 9.0
-        listOf("9.0", "9.1"), // 9.0 <=version < 9.1
-        listOf("9.1", "9.2"), // 9.1 <=version < 9.2
-        listOf("9.2", "9.3"), // 9.2 <=version < 9.3
-        listOf("9.3", "9.4"), // 9.3 <=version < 9.4
-        listOf("9.4", "9.5"), // 9.4 <=version < 9.5
-        listOf("9.5", "9.6"), // 9.5 <=version < 9.6
-        listOf("9.6", "99.0"), // 9.6 <=version < 99.0
+    versionRanges(
+        listOf(
+            "5.2",
+            "6.0",
+            "6.4",
+            "6.7",
+            "7.0",
+            "7.2",
+            "7.4",
+            "7.6",
+            "8.1",
+            "8.2",
+            "8.3",
+            "8.4",
+            "8.5",
+            "8.6",
+            "8.7",
+            "8.8",
+            "8.9",
+            "8.10",
+            "8.11",
+            "8.12",
+            "8.13",
+            "8.14",
+            "9.0",
+            "9.1",
+            "9.2",
+            "9.3",
+            "9.4",
+            "9.5",
+            "9.6",
+        ),
     )
 
 fun crossVersionTestParallelizationMethod(os: Os): ParallelizationMethod =
