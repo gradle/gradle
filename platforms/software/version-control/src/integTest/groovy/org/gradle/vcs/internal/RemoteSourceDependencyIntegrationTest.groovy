@@ -21,16 +21,15 @@ import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.BlockingHttpServer
 import org.gradle.vcs.fixtures.GitHttpRepository
-import org.junit.Rule
 
 class RemoteSourceDependencyIntegrationTest extends AbstractIntegrationSpec {
     @Fixture
     BlockingHttpServer httpServer = new BlockingHttpServer()
-    @Rule
+    @Fixture
     GitHttpRepository repoA = new GitHttpRepository(httpServer, 'testA', temporaryFolder.getTestDirectory())
-    @Rule
+    @Fixture
     GitHttpRepository repoB = new GitHttpRepository(httpServer, 'testB', temporaryFolder.getTestDirectory())
-    @Rule
+    @Fixture
     GitHttpRepository repoC = new GitHttpRepository(httpServer, 'testC', temporaryFolder.getTestDirectory())
 
     def setup() {
