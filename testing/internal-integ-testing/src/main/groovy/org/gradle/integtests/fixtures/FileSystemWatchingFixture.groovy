@@ -17,12 +17,12 @@
 package org.gradle.integtests.fixtures
 
 import groovy.transform.SelfType
-import org.junit.Before
+import org.gradle.test.fixtures.lifecycle.AfterSetup
 
 @SelfType(AbstractIntegrationSpec)
 trait FileSystemWatchingFixture {
 
-    @Before
+    @AfterSetup
     void setupFirstBuild() {
         // Make the first build in each test drop the VFS state
         executer.withArgument(FileSystemWatchingHelper.dropVfsArgument)
