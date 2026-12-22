@@ -29,7 +29,7 @@ import org.gradle.profiler.BuildMutator
 import org.gradle.profiler.InvocationSettings
 import org.gradle.profiler.buildops.BuildOperationMeasurement
 import org.gradle.profiler.buildops.BuildOperationMeasurementKind
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import java.util.function.Function
 
@@ -160,7 +160,7 @@ abstract class AbstractCrossBuildPerformanceTestRunner<R extends CrossBuildPerfo
         assert !specs.empty
         assert testId
 
-        Assume.assumeTrue(TestScenarioSelector.shouldRun(testId))
+        Assumptions.assumeTrue(TestScenarioSelector.shouldRun(testId))
         TestProjects.validateTestProject(testProject)
 
         def results = newResult()

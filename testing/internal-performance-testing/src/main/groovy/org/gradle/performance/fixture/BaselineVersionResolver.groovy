@@ -24,7 +24,7 @@ import org.gradle.integtests.fixtures.versions.PublishedVersionDeterminer
 import org.gradle.integtests.fixtures.versions.ReleasedVersionDistributions
 import org.gradle.performance.results.ResultsStoreHelper
 import org.gradle.util.GradleVersion
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import java.util.regex.Pattern
 
@@ -46,7 +46,7 @@ class BaselineVersionResolver {
         resolvedVersions.removeAll { !versionMeetsLowerBaseVersionRequirement(it, minimumBaseVersion) }
 
         if (resolvedVersions.isEmpty()) {
-            Assume.assumeFalse("Ignore the test if all baseline versions are filtered out in Historical Performance Test", ResultsStoreHelper.isHistoricalChannel())
+            Assumptions.assumeFalse(ResultsStoreHelper.isHistoricalChannel(), "Ignore the test if all baseline versions are filtered out in Historical Performance Test")
         }
 
         assert !resolvedVersions.isEmpty(): "No versions selected: ${versions}"

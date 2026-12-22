@@ -41,7 +41,7 @@ import org.gradle.profiler.gradle.ToolingApiGradleClient
 import org.gradle.tooling.LongRunningOperation
 import org.gradle.tooling.ProjectConnection
 import org.gradle.util.GradleVersion
-import org.junit.Assume
+import org.junit.jupiter.api.Assumptions
 
 import java.util.function.Consumer
 import java.util.function.Function
@@ -197,7 +197,7 @@ class CrossVersionPerformanceTestRunner implements PerformanceTestRunner<CrossVe
             throw new IllegalStateException("Working directory has not been specified")
         }
 
-        Assume.assumeTrue(TestScenarioSelector.shouldRun(testId))
+        Assumptions.assumeTrue(TestScenarioSelector.shouldRun(testId))
         TestProjects.validateTestProject(testProject)
     }
 
