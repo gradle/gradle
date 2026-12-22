@@ -18,7 +18,7 @@ package org.gradle.integtests.fixtures.android
 
 import static org.hamcrest.CoreMatchers.notNullValue
 import static org.hamcrest.MatcherAssert.assertThat
-import static org.junit.Assume.assumeThat
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 
 class AndroidHome {
@@ -26,7 +26,7 @@ class AndroidHome {
     private static final String ENV_VARIABLE_NAME = "ANDROID_SDK_ROOT"
 
     static void assumeIsSet() {
-        assumeThat(NO_ENV_MESSAGE, System.getenv(ENV_VARIABLE_NAME), notNullValue())
+        assumeTrue(System.getenv(ENV_VARIABLE_NAME) != null, NO_ENV_MESSAGE)
     }
 
     static void assertIsSet() {
