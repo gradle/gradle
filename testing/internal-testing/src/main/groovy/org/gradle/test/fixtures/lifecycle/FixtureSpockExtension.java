@@ -26,12 +26,18 @@ import org.spockframework.runtime.model.FieldInfo;
 import org.spockframework.runtime.model.IterationInfo;
 import org.spockframework.runtime.model.SpecInfo;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Runs {@link Fixture} fields of Spock specifications.
  * Instance fields wrap each iteration, including setup and cleanup; shared fields wrap the whole specification.
+ * Also runs {@link AfterSetup} methods after the setup methods of each iteration.
  */
 public class FixtureSpockExtension implements IGlobalExtension {
     @Override
@@ -57,6 +63,44 @@ public class FixtureSpockExtension implements IGlobalExtension {
                 feature.getIterationInterceptors().add(0, interceptor);
             }
         }
+        List<Method> afterSetup = afterSetupMethods(spec.getBottomSpec().getReflection());
+        if (!afterSetup.isEmpty()) {
+            // The bottom spec's setup runs last, after those of its super specs.
+            spec.getBottomSpec().addSetupInterceptor(invocation -> {
+                invocation.proceed();
+                for (Method method : afterSetup) {
+                    try {
+                        method.invoke(invocation.getInstance());
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                }
+            });
+        }
+    }
+
+    private static List<Method> afterSetupMethods(Class<?> type) {
+        List<Class<?>> hierarchy = new ArrayList<>();
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            hierarchy.add(0, c);
+        }
+        Set<String> seen = new HashSet<>();
+        List<Method> result = new ArrayList<>();
+        for (int i = hierarchy.size() - 1; i >= 0; i--) {
+            List<Method> declared = new ArrayList<>();
+            for (Method method : hierarchy.get(i).getDeclaredMethods()) {
+                if (method.isAnnotationPresent(AfterSetup.class) && seen.add(method.getName())) {
+                    if (method.getParameterCount() != 0) {
+                        throw new InvalidSpecException("@AfterSetup method '%s' must not take parameters.").withArgs(method.getName());
+                    }
+                    method.setAccessible(true);
+                    declared.add(method);
+                }
+            }
+            declared.sort(Comparator.comparing(Method::getName));
+            result.addAll(0, declared);
+        }
+        return result;
     }
 
     private static List<LifecycleFixture> instances(List<FieldInfo> fields, Object target) {

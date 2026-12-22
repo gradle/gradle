@@ -190,4 +190,75 @@ class FixtureSpockExtensionTest extends Specification {
         then:
         result.failures[0].exception.message.contains("@Fixture field 'notAFixture' does not implement LifecycleFixture")
     }
+
+    def "runs @AfterSetup methods after all setup methods of each iteration"() {
+        when:
+        def result = run("""
+            trait Traited {
+                @AfterSetup void fromTrait() { FixtureSpockExtensionTest.EVENTS << "after setup trait" }
+            }
+            abstract class Base extends spock.lang.Specification {
+                def setup() { FixtureSpockExtensionTest.EVENTS << "setup base" }
+                @AfterSetup void fromBase() { FixtureSpockExtensionTest.EVENTS << "after setup base" }
+            }
+            class Inner extends Base implements Traited {
+                @Fixture RecordingFixture fixture = new RecordingFixture("f")
+                def setup() { FixtureSpockExtensionTest.EVENTS << "setup inner" }
+                def cleanup() { FixtureSpockExtensionTest.EVENTS << "cleanup" }
+
+                def "test #x"() {
+                    expect:
+                    FixtureSpockExtensionTest.EVENTS << "test"
+                    where:
+                    x << [1, 2]
+                }
+            }
+        """)
+
+        then:
+        result.totalFailureCount == 0
+        EVENTS == (1..2).collectMany { [
+            "before f test ${it}(Inner)".toString(), "setup base", "setup inner", "after setup base", "after setup trait", "test", "cleanup", "after f null"
+        ] }
+    }
+
+    def "runs @AfterSetup methods when no class declares setup"() {
+        when:
+        def result = run("""
+            trait Traited {
+                @AfterSetup void fromTrait() { FixtureSpockExtensionTest.EVENTS << "after setup" }
+            }
+            abstract class Base extends spock.lang.Specification implements Traited {
+            }
+            class Inner extends Base {
+                def "test"() {
+                    expect:
+                    FixtureSpockExtensionTest.EVENTS << "test"
+                }
+            }
+        """)
+
+        then:
+        result.totalFailureCount == 0
+        EVENTS == ["after setup", "test"]
+    }
+
+    def "reports a failing @AfterSetup method as a test failure"() {
+        when:
+        def result = run("""
+            class Inner extends spock.lang.Specification {
+                @AfterSetup void broken() { throw new IllegalStateException("boom") }
+
+                def "test"() {
+                    expect:
+                    FixtureSpockExtensionTest.EVENTS << "test"
+                }
+            }
+        """)
+
+        then:
+        result.testsFailedCount == 1
+        result.failures[0].exception.message == "boom"
+        EVENTS.empty
+    }
 }
