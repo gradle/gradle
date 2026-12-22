@@ -20,7 +20,7 @@ import org.apache.commons.io.output.NullOutputStream;
 import org.apache.commons.io.output.ProxyOutputStream;
 import org.apache.commons.io.output.TeeOutputStream;
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture;
 import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;
@@ -31,7 +31,7 @@ import java.io.PrintStream;
  * A JUnit rule which replaces stdout and stderr with mocks for the duration of the test, and restores them at the end
  * of the test.
  */
-public class RedirectStdOutAndErr implements JUnit4CompatibleFixture {
+public class RedirectStdOutAndErr implements LifecycleFixture {
     private PrintStream originalStdOut;
     private PrintStream originalStdErr;
     private ByteArrayOutputStream stdoutContent = new ByteArrayOutputStream();

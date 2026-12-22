@@ -19,7 +19,7 @@ import org.apache.commons.io.FileUtils;
 import org.gradle.test.fixtures.file.TestDirectoryProvider;
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture;
 
 import javax.annotation.Nonnull;
 import java.io.File;
@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 /**
  * A test fixture which helps locate test resources.
  */
-public class Resources implements JUnit4CompatibleFixture {
+public class Resources implements LifecycleFixture {
     private static final String EXTRACTED_RESOURCES_DIR = "tmp-extracted-resources";
 
     /**

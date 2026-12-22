@@ -28,7 +28,7 @@ import org.gradle.internal.service.ServiceRegistry
 import org.gradle.test.fixtures.file.TestDirectoryProvider
 import org.gradle.test.fixtures.file.TestFile
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.gradle.tooling.GradleConnector
 import org.gradle.tooling.ProjectConnection
 import org.gradle.tooling.internal.consumer.ConnectorServices
@@ -42,7 +42,7 @@ import org.slf4j.LoggerFactory
 
 import java.util.concurrent.TimeUnit
 
-class ToolingApi implements JUnit4CompatibleFixture {
+class ToolingApi implements LifecycleFixture {
     private static final Logger LOGGER = LoggerFactory.getLogger(ToolingApi)
 
     private GradleDistribution dist

@@ -19,7 +19,7 @@ package org.gradle.integtests.fixtures;
 import org.gradle.test.fixtures.file.TestDirectoryProvider;
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.test.fixtures.lifecycle.FixtureContext;
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture;
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture;
 import org.gradle.util.internal.Resources;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,7 +33,7 @@ import java.util.Collection;
  *
  * Copies the contents of each such directory into a temporary directory for the test to use.
  */
-public class TestResources implements JUnit4CompatibleFixture {
+public class TestResources implements LifecycleFixture {
     private final Logger logger = LoggerFactory.getLogger(TestResources.class);
     private final TestDirectoryProvider testWorkDirProvider;
     private final Collection<String> extraResources;

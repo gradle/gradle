@@ -21,14 +21,14 @@ import org.gradle.internal.logging.events.OutputEventListener
 import org.gradle.internal.logging.slf4j.OutputEventListenerBackedLogger
 import org.gradle.internal.logging.slf4j.OutputEventListenerBackedLoggerContext
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 import org.jspecify.annotations.Nullable
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 import java.util.logging.LogManager
 
-class ConfigureLogging implements JUnit4CompatibleFixture {
+class ConfigureLogging implements LifecycleFixture {
     private final OutputEventListener listener
     private final LogLevel level
     private final OutputEventListenerBackedLoggerContext context

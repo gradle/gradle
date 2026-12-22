@@ -22,8 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Runs fixtures around a test, the first fixture outermost, as plain JUnit 4 nests superclass rules.
- * spock-junit4 nested rules the other way round: the last declared rule was the outermost.
+ * Runs fixtures nested around a test: the first fixture, superclass fixtures first, is the outermost.
  */
 final class FixtureRunner {
     interface Body {

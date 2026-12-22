@@ -59,7 +59,7 @@ public class FixtureSpockExtension implements IGlobalExtension {
         if (!perIteration.isEmpty()) {
             IterationInterceptor interceptor = new IterationInterceptor(spec, perIteration);
             for (FeatureInfo feature : spec.getAllFeatures()) {
-                // Outermost, so fixtures are ready before any JUnit 4 rule that is not ported yet.
+                // Outermost, so fixtures are ready before other iteration interceptors run.
                 feature.getIterationInterceptors().add(0, interceptor);
             }
         }

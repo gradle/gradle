@@ -17,9 +17,9 @@
 package org.gradle.performance.fixture
 
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 
-class PerformanceTestIdProvider implements JUnit4CompatibleFixture {
+class PerformanceTestIdProvider implements LifecycleFixture {
 
     private PerformanceTestRunner testSpec
     private String methodName

@@ -24,9 +24,9 @@ import org.gradle.test.fixtures.file.TestFile
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.gradle.test.fixtures.lifecycle.FixtureContext
-import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
+import org.gradle.test.fixtures.lifecycle.LifecycleFixture
 
-class HttpBuildCacheServer implements JUnit4CompatibleFixture, HttpServerFixture {
+class HttpBuildCacheServer implements LifecycleFixture, HttpServerFixture {
     private final TestDirectoryProvider provider
     private TestFile cacheDir
     int blockIncomingConnectionsForSeconds = 0
