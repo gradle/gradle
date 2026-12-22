@@ -28,4 +28,24 @@ class FlywayPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
             'org.flywaydb.flyway': TestedVersions.flyway
         ]
     }
+
+    @Override
+    void configureValidation(String testedPluginId, String version) {
+        validatePlugins {
+            onPlugin('org.flywaydb.flyway') {
+                failsWith(
+                    tasksNotCacheableWithoutReason(
+                        'org.flywaydb.gradle.task.AbstractFlywayTask',
+                        'org.flywaydb.gradle.task.FlywayBaselineTask',
+                        'org.flywaydb.gradle.task.FlywayCleanTask',
+                        'org.flywaydb.gradle.task.FlywayInfoTask',
+                        'org.flywaydb.gradle.task.FlywayMigrateTask',
+                        'org.flywaydb.gradle.task.FlywayRepairTask',
+                        'org.flywaydb.gradle.task.FlywayUndoTask',
+                        'org.flywaydb.gradle.task.FlywayValidateTask'
+                    )
+                )
+            }
+        }
+    }
 }

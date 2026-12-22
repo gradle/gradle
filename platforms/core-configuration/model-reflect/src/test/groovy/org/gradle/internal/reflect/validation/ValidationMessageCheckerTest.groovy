@@ -395,6 +395,49 @@ ${validationMessage("missing_normalization_annotation")}
 """
     }
 
+    def "tests output of notCacheableWithoutReason for a task"() {
+        when:
+        render notCacheableWithoutReason {
+            type('SomeTask')
+            includeLink()
+        }
+
+        then:
+        outputEquals """
+Type 'SomeTask' must be annotated either with @CacheableTask or with @DisableCachingByDefault.
+
+Reason: The task author should make clear why a task is not cacheable.
+
+Possible solutions:
+  1. Add @DisableCachingByDefault(because = ...).
+  2. Add @CacheableTask.
+  3. Add @UntrackedTask(because = ...).
+
+${validationMessage("disable_caching_by_default")}
+"""
+    }
+
+    def "tests output of notCacheableWithoutReason for a transform action"() {
+        when:
+        render notCacheableWithoutReason {
+            type('SomeTransform').transformAction()
+            includeLink()
+        }
+
+        then:
+        outputEquals """
+Type 'SomeTransform' must be annotated either with @CacheableTransform or with @DisableCachingByDefault.
+
+Reason: The transform action author should make clear why a transform action is not cacheable.
+
+Possible solutions:
+  1. Add @DisableCachingByDefault(because = ...).
+  2. Add @CacheableTransform.
+
+${validationMessage("disable_caching_by_default")}
+"""
+    }
+
     def "tests output of implicitDependency"() {
         def location = new File(".").absoluteFile
         when:

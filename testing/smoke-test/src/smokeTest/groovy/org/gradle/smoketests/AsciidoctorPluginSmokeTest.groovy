@@ -72,7 +72,57 @@ class AsciidoctorPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
     @Override
     void configureValidation(String pluginId, String version) {
         validatePlugins {
-            alwaysPasses()
+            if (pluginId == 'org.asciidoctor.editorconfig') {
+                onPlugin('org.asciidoctor.editorconfig') {
+                    failsWith(
+                        tasksNotCacheableWithoutReason(
+                            'org.asciidoctor.gradle.editorconfig.AsciidoctorEditorConfigGenerator'
+                        )
+                    )
+                }
+            }
+            if (pluginId in ['org.asciidoctor.js.convert', 'org.asciidoctor.jvm.convert', 'org.asciidoctor.jvm.epub', 'org.asciidoctor.jvm.pdf']) {
+                onPlugin('org.asciidoctor.gradle.base.AsciidoctorBasePlugin') {
+                    failsWith(
+                        tasksNotCacheableWithoutReason(
+                            'org.asciidoctor.gradle.base.AbstractAsciidoctorBaseTask'
+                        )
+                    )
+                }
+            }
+            if (pluginId == 'org.asciidoctor.js.convert') {
+                [
+                    'org.asciidoctor.gradle.js.nodejs.core.AsciidoctorNodeJSBasePlugin',
+                    'org.asciidoctor.js.convert'
+                ].each { validatedPluginId ->
+                    onPlugin(validatedPluginId) {
+                        failsWith(
+                            tasksNotCacheableWithoutReason(
+                                'org.asciidoctor.gradle.js.base.AbstractAsciidoctorTask',
+                                'org.asciidoctor.gradle.js.nodejs.AbstractAsciidoctorNodeJSTask'
+                            )
+                        )
+                    }
+                }
+            }
+            if (pluginId in ['org.asciidoctor.jvm.convert', 'org.asciidoctor.jvm.epub', 'org.asciidoctor.jvm.pdf']) {
+                onPlugin('org.asciidoctor.gradle.jvm.AsciidoctorJBasePlugin') {
+                    failsWith(
+                        tasksNotCacheableWithoutReason(
+                            'org.asciidoctor.gradle.jvm.AbstractAsciidoctorTask'
+                        )
+                    )
+                }
+            }
+            if (pluginId == 'org.asciidoctor.jvm.convert') {
+                onPlugin('org.asciidoctor.jvm.convert') {
+                    failsWith(
+                        tasksNotCacheableWithoutReason(
+                            'org.asciidoctor.gradle.jvm.AbstractAsciidoctorTask'
+                        )
+                    )
+                }
+            }
         }
     }
 

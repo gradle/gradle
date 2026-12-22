@@ -23,4 +23,21 @@ class UndercouchDownloadPluginSmokeTest extends AbstractPluginValidatingSmokeTes
             'de.undercouch.download': TestedVersions.undercouchDownload
         ]
     }
+
+    @Override
+    void configureValidation(String testedPluginId, String version) {
+        validatePlugins {
+            onPlugin('de.undercouch.download') {
+                failsWith(
+                    tasksNotCacheableWithoutReason(
+                        'de.undercouch.gradle.tasks.download.Download',
+                        'de.undercouch.gradle.tasks.download.Verify'
+                    ) +
+                    missingNormalization(
+                        ['de.undercouch.gradle.tasks.download.Verify', 'src', 'InputFile']
+                    )
+                )
+            }
+        }
+    }
 }

@@ -24,4 +24,30 @@ class KtLintPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
             'org.jlleitschuh.gradle.ktlint-idea': TestedVersions.ktlintIdea,
         ]
     }
+
+    @Override
+    void configureValidation(String testedPluginId, String version) {
+        validatePlugins {
+            if (testedPluginId == 'org.jlleitschuh.gradle.ktlint-idea') {
+                [
+                    'org.jlleitschuh.gradle.ktlint-idea',
+                    'org.jlleitschuh.gradle.ktlint.KtlintBasePlugin'
+                ].each { pluginId ->
+                    onPlugin(pluginId) {
+                        failsWith(
+                            tasksNotCacheableWithoutReason(
+                                'org.jlleitschuh.gradle.ktlint.KtlintApplyToIdeaTask',
+                                'org.jlleitschuh.gradle.ktlint.KtlintInstallGitHookTask',
+                                'org.jlleitschuh.gradle.ktlint.tasks.BaseKtLintCheckTask'
+                            ) +
+                            missingNormalization(
+                                ['org.jlleitschuh.gradle.ktlint.KtlintInstallGitHookTask', 'projectDir$ktlint_gradle', 'InputDirectory'],
+                                ['org.jlleitschuh.gradle.ktlint.KtlintInstallGitHookTask', 'rootDirectory$ktlint_gradle', 'InputDirectory']
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

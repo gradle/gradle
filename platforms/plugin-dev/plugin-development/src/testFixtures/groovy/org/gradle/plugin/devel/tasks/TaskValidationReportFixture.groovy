@@ -37,8 +37,9 @@ class TaskValidationReportFixture {
     void verify(List<Tuple2<String, String>> messages) {
         def expectedReportContents = messages
             .collect { messageAndSeverity ->
-                "${messageAndSeverity.v2}: ${messageAndSeverity.v1}"
+                "${messageAndSeverity.v2}: ${messageAndSeverity.v1}".toString()
             }
+            .sort()
             .join(PROBLEM_SEPARATOR)
             .replaceAll("\n+", "\n")
         def problems = ValidationProblemSerialization.deserialize(reportFile.text, TestUtil.problemsService().groups)

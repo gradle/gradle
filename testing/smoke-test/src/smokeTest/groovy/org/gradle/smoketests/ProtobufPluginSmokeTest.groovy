@@ -121,4 +121,17 @@ class ProtobufPluginSmokeTest extends AbstractPluginValidatingSmokeTest {
     Map<String, String> getExtraPluginsRequiredForValidation() {
         ['java': '']
     }
+
+    @Override
+    void configureValidation(String testedPluginId, String version) {
+        validatePlugins {
+            onPlugin('com.google.protobuf') {
+                failsWith(
+                    tasksNotCacheableWithoutReason(
+                        'com.google.protobuf.gradle.ProtobufExtract'
+                    )
+                )
+            }
+        }
+    }
 }

@@ -35,8 +35,16 @@ class DetektPluginSmokeTest extends AbstractPluginValidatingSmokeTest implements
     @Override
     void configureValidation(String testedPluginId, String version) {
         super.configureValidation(testedPluginId, version)
-        allPlugins.onPlugin('org.jetbrains.kotlin.jvm') {
-            failsWith(kotlinGradlePluginValidationWarnings(VersionNumber.parse(KOTLIN_VERSIONS.latestStable).baseVersion).collectEntries { [(it): 'warning'] })
+        def kotlinGradlePluginWarnings = kotlinGradlePluginValidationWarnings(VersionNumber.parse(KOTLIN_VERSIONS.latestStable).baseVersion)
+        [
+            'org.jetbrains.kotlin.jvm',
+            'org.jetbrains.kotlin.gradle.plugin.BuildMetricsPlugin_Decorated',
+            'org.jetbrains.kotlin.gradle.scripting.internal.ScriptingGradleSubplugin',
+            'org.jetbrains.kotlin.gradle.scripting.internal.ScriptingKotlinGradleSubplugin',
+        ].each { pluginId ->
+            allPlugins.onPlugin(pluginId) {
+                failsWith(kotlinGradlePluginWarnings.collectEntries { [(it): 'warning'] })
+            }
         }
     }
 }

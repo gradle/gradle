@@ -73,8 +73,11 @@ abstract class AbstractPluginValidatingSmokeTest extends AbstractSmokeTest imple
         (id, version) = iterations
     }
 
+    /**
+     * Declares the validation problems that plugins are expected to have, with {@code validatePlugins { onPlugin(id) { failsWith(...) } }}.
+     * Every other validated plugin must have a clean report.
+     */
     void configureValidation(String testedPluginId, String version) {
-        allPlugins.alwaysPasses = true
     }
 
     void performValidation(String version) {
