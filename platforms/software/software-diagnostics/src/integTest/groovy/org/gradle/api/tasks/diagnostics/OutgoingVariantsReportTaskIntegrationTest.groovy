@@ -796,8 +796,7 @@ Secondary Variants (*)
         // Should show apiElements and runtimeElements (both have attributes)
         outputContains("Variant apiElements")
         outputContains("Variant runtimeElements")
-        // Should NOT show archives and default (neither have attributes)
-        outputDoesNotContain("Variant archives")
+        // Should NOT show default (no attributes)
         outputDoesNotContain("Variant default")
 
         and:
@@ -855,16 +854,6 @@ Secondary Variants (*)
         - org.gradle.usage               = java-api
     Artifacts
         - $builtMainClassesPath (artifactType = java-classes-directory)
-
---------------------------------------------------
-Variant archives (n)
---------------------------------------------------
-Configuration for archive artifacts.
-
-Capabilities
-    - org:myLib:1.0 (default capability)
-Artifacts
-    - $jarPath (artifactType = jar)
 
 --------------------------------------------------
 Variant default (n)
@@ -1006,16 +995,6 @@ Secondary Variants (*)
         - org.gradle.usage               = java-api
     Artifacts
         - $builtMainClassesPath (artifactType = java-classes-directory)
-
---------------------------------------------------
-Variant archives (n)
---------------------------------------------------
-Configuration for archive artifacts.
-
-Capabilities
-    - org:myLib:1.0 (default capability)
-Artifacts
-    - $jarPath (artifactType = jar)
 
 --------------------------------------------------
 Variant default (n)

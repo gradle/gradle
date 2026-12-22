@@ -846,3 +846,27 @@ tasks.named("test", Test) {
     addTestListener(new LoggingTestListener())
 }
 ----
+
+[[removal_of_archives_configuration]]
+=== Removal of the `archives` configuration
+
+Gradle 10.0.0 removes the `archives` configuration added by the <<base_plugin.adoc#base_plugin,`base` plugin>>, along with the `Dependency.ARCHIVES_CONFIGURATION` constant.
+The configuration was <<upgrading_version_9.adoc#archives-configuration,deprecated in Gradle 9.0.0>>.
+
+Build scripts and plugins that reference the `archives` configuration by name — for example `configurations.getByName("archives")` or `artifacts { archives someTask }` — now fail with an `UnknownConfigurationException`.
+Code referencing the `Dependency.ARCHIVES_CONFIGURATION` constant fails to compile.
+
+If you added an artifact to the `archives` configuration so that it would be built by the `assemble` task, declare the artifact (or the task that produces it) as a direct dependency of `assemble` instead:
+
+.build.gradle.kts
+[source,kotlin]
+----
+val specialJar = tasks.register<Jar>("specialJar") {
+    archiveBaseName.set("special")
+    from("build/special")
+}
+
+tasks.named("assemble") {
+    dependsOn(specialJar)
+}
+----

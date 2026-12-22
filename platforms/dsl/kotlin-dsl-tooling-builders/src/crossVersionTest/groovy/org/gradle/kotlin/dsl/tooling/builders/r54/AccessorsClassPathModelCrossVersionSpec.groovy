@@ -127,7 +127,7 @@ class AccessorsClassPathModelCrossVersionSpec extends AbstractKotlinScriptModelC
             .find { containsEntry(it, accessorsClassFilePath) }
     }
 
-    private String accessorsClassFilePath = "org/gradle/kotlin/dsl/ArchivesConfigurationAccessorsKt.class"
+    private String accessorsClassFilePath = "org/gradle/kotlin/dsl/ImplementationConfigurationAccessorsKt.class"
 
-    private String accessorsSourceFilePath = "org/gradle/kotlin/dsl/ArchivesConfigurationAccessors.kt"
+    private String accessorsSourceFilePath = "org/gradle/kotlin/dsl/ImplementationConfigurationAccessors.kt"
 }

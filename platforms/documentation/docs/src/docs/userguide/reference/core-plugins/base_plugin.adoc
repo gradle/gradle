@@ -54,7 +54,7 @@ Removes the <<incremental_build.adoc#sec:task_inputs_outputs,defined outputs>> o
 [[sec:base_plugin_configurations]]
 == Dependency management
 
-The Base Plugin adds no <<dependency_configurations.adoc#sub:what-are-dependency-configurations,configurations for dependencies>>, but it does add the following configurations:
+The Base Plugin adds no <<dependency_configurations.adoc#sub:what-are-dependency-configurations,configurations for dependencies>>, but it does add the following configuration:
 
 `default`::
 A fallback configuration used when dependency resolution is performed without request attributes.
@@ -62,13 +62,6 @@ A fallback configuration used when dependency resolution is performed without re
 *New builds and plugins should not be using the `default` configuration!*
 It remains solely for backwards compatibility.
 Dependency resolution should be performed with request attributes.
-
-`archives`::
-All artifacts defined on the `archives` configuration are automatically built by the `assemble` task.
-+
-*New builds and plugins should not be using the `archives` configuration!*
-It remains solely for backwards compatibility.
-Instead, task dependencies should be declared directly on the `assemble` task.
 
 [[sec:base_plugin_extension]]
 == Contributed extensions

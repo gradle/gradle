@@ -452,9 +452,6 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
         """
 
         when: "the build fails"
-        if (configuration == "archives") {
-            executer.noDeprecationChecks() // False positive since failure message contains "deprecated"
-        }
         fails 'help'
 
         then:
@@ -467,7 +464,6 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
         'implementation'    | 'Dependency Scope'
         'compileOnly'       | 'Dependency Scope'
         'runtimeOnly'       | 'Dependency Scope'
-        'archives'          | 'Consumable'
     }
 
     def "setting consumable = false fails for consumable configurations added by java plugin"() {
@@ -486,9 +482,6 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
         """
 
         when: "the build fails because the configuration is not allowed to change"
-        if (configuration == "archives") {
-            executer.noDeprecationChecks() // False positive since failure message contains "deprecated"
-        }
         fails 'help'
 
         then:
@@ -498,7 +491,6 @@ class ConfigurationRoleUsageIntegrationTest extends AbstractIntegrationSpec impl
         where: "a non-exhaustive list of configurations is tested"
         configuration       | role
         'default'           | 'Consumable'
-        'archives'          | 'Consumable'
         'apiElements'       | 'Consumable'
         'runtimeElements'   | 'Consumable'
     }
