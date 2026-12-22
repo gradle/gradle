@@ -20,7 +20,6 @@ import org.gradle.integtests.fixtures.daemon.DaemonLogsAnalyzer
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import org.gradle.util.GradleVersion
-import org.junit.AssumptionViolatedException
 import org.opentest4j.TestAbortedException
 
 import javax.annotation.Nullable
@@ -73,7 +72,7 @@ class RetryConditions {
     }
 
     static boolean onIssueWithReleasedGradleVersion(Object specification, Throwable failure) {
-        if (failure instanceof AssumptionViolatedException || failure instanceof TestAbortedException) {
+        if (failure instanceof TestAbortedException) {
             return false
         }
 
