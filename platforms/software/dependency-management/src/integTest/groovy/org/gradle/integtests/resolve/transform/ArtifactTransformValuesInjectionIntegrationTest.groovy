@@ -205,7 +205,7 @@ class ArtifactTransformValuesInjectionIntegrationTest extends AbstractDependency
         """)
 
         executer.expectDocumentedDeprecationWarning(
-            "Property 'prop' has @${annotation} annotation used on property of type '${propertyType}'. " +
+            "Type 'MakeGreen.Parameters' property 'prop' has @${annotation} annotation used on property of type '${propertyType}'. " +
             "Reason: A property of type '${propertyType}' represents a collection of files, but @${annotation} expects ${annotation == 'InputFile' ? 'a regular file' : 'a directory'}. " +
             "This behavior has been deprecated. This will fail with an error in Gradle 10. " +
             documentationRegistry.getDocumentationRecommendationFor("information", "validation_problems", "incorrect_use_of_file_annotation")
@@ -500,150 +500,150 @@ class ArtifactTransformValuesInjectionIntegrationTest extends AbstractDependency
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
-            contextualLabel == "Property 'fileInput' doesn't have a configured value"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'fileInput' doesn't have a configured value"
             details == "This property isn't marked as optional and no value has been configured"
             solutions == ["Assign a value to 'fileInput'", "Mark property 'fileInput' as optional"]
-            additionalData.asMap == ['propertyName': 'fileInput']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'fileInput']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
         }
         verifyAll(receivedProblem(1)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
-            contextualLabel == "Property 'incrementalNonFileInput' doesn't have a configured value"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'incrementalNonFileInput' doesn't have a configured value"
             details == "This property isn't marked as optional and no value has been configured"
             solutions == ["Assign a value to 'incrementalNonFileInput'", "Mark property 'incrementalNonFileInput' as optional"]
-            additionalData.asMap == ['propertyName': 'incrementalNonFileInput']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'incrementalNonFileInput']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
         }
         verifyAll(receivedProblem(2)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Build Definition:Value not set'
             definition.id.displayName == 'Value not set'
-            contextualLabel == "Property 'missingInput' doesn't have a configured value"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'missingInput' doesn't have a configured value"
             details == "This property isn't marked as optional and no value has been configured"
             solutions == ["Assign a value to 'missingInput'", "Mark property 'missingInput' as optional"]
-            additionalData.asMap == ['propertyName': 'missingInput']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'missingInput']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#value_not_set"
         }
         verifyAll(receivedProblem(3)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Incompatible annotations'
             definition.id.displayName == 'Incompatible annotations'
-            contextualLabel == "Property 'incrementalNonFileInput' is annotated with @Incremental but that is not allowed for 'Input' properties"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'incrementalNonFileInput' is annotated with @Incremental but that is not allowed for 'Input' properties"
             details == "This modifier is used in conjunction with a property of type 'Input' but this doesn't have semantics"
             solutions == ["Remove the '@Incremental' annotation"]
-            additionalData.asMap == ['propertyName': 'incrementalNonFileInput']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'incrementalNonFileInput']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#incompatible_annotations"
         }
         verifyAll(receivedProblem(4)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Incorrect use of @Input annotation'
             definition.id.displayName == 'Incorrect use of @Input annotation'
-            contextualLabel == "Property 'fileInput' has @Input annotation used on property of type 'File'"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'fileInput' has @Input annotation used on property of type 'File'"
             details == "A property of type 'File' annotated with @Input cannot determine how to interpret the file"
             solutions == [
                 'Annotate with @InputFile for regular files',
                 'Annotate with @InputFiles for collections of files',
                 'If you want to track the path, return File.absolutePath as a String and keep @Input',
             ]
-            additionalData.asMap == ['propertyName': 'fileInput']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'fileInput']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#incorrect_use_of_input_annotation"
         }
         verifyAll(receivedProblem(5)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Invalid annotation in context'
             definition.id.displayName == 'Invalid annotation in context'
-            contextualLabel == "Property 'nested.outputDirectory' is annotated with invalid property type @OutputDirectory"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'nested.outputDirectory' is annotated with invalid property type @OutputDirectory"
             details == "The '@OutputDirectory' annotation cannot be used in this context"
             solutions == [
                 'Remove the property',
                 'Use a different annotation, e.g one of @Console, @Inject, @Input, @InputDirectory, @InputFile, @InputFiles, @Internal, @Nested, @ReplacedBy or @ServiceReference',
             ]
-            additionalData.asMap == ['propertyName': 'outputDirectory', 'parentPropertyName': 'nested']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'outputDirectory', 'parentPropertyName': 'nested']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#annotation_invalid_in_context"
         }
         verifyAll(receivedProblem(6)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Invalid annotation in context'
             definition.id.displayName == 'Invalid annotation in context'
-            contextualLabel == "Property 'outputDir' is annotated with invalid property type @OutputDirectory"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'outputDir' is annotated with invalid property type @OutputDirectory"
             details == "The '@OutputDirectory' annotation cannot be used in this context"
             solutions == [
                 'Remove the property',
                 'Use a different annotation, e.g one of @Console, @Inject, @Input, @InputDirectory, @InputFile, @InputFiles, @Internal, @Nested, @ReplacedBy or @ServiceReference',
             ]
-            additionalData.asMap == ['propertyName': 'outputDir']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'outputDir']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#annotation_invalid_in_context"
         }
         verifyAll(receivedProblem(7)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Missing annotation'
             definition.id.displayName == 'Missing annotation'
-            contextualLabel == "Property 'extension' is missing an input annotation"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'extension' is missing an input annotation"
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == ['Annotate it with @Input', 'Mark it as @Internal']
-            additionalData.asMap == ['propertyName': 'extension']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'extension']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#missing_annotation"
         }
         verifyAll(receivedProblem(8)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Missing annotation'
             definition.id.displayName == 'Missing annotation'
-            contextualLabel == "Property 'nested.stringProperty' is missing an input annotation"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'nested.stringProperty' is missing an input annotation"
             details == 'Properties must be annotated so that Gradle knows how to handle them during up-to-date checking'
             solutions == ['Annotate it with @Input', 'Mark it as @Internal']
-            additionalData.asMap == ['propertyName': 'stringProperty', 'parentPropertyName': 'nested']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'stringProperty', 'parentPropertyName': 'nested']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#missing_annotation"
         }
         verifyAll(receivedProblem(9)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Missing normalization'
             definition.id.displayName == 'Missing normalization'
-            contextualLabel == "Property 'nested.inputFile' is annotated with @InputFile but missing a normalization strategy"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'nested.inputFile' is annotated with @InputFile but missing a normalization strategy"
             details == "If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly"
             solutions == ['Declare the normalization strategy by annotating the property with either @PathSensitive, @Classpath or @CompileClasspath']
-            additionalData.asMap == ['propertyName': 'inputFile', 'parentPropertyName': 'nested']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'inputFile', 'parentPropertyName': 'nested']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#missing_normalization_annotation"
         }
         verifyAll(receivedProblem(10)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Missing normalization'
             definition.id.displayName == 'Missing normalization'
-            contextualLabel == "Property 'noPathSensitivity' is annotated with @InputFiles but missing a normalization strategy"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'noPathSensitivity' is annotated with @InputFiles but missing a normalization strategy"
             details == "If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly"
             solutions == ['Declare the normalization strategy by annotating the property with either @PathSensitive, @Classpath or @CompileClasspath']
-            additionalData.asMap == ['propertyName': 'noPathSensitivity']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'noPathSensitivity']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#missing_normalization_annotation"
         }
         verifyAll(receivedProblem(11)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Missing normalization'
             definition.id.displayName == 'Missing normalization'
-            contextualLabel == "Property 'noPathSensitivityDir' is annotated with @InputDirectory but missing a normalization strategy"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'noPathSensitivityDir' is annotated with @InputDirectory but missing a normalization strategy"
             details == "If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly"
             solutions == ['Declare the normalization strategy by annotating the property with either @PathSensitive, @Classpath or @CompileClasspath']
-            additionalData.asMap == ['propertyName': 'noPathSensitivityDir']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'noPathSensitivityDir']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#missing_normalization_annotation"
         }
         verifyAll(receivedProblem(12)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Missing normalization'
             definition.id.displayName == 'Missing normalization'
-            contextualLabel == "Property 'noPathSensitivityFile' is annotated with @InputFile but missing a normalization strategy"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'noPathSensitivityFile' is annotated with @InputFile but missing a normalization strategy"
             details == "If you don't declare the normalization, outputs can't be re-used between machines or locations on the same machine, therefore caching efficiency drops significantly"
             solutions == ['Declare the normalization strategy by annotating the property with either @PathSensitive, @Classpath or @CompileClasspath']
-            additionalData.asMap == ['propertyName': 'noPathSensitivityFile']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'noPathSensitivityFile']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#missing_normalization_annotation"
         }
         verifyAll(receivedProblem(13)) {
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Property declared to be sensitive to absolute paths'
             definition.id.displayName == 'Property declared to be sensitive to absolute paths'
-            contextualLabel == "Property 'absolutePathSensitivity' is declared to be sensitive to absolute paths"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'absolutePathSensitivity' is declared to be sensitive to absolute paths"
             details == 'This is not allowed for cacheable transforms'
             solutions == ['Use a different normalization strategy via @PathSensitive, @Classpath or @CompileClasspath']
-            additionalData.asMap == ['propertyName': 'absolutePathSensitivity']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'absolutePathSensitivity']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#cacheable_transform_cant_use_absolute_sensitivity"
         }
     }
@@ -767,13 +767,13 @@ class ArtifactTransformValuesInjectionIntegrationTest extends AbstractDependency
             severity == Severity.ERROR
             fqid == 'Gradle:Plugin Validation:Invalid annotation in context'
             definition.id.displayName == 'Invalid annotation in context'
-            contextualLabel == "Property 'bad' is annotated with invalid property type @${ann.simpleName}"
+            contextualLabel == "Type 'MakeGreen.Parameters' property 'bad' is annotated with invalid property type @${ann.simpleName}"
             details == "The '@${ann.simpleName}' annotation cannot be used in this context"
             solutions == [
                 'Remove the property',
                 'Use a different annotation, e.g one of @Console, @Inject, @Input, @InputDirectory, @InputFile, @InputFiles, @Internal, @Nested, @ReplacedBy or @ServiceReference',
             ]
-            additionalData.asMap == ['propertyName': 'bad']
+            additionalData.asMap == ['typeName': 'MakeGreen.Parameters', 'propertyName': 'bad']
             definition.documentationLink.url == "https://docs.gradle.org/${distribution.version.version}/userguide/validation_problems.html#annotation_invalid_in_context"
         }
 

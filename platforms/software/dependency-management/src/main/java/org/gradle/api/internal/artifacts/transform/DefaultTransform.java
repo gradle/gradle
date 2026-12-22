@@ -318,7 +318,7 @@ public class DefaultTransform implements Transform {
         boolean cacheable,
         ProblemsInternal problems
     ) {
-        DefaultTypeValidationContext validationContext = DefaultTypeValidationContext.withoutRootType(cacheable, problems);
+        DefaultTypeValidationContext validationContext = DefaultTypeValidationContext.withRootType(getParameterObjectType(parameterObject), cacheable, problems);
         InputFingerprinter.Result result = inputFingerprinter.fingerprintInputProperties(
             ImmutableSortedMap.of(),
             ImmutableSortedMap.of(),
@@ -414,7 +414,11 @@ public class DefaultTransform implements Transform {
     }
 
     private static String getParameterObjectDisplayName(Object parameterObject) {
-        return ModelType.of(new DslObject(parameterObject).getDeclaredType()).getDisplayName();
+        return ModelType.of(getParameterObjectType(parameterObject)).getDisplayName();
+    }
+
+    private static Class<?> getParameterObjectType(Object parameterObject) {
+        return new DslObject(parameterObject).getDeclaredType();
     }
 
     private ServiceLookup servicesForTransformAction(Provider<FileSystemLocation> inputArtifactProvider, TransformDependencies transformDependencies, @Nullable InputChanges inputChanges) {
