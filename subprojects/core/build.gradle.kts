@@ -257,9 +257,6 @@ dependencies {
     }
 
     crossVersionTestImplementation(projects.internalIntegTesting)
-    crossVersionTestImplementation(testLibs.spockJUnit4) {
-        because("Required for @org.junit.Rule")
-    }
 
     crossVersionTestDistributionRuntimeOnly(projects.distributionsCore)
 
