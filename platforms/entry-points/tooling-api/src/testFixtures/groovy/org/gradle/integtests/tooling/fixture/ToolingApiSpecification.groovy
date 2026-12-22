@@ -52,7 +52,6 @@ import org.gradle.tooling.ModelBuilder
 import org.gradle.tooling.ProjectConnection
 import org.gradle.util.GradleVersion
 import org.gradle.util.SetSystemProperties
-import org.junit.Rule
 import spock.lang.Retry
 import spock.lang.Specification
 
@@ -105,7 +104,7 @@ abstract class ToolingApiSpecification extends Specification implements CommonTe
     @Fixture
     TestDistributionDirectoryProvider temporaryDistributionFolder = new TestDistributionDirectoryProvider(getClass())
 
-    @Rule
+    @Fixture
     @Delegate
     final ToolingApi toolingApi = new ToolingApi(null, temporaryFolder, stdout, stderr)
 
