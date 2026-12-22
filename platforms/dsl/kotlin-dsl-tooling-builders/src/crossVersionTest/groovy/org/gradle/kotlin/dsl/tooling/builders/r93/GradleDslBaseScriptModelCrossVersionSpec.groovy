@@ -25,7 +25,7 @@ import org.gradle.tooling.model.gradle.GradleBuild
 import org.gradle.tooling.model.kotlin.dsl.KotlinDslScriptsModel
 import org.gradle.util.GradleVersion
 
-import static org.junit.Assume.assumeTrue
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 
 @TargetGradleVersion(">=9.3")
 class GradleDslBaseScriptModelCrossVersionSpec extends AbstractKotlinScriptModelCrossVersionTest {
@@ -242,8 +242,8 @@ class GradleDslBaseScriptModelCrossVersionSpec extends AbstractKotlinScriptModel
     }
 
     private assumeApiSupportedOnVersion(ApiType apiType) {
-        assumeTrue("Fetch requires Tooling API >= 9.3.0", apiType == ApiType.GET_MODEL
-            || apiType == ApiType.FETCH && toolingApi.toolingApiVersion >= GradleVersion.version("9.3.0"))
+        assumeTrue(apiType == ApiType.GET_MODEL
+            || apiType == ApiType.FETCH && toolingApi.toolingApiVersion >= GradleVersion.version("9.3.0"), "Fetch requires Tooling API >= 9.3.0")
     }
 
     private boolean targetEmbedsPublicApiAbiJar() {

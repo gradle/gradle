@@ -144,7 +144,7 @@ class JavaVersionSpec extends Specification {
     private void conversionFails(Object value) {
         try {
             JavaVersion.toVersion(value)
-            org.junit.Assert.fail()
+            org.junit.jupiter.api.Assertions.fail()
         } catch (IllegalArgumentException e) {
             assert e.getMessage() == "Could not determine Java version from '" + value + "'."
         }
