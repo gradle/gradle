@@ -17,16 +17,16 @@
 package org.gradle.integtests.resolve.locking
 
 import org.gradle.integtests.fixtures.AbstractDependencyResolutionTest
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
-import org.junit.Rule
 
 class UsingLockingOnNonProjectConfigurationsIntegrationTest extends AbstractDependencyResolutionTest {
 
     def pluginBuilder = new PluginBuilder(file("plugin"))
     def lockfileFixture = new LockfileFixture(testDirectory: testDirectory)
 
-    @Rule
+    @Fixture
     MavenHttpPluginRepository pluginRepo = MavenHttpPluginRepository.asGradlePluginPortal(executer, mavenRepo)
 
     def 'locks build script classpath configuration (initial unique: #unique)'() {

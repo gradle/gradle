@@ -18,9 +18,9 @@ package org.gradle.plugin.use
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.file.LeaksFileHandles
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
-import org.junit.Rule
 
 import static org.hamcrest.CoreMatchers.startsWith
 
@@ -34,7 +34,7 @@ class PostPluginResolutionFailuresIntegrationSpec extends AbstractIntegrationSpe
 
     def pluginBuilder = new PluginBuilder(file("plugin"))
 
-    @Rule
+    @Fixture
     MavenHttpPluginRepository pluginRepo = MavenHttpPluginRepository.asGradlePluginPortal(executer, mavenRepo)
 
     def setup() {
