@@ -38,7 +38,7 @@ import static org.gradle.util.Matchers.matchesRegexp
 class IvyPublishHttpIntegTest extends AbstractIvyPublishIntegTest {
     private static final int HTTP_UNRECOVERABLE_ERROR = 415
     private static final Credentials BAD_CREDENTIALS = TestCredentialUtil.defaultPasswordCredentials('testuser', 'bad')
-    @org.junit.Rule
+    @Rule
     ProgressLoggingFixture progressLogging = new ProgressLoggingFixture(executer, temporaryFolder)
     @Rule
     HttpServer server = new HttpServer()
