@@ -24,6 +24,7 @@ import org.gradle.integtests.fixtures.polyglot.PolyglotTestFixture
 import org.gradle.features.internal.TestScenarioFixture
 import org.gradle.integtests.fixtures.versions.KotlinGradlePluginVersions
 import org.gradle.test.fixtures.dsl.GradleDsl
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.plugin.PluginBuilder
 
 import static org.gradle.features.internal.builders.Language.KOTLIN
@@ -32,15 +33,14 @@ import static org.gradle.features.internal.builders.PluginType.WITHOUT_BINDINGS
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
 
 import org.hamcrest.Matchers
-import org.junit.Rule
 
 @PolyglotDslTest
 @SkipDsl(dsl = GradleDsl.GROOVY, because = "Groovy DSL is not supported for declarative configuration")
 class ProjectTypeDeclarationIntegrationTest extends AbstractIntegrationSpec implements TestScenarioFixture, PolyglotTestFixture {
-    @Rule
+    @Fixture
     MavenHttpPluginRepository pluginPortal = MavenHttpPluginRepository.asGradlePluginPortal(executer, mavenRepo)
 
-    @Rule
+    @Fixture
     MavenHttpPluginRepository mavenHttpRepo = new MavenHttpPluginRepository(mavenRepo)
 
     def setup() {

@@ -18,16 +18,15 @@ package org.gradle.test.fixtures.server.http
 import org.gradle.api.Action
 import org.gradle.api.internal.artifacts.BaseRepositoryFactory
 import org.gradle.integtests.fixtures.executer.GradleExecuter
+import org.gradle.test.fixtures.lifecycle.FixtureContext
+import org.gradle.test.fixtures.lifecycle.JUnit4CompatibleFixture
 import org.gradle.test.fixtures.maven.MavenFileRepository
 import org.gradle.util.internal.ConfigureUtil
-import org.junit.rules.TestRule
-import org.junit.runner.Description
-import org.junit.runners.model.Statement
 
 
 import static org.gradle.test.fixtures.plugin.PluginBuilder.PLUGIN_MARKER_SUFFIX
 
-class MavenHttpPluginRepository extends MavenHttpRepository implements HttpPluginRepository, TestRule {
+class MavenHttpPluginRepository extends MavenHttpRepository implements HttpPluginRepository, JUnit4CompatibleFixture {
     public static final String PLUGIN_PORTAL_OVERRIDE_URL_PROPERTY = BaseRepositoryFactory.PLUGIN_PORTAL_OVERRIDE_URL_PROPERTY
 
     static MavenHttpPluginRepository asGradlePluginPortal(GradleExecuter executer, MavenFileRepository backingRepository) {
@@ -53,17 +52,19 @@ class MavenHttpPluginRepository extends MavenHttpRepository implements HttpPlugi
 
 
     @Override
-    Statement apply(Statement base, Description description) {
-        return new Statement() {
-            @Override
-            void evaluate() throws Throwable {
-                start()
-                try {
-                    base.evaluate()
-                } finally {
-                    stop()
-                }
+    void before(FixtureContext context) {
+        start()
+    }
+
+    @Override
+    void after(FixtureContext context, Throwable failure) {
+        try {
+            stop()
+        } catch (RuntimeException | Error e) {
+            if (failure == null) {
+                throw e
             }
+            failure.addSuppressed(e)
         }
     }
 

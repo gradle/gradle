@@ -23,10 +23,10 @@ import org.gradle.api.internal.artifacts.verification.DependencyVerificationFixt
 import org.gradle.integtests.fixtures.AbstractHttpDependencyResolutionTest
 import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import org.gradle.integtests.fixtures.executer.GradleExecuter
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.fixtures.server.http.MavenHttpModule
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
-import org.junit.Rule
 
 abstract class AbstractDependencyVerificationIntegTest extends AbstractHttpDependencyResolutionTest {
     @Delegate
@@ -34,7 +34,7 @@ abstract class AbstractDependencyVerificationIntegTest extends AbstractHttpDepen
         file("gradle/verification-metadata.xml")
     )
 
-    @Rule
+    @Fixture
     MavenHttpPluginRepository pluginRepo = MavenHttpPluginRepository.asGradlePluginPortal(executer, mavenRepo)
 
     def setup() {

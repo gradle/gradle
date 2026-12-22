@@ -16,9 +16,9 @@
 package org.gradle.plugin.use
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.fixtures.server.http.MavenHttpPluginRepository
-import org.junit.Rule
 
 class VersionedPluginUseIntegrationTest extends AbstractIntegrationSpec {
 
@@ -28,7 +28,7 @@ class VersionedPluginUseIntegrationTest extends AbstractIntegrationSpec {
 
     def pluginBuilder = new PluginBuilder(file(ARTIFACT))
 
-    @Rule
+    @Fixture
     MavenHttpPluginRepository pluginRepo = MavenHttpPluginRepository.asGradlePluginPortal(executer, mavenRepo)
 
     def setup() {
