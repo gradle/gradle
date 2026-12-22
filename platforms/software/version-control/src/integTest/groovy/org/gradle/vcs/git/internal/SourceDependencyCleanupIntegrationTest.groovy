@@ -19,14 +19,14 @@ package org.gradle.vcs.git.internal
 import org.eclipse.jgit.revwalk.RevCommit
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.test.fixtures.file.TestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.vcs.fixtures.GitFileRepository
 import org.gradle.vcs.internal.SourceDependencies
-import org.junit.Rule
 
 import java.util.concurrent.TimeUnit
 
 class SourceDependencyCleanupIntegrationTest extends AbstractIntegrationSpec implements SourceDependencies {
-    @Rule
+    @Fixture
     GitFileRepository repo = new GitFileRepository("dep", testDirectory)
 
     Map<String, RevCommit> commits = [:]

@@ -18,13 +18,13 @@ package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.build.BuildTestFile
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.maven.MavenFileRepository
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.vcs.fixtures.GitFileRepository
-import org.junit.Rule
 
 abstract class AbstractSourceDependencyIntegrationTest extends AbstractIntegrationSpec implements SourceDependencies {
-    @Rule
+    @Fixture
     GitFileRepository repo = new GitFileRepository('dep', temporaryFolder.getTestDirectory())
     def commit
     BuildTestFile depProject

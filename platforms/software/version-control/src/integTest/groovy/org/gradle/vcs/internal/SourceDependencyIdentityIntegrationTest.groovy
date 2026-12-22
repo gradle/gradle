@@ -17,12 +17,12 @@
 package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.vcs.fixtures.GitFileRepository
-import org.junit.Rule
 
 
 class SourceDependencyIdentityIntegrationTest extends AbstractIntegrationSpec {
-    @Rule
+    @Fixture
     GitFileRepository repo = new GitFileRepository('buildB', temporaryFolder.getTestDirectory())
 
     def setup() {

@@ -17,14 +17,14 @@
 package org.gradle.vcs.internal
 
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.vcs.fixtures.GitFileRepository
-import org.junit.Rule
 
 
 class NestedSourceDependencyIdentityIntegrationTest extends AbstractIntegrationSpec {
-    @Rule
+    @Fixture
     GitFileRepository repoB = new GitFileRepository('buildB', temporaryFolder.getTestDirectory())
-    @Rule
+    @Fixture
     GitFileRepository repoC = new GitFileRepository('buildC', temporaryFolder.getTestDirectory())
 
     def setup() {
