@@ -18,7 +18,7 @@ package org.gradle.integtests.fixtures.executer;
 import org.gradle.internal.jvm.Jvm;
 import org.gradle.test.fixtures.file.TestFile;
 import org.gradle.util.GradleVersion;
-import org.junit.Assume;
+import org.junit.jupiter.api.Assumptions;
 
 public interface GradleDistribution {
     /**
@@ -51,9 +51,9 @@ public interface GradleDistribution {
      */
     default void assumeDaemonWorksWithCurrentJvm() {
         int jvmVersion = Jvm.current().getJavaVersionMajor();
-        Assume.assumeTrue(
-            "Gradle " + getVersion().getVersion() + " cannot run its daemon on Java " + jvmVersion + ".",
-            daemonWorksWith(jvmVersion)
+        Assumptions.assumeTrue(
+            daemonWorksWith(jvmVersion),
+            "Gradle " + getVersion().getVersion() + " cannot run its daemon on Java " + jvmVersion + "."
         );
     }
 
