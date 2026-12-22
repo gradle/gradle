@@ -25,7 +25,7 @@ import org.gradle.kotlin.dsl.support.SKIP_METADATA_VERSION_CHECK_PROPERTY_NAME
 import org.gradle.kotlin.dsl.fixtures.zipTo
 import org.gradle.util.internal.TextUtil
 import org.gradle.util.internal.VersionNumber
-import org.junit.Before
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -58,7 +58,7 @@ class SkipMetadataVersionCheckTest : AbstractKotlinIntegrationTest() {
         }
     }
 
-    @Before
+    @BeforeEach
     fun setupBuild() {
         withDefaultSettings()
 

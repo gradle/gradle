@@ -26,8 +26,8 @@ import org.gradle.features.binding.ProjectTypeBinding
 import org.gradle.features.binding.ProjectTypeBindingBuilder
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Nested
-import org.junit.Assert
-import org.junit.Test
+import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Test
 
 
 class KotlinDslDeclarativeNestedModelIntegrationTest : AbstractDeclarativeKotlinIntegrationTest() {
@@ -123,7 +123,7 @@ class KotlinDslDeclarativeNestedModelIntegrationTest : AbstractDeclarativeKotlin
             assertOutputContains("bar, baz")
             assertOutputContains("fun com.example.MyExtension.`myNested`(configure: Action<com.example.MyNested>)")
             assertOutputContains("fun com.example.MyNested.`moreNested`(configure: Action<com.example.MoreNested>)")
-            Assert.assertTrue("no other nested models than the two in the definition should be exposed", output.lines().count { it.contains("nested model") } == 2)
+            Assertions.assertTrue(output.lines().count { it.contains("nested model") } == 2, "no other nested models than the two in the definition should be exposed")
         }
     }
 }

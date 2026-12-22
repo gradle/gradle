@@ -18,14 +18,14 @@ package org.gradle.kotlin.dsl.integration
 
 import org.gradle.kotlin.dsl.fixtures.AbstractKotlinIntegrationTest
 import org.gradle.test.fixtures.file.LeaksFileHandles
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 
 @LeaksFileHandles("Kotlin Compiler Daemon working directory")
 class SettingsSchemaAccessorsIntegrationTest : AbstractKotlinIntegrationTest() {
 
-    @Before
+    @BeforeEach
     fun withSettingsPluginFromIncludedBuild() {
         // given: a Settings plugin from an included build depending on base settings plugin
         withBasePluginSourceFile(
