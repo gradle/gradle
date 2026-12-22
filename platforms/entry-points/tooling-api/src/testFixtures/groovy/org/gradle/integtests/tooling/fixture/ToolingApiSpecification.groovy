@@ -58,7 +58,7 @@ import spock.lang.Specification
 import java.util.function.Supplier
 
 import static org.gradle.integtests.fixtures.RetryConditions.onIssueWithReleasedGradleVersion
-import static org.junit.Assume.assumeNotNull
+import static org.junit.jupiter.api.Assumptions.assumeTrue
 import static spock.lang.Retry.Mode.SETUP_FEATURE_CLEANUP
 
 /**
@@ -480,13 +480,13 @@ abstract class ToolingApiSpecification extends Specification implements CommonTe
 
     /**
      * Gets a JVM different from the one running the tests that is compatible with the target Gradle distribution,
-     * then checks it is not null via {@link org.junit.Assume#assumeNotNull(Object, String)}.
+     * then checks it is not null via {@link org.junit.jupiter.api.Assumptions#assumeTrue(boolean, String)}.
      *
      * @return the JVM with a different version that can run the target Gradle distribution
      */
     Jvm requireDifferentVersionJvmCompatibleWithTargetDist() {
         def otherJvm = AvailableJavaHomes.getDifferentDaemonVersionFor(targetDist)
-        assumeNotNull(otherJvm, "No suitable alternative JVM found that can run Gradle ${targetDist}.")
+        assumeTrue(otherJvm != null, "No suitable alternative JVM found that can run Gradle ${targetDist}.")
         return otherJvm
     }
 
