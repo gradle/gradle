@@ -18,20 +18,20 @@ package org.gradle.integtests.fixtures
 
 import groovy.transform.SelfType
 import org.gradle.test.fixtures.file.TestFile
-import org.junit.Before
+import org.gradle.test.fixtures.lifecycle.AfterSetup
 
 @SelfType(AbstractIntegrationSpec)
 trait DirectoryBuildCacheFixture {
     private TestBuildCache buildCache
 
-    @Before
+    @AfterSetup
     void setupCacheDirectory() {
         // Make sure cache dir is empty for every test execution
         buildCache = new TestBuildCache(temporaryFolder.file("cache-dir").deleteDir().createDir())
         settingsFile << buildCache.localCacheConfiguration()
     }
 
-    // Spock 2 executes @Before after the setup() methods
+    // @AfterSetup runs after the setup() methods
     // this is a workaround for tests that use this fixture from their setup() methods
     private void initIfNeeded() {
         if (buildCache == null) {
