@@ -16,9 +16,9 @@
 
 package org.gradle.internal.instrumentation.processor.modelreader.impl;
 
-import com.squareup.javapoet.ClassName;
-import com.squareup.javapoet.ParameterizedTypeName;
-import com.squareup.javapoet.TypeName;
+import com.palantir.javapoet.ClassName;
+import com.palantir.javapoet.ParameterizedTypeName;
+import com.palantir.javapoet.TypeName;
 import org.jspecify.annotations.NonNull;
 import org.objectweb.asm.Type;
 
@@ -73,7 +73,7 @@ public class TypeUtils {
 
         ClassName className;
         if (typeName instanceof ParameterizedTypeName) {
-            className = ((ParameterizedTypeName) typeName).rawType;
+            className = ((ParameterizedTypeName) typeName).rawType();
         } else if (typeName instanceof ClassName) {
             className = (ClassName) typeName;
         } else {

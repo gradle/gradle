@@ -7,7 +7,7 @@ develocity = "4.6.2"
 flexmark = "0.64.8"
 groovy = "4.0.33"
 hamcrest = "3.0"
-javaPoet = "1.13.0"
+javaPoet = "0.24.0"
 javaparser = "3.29.0"
 junit = "6.1.3"
 log4j="2.26.1" # CVE-2026-34477/34478/34480 on lower versions
@@ -46,7 +46,7 @@ japiCmpPlugin = { module = "me.champeau.gradle:japicmp-gradle-plugin", version =
 javaAssist = { module = "org.javassist:javassist", version = "3.33.0-GA" }
 javaParserCore = { module = "com.github.javaparser:javaparser-core", version.ref = "javaparser" }
 javaParserSymbolSolver = { module = "com.github.javaparser:javaparser-symbol-solver-core", version.ref = "javaparser" }
-javaPoet = { module = "com.squareup:javapoet", version.ref = "javaPoet" }
+javaPoet = { module = "com.palantir.javapoet:javapoet", version.ref = "javaPoet" }
 jaxb = { module = "org.glassfish.jaxb:jaxb-runtime", version = "4.0.9" }
 jmhPlugin = { module = "me.champeau.jmh:jmh-gradle-plugin", version = "0.7.4" }
 jsoup = { module = "org.jsoup:jsoup", version = "1.24.1" }
