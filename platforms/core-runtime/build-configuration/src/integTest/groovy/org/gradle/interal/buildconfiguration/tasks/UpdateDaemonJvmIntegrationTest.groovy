@@ -16,7 +16,6 @@
 
 package org.gradle.interal.buildconfiguration.tasks
 
-import groovy.test.NotYetImplemented
 import org.gradle.api.JavaVersion
 import org.gradle.buildconfiguration.tasks.UpdateDaemonJvm
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
@@ -33,6 +32,7 @@ import org.gradle.test.preconditions.InstalledJdkTestPreconditions
 import org.gradle.test.preconditions.TestExecutionPreconditions
 
 import java.util.stream.Stream
+import spock.lang.PendingFeature
 
 import static java.util.stream.Collectors.toMap
 import static org.gradle.jvm.toolchain.JavaToolchainDownloadUtil.applyToolchainResolverPlugin
@@ -194,7 +194,7 @@ tasks.named("updateDaemonJvm") {
         vendor << ["ADOPTIUM", "ADOPTOPENJDK", "AMAZON", "APPLE", "AZUL", "BELLSOFT", "GRAAL_VM", "HEWLETT_PACKARD", "IBM", "JETBRAINS", "MICROSOFT", "ORACLE", "SAP", "TENCENT", "UNKNOWN"]
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "When execute updateDaemonJvm for valid implementation option Then daemon jvm properties are populated with expected values"() {
         given:
         settingsFile << applyToolchainResolverPlugin("CustomToolchainResolver", constantUrlResolverCode())
@@ -231,7 +231,7 @@ tasks.named("updateDaemonJvm") {
         assertJvmCriteria(JavaVersion.VERSION_17, "IBM")
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "When execute updateDaemonJvm with unexpected --jvm-vendor option Then fails with expected exception message"() {
         when:
         fails "updateDaemonJvm", "--jvm-vendor=unknown-vendor"
@@ -241,7 +241,7 @@ tasks.named("updateDaemonJvm") {
             "Possible values are [ADOPTIUM, ADOPTOPENJDK, AMAZON, APPLE, AZUL, BELLSOFT, GRAAL_VM, HEWLETT_PACKARD, IBM, JETBRAINS, MICROSOFT, ORACLE, SAP, TENCENT, UNKNOWN]")
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "When execute updateDaemonJvm with unexpected --toolchain-implementation option Then fails with expected exception message"() {
         given:
         settingsFile << applyToolchainResolverPlugin("CustomToolchainResolver", constantUrlResolverCode())

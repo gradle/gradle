@@ -16,7 +16,6 @@
 
 package org.gradle.plugin.repository
 
-import groovy.test.NotYetImplemented
 import org.gradle.integtests.fixtures.AbstractDependencyResolutionTest
 import org.gradle.test.fixtures.Repository
 import org.gradle.test.fixtures.file.LeaksFileHandles
@@ -25,6 +24,7 @@ import org.gradle.test.fixtures.maven.MavenRepository
 import org.gradle.test.fixtures.plugin.PluginBuilder
 import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.TestEnvironmentPreconditions
+import spock.lang.PendingFeature
 
 
 @LeaksFileHandles
@@ -224,7 +224,7 @@ class ResolvingFromSingleCustomPluginRepositorySpec extends AbstractDependencyRe
         repoType << [IVY, MAVEN]
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "Can specify repo in init script."() {
         given:
         publishTestPlugin(MAVEN)

@@ -16,11 +16,11 @@
 
 package org.gradle.java.compile.incremental
 
-import groovy.test.NotYetImplemented
+import spock.lang.PendingFeature
 
 abstract class AbstractCrossTaskConstantChangesIncrementalCompilationIntegrationTest extends AbstractCrossTaskIncrementalCompilationSupport {
 
-    @NotYetImplemented
+    @PendingFeature
     // Currently not implemented, since it's expensive to track constants and their values
     def "ignores irrelevant changes to constant values"() {
         source api: ["class A {}", "class B { final static int x = 3; final static int y = -2; }"],

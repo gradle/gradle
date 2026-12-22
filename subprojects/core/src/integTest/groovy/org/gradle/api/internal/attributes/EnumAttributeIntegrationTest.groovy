@@ -16,9 +16,9 @@
 
 package org.gradle.api.internal.attributes
 
-import groovy.test.NotYetImplemented
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 /**
  * Integration tests demonstrating that plain Java {@code Enum} types (those that do not
@@ -58,7 +58,7 @@ import spock.lang.Issue
  *       {@code DesugaringAttributeContainerSerializer:91}) and two JDK-contract failures at
  *       {@code Enum.valueOf} callsites ({@code IsolatedEnumValueSnapshot:56} and
  *       {@code CoercingStringValueSnapshot:39}). These tests are marked
- *       {@link groovy.test.NotYetImplemented} because the current deprecation-only enforcement
+ *       {@link spock.lang.PendingFeature} because the current deprecation-only enforcement
  *       lets these scenarios proceed further than the ideal Gradle-10 behavior, which is to
  *       fail up front at {@code Attribute.of}. See {@code problems-with-unnamed-enums.md} in
  *       this directory for details on each root cause.</li>
@@ -1285,13 +1285,13 @@ final class EnumAttributeIntegrationTest extends AbstractIntegrationSpec {
     // regression, test 14's cross-classloader coercion, test 15's GMM coercion),
     // or complete without any hard error visible in the assertions here.
     //
-    // Each test is marked @NotYetImplemented and asserts the IDEAL future
+    // Each test is marked @PendingFeature and asserts the IDEAL future
     // behavior: Attribute.of should reject a plain enum up front. When the
     // deprecation is promoted to an error in Gradle 10, these tests are expected
-    // to pass and the @NotYetImplemented annotations should be removed.
+    // to pass and the @PendingFeature annotations should be removed.
     // See problems-with-unnamed-enums.md in this directory for full analysis.
     // -------------------------------------------------------------------------
-    @NotYetImplemented
+    @PendingFeature
     def "task-input on a detached configuration with a plain Enum attribute value (regression from Gradle 9.5.1)"() {
         // Reproducer for the ClassCastException reported by the Elasticsearch team.
         // Task-graph-time resolution of a detached configuration with an external Maven dep
@@ -1331,7 +1331,7 @@ final class EnumAttributeIntegrationTest extends AbstractIntegrationSpec {
         failure.assertHasCause(PLAIN_ENUM_DEPRECATION_SUMMARY)
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "enum constants are compile-time closed — producer offers a constant absent from the consumer's enum (plain Enum)"() {
         // The producer publishes a variant using MyEnum.BAR. The consumer's MyEnum has only
         // FOO. Ideal behavior: Attribute.of rejects the plain enum type up front. Current
@@ -1385,7 +1385,7 @@ final class EnumAttributeIntegrationTest extends AbstractIntegrationSpec {
         failure.assertHasCause(PLAIN_ENUM_DEPRECATION_SUMMARY)
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def "GMM value that is not a valid enum constant fails coercion (plain Enum)"() {
         // The GMM wire attribute value must be exactly a constant name of the consumer's enum
         // type. Any drift (typo, renamed constant, spurious value from a component-metadata rule)

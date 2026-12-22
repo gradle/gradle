@@ -15,7 +15,6 @@
  */
 package org.gradle.integtests
 
-import groovy.test.NotYetImplemented
 import org.gradle.api.tasks.FsOpsFixture
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.StableConfigurationCacheDeprecations
@@ -25,6 +24,7 @@ import org.gradle.test.preconditions.OsTestPreconditions
 import org.gradle.test.preconditions.FileSystemTestPreconditions
 
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 class SyncTaskIntegrationTest extends AbstractIntegrationSpec implements StableConfigurationCacheDeprecations {
 
@@ -377,7 +377,7 @@ class SyncTaskIntegrationTest extends AbstractIntegrationSpec implements StableC
         executedAndNotSkipped ':sync'
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def 'sync is not up to date when files are added to the destination dir'() {
         given:
         defaultSourceFileTree()
@@ -404,7 +404,7 @@ class SyncTaskIntegrationTest extends AbstractIntegrationSpec implements StableC
         noneSkipped()
     }
 
-    @NotYetImplemented
+    @PendingFeature
     def 'sync is not up to date when the preserve filter is changed'() {
         given:
         defaultSourceFileTree()

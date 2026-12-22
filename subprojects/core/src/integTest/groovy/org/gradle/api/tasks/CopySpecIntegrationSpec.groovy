@@ -16,7 +16,6 @@
 
 package org.gradle.api.tasks
 
-import groovy.test.NotYetImplemented
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
 import org.gradle.integtests.fixtures.TestResources
 import org.gradle.test.fixtures.lifecycle.Fixture
@@ -24,6 +23,7 @@ import org.gradle.test.precondition.Requires
 import org.gradle.test.preconditions.OsTestPreconditions
 
 import spock.lang.Issue
+import spock.lang.PendingFeature
 
 class CopySpecIntegrationSpec extends AbstractIntegrationSpec implements UnreadableCopyDestinationFixture {
 
@@ -72,7 +72,7 @@ class CopySpecIntegrationSpec extends AbstractIntegrationSpec implements Unreada
         file('dest/one/matchedone.a').exists()
     }
 
-    @NotYetImplemented
+    @PendingFeature
     @Issue("gradle/gradle#789")
     def "can copy files with supplementary characters or surrogate pairs in file names"() {
         given:
