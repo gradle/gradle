@@ -27,7 +27,6 @@ import org.gradle.test.fixtures.lifecycle.Fixture
 import org.gradle.test.fixtures.server.http.HttpRequest
 import org.gradle.test.fixtures.server.http.HttpResponse
 import org.gradle.test.fixtures.server.http.HttpServer
-import org.junit.Rule
 import spock.lang.Issue
 import spock.lang.Specification
 
@@ -40,7 +39,7 @@ class Rfc9457ErrorDetailIntegrationTest extends Specification {
     @Fixture
     private HttpServer httpServer = new HttpServer()
     private CollectingTestOutputEventListener listener = new CollectingTestOutputEventListener()
-    @Rule
+    @Fixture
     private ConfigureLogging logging = new ConfigureLogging(listener, LogLevel.WARN)
     private sslContextFactory = new DefaultSslContextFactory()
     private settings = DefaultHttpSettings.builder()
